@@ -2,7 +2,7 @@
 
 Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à quatre ratons voleurs**, joués par de vraies personnes ; seul, on affronte un cerf joué par l'ordinateur. Les ratons partent des camionnettes, vident la maison et rapportent le butin. Le cerf les écoute, les met à terre et les capture.
 
-**Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire).
+**Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire). Sources et licences : [CREDITS.md](CREDITS.md).
 
 ![Aperçu calculé hors de Roblox](apercus/refonte.jpg)
 
@@ -58,6 +58,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave. Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
+- **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.
 - Classes : **Costaud** (5 places), **Ombre** (peu bruyante), **Cerveau** (voit les prix), **Chaos** (faux bruits).
 - Le cerf est choisi ainsi : ticket « Rôle : le cerf », puis volontaires, puis celui qui ne l'a pas été depuis le plus longtemps.
 - Si quelqu'un part, son butin reste par terre et la partie continue. Si le cerf part, les ratons gagnent.

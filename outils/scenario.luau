@@ -226,6 +226,9 @@ brancherPas(function()
 	if not manche or manche.finie then return end
 	if pilote then
 		avancerBot(bot)
+		if not fin.arrive and (racine(bot).Position - racine(A).Position).Magnitude < 20 then
+			fin.arrive = os.clock() - fin.debut
+		end
 		Partie.tic()
 		if manche.intrus[A] ~= "actif" and not fin.frappe then
 			fin.frappe = os.clock()
@@ -243,10 +246,16 @@ brancherPas(function()
 		teleporter(bot, CFrame.lookAt(centre(1) + V(30, 3, 0), centre(1) + V(60, 3, 0))) -- de dos : il ne peut qu'entendre
 		etat[A].invulnerable, loinAvant = 0, 30
 		fin.debut, pilote = os.clock(), true
-		task.delay(0.5, function() bruit(A, CONFIG.PorteeBruit.sprint) end)
-		piloter(bot, manche, { centre(12) + V(0, 3, 0) })
+		for k = 0, 24 do -- deux ratons qui courent font un bruit toutes les 0,35 s : il doit venir sans hésiter
+			task.delay(0.5 + k * 0.35, function() if manche and not fin.frappe then bruit(A, CONFIG.PorteeBruit.sprint) end end)
+		end
+		local butins = manche.butins
+		manche.butins = {} -- sa ronde l'emmène à l'opposé : seuls les bruits peuvent le ramener
+		piloter(bot, manche, { centre(1) + V(60, 3, 0) })
+		manche.butins = butins
 		pilote, manche.finie = false, nil
 		assert(fin.frappe, "le bot n'a jamais touche le raton")
+		assert(fin.arrive < 4.5, "le bot hésite à chaque bruit : " .. fin.arrive .. " s")
 		assert(manche.intrus[A] == "attrape", "capture par le bot : " .. manche.intrus[A])
 		print("   frappe en " .. math.floor(fin.frappe - fin.debut) .. " s, capture en " .. math.floor(os.clock() - fin.debut) .. " s")
 	end

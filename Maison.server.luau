@@ -182,7 +182,6 @@ local SONS = {
 	frappe = 9120972321,
 	alarme = 131824351927349,
 	poing = 132504023010884,
-	pas = 9120880067, -- pas lourds du propriétaire
 	tiroir = 9120830503,
 	rugit = { 9113987603, 9113626413, 9125629454 }, -- créature, brame, fauve : joués graves
 	parquet = { 9125563505, 9125563589, 9125563842, 9125563299 }, -- lattes qui grincent
@@ -3966,16 +3965,11 @@ local function jouerManche(joueurs, rng, maison)
 	end
 
 	local dernierPas = {} -- [racine] = quand elle pourra de nouveau faire grincer une latte
-	local prochainPas, prochainRale = 0, os.clock() + CONFIG.DelaiProprio
+	local prochainRale = os.clock() + CONFIG.DelaiProprio
 	while true do
 		local pp = proprio and racine(proprio)
-		-- Pas lourds du propriétaire : on l'entend venir avant de le voir.
 		Partie.tic()
 		local cerfMuet = proprio and proprio:GetAttribute("Embuscade")
-		if pp and not cerfMuet and os.clock() > prochainPas and pp.AssemblyLinearVelocity.Magnitude > 6 then
-			prochainPas = os.clock() + 0.42
-			jouerSon("pas", pp.Position, 1)
-		end
 		if pp and not cerfMuet and os.clock() > prochainRale then
 			prochainRale = os.clock() + rng:NextNumber(6, 13)
 			jouerSon(rng:NextNumber() < 0.65 and "grogne" or "renifle", pp.Position, 1)

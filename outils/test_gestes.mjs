@@ -61,3 +61,14 @@ for(const[nom,role,v,allure]of essais){for(const x of[...pe.ch])if(x.pr.Name==="
    if(role==="proprio"){const main=assembler(m,ou(rang*-4.6)).find(([x])=>x.pr.Name==="RightHand")[1].mul(new M.CF(new M.V(0,-.15,-.9))).mul(T.Angles(-Math.PI/2,0,0)).mul(T.Angles(0,-Math.PI/2,0));for(const x of HM){const c=main.mul(mil.Inverse().mul(x.pr.CFrame)),s=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=s}}rang++}}
  const faux=pire>.3||tete>25||buste>38;console.log("marche",nom,v,allure||"","pied/sol",pire.toFixed(2),"tete",tete.toFixed(0),"buste",buste.toFixed(0),faux?"<<< ECART":"");if(faux)process.exitCode=1}
 fs.writeFileSync("marche.json",JSON.stringify(l))}
+// Les pas du cerf : un son et une secousse par pied posé, rien en embuscade ; un nuage quand il finit dans le mur ; l'orage rend la lumière qu'il a prise.
+{let emis=0,joues=0;M.Inst.prototype.Emit=()=>{emis++};M.Inst.prototype.Play=function(){if(/9120880067/.test(this.pr.SoundId))joues++};
+ const tic=()=>{t+=.03;RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03)},duree=s=>{emis=joues=0;for(let k=0;k<s/.03;k++)tic();return[joues,emis]};
+ hr.pr.AssemblyLinearVelocity=new M.V(0,0,-18);const j0=g.joueur;j0.SetAttribute("Embuscade",undefined);const marche=duree(3);
+ j0.SetAttribute("Embuscade",true);const muet=duree(3);j0.SetAttribute("Embuscade",undefined);
+ hr.pr.AssemblyLinearVelocity=new M.V(0,0,-46);const charge=duree(1);
+ hr.pr.AssemblyLinearVelocity=new M.V();duree(1);j0.SetAttribute("Pose","mur");j0.SetAttribute("PoseA",t);const mur=duree(.1);j0.SetAttribute("Pose",undefined);
+ const ennemi=mk("Model","CerfBot",M.workspace);ennemi.AddTag("CerfBot");mk("Part","HumanoidRootPart",ennemi).pr.CFrame=new M.CF(new M.V(0,4,-6));
+ j0.SetAttribute("Role","intrus");emis=0;ev.ev.OnClientEvent.tirer("frappe",true);const choc=emis;emis=0;ev.ev.OnClientEvent.tirer("frappe",false);const rate=emis;
+ console.log("pas du cerf (son, gerbes) : marche",marche.join(),"embuscade",muet.join(),"charge",charge.join(),"| mur",mur[1],"| coup",choc,"manque",rate);
+ if(!(marche[0]>=8&&marche[0]<=13&&marche[1]===0&&muet[0]===0&&charge[1]>0&&mur[1]===2&&choc===3&&rate===0)){console.log("<<< ECART : sensations");process.exitCode=1}}

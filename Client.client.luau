@@ -31,7 +31,7 @@ end
 local function role()
 	return joueur:GetAttribute("Role")
 end
-local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445 }
+local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445, pas = 9120880067 }
 
 ---------------------------------------------------------------- Lampe torche, mains et objets tenus
 
@@ -46,6 +46,57 @@ local function piece(taille, couleur, materiau, forme, parent)
 	return p
 end
 local BOULE, CYLINDRE = Enum.PartType.Ball, Enum.PartType.Cylinder
+
+-- Gerbes de particules, chez soi seulement. Un choc : un éclat très bref, qui se brise en traits vite freinés, puis des miettes (sources dans CREDITS.md).
+-- { texture, nombre, vie, vitesse, tailles (début, milieu, fin), couleur, options }
+local FUMEE, POINT = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
+local GERBES = {
+	pas = { { FUMEE, 3, { 0.35, 0.7 }, { 1, 2.5 }, { 0.3, 0.9, 1.3 }, rgb(120, 108, 96), { voile = 0.72, frein = 3 } } },
+	choc = {
+		{ POINT, 1, { 0.12, 0.14 }, { 0, 0 }, { 0.6, 3, 0 }, rgb(255, 232, 190), { lueur = 1 } },
+		{ POINT, 14, { 0.18, 0.34 }, { 26, 44 }, { 0.5, 0.35, 0 }, rgb(255, 206, 120), { lueur = 1, frein = 9, etire = 1.6 } },
+		{ POINT, 8, { 0.5, 0.9 }, { 6, 13 }, { 0.22, 0.16, 0 }, rgb(214, 176, 124), { frein = 2, chute = -30 } },
+	},
+	mur = {
+		{ FUMEE, 12, { 0.7, 1.4 }, { 5, 13 }, { 0.8, 2.6, 3.4 }, rgb(196, 186, 172), { voile = 0.5, frein = 4 } },
+		{ POINT, 16, { 0.6, 1.1 }, { 12, 24 }, { 0.3, 0.26, 0.1 }, rgb(150, 104, 66), { frein = 1.5, chute = -45 } },
+	},
+}
+local reserves = {} -- quatre supports par gerbe, repris à tour de rôle : rien n'est créé pendant une poursuite
+local function gerbe(nom, position)
+	local r = reserves[nom]
+	if not r then
+		r = { rang = 0 }
+		reserves[nom] = r
+		for k = 1, 4 do
+			local a = Instance.new("Attachment")
+			a.Name, a.Parent = "Gerbe", workspace.Terrain
+			r[k] = { a }
+			for _, d in GERBES[nom] do
+				local e, o = Instance.new("ParticleEmitter"), d[7]
+				e.Enabled, e.Texture = false, d[1]
+				e.Lifetime, e.Speed = NumberRange.new(d[3][1], d[3][2]), NumberRange.new(d[4][1], d[4][2])
+				e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, d[5][1]), NumberSequenceKeypoint.new(0.35, d[5][2]), NumberSequenceKeypoint.new(1, d[5][3]) })
+				e.Color = ColorSequence.new(d[6])
+				e.Transparency = NumberSequence.new(o.voile or 0, o.voile and 1 or 0)
+				e.LightEmission, e.LightInfluence = o.lueur or 0, o.lueur and 0 or 1
+				e.Drag, e.Acceleration = o.frein or 0, Vector3.new(0, o.chute or 0, 0)
+				e.SpreadAngle, e.Rotation = Vector2.new(180, 180), NumberRange.new(0, 360)
+				if o.etire then -- un trait dans le sens de sa course
+					e.Orientation, e.Squash, e.Rotation = Enum.ParticleOrientation.VelocityParallel, NumberSequence.new(o.etire), NumberRange.new(0)
+				end
+				e.Parent = a
+				table.insert(r[k], e)
+			end
+		end
+	end
+	r.rang = r.rang % 4 + 1
+	local support = r[r.rang]
+	support[1].WorldPosition = position
+	for k, d in GERBES[nom] do
+		support[k + 1]:Emit(UserInputService.PreferredInput == Enum.PreferredInput.Touch and math.ceil(d[2] / 2) or d[2])
+	end
+end
 
 -- Lampe torche accrochée à la caméra : elle suit exactement le regard (haut/bas compris).
 local support = piece(Vector3.one * 0.2, PAPIER, nil, nil, camera)
@@ -283,6 +334,7 @@ end
 local finCharge = 0 -- la vue du cerf s'élargit jusque-là
 local secousse, coup = 0, 1 -- secousse de caméra (s'éteint seule) ; avancement du coup d'arme (1 = au repos)
 local temps, balanceX, balanceY, phaseCoeur = 0, 0, 0, 0
+local elanX, elanY = 0, 0 -- vitesse du ressort qui porte les mains
 local ancienRegard = camera.CFrame
 
 -- Le cerf approche : ses bois se referment sur les bords de l'écran et le rouge monte derrière, au rythme du cœur.
@@ -329,8 +381,14 @@ local function image(dt)
 	local ecart = ancienRegard:ToObjectSpace(cf)
 	ancienRegard = cf
 	local rx, ry = ecart:ToOrientation()
-	balanceX = math.clamp(balanceX * 0.86 + ry, -0.25, 0.25)
-	balanceY = math.clamp(balanceY * 0.86 + rx, -0.2, 0.2)
+	do -- un ressort, réglé en secondes : même poids à 30 et à 120 images par seconde, et un léger rebond à l'arrêt
+		local pas = math.min(dt, 1 / 30)
+		local parSeconde = 0.119 / math.max(dt, 0.001)
+		elanX += ((math.clamp(ry * parSeconde, -0.25, 0.25) - balanceX) * 170 - elanX * 17) * pas
+		elanY += ((math.clamp(rx * parSeconde, -0.2, 0.2) - balanceY) * 170 - elanY * 17) * pas
+		balanceX += elanX * pas
+		balanceY += elanY * pas
+	end
 	local tenue = cf * CFrame.new(balanceX, -balanceY, 0)
 
 	local r = role()
@@ -370,7 +428,12 @@ local function image(dt)
 	secousse = math.max(secousse - dt * 2.5, 0)
 	if humanoide then
 		local pas = dedans and v > 2 and math.min(v / 16, 1.4) or 0
-		local bruitCam = Vector3.new(math.noise(temps * 9, 1), math.noise(temps * 9, 2), 0) * (UI.secousses and secousse or 0) * 1.4
+		-- Force au carré : un grand choc claque, un petit se sent à peine. Le roulis, lui, ne touche pas la visée (la direction du regard ne change pas).
+		local choc, h = UI.secousses and secousse * secousse or 0, os.clock() * 14
+		local bruitCam = Vector3.new(math.noise(h, 1), math.noise(h, 2), 0) * choc * 1.7
+		if choc > 0.001 and dedans and camera.CameraType == Enum.CameraType.Custom then
+			camera.CFrame = cf * CFrame.Angles(0, 0, math.rad(math.noise(h, 3) * choc * 5))
+		end
 		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas, 0) + bruitCam
 	end
 	-- Le chasseur est tout près : le cœur s'emballe et l'image bat avec lui, encore plus fort quand on est caché.
@@ -431,11 +494,17 @@ end)
 
 -- Debout, mi-homme mi-bête : le corps marche tout seul, d'après sa vitesse. Le pied le plus bas touche toujours le sol (`l1`, `l2` : cuisse et tibia) ;
 -- la tête compense le buste, donc on regarde devant soi. `c` : phase du pas, vitesse, longueurs. Même sens des angles que POSES.
+-- Un vrai souffle n'est pas une sinusoïde : on inspire plus vite qu'on n'expire, puis un court vide. `x` : nombre de souffles ; rend -1 (vide) à 1 (plein).
+local function respirer(x)
+	local p = x % 1
+	local k = p < 0.42 and p / 0.42 or p < 0.92 and 1 - (p - 0.42) / 0.5 or 0
+	return k * k * (3 - 2 * k) * 2 - 1
+end
 local function demarche(c, cerf, t, discret)
 	local v = c.v or 0
 	local pas, course = math.clamp(v / 9, 0, 1), math.clamp((v - 15) / 6, 0, 1)
 	local s, k = math.sin(c.phase or 0), math.cos(c.phase or 0)
-	local souffle = math.sin(t * (cerf and 1.3 or 2.1))
+	local souffle = respirer(t * (cerf and 0.21 or 0.33))
 	local amplitude = (cerf and 27 or 30 + course * 12) * pas
 	local plie = discret and 24 or cerf and 7 or 10 -- pattes de bête, jamais tout à fait tendues
 	local penche = cerf and 11 + course * 5 or discret and 24 or 7 + course * 9
@@ -456,8 +525,12 @@ local function demarche(c, cerf, t, discret)
 	end
 	local guette = pas < 0.1 and math.sin(t * 0.7) * math.abs(math.sin(t * 0.31)) * (cerf and 24 or 32) or 0 -- à l'arrêt, il surveille
 	p.Root = CFrame.new(0, bas - c.l1 - c.l2, 0) * A(0, s * 5 * pas, k * (cerf and 3 or 2) * pas)
-	p.Waist = A(-penche - souffle * 1.2, -s * 9 * pas, -k * 2 * pas)
-	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas)
+	-- À l'arrêt, le poids passe d'une hanche à l'autre, sans rythme reconnaissable ; et la tête du cerf, parfois, se casse d'un coup sur le côté.
+	local appui = (1 - pas) * math.clamp(math.noise(t * 0.16, 7.3) * 2.2, -1, 1) * 4
+	local tic = t % 7.3
+	local casse = cerf and pas < 0.1 and tic < 0.4 and math.sin(tic / 0.4 * math.pi) * 17 or 0
+	p.Waist = A(-penche - souffle * 1.2, -s * 9 * pas, -k * 2 * pas + appui)
+	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas, casse - appui)
 	return p
 end
 local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
@@ -551,6 +624,37 @@ do
 			end
 		end
 	end)
+	-- Un pied touche le sol. Le cerf : un pas lourd, étouffé s'il y a un mur entre nous, et le plancher tremble quand il est tout près. Le raton qui court : un peu de poussière.
+	local filtrePas = RaycastParams.new()
+	filtrePas.RespectCanCollide = true
+	local function poserPied(corps, c, v)
+		local j = c.joueur
+		if not j or not c.racine or j:GetAttribute("Embuscade") or j:GetAttribute("Ombre") or j:GetAttribute("Cache") then
+			return
+		end
+		local pied = corps:FindFirstChild(math.sin(c.phase) > 0 and "LeftFoot" or "RightFoot")
+		if pied and v > (c.cerf and 24 or 17) then
+			gerbe("pas", pied.Position)
+		end
+		if not c.cerf or v < 6 then
+			return
+		end
+		if not c.sonPas then
+			local s = Instance.new("Sound")
+			s.SoundId, s.RollOffMaxDistance, s.SoundGroup, s.Parent = "rbxassetid://" .. SONS.pas, 120, UI.effets, c.racine
+			local sourd = Instance.new("EqualizerSoundEffect")
+			sourd.HighGain, sourd.MidGain, sourd.LowGain, sourd.Enabled, sourd.Parent = -26, -7, 2, false, s
+			c.sonPas, c.sourd = s, sourd
+		end
+		local ecart = c.racine.Position - camera.CFrame.Position
+		filtrePas.FilterDescendantsInstances = { corps, c.racine.Parent, joueur.Character }
+		c.sourd.Enabled = j ~= joueur and workspace:Raycast(camera.CFrame.Position, ecart, filtrePas) ~= nil
+		c.sonPas.PlaybackSpeed = 0.94 + math.random() * 0.12
+		c.sonPas:Play()
+		if j ~= joueur and enPartie() then
+			secousse = math.max(secousse, 0.5 * (1 - ecart.Magnitude / 32))
+		end
+	end
 	local prochain = 0
 	RunService.Heartbeat:Connect(function(dt)
 		if os.clock() > prochain then -- nouveaux corps : quatre fois par seconde suffit
@@ -584,7 +688,19 @@ do
 			-- Vitesse lissée et seuils différents à l'aller et au retour : sinon, à 16 pile, le corps saute de la marche à la course à chaque image.
 			c.v = (c.v or v) + (v - (c.v or v)) * math.min(dt * 10, 1)
 			v = c.v
+			local avant = math.floor(c.phase / math.pi - 0.5)
 			c.phase += dt * (v > 0.6 and 3.4 + v * (c.cerf and 0.42 or 0.62) or 0)
+			if math.floor(c.phase / math.pi - 0.5) ~= avant then -- la jambe est au bout de sa course avant
+				poserPied(double, c, v)
+			end
+			local poseA = c.joueur and c.joueur:GetAttribute("PoseA")
+			if poseA ~= c.poseA then
+				c.poseA = poseA
+				local tete = double:FindFirstChild("Head")
+				if tete and c.racine and c.joueur:GetAttribute("Pose") == "mur" then -- les bois dans le plâtre
+					gerbe("mur", tete.Position + c.racine.CFrame.LookVector * 2)
+				end
+			end
 			if c.joueur and c.joueur:GetAttribute("Danse") then
 				jouer(c, "danse", 1)
 			elseif v > (c.actuelle == "course" and 16.8 or 18.5) then
@@ -1644,8 +1760,30 @@ function EFFETS.charge(perso) -- le cerf fonce : le sol tremble autour de lui
 		end
 	end
 end
+local function adversaire() -- la racine de l'ennemi le plus proche
+	local proche, distance = nil, math.huge
+	local corps = role() == "intrus" and game:GetService("CollectionService"):GetTagged("CerfBot") or {}
+	for _, j in Players:GetPlayers() do
+		if j ~= joueur and j.Character and j:GetAttribute("Role") and j:GetAttribute("Role") ~= role() then
+			table.insert(corps, j.Character)
+		end
+	end
+	for _, m in corps do
+		local h = m:FindFirstChild("HumanoidRootPart")
+		local d = h and (h.Position - camera.CFrame.Position).Magnitude or math.huge
+		if d < distance then
+			proche, distance = h, d
+		end
+	end
+	return proche
+end
 function EFFETS.frappe(touche)
 	secousse = touche and 0.8 or 0.25
+	local h = touche and adversaire()
+	if h then
+		local vers = camera.CFrame.Position - h.Position
+		gerbe("choc", h.Position + Vector3.new(0, 1, 0) + vers.Unit * math.min(vers.Magnitude * 0.5, 1.6))
+	end
 	if touche and role() == "proprio" then -- impact sec : éclat clair (le rouge veut dire « tu es blessé »), os qui craque, vue qui se resserre
 		flash(rgb(255, 232, 190), 0.55, 0.16)
 		son(SONS.os, 0.8)
@@ -1951,6 +2089,7 @@ local profondeur = Instance.new("DepthOfFieldEffect") -- la place seulement : la
 profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, profondeur.NearIntensity, profondeur.Parent = 24, 38, 0.16, 0, Lighting
 local exterieur = { workspace:WaitForChild("Decor"), workspace:WaitForChild("ZonesDepart") }
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
+local PENOMBRE = rgb(36, 32, 32)
 local function basculer()
 	local dedans = enPartie()
 	viseur.Visible, vignette.Visible = dedans, dedans
@@ -1959,7 +2098,7 @@ local function basculer()
 	end
 	profondeur.Enabled = not dedans
 	Lighting.Brightness = dedans and 0 or soleil
-	Lighting.Ambient = dedans and rgb(36, 32, 32) or ambiance
+	Lighting.Ambient = dedans and PENOMBRE or ambiance
 	animer(vent, 2, { Volume = dedans and 0.35 or 0 })
 	if not dedans then
 		for _, h in scene:GetChildren() do
@@ -1993,6 +2132,65 @@ joueur:GetAttributeChangedSignal("Role"):Connect(function()
 		majAllure() -- touche déjà enfoncée au départ de la manche
 	end
 end)
+-- L'orage, au loin : un éclair par minute environ, puis le tonnerre. L'heure du serveur sert de graine : tout le monde voit le même éclair, sans rien envoyer.
+do
+	local tonnerre = Instance.new("Sound")
+	tonnerre.SoundId = "rbxasset://sounds/HalloweenLightning.wav" -- livré avec Roblox ; s'il venait à manquer, l'éclair reste muet
+	tonnerre.SoundGroup, tonnerre.Parent = UI.effets, script
+	local function lueur(force, duree)
+		local dedans = enPartie()
+		local fond = dedans and PENOMBRE or ambiance
+		Lighting.Ambient = fond:Lerp(rgb(150, 165, 215), force)
+		animer(Lighting, duree, { Ambient = fond })
+		task.delay(duree + 0.05, function() -- entre-temps, on a pu entrer dans la maison ou en sortir
+			Lighting.Ambient = enPartie() and PENOMBRE or ambiance
+		end)
+		for _, v in dedans and workspace:FindFirstChild("Maison") and workspace.Maison:GetDescendants() or {} do
+			if v.Name == "Vitre" and v:IsA("BasePart") then
+				local nuit = v:GetAttribute("Nuit") or v.Color
+				v:SetAttribute("Nuit", nuit)
+				if nuit.B > nuit.R then -- celles qui donnent sur la nuit
+					v.Color = nuit:Lerp(rgb(190, 205, 255), force)
+					animer(v, duree, { Color = nuit })
+				end
+			end
+		end
+	end
+	local function eclair(distance)
+		local cave = enPartie() and camera.CFrame.Position.Y < -3
+		if not cave and not joueur:GetAttribute("Film") then
+			if UI.secousses then
+				lueur(0.45, 0.12)
+				task.wait(0.16)
+				lueur(0.7, 0.7)
+			else
+				lueur(0.2, 1.2) -- « Doux » : une seule lueur, faible
+			end
+		end
+		task.wait(distance)
+		if joueur:GetAttribute("Film") then
+			return
+		end
+		tonnerre.Volume, tonnerre.PlaybackSpeed = (cave and 0.12 or 0.4) * (1.2 - distance * 0.25), 0.72 - distance * 0.08
+		tonnerre:Play()
+	end
+	task.spawn(function()
+		local vu
+		while true do
+			local t = workspace:GetServerTimeNow()
+			local tranche = math.floor(t / 55)
+			local hasard = Random.new(tranche)
+			local depuis = t - tranche * 55 - hasard:NextNumber(4, 48)
+			if depuis >= 0 and vu ~= tranche then
+				vu = tranche
+				if depuis < 1 then -- en arrivant, on ne rattrape pas un éclair passé
+					eclair(hasard:NextNumber(0.5, 2.6))
+				end
+			end
+			task.wait(0.1)
+		end
+	end)
+end
 -- Le mur de télés de la décharge grésille.
 task.spawn(function()
 	while true do

@@ -1,0 +1,39 @@
+# Sources et crédits
+
+Tour des jeux et outils Roblox publiés sur GitHub, le 22 décembre 2026 : une centaine de dépôts triés d'après leur description, 23 téléchargés, les plus proches du jeu lus. Seuls ceux dont la licence permet un usage commercial ont servi. **Aucun modèle, image ni script n'a été copié tel quel** : les techniques ont été réécrites pour Trash Bandits.
+
+## Ce qui est dans le jeu
+| Dans Trash Bandits | D'après | Licence |
+|---|---|---|
+| Souffle (inspiration rapide, expiration lente, court vide), poids d'une hanche à l'autre : `respirer`, `demarche` | [Virtual3D/roblox-npc-motion](https://github.com/Virtual3D/roblox-npc-motion), courbe reprise | MIT |
+| Choc en trois temps, éclat bref puis traits freinés puis miettes : `GERBES` | [Frxctured/roblox-vfxmith](https://github.com/Frxctured/roblox-vfxmith), notes de technique | MIT |
+| Mains portées par un ressort, au même poids quelle que soit la fluidité | [Sleitnick/RbxUtil](https://github.com/Sleitnick/RbxUtil), idée | MIT |
+| Secousses coupées si l'appareil demande moins de mouvement | [Judash399/SimpleShaker](https://github.com/Judash399/SimpleShaker), idée | MIT |
+| Bruits en concurrence pour le cerf bot, pas étouffés par les murs | [MaxQiisagayassrigger/sounder](https://github.com/MaxQiisagayassrigger/sounder), idées | MIT |
+| Tonnerre : `rbxasset://sounds/HalloweenLightning.wav`, son livré avec Roblox | repéré dans [last-bus-home](https://github.com/MaxQiisagayassrigger/last-bus-home) | (Roblox) |
+
+## Regardé et écarté
+| Dépôt | Pourquoi |
+|---|---|
+| Roblox-Monster-Pack (21 monstres, dont un cerf) | Style coloré et enfantin, contraire à nos règles ; notre cerf est plus abouti |
+| roblox-food-thief (cambriolage à plusieurs) | Contient des restaurants de vraies marques ; un jeu existant ne se copie pas |
+| Pack de roblox-vfxmith (environ 1 200 effets) | Textures et sons d'autres créateurs, droits incertains pour un jeu payant |
+| EasyVFX (textures CC0) | Utilisable, mais chaque image doit d'abord être publiée sur ton compte Roblox |
+| buildthomas/Rain (pluie, Apache 2.0) | Bonne base, mais la fluidité n'est pas encore mesurée |
+| Dynamic-Footsteps | Un message au serveur à chaque pas : trop coûteux, et falsifiable |
+| Dépôts sans licence | Sans licence, tous les droits sont réservés |
+
+## Idées gardées pour plus tard
+Après le premier vrai test à plusieurs, dans cet ordre :
+1. **La règle du soir** (idée de *last-bus-home*) : une consigne tirée au sort à chaque manche, « ne réveille pas les portraits ». La casser ne fait pas perdre, elle change la manche. Peu de code, beaucoup de rejouabilité.
+2. **Fouille en éventail** (idée de *sounder*) : le cerf bot vérifie deux endroits autour de sa dernière piste. À faire seulement s'il se révèle trop facile.
+3. **Pluie au hub**, si la fluidité le permet.
+
+## Licence MIT des sources
+Copyright (c) 2026 Virtual3D · Copyright (c) 2026 Frxctured · Copyright (c) 2026 Judash399 · Copyright (c) 2026 MaxQiisagayassrigger · Copyright (c) 2026 Stephen Leitnick
+
+> Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+>
+> The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+>
+> THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.

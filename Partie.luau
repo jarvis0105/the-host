@@ -659,7 +659,12 @@ return function(o)
 		bot.entendre = function(nom, a)
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
 			if p then -- un bruit donne une direction, pas une position exacte
-				piste = { p + (nom == "bruit" and V(math.random(-6, 6), 0, math.random(-6, 6)) or V(0, 0, 0)), os.clock() + R.reaction }
+				-- Les bruits se font concurrence : il garde sa piste, sauf si c'est le même raton, un bruit plus proche, ou s'il n'entend plus rien depuis un moment.
+				-- Déjà en route, il ne se remet pas à réfléchir : sinon un raton qui court le ferait hésiter à chaque pas.
+				local t, source = os.clock(), nom == "bruit" and a or nil
+				if not piste or source and source == piste[3] or t > (piste[4] or 0) + R.patience or (p - h.Position).Magnitude < (piste[1] - h.Position).Magnitude then
+					piste = { p + (nom == "bruit" and V(math.random(-6, 6), 0, math.random(-6, 6)) or V(0, 0, 0)), piste and math.max(piste[2], t) or t + R.reaction, source, t }
+				end
 			elseif nom == "frappe" and a then
 				pause = os.clock() + R.repit -- il savoure son coup : le temps de filer
 			end
@@ -797,7 +802,7 @@ return function(o)
 						aller(cible)
 					end
 				end
-				piste = { cible, t }
+				piste = { cible, t, vu.Character, t }
 				return
 			end
 			if t < pause then

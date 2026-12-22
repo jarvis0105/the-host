@@ -40,6 +40,7 @@ return {
 		vitesse = 0.92, -- par rapport à un joueur
 		vue = 48, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
 		reaction = 0.5, -- temps avant de réagir
+		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
 		repit = 1.6, -- pause après un coup réussi
 		fouille = 0.5, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
 	},
