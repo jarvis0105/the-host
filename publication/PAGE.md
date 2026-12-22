@@ -4,7 +4,7 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 
 **Titre :** Trash Bandits [HORREUR]
 
-**Phrase d'accroche :** Volez tout. Ne le réveillez pas.
+**Phrase d'accroche :** Volez tout. Sans un bruit.
 
 **Description** (729 caractères) :
 
