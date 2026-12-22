@@ -49,7 +49,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 ## Règles
 - Manche de 5 min, de 1 à 5 joueurs. Le compte à rebours dure 15 s, 5 s si l'équipe est complète. Seul, on attend 18 s un autre joueur, puis la partie part avec le cerf bot.
 - À plusieurs, le cerf est parfois un bot (30 % des parties, si personne ne demande le rôle). Réglages : `BotCerf` dans `Config.luau`.
-- Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, tout le convoi part : c'est le film de fin.
+- Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
 - **Tiroirs** : jamais vides. Un marteau, un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
 - Les ratons gagnent en rapportant 3 à 6 objets selon leur nombre. Au dernier objet, l'alarme laisse 90 s.
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.

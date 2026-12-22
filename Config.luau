@@ -88,7 +88,7 @@ return {
 	},
 	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
 	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
-	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 7.4 },
+	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 11.7 },
 	-- Le hub : son centre (le feu de camp), puis chaque lieu par rapport à lui. Le décor et la minimap lisent les mêmes chiffres.
 	Hub = Vector3.new(0, 0, 135), -- côté rue : la façade se voit dès l'arrivée
 	LieuxHub = {

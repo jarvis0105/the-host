@@ -1995,7 +1995,7 @@ local function convoi(o)
 	for k = 0, 5 do
 		local a = math.rad(k * 60 + 30)
 		local pied = o.zone + V(math.cos(a) * 9.6, 0, math.sin(a) * 9.6)
-		if pied.Z > o.zone.Z - 2 then
+		if pied.Z > o.zone.Z - 2 and k ~= 1 then -- pas celui du milieu : c'est par là qu'on court
 			for e, d in { 1.5, 1, 0.5 } do
 				local q = o.bloc(o.dossier, V(0.8, d, d), pied + V(0, e * 0.8 - 0.4, 0), e == 2 and rgb(240, 236, 226) or rgb(232, 98, 36), M.SmoothPlastic, "Cone", Cy)
 				q.CFrame *= CFrame.Angles(0, 0, math.rad(90))
@@ -2059,7 +2059,7 @@ local function convoi(o)
 	return function(objets, dernier)
 		local t, choisi = os.clock(), vehicules[1]
 		for _, v in vehicules do
-			if v.libre <= t then
+			if v.libre <= t and not dernier then -- la dernière fois, toujours celui du milieu : ses portes sont ouvertes, l'équipage saute dedans
 				choisi = v
 				break
 			end
@@ -2068,7 +2068,9 @@ local function convoi(o)
 			local rang = (n - 1) % 6
 			objet.CFrame = choisi.cf * CFrame.new(rang % 3 * 1.95 - 1.95, 2.9 + (n - 1) // 6 * 1.7, 0.2 + rang // 3 * 2.4) * CFrame.Angles(0, math.rad(n * 37 % 50 - 25), 0)
 			objet.ProximityPrompt.Enabled, objet.Parent = false, choisi.van
-			game:GetService("Debris"):AddItem(objet, r.absence / 2) -- parti derrière la crête
+			if not dernier then
+				game:GetService("Debris"):AddItem(objet, r.absence / 2) -- parti derrière la crête
+			end
 		end
 		local partants = { choisi.van }
 		for _, v in dernier and vehicules or {} do

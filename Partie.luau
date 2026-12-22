@@ -187,7 +187,7 @@ return function(o)
 		end
 		-- Chargée, la camionnette file vers l'horizon. À la dernière livraison, tout le convoi part, les ratons libres à l'arrière : c'est le film de fin.
 		local dernier = m.livres >= m.quota
-		local partants, equipage = ranger(e.sac, dernier), {}
+		local partants, equipage, cerf = ranger(e.sac, dernier), {}, nil
 		if dernier then
 			m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
 			for j, s in m.intrus do
@@ -195,17 +195,18 @@ return function(o)
 					table.insert(equipage, j.Character)
 				end
 			end
-			task.delay(0.4, function() -- dans le film, ce sont leurs doubles qui montent : les vrais attendent derrière la caméra
-				for k, perso in equipage do
+			cerf = m.proprio and m.proprio.Character
+			task.delay(0.4, function() -- dans le film jouent leurs doubles : les vrais attendent dans un coin du parking, hors champ
+				for k, perso in { cerf, table.unpack(equipage) } do
 					local humain = perso.Parent and perso:FindFirstChildOfClass("Humanoid")
 					if humain then
 						humain.WalkSpeed = 0
-						perso:PivotTo(CFrame.new(ZONE + V(k * 4 - 10, 3, 12.5)))
+						perso:PivotTo(CFrame.new(ZONE + V(k * 3 - 48, 3, 0)))
 					end
 				end
 			end)
 		end
-		o.effetClient:FireAllClients("depart", partants, dernier, equipage)
+		o.effetClient:FireAllClients("depart", partants, dernier, equipage, cerf)
 		table.clear(e.sac)
 		majSac(joueur)
 		-- À deux dans le cercle, la prise vaut un quart de plus ; et chaque livraison remet d'aplomb.
@@ -870,7 +871,7 @@ return function(o)
 			end
 		end
 
-		while o.manche() == m and not m.finie and h.Parent do
+		while o.manche() == m and not m.finie and not m.victoire and h.Parent do -- victoire : il est dans le film
 			local t = os.clock()
 			if t < m.reveil or t < m.sonne then
 				bloqueA = t

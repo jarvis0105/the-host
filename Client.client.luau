@@ -31,7 +31,7 @@ end
 local function role()
 	return joueur:GetAttribute("Role")
 end
-local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489 }
+local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445 }
 
 ---------------------------------------------------------------- Lampe torche, mains et objets tenus
 
@@ -469,6 +469,7 @@ local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
 end
 
 local DANSE = 89591922697709
+local JEUX = setmetatable({}, { __mode = "k" }) -- [corps] = fonction(horloge, c) : les angles d'un acteur le temps d'une scène, posés par-dessus sa marche
 do
 	local corpsAnimes = {} -- [corps] = { articulations, pistes, joueur, racine, phase… }
 	local function charger(animateur, id, boucle, priorite)
@@ -531,9 +532,12 @@ do
 	end
 	RunService.PreSimulation:Connect(function() -- une piste jouée (danse, emote, démarche achetée) vient d'écrire ses angles : le geste passe par-dessus
 		local maintenant = os.clock()
-		for _, c in corpsAnimes do
+		for corps, c in corpsAnimes do
 			if not c.pistes[c.actuelle or "repos"] and not (c.emote and c.emote.IsPlaying) then
 				poser(c, demarche(c, c.cerf, maintenant + c.decale, c.joueur and c.joueur:GetAttribute("Allure") == "discret"))
+			end
+			if JEUX[corps] then
+				poser(c, JEUX[corps](maintenant, c))
 			end
 			local coupDepuis = maintenant - (c.coup or -9)
 			if coupDepuis < 0.45 then
@@ -576,7 +580,7 @@ do
 				corpsAnimes[double] = nil
 				continue
 			end
-			local v = c.racine and not c.racine.Anchored and Vector2.new(c.racine.AssemblyLinearVelocity.X, c.racine.AssemblyLinearVelocity.Z).Magnitude or 0
+			local v = c.racine and not c.racine.Anchored and Vector2.new(c.racine.AssemblyLinearVelocity.X, c.racine.AssemblyLinearVelocity.Z).Magnitude or double:GetAttribute("Vitesse") or 0
 			-- Vitesse lissée et seuils différents à l'aller et au retour : sinon, à 16 pile, le corps saute de la marche à la course à chaque image.
 			c.v = (c.v or v) + (v - (c.v or v)) * math.min(dt * 10, 1)
 			v = c.v
@@ -604,7 +608,7 @@ do
 				c.emote:Stop(0.2)
 			end
 			-- Les statues de la place saluent, rient ou montrent du doigt, chacune à son rythme.
-			if not c.joueur and double:HasTag("Statue") and double:GetAttribute("Role") == "intrus" and os.clock() > (c.prochainSalut or 0) then
+			if not c.joueur and double:HasTag("Statue") and not JEUX[double] and double:GetAttribute("Role") == "intrus" and os.clock() > (c.prochainSalut or 0) then
 				if c.prochainSalut then
 					local p = charger(c.animateur, ({ 507770239, 507770818, 507770677, 507770453 })[math.random(4)], false, Enum.AnimationPriority.Action)
 					c.emote = p
@@ -1224,85 +1228,312 @@ local function surRoute(depart, s)
 	local ici = point(s)
 	return CFrame.lookAt(ici, point(s + 1))
 end
--- Chargée, une camionnette file vers l'horizon, un raton au volant ; vide, elle revient en marche arrière. Chacun l'anime chez lui : c'est fluide, et le serveur n'envoie rien.
--- À la dernière livraison (`dernier`), tout le convoi part avec l'équipage à l'arrière, et ceux qui jouent le regardent comme un film.
-function EFFETS.depart(vans, dernier, equipage)
+-- Les cahots de la route : une bosse toutes les 0,9 s, vite amortie (0 à 0,53). Tout ce qui est dans la camionnette saute avec.
+local function cahot(t)
+	local u = t % 0.9
+	return math.exp(-u * 6) * math.abs(math.sin(u * 13))
+end
+-- La camionnette à `s` studs de sa place. `t` : secondes depuis le démarrage ; `elan` (0 à 1) : force des cahots. Elle se cabre en partant, puis danse sur ses ressorts.
+local function rouler(van, chez, s, t, elan)
+	elan = elan or math.clamp(t, 0, 1)
+	local bosse = cahot(os.clock()) * elan
+	local cadre = surRoute(chez, s) * CFrame.new(0, bosse * 0.4, 0) * CFrame.Angles(math.exp(-((t - 0.45) / 0.3) ^ 2) * math.min(t * 4, 1) * 0.09 - bosse * 0.03, 0, math.sin(os.clock() * 3.1) * 0.02 * elan)
+	van:PivotTo(cadre)
+	return cadre
+end
+local function volant(t) -- le chauffeur : deux pattes sur le volant, un œil dans le rétroviseur
+	local tourne = math.sin(t * 3.1) * 14 + math.sin(t * 7.3) * 5
+	return { Waist = A(-6, tourne * 0.4), Neck = A(4, math.sin(t * 1.3) > 0.55 and 48 or -tourne * 0.5), LeftShoulder = A(66 + tourne, 0, 8), RightShoulder = A(66 - tourne, 0, -8), LeftElbow = A(24), RightElbow = A(24) }
+end
+-- Prépare un départ. `chez` est retenu au premier : au suivant, la camionnette peut être encore sur la route. `tour` arrête le départ d'avant.
+local courses = setmetatable({}, { __mode = "k" })
+local function atteler(van)
+	local c = courses[van] or { chez = van:GetPivot(), tour = 0, solides = {} }
+	courses[van] = c
+	c.tour += 1
+	for _, p in van:GetDescendants() do
+		if p:IsA("BasePart") and p.CanCollide then
+			p.CanCollide = false -- elle ne pousse personne en revenant
+			table.insert(c.solides, p)
+		end
+	end
+	local chauffeur = van:FindFirstChild("Corps")
+	if chauffeur then
+		JEUX[chauffeur] = volant
+	end
+	local caisse = van:FindFirstChildWhichIsA("BasePart")
+	local function bruit(id, volume, vitesse)
+		local s = Instance.new("Sound")
+		s.SoundId, s.Volume, s.PlaybackSpeed, s.RollOffMaxDistance, s.SoundGroup = "rbxassetid://" .. id, volume, vitesse or 1, 260, UI.effets
+		s.Parent = caisse
+		s:Play()
+		return s
+	end
+	return c, bruit, chauffeur
+end
+
+-- La fuite : le film de la dernière livraison. Les ratons sautent à l'arrière, le cerf court derrière et prend un sac poubelle dans la figure.
+-- Tout dépend du seul temps `t` : véhicules, acteurs et caméra tiennent dans une boucle. Ce sont des doubles, les vrais personnages ne bougent pas.
+local FUITE = { depart = 2.5, charge = 2.94, cabine = 3, dedans = 4.1, lance = 6.1, choc = 6.7, horizon = 8.1, fin = ROUTE.film - 0.5 }
+local PLACES = { { 2.2, 4.8, 180 }, { -1.8, 4, -30 }, { 1.9, 2.2, 30 }, { -1.8, 1.7, -30 } } -- x, z, orientation à l'arrière. Le premier reste debout à la porte.
+local function doublure(perso, parent, echelle)
+	local corps = perso and perso:FindFirstChild("Corps", true)
+	local d = corps and corps:Clone()
+	if not d then
+		return nil
+	end
+	for _, x in d:GetDescendants() do
+		if x:IsA("Weld") and not (x.Part0 and x.Part0:IsDescendantOf(d)) then
+			x:Destroy() -- ce qui l'attachait au vrai joueur
+		elseif x:IsA("BasePart") then
+			x.LocalTransparencyModifier = 0
+		end
+	end
+	d.HumanoidRootPart.Anchored = true
+	d:ScaleTo(d:GetScale() * echelle)
+	d:AddTag("Statue")
+	d.Parent = parent
+	return d, (d:GetAttribute("Bas") or 2.6) * echelle
+end
+local function fuite(vans, equipage, cerf)
+	local v = Vector3.new
+	local _, encore, bandes = ouvrirFilm(CONFIG.Decharge)
+	local debut, t = os.clock(), 0
+	local decor = Instance.new("Folder")
+	decor.Name, decor.Parent = "Fuite", vans[1].Parent
+	local attelages = {}
 	for k, van in vans do
-		task.spawn(function()
-			local chez, solides = van:GetPivot(), {}
-			for n, perso in k == 1 and equipage or {} do
-				local corps = perso:FindFirstChild("Corps", true)
-				local passager = corps and corps:Clone()
-				if passager then
-					for _, d in passager:GetDescendants() do
-						if d:IsA("Weld") and not (d.Part0 and d.Part0:IsDescendantOf(passager)) then
-							d:Destroy() -- ce qui l'attachait au vrai joueur
-						elseif d:IsA("BasePart") then
-							d.LocalTransparencyModifier = 0
-						end
+		local c, bruit = atteler(van)
+		attelages[k] = { van, c.chez, bruit }
+	end
+	local chez, bruit = attelages[1][2], attelages[1][3]
+
+	-- Les ratons : ils courent, ils sautent, le premier de la liste embarque en dernier.
+	local acteurs, arrivees = {}, {}
+	for n, perso in equipage do
+		local place = PLACES[n]
+		local d, bas = doublure(perso, decor, 0.85)
+		if d and place then
+			local arrive = 2.7 - (n - 1) * 0.42
+			table.insert(acteurs, { d, bas, place, arrive })
+			table.insert(arrivees, arrive)
+			JEUX[d] = function(horloge, c)
+				if t < arrive - 0.5 then
+					return {} -- il court : la marche suffit
+				elseif t < arrive then -- en plein vol, les quatre pattes écartées
+					return { Waist = A(-24), Neck = A(20), LeftShoulder = A(150, 0, -24), RightShoulder = A(150, 0, 24), LeftElbow = A(10), RightElbow = A(10), LeftHip = A(-34), RightHip = A(28), LeftKnee = A(-50), RightKnee = A(-60) }
+				elseif n > 1 then -- assis par terre : à chaque bosse, il décolle et lève les bras
+					local saut = cahot(horloge - n * 0.05)
+					local p = { Root = CFrame.new(0, 0.3 + saut * 0.9 - c.l1 - c.l2, 0), Waist = A(6, math.sin(horloge * 1.7 + n) * 8), Neck = A(0, math.sin(horloge * 1.1 + n * 2) * 26) }
+					for nom, sens in { Left = 1, Right = -1 } do
+						p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(84 + saut * 24, 0, -8 * sens), A(-14), A(10)
+						p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(26 + saut * 230, 0, -(14 + saut * 40) * sens), A(34)
 					end
-					passager.HumanoidRootPart.Anchored = true
-					passager:ScaleTo(passager:GetScale() * 0.85) -- pour tenir sous le toit
-					passager:PivotTo(chez * CFrame.new(n % 2 * 3 - 1.5, 1.95 + (passager:GetAttribute("Bas") or 2.6) * 0.85, 4.6 - (n - 1) // 2 * 2.6) * CFrame.Angles(0, math.pi, 0))
-					passager:AddTag("Statue") -- il respire et il salue
-					passager.Parent = van
+					return p
+				elseif t < FUITE.lance - 0.4 or not cerf then -- debout à la porte : il nargue, les pouces aux oreilles
+					local b = math.sin(horloge * 9)
+					return { Waist = A(-10, b * 14, b * 6), Neck = A(8, -b * 12), LeftShoulder = A(74, 0, -62), RightShoulder = A(74, 0, 62), LeftElbow = A(118 + b * 12), RightElbow = A(118 - b * 12) }
+				elseif t < FUITE.lance + 0.4 then -- il arme, puis il lance
+					local k = math.clamp((t - FUITE.lance + 0.06) / 0.12, 0, 1)
+					return { Waist = A(12 - k * 40, -24 + k * 48), Neck = A(k * 18), LeftShoulder = A(70 - k * 90, 0, -20), LeftElbow = A(20), RightShoulder = A(195 - k * 130, 0, 6), RightElbow = A(50 - k * 45) }
 				end
+				local b = math.abs(math.sin(horloge * 8)) -- touché ! Il fait la fête, les poings en l'air
+				return { Root = CFrame.new(0, -b * 0.3, 0), Waist = A(4), Neck = A(6), LeftHip = A(b * 24), RightHip = A(b * 24), LeftKnee = A(-b * 48), RightKnee = A(-b * 48), LeftAnkle = A(b * 24), RightAnkle = A(b * 24), LeftShoulder = A(150 + b * 20, 0, -18), RightShoulder = A(150 + b * 20, 0, 18), LeftElbow = A(24), RightElbow = A(24) }
 			end
-			for _, p in van:GetDescendants() do
-				if p:IsA("BasePart") and p.CanCollide then
-					p.CanCollide = false -- elle ne pousse personne en revenant
-					table.insert(solides, p)
-				end
+		end
+	end
+
+	-- Le cerf : il attend au fond du jardin, il charge, il se prend le sac, il reste planté là.
+	local chasseur, basCerf = doublure(cerf, decor, 1)
+	local tete, sac, ordures = chasseur and chasseur:FindFirstChild("Head", true), nil, {}
+	if chasseur then
+		JEUX[chasseur] = function(horloge)
+			local u = t - FUITE.choc
+			if t < FUITE.charge then -- les bras ouverts, il gonfle
+				return { Waist = A(8 + math.sin(horloge * 20) * 1.5), Neck = A(6), LeftShoulder = A(24, 0, -52), RightShoulder = A(24, 0, 52), LeftElbow = A(38), RightElbow = A(38) }
+			elseif u < 0 then -- il court, les mains tendues vers les portes
+				local b = math.sin(horloge * 13) * 14
+				return { LeftShoulder = A(98 + b, 0, 6), RightShoulder = A(98 - b, 0, -6), LeftElbow = A(16), RightElbow = A(16) }
+			elseif u < 0.8 then -- PAF : la tête part en arrière, les bras moulinent
+				local k = math.sin(math.min(u / 0.8, 1) * math.pi)
+				return { Waist = A(34 * k), Neck = A(30 * k), LeftShoulder = A(80 + u * 500, 0, -40), RightShoulder = A(120 + u * 500, 0, 40), LeftElbow = A(20), RightElbow = A(20), LeftHip = A(40 * k), LeftKnee = A(-30 * k) }
+			elseif t < 9.5 then -- il tire sur le sac à deux mains
+				local b = math.sin(horloge * 22) * 8
+				return { Waist = A(-16 + b, b), Neck = A(-8, b * 2), LeftShoulder = A(96, 0, 34), RightShoulder = A(96, 0, -34), LeftElbow = A(92 + b), RightElbow = A(92 - b) }
 			end
-			local moteur = Instance.new("Sound")
-			moteur.SoundId, moteur.Volume, moteur.RollOffMaxDistance, moteur.SoundGroup = "rbxassetid://" .. SONS.moteur, 1, 260, UI.effets
-			moteur.Parent = van:FindFirstChildWhichIsA("BasePart")
-			moteur:Play()
-			task.wait(dernier and 1.4 + (k - 1) * 0.8 or 0.7)
+			return { Waist = A(6), Neck = A(12), LeftShoulder = A(-10, 0, -26), LeftElbow = A(40), RightShoulder = A(168 + math.sin(horloge * 24) * 12, 0, 12), RightElbow = A(30) } -- le poing vers la lune
+		end
+		sac = piece(v(1.9, 2, 1.9), rgb(50, 52, 62), nil, BOULE, decor)
+		sac.Reflectance = 0.12
+		for k = 1, 9 do -- ce qu'il y avait dedans
+			ordures[k] = piece(k % 3 == 0 and v(0.9, 0.24, 0.3) or k % 3 == 1 and v(0.7, 0.44, 0.44) or v(0.5, 0.6, 0.1), k % 3 == 0 and rgb(236, 196, 60) or k % 3 == 1 and rgb(176, 60, 50) or rgb(222, 214, 196), nil, k % 3 == 1 and CYLINDRE or nil, decor)
+			ordures[k].Transparency = 1
+		end
+	end
+	local function routeCerf()
+		return math.max(-33.2, math.min(-14.5 + 24.7 * (t - 3.7), 59.6)) + 2.5 * (1 - math.exp(-4 * math.max(t - FUITE.choc, 0)))
+	end
+
+	local pieces = {}
+	for k = 1, 18 do -- la paie, sur le plancher
+		pieces[k] = { piece(v(0.09, 0.5, 0.5), rgb(255, 196, 64), Enum.Material.Metal, CYLINDRE, decor), k * 137 % 47 / 10 - 2.35, 0.8 + k * 61 % 45 / 10, 0.6 + k * 29 % 13 / 10 }
+	end
+
+	-- Les sons, chacun à son heure.
+	local moteur
+	local heures = {
+		{ 0, function() moteur = bruit(SONS.moteur, 1) end },
+		{ 0.5, function() bruit(SONS.grogne, 0.9, 0.7) end },
+		{ FUITE.depart, function()
+			bruit(SONS.pneus, 0.9)
 			animer(moteur, 5, { PlaybackSpeed = 1.5 })
-			local t0 = os.clock()
-			local function rouler(duree, loi)
-				while van.Parent and os.clock() - t0 < duree do
+		end },
+		{ 3.3, function() bruit(SONS.klaxon, 0.8) end },
+		{ FUITE.dedans, function() son(SONS.tintement, 0.7) end },
+		{ FUITE.lance, function() bruit(SONS.vent, 0.6, 1.8) end },
+		{ FUITE.choc, function()
+			if chasseur then
+				son(SONS.choc, 0.8)
+				bruit(SONS.couine, 0.8, 1.2)
+			end
+		end },
+		{ 9.5, function() bruit(SONS.grogne, 1, 0.6) end },
+		{ 9.7, function() bruit(SONS.klaxon, 0.25, 0.96) end }, -- de loin, juste avant la crête
+	}
+	local entendu = 0
+
+	while encore() and vans[1].Parent and t < FUITE.fin do
+		RunService.Heartbeat:Wait()
+		t = os.clock() - debut
+		while heures[entendu + 1] and t >= heures[entendu + 1][1] do
+			entendu += 1
+			heures[entendu][2]()
+		end
+		for k = 2, #attelages do -- les deux autres filent devant
+			local u = math.max(t + 1 - k * 0.5, 0)
+			rouler(attelages[k][1], attelages[k][2], math.min(7 * u * u, 180), u)
+		end
+		-- La camionnette de l'équipage : elle s'écrase à chaque raton qui atterrit, et elle décolle sur la crête.
+		local u = math.max(t - FUITE.depart, 0)
+		local s = u < 1.2 and 8 * u * u or 11.5 + 19.2 * (u - 1.2) + 3 * math.max(t - FUITE.horizon, 0) ^ 2
+		local caisse = rouler(vans[1], chez, s, u)
+		local tasse, vol = 0, math.sin(math.clamp((s - 116) / 24, 0, 1) * math.pi)
+		for _, arrive in arrivees do
+			local a = math.max(t - arrive, 0)
+			tasse += math.exp(-5 * a) * math.sin(15 * a) * 0.34
+		end
+		caisse *= CFrame.new(0, vol * 1.8 - tasse, 0) * CFrame.Angles(tasse * 0.12, 0, vol * 0.06)
+		vans[1]:PivotTo(caisse)
+
+		for n, a in acteurs do
+			local d, bas, place, arrive = a[1], a[2], a[3], a[4]
+			local tour = n == 1 and math.clamp((t - FUITE.choc - 0.3) / 0.3, 0, 1) * 150 or 0 -- après son lancer, il se tourne vers les copains
+			local assise = caisse * CFrame.new(place[1], 1.95 + bas, place[2]) * CFrame.Angles(0, math.rad(place[3] + tour), 0)
+			local saute = math.clamp((t - arrive) / 0.5 + 1, 0, 1)
+			local course = math.clamp((arrive - 0.5 - t) * 20, 0, 17)
+			d:SetAttribute("Vitesse", saute == 0 and course < 17 and 20 or 0)
+			d:PivotTo(saute == 1 and assise or (chez * CFrame.new(place[1] * 1.3, bas, 12.5 + course)):Lerp(assise, saute) + v(0, 5 * saute * (1 - saute), 0))
+		end
+		for k, p in pieces do
+			local saut = cahot(os.clock() - k % 5 * 0.03) * math.min(u, 1) * p[4]
+			p[1].CFrame = caisse * CFrame.new(p[2], 2.02 + saut * 1.5, p[3]) * CFrame.Angles(saut * 5, k, math.rad(90) + saut * 3)
+		end
+		if chasseur then
+			-- Il part du coin de la pelouse (au milieu, il y a l'escalier de la cave) et rejoint l'axe de la route.
+			local sol = surRoute(chez, routeCerf()).Position - v(7 * math.clamp(1 - (t - FUITE.charge) / 1.5, 0, 1), 0, 0)
+			chasseur:SetAttribute("Vitesse", t > FUITE.charge and t < FUITE.choc and 25 or 0)
+			chasseur:PivotTo(CFrame.new(sol + v(0, basCerf, 0)))
+			local main, museau = caisse * v(2, 6, 6), tete.CFrame * v(0, 0.2, -0.9)
+			local k = math.clamp((t - FUITE.lance) / (FUITE.choc - FUITE.lance), 0, 1)
+			sac.Transparency = t < FUITE.lance - 0.4 and 1 or 0
+			sac.CFrame = CFrame.new(main:Lerp(museau, k) + v(0, 6 * k * (1 - k), 0)) * (k == 1 and tete.CFrame.Rotation or CFrame.Angles(t * 9, t * 5, 0))
+			for i, o in ordures do
+				local e = t - FUITE.choc
+				o.Transparency = e > 0 and 0 or 1
+				local haut = 7 + (9 + i % 4 * 3) * e - 22 * e * e
+				o.CFrame = CFrame.new(sol + v(math.sin(i * 2.4) * (2 + 5 * math.min(e, 1)), math.max(haut, 0.2), math.cos(i * 2.4) * (2 + 4 * math.min(e, 1)))) * CFrame.Angles(haut > 0.2 and e * 9 + i or 0, i, 0)
+			end
+		end
+
+		-- La caméra : le jardin, l'embarquement, le chauffeur, l'arrière vu du fond, puis la route et la lune.
+		local oeil, vise
+		if t < 1.3 then
+			oeil, vise = chez * v(-5.5, 1.7, 9.5), chez * v(1, 4.4, 34)
+		elseif t < FUITE.cabine then
+			local k = (t - 1.3) / 1.7
+			oeil, vise = chez * v(-7.4 + k, 3, 17.5 - k * 2), chez * v(0, 3.8, 4)
+		elseif t < FUITE.dedans then
+			local fixe = surRoute(chez, s)
+			oeil, vise = fixe * v(-5.8, 6, -7.6), fixe * v(-1.5, 5.2, -3)
+		elseif t < FUITE.horizon then
+			local fixe = surRoute(chez, s) * CFrame.new(0, UI.secousses and cahot(os.clock() + 0.04) * 0.25 or 0, 0)
+			oeil, vise = fixe * v(0.3, 5.7, -1.5), fixe * v(-0.1, 4.3, 9)
+		else
+			local k = (t - FUITE.horizon) / (FUITE.fin - FUITE.horizon)
+			local pied = chez * v(0, 0, -62)
+			oeil, vise = pied + v(4.6 - k, 3 + k, 14 - k * 2), v(0, 10, ROUTE.crete)
+		end
+		camera.CFrame = CFrame.lookAt(oeil, vise)
+	end
+	if encore() then
+		animer(voile, 0.4, { BackgroundTransparency = 0 }) -- la fête s'ouvre sur ce noir
+	end
+	task.wait(0.5)
+	decor:Destroy()
+	for _, b in bandes do
+		b:Destroy()
+	end
+	task.wait(4)
+	if encore() then -- la fête n'est pas venue : on rend la main
+		voile.BackgroundTransparency = 1
+		EFFETS.fete()
+	end
+end
+
+-- Chargée, une camionnette file vers l'horizon, un raton au volant ; vide, elle revient en marche arrière. Chacun l'anime chez lui : c'est fluide, et le serveur n'envoie rien.
+-- À la dernière livraison (`dernier`), ceux qui jouent voient la fuite ; pour les autres, la maison est refaite.
+function EFFETS.depart(vans, dernier, equipage, cerf)
+	if dernier then
+		if enPartie() then
+			fuite(vans, equipage, cerf)
+		end
+		return
+	end
+	for _, van in vans do
+		task.spawn(function()
+			local c, bruit, chauffeur = atteler(van)
+			local tour, moteur = c.tour, bruit(SONS.moteur, 1)
+			local function trajet(duree, loi, elan)
+				local t0 = os.clock()
+				while van.Parent and c.tour == tour and os.clock() - t0 < duree do
 					local t = os.clock() - t0
-					van:PivotTo(surRoute(chez, loi(t)) * CFrame.Angles(0, 0, math.sin(t * 34) * 0.008)) -- le moteur tremble
+					rouler(van, c.chez, loi(t), t, elan and elan(t))
 					RunService.Heartbeat:Wait()
 				end
+				return van.Parent and c.tour == tour
 			end
-			rouler(6.2, function(t)
+			task.wait(0.7) -- on voit le butin tomber dedans
+			bruit(SONS.pneus, 0.6)
+			bruit(SONS.klaxon, 0.5)
+			animer(moteur, 5, { PlaybackSpeed = 1.5 })
+			if trajet(6.2, function(t)
 				return 4.6 * t * t
-			end)
-			if dernier or not van.Parent then
-				return -- la maison sera refaite
-			end
-			t0 = os.clock()
-			rouler(6, function(t)
+			end) and trajet(6, function(t)
 				return 176 * (1 - t / 6) ^ 2
-			end)
-			van:PivotTo(chez)
-			moteur:Destroy()
-			for _, p in solides do
-				p.CanCollide = true
+			end, function(t)
+				return 1 - t / 6
+			end) then
+				van:PivotTo(c.chez)
+				for _, p in c.solides do
+					p.CanCollide = true
+				end
+				c.solides = {}
+				if chauffeur then
+					JEUX[chauffeur] = nil
+				end
 			end
+			moteur:Destroy()
 		end)
-	end
-	if dernier and enPartie() then
-		local v = Vector3.new
-		local plan, encore, bandes = ouvrirFilm(CONFIG.Decharge)
-		plan(2.6, v(3.6, 5, 7), v(0, 4.6, -4), v(1.4, 5.4, 5.6), v(0, 4.4, -5)) -- l'équipage à l'arrière, portes ouvertes
-		plan(1.6, v(8.6, 1.6, -44), v(0, 4, -20), v(8.6, 2.2, -45), v(0, 4, -40)) -- au bord de la route : le chauffeur passe
-		plan(2.6, v(4, 6, -26), v(0, 5, -70), v(0, 11, -20), v(0, 11, -128)) -- et le convoi file vers la lune rousse
-		if encore() then
-			animer(voile, 0.4, { BackgroundTransparency = 0 }) -- la fête s'ouvre sur ce noir
-		end
-		task.wait(0.5)
-		for _, b in bandes do
-			b:Destroy()
-		end
-		task.wait(4)
-		if encore() then -- la fête n'est pas venue : on rend la main
-			voile.BackgroundTransparency = 1
-			EFFETS.fete()
-		end
 	end
 end
 -- Écran noir avant une téléportation : on ne voit jamais le décor sauter.
