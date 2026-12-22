@@ -1,5 +1,5 @@
 # Publie PasChezMoi.rbxl sur Roblox, à la main : onglet Actions → Publier sur Roblox → Run workflow.
-# Réglages du dépôt (Settings → Secrets and variables → Actions) : secret ROBLOX_API_KEY, variable ROBLOX_PLACE_ID.
+# Réglage du dépôt (Settings → Secrets and variables → Actions) : secret ROBLOX_API_KEY. La place visée est PLACE, plus bas.
 name: Publier sur Roblox
 on:
   workflow_dispatch:
@@ -30,11 +30,11 @@ jobs:
       - name: Envoyer à Roblox
         env:
           CLE: ${{ secrets.ROBLOX_API_KEY }}
-          PLACE: ${{ vars.ROBLOX_PLACE_ID }}
+          PLACE: "92975617145601"
           MODE: ${{ inputs.mode }}
         run: |
           [ -n "$CLE" ] || { echo "::error::Le secret ROBLOX_API_KEY manque."; exit 1; }
-          [[ "$PLACE" =~ ^[0-9]+$ ]] || { echo "::error::La variable ROBLOX_PLACE_ID manque ou n'est pas un nombre."; exit 1; }
+          [[ "$PLACE" =~ ^[0-9]+$ ]] || { echo "::error::PLACE doit être un nombre."; exit 1; }
           enligne=false; [ "$MODE" = "en ligne" ] && enligne=true
           api() { curl -sS --fail-with-body --max-time 120 -H "x-api-key: $CLE" "$@"; }
           op=$(api -X PATCH "https://apis.roblox.com/assets/v1/assets/$PLACE" \
