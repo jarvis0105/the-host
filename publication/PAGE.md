@@ -6,12 +6,12 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 
 **Phrase d'accroche :** Volez tout. Sans un bruit.
 
-**Description** (729 caractères) :
+**Description** (693 caractères) :
 
 ```
 Un manoir plein de trésors. Un cerf qui déteste les visiteurs. 5 minutes pour tout vider.
 
-1 cerf chasseur contre 1 à 4 ratons voleurs, tous joués par de vraies personnes.
+1 cerf chasseur contre 1 à 4 ratons voleurs.
 
 RATONS
 - Vole le butin et charge-le dans la camionnette
