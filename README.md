@@ -1,13 +1,13 @@
 # Trash Bandits
 
-Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à quatre ratons voleurs**, tous joués par de vraies personnes. Les ratons partent de la décharge, vident la maison et rapportent le butin. Le cerf les écoute, les met à terre et les capture.
+Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à quatre ratons voleurs**, joués par de vraies personnes ; seul, on affronte un cerf joué par l'ordinateur. Les ratons partent des camionnettes, vident la maison et rapportent le butin. Le cerf les écoute, les met à terre et les capture.
 
 **Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire).
 
 ![Aperçu calculé hors de Roblox](apercus/refonte.jpg)
 
 ## Ouvrir le jeu
-Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un raton ; choisis « Plutôt cerf » dans JOUER pour être le cerf. À plusieurs : onglet Test → Clients et serveurs.
+Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un raton contre le cerf bot ; choisis « Plutôt cerf » dans JOUER pour être le cerf, sans adversaire. À plusieurs : onglet Test → Clients et serveurs.
 
 ## Où va chaque script
 | Fichier | Emplacement dans Studio | Type | Rôle |
@@ -16,11 +16,11 @@ Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un ra
 | `Catalogue.luau` | ReplicatedStorage → `Catalogue` | ModuleScript | Articles de la boutique |
 | `Interface.luau` | ReplicatedStorage → `Interface` | ModuleScript | Couleurs, boutons, icônes |
 | `Maison.server.luau` | ServerScriptService → `Maison` | Script | Maison, corps, déroulé des manches |
-| `Partie.luau` | ServerScriptService → `Partie` | ModuleScript | Butin, vies, capacités, choix du cerf |
+| `Partie.luau` | ServerScriptService → `Partie` | ModuleScript | Butin, vies, capacités, choix du cerf, cerf bot |
 | `Economie.luau` | ServerScriptService → `Economie` | ModuleScript | Boutique, Robux, cadeau, quêtes, classement |
 | `Sauvegarde.luau` | ServerScriptService → `Sauvegarde` | ModuleScript | Lecture et écriture des fiches |
 | `Salon.luau` | ServerScriptService → `Salon` | ModuleScript | File publique, salons privés |
-| `Hub.luau` | ServerScriptService → `Hub` | ModuleScript | Décharge de nuit (le hub), et kit de meubles de la maison |
+| `Hub.luau` | ServerScriptService → `Hub` | ModuleScript | Décharge de nuit (le hub), meubles, façade du manoir, serre, garage, camionnettes |
 | `Client.client.luau` | StarterPlayer → StarterPlayerScripts → `Client` | LocalScript | Vue, touches, animations, jumpscare |
 | `Hud.client.luau` | StarterPlayer → StarterPlayerScripts → `Hud` | LocalScript | HUD du raton et HUD du cerf (règles dans `maquettes/CAHIER-HUD.md`) |
 | `Menu.client.luau` | StarterPlayer → StarterPlayerScripts → `Menu` | LocalScript | Menus, boutique, inventaire, quêtes, paramètres, voix |
@@ -47,14 +47,17 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
  **V** sert à parler si tu as choisi « Touche V ».
 
 ## Règles
-- Manche de 5 min, de 2 à 5 joueurs. Le compte à rebours dure 15 s, 5 s si l'équipe est complète.
+- Manche de 5 min, de 1 à 5 joueurs. Le compte à rebours dure 15 s, 5 s si l'équipe est complète. Seul, on attend 18 s un autre joueur, puis la partie part avec le cerf bot.
+- À plusieurs, le cerf est parfois un bot (30 % des parties, si personne ne demande le rôle). Réglages : `BotCerf` dans `Config.luau`.
+- Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, tout le convoi part : c'est le film de fin.
+- **Tiroirs** : jamais vides. Un marteau, un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
 - Les ratons gagnent en rapportant 3 à 6 objets selon leur nombre. Au dernier objet, l'alarme laisse 90 s.
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison rend un cœur et tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
 - Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave. Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
-- **Cachettes** : armoires, dessous des lits, baignoires. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
+- **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
 - Classes : **Costaud** (5 places), **Ombre** (peu bruyante), **Cerveau** (voit les prix), **Chaos** (faux bruits).
 - Le cerf est choisi ainsi : ticket « Rôle : le cerf », puis volontaires, puis celui qui ne l'a pas été depuis le plus longtemps.
 - Si quelqu'un part, son butin reste par terre et la partie continue. Si le cerf part, les ratons gagnent.

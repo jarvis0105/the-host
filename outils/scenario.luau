@@ -9,6 +9,9 @@ local function perso(j, p)
 	local dg = creer("Folder") dg.Name = "Deguisement" dg.Parent = c
 	local co = creer("Model") co.Name = "Corps" co.Parent = dg
 	local de = creer("Model") de.Name = "Details" de.Parent = co
+	for _ = 1, 2 do
+		local y = creer("Part") y.Name, y.Material = "Eyes", Enum.Material.Neon y.Parent = de
+	end
 	local ts = creer("Part") ts.Name, ts.CFrame, ts.Size = "UpperTorso", h.CFrame, V(2, 2, 1) ts.Parent = co
 	c.Parent = workspace
 	j.Character = c
@@ -20,6 +23,9 @@ local function nouveau(nom, uid)
 	perso(j)
 	return j
 end
+local tot = Players:GetPlayers()[1]
+assert(etat[tot] and tot:FindFirstChild("leaderstats"), "joueur arrive pendant la construction : accueilli")
+etat[tot] = nil
 local A, B, D = nouveau("Ana", 1), nouveau("Bob", 2), nouveau("Dan", 3)
 joueurs(A, B, D)
 for _, j in { A, B, D } do tirer(Players.PlayerAdded, j) end
@@ -100,6 +106,17 @@ brancherPas(function()
 		manche.reveil = 0
 		Partie.pouvoir(D, 5)
 		assert(D:GetAttribute("Embuscade") == true and D:GetAttribute("EmbuscadeFin") ~= nil, "embuscade")
+		local function braises()
+			local n = 0
+			for _, y in D.Character.Deguisement.Corps.Details:GetChildren() do
+				n += y.Name == "Eyes" and y.Material == Enum.Material.Neon and 1 or 0
+			end
+			return n
+		end
+		assert(braises() == 0, "embuscade : les deux yeux s'eteignent")
+		local _, revelerCerf = Partie.puissanceCoup(D)
+		revelerCerf()
+		assert(braises() == 2, "embuscade finie : les yeux se rallument")
 		etat[B].invulnerable = 0
 		assert(Partie.degats(B, 9) and B:GetAttribute("DeboutA") ~= nil and manche.intrus[B] == "aterre", "a terre")
 		Partie.reveler(B, 2)
@@ -187,5 +204,78 @@ jouerManche({ A, B, D }, r, mz)
 assert(fin.revenu and not manche, "manche 1 finie")
 assert(D:GetAttribute("Reveil") == nil and D:GetAttribute("EmbuscadeFin") == nil, "nettoye")
 print("1. capture, triche et cerf : bon")
+
+---- 2. Seul contre le cerf joué par l'ordinateur : il entend, il vient, il frappe, il capture ; puis tout est rangé
+local function avancerBot(bot) -- ce que ferait la physique en un dixième de seconde
+	local h, humain = racine(bot), bot.Character.Humanoid
+	local but = humain.Vers or h.Position
+	local d = (but - h.Position) * V(1, 0, 1)
+	local pas = math.min(d.Magnitude, (humain.WalkSpeed or 0) * 0.1)
+	h.AssemblyLinearVelocity = d.Magnitude > 0.1 and d.Unit * pas * 10 or Vector3.zero
+	if d.Magnitude > 0.1 then
+		h.CFrame = CFrame.lookAt(h.Position + d.Unit * pas, h.Position + d.Unit * (pas + 1))
+	end
+end
+local piloter = Partie.piloter
+function Partie.piloter() end -- le scénario le lance lui-même, au premier plan
+local r2, mz2 = maisonNeuve()
+n = 0
+local pilote, bot, loinAvant = false, nil, nil
+brancherPas(function()
+	n += 1
+	if not manche or manche.finie then return end
+	if pilote then
+		avancerBot(bot)
+		Partie.tic()
+		if manche.intrus[A] ~= "actif" and not fin.frappe then
+			fin.frappe = os.clock()
+		end
+		if manche.intrus[A] == "attrape" or os.clock() > fin.debut + 90 then
+			manche.finie = true -- piloter rend la main
+		end
+	elseif n == 3 then
+		bot = manche.proprio
+		assert(type(bot) == "table" and bot.Character:HasTag("CerfBot") and manche.intrus[A] == "actif", "seul : le cerf est un bot")
+		assert(bot:GetAttribute("Role") == "proprio" and racine(bot), "il a un corps et un role")
+		manche.reveil, manche.prochaineFrappe = os.clock(), os.clock()
+		vitesse(bot, 17)
+		teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
+		teleporter(bot, CFrame.lookAt(centre(1) + V(30, 3, 0), centre(1) + V(60, 3, 0))) -- de dos : il ne peut qu'entendre
+		etat[A].invulnerable, loinAvant = 0, 30
+		fin.debut, pilote = os.clock(), true
+		task.delay(0.5, function() bruit(A, CONFIG.PorteeBruit.sprint) end)
+		piloter(bot, manche, { centre(12) + V(0, 3, 0) })
+		pilote, manche.finie = false, nil
+		assert(fin.frappe, "le bot n'a jamais touche le raton")
+		assert(manche.intrus[A] == "attrape", "capture par le bot : " .. manche.intrus[A])
+		print("   frappe en " .. math.floor(fin.frappe - fin.debut) .. " s, capture en " .. math.floor(os.clock() - fin.debut) .. " s")
+	end
+end)
+jouerManche({ A }, r2, mz2)
+assert(not manche and etat[bot] == nil and bot.Character.Parent == nil, "le bot est range")
+assert(A:GetAttribute("EnPartie") ~= true, "retour au hub")
+print("2. cerf joue par l'ordinateur : bon")
+
+---- 3. La dernière livraison : tout le convoi part, puis les ratons gagnent
+local r3, mz3 = maisonNeuve()
+n = 0
+local avantLivre
+brancherPas(function()
+	n += 1
+	if not manche or manche.finie then return end
+	if n == 3 then
+		manche.reveil = os.clock() + 999
+		local objet = manche.butins[2]
+		teleporter(A, objet.CFrame)
+		actions[objet.ProximityPrompt](A)
+		assert(#etat[A].sac == 1, "objet en main")
+		manche.livres = manche.quota - 1
+		avantLivre = os.clock()
+		teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
+	end
+end)
+jouerManche({ A }, r3, mz3)
+assert(avantLivre and tableau:GetAttribute("Livres") == tableau:GetAttribute("Quota") and os.clock() - avantLivre >= CONFIG.Route.film, "le convoi est parti avant le bilan")
+print("3. depart du convoi : bon")
 
 print("TOUT BON : manches")

@@ -91,7 +91,7 @@ local function majEtape()
 		for _, b in (joueur:GetAttribute("Sac") or ""):split("|") do
 			pris += tonumber(b:split(":")[2]) or 0
 		end
-		t = pris == 0 and "Fouille la maison et remplis ton sac" or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : file à la décharge" or "Rapporte ton sac à la décharge"
+		t = pris == 0 and "Fouille la maison et remplis ton sac" or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : file à la camionnette" or "Rapporte ton sac à la camionnette"
 	end
 	if etape.Text ~= t then
 		etape.Text = t
@@ -402,13 +402,13 @@ end
 au("Sac", majSac)
 au("SacMax", majSac)
 
--- Le plan, sur un bout de papier : les murs, la rue en haut, la décharge en bas.
+-- Le plan, sur un bout de papier : les murs, la rue en haut, la camionnette en bas.
 local plan = plaque(raton, UDim2.fromOffset(150, 192), UDim2.new(), Vector2.new(1, 0), 8)
 plan.BackgroundColor3, plan.BackgroundTransparency, plan.Rotation = H.CARTON, 0, 1.5
 for _, p in { { 4, 4, 0.55 }, { 12, 12, 0 } } do -- bord usé, puis la feuille claire
 	arrondir(cadre(plan, { Position = UDim2.fromOffset(p[1] / 2, p[1] / 2), Size = UDim2.new(1, -p[1], 1, -p[2]), BackgroundColor3 = H.CARTON:Lerp(p[3] > 0 and H.FEUTRE or H.OS, p[3] > 0 and 0.25 or 0.35) }), 6, 0)
 end
-mot(plan, "Décharge", UDim2.fromOffset(150, 24), UDim2.fromOffset(0, 163), MOYEN, H.FEUTRE).UIStroke.Enabled = false
+mot(plan, "Camionnette", UDim2.fromOffset(150, 24), UDim2.fromOffset(0, 163), MOYEN, H.FEUTRE).UIStroke.Enabled = false
 local ECHELLE = 0.9 -- pixels par stud
 local function surCarte(p)
 	return UDim2.fromOffset(75 - math.clamp(p.X, -60, 60) * ECHELLE, 64 - math.clamp(p.Z, -100, 58) * ECHELLE)
@@ -422,7 +422,7 @@ do
 			cadre(plan, { AnchorPoint = CENTRE, Position = surCarte(p), Size = UDim2.fromOffset(T * ECHELLE - 2, T * ECHELLE - 2), BackgroundColor3 = H.FEUTRE, BackgroundTransparency = c == 2 and 0.55 or 0.78 }) -- le couloir se voit mieux
 		end
 	end
-	icone(plan, "h_poubelle", 26, surCarte(CONFIG.Decharge), nil, H.ROUGE:Lerp(H.FEUTRE, 0.3))
+	icone(plan, "h_camion", 28, surCarte(CONFIG.Decharge), nil, H.ROUGE:Lerp(H.FEUTRE, 0.3))
 end
 local moi = groupe(plan, UDim2.fromOffset(24, 24), UDim2.new())
 moi.ZIndex = 5
@@ -435,14 +435,14 @@ local function repere(couleur, diametre)
 	return p
 end
 
--- Le retour : un panneau qui montre la décharge, seulement quand le sac a quelque chose à livrer.
+-- Le retour : un panneau qui montre la camionnette, seulement quand le sac a quelque chose à livrer.
 local retour = groupe(raton, UDim2.fromOffset(150, 124), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1))
 for _, t in { { 75, 26, 25, 98 }, { 75, 26, 125, 98 }, { 25, 98, 125, 98 }, { 60, 64, 90, 64 } } do -- un triangle aux coins ronds
 	trait(retour, t[1], t[2], t[3], t[4], 50, H.CHARBON)
 end
-icone(retour, "h_poubelle", 42, UDim2.fromOffset(75, 46))
+icone(retour, "h_camion", 46, UDim2.fromOffset(75, 46))
 local versRetour = icone(retour, "h_fleche", 26, UDim2.fromOffset(28, 92), nil, H.JAUNE)
-gauche(mot(retour, "Décharge", UDim2.fromOffset(96, 24), UDim2.fromOffset(48, 80), MOYEN))
+gauche(mot(retour, "Camionnette", UDim2.fromOffset(120, 24), UDim2.fromOffset(36, 80), MOYEN))
 -- Où se trouve `position` pour celui qui regarde : à droite, vers le bas de l'écran, distance.
 local function autour(h, position)
 	local v = camera.CFrame.LookVector
@@ -765,11 +765,11 @@ end
 ---------------------------------------------------------------- Bascule et mise à jour
 
 local function basculer()
-	local dedans, role = joueur:GetAttribute("EnPartie") == true, joueur:GetAttribute("Role")
+	local dedans, role = joueur:GetAttribute("EnPartie") == true and joueur:GetAttribute("Film") ~= true, joueur:GetAttribute("Role")
 	raton.Enabled = dedans and role == "intrus"
 	cerf.Enabled = dedans and role == "proprio"
 	nuit.Enabled = dedans
-	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans
+	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans and not joueur:GetAttribute("Film")
 	livresVus = tableau:GetAttribute("Livres") or 0
 	majButins()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -810,6 +810,7 @@ local function basculer()
 end
 au("EnPartie", basculer)
 au("Role", basculer)
+au("Film", basculer)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
 local function majStatut()
 	local d = tableau:GetAttribute("Depart")

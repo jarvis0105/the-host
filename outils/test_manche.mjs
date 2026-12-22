@@ -14,11 +14,15 @@ let n=0;T.wait=d=>{if(profond>0&&++bloque>40){bloque=0;throw Error("ARRET")}if(+
 M.G.t.brancherPas=f=>{pas=f};M.G.t.avancer=d=>{avance(d)};M.G.t.creer=c=>new M.Inst(c);
 M.G.t.joueurs=(...l)=>{M.hooks.joueurs=l};
 M.G.t.tirer=(e,...a)=>e.tirer(...a);
-const lit0=M.Inst.prototype.lit;M.Inst.prototype.lit=function(k,l){if(k==='Value'&&this.c==='IntValue'&&this.pr.Value===undefined)return 0;if(k==='Anchored'&&this.pr.Anchored===undefined)return false;return lit0.call(this,k,l)};
+const lit0=M.Inst.prototype.lit;M.Inst.prototype.lit=function(k,l){if(k==='Value'&&this.c==='IntValue'&&this.pr.Value===undefined)return 0;if(k==='Anchored'&&this.pr.Anchored===undefined)return false;if(k==='AssemblyLinearVelocity'&&!this.pr[k])return new M.V(0,0,0);return lit0.call(this,k,l)};
 M.Inst.prototype.SetNetworkOwner=()=>{};
 const gp=M.Inst.prototype.GetPivot,pt=M.Inst.prototype.PivotTo,hrp=x=>x.c==="Model"&&x.ch.find(y=>y.pr.Name==="HumanoidRootPart");
 M.Inst.prototype.GetPivot=function(){const h=hrp(this);return h?h.pr.CFrame:gp.call(this)};
 M.Inst.prototype.PivotTo=function(cf){const h=hrp(this);if(h)h.pr.CFrame=cf;else pt.call(this,cf)};
+// Le cerf bot : un chemin tout droit, et des pieds qui avancent quand le scénario le demande (marcherBot).
+M.Inst.prototype.CreatePath=function(){const c=new M.Inst("Path");c.pr.Status=M.G.t.Enum.PathStatus.Success;c.pr.ComputeAsync=(...l)=>{c.l=l.filter(x=>x instanceof M.V)};c.GetWaypoints=()=>M.tab(c.l.map(p=>new M.T([["Position",p],["Action",M.G.t.Enum.PathWaypointAction.Walk]])));return c};
+M.Inst.prototype.MoveTo=function(p){this.pr.Vers=p};
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);
+const tot=new M.Inst("Player");tot.ecrit("Name","Eve");tot.ecrit("DisplayName","Eve");tot.ecrit("UserId",9);M.hooks.joueurs=[tot];
 s+="\n;(function()\n"+fs.readFileSync("scenario.luau","utf8")+"\nend)()\n";
 try{M.charger("Maison",s,M.scr)}catch(e){console.log("ECHEC",e.message.slice(0,400),(e.stack||"").split("\n").slice(1,4).join("\n"));process.exitCode=1}

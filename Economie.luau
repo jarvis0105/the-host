@@ -382,7 +382,9 @@ return function(o)
 			end
 			if #liste == 0 then -- jeu pas encore publié, ou personne : les joueurs présents
 				for j, e in etat do
-					table.insert(liste, { nom = j.DisplayName, total = e.total.Value })
+					if e.total then -- pas le cerf joué par l'ordinateur
+						table.insert(liste, { nom = j.DisplayName, total = e.total.Value })
+					end
 				end
 				table.sort(liste, function(a, b)
 					return a.total > b.total

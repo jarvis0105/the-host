@@ -21,7 +21,7 @@ return function(o)
 		return h ~= nil and ((h.Position - o.cercle) * Vector3.new(1, 0, 1)).Magnitude < 7.5
 	end
 	-- La file : cercle ou bouton, dans l'ordre d'arrivée.
-	local ordre = {}
+	local ordre, premierA = {}, nil -- premierA : depuis quand quelqu'un attend
 	function S.file()
 		for _, j in Players:GetPlayers() do
 			local dedans = o.pret(j) and (j:GetAttribute("EnFile") == true or dansLeCercle(j))
@@ -38,11 +38,13 @@ return function(o)
 			end
 		end
 		local file = table.move(ordre, 1, math.min(#ordre, CONFIG.JoueursMax), 1, {})
+		premierA = #file > 0 and (premierA or os.clock()) or nil
 		o.tableau:SetAttribute("File", #file)
 		return file
 	end
 	function S.besoin()
-		return EN_STUDIO and 1 or CONFIG.JoueursMin -- seul en Studio pour tester
+		local assez = EN_STUDIO or premierA and os.clock() - premierA > CONFIG.BotCerf.attenteSeul -- personne d'autre : le cerf sera un bot
+		return assez and 1 or CONFIG.JoueursMin
 	end
 
 	local function partir(joueurs, options, donnees)

@@ -30,12 +30,11 @@ function assembler(m,ou){const L=new Map(),W=new Map(),fait=new Map();for(const 
  const pl=x=>{if(fait.has(x))return fait.get(x);const l=L.get(x),w=W.get(x);const r=l?pl(l.pr.Attachment0.par).mul(l.pr.Attachment0.pr.CFrame).mul(l.pr.Transform).mul(l.pr.Attachment1.pr.CFrame.Inverse()):w?pl(w[0]).mul(w[1]):ou;fait.set(x,r);return r};
  return m.desc().filter(x=>/Part$/.test(x.c)&&x.pr.Size).map(x=>[x,pl(x)])}
 const pas=()=>{RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03);for(const d of cerf.desc())if(d.c==="AnimationConstraint")d.pr.Transform=new M.CF();(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(.03)};
-g.joueur.SetAttribute("Pose",undefined);pas();{const l=[];for(const[r,x0]of[[180,0],[215,8],[90,16]])for(const[x,c]of assembler(cerf,new M.CF(new M.V(x0,60,0)).mul(M.G.t.CFrame.Angles(0,(r-180)*Math.PI/180,0)))){const q=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=q}fs.writeFileSync("ramure.json",JSON.stringify(l));const y=l.filter(p=>p.n==="Bois").map(p=>p.p[1]);console.log("bois",y.length/3,"cou",l.filter(p=>p.n==="Cou").length/3,"haut",(Math.max(...y)-56.35).toFixed(1))}const ou=(x,z=0)=>new M.CF(new M.V(x,60,z));
+g.joueur.SetAttribute("Pose",undefined);pas();{const l=[];for(const[r,x0]of[[180,0],[215,8],[90,16]])for(const[x,c]of assembler(cerf,new M.CF(new M.V(x0,60,0)).mul(M.G.t.CFrame.Angles(0,(r-180)*Math.PI/180,0)))){const q=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=q}fs.writeFileSync("ramure.json",JSON.stringify(l));{const n=l.length/3,c=l.slice(0,n),av=p=>p.p[2]-p.s[2]/2,h=c.find(p=>p.n==="Fakehead"),y=c.filter(p=>p.n==="Eyes"&&av(p)<av(h));if(y.length!==2)throw Error("yeux du cerf visibles de face : "+y.length)}const y=l.filter(p=>p.n==="Bois").map(p=>p.p[1]);console.log("bois",y.length/3,"cou",l.filter(p=>p.n==="Cou").length/3,"haut",(Math.max(...y)-56.35).toFixed(1))}const ou=(x,z=0)=>new M.CF(new M.V(x,60,z));
 const pieds=l=>Math.min(...l.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y)),sol=pieds(assembler(cerf,ou(0)));
 const L=[["flair",.4],["eternue",.7],["eternue",.85],["charge",.5],["piege",.3],["cadenas",.75],["embuscade",.6],["mur",.4],["mur",1.2],["prise",.5],["victoire",1.2],["victoire",5.6],["boude",.7]];
 const listes=[[],[]];L.forEach(([n,q],k)=>{g.joueur.SetAttribute("PoseA",t-q);g.joueur.SetAttribute("Pose",n);pas();const cote=k<7?0:1,l=assembler(cerf,ou((k%7)*-5.6));for(const[x,c]of l){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(listes[cote],x);x.pr.CFrame=s}
  const e=pieds(l)-sol;console.log(n,q,"pieds",e.toFixed(2),Math.abs(e)>.25&&n!=="mur"?"<<< ECART":"")});
-g.joueur.SetAttribute("PoseA",t-9);g.joueur.SetAttribute("Pose","charge");pas();console.log("geste fini, corps libre :",cerf.desc().filter(d=>d.c==="AnimationConstraint").every(d=>d.pr.Transform.r.every((v,i)=>Math.abs(v-[1,0,0,0,1,0,0,0,1][i])<1e-9)));
 for(const n of["flair","eternue","charge","piege","cadenas","embuscade","mur","prise"]){g.joueur.SetAttribute("PoseA",t-.3);g.joueur.SetAttribute("Pose",n);try{image(.033)}catch(e){console.log("ERREUR arme",n,e.message.slice(0,200));break}}
 listes.forEach((l,i)=>fs.writeFileSync(`gestes${i}.json`,JSON.stringify(l)));
 // La prise : on photographie la vignette à quatre instants.
@@ -44,3 +43,21 @@ const vus=[],quand=[.05,.35,.6,.85];M.G.t.task.wait=()=>{t+=.02;return .02};cons
 const w0=M.G.t.task.wait;const d0=t;M.G.t.task.wait=()=>{const s=t-d0;if(vus.length<4&&s>=quand[vus.length]){const wm=[...g.joueur.desc(),...M.game.desc()].filter(x=>x.c==="WorldModel").pop()||vig;const l=[];for(const m of wm.ch)for(const x of m.desc())if(/Part$/.test(x.c)&&x.pr.Size)sortie(l,x);vus.push(l);fs.writeFileSync(`prise${vus.length-1}.json`,JSON.stringify(l))}return w0()};
 const N=M.G.t.Instance.new;M.G.t.Instance.new=(...q)=>{const x=N(...q);if(q[0]==="WorldModel")vig=x;return x};
 try{ev.ev.OnClientEvent.tirer("prise",raton,mou,"Ana : EN CAGE");console.log("prise : vues",vus.length,"corps mou rendu visible :",mou.desc().filter(x=>/Part$/.test(x.c)).every(x=>!x.pr.LocalTransparencyModifier))}catch(e){console.log("ERREUR prise",e.message.slice(0,300))}
+// La marche : debout, tête droite, un pied au sol à chaque instant, à toutes les allures.
+{const T=M.G.t.CFrame,l=[];let rang=0;
+const hache=corps("Hache"),HM=hache.desc().filter(x=>x.pr.Size),bas=HM.map(x=>x.pr.CFrame.p.Y-x.pr.Size.Y/2),haut=HM.map(x=>x.pr.CFrame.p.Y+x.pr.Size.Y/2),mil=new M.CF(new M.V(0.28,(Math.min(...bas)+Math.max(...haut))/2,0));
+g.joueur.SetAttribute("Pose",undefined);g.joueur.SetAttribute("Geste",undefined);
+const essais=[["CorpsCarry","intrus",0],["CorpsCarry","intrus",8,"discret"],["CorpsCarry","intrus",14],["CorpsCarry","intrus",22,"sprint"],["CorpsChasseur","proprio",0],["CorpsChasseur","proprio",18],["CorpsChasseur","proprio",18,"coup"]];
+for(const[nom,role,v,allure]of essais){for(const x of[...pe.ch])if(x.pr.Name==="Deguisement")x.ecrit("Parent",null);
+ const m=pret(nom);m.pr.Name="Corps";m.SetAttribute("Role",role);m.ecrit("Parent",mk("Folder","Deguisement",pe));g.joueur.SetAttribute("Allure",allure);
+ const repos=assembler(m,ou(0)),solR=Math.min(...repos.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y));
+ hr.pr.Anchored=false;hr.pr.AssemblyLinearVelocity=new M.V(0,0,-v);let pire=0,tete=0,buste=0;
+ const tic=()=>{t+=.03;RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03);(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(.03)};
+ for(let k=0;k<20;k++)tic();
+ if(allure==="coup")g.joueur.SetAttribute("Geste",t);
+ for(let k=0;k<60;k++){tic();const L=assembler(m,ou(0)),de=n=>L.find(([x])=>x.pr.Name===n)[1];
+  pire=Math.max(pire,Math.abs(pieds(L)-solR));const av=c=>Math.asin(-c.r[5])*57.3;tete=Math.max(tete,Math.abs(av(de("Head"))));buste=Math.max(buste,Math.abs(av(de("UpperTorso"))));
+  if([3,8,13].includes(k)&&!(v===0&&k>3)){for(const[x,c]of assembler(m,ou(rang*-4.6))){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=s}
+   if(role==="proprio"){const main=assembler(m,ou(rang*-4.6)).find(([x])=>x.pr.Name==="RightHand")[1].mul(new M.CF(new M.V(0,-.15,-.9))).mul(T.Angles(-Math.PI/2,0,0)).mul(T.Angles(0,-Math.PI/2,0));for(const x of HM){const c=main.mul(mil.Inverse().mul(x.pr.CFrame)),s=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=s}}rang++}}
+ const faux=pire>.3||tete>25||buste>38;console.log("marche",nom,v,allure||"","pied/sol",pire.toFixed(2),"tete",tete.toFixed(0),"buste",buste.toFixed(0),faux?"<<< ECART":"");if(faux)process.exitCode=1}
+fs.writeFileSync("marche.json",JSON.stringify(l))}

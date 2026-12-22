@@ -166,7 +166,7 @@ pages.jouer = { "JOUER", function(p)
 	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 84), UDim2.fromOffset(4, 344), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
-	petit(p, "1 cerf contre 1 à 4 ratons. Départ dès que deux joueurs sont prêts ; si tu attends seul, on te trouve un autre serveur.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 438), 15, C.OS)
+	petit(p, "1 cerf contre 1 à 4 ratons. Départ dès que deux joueurs sont prêts. Seul, tu affrontes un cerf joué par l'ordinateur.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 438), 15, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 344), Size = UDim2.fromOffset(406, 156), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	arrondir(prive, 10, 0)
 	if tableau:GetAttribute("Prive") then
@@ -728,9 +728,9 @@ task.spawn(function()
 			lueur = place:FindFirstChild("LueurFeu", true)
 		end
 		for k, f in flammes do
-			local h = 1 + math.noise(t * 2.2, (k + 1) // 2 * 7.3) * 0.7
+			local h = 1 + math.noise(t * 2.2, (k + 3) // 4 * 7.3) * 0.7
 			f[1].Size = f[2] * Vector3.new(1, h, 1)
-			f[1].CFrame = f[3] + Vector3.new(math.noise(t * 1.6, k // 2) * 0.3, f[2].Y * (h - 1) / 2, 0)
+			f[1].CFrame = f[3] + Vector3.new(math.noise(t * 1.6, (k + 3) // 4) * 0.3, f[2].Y * (h - 1) / 2, 0)
 		end
 		if lueur then
 			lueur.Brightness = 1.7 + math.noise(t * 3, 4) * 0.8

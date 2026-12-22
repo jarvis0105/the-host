@@ -26,13 +26,23 @@ return {
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
 	Boule = { duree = 2, repit = 8, rayon = 12, recharge = 20 }, -- pouvoir du raton
 	-- Butin et vies
-	JoueursMin = 2, -- un cerf et un raton au moins
+	JoueursMin = 2, -- un cerf et un raton ; seul, on joue contre le bot (BotCerf)
 	JoueursMax = 5, -- un cerf et quatre ratons
 	Quotas = { 3, 4, 5, 6 }, -- objets à rapporter selon le nombre de ratons
 	Places = 3, -- places dans le sac
 	PlacesCostaud = 2, -- en plus pour le Costaud
 	PoidsButin = 0.05, -- vitesse perdue par place occupée
 	Vies = 4,
+	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
+	BotCerf = {
+		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
+		attenteSeul = 18, -- secondes à attendre un autre joueur avant de lancer une partie seul
+		vitesse = 0.92, -- par rapport à un joueur
+		vue = 48, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
+		reaction = 0.5, -- temps avant de réagir
+		repit = 1.6, -- pause après un coup réussi
+		fouille = 0.5, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+	},
 	Invulnerable = 2.5, -- après un coup
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
 	PorteeDiscret = 14, -- un raton discret n'est senti par le cerf qu'en dessous de cette distance
@@ -57,7 +67,7 @@ return {
 		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille en silence. G : trois faux bruits, et le cerf sursaute" },
 	},
 	CompteARebours = 15, -- dans le cercle de lumière
-	PiecesTiroir = 5,
+	PiecesTiroir = 15,
 	DureeCapture = 2.2, -- jumpscare, avant le retour à la place
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 9, -- petit film de fin : les gagnants fêtent ça, les perdants regardent depuis une cage
@@ -67,16 +77,18 @@ return {
 	CadeauQuotidien = { base = 40, parJour = 20, joursMax = 7 },
 	-- Trois quêtes par jour, les mêmes pour tout le monde. `raisons` : ce que le serveur compte (Economie.quete) ; il paie tout seul quand c'est fini.
 	Quetes = {
-		{ id = "objets", texte = "Rapporte 4 objets à la décharge", raisons = { "objet" }, but = 4, pieces = 60, icone = "sac" },
+		{ id = "objets", texte = "Charge 4 objets dans la camionnette", raisons = { "objet" }, but = 4, pieces = 60, icone = "sac" },
 		{ id = "copains", texte = "Relève ou libère 2 copains", raisons = { "relever", "liberation" }, but = 2, pieces = 60, icone = "raton" },
 		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 50, icone = "jouer" },
-		{ id = "tiroirs", texte = "Trouve 4 fois des pièces dans un tiroir", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
+		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
 		{ id = "argent", texte = "Vole pour 250 $ de butin", raisons = { "butin" }, but = 250, pieces = 70, icone = "liasse" },
 		{ id = "coups", texte = "Touche le cerf 3 fois", raisons = { "coup", "lancer" }, but = 3, pieces = 60, icone = "casserole" },
 		{ id = "gagner", texte = "Gagne une partie", raisons = { "victoire" }, but = 1, pieces = 50, icone = "couronne" },
 		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 ratons", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
 	},
-	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin, au fond du jardin
+	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
+	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
+	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 7.4 },
 	-- Le hub : son centre (le feu de camp), puis chaque lieu par rapport à lui. Le décor et la minimap lisent les mêmes chiffres.
 	Hub = Vector3.new(0, 0, 135), -- côté rue : la façade se voit dès l'arrivée
 	LieuxHub = {

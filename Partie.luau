@@ -109,7 +109,7 @@ return function(o)
 				return
 			end
 			if places(e) + def[3] > capacite(joueur, e) then
-				o.alerte({ joueur }, "Sac plein ! File à la décharge", nil, 2)
+				o.alerte({ joueur }, "Sac plein ! File à la camionnette", nil, 2)
 				return
 			end
 			prompt.Enabled = false
@@ -168,59 +168,15 @@ return function(o)
 		end
 	end
 
-	---------------------------------------------------------------- Décharge : point de départ des ratons, et refuge
+	---------------------------------------------------------------- Les camionnettes : point de départ des ratons, dépôt du butin, et refuge
 
 	local LIMITE, ZONE = -85, CONFIG.Decharge -- le cerf ne passe pas la palissade
+	local ranger
 	P.depart = ZONE
 	function P.decharge(maison)
-		local d = maison.dossier
-		local rng = Random.new(5)
-		local function b(taille, cf, couleur, matiere, nom, forme)
-			local p = o.bloc(d, taille, cf.Position, couleur, matiere, nom or "Decharge", forme)
-			p.CFrame = cf
-			return p
-		end
-		local disque = b(V(0.12, 18, 18), CFrame.new(ZONE + V(0, 0.08, 0)) * DEBOUT, VIOLET, M.Neon, "ZoneLivraison", Cy)
-		disque.CanCollide, disque.Transparency = false, 0.55
-		local bord = b(V(0.1, 19, 19), CFrame.new(ZONE + V(0, 0.05, 0)) * DEBOUT, rgb(70, 30, 120), M.SmoothPlastic, "Decharge", Cy)
-		bord.CanCollide = false
-		o.lumiere(disque, 26, 2, VIOLET)
-		-- Bennes, couvercles ouverts, qui débordent.
-		for _, s in { { -14, -103, 8 }, { 13, -104, -12 }, { -33, -97, 80 } } do
-			local cf = CFrame.new(s[1], 0, s[2]) * CFrame.Angles(0, math.rad(s[3]), 0)
-			b(V(9, 4.6, 4.8), cf * CFrame.new(0, 2.6, 0), rgb(40, 74, 66), M.Metal)
-			b(V(9.4, 0.5, 5.2), cf * CFrame.new(0, 5, 0), rgb(28, 54, 50), M.Metal)
-			b(V(8.4, 0.3, 4.4), cf * CFrame.new(0, 5.2, 0), NOIR)
-			b(V(9, 0.3, 4.4), cf * CFrame.new(0, 7, 2.9) * CFrame.Angles(math.rad(-70), 0, 0), rgb(28, 54, 50), M.Metal)
-			for k = 1, 4 do
-				b(V(2, 1.6, 1.8), cf * CFrame.new(-4.4 + k * 1.8, 5.7, rng:NextNumber(-1, 1)) * CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 3), 0), k % 2 == 0 and rgb(44, 38, 58) or rgb(196, 190, 204), M.Rubber)
-			end
-		end
-		-- Montagnes de sacs, cartons, pneus, frigo et canapé.
-		for _, tas in { { 27, -101, 11 }, { -24, -106, 8 }, { 36, -94, 6 } } do
-			for k = 1, tas[3] do
-				local h = k > tas[3] * 0.6 and 2.2 or 0.8
-				local p = CFrame.new(tas[1] + rng:NextNumber(-4, 4) / h, h, tas[2] + rng:NextNumber(-3, 3) / h) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4))
-				b(V(2.4, 1.9, 2.2), p, k % 3 == 0 and rgb(150, 108, 68) or k % 3 == 1 and rgb(40, 34, 52) or rgb(62, 54, 78), k % 3 == 0 and M.Cardboard or M.Rubber)
-			end
-		end
-		for k = 0, 3 do
-			b(V(0.8, 2.8, 2.8), CFrame.new(20, 0.4 + k * 0.8, -106) * DEBOUT, k % 2 == 0 and NOIR or rgb(40, 36, 46), M.Rubber, "Decharge", Cy)
-		end
-		b(V(2.8, 6, 2.6), CFrame.new(5, 2.6, -106) * CFrame.Angles(0, 0.3, math.rad(7)), rgb(206, 202, 214))
-		b(V(6, 1.4, 2.6), CFrame.new(-4, 0.9, -106), rgb(98, 44, 84), M.Fabric)
-		b(V(6, 2, 0.8), CFrame.new(-4, 2, -107), rgb(98, 44, 84), M.Fabric)
-		-- Enseigne et lampadaires violets.
-		for _, x in { -5, 5 } do
-			b(V(0.5, 11, 0.5), CFrame.new(x, 5.5, -108), rgb(60, 50, 74), M.Metal)
-		end
-		local enseigne = o.panneau(d, V(13, 3, 0.4), V(0, 10, -107.8), rgb(38, 24, 60), "LA DÉCHARGE", 120)
-		enseigne.TextColor3 = rgb(214, 170, 255)
-		for _, x in { -30, 30 } do
-			b(V(0.4, 9, 0.4), CFrame.new(x, 4.5, -90), NOIR, M.Metal)
-			local ampoule = b(V(1.4, 0.4, 1.4), CFrame.new(x, 9, -90), VIOLET, M.Neon)
-			o.lumiere(ampoule, 28, 1.8, VIOLET)
-		end
+		ranger = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, route = CONFIG.Route, chauffeur = function(k)
+			return o.creerCorps("intrus", ({ "Brain", "Chaos", "Carry" })[k])
+		end })
 	end
 
 	local function livrer(joueur, e, m)
@@ -228,8 +184,28 @@ return function(o)
 		for _, objet in e.sac do
 			total += objet:GetAttribute("Valeur")
 			m.livres += objet:GetAttribute("Compte")
-			objet:Destroy()
 		end
+		-- Chargée, la camionnette file vers l'horizon. À la dernière livraison, tout le convoi part, les ratons libres à l'arrière : c'est le film de fin.
+		local dernier = m.livres >= m.quota
+		local partants, equipage = ranger(e.sac, dernier), {}
+		if dernier then
+			m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
+			for j, s in m.intrus do
+				if s == "actif" and racine(j) then
+					table.insert(equipage, j.Character)
+				end
+			end
+			task.delay(0.4, function() -- dans le film, ce sont leurs doubles qui montent : les vrais attendent derrière la caméra
+				for k, perso in equipage do
+					local humain = perso.Parent and perso:FindFirstChildOfClass("Humanoid")
+					if humain then
+						humain.WalkSpeed = 0
+						perso:PivotTo(CFrame.new(ZONE + V(k * 4 - 10, 3, 12.5)))
+					end
+				end
+			end)
+		end
+		o.effetClient:FireAllClients("depart", partants, dernier, equipage)
 		table.clear(e.sac)
 		majSac(joueur)
 		-- À deux dans le cercle, la prise vaut un quart de plus ; et chaque livraison remet d'aplomb.
@@ -518,27 +494,29 @@ return function(o)
 		end)
 		return true
 	end
+	local function regard(joueur, allume)
+		local corps = o.corpsDe(joueur)
+		for _, p in corps and corps.Details:GetChildren() or {} do
+			if p.Name == "Eyes" then
+				p.Color, p.Material = allume and rgb(255, 26, 34) or NOIR, allume and M.Neon or M.SmoothPlastic
+				local lueur = p:FindFirstChildOfClass("PointLight")
+				if lueur then
+					lueur.Enabled = allume
+				end
+			end
+		end
+	end
 	local function finEmbuscade(joueur)
 		if joueur:GetAttribute("Embuscade") then
 			joueur:SetAttribute("Embuscade", nil)
-			local corps = o.corpsDe(joueur)
-			local yeux = corps and corps.Details:FindFirstChild("Eyes")
-			if yeux then
-				yeux.Color, yeux.Material = rgb(255, 26, 34), M.Neon
-				yeux.PointLight.Enabled = true
-			end
+			regard(joueur, true)
 		end
 	end
 	function CERF.embuscade(joueur) -- yeux éteints, pas muets : le prochain coup fait le double
 		joueur:SetAttribute("EmbuscadeFin", workspace:GetServerTimeNow() + CONFIG.EmbuscadeDuree)
 		joueur:SetAttribute("Embuscade", true)
 		P.pose(joueur, "embuscade")
-		local corps = o.corpsDe(joueur)
-		local yeux = corps and corps.Details:FindFirstChild("Eyes")
-		if yeux then
-			yeux.Color, yeux.Material = NOIR, M.SmoothPlastic
-			yeux.PointLight.Enabled = false
-		end
+		regard(joueur, false)
 		task.delay(CONFIG.EmbuscadeDuree, finEmbuscade, joueur)
 		return true
 	end
@@ -626,6 +604,287 @@ return function(o)
 		end
 	end
 
+	---------------------------------------------------------------- Le cerf joué par l'ordinateur
+
+	-- Pour les règles, c'est un joueur comme un autre : une table avec les mêmes noms (Character, GetAttribute, DisplayName…). Ses attributs sont
+	-- posés sur son corps, où le script client les lit (étiquette « CerfBot »). Il ne triche pas : il voit devant lui, il entend, il se souvient.
+	local PathfindingService = game:GetService("PathfindingService")
+	function P.creerBot()
+		local modele = Instance.new("Model")
+		modele.Name = "CerfBot"
+		local h = o.creerPart({ Name = "HumanoidRootPart", Size = V(2, 2, 1), Position = V(0, -200, 0), Transparency = 1, Anchored = false }, modele)
+		local tete = o.creerPart({ Name = "Head", Size = V(1, 1, 1), Position = V(0, -198.4, 0), Transparency = 1, Anchored = false, CanCollide = false, Massless = true }, modele)
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = h, tete, tete
+		local humain = Instance.new("Humanoid")
+		humain.RigType, humain.HipHeight, humain.RequiresNeck = Enum.HumanoidRigType.R15, 2, false -- ni jambes ni cou : le corps qu'on voit est posé dessus
+		humain.DisplayDistanceType, humain.Parent = Enum.HumanoidDisplayDistanceType.None, modele
+		modele.PrimaryPart, modele.Parent = h, workspace
+		h:SetNetworkOwner(nil)
+		modele:AddTag("CerfBot")
+		modele:SetAttribute("Classe", "Carry")
+		local bot = { Character = modele, DisplayName = "Le cerf", Name = "CerfBot", UserId = 0, Parent = modele }
+		function bot.GetAttribute(_, nom)
+			return modele:GetAttribute(nom)
+		end
+		function bot.SetAttribute(_, nom, valeur)
+			modele:SetAttribute(nom, valeur)
+		end
+		function bot.entendre() end -- ce que le serveur dirait à l'écran du cerf ; P.piloter l'écoute
+		etat[bot] = { equipe = {}, stock = {}, passes = {}, endurance = 100, prochainBruit = 0, etape = 99 }
+		return bot
+	end
+	function P.retirerBot(bot)
+		etat[bot] = nil
+		bot.Parent = nil
+		bot.Character:Destroy()
+	end
+
+	-- `lieux` : où il fait sa ronde.
+	function P.piloter(bot, m, lieux)
+		local R = CONFIG.BotCerf
+		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
+		local chemin = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
+		local portes = {}
+		for _, p in m.maison.dossier:GetChildren() do
+			if p.Name == "Porte" and p:FindFirstChildOfClass("ProximityPrompt") then
+				table.insert(portes, p)
+				local passe = Instance.new("PathfindingModifier") -- une porte fermée n'arrête pas son chemin : il l'ouvre
+				passe.PassThrough, passe.Parent = true, p
+			end
+		end
+		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
+		local ronde, cachette, capture, charge = nil, nil, nil, 0
+		bot.entendre = function(nom, a)
+			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
+			if p then -- un bruit donne une direction, pas une position exacte
+				piste = { p + (nom == "bruit" and V(math.random(-6, 6), 0, math.random(-6, 6)) or V(0, 0, 0)), os.clock() + R.reaction }
+			elseif nom == "frappe" and a then
+				pause = os.clock() + R.repit -- il savoure son coup : le temps de filer
+			end
+		end
+
+		local function degage(vers, perso) -- rien entre ses yeux et ce point
+			local filtre = RaycastParams.new()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, perso }, true
+			local yeux = h.Position + V(0, 1.6, 0)
+			return workspace:Raycast(yeux, vers - yeux, filtre) == nil
+		end
+		local function regarder()
+			local meilleur, distance = nil, math.huge
+			for j, s in m.intrus do
+				local hj, e = racine(j), etat[j]
+				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > LIMITE + 1 then
+					local d = hj.Position - h.Position
+					local portee = j:GetAttribute("Allure") == "discret" and CONFIG.PorteeDiscret or R.vue
+					if d.Magnitude < math.min(portee, distance) and (d.Magnitude < 8 or d.Unit:Dot(h.CFrame.LookVector) > 0.25) and degage(hj.Position, j.Character) then
+						meilleur, distance = j, d.Magnitude
+					end
+				end
+			end
+			return meilleur, distance
+		end
+
+		local points, rang, but, calculeA = {}, 1, nil, 0
+		local bloqueA, bloqueP = os.clock(), h.Position
+		local function aller(p) -- renvoie vrai quand il y est, faux s'il n'y a pas de chemin
+			local t = os.clock()
+			p = V(math.clamp(p.X, -62, 62), p.Y, math.max(p.Z, LIMITE + 4))
+			if (h.Position - p).Magnitude < 5 then
+				return true
+			end
+			if not but or (p - but).Magnitude > 4 or t > calculeA + 5 then
+				but, calculeA = p, t
+				local ok = pcall(chemin.ComputeAsync, chemin, h.Position, p)
+				if not ok or chemin.Status ~= Enum.PathStatus.Success then
+					points = {}
+					return false
+				end
+				points, rang = chemin:GetWaypoints(), 2
+			end
+			while points[rang] and ((points[rang].Position - h.Position) * V(1, 0, 1)).Magnitude < 2.4 do
+				rang += 1
+			end
+			local w = points[rang]
+			if not w then
+				but = nil
+				return #points > 0
+			end
+			humain.Jump = w.Action == Enum.PathWaypointAction.Jump
+			humain:MoveTo(w.Position)
+			if (h.Position - bloqueP).Magnitude > 3 then
+				bloqueA, bloqueP = t, h.Position
+			elseif t > bloqueA + 1.2 and humain.WalkSpeed > 0 then -- coincé contre un meuble : il saute et recalcule ; s'il insiste, on le pose au point suivant
+				humain.Jump, but = true, nil
+				if t > bloqueA + 4 then
+					bot.Character:PivotTo(CFrame.new(w.Position + V(0, 4, 0)) * h.CFrame.Rotation)
+					bloqueA = t
+				end
+			end
+			return nil
+		end
+		local function capacite(n, chance)
+			if math.random() < chance then
+				P.pouvoir(bot, n)
+			end
+		end
+		local function ouvrir()
+			for _, porte in portes do
+				local prompt = porte:FindFirstChildOfClass("ProximityPrompt")
+				local d = porte.Position - h.Position
+				if prompt and prompt.ActionText == "Ouvrir" and d.Magnitude < 6.5 and h.AssemblyLinearVelocity.Magnitude > 4 and d.Unit:Dot(h.CFrame.LookVector) > 0.4 and o.actions[prompt] then
+					o.actions[prompt](bot)
+				end
+			end
+		end
+
+		local function agir(t)
+			-- 1. Un raton à terre : il va le ramasser. Même délai qu'un joueur, le temps qu'un copain arrive.
+			local gisant, loin = nil, 70
+			for j, s in m.intrus do
+				local e = etat[j]
+				local d = s == "aterre" and e and e.aTerre and (e.aTerre.Position - h.Position).Magnitude or math.huge
+				if d < loin then
+					gisant, loin = e.aTerre, d
+				end
+			end
+			if gisant then
+				local prompt = gisant:FindFirstChildOfClass("ProximityPrompt")
+				if loin > 6 then
+					capture = nil
+					if aller(gisant.Position) ~= false then
+						return
+					end
+				else
+					humain:MoveTo(h.Position)
+					capture = capture or t
+					if t > capture + (prompt and prompt.HoldDuration or 1.3) + 0.4 and prompt and o.actions[prompt] then
+						capture, pause = nil, t + R.repit
+						o.actions[prompt](bot)
+					end
+					return
+				end
+			end
+			capture = nil
+
+			-- 2. Il en voit un : il fonce, il frappe.
+			local vu, d = regarder()
+			if vu then
+				if proie ~= vu then
+					pause = math.max(pause, t + R.reaction)
+					if t > vueA + 8 then
+						o.rugir(h.Position)
+					end
+				end
+				proie, vueA, piste, cachette, ronde = vu, t, nil, nil, nil
+				local cible = racine(vu).Position
+				if t < pause then
+					humain:MoveTo(h.Position)
+				elseif d < CONFIG.PorteeFrappe * 0.8 then
+					h.CFrame = CFrame.lookAt(h.Position, V(cible.X, h.Position.Y, cible.Z))
+					humain:MoveTo(cible)
+					o.frapper(bot)
+				else
+					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 then
+						humain:MoveTo(cible) -- en ligne droite : rien ne le gêne
+						if d > 13 and math.random() < 0.04 and t > (etat[bot].recharges[2] or 0) then
+							P.pouvoir(bot, 2)
+							charge = t + 1.25 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
+							humain:MoveTo(h.Position + (cible - h.Position).Unit * 60)
+						end
+					else
+						aller(cible)
+					end
+				end
+				piste = { cible, t }
+				return
+			end
+			if t < pause then
+				humain:MoveTo(h.Position)
+				return
+			end
+
+			-- 3. Il l'a perdu, ou il a entendu quelque chose : il va voir, et ouvre parfois une cachette tout près.
+			if piste and t > piste[2] then
+				local arrive = aller(piste[1])
+				if arrive == nil and t < piste[2] + 14 then
+					return
+				end
+				local poursuivait = proie ~= nil and t < vueA + 14
+				piste, proie, pause = nil, nil, t + 0.8
+				if math.random() < (poursuivait and R.fouille or R.fouille / 2) then
+					local pres = {}
+					for _, a in m.maison.armoires do
+						local ecart = a.Position - h.Position
+						if ecart.Magnitude < 18 and math.abs(ecart.Y) < 6 then
+							table.insert(pres, a)
+						end
+					end
+					cachette = pres[1] and { pres[math.random(#pres)], t + 7 }
+				elseif not poursuivait then
+					capacite(1, 0.5)
+				end
+				return
+			end
+			if cachette then
+				local placard = cachette[1]
+				if (placard.Position - h.Position).Magnitude < 8 then
+					humain:MoveTo(h.Position)
+					P.pose(bot, "flair")
+					pause = t + 1
+					cachette = nil
+					task.delay(0.8, function()
+						if o.manche() == m and not m.finie then
+							o.jouerSon("porte", placard.Position, 0.9)
+							o.surArmoire(bot, placard)
+						end
+					end)
+				elseif aller(placard.Position + (placard:GetAttribute("Sortie") or V(-1, 0, 0)) * 4) == false or t > cachette[2] then
+					cachette = nil
+				end
+				return
+			end
+
+			-- 4. Sa ronde : souvent vers ce qu'il reste à voler, parfois vers les cages.
+			if not ronde then
+				local restes, enCage = {}, false
+				for _, b in m.butins do
+					if b.Parent == m.maison.dossier and b.ProximityPrompt.Enabled then
+						table.insert(restes, b.Position)
+					end
+				end
+				for _, s in m.intrus do
+					enCage = enCage or s == "cage"
+				end
+				local tirage = math.random()
+				ronde = enCage and tirage < 0.3 and V(16, o.CAVE + 1, 8) or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
+			end
+			local arrive = aller(ronde)
+			if arrive ~= nil then
+				ronde, pause = nil, t + (arrive and 0.6 + math.random() * 1.6 or 0.2)
+				if arrive then
+					capacite(4, 0.35)
+					capacite(3, 0.3)
+					capacite(5, 0.12)
+				end
+			end
+		end
+
+		while o.manche() == m and not m.finie and h.Parent do
+			local t = os.clock()
+			if t < m.reveil or t < m.sonne then
+				bloqueA = t
+			elseif t > charge then
+				ouvrir()
+				agir(t)
+			end
+			task.wait(0.1)
+		end
+		if not h.Parent then
+			bot.Parent = nil -- tombé hors du monde : comme un joueur qui part
+		end
+	end
+
 	---------------------------------------------------------------- Triche
 
 	-- Un joueur ne peut pas avancer plus vite que son budget : 36 studs par seconde (le sprint le plus rapide en fait 26), 60 d'avance
@@ -633,7 +892,7 @@ return function(o)
 	-- shortcut: ne voit ni les murs traversés ni le vol lent ; ajouter un rayon entre deux positions si des tricheurs passent les murs.
 	function P.controler(joueur)
 		local m, e, h = o.manche(), etat[joueur], racine(joueur)
-		if not (m and e and h) or m.finie or m.intrus[joueur] ~= "actif" and m.proprio ~= joueur then
+		if type(joueur) == "table" or not (m and e and h) or m.finie or m.intrus[joueur] ~= "actif" and m.proprio ~= joueur then -- le bot : c'est nous qui le bougeons
 			return true
 		end
 		local t = os.clock()
@@ -700,7 +959,7 @@ return function(o)
 			P.controler(m.proprio)
 		end
 		local hp = m.proprio and racine(m.proprio)
-		if hp and hp.Position.Z < LIMITE and hp.Position.Y > -60 then -- la décharge est aux ratons
+		if hp and hp.Position.Z < LIMITE and hp.Position.Y > -60 then -- les camionnettes sont aux ratons
 			m.proprio.Character:PivotTo(CFrame.new(math.clamp(hp.Position.X, -38, 38), hp.Position.Y, LIMITE + 5) * hp.CFrame.Rotation)
 			o.alerte({ m.proprio }, "Ça pue trop par là. Garde ta maison !", nil, 1.6)
 		end
