@@ -1,0 +1,27 @@
+# Rendu soigné (Cycles, processeur seul) d'une scène : python affiche.py scene.json sortie.png [échelle] [échantillons]. Blender en module : pip install bpy.
+# scene.json : { fichiers, oeil, vise, focale, taille, lampes: [[position, puissance, couleur, rayon]], ciel: [bas, haut], lune: [position, rayon], sol, expo, flou }
+import sys,json,os
+D=os.path.dirname(os.path.abspath(__file__));sc,out=sys.argv[1:3];ech=float(sys.argv[3]) if len(sys.argv)>3 else 1;ech2=int(sys.argv[4]) if len(sys.argv)>4 else 48
+C=json.load(open(sc));v=lambda p:','.join(map(str,p))
+sys.argv=['x','--',out,','.join(C['fichiers']),v(C['oeil']),v(C['vise']),str(C.get('focale',24)),'eevee']+C.get('mots',[])
+src=open(D+'/rendu_monde.py',encoding='utf-8').read().split("cam=bpy.data.objects.new")[0].replace("d.use_custom_distance=True;d.cutoff_distance=p['l'][0]*1.3;","").replace("d.use_shadow=False","d.use_shadow=True")
+exec(src)
+def lampe(p,w,c,r):
+    d=bpy.data.lights.new('k','POINT');d.energy=w;d.color=c;d.shadow_soft_size=r;o=bpy.data.objects.new('k',d);S.collection.objects.link(o);o.location=K.to_3x3()@mu.Vector(p);o.visible_camera=False
+for l in C.get('lampes',[]):lampe(*l)
+def lumineux(c,f):
+    t=bpy.data.materials.new('e');t.use_nodes=True;N=t.node_tree.nodes;N.clear();e=N.new('ShaderNodeEmission');e.inputs[0].default_value=(*c,1);e.inputs[1].default_value=f;t.node_tree.links.new(e.outputs[0],N.new('ShaderNodeOutputMaterial').inputs[0]);return t
+if C.get('lune'):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=C['lune'][1],segments=48,ring_count=24,location=K.to_3x3()@mu.Vector(C['lune'][0]));o=bpy.context.object;o.data.materials.append(lumineux(C.get('lunecouleur',(1,.86,.62)),C.get('luneforce',1.5)));o.visible_diffuse=o.visible_glossy=False
+if 'sol' in C:
+    bpy.ops.mesh.primitive_plane_add(size=1600,location=(0,0,C['sol']));o=bpy.context.object;o.data.materials.append(mat((.2,.21,.24),False,'Grass'))
+cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));S.collection.objects.link(cam);S.camera=cam;cam.data.lens=C.get('focale',24);cam.data.clip_end=2000
+A=K.to_3x3()@L;B=K.to_3x3()@mu.Vector(C['vise']);cam.location=A;cam.rotation_euler=(B-A).to_track_quat('-Z','Y').to_euler();cam.rotation_euler.rotate_axis('Z',math.radians(C.get('roulis',0)))
+if C.get('flou'):cam.data.dof.use_dof=True;cam.data.dof.focus_distance=C['flou'][0];cam.data.dof.aperture_fstop=C['flou'][1]
+S.render.resolution_x,S.render.resolution_y=[int(q*ech) for q in C.get('taille',(1920,1080))]
+W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;N=W.node_tree.nodes;Lk=W.node_tree.links.new;bg=N['Background'];bas,haut=C.get('ciel',((.05,.085,.19),(.006,.01,.04)))
+g=N.new('ShaderNodeTexCoord');x=N.new('ShaderNodeSeparateXYZ');r=N.new('ShaderNodeValToRGB');Lk(g.outputs['Generated'],x.inputs[0]);Lk(x.outputs[2],r.inputs[0]);Lk(r.outputs[0],bg.inputs[0]);r.color_ramp.elements[0].color=(*bas,1);r.color_ramp.elements[1].color=(*haut,1);r.color_ramp.elements[1].position=.55;bg.inputs[1].default_value=C.get('fond',1)
+S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=C.get('expo',.6)
+S.render.engine='CYCLES';S.cycles.samples=ech2;S.cycles.use_denoising=True;S.cycles.max_bounces=4;S.cycles.sample_clamp_indirect=3
+S.render.filepath=out
+if __name__=='__main__':bpy.ops.render.render(write_still=True)
