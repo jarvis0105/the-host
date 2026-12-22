@@ -1,0 +1,52 @@
+# Publie PasChezMoi.rbxl sur Roblox, à la main : onglet Actions → Publier sur Roblox → Run workflow.
+# Réglages du dépôt (Settings → Secrets and variables → Actions) : secret ROBLOX_API_KEY, variable ROBLOX_PLACE_ID.
+name: Publier sur Roblox
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "brouillon : enregistre une version sans la montrer aux joueurs ; en ligne : la publie"
+        type: choice
+        options: [brouillon, en ligne]
+        default: brouillon
+permissions:
+  contents: read
+concurrency: publier
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Contrôler les scripts et la place
+        working-directory: outils
+        run: |
+          node verif.mjs
+          node lire_place.mjs | tee /tmp/place.txt
+          test "$(grep -c identique /tmp/place.txt)" -eq 12
+      - name: Envoyer à Roblox
+        env:
+          CLE: ${{ secrets.ROBLOX_API_KEY }}
+          PLACE: ${{ vars.ROBLOX_PLACE_ID }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          [ -n "$CLE" ] || { echo "::error::Le secret ROBLOX_API_KEY manque."; exit 1; }
+          [[ "$PLACE" =~ ^[0-9]+$ ]] || { echo "::error::La variable ROBLOX_PLACE_ID manque ou n'est pas un nombre."; exit 1; }
+          enligne=false; [ "$MODE" = "en ligne" ] && enligne=true
+          api() { curl -sS --fail-with-body --max-time 120 -H "x-api-key: $CLE" "$@"; }
+          op=$(api -X PATCH "https://apis.roblox.com/assets/v1/assets/$PLACE" \
+            --form-string "request={\"assetId\": $PLACE, \"assetType\": \"Place\", \"published\": $enligne}" \
+            --form "fileContent=@PasChezMoi.rbxl;type=application/octet-stream") || { echo "::error::Refus de Roblox : $op"; exit 1; }
+          op=$(jq -er .path <<<"$op")
+          for _ in $(seq 30); do
+            sleep 4
+            r=$(api "https://apis.roblox.com/assets/v1/$op") || continue
+            [ "$(jq -r '.done // false' <<<"$r")" = true ] || continue
+            jq -e '.error' <<<"$r" >/dev/null && { echo "::error::$(jq -c .error <<<"$r")"; exit 1; }
+            echo "Version $(jq -r '.response.revisionId' <<<"$r") envoyée ($MODE)." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          done
+          echo "::error::Roblox n'a pas confirmé en 2 minutes : regarder l'historique des versions."; exit 1
