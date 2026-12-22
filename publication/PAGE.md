@@ -2,25 +2,42 @@
 
 Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblox**. Dès qu'une partie a été jouée, les compléter par de vraies captures.
 
-**Nom :** Trash Bandits
+**Titre :** Trash Bandits [HORREUR]
 
-**Description :**
+**Phrase d'accroche :** Volez tout. Ne le réveillez pas.
 
-> Un manoir plein de trésors. Un cerf qui n'aime pas les visiteurs.
->
-> 1 cerf chasseur contre 1 à 4 ratons voleurs. Vide la maison, charge la camionnette, file avant la fin des 5 minutes… ou prends la hache et capture tout le monde.
->
-> RATONS
-> - Vole, cache-toi dans les armoires, relève tes copains, ouvre les cages
-> - 4 classes : Costaud, Ombre, Cerveau, Chaos
-> - Le Diadème maudit compte double, mais le cerf est prévenu
->
-> CERF
-> - Écoute les pas, flaire les traces, charge
-> - Pièges à loup, cadenas, embuscade
->
-> Seul ? Un cerf joué par l'ordinateur t'attend.
-> Quêtes chaque jour, boutique de cosmétiques, salons privés.
+**Description** (729 caractères) :
+
+```
+Un manoir plein de trésors. Un cerf qui déteste les visiteurs. 5 minutes pour tout vider.
+
+1 cerf chasseur contre 1 à 4 ratons voleurs, tous joués par de vraies personnes.
+
+RATONS
+- Vole le butin et charge-le dans la camionnette
+- Marche doucement : le cerf t'entend
+- Cache-toi, relève tes copains, ouvre leur cage
+- 4 classes : Costaud, Ombre, Cerveau, Chaos
+- Ose le Diadème maudit : il compte double, mais le cerf est prévenu
+
+CERF
+- Écoute les pas et flaire les traces
+- Charge, pose des pièges, tends une embuscade
+- Capture-les tous avant la fin du temps
+
+Seul ? Un cerf joué par l'ordinateur t'attend.
+Quêtes chaque jour, cadeau quotidien, salons privés entre amis.
+
+Premier jeu, encore en test : dis-nous ce qui cloche !
+```
+
+**Texte promotionnel** (à partager) :
+
+```
+4 ratons. 1 manoir. 1 cerf avec une hache.
+Volez tout, chargez la camionnette et filez avant qu'il vous attrape… ou soyez le cerf.
+Trash Bandits, horreur et fous rires sur Roblox. Tu joues quel camp ?
+```
 
 | Fichier | Où le mettre (Creator Hub, page du jeu) |
 |---|---|
