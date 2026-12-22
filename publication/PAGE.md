@@ -25,7 +25,7 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 | Fichier | Où le mettre (Creator Hub, page du jeu) |
 |---|---|
 | `icone.png` | Icône |
-| `miniature-1.jpg`, `-2`, `-3` | Miniatures, dans cet ordre |
+| `miniature-1.jpg` (ou `-1-sans-titre`), `-2`, `-3` | Miniatures, dans cet ordre |
 | `video.mp4` | Vidéo |
 
 Refaire les images : `node maison_run.mjs`, `node affiche.mjs`, puis `python affiche.py` (dans `outils/`).
