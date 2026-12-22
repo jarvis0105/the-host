@@ -1,0 +1,191 @@
+
+local function perso(j, p)
+	local c = creer("Model") c.Name = j.Name
+	local h = creer("Part") h.Name, h.Size, h.CFrame = "HumanoidRootPart", V(2, 2, 1), CFrame.new(p or V(0, 4, 156))
+	h.AssemblyLinearVelocity = Vector3.zero h.Anchored = false
+	h.Parent = c
+	local t = creer("Part") t.Name, t.CFrame = "Head", h.CFrame t.Parent = c
+	local hu = creer("Humanoid") hu.Name = "Humanoid" hu.Parent = c
+	local dg = creer("Folder") dg.Name = "Deguisement" dg.Parent = c
+	local co = creer("Model") co.Name = "Corps" co.Parent = dg
+	local de = creer("Model") de.Name = "Details" de.Parent = co
+	local ts = creer("Part") ts.Name, ts.CFrame, ts.Size = "UpperTorso", h.CFrame, V(2, 2, 1) ts.Parent = co
+	c.Parent = workspace
+	j.Character = c
+	return c
+end
+local function nouveau(nom, uid)
+	local j = creer("Player")
+	j.Name, j.DisplayName, j.UserId, j.Parent, j.PartyId = nom, nom, uid, Players, ""
+	perso(j)
+	return j
+end
+local A, B, D = nouveau("Ana", 1), nouveau("Bob", 2), nouveau("Dan", 3)
+joueurs(A, B, D)
+for _, j in { A, B, D } do tirer(Players.PlayerAdded, j) end
+assert(etat[A] and etat[B], "fiches")
+local function ici(j) return racine(j).Position end
+local function marcher(j, p) racine(j).CFrame = CFrame.new(p) end -- comme le ferait le client
+local function maisonNeuve() local r = Random.new(4) local mz = construireMaison(genererPlan(r), r) Partie.decharge(mz) return r, mz end
+local fin = {}
+
+---- 1. Capture, puis réinitialisation du personnage
+etat[D].preference = "cerf"
+local r, mz = maisonNeuve()
+local n = 0
+brancherPas(function()
+	n += 1
+	if not manche or manche.finie then return end
+	if n == 5 then
+		assert(manche.proprio == D and manche.intrus[A] == "actif", "roles")
+		-- juste après un déplacement voulu, le client renvoie une fois son ancienne position : toléré
+		local avant = ici(A)
+		teleporter(A, CFrame.new(avant + V(100, 0, 0)))
+		marcher(A, avant)
+		assert(Partie.controler(A), "ancienne position toleree")
+		marcher(A, avant + V(100, 0, 0))
+		assert(Partie.controler(A), "puis la nouvelle")
+		teleporter(A, CFrame.new(avant))
+	elseif n == 60 then
+		local avant = ici(A)
+		marcher(A, avant + V(0, 0, 90))
+		local ok = Partie.controler(A)
+		assert(not ok, "bond refuse " .. tostring(manche.intrus[A]) .. " " .. os.clock() - etat[A].grace .. " ancre " .. tostring(racine(A).Anchored))
+		assert((ici(A) - avant).Magnitude < 1, "ramene, ecart " .. (ici(A) - avant).Magnitude)
+		-- sprint honnete a 26 studs par seconde pendant 4 secondes
+		for k = 1, 40 do
+			etat[A].surTemps -= 0.1
+			marcher(A, ici(A) + V(k <= 20 and 2.64 or -2.64, 0, 0))
+			assert(Partie.controler(A), "sprint accepte " .. k)
+		end
+		-- vol rapide a 80 studs par seconde : refuse en moins de deux secondes
+		local vu = false
+		for k = 1, 20 do
+			etat[A].surTemps -= 0.1
+			marcher(A, ici(A) + V(8, 0, 0))
+			vu = vu or not Partie.controler(A)
+		end
+		assert(vu, "vitesse 80 refusee")
+		-- la charge du cerf passe
+		etat[D].surTemps -= 2 Partie.controler(D)
+		if not racine(D).Anchored then
+			for k = 1, 12 do etat[D].surTemps -= 0.1 marcher(D, ici(D) + V(0, 0, k % 2 == 0 and 4.8 or -4.8)) assert(Partie.controler(D), "charge " .. k) end
+		end
+	elseif n == 70 then
+		-- invite actionnée de loin : rien
+		local butin
+		for _, b in manche.butins do butin = butin or b.Parent and b end
+		tirer(butin.ProximityPrompt.Triggered, A)
+		assert(#etat[A].sac == 0, "ramassage a distance refuse")
+		teleporter(A, CFrame.new(butin.Position + V(0, 2, 0)))
+		tirer(butin.ProximityPrompt.Triggered, A)
+		assert(#etat[A].sac == 1, "ramassage de pres accepte : " .. (ici(A) - butin.Position).Magnitude .. " " .. tostring(Partie.controler(A)) .. " " .. tostring(manche.intrus[A]) .. " max " .. tostring(butin.ProximityPrompt.MaxActivationDistance) .. " places " .. butin:GetAttribute("Places") .. " " .. A:GetAttribute("Classe") .. " parent " .. tostring(butin.Parent ~= nil))
+	elseif n == 75 then
+		-- proximité du cerf : B au loin, A à dix puis vingt studs, debout, discret, puis caché
+		local function sent(d, allure, cache)
+			teleporter(B, CFrame.new(ici(D) + V(0, 0, 200)))
+			teleporter(A, CFrame.new(ici(D) + V(d, 0, 0)))
+			A:SetAttribute("Allure", allure)
+			etat[A].cache = cache
+			Partie.tic()
+			etat[A].cache = nil
+			return D:GetAttribute("Proximite")
+		end
+		assert(D:GetAttribute("Reveil") ~= nil, "heure du reveil publiee")
+		assert(sent(10, "marche") == 3 and sent(20, "marche") == 2, "proximite : marche")
+		assert(sent(20, "discret") == 0 and sent(10, "discret") == 3, "proximite : discret")
+		assert(sent(5, "marche", mz) == 0, "proximite : cache dans l'armoire")
+		A:SetAttribute("Allure", "marche")
+		-- embuscade : la fin est publiée ; à terre : l'heure du réveil aussi
+		manche.reveil = 0
+		Partie.pouvoir(D, 5)
+		assert(D:GetAttribute("Embuscade") == true and D:GetAttribute("EmbuscadeFin") ~= nil, "embuscade")
+		etat[B].invulnerable = 0
+		assert(Partie.degats(B, 9) and B:GetAttribute("DeboutA") ~= nil and manche.intrus[B] == "aterre", "a terre")
+		Partie.reveler(B, 2)
+	elseif n == 76 then
+		-- coup avec élan : rien au clic, touché après, esquive possible, annulé si le cerf est sonné
+		local function duel()
+			manche.reveil, manche.sonne, manche.prochaineFrappe = 0, 0, 0
+			etat[A].vie, etat[A].invulnerable, etat[A].cache = 4, 0, nil
+			teleporter(D, CFrame.new(V(0, 4, 0)))
+			teleporter(A, CFrame.new(V(0, 4, -5)))
+			frapper(D, Vector3.zAxis)
+			assert(etat[A].vie == 4, "coup avec elan : rien au clic")
+		end
+		D:SetAttribute("Embuscade", true)
+		duel() avancer(0.2)
+		assert(manche.intrus[A] == "aterre" and not D:GetAttribute("Embuscade"), "embuscade : coup double, puis finie")
+		Partie.reveler(A, 4)
+		duel() avancer(0.2) assert(etat[A].vie == 2, "touche apres l'elan : " .. etat[A].vie)
+		duel() teleporter(A, CFrame.new(V(0, 4, -30))) avancer(0.2) assert(etat[A].vie == 4, "esquive")
+		duel() manche.sonne = os.clock() + 1 avancer(0.2) assert(etat[A].vie == 4, "annule si sonne")
+		-- poursuite : les deux courent
+		manche.sonne = 0
+		teleporter(A, CFrame.new(V(0, 4, -12)))
+		D:SetAttribute("Embuscade", nil)
+		racine(A).AssemblyLinearVelocity, racine(D).AssemblyLinearVelocity = V(0, 0, -20), V(0, 0, -18)
+		Partie.tic() Partie.tic()
+		assert(A:GetAttribute("Poursuite") == true and D:GetAttribute("Poursuite") == true and not B:GetAttribute("Poursuite"), "poursuite")
+		racine(A).AssemblyLinearVelocity, racine(D).AssemblyLinearVelocity = Vector3.zero, Vector3.zero
+		avancer(3.2) Partie.tic()
+		assert(not A:GetAttribute("Poursuite") and not D:GetAttribute("Poursuite"), "poursuite finie")
+	elseif n == 77 then
+		-- latte qui grince : la course trahit le raton, le mode discret non. On regarde au tour suivant de la boucle.
+		local l = manche.maison.lattes[1]
+		manche.reveil, etat[A].vie, etat[A].cache = 0, 4, nil
+		A:SetAttribute("Allure", "discret")
+		D:SetAttribute("Bruit", nil)
+		teleporter(D, CFrame.new(l + V(0, 3, 14)))
+		teleporter(A, CFrame.new(l + V(0, 3, 0)))
+		racine(A).AssemblyLinearVelocity = V(0, 0, 10)
+	elseif n == 78 then
+		assert(D:GetAttribute("Bruit") == nil, "discret : la latte se tait")
+		A:SetAttribute("Allure", "marche")
+		teleporter(A, CFrame.new(manche.maison.lattes[1] + V(0, 3, 0)))
+	elseif n == 79 then
+		assert(D:GetAttribute("Bruit") ~= nil, "marche : la latte trahit")
+		racine(A).AssemblyLinearVelocity = Vector3.zero
+		-- sous le lit : invisible et introuvable au flair, mais ses yeux brillent et le cerf peut fouiller
+		local lit
+		for _, c in manche.maison.armoires do lit = lit or c:GetAttribute("Dedans") and c end
+		assert(lit, "une cachette basse existe")
+		local oeil = lit:FindFirstChild("Yeux")
+		local torse = corpsDe(A).UpperTorso
+		surArmoire(A, lit)
+		assert(etat[A].cache == lit and A:GetAttribute("Cache") and A:GetAttribute("Fente") and oeil.Transparency == 0 and torse.Transparency == 1, "sous le lit")
+		surArmoire(A, lit)
+		assert(etat[A].cache == nil and oeil.Transparency == 1 and torse.Transparency ~= 1, "ressorti")
+		surArmoire(A, lit)
+		etat[A].invulnerable = 0
+		surArmoire(D, lit)
+		assert(etat[A].cache == nil and manche.intrus[A] == "aterre" and oeil.Transparency == 1, "le cerf fouille et trouve : " .. manche.intrus[A])
+		Partie.reveler(A, 4)
+	elseif n == 80 then
+		tirer(A.Character.Humanoid.Died) -- réinitialisé, un copain est libre
+		assert(manche.intrus[A] == "cage", "en cage : " .. tostring(manche.intrus[A]))
+		fin.mort = os.clock()
+	elseif fin.mort and not fin.revenu and os.clock() > fin.mort + 5 then
+		fin.revenu = true
+		perso(A)
+		surPersonnage(A, A.Character)
+		local cage
+		for _, c in manche.maison.cages do cage = c.occupant == A and c or cage end
+		assert(cage and (ici(A) - cage.cf.Position).Magnitude < 1, "revenu dans sa cage")
+		assert(A:GetAttribute("EnPartie") == true and A:GetAttribute("Role") == "intrus", "toujours en partie")
+		-- le copain vient l'ouvrir
+		teleporter(B, cage.cf * CFrame.new(0, 0, -5))
+		surCage(B, cage)
+		assert(manche.intrus[A] == "actif", "libere")
+		-- reparti juste au moment ou il est libre : decharge, pas le hub
+		perso(A) surPersonnage(A, A.Character)
+		assert((ici(A) - Partie.depart).Magnitude < 5, "a la decharge")
+		manche.fin = os.clock() -- on arrete la manche
+	end
+end)
+jouerManche({ A, B, D }, r, mz)
+assert(fin.revenu and not manche, "manche 1 finie")
+assert(D:GetAttribute("Reveil") == nil and D:GetAttribute("EmbuscadeFin") == nil, "nettoye")
+print("1. capture, triche et cerf : bon")
+
+print("TOUT BON : manches")

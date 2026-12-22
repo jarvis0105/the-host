@@ -1,0 +1,4424 @@
+-- Trash Bandits : un joueur incarne le cerf chasseur, un à quatre joueurs incarnent les ratons voleurs.
+-- Les ratons partent de la décharge, vident la maison et rapportent le butin ; le cerf les met à terre et les capture.
+-- Ce script construit la maison (différente à chaque manche), habille les joueurs et déroule les manches.
+-- Règles et capacités : Partie. Achats et sauvegarde : Economie. Files et parties privées : Salon. Décor de la place : Hub.
+-- À mettre dans ServerScriptService (Script). Le décor se construit seul au lancement.
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+
+local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")) -- tous les réglages, prix et numéros de produits
+local LUMINOSITE = 1.6
+local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" }
+local HUB = CONFIG.Hub
+local LOBBY = CFrame.new(HUB + Vector3.new(0, 4, 21)) -- face au feu et au portail
+local C, R, T = CONFIG.Colonnes, CONFIG.Rangees, CONFIG.TailleCase
+local H, P, HP = CONFIG.HauteurMur, CONFIG.LargeurPorte, CONFIG.HauteurPorte
+
+local function rgb(r, g, b)
+	return Color3.fromRGB(r, g, b)
+end
+
+local COULEURS = {
+	mur = rgb(126, 120, 134),
+	facade = rgb(156, 84, 66),
+	toit = rgb(74, 54, 84),
+	bois = rgb(122, 84, 56),
+	boisClair = rgb(186, 140, 96),
+	blanc = rgb(226, 218, 202),
+	metal = rgb(160, 166, 172),
+	noir = rgb(34, 34, 40),
+	herbe = rgb(58, 92, 56),
+	feuillage = rgb(52, 110, 70),
+	lune = rgb(120, 150, 220),
+	lampe = rgb(255, 200, 128), -- ampoule chaude
+	or_ = rgb(172, 132, 58),
+	intrus = rgb(150, 166, 172),
+	proprio = rgb(168, 30, 28),
+}
+local M = Enum.Material
+local TOILES = { rgb(124, 52, 44), rgb(58, 74, 86), rgb(168, 132, 72), rgb(74, 86, 62), rgb(92, 62, 74) }
+
+---------------------------------------------------------------- Outils
+
+local function creerPart(props, parent)
+	local p = Instance.new("Part")
+	p.Anchored = true
+	p.TopSurface = Enum.SurfaceType.Smooth
+	p.BottomSurface = Enum.SurfaceType.Smooth
+	p.Material = Enum.Material.SmoothPlastic
+	for k, v in props do
+		p[k] = v
+	end
+	-- Ombres partout (lampes et torches les projettent), sauf pour les toutes petites pièces (gain de FPS).
+	if props.CastShadow == nil then
+		p.CastShadow = p.Size.Magnitude > 4
+	end
+	p.Parent = parent
+	return p
+end
+
+-- Raccourci pour le décor : un bloc ancré.
+local function bloc(dossier, taille, position, couleur, materiau, nom, forme)
+	return creerPart({
+		Name = nom or "Deco",
+		Size = taille,
+		Position = position,
+		Color = couleur,
+		Material = materiau or Enum.Material.SmoothPlastic,
+		Shape = forme or Enum.PartType.Block,
+	}, dossier)
+end
+
+local function lumiere(part, portee, luminosite, couleur)
+	local l = Instance.new("PointLight")
+	l.Range = portee
+	l.Brightness = luminosite
+	l.Color = couleur
+	l.Shadows = false
+	l.Parent = part
+	return l
+end
+
+local function creerTexte(parent, largeur, hauteur, texte, distanceMax)
+	local gui = Instance.new("BillboardGui")
+	gui.Size = UDim2.fromOffset(largeur, hauteur)
+	gui.StudsOffset = Vector3.new(0, 2.5, 0)
+	gui.MaxDistance = distanceMax or 40
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.TextScaled = true
+	label.Font = Enum.Font.PermanentMarker
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0
+	label.Text = texte
+	label.Parent = gui
+	gui.Parent = parent
+	return label
+end
+
+-- Panneau avec un texte sur sa face tournée vers +Z.
+local function panneau(dossier, taille, position, couleur, texte, tailleTexte)
+	local p = bloc(dossier, taille, position, couleur, Enum.Material.Wood, "Panneau")
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Back
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 40
+	gui.LightInfluence = 0 -- lisible même de nuit
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(0.92, 0.88)
+	label.Position = UDim2.fromScale(0.04, 0.06)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.PermanentMarker
+	label.TextColor3 = COULEURS.blanc
+	label.TextStrokeTransparency = 0.6
+	label.TextWrapped = true
+	label.TextScaled = true
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize = tailleTexte
+	limite.Parent = label
+	label.Text = texte
+	label.Parent = gui
+	gui.Parent = p
+	return label
+end
+
+-- Effet visuel : une gerbe de particules à un endroit (confettis, étincelles, nuage…), qui disparaît seule.
+local Debris = game:GetService("Debris")
+local function eclat(position, couleurs, nombre, options)
+	options = options or {}
+	local support = Instance.new("Part")
+	support.Anchored = true
+	support.CanCollide = false
+	support.CanQuery = false
+	support.CanTouch = false
+	support.Transparency = 1
+	support.Size = Vector3.one
+	support.Position = position
+	local pe = Instance.new("ParticleEmitter")
+	local cles = {}
+	for k, c in couleurs do
+		table.insert(cles, ColorSequenceKeypoint.new(#couleurs == 1 and (k - 1) or (k - 1) / (#couleurs - 1), c))
+	end
+	if #cles == 1 then
+		table.insert(cles, ColorSequenceKeypoint.new(1, couleurs[1]))
+	end
+	pe.Color = ColorSequence.new(cles)
+	pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, options.taille or 0.6), NumberSequenceKeypoint.new(1, 0) })
+	pe.Lifetime = NumberRange.new(0.6, options.duree or 1.4)
+	pe.Speed = NumberRange.new(options.vitesse or 12, (options.vitesse or 12) * 1.8)
+	pe.SpreadAngle = Vector2.new(180, 180)
+	pe.Acceleration = Vector3.new(0, options.gravite or -25, 0)
+	pe.Rotation = NumberRange.new(0, 360)
+	pe.RotSpeed = NumberRange.new(-200, 200)
+	pe.LightEmission = options.lumineux and 1 or 0.3
+	pe.Enabled = false
+	pe.Parent = support
+	support.Parent = workspace
+	pe:Emit(nombre)
+	Debris:AddItem(support, 3)
+end
+-- Sons (Creator Store, gratuits, créateurs vérifiés). Remplace un identifiant pour changer un son.
+local SONS = {
+	musique = 92277043831284, -- ambiance horreur en boucle
+	planche = 9120805690,
+	bonk = 132937320140224,
+	-- Comique et horreur mélangés ; une liste = un son au hasard à chaque fois.
+	couine = { 9125994570, 9125994773, 9125994778 }, -- jouet en caoutchouc
+	sifflet = 9119197913, -- sifflet à coulisse : quelqu'un tombe
+	chute = { 9113480915, 9113480917 },
+	os = { 9119559518, 9119560180 },
+	verre = { 9114614830, 9114615010 },
+	metal = { 9125719520, 9113860586 },
+	grogne = { 9114630281, 9114628818, 9114628620 }, -- le chasseur marmonne
+	renifle = { 9114850355, 9114850608, 9114850358 },
+	frisson = { 1842051776, 1842051779 },
+	grince = { 9120839010, 9120839174, 9126263691 },
+	coupure = 124307033081669,
+	porte = 85624114152325,
+	craquement = 9120830503,
+	frappe = 9120972321,
+	alarme = 131824351927349,
+	poing = 132504023010884,
+	pas = 9120880067, -- pas lourds du propriétaire
+	tiroir = 9120830503,
+	parquet = { 9125563505, 9125563589, 9125563842, 9125563299 }, -- lattes qui grincent
+	porteCave = 7309105153,
+}
+-- shortcut: objets Sound (simples) au lieu de la nouvelle Audio API (AudioPlayer + Emitter + Wire) ; passer à l'Audio API si on veut des effets audio.
+local function jouerSon(nom, ou, volume, vitesse)
+	local s = Instance.new("Sound")
+	local ids = SONS[nom]
+	s.SoundId = "rbxassetid://" .. (type(ids) == "table" and ids[math.random(#ids)] or ids)
+	s.Volume = volume or 0.8
+	s.PlaybackSpeed = (type(ids) == "table" and 0.9 + math.random() * 0.2 or 1) * (vitesse or 1)
+	s.RollOffMaxDistance = 120
+	if typeof(ou) == "Vector3" then
+		local support = Instance.new("Part")
+		support.Anchored, support.CanCollide, support.CanQuery, support.CanTouch, support.Transparency = true, false, false, false, 1
+		support.Size = Vector3.one
+		support.Position = ou
+		support.Parent = workspace
+		s.Parent = support
+		Debris:AddItem(support, 10)
+	else
+		s.Parent = ou or workspace -- sans pièce : entendu partout
+		Debris:AddItem(s, 10)
+	end
+	s:Play()
+end
+
+local CONFETTIS = { rgb(172, 132, 58), rgb(120, 104, 84), rgb(206, 190, 160) } -- poussière dorée
+
+-- Relie une invite (touche E) à son action ; gardée aussi pour l'accès de test de Studio.
+local bruit -- défini avec le gameplay : signale un intrus bruyant au propriétaire
+local etat = {} -- [joueur] = { pieces, total, chargeOk, sac, vie, cache = armoire, … }
+local manche = nil -- nil hors manche
+local Partie, Economie, Salon -- modules, branchés plus bas
+local actions = {} -- vidé à la fin de chaque manche (toutes ces invites appartiennent à la maison)
+local function racine(joueur)
+	local perso = joueur.Character
+	return perso and perso:FindFirstChild("HumanoidRootPart")
+end
+
+local function brancher(prompt, action)
+	actions[prompt] = action
+	prompt.Style = Enum.ProximityPromptStyle.Custom -- dessinée par le script client
+	prompt.Triggered:Connect(function(joueur)
+		-- Le client annonce qu'il a appuyé : on vérifie qu'il est vraiment là.
+		local h, support = racine(joueur), prompt.Parent
+		if not (h and Partie.controler(joueur)) or support and support:IsA("BasePart") and (h.Position - support.Position).Magnitude > prompt.MaxActivationDistance + 10 then
+			return
+		end
+		action(joueur)
+	end)
+end
+
+-- Tout déplacement voulu par le serveur passe ici : le contrôle des triches (Partie.controler) sait alors qu'il est normal.
+local function teleporter(joueur, cf)
+	local e, h = etat[joueur], racine(joueur)
+	if e and h then
+		-- Le client peut encore envoyer une fois son ancienne position : l'aller-retour est permis pendant deux secondes.
+		e.credit, e.grace = 60 + 2 * (cf.Position - h.Position).Magnitude, os.clock() + 2
+		e.sur, e.surTemps = cf, os.clock()
+	end
+	if joueur.Character then
+		joueur.Character:PivotTo(cf)
+	end
+end
+
+local function vitesse(joueur, v)
+	local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if h then
+		h.WalkSpeed = v
+	end
+end
+
+-- Sur la place : on se voit de dos (3e personne). Dans la maison : première personne, pour la peur.
+-- La lampe torche ne sert que dans la maison : allumée en partie, éteinte sur la place (touche F pour la couper).
+local function majTorche(joueur)
+	local tete = joueur.Character and joueur.Character:FindFirstChild("Head")
+	local torche = tete and tete:FindFirstChild("Torche")
+	if torche then
+		torche.Enabled = joueur:GetAttribute("EnPartie") == true and joueur:GetAttribute("TorcheEteinte") ~= true
+	end
+end
+
+local function camera(joueur, premierePersonne)
+	joueur:SetAttribute("EnPartie", premierePersonne)
+	majTorche(joueur)
+	if premierePersonne then
+		joueur.CameraMode = Enum.CameraMode.LockFirstPerson
+	else
+		joueur.CameraMode = Enum.CameraMode.Classic
+		-- Force la caméra à reculer derrière le personnage, puis laisse le joueur zoomer librement.
+		joueur.CameraMinZoomDistance = 12
+		task.delay(0.5, function()
+			if joueur.Parent then
+				joueur.CameraMinZoomDistance = 0.5
+			end
+		end)
+	end
+end
+
+local function placer(joueur, cf)
+	if racine(joueur) then
+		teleporter(joueur, cf)
+	end
+	camera(joueur, cf ~= LOBBY)
+end
+
+-- Un joueur mobile peut voir une pub au chargement : on ne le fait jouer qu'une fois vraiment connecté.
+local function pret(joueur)
+	local ok, presence = pcall(function()
+		return joueur.Presence
+	end)
+	return (not ok or presence == Enum.PlayerPresence.Connected) and racine(joueur) ~= nil
+end
+
+---------------------------------------------------------------- Plan de la maison (logique pure, testée au démarrage)
+
+-- Une vraie maison : ces 7 pièces mélangées de part et d'autre d'un long couloir, plus le hall des escaliers, et le grand salon ouvert sur l'entrée (toujours à la même place).
+local TYPES_PIECES = { "Cuisine", "Salle à manger", "Chambre", "Chambre", "Bureau", "Salle de bain", "Buanderie" }
+
+local function id(c, r)
+	return (r - 1) * C + c
+end
+
+local function colRang(i)
+	return (i - 1) % C + 1, (i - 1) // C + 1
+end
+
+local function cle(a, b)
+	if a > b then
+		a, b = b, a
+	end
+	return a .. "-" .. b
+end
+
+local function voisins(i)
+	local c, r = colRang(i)
+	local v = {}
+	if c > 1 then table.insert(v, i - 1) end
+	if c < C then table.insert(v, i + 1) end
+	if r > 1 then table.insert(v, i - C) end
+	if r < R then table.insert(v, i + C) end
+	return v
+end
+
+local function genererPlan(rng)
+	local ouvert = {}
+	-- Arbre couvrant par parcours en profondeur aléatoire : toutes les pièces sont reliées.
+	local vu = { [1] = true }
+	local pile = { 1 }
+	while #pile > 0 do
+		local libres = {}
+		for _, v in voisins(pile[#pile]) do
+			if not vu[v] then
+				table.insert(libres, v)
+			end
+		end
+		if #libres == 0 then
+			table.remove(pile)
+		else
+			local v = libres[rng:NextInteger(1, #libres)]
+			vu[v] = true
+			ouvert[cle(pile[#pile], v)] = true
+			table.insert(pile, v)
+		end
+	end
+	local ajoutees = 0
+	for _ = 1, 100 do
+		if ajoutees >= CONFIG.PortesEnPlus then
+			break
+		end
+		local i = rng:NextInteger(1, C * R)
+		local vs = voisins(i)
+		local k = cle(i, vs[rng:NextInteger(1, #vs)])
+		if not ouvert[k] then
+			ouvert[k] = true
+			ajoutees += 1
+		end
+	end
+	-- Hall : pas de porte à l'ouest (les escaliers y sont) ; les ouvertures autour gardent toutes les pièces reliées.
+	local hall = id(2, 2)
+	ouvert[cle(hall, hall - 1)] = nil
+	for _, k in { cle(hall, hall - C), cle(hall, hall + C), cle(hall, hall + 1), cle(1, 2), cle(1, 1 + C), cle(id(2, R - 1), id(2, R)) } do
+		ouvert[k] = true
+	end
+	local sortie = id((C + 1) / 2, R) -- au milieu : l'allée du jardin mène au porche
+	-- Le grand salon n'a pas de mur côté entrée ; à l'est, l'escalier de la galerie prend la place de la porte.
+	for _, k in { cle(sortie, id(1, R)), cle(id(1, R), id(1, R - 1)), cle(id(3, R), id(3, R - 1)), cle(id(3, R - 1), hall + 1) } do
+		ouvert[k] = true
+	end
+	ouvert[cle(sortie, id(3, R))] = nil
+	local melange = table.clone(TYPES_PIECES)
+	rng:Shuffle(melange)
+	local types, k = {}, 0
+	for i = 1, C * R do
+		if i == sortie then
+			types[i] = "Entrée"
+		elseif i == hall then
+			types[i] = "Hall"
+		elseif i == id(1, R) then
+			types[i] = "Salon"
+		elseif colRang(i) == 2 then
+			types[i] = "Couloir"
+		else
+			types[i] = melange[k % #melange + 1]
+			k += 1
+		end
+	end
+	return { ouvert = ouvert, types = types, sortie = sortie, hall = hall }
+end
+
+-- Nombre de portes à franchir depuis `depart` pour atteindre chaque pièce.
+local function distances(plan, depart)
+	local d = { [depart] = 0 }
+	local file, n = { depart }, 1
+	while file[n] do
+		local a = file[n]
+		n += 1
+		for _, b in voisins(a) do
+			if d[b] == nil and plan.ouvert[cle(a, b)] then
+				d[b] = d[a] + 1
+				table.insert(file, b)
+			end
+		end
+	end
+	return d
+end
+
+for graine = 1, 40 do
+	local p = genererPlan(Random.new(graine))
+	local d = distances(p, 1)
+	for i = 1, C * R do
+		assert(d[i], "plan " .. graine .. " : pièce " .. i .. " inaccessible")
+	end
+	local _, rangSortie = colRang(p.sortie)
+	assert(table.find(p.types, "Cuisine") and p.types[id(1, R)] == "Salon", "pièces manquantes")
+	assert(rangSortie == R, "la sortie doit donner dehors (rangée du bas)")
+end
+
+---------------------------------------------------------------- Construction de la maison
+
+local function centre(i) -- dessus du sol, au milieu de la pièce
+	local c, r = colRang(i)
+	return Vector3.new((c - (C + 1) / 2) * T, 1, (r - (R + 1) / 2) * T)
+end
+
+-- Mur de la longueur d'une case, le long de X (le long de Z sinon), avec ou sans ouverture au milieu.
+local function mur(dossier, base, leLongDeX, avecPorte, epaisseur, couleur, materiau)
+	local function segment(decalage, longueur, hauteur, bas)
+		bloc(
+			dossier,
+			leLongDeX and Vector3.new(longueur, hauteur, epaisseur) or Vector3.new(epaisseur, hauteur, longueur),
+			base + (leLongDeX and Vector3.new(decalage, 0, 0) or Vector3.new(0, 0, decalage)) + Vector3.new(0, bas + hauteur / 2, 0),
+			couleur,
+			materiau,
+			"Mur"
+		)
+	end
+	if not avecPorte then
+		segment(0, T, H, 0)
+		return
+	end
+	local vide = P + 0.3 -- en retrait derrière l'encadrement : deux faces confondues scintillent
+	local cote = (T - vide) / 2
+	segment(-(vide + cote) / 2, cote, H, 0)
+	segment((vide + cote) / 2, cote, H, 0)
+	segment(0, vide, H - HP - 0.15, HP + 0.15) -- linteau
+end
+
+-- Textures dessinées (Creator Store, gratuites), teintées par la couleur donnée.
+local TEXTURES = { parquet = 8538260847, platre = 5985468938, planches = 1310764884 }
+local function texturer(part, face, nom, couleur, taille)
+	local x = Instance.new("Texture")
+	x.Texture = "rbxassetid://" .. TEXTURES[nom]
+	x.Face, x.Color3 = face, couleur
+	x.StudsPerTileU, x.StudsPerTileV = taille, taille
+	x.Parent = part
+end
+local function faceVers(normale)
+	return normale.Z > 0.5 and Enum.NormalId.Back or normale.Z < -0.5 and Enum.NormalId.Front or normale.X > 0.5 and Enum.NormalId.Right or Enum.NormalId.Left
+end
+
+-- Encadrement en bois d'une ouverture (dépasse du mur des deux côtés).
+local function cadre(dossier, base, leLongDeX)
+	local poteau = leLongDeX and Vector3.new(0.6, HP, 1.5) or Vector3.new(1.5, HP, 0.6)
+	local axe = leLongDeX and Vector3.new(1, 0, 0) or Vector3.new(0, 0, 1)
+	for _, s in { -1, 1 } do
+		bloc(dossier, poteau, base + axe * s * (P / 2 + 0.3) + Vector3.new(0, HP / 2, 0), rgb(82, 58, 43), Enum.Material.Wood)
+	end
+	local haut = leLongDeX and Vector3.new(P + 1.2, 0.6, 1.5) or Vector3.new(1.5, 0.6, P + 1.2)
+	bloc(dossier, haut, base + Vector3.new(0, HP + 0.3, 0), rgb(82, 58, 43), Enum.Material.Wood)
+end
+
+-- Porte battante qu'on ouvre et ferme (touche E) : le propriétaire en ferme pour piéger, les intrus la claquent derrière eux.
+local TweenService = game:GetService("TweenService")
+local function porteBattante(dossier, base, leLongDeX, rng, angle)
+	local largeur, hauteur = P - 0.4, HP - 0.2
+	local fermee = CFrame.new(base + Vector3.new(0, hauteur / 2, 0)) * (leLongDeX and CFrame.identity or CFrame.Angles(0, math.rad(90), 0))
+	-- Rotation autour de la charnière (bord gauche du battant).
+	local ouverte = fermee * CFrame.new(-largeur / 2, 0, 0) * CFrame.Angles(0, math.rad(angle), 0) * CFrame.new(largeur / 2, 0, 0)
+	local battant = creerPart({ Name = "Porte", Size = Vector3.new(largeur, hauteur, 0.4), Color = rgb(104, 70, 48), Material = Enum.Material.Wood, CastShadow = true }, dossier)
+	local estOuverte = rng:NextNumber() < 0.5
+	battant.CFrame = estOuverte and ouverte or fermee
+	local function souder(props, decalage)
+		props.Anchored, props.CanCollide, props.Massless = false, false, true
+		local p = creerPart(props, nil)
+		p.CFrame = battant.CFrame * decalage
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = battant, p
+		w.Parent = p
+		p.Parent = battant
+	end
+	for _, z in { -0.26, 0.26 } do
+		-- Deux panneaux en relief et une poignée ronde sur chaque face.
+		souder({ Name = "Relief", Size = Vector3.new(largeur - 2, 3.4, 0.16), Color = rgb(78, 53, 38), Material = Enum.Material.Wood }, CFrame.new(0, 1.7, z))
+		souder({ Name = "Relief", Size = Vector3.new(largeur - 2, 2, 0.16), Color = rgb(78, 53, 38), Material = Enum.Material.Wood }, CFrame.new(0, -2.1, z))
+		souder({ Name = "Poignee", Size = Vector3.one * 0.55, Color = rgb(170, 160, 150), Material = Enum.Material.Metal, Shape = Enum.PartType.Ball }, CFrame.new(largeur / 2 - 0.6, -0.4, z * 1.9))
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Porte"
+	prompt.ActionText = estOuverte and "Fermer" or "Ouvrir"
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = battant
+	local libre = 0
+	-- Chaque porte a sa voix, toujours la même : la cave en métal, l'étage qui couine, le rez-de-chaussée plus grave à l'ouest qu'à l'est. À l'oreille, on sait laquelle.
+	local lieu = base.Y < 0 and "porteCave" or "porte"
+	local ton = base.Y < 0 and 0.8 or 1 + base.X / 110 + base.Z / 400
+	brancher(prompt, function(joueur)
+		if os.clock() < libre then
+			return
+		end
+		libre = os.clock() + 0.5
+		estOuverte = not estOuverte
+		prompt.ActionText = estOuverte and "Fermer" or "Ouvrir"
+		TweenService:Create(battant, TweenInfo.new(0.35, Enum.EasingStyle.Quad), { CFrame = estOuverte and ouverte or fermee }):Play()
+		local discret = joueur:GetAttribute("Allure") == "discret"
+		jouerSon(lieu, battant.Position, discret and 0.15 or 0.9, ton)
+		if base.Y > 13 then
+			jouerSon("grince", battant.Position, discret and 0.1 or 0.7, ton)
+		end
+		if not discret then
+			bruit(joueur, CONFIG.PorteeBruit.porte)
+		end
+	end)
+end
+
+-- Décor posé contre un mur : `normale` pointe vers l'intérieur de la pièce.
+local function fenetre(dossier, centreMur, normale, leLongDeX, vueDedans)
+	local cadreTaille = leLongDeX and Vector3.new(6, 5, 0.3) or Vector3.new(0.3, 5, 6)
+	local vitreTaille = leLongDeX and Vector3.new(5, 4, 0.2) or Vector3.new(0.2, 4, 5)
+	local pos = centreMur + Vector3.new(0, 6.5, 0)
+	bloc(dossier, cadreTaille, pos + normale * 0.55, COULEURS.blanc)
+	local vitre = bloc(dossier, vitreTaille, pos + normale * 0.7, vueDedans and rgb(24, 32, 58) or rgb(232, 184, 104), Enum.Material.Neon, "Vitre")
+	local barre = leLongDeX and Vector3.new(0.2, 4, 0.25) or Vector3.new(0.25, 4, 0.2)
+	bloc(dossier, barre, pos + normale * 0.8, COULEURS.blanc)
+	return vitre
+end
+
+-- Tableaux : { sujet, largeur, hauteur }. Peints par le script client à partir des vrais personnages ; ils tournent la tête quand on passe.
+local TABLEAUX = {
+	{ "chasseur", 3.4, 4.4 }, { "raton5", 3.2, 4.2 }, { "raton3", 3.2, 4.2 }, { "raton1", 3, 4 }, { "raton2", 3, 4 },
+	{ "RatonEmpaille", 4.8, 3.4 }, { "Trophee", 3.4, 4.2 }, { "recherche", 2.8, 3.7 }, { "recherche", 2.8, 3.7 },
+}
+local function tableau(dossier, centreMur, normale, leLongDeX, rng, hante)
+	local t = TABLEAUX[hante and rng:NextInteger(1, 3) or rng:NextInteger(1, #TABLEAUX)]
+	local large, haut = t[2], t[3]
+	local function plaque(marge, epaisseur, sortie, couleur, materiau)
+		local taille = leLongDeX and Vector3.new(large + marge, haut + marge, epaisseur) or Vector3.new(epaisseur, haut + marge, large + marge)
+		return bloc(dossier, taille, centreMur + Vector3.new(0, 6.7, 0) + normale * sortie, couleur, materiau, "Tableau")
+	end
+	local bois = rng:NextNumber() < 0.3 and rgb(168, 124, 48) or rgb(104, 68, 38)
+	local cadreBois = plaque(1, 0.3, 0.72, bois, M.Wood)
+	plaque(0.4, 0.3, 0.8, bois:Lerp(rgb(20, 12, 10), 0.5), M.Wood)
+	local toile = plaque(0, 0.3, 0.86, rgb(26, 20, 18), M.SmoothPlastic)
+	cadreBois.CanCollide, toile.CanCollide = false, false
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = faceVers(normale)
+	gui.CanvasSize = Vector2.new(large * 70, haut * 70)
+	gui.LightInfluence, gui.Brightness = 0, 2 -- une vieille toile se devine même dans le noir
+	gui.MaxDistance = 40
+	gui.ClipsDescendants = true
+	local dessin = Instance.new("Frame")
+	dessin.Size = UDim2.fromOffset(large * 70, haut * 70)
+	dessin.BackgroundTransparency = 1
+	dessin:SetAttribute("Icone", t[1])
+	dessin:SetAttribute("Hante", hante or nil) -- change de visage quand on a le dos tourné
+	dessin:AddTag("Icone")
+	dessin.Parent = gui
+	gui.Parent = toile
+end
+
+-- Meubles : listes de blocs { taille, centre relatif au sol du meuble, couleur, matériau, forme, rotation, "feu" ? }.
+-- Un meuble regarde vers +Z ; PIECES le place et le tourne ({ position, blocs, angle }).
+-- Ils sont posés dans les coins : le milieu des murs (les portes) et le centre (les objets à voler) restent libres.
+local B, Cy, Bo = Enum.PartType.Block, Enum.PartType.Cylinder, Enum.PartType.Ball
+local DEBOUT = CFrame.Angles(0, 0, math.rad(90)) -- cylindre vertical
+local PROFOND = CFrame.Angles(0, math.rad(90), 0) -- cylindre dans la profondeur
+local V = Vector3.new
+local NOYER, CHENE, LAITON = rgb(92, 58, 40), rgb(176, 124, 76), rgb(214, 170, 80)
+
+local function tapis(taille, couleur)
+	return {
+		{ V(taille.X, 0.1, taille.Z), V(0, 0.05, 0), couleur:Lerp(COULEURS.or_, 0.3), M.Carpet },
+		{ V(taille.X - 0.3, 0.06, taille.Z + 0.9), V(0, 0.03, 0), rgb(176, 162, 134), M.Fabric }, -- franges
+		{ V(taille.X - 0.8, 0.1, taille.Z - 0.8), V(0, 0.07, 0), couleur, M.Carpet },
+		{ V(taille.X - 2.6, 0.1, taille.Z - 2.6), V(0, 0.09, 0), couleur:Lerp(COULEURS.blanc, 0.18), M.Carpet },
+	}
+end
+
+-- Le grand tapis du salon : gris-bleu, bordure à losanges, médaillon.
+local function persan(l, p)
+	local FOND, SOMBRE, CLAIR = rgb(72, 70, 80), rgb(38, 36, 46), rgb(164, 152, 136)
+	local t = {
+		{ V(l, 0.08, p), V(0, 0.04, 0), SOMBRE, M.Carpet }, { V(l - 0.7, 0.08, p - 0.7), V(0, 0.06, 0), CLAIR, M.Carpet }, { V(l - 1, 0.08, p - 1), V(0, 0.08, 0), SOMBRE, M.Carpet },
+		{ V(l - 3.4, 0.08, p - 3.4), V(0, 0.1, 0), CLAIR, M.Carpet }, { V(l - 3.7, 0.08, p - 3.7), V(0, 0.12, 0), FOND, M.Carpet },
+	}
+	for _, d in { { 5.4, CLAIR }, { 5, SOMBRE }, { 3, rgb(112, 50, 50) }, { 1.4, CLAIR } } do
+		table.insert(t, { V(d[1], 0.08, d[1]), V(0, 0.14 + #t * 0.003, 0), d[2], M.Carpet, nil, CFrame.Angles(0, math.rad(45), 0) })
+	end
+	for k = -5, 5 do
+		for _, c in { -1, 1 } do
+			table.insert(t, { V(0.8, 0.08, 0.8), V(k * (l - 2.4) / 11, 0.11, c * (p / 2 - 1.1)), k % 2 == 0 and rgb(112, 50, 50) or CLAIR, M.Carpet, nil, CFrame.Angles(0, math.rad(45), 0) })
+		end
+	end
+	return t
+end
+
+local function cartons()
+	local t = {}
+	for k, d in { { V(0, 1.1, 0), 8 }, { V(2.5, 1.1, 0.3), -14 }, { V(0.6, 3.3, 0.1), 22 } } do
+		local a = CFrame.Angles(0, math.rad(d[2]), 0)
+		table.insert(t, { V(2.4, 2.2, 2.4), d[1], rgb(176, 136, 90), M.Cardboard, B, a })
+		table.insert(t, { V(2.44, 0.1, 0.5), d[1] + V(0, 1.08, 0), rgb(210, 190, 130), nil, B, a })
+	end
+	return t
+end
+
+local SUD = 180 -- angle d'un meuble en blocs adossé au mur du fond
+-- Meubles des pièces, au choix :
+--   { "N" | "S" | "O" | "E", place le long du mur, "Modele" } : un modèle de ServerStorage.Modeles adossé à ce mur ;
+--   { position, "Modele", angle } : posé librement ;
+--   { position, blocs, angle } : dessiné en blocs.
+-- Les coins servent de rangement : le milieu des murs (les portes) reste libre.
+local PIECES = {
+	Hall = {
+		lustre = true,
+		rideau = rgb(110, 34, 42),
+		sol = rgb(206, 166, 128),
+		papier = rgb(96, 74, 92),
+		meubles = function()
+			return {
+				{ V(0, 0, 0), tapis(V(5, 0, 27.4), rgb(92, 24, 30)) },
+				{ "N", 9, "Horloge" },
+				{ "E", 9, "Commode" },
+				{ "S", 9.4, "Plante" },
+			}
+		end,
+	},
+	Couloir = {
+		rideau = rgb(110, 34, 42),
+		sol = rgb(206, 166, 128),
+		papier = rgb(112, 70, 58),
+		meubles = function()
+			return {
+				{ V(0, 0, 0), tapis(V(5, 0, 27.4), rgb(92, 24, 30)) },
+				{ "O", 9, "Bibliotheque" },
+				{ "O", -9, "Commode" },
+				{ "E", 9.4, "Fauteuil" },
+				{ "E", -10, "Horloge" },
+				{ V(4.2, 0, 6.2), "Plante" },
+			}
+		end,
+		armoire = true,
+	},
+	["Entrée"] = {
+		rideau = rgb(110, 34, 42),
+		sol = rgb(214, 176, 140),
+		papier = rgb(168, 142, 118),
+		meubles = function()
+			return {
+				{ V(0, 0, 0), tapis(V(5, 0, 27.4), rgb(92, 24, 30)) },
+				{ "N", -7.4, "Horloge" },
+				{ "N", 7.6, "Commode" },
+				{ "S", -8, "Commode" },
+				{ "S", -11.4, "Plante" },
+			}
+		end,
+	},
+	Salon = {
+		lustre = true,
+		rideau = rgb(120, 40, 40),
+		sol = rgb(206, 148, 104),
+		papier = rgb(168, 142, 118),
+		meubles = function()
+			return {
+				-- Le coin du feu : deux grands canapés face à face, le milieu reste libre (le cerf peut s'y réveiller).
+				{ "O", 0, "GrandeCheminee" },
+				{ V(-1, 0, 1.4), persan(19, 13) },
+				{ V(-2.4, 0, -5.8), "Canape", 0 },
+				{ V(-2.4, 0, 8.6), "Canape", 180 },
+				{ V(-6, 0, 1.4), "TableBasse", 90 },
+				{ V(3.8, 0, -5.8), "Gueridon" },
+				{ V(3.8, 0, 8.8), "Gueridon", 180 },
+				{ V(8.4, 0, 3.4), "Fauteuil", -98 },
+				{ "O", -9.8, "Bibliotheque" },
+				{ V(-11.6, 0, 7), "Plante", 20 },
+				-- Sous la galerie, de part et d'autre de la porte
+				{ "N", -8.6, "Tele" },
+				{ "N", 7.6, "Bibliotheque" },
+				{ "N", 11.8, "Gramophone" },
+				{ "S", 9.6, "Commode" },
+				{ "S", 12.4, "Plante" },
+				{ V(-8.6, 0, 11.6), "LampePied" },
+			}
+		end,
+	},
+	Cuisine = {
+		lustre = true,
+		rideau = rgb(150, 130, 70),
+		sol = rgb(206, 198, 186),
+		carreaux = rgb(214, 206, 190), -- carrelage au sol et sur le bas des murs
+		papier = rgb(84, 108, 76),
+		meubles = function()
+			return {
+				-- Le coin cuisson, en L
+				{ "N", -8.4, "PlanTravail" },
+				{ "O", -7.8, "Cuisiniere" },
+				-- L'îlot : on tourne autour
+				{ V(8, 0, 7.4), tapis(V(9, 0, 7), rgb(70, 74, 78)) },
+				{ V(8, 0, 7), "Ilot" },
+				{ V(6.6, 0, 9.6), "Tabouret" },
+				{ V(9.4, 0, 9.8), "Tabouret", 14 },
+				{ "N", 7.4, "Frigo" },
+				{ "N", 11.6, "Plante" },
+				{ V(-8.4, 0, 7.6), "Table" },
+				{ V(-10, 0, 4.4), "ChaiseBois", 0 },
+				{ V(-6.6, 0, 10.8), "ChaiseBois", 172 },
+				{ "E", -8, "Commode" },
+			}
+		end,
+	},
+	["Salle à manger"] = {
+		lustre = true,
+		rideau = rgb(84, 30, 46),
+		sol = rgb(198, 150, 116),
+		papier = rgb(104, 58, 74),
+		meubles = function()
+			local t = {
+				{ V(-7.8, 0, -7.6), tapis(V(11, 0, 9), rgb(58, 40, 62)) },
+				{ V(-7.8, 0, -7.6), "Table" },
+				{ "S", 9.4, "Commode" },
+				{ "S", -10.6, "Gueridon" },
+				{ "N", 11, "Plante" },
+			}
+			for _, x in { -2, 2 } do
+				table.insert(t, { V(-7.8 + x, 0, -10.8), "ChaiseBois", 0 })
+				table.insert(t, { V(-7.8 + x, 0, -4.4), "ChaiseBois", 180 + x * 9 })
+			end
+			return t
+		end,
+		armoire = true,
+	},
+	Chambre = {
+		rideau = rgb(70, 62, 110),
+		sol = rgb(222, 180, 140),
+		papier = rgb(118, 98, 88),
+		meubles = function()
+			return {
+				{ V(-4, 0, -2), tapis(V(17, 0, 10), rgb(122, 26, 34)) },
+				{ "N", -9.8, "Lit" },
+				{ V(-9.8, 0, -2.2), "Malle" },
+				{ "N", -5.2, "Chevet" },
+				{ "S", 8.6, "PosteOrdi" },
+				{ "S", 9, "Etagere", 6.6 },
+				{ "S", -8.6, "Commode" },
+				{ "S", -4.8, "AfficheRaton", 4.4 },
+				{ "O", 6.4, "AfficheRaton", 4.4 },
+				{ "O", 9.4, "Fauteuil" },
+				{ "E", 11.6, "Plante" },
+				{ V(11.4, 0, -11.8), cartons(), 0 },
+			}
+		end,
+		armoire = true,
+	},
+	Bureau = {
+		rideau = rgb(40, 66, 48),
+		sol = rgb(186, 138, 104),
+		papier = rgb(64, 88, 70),
+		meubles = function()
+			return {
+				{ V(0, 0, 2), tapis(V(9, 0, 7), rgb(44, 66, 52)) },
+				{ V(-8.8, 0, -8.6), "Bureau", 180 },
+				{ V(-8.8, 0, -11.6), "ChaiseBois", 14 },
+				{ "S", -9.8, "Bibliotheque" },
+				{ "S", 9.8, "Bibliotheque" },
+				{ V(8.6, 0, 6.6), "Fauteuil", 205 },
+				{ V(4.9, 0, 8), "LampePied" },
+				{ "N", 9, "CoffreFort" },
+				{ "N", 5.6, "Etagere", 6 },
+				{ "E", 10.6, "Plante" },
+				{ V(-5.4, 0, -4.4), { -- dossiers tombés du bureau
+					{ V(1, 0.05, 1.3), V(0, 0.16, 0), rgb(214, 202, 176), nil, B, CFrame.Angles(0, 0.5, 0) },
+					{ V(1, 0.05, 1.3), V(0.9, 0.2, 0.5), rgb(196, 178, 140), nil, B, CFrame.Angles(0, -0.4, 0) },
+					{ V(1.1, 0.05, 1.4), V(-0.6, 0.22, 0.9), rgb(150, 112, 70), M.Cardboard, B, CFrame.Angles(0, 1.1, 0) },
+				} },
+			}
+		end,
+		armoire = true,
+	},
+	["Salle de bain"] = {
+		rideau = rgb(160, 160, 158),
+		sol = rgb(176, 190, 194),
+		carreaux = rgb(150, 176, 178), -- carrelage au sol et sur le bas des murs
+		papier = rgb(104, 148, 152),
+		meubles = function()
+			return {
+				{ "N", -8.4, "Baignoire" },
+				{ V(-8.4, 0, -6.6), tapis(V(5, 0, 3), rgb(140, 86, 80)) },
+				{ "S", 9.6, "Lavabo" },
+				{ V(9.6, 0, 12.9), { -- vieux miroir
+					{ V(3.2, 3.8, 0.4), V(0, 6.6, 0), NOYER, M.Wood },
+					{ V(2.8, 3.4, 0.1), V(0, 6.6, 0.22), rgb(150, 166, 178), M.Glass },
+				}, SUD },
+				{ V(-9, 0, 11.8), { -- toilettes
+					{ V(1.4, 1.5, 1.5), V(0, 0.7, 0.2), COULEURS.blanc, nil, Cy, DEBOUT },
+					{ V(0.6, 2.2, 2.2), V(0, 1.6, 0.4), COULEURS.blanc, nil, Cy, DEBOUT },
+					{ V(0.2, 2.3, 2.3), V(0, 2, 0.4), CHENE, M.Wood, Cy, DEBOUT },
+					{ V(2.4, 2, 0.9), V(0, 2.8, -1), COULEURS.blanc },
+					{ V(0.5, 0.15, 0.2), V(0.7, 3.4, -0.5), LAITON, M.Metal },
+				}, SUD },
+				{ "N", 10.8, "Plante" },
+				{ "E", -8, "Chevet" },
+			}
+		end,
+	},
+	Buanderie = {
+		rideau = rgb(120, 112, 100),
+		sol = rgb(150, 150, 156),
+		carreaux = rgb(164, 156, 142), -- carrelage au sol et sur le bas des murs
+		papier = rgb(132, 122, 112),
+		meubles = function()
+			local linge = { { V(9, 0.12, 0.12), V(0, 7.6, 0), COULEURS.blanc, nil, Cy } }
+			for k, c in { rgb(230, 226, 214), rgb(120, 56, 54), rgb(76, 96, 120), rgb(170, 146, 90) } do
+				table.insert(linge, { V(1.6, 2.2 + k % 2, 0.12), V((k - 2.5) * 2.1, 6.4 - k % 2 * 0.5, 0), c, M.Fabric })
+			end
+			return {
+				{ "N", -11.6, "MachineLaver" },
+				{ "N", -8.2, "MachineLaver" },
+				{ "N", -4.9, "MachineLaver" },
+				{ V(8.4, 0, 11), linge },
+				{ V(-10.6, 0, 11.6), cartons(), 180 },
+				{ "N", 10, "PlanTravail" },
+			}
+		end,
+	},
+}
+
+local surArmoire -- défini plus bas (gameplay)
+
+local function armoire(maison, m)
+	local dossier = maison.dossier
+	local pos = m + V(11.7, 4.7, -7.4) -- à côté de la porte est, jamais devant
+	local corps = creerPart({
+		Name = "Armoire",
+		Size = V(3, 8.6, 4.5),
+		Position = pos,
+		Color = NOYER,
+		Material = M.Wood,
+		CanCollide = false, -- le joueur caché est à l'intérieur
+	}, dossier)
+	bloc(dossier, V(3.5, 0.6, 5.1), pos + V(0, 4.5, 0), NOYER, M.Wood)
+	bloc(dossier, V(3.8, 0.3, 5.5), pos + V(0, 4.9, 0), rgb(122, 78, 52), M.Wood) -- corniche
+	texturer(corps, Enum.NormalId.Front, "planches", rgb(150, 100, 72), 5)
+	texturer(corps, Enum.NormalId.Back, "planches", rgb(150, 100, 72), 5)
+	bloc(dossier, V(3.3, 0.6, 4.9), pos - V(0, 4.3, 0), NOYER, M.Wood)
+	-- Portes, panneaux et poignées sur la face qui regarde le milieu de la pièce (-X).
+	for _, c in { -1, 1 } do
+		bloc(dossier, V(0.15, 7.8, 2), pos + V(-1.55, 0, c * 1.08), rgb(122, 78, 52), M.Wood)
+		bloc(dossier, V(0.12, 4, 1.4), pos + V(-1.66, 1.4, c * 1.08), rgb(150, 100, 66), M.Wood)
+		bloc(dossier, V(0.12, 2, 1.4), pos + V(-1.66, -2.4, c * 1.08), rgb(150, 100, 66), M.Wood)
+		bloc(dossier, V(0.3, 0.9, 0.2), pos + V(-1.75, -0.8, c * 0.28), LAITON, M.Metal)
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Armoire"
+	prompt.ActionText = "Ouvrir"
+	prompt.HoldDuration = 0.4
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = corps
+	brancher(prompt, function(joueur)
+		surArmoire(joueur, corps)
+	end)
+	table.insert(maison.armoires, corps)
+end
+
+-- Cachette de coin : un paravent derrière lequel on se recroqueville. `s` = { -1 ou 1, -1 ou 1 } : quel coin de la pièce.
+local function recoin(maison, coin, s)
+	local dossier = maison.dossier
+	local base = CFrame.lookAlong(coin + V(0, 3.2, 0), V(-s[1], 0, -s[2]).Unit)
+	local corps = creerPart({ Name = "Armoire", Size = V(2.4, 5, 2.4), CFrame = base, Transparency = 1, CanCollide = false, CastShadow = false }, dossier)
+	corps:SetAttribute("Sortie", base.LookVector)
+	for k = -1, 1 do
+		local cf = base * CFrame.new(k * 2.3, 0.2, -2.1) * CFrame.Angles(0, math.rad(k == 0 and 14 or -14), 0)
+		for _, d in { { V(2.3, 6.6, 0.14), V(0, 0, 0), rgb(134, 108, 92), M.Fabric }, { V(0.2, 7, 0.3), V(-1.15, 0, 0), NOYER, M.Wood }, { V(0.2, 7, 0.3), V(1.15, 0, 0), NOYER, M.Wood }, { V(2.3, 0.3, 0.3), V(0, 3.4, 0), NOYER, M.Wood }, { V(2.3, 0.3, 0.3), V(0, -3, 0), NOYER, M.Wood }, { V(1.2, 0.12, 0.2), V(0, 0.6, 0), rgb(196, 150, 90), M.Wood } } do
+			local p = bloc(dossier, d[1], Vector3.zero, d[3], d[4], "Paravent")
+			p.CFrame, p.CanCollide = cf * CFrame.new(d[2]), false
+		end
+	end
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText, prompt.ActionText = "Paravent", "Se cacher / fouiller"
+	prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.4, 6.5, false
+	prompt.Parent = corps
+	brancher(prompt, function(joueur)
+		surArmoire(joueur, corps)
+	end)
+	table.insert(maison.armoires, corps)
+end
+
+-- Trou de raton au pied d'un mur : une galerie mène à un autre trou, ailleurs dans la maison. Le chasseur est trop gros.
+local surTrou -- défini plus bas (gameplay)
+local function trouRaton(maison, base, normale)
+	local cf = CFrame.lookAlong(base + normale * 0.74, normale)
+	local centreTrou
+	for k, d in { { 1.5, rgb(150, 112, 78), M.WoodPlanks }, { 1.2, rgb(8, 7, 10), M.SmoothPlastic } } do -- le bord rongé, puis le noir
+		local ep = 0.24 + k * 0.1
+		centreTrou = bloc(maison.dossier, V(d[1] * 2, 1.7, ep), Vector3.zero, d[2], d[3], "Trou")
+		local arc = bloc(maison.dossier, V(ep, d[1] * 2, d[1] * 2), Vector3.zero, d[2], d[3], "Trou", Cy)
+		centreTrou.CFrame, arc.CFrame = cf * CFrame.new(0, 0.85, 0), cf * CFrame.new(0, 1.7, 0) * PROFOND
+		centreTrou.CanCollide, arc.CanCollide = false, false
+	end
+	centreTrou.Name = "TrouRaton"
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText, prompt.ActionText = "Trou de raton", "Se faufiler"
+	prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 6, false
+	prompt.Parent = centreTrou
+	brancher(prompt, function(joueur)
+		surTrou(joueur, centreTrou)
+	end)
+	return centreTrou
+end
+
+local BARDAGE, BOISERIE = rgb(62, 104, 118), rgb(240, 228, 202) -- manoir bleu pétrole, boiseries crème
+local VITRE, VOLET = rgb(232, 184, 104), rgb(38, 60, 74)
+
+local MODELES = game:GetService("ServerStorage"):WaitForChild("Modeles", 10) or Instance.new("Folder")
+local FOUILLABLES = { Commode = "Commode", Chevet = "Petit tiroir", Bureau = "Bureau", PlanTravail = "Placard", CoffreFort = "Coffre-fort" }
+require(script.Parent:WaitForChild("Hub")).meubles(rgb, MODELES)
+-- Jardin arrière : deux portes de derrière, un balcon (escalier d'un côté, échelle de l'autre), une cabane où se cacher.
+-- C'est une boucle : on peut toujours repartir par un autre chemin que celui d'où vient le propriétaire.
+local BALCON = 14.2 -- dessus du plancher du balcon (et, à deux dixièmes près, de l'étage)
+local CAVE = -11 -- dessus du sol de la cave
+local function jardinArriere(maison, mx, mz)
+	local dossier = maison.dossier
+	local fond = mz + 27
+	local boisGris, boisSombre = rgb(112, 98, 92), rgb(84, 62, 50)
+	local function b(taille, position, couleur, materiau, nom, forme)
+		return bloc(dossier, taille, position, couleur, materiau, nom or "Jardin", forme)
+	end
+	local function invisible(taille, cf)
+		local p = b(taille, cf.Position, boisGris, nil, "Barriere")
+		p.CFrame, p.Transparency, p.CastShadow = cf, 1, false
+		return p
+	end
+
+	-- Palissade de planches inégales, doublée de murs invisibles : on ne sort que par la porte d'entrée.
+	local function palissade(depart, arrivee)
+		local dir = arrivee - depart
+		local n = math.floor(dir.Magnitude / 4)
+		for k = 1, n do
+			local h = 8.5 + math.sin(k * 7.3) * 0.7
+			b(dir.X ~= 0 and V(3.8, h, 0.4) or V(0.4, h, 3.8), depart + dir * ((k - 0.5) / n) + V(0, h / 2, 0), boisGris:Lerp(boisSombre, k % 3 * 0.3), M.WoodPlanks, "Palissade")
+		end
+		invisible(V(math.max(math.abs(dir.X), 1), 50, math.max(math.abs(dir.Z), 1)), CFrame.new(depart + dir / 2 + V(0, 25, 0)))
+	end
+	palissade(V(-mx - 1, 0, -mz - 1), V(-mx - 1, 0, -fond - 28))
+	palissade(V(mx + 1, 0, -mz - 1), V(mx + 1, 0, -fond - 28))
+	palissade(V(-mx - 1, 0, -fond - 28), V(mx + 1, 0, -fond - 28))
+	palissade(V(-mx - 1, 0, -fond), V(-11, 0, -fond)) -- deux trous de ratons dans la clôture : au milieu et à l'est
+	palissade(V(11, 0, -fond), V(27, 0, -fond))
+	palissade(V(37, 0, -fond), V(mx + 1, 0, -fond))
+	for _, x in { -T, T } do
+		b(V(P + 2, 0.5, 2.4), V(x, 0.25, -mz - 2.4), rgb(120, 114, 116), M.Slate, "Marche")
+	end
+
+	-- Balcon sur poteaux, rambarde ouverte côté escalier (ouest) et côté échelle (est).
+	local bx, z1, z2 = 14, -mz - 1.2, -mz - 11.2
+	b(V(bx * 2, 0.6, z1 - z2), V(0, BALCON - 0.3, (z1 + z2) / 2), rgb(136, 100, 74), M.WoodPlanks, "Balcon")
+	for _, x in { -bx + 0.5, -5.5, 5.5, bx - 0.5 } do -- rien au milieu : la trappe de la cave y débouche
+		b(V(0.9, BALCON - 0.6, 0.9), V(x, (BALCON - 0.6) / 2, z2 + 0.5), BOISERIE, M.Wood, "Poteau")
+	end
+	local function rambarde(depart, arrivee)
+		local dir = arrivee - depart
+		local leLongDeX = dir.X ~= 0
+		b(leLongDeX and V(dir.Magnitude, 0.35, 0.4) or V(0.4, 0.35, dir.Magnitude), depart + dir / 2 + V(0, 3.2, 0), BOISERIE, M.Wood, "Rambarde")
+		for k = 0, math.floor(dir.Magnitude / 2) do
+			b(V(0.3, 3.1, 0.3), depart + dir.Unit * k * 2 + V(0, 1.55, 0), BOISERIE, M.Wood, "Barreau").CanCollide = false
+		end
+		invisible(leLongDeX and V(dir.Magnitude, 3.2, 0.4) or V(0.4, 3.2, dir.Magnitude), CFrame.new(depart + dir / 2 + V(0, 1.6, 0)))
+	end
+	rambarde(V(-bx, BALCON, z2 + 0.3), V(bx, BALCON, z2 + 0.3))
+	rambarde(V(-bx + 0.2, BALCON, z1), V(-bx + 0.2, BALCON, z2 + 5.4))
+	rambarde(V(bx - 0.2, BALCON, z1), V(bx - 0.2, BALCON, -mz - 4))
+	rambarde(V(bx - 0.2, BALCON, -mz - 8), V(bx - 0.2, BALCON, z2))
+
+	-- Escalier : les marches se voient, une rampe invisible porte les pieds (la caméra ne saute pas à chaque marche).
+	local marches, longueur, ez = 16, 17.6, z2 + 2.6
+	for k = 1, marches do
+		b(V(1.35, 0.35, 5), V(-bx - longueur + (k - 0.5) * longueur / marches, k * BALCON / marches - 0.18, ez), rgb(136, 100, 74), M.WoodPlanks, "MarcheEscalier").CanCollide = false
+	end
+	local pente, hypo = math.atan2(BALCON, longueur), math.sqrt(BALCON ^ 2 + longueur ^ 2)
+	local milieu = CFrame.new(-bx - longueur / 2, BALCON / 2, ez) * CFrame.Angles(0, 0, pente)
+	invisible(V(hypo + 0.6, 0.4, 5), milieu * CFrame.new(0, -0.2, 0))
+	for _, c in { -1, 1 } do
+		local limon = b(V(hypo, 0.9, 0.35), Vector3.zero, boisSombre, M.Wood, "Limon")
+		limon.CFrame, limon.CanCollide = milieu * CFrame.new(0, -0.5, c * 2.5), false
+		local main = b(V(hypo, 0.35, 0.35), Vector3.zero, BOISERIE, M.Wood, "Rambarde")
+		main.CFrame = milieu * CFrame.new(0, 3, c * 2.4) + V(0, 0.4, 0)
+		for k = 1, marches, 3 do
+			b(V(0.3, 3.4, 0.3), V(-bx - longueur + (k - 0.5) * longueur / marches, k * BALCON / marches + 1.7, ez + c * 2.4), BOISERIE, M.Wood, "Barreau").CanCollide = false
+		end
+	end
+	-- Échelle de l'autre côté : plus rapide à redescendre, mais on y est sans défense.
+	local echelle = Instance.new("TrussPart")
+	echelle.Anchored = true
+	echelle.Size = V(2, 16, 2)
+	echelle.Position = V(bx + 1, 8, -mz - 6)
+	echelle.Color, echelle.Material = boisSombre, M.Wood
+	echelle.Parent = dossier
+
+	-- Trappe de cave sous le balcon : battants rabattus, une échelle descend dans le tunnel, et quelque chose luit au fond.
+	for _, c in { -1, 1 } do
+		b(V(3.1, 0.4, 5.4), V(c * 5, 0.75, -mz - 6), boisSombre, M.WoodPlanks, "TrappeCave").Orientation = V(0, 0, c * 12)
+		b(V(0.5, 0.7, 6.6), V(c * 3.3, 0.35, -mz - 6), boisSombre, M.Wood, "TrappeCave")
+	end
+	b(V(6.6, 0.7, 0.5), V(0, 0.35, -mz - 3), boisSombre, M.Wood, "TrappeCave")
+
+	-- Toilettes du jardin : une cachette, avec son toit de travers et sa lune sur la porte.
+	armoire(maison, V(mx - 14.4, -0.4, -fond + 12))
+	local cabane = maison.armoires[#maison.armoires]
+	cabane.ProximityPrompt.ObjectText = "Toilettes du jardin"
+	b(V(5.4, 0.5, 6.6), cabane.Position + V(-0.4, 5.6, 0), COULEURS.toit, M.RoofShingles, "ToitCabane").Orientation = V(0, 0, 9)
+	b(V(0.1, 1, 1), cabane.Position + V(-1.76, 2.4, 1.08), COULEURS.lampe, M.Neon, "Lune", Cy)
+
+	-- Puits de pierre.
+	local puits = V(17, 0, -fond + 7)
+	b(V(3, 6, 6), puits + V(0, 1.5, 0), rgb(104, 98, 106), M.Cobblestone, "Puits", Cy).CFrame = CFrame.new(puits + V(0, 1.5, 0)) * DEBOUT
+	b(V(0.1, 4.6, 4.6), puits, COULEURS.noir, nil, "Eau", Cy).CFrame = CFrame.new(puits + V(0, 3.02, 0)) * DEBOUT
+	for _, c in { -1, 1 } do
+		b(V(0.5, 7, 0.5), puits + V(c * 2.7, 3.5, 0), boisSombre, M.Wood, "Puits")
+		b(V(4.2, 0.4, 5.4), puits + V(c * 1.7, 7.7, 0), COULEURS.toit, M.RoofShingles, "Puits").Orientation = V(0, 0, -c * 32)
+	end
+	b(V(5.4, 0.5, 0.5), puits + V(0, 6, 0), boisGris, M.Wood, "Puits", Cy)
+	b(V(0.12, 2.4, 0.12), puits + V(0, 4.8, 0), rgb(190, 170, 130), M.Fabric, "Corde")
+
+	-- Arbre mort et son pneu.
+	local arbreMort = V(-31, 0, -fond + 5)
+	local function branche(l, e, cf)
+		b(V(l, e, e), Vector3.zero, rgb(70, 58, 58), M.Wood, "ArbreMort", Cy).CFrame = CFrame.new(arbreMort) * cf * CFrame.new(l / 2, 0, 0)
+	end
+	branche(13, 2, CFrame.Angles(0, 0, math.rad(86)))
+	for _, d in { { 8, 5, 28 }, { 9, 170, 34 }, { 10, 250, 50 }, { 11, 60, 58 }, { 12, 200, 66 } } do
+		branche(8 - (d[1] - 8) * 0.8, 0.8, CFrame.new(0.6, d[1], 0) * CFrame.Angles(0, math.rad(d[2]), 0) * CFrame.Angles(0, 0, math.rad(d[3])))
+	end
+	b(V(0.15, 7, 0.15), arbreMort + V(6, 7, -0.5), rgb(190, 170, 130), M.Fabric, "Corde").CanCollide = false
+	b(V(0.9, 3, 3), arbreMort + V(6, 2.4, -0.5), COULEURS.noir, nil, "Pneu", Cy).CanCollide = false
+	b(V(1, 1.5, 1.5), arbreMort + V(6, 2.4, -0.5), rgb(70, 66, 74), nil, "Pneu", Cy).CanCollide = false
+
+	-- Fil à linge : les draps cachent la vue.
+	for _, x in { 23, 37 } do
+		b(V(0.5, 7.4, 0.5), V(x, 3.7, -mz - 12), boisSombre, M.Wood, "FilALinge")
+	end
+	b(V(14, 0.1, 0.1), V(30, 7, -mz - 12), COULEURS.blanc, nil, "FilALinge").CanCollide = false
+	for k, c in { rgb(214, 208, 196), rgb(150, 70, 66), rgb(196, 196, 206) } do
+		b(V(3.6, 5, 0.12), V(20.6 + k * 4.6, 4.4, -mz - 12), c, M.Fabric, "Drap").CanCollide = false
+	end
+
+	-- Caisses à fouiller : le marteau peut se trouver dehors.
+	for _, pos in { V(-11, BALCON + 1.2, z1 - 1.8), V(-mx + 3, 1.2, -mz - 5) } do
+		local caisse = b(V(2.6, 2.4, 2.6), pos, rgb(150, 112, 76), M.WoodPlanks, "Caisse")
+		b(V(2.8, 0.3, 2.8), pos + V(0, 1.2, 0), boisSombre, M.Wood, "Caisse")
+		table.insert(maison.tiroirs, { boite = caisse, nom = "Caisse" })
+	end
+
+	-- Lanternes sur pied, coupées avec le courant. Portée courte : leur lumière ne traverse pas les murs.
+	for _, d in { { V(-20, 0, -fond + 8), 17 }, { V(13, 0, -fond + 9), 16 }, { V(31, 0, -fond + 8), 16 }, { V(4, BALCON, z1 - 1.4), 12 } } do
+		local pos = d[1]
+		b(V(0.4, 7, 0.4), pos + V(0, 3.5, 0), COULEURS.noir, M.Metal, "Lanterne")
+		b(V(1.5, 0.3, 1.5), pos + V(0, 8, 0), COULEURS.noir, M.Metal, "Lanterne")
+		local verre = b(V(0.9, 1.1, 0.9), pos + V(0, 7.4, 0), COULEURS.lampe, M.Neon, "Lanterne")
+		verre.CastShadow = false
+		table.insert(maison.lampes, { part = verre, lumiere = lumiere(verre, d[2], 1.5, COULEURS.lampe) })
+	end
+
+	-- Où un objet du dehors peut apparaître.
+	maison.dehors = { V(9, BALCON + 1, z2 + 4), V(24, 1, -fond + 5), V(-37, 1, -fond + 9) }
+end
+
+-- Grande dalle (x1..x2, z1..z2) percée d'un trou { x1, x2, z1, z2 }.
+local function dalleTrouee(dossier, x1, x2, z1, z2, y, ep, couleur, materiau, nom, trou)
+	local liste = {}
+	for _, d in { { x1, x2, z1, trou[3] }, { x1, x2, trou[4], z2 }, { x1, trou[1], trou[3], trou[4] }, { trou[2], x2, trou[3], trou[4] } } do
+		if d[2] > d[1] and d[4] > d[3] then
+			table.insert(liste, bloc(dossier, V(d[2] - d[1], ep, d[4] - d[3]), V((d[1] + d[2]) / 2, y, (d[3] + d[4]) / 2), couleur, materiau, nom))
+		end
+	end
+	return liste
+end
+
+-- Cloison droite de (x1, z1) à (x2, z2). portes = { { position le long du mur, battant ? } }.
+local function cloison(dossier, rng, x1, z1, x2, z2, bas, ht, portes, couleur, texture, materiau)
+	local enX = z1 == z2
+	local u, fin = enX and x1 or z1, enX and x2 or z2
+	local function segment(a, b, y1, y2)
+		if b - a < 0.05 then
+			return
+		end
+		local p = bloc(dossier, enX and V(b - a, y2 - y1, 1) or V(1, y2 - y1, b - a), enX and V((a + b) / 2, (y1 + y2) / 2, z1) or V(x1, (y1 + y2) / 2, (a + b) / 2), couleur, materiau or M.SmoothPlastic, "Mur")
+		if texture then
+			for _, face in enX and { Enum.NormalId.Front, Enum.NormalId.Back } or { Enum.NormalId.Left, Enum.NormalId.Right } do
+				texturer(p, face, texture, couleur, 10)
+			end
+			if y1 == bas then
+				bloc(dossier, enX and V(b - a, 1.2, 1.3) or V(1.3, 1.2, b - a), V(p.Position.X, bas + 0.6, p.Position.Z), rgb(74, 53, 40), M.Wood, "Plinthe")
+				for _, l in { { 2.4, 1.16, 2.4, rgb(104, 76, 55), M.WoodPlanks }, { 0.26, 1.34, 3.7, rgb(74, 53, 40), M.Wood } } do -- soubassement, cimaise
+					local q = bloc(dossier, enX and V(b - a, l[1], l[2]) or V(l[2], l[1], b - a), V(p.Position.X, bas + l[3], p.Position.Z), l[4], l[5], "Lambris")
+					q.CanCollide, q.CastShadow = false, false
+				end
+			end
+		end
+	end
+	for _, porte in portes do
+		segment(u, porte[1] - P / 2 - 0.15, bas, bas + ht)
+		segment(porte[1] - P / 2 - 0.15, porte[1] + P / 2 + 0.15, bas + HP + 0.15, bas + ht)
+		local base = enX and V(porte[1], bas, z1) or V(x1, bas, porte[1])
+		cadre(dossier, base, enX)
+		if porte[2] then
+			porteBattante(dossier, base, enX, rng, porte[2])
+		end
+		u = porte[1] + P / 2 + 0.15
+	end
+	segment(u, fin, bas, bas + ht)
+end
+
+-- Volée droite le long de Z : des marches qu'on voit, une rampe invisible qui porte les pieds.
+local function volee(dossier, x1, x2, zBas, zHaut, yBas, yHaut, n, couleur, materiau)
+	local cx, dz, dy = (x1 + x2) / 2, (zHaut - zBas) / n, (yHaut - yBas) / n
+	for k = 1, n do
+		bloc(dossier, V(x2 - x1, 0.35, math.abs(dz) + 0.25), V(cx, yBas + k * dy - 0.18, zBas + (k - 0.5) * dz), couleur, materiau, "Marche").CanCollide = false
+		bloc(dossier, V(x2 - x1, dy, 0.15), V(cx, yBas + (k - 0.5) * dy, zBas + (k - 1) * dz), couleur:Lerp(rgb(0, 0, 0), 0.35), materiau, "Marche").CanCollide = false
+	end
+	local bas, haut = V(cx, yBas, zBas), V(cx, yHaut, zHaut)
+	local rampe = bloc(dossier, V(x2 - x1, 0.4, (haut - bas).Magnitude + 0.5), Vector3.zero, couleur, nil, "Rampe")
+	rampe.CFrame = CFrame.lookAt((bas + haut) / 2, haut) * CFrame.new(0, -0.2, 0)
+	rampe.Transparency, rampe.CastShadow = 1, false
+end
+
+-- Une seule ampoule nue au bout de son fil : un halo blanc au centre, les coins et le plafond restent noirs.
+local function ampoule(maison, fil, portee, force, lustre)
+	local dossier, boule = maison.dossier, nil
+	if lustre then
+		local l = MODELES[lustre == true and "Lustre" or lustre]:Clone()
+		l:PivotTo(CFrame.new(fil) * CFrame.Angles(0, math.rad(20), 0))
+		l.Parent, boule = dossier, l.Ampoule
+	else
+		bloc(dossier, V(0.12, 2.2, 0.12), fil - V(0, 1.1, 0), COULEURS.noir, nil, "Fil")
+		bloc(dossier, V(0.5, 0.45, 0.45), fil - V(0, 2.3, 0), COULEURS.noir, M.Metal, "Douille", Cy).Orientation = V(0, 0, 90)
+		bloc(dossier, V(0.3, 2.3, 2.3), fil - V(0, 2.35, 0), rgb(56, 66, 60), M.Metal, "Douille", Cy).Orientation = V(0, 0, 90) -- abat-jour de tôle émaillée
+		boule = bloc(dossier, V(0.9, 0.9, 0.9), fil - V(0, 2.8, 0), COULEURS.lampe, M.Neon, "Lampe", Bo)
+		boule.CastShadow = false
+	end
+	local l = lumiere(boule, portee or 19, force or 0.95, COULEURS.lampe)
+	l:AddTag("Ombre") -- le script client allume les ombres des plus proches
+	table.insert(maison.lampes, { part = boule, lumiere = l })
+	return boule
+end
+-- Lampe de mur. La lumière n'est allumée que si `portee` est donnée ; sinon l'abat-jour luit seulement.
+local function applique(maison, base, normale, portee)
+	local a = MODELES.Applique:Clone()
+	a:PivotTo(CFrame.lookAlong(base + normale * 0.62, -normale))
+	a.Parent = maison.dossier
+	if portee then
+		table.insert(maison.lampes, { part = a.Ampoule, lumiere = lumiere(a.Ampoule, portee, 0.8, COULEURS.lampe) })
+	end
+end
+
+-- Ce qui traîne sur les meubles : sans collision, posé sur le dessus de chaque modèle (+Z : l'avant).
+-- { taille, position, couleur, matériau, forme, rotation }, hauteurs mesurées depuis le dessus du meuble.
+local poserModele
+do
+	local CREME, CUIVRE, VERRE = rgb(214, 202, 176), rgb(162, 96, 60), rgb(92, 120, 104)
+	local function bougie(x, z, h)
+		return { V(0.2, 0.8, 0.8), V(x, 0.1, z), LAITON, M.Metal, Cy, DEBOUT }, { V(h, 0.3, 0.3), V(x, 0.2 + h / 2, z), CREME, M.Plaster, Cy, DEBOUT }, { V(0.14, 0.3, 0.14), V(x, 0.36 + h, z), rgb(255, 176, 84), M.Neon }
+	end
+	local function livres(x, z)
+		return { V(1.1, 0.24, 0.8), V(x, 0.12, z), rgb(110, 44, 40), M.Leather }, { V(1, 0.22, 0.76), V(x, 0.35, z), rgb(52, 74, 62), M.Leather, B, CFrame.Angles(0, 0.3, 0) }, { V(0.92, 0.2, 0.7), V(x, 0.56, z), rgb(150, 116, 62), M.Leather, B, CFrame.Angles(0, -0.2, 0) }
+	end
+	local function lampe(x, z) -- pied tourné, abat-jour qui éclaire vraiment
+		return { V(0.2, 0.8, 0.8), V(x, 0.1, z), LAITON, M.Metal, Cy, DEBOUT }, { V(0.9, 0.36, 0.36), V(x, 0.6, z), rgb(116, 70, 46), M.Wood, Cy, DEBOUT }, { V(1.3, 1, 1.3), V(x, 1.5, z), rgb(255, 206, 128), M.Neon, B, nil, true }, { V(1.5, 0.14, 1.5), V(x, 1, z), CREME, M.Fabric }
+	end
+	local function liste(...) -- met bout à bout des bougies, des piles et des pièces seules
+		return { ... }
+	end
+	local function plus(t, ...)
+		for _, x in { ... } do
+			table.insert(t, x)
+		end
+		return t
+	end
+	local couverts = liste({ V(6.6, 0.06, 1.3), V(0, 0.03, 0), rgb(112, 40, 42), M.Fabric })
+	for _, x in { -2, 2 } do
+		for _, z in { -1.5, 1.5 } do
+			plus(couverts, { V(0.1, 1.2, 1.2), V(x, 0.05, z), CREME, M.Marble, Cy, DEBOUT }, { V(0.12, 0.7, 0.7), V(x, 0.08, z), rgb(186, 172, 146), M.Marble, Cy, DEBOUT }, { V(0.7, 0.36, 0.36), V(x + 0.95, 0.35, z * 0.75), VERRE, M.Glass, Cy, DEBOUT })
+		end
+	end
+	plus(couverts, bougie(-0.5, 0, 1.1))
+	plus(couverts, bougie(0.5, 0, 0.7))
+	local etagere = liste({ V(6.2, 0.25, 1.2), V(0, 3, -1), NOYER, M.Wood }, { V(1.8, 0.16, 1.2), V(-1.6, 0.08, 0.5), CHENE, M.Wood }, { V(1.1, 0.6, 0.6), V(-1.7, 0.42, 0.5), rgb(178, 122, 66), M.Plaster, Cy }, { V(1.3, 1, 1), V(1.9, 0.65, 0.2), CUIVRE, M.Metal, Cy, DEBOUT })
+	for k = 0, 4 do
+		plus(etagere, { V(0.9, 0.66, 0.66), V(-2.4 + k * 1.1, 3.58, -1), k % 2 == 0 and VERRE or CREME, k % 2 == 0 and M.Glass or M.Plaster, Cy, DEBOUT })
+		if k < 4 then
+			plus(etagere, { V(0.12, 0.7, 0.12), V(-1.9 + k * 1.2, 2.6, -0.6), COULEURS.noir, M.Metal }, { V(0.24, 0.8 + k * 0.1, 0.8 + k * 0.1), V(-1.9 + k * 1.2, 2, -0.6), k % 2 == 0 and CUIVRE or rgb(70, 70, 72), M.Metal, Cy, PROFOND })
+		end
+	end
+	local GARNITURES = {
+		Commode = plus(plus(liste({ V(2.7, 0.05, 1.3), V(0, 0.03, 0), CREME, M.Fabric }, { V(0.9, 1.2, 0.12), V(0.85, 0.62, -0.4), LAITON, M.Metal, B, CFrame.Angles(-0.2, -0.2, 0) }, { V(0.7, 1, 0.06), V(0.85, 0.63, -0.32), rgb(58, 48, 42), M.SmoothPlastic, B, CFrame.Angles(-0.2, -0.2, 0) }), livres(0.1, 0.4)), lampe(-1, -0.1)),
+		Chevet = liste(lampe(0, -0.1)),
+		Table = couverts,
+		Bureau = plus(plus(liste({ V(3, 0.05, 1.7), V(0, 0.03, 0.3), rgb(48, 70, 56), M.Leather }, { V(1, 0.04, 1.3), V(-0.3, 0.07, 0.3), CREME, M.SmoothPlastic, B, CFrame.Angles(0, 0.15, 0) }, { V(1, 0.04, 1.3), V(0.5, 0.09, 0.4), CREME, M.SmoothPlastic, B, CFrame.Angles(0, -0.3, 0) }, { V(0.5, 0.4, 0.4), V(1.5, 0.25, -0.4), COULEURS.noir, M.Glass, Cy, DEBOUT }, { V(0.16, 0.9, 0.9), V(-2.3, 0.08, -0.4), LAITON, M.Metal, Cy, DEBOUT }, { V(0.16, 1.4, 0.16), V(-2.3, 0.8, -0.4), LAITON, M.Metal }, { V(1.8, 0.7, 0.7), V(-2.3, 1.6, -0.3), rgb(40, 92, 66), M.Glass, Cy }), livres(2.4, -0.3)), bougie(2.6, 0.8, 0.5)),
+		PlanTravail = etagere,
+		Cuisiniere = liste({ V(3.4, 0.9, 2.4), V(0, 3.2, -0.3), CUIVRE, M.Metal }, { V(3.7, 0.25, 2.7), V(0, 2.7, -0.3), rgb(74, 53, 40), M.Wood }, { V(1.4, 4, 1.2), V(0, 5.6, -0.8), CUIVRE, M.Metal }), -- la hotte
+		MachineLaver = liste({ V(1.1, 0.9, 0.7), V(-0.7, 0.45, 0), rgb(150, 72, 58), M.Cardboard }, { V(1.2, 0.3, 1), V(0.7, 0.15, 0.1), CREME, M.Fabric }, { V(1.1, 0.3, 0.9), V(0.7, 0.45, 0.1), rgb(96, 116, 128), M.Fabric }),
+		Bibliotheque = plus(liste({ V(2, 1, 1.3), V(-1.4, 0.5, 0), rgb(134, 104, 70), M.Cardboard }), livres(1.4, 0)),
+		Frigo = liste({ V(1.6, 1.5, 0.8), V(-0.9, 0.75, 0.3), rgb(178, 132, 62), M.Cardboard }, { V(1.4, 1, 1), V(1, 0.7, 0), CUIVRE, M.Metal, Cy, DEBOUT }),
+		Baignoire = liste({ V(5, 0.14, 0.14), V(0, 2, -1.9), LAITON, M.Metal }, { V(1.8, 2, 0.22), V(-1.1, 1.1, -1.85), CREME, M.Fabric }, { V(1.4, 1.6, 0.22), V(1.2, 1.3, -1.85), rgb(142, 78, 72), M.Fabric }),
+	}
+	-- Des sons qu'on entend dans la pièce et qui aident à savoir où l'on est, sans voir : { son, volume, distance }.
+	local VOIX = { Horloge = { 2111554497, 0.5, 34 }, Frigo = { 171186876, 0.25, 26 }, Cheminee = { 435195821, 0.5, 34 }, GrandeCheminee = { 435195821, 0.6, 44 } }
+	-- Se glisser sous un lit ou dans la baignoire. Le corps disparaît, mais deux yeux brillent dans le noir : au cerf de bien regarder.
+	-- { nom, place des yeux, où passe le corps par rapport à l'invite }
+	local CACHETTES = { Lit = { "Sous le lit", V(0, 0.75, 4.2), V(0, -3.6, -1) }, Baignoire = { "Baignoire", V(-1.5, 2.95, 1.2), V(0, -0.6, 0) } }
+	local function cachette(maison, repere, d)
+		local z = d[2].Z
+		local corps = creerPart({ Name = "Armoire", Size = V(2.4, 3, 2.4), CFrame = repere * CFrame.new(0, 3.2, z - 0.6) * CFrame.Angles(0, math.pi, 0), Transparency = 1, CanCollide = false, CastShadow = false }, maison.dossier)
+		corps:SetAttribute("Sortie", corps.CFrame.LookVector)
+		corps:SetAttribute("Dedans", d[3])
+		for _, x in { -0.32, 0.32 } do
+			local oeil = bloc(maison.dossier, V(0.26, 0.26, 0.1), Vector3.zero, rgb(255, 214, 90), M.Neon, "Yeux")
+			oeil.CFrame, oeil.Transparency, oeil.CanCollide, oeil.CanQuery, oeil.CastShadow = repere * CFrame.new(d[2] + V(x, 0, 0)), 1, false, false, false
+			oeil.Parent = corps
+		end
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText, prompt.ActionText = d[1], "Se cacher / fouiller"
+		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.4, 6.5, false
+		prompt.Parent = corps
+		brancher(prompt, function(joueur)
+			surArmoire(joueur, corps)
+		end)
+		table.insert(maison.armoires, corps)
+	end
+	function poserModele(maison, modele, repere)
+		local dessus = modele:GetExtentsSize().Y
+		for _, d in GARNITURES[modele.Name] or {} do
+			local p = bloc(maison.dossier, d[1], Vector3.zero, d[3], d[4], "Garniture", d[5])
+			p.CFrame = repere * CFrame.new(d[2] + V(0, dessus, 0)) * (d[6] or CFrame.identity)
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+			if d[7] then
+				table.insert(maison.lampes, { part = p, lumiere = lumiere(p, 13, 0.9, COULEURS.lampe) })
+			end
+		end
+		-- Le meuble lui-même, avec une boîte invisible pour les collisions : bien moins coûteuse que la forme exacte.
+		local copie = modele:Clone()
+		local t = modele:GetExtentsSize()
+		copie:PivotTo(repere)
+		copie.Parent = maison.dossier
+		for _, p in copie:GetChildren() do
+			if p.Name == "Ampoule" then -- petite portée et sans ombre : bien moins cher, et rien ne traverse le mur
+				table.insert(maison.lampes, { part = p, lumiere = lumiere(p, 12, 0.9, COULEURS.lampe) })
+			elseif p.Name == "Feu" then
+				lumiere(p, modele.Name == "GrandeCheminee" and 26 or 16, 1.6, rgb(255, 140, 60))
+				local feu = Instance.new("Fire")
+				feu.Size, feu.Heat, feu.Parent = 3, 5, p
+			end
+		end
+		local voix = VOIX[modele.Name]
+		if voix then
+			local s = Instance.new("Sound")
+			s.SoundId, s.Volume, s.Looped, s.RollOffMinDistance, s.RollOffMaxDistance = "rbxassetid://" .. voix[1], voix[2], true, 4, voix[3]
+			s.Parent = copie:FindFirstChildWhichIsA("BasePart")
+			s:Play()
+		end
+		if CACHETTES[modele.Name] then
+			cachette(maison, repere, CACHETTES[modele.Name])
+		end
+		local boite = bloc(maison.dossier, t * V(0.92, 1, 0.92), Vector3.zero, COULEURS.noir, nil, "Boite")
+		boite.CFrame = repere * CFrame.new(0, t.Y / 2, 0)
+		boite.Transparency, boite.CastShadow = 1, false
+		boite.CanCollide = modele.Name ~= "ChaiseBois" -- on bouscule les chaises : jamais coincé contre une table
+		if FOUILLABLES[modele.Name] then
+			table.insert(maison.tiroirs, { boite = boite, nom = FOUILLABLES[modele.Name] })
+		end
+	end
+end
+
+local function meubler(maison, liste) -- { nom, position, angle }
+	for _, d in liste do
+		local modele = MODELES:FindFirstChild(d[1])
+		if modele then
+			poserModele(maison, modele, CFrame.new(d[2]) * CFrame.Angles(0, math.rad(d[3] or 0), 0))
+		else
+			warn("Modèle de meuble introuvable : " .. d[1])
+		end
+	end
+end
+local function meubleEnBlocs(maison, blocs, repere)
+	for _, def in blocs do
+		bloc(maison.dossier, def[1], Vector3.zero, def[3], def[4], "Meuble", def[5]).CFrame = repere * CFrame.new(def[2]) * (def[6] or CFrame.identity)
+	end
+end
+
+-- Trous d'escalier, dans le hall (case du milieu, côté ouest) : { x1, x2, z1, z2 }.
+local TROU_ETAGE, TROU_CAVE = { -13.5, -7, -20, -6 }, { -13.5, -7, -20, -10.5 }
+
+-- Lattes qui grincent : plus sombres et mal jointes, on les voit si on regarde ses pieds. Il reste toujours un côté pour passer.
+-- Le raton s'y trahit, sauf en discret ; le cerf aussi s'y fait entendre, sauf en embuscade. La boucle de la manche les surveille.
+local function lattes(maison, x, y, z)
+	for k = -1, 1 do
+		local p = bloc(maison.dossier, V(3.4 - k % 2 * 0.5, 0.08, 0.8), V(x, y + 0.05, z + k * 0.92), k == 0 and rgb(52, 36, 28) or rgb(66, 46, 34), M.WoodPlanks, "Latte")
+		p.CFrame *= CFrame.Angles(0, math.rad(k * 3), math.rad(k * 0.8))
+		p.CanCollide, p.CastShadow = false, false
+	end
+	table.insert(maison.lattes, V(x, y, z))
+end
+
+-- Étage : un long couloir du balcon à la galerie du grand salon, trois chambres d'un côté, deux et l'escalier de l'autre.
+local function etage(maison, rng)
+	local dossier, y, ht = maison.dossier, 14, 11
+	local mur1, mur2 = rgb(134, 104, 92), rgb(94, 106, 96)
+	local function c(x1, z1, x2, z2, portes, couleur)
+		cloison(dossier, rng, x1, z1, x2, z2, y, ht, portes, couleur or mur1, "platre")
+	end
+	c(-5, -55.5, -5, 28, { { -42, 100 }, { -23.5 }, { 14, 100 } })
+	c(5, -55.5, 5, 28, { { -42, -100 }, { -14, -100 }, { 14, -100 } })
+	c(-33, -55.5, 33, -55.5, { { 0, 88 } })
+	c(-42, 28, 33, 28, { { 0, 100 } }, rgb(158, 136, 116)) -- au bout du couloir, la galerie du grand salon
+	c(-33, -55.5, -33, -28, {}, mur2)
+	c(-33, 0, -33, 28, {}, mur2)
+	c(33, -55.5, 33, 28, {}, mur2)
+	c(-33, -28, -5, -28, {})
+	c(5, -28, 33, -28, { { 19, 100 } })
+	c(-33, 0, -5, 0, {})
+	c(5, 0, 33, 0, { { 19, 100 } })
+	c(-14, -28, -14, 0, {})
+	bloc(dossier, V(67, 0.3, 85), V(0, y + ht - 0.2, -14), rgb(30, 27, 34), M.WoodPlanks, "PlafondEtage")
+	bloc(dossier, V(6, 0.1, 78), V(0, y + 0.06, -14), rgb(84, 26, 34), M.Carpet, "Tapis")
+	bloc(dossier, V(5, 0.1, 78.1), V(0, y + 0.08, -14), rgb(112, 34, 42), M.Carpet, "Tapis")
+	-- Garde-corps du trou d'escalier.
+	for _, d in { { V(0.4, 3.2, 14), V(-6.9, y + 1.6, -13) }, { V(6.6, 3.2, 0.4), V(-10.3, y + 1.6, -5.8) } } do
+		bloc(dossier, d[1], d[2], NOYER, M.WoodPlanks, "Rambarde")
+	end
+	for k, z in { -46, -14, 18 } do
+		ampoule(maison, V(0, y + ht, z), 12, 0.35)
+		lattes(maison, k % 2 * 3 - 1.5, y + 0.1, z + 10)
+	end
+	for _, m in { V(-19, 0, -42), V(19, 0, -42), V(19, 0, -14), V(19, 0, 14), V(-19, 0, 14) } do
+		ampoule(maison, m + V(0, y + ht, 0))
+	end
+	-- Couloir : la galerie des ancêtres.
+	for _, z in { -49, -35, -28, -7, 0, 7, 21 } do
+		tableau(dossier, V(5.0, y, z), -Vector3.xAxis, false, rng, rng:NextNumber() < 0.35)
+		if z ~= -28 then
+			tableau(dossier, V(-5.0, y, z), Vector3.xAxis, false, rng, rng:NextNumber() < 0.35)
+		end
+	end
+	local m = V(-19, y, -42) -- salle des trophées
+	meubler(maison, { { "Cheminee", m + V(0, 0, -11), 0 }, { "Fauteuil", m + V(-5, 0, -2), 160 }, { "Bibliotheque", m + V(-12.2, 0, 4), 90 }, { "Commode", m + V(9.5, 0, 12.2), 180 } })
+	meubleEnBlocs(maison, tapis(V(12, 0, 9), rgb(96, 60, 34)), CFrame.new(m))
+	for k, texte in { "TRUITE\n(petite)", "PLACE RÉSERVÉE\nAU RATON", "VOISIN\n(non mais)" } do
+		local trophee = k ~= 2 and MODELES:FindFirstChild("Trophee")
+		if trophee then
+			local copie = trophee:Clone()
+			copie:PivotTo(CFrame.new(m + V((k - 2) * 7, 7.2, 12)))
+			copie.Parent = dossier
+		end
+		panneau(dossier, V(4, 1.8, 0.3), m + V((k - 2) * 7, k == 2 and 7 or 3.4, 13.2), rgb(104, 68, 40), texte, 50).Parent.Parent.Orientation = V(0, 180, 0)
+	end
+	m = V(19, y, -42) -- chambre du chasseur
+	meubler(maison, { { "Lit", m + V(6, 0, -7), 0 }, { "Chevet", m + V(0.6, 0, -12), 0 }, { "Commode", m + V(-9, 0, -12), 0 }, { "LampePied", m + V(-11.6, 0, 11) } })
+	armoire(maison, m)
+	m = V(19, y, -14) -- débarras
+	meubleEnBlocs(maison, cartons(), CFrame.new(m + V(9, 0, 9)))
+	meubleEnBlocs(maison, cartons(), CFrame.new(m + V(-9, 0, -10)) * CFrame.Angles(0, 1, 0))
+	meubler(maison, { { "Bibliotheque", m + V(12.2, 0, -7), -90 }, { "PlanTravail", m + V(-7.5, 0, 12), 180 } })
+	m = V(19, y, 14) -- bibliothèque
+	meubler(maison, { { "Bibliotheque", m + V(-7.5, 0, 12.3), 180 }, { "Bibliotheque", m + V(0, 0, 12.3), 180 }, { "Bibliotheque", m + V(7.5, 0, 12.3), 180 }, { "Fauteuil", m + V(8, 0, -8), -45 }, { "Bureau", m + V(-8, 0, -11.6), 0 } })
+	armoire(maison, m)
+	m = V(-19, y, 14) -- chambre d'enfant abandonnée
+	meubler(maison, { { "Lit", m + V(-8, 0, -7), 0 }, { "Chevet", m + V(-2.6, 0, -12), 0 }, { "Commode", m + V(8, 0, 12.2), 180 } })
+	meubleEnBlocs(maison, tapis(V(10, 0, 10), rgb(80, 96, 120)), CFrame.new(m + V(2, 0, 3)))
+	meubleEnBlocs(maison, { { V(3, 2.6, 2.2), V(0, 1.6, 0), rgb(150, 116, 84), M.Fabric, Bo }, { V(2, 2, 2), V(0, 3.4, 0), rgb(150, 116, 84), M.Fabric, Bo }, { V(0.3, 0.3, 0.3), V(-0.4, 3.6, -0.9), rgb(255, 60, 40), M.Neon, Bo }, { V(0.4, 0.4, 0.4), V(0.4, 3.6, -0.85), COULEURS.noir, nil, Bo } }, CFrame.new(m + V(11, 0, -10)) * CFrame.Angles(0, math.rad(-140), 0)) -- peluche borgne
+end
+
+local surCage -- défini plus bas (gameplay)
+-- Cave : la chaufferie au pied de l'escalier, la salle des cages, et un tunnel qui remonte par la trappe du jardin.
+local function cave(maison, rng, mz)
+	local dossier, y, ht = maison.dossier, CAVE, -CAVE
+	local pierre = rgb(88, 82, 88)
+	local function c(x1, z1, x2, z2, portes)
+		cloison(dossier, rng, x1, z1, x2, z2, y, ht, portes or {}, pierre, nil, M.Cobblestone)
+	end
+	bloc(dossier, V(58, 1, 30), V(4, y - 0.5, 8), rgb(70, 62, 58), M.Concrete, "SolCave")
+	bloc(dossier, V(38, 1, 61), V(4, y - 0.5, -36.5), rgb(62, 54, 50), M.Slate, "SolCave")
+	c(-24, -6, 4, -6, { { -10.25 }, { 0 } })
+	c(4, -6, 32, -6, { { 18 } })
+	c(4, -6, 4, 22, { { 8, 100 } })
+	c(-24, -6, -24, 22)
+	c(32, -6, 32, 22)
+	c(-24, 22, 32, 22)
+	-- Cage d'escalier et tunnels.
+	c(-14, -20, -14, -6)
+	c(-6.5, -20, -6.5, -6)
+	c(-14, -20.5, -6.5, -20.5)
+	c(-4, -66, -4, -6)
+	c(4, -66, 4, -6, { { -24 } })
+	c(-4, -66, 4, -66)
+	c(4, -28, 22, -28)
+	c(4, -20, 14, -20)
+	c(14, -20, 14, -6)
+	c(22, -28, 22, -6)
+	-- Terrasse de pierre au-dessus du bout du tunnel, percée sous la trappe.
+	dalleTrouee(dossier, -9, 9, -69, -mz - 0.5, -0.95, 2.2, rgb(104, 98, 106), M.Cobblestone, "Terrasse", { -3, 3, -65, -59 })
+	local echelle = Instance.new("TrussPart")
+	echelle.Anchored, echelle.Size, echelle.Position = true, V(2, 12, 2), V(0, y + 6, -64.4)
+	echelle.Color, echelle.Material = NOYER, M.Wood
+	echelle.Parent = dossier
+	for z = -52, -12, 10 do -- étais
+		for _, s in { -1, 1 } do
+			bloc(dossier, V(0.7, ht, 0.7), V(s * 3.2, y + ht / 2, z), NOYER, M.Wood, "Etai")
+		end
+		bloc(dossier, V(7, 0.8, 0.8), V(0, -0.5, z), NOYER, M.Wood, "Etai")
+	end
+	ampoule(maison, V(0, -1, -46), 15, 0.8)
+	ampoule(maison, V(12, -0.4, -24), 14, 0.8)
+	ampoule(maison, V(-2, -0.4, 8), 17, 0.9)
+	ampoule(maison, V(18, -0.4, 8), 18, 0.9)
+
+	-- Chaufferie : une chaudière ventrue à la gueule rougeoyante, des tuyaux, des tonneaux, l'établi à pièges.
+	local ch = V(-18, y, 15)
+	bloc(dossier, V(9, 7, 7), Vector3.zero, rgb(74, 62, 60), M.CorrodedMetal, "Chaudiere", Cy).CFrame = CFrame.new(ch + V(0, 4.5, 0)) * DEBOUT
+	for _, h in { 1.2, 4.5, 8 } do
+		bloc(dossier, V(0.5, 7.4, 7.4), Vector3.zero, rgb(46, 42, 46), M.Metal, "Chaudiere", Cy).CFrame = CFrame.new(ch + V(0, h, 0)) * DEBOUT
+	end
+	local face = CFrame.lookAt(ch + V(0, 3, 0), V(-2, y + 3, 4))
+	local gueule = bloc(dossier, V(3, 1.8, 0.4), Vector3.zero, rgb(255, 110, 40), M.Neon, "Gueule")
+	gueule.CFrame = face * CFrame.new(0, 0, -3.45)
+	lumiere(gueule, 15, 1.6, rgb(255, 120, 60))
+	for k = -1, 1 do
+		bloc(dossier, V(0.25, 2, 0.3), Vector3.zero, COULEURS.noir, M.Metal, "Grille").CFrame = face * CFrame.new(k * 0.8, 0, -3.7)
+	end
+	bloc(dossier, V(18, 0.9, 0.9), V(-12, -1.2, 19), rgb(110, 74, 58), M.CorrodedMetal, "Tuyau", Cy)
+	bloc(dossier, V(26, 0.6, 0.6), Vector3.zero, rgb(110, 74, 58), M.CorrodedMetal, "Tuyau", Cy).CFrame = CFrame.new(-23, -1.6, 8) * PROFOND
+	for _, p in { V(-21, y, 1), V(-18, y, -2.6), V(0.6, y, 18.6), V(-3, y, 19.4) } do
+		bloc(dossier, V(4, 2.8, 2.8), Vector3.zero, rgb(112, 74, 46), M.Wood, "Tonneau", Cy).CFrame = CFrame.new(p + V(0, 2, 0)) * DEBOUT
+		for _, h in { 0.8, 3.2 } do
+			bloc(dossier, V(0.3, 2.95, 2.95), Vector3.zero, rgb(60, 56, 60), M.Metal, "Tonneau", Cy).CFrame = CFrame.new(p + V(0, h, 0)) * DEBOUT
+		end
+	end
+	meubler(maison, { { "PlanTravail", V(-22, y, 6), 90 }, { "PlanTravail", V(30.2, y, 8), -90 } })
+	panneau(dossier, V(6, 3, 0.3), V(-6, y + 6, 21.3), rgb(150, 120, 80), "RATONS : 0\nMOI : 0\nDEMAIN, ÇA CHANGE", 50).Parent.Parent.Orientation = V(0, 180, 3)
+
+	-- Quatre cages, porte vers le milieu de la salle.
+	maison.cages = {}
+	for k = 1, 4 do
+		local base = V(1.5 + k * 6.4, y, 18.4)
+		local fer = rgb(92, 90, 98)
+		bloc(dossier, V(5.4, 0.3, 5.4), base + V(0, 0.15, 0), fer, M.DiamondPlate, "Cage")
+		bloc(dossier, V(5.4, 0.3, 5.4), base + V(0, 7.6, 0), fer, M.DiamondPlate, "Cage")
+		for _, s in { -1, 1 } do
+			for _, d in { { V(5.4, 7.4, 0.3), V(0, 3.8, s * 2.6) }, { V(0.3, 7.4, 5.4), V(s * 2.6, 3.8, 0) } } do
+				local paroi = bloc(dossier, d[1], base + d[2], fer, nil, "Cage")
+				paroi.Transparency, paroi.CastShadow = 1, false
+			end
+			for e = -2, 2 do
+				for _, pos in { V(e * 1.25, 3.8, s * 2.6), V(s * 2.6, 3.8, e * 1.25) } do
+					bloc(dossier, V(7.3, 0.28, 0.28), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(base + pos) * DEBOUT
+				end
+			end
+		end
+		local cadenas = bloc(dossier, V(0.9, 1.1, 0.5), base + V(0, 3.6, -2.9), COULEURS.or_, M.Metal, "CadenasCage")
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText, prompt.ActionText, prompt.HoldDuration = "Cage", "Libérer", 2.5
+		prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.Enabled = 8, false, false
+		prompt.Parent = cadenas
+		local cage = { cf = CFrame.lookAlong(base + V(0, 3.4, 0), -Vector3.zAxis), prompt = prompt }
+		brancher(prompt, function(joueur)
+			surCage(joueur, cage)
+		end)
+		table.insert(maison.cages, cage)
+	end
+	panneau(dossier, V(9, 2, 0.3), V(17.5, -1.4, 21.2), rgb(150, 44, 40), "PENSION POUR RATONS", 60).Parent.Parent.Orientation = V(0, 180, -2)
+end
+
+-- Le couloir : 112 studs d'enfilade, lambris sombres, poutres et portraits qui te suivent. Des renfoncements derrière, pour se cacher.
+local function couloir(dossier, rng, m, hall, couleur)
+	local sombre = rgb(58, 38, 34)
+	for _, sx in hall and { 1 } or { -1, 1 } do
+		local x = m.X + sx * 5.5
+		cloison(dossier, rng, x, m.Z - T / 2, x, m.Z + T / 2, 1, H, { { m.Z } }, couleur, "platre")
+		for _, sz in { -1, 1 } do
+			local z, l = m.Z + sz * (T / 4 + P / 4 + 0.2), T / 2 - P / 2 - 0.6
+			for _, d in { { 3.6, 0.14, 1.8, sombre }, { 0.35, 0.34, 3.7, rgb(92, 58, 40) } } do -- lambris et cimaise
+				bloc(dossier, V(d[2], d[1], l), V(x - sx * 0.6, 1 + d[3], z), d[4], M.Wood, "Lambris").CanCollide = false
+			end
+			for k = -1, 1 do
+				bloc(dossier, V(0.1, 2.3, 2.3), V(x - sx * 0.7, 2.9, z + k * 3), rgb(74, 48, 42), M.Wood, "Lambris").CanCollide = false
+			end
+			tableau(dossier, V(x, 1.4, z), V(-sx, 0, 0), false, rng, rng:NextNumber() < 0.35)
+		end
+	end
+	for k = 0, 3 do
+		local poutre = bloc(dossier, V(hall and 12 or 10.4, 0.9, 0.9), V(m.X, H + 0.5, m.Z - T / 2 + 3.5 + k * 7), sombre, M.Wood, "Poutre")
+		poutre.CanCollide = false
+	end
+end
+
+-- Le grand salon et l'entrée ne font qu'un, sur deux étages. La galerie longe le mur du fond : on y monte par l'escalier de l'entrée,
+-- elle rejoint le couloir de l'étage. Un chemin de plus pour semer le cerf, et pour lui un poste de guet au-dessus de tout le monde.
+function PIECES.Salon.volume(maison, rng, y)
+	local dossier, FONCE, bord = maison.dossier, rgb(74, 50, 36), 35 -- bord : où s'arrête la galerie
+	local murs = PIECES.Salon.papier:Lerp(rgb(126, 118, 108), 0.25)
+	local function b(taille, position, couleur, materiau, decor)
+		local p = bloc(dossier, taille, position, couleur or FONCE, materiau or M.Wood, "Salon")
+		if decor then
+			p.CanCollide, p.CastShadow = false, false
+		end
+		return p
+	end
+	-- Les murs du haut, le plafond et ses poutres
+	texturer(b(V(0.4, 11.8, 27.4), V(-41.55, 18.9, 42), murs, M.SmoothPlastic), Enum.NormalId.Right, "platre", murs, 10)
+	texturer(b(V(55.4, 11.8, 0.4), V(-14, 18.9, 55.55), murs, M.SmoothPlastic), Enum.NormalId.Front, "platre", murs, 10)
+	cloison(dossier, rng, 14, 28.5, 14, 55.4, y, 11, {}, murs, "platre")
+	b(V(57, 0.3, 27.5), V(-14, y + 10.8, 42.3), rgb(70, 48, 36), M.WoodPlanks)
+	b(V(0.5, 0.9, 27), V(-41.2, 13.2, 42), nil, nil, true)
+	b(V(55, 0.9, 0.5), V(-14, 13.2, 55.2), nil, nil, true)
+	for k = 0, 7 do
+		b(V(0.8, 0.9, 27.2), V(-38.5 + k * 7, y + 10.2, 42), nil, nil, true)
+		if k < 7 then
+			b(V(0.7, 0.7, bord - 28.6), V(-38.5 + k * 7, 12.7, (bord + 28.6) / 2), nil, nil, true)
+		end
+	end
+	for _, z in { 38, 49 } do
+		b(V(55.4, 1.4, 1.1), V(-14, y + 9.8, z), rgb(62, 42, 31), nil, true)
+	end
+	-- Galerie : poutre de rive, piliers, garde-corps
+	b(V(50.2, 1.7, 0.7), V(-16.8, 13.2, bord + 0.1))
+	for _, x in { -41, -14, 8.3 } do
+		b(V(1.3, 12, 1.3), V(x, 7, bord - 0.4))
+		b(V(1.8, 1.2, 1.8), V(x, 1.6, bord - 0.4), nil, nil, true)
+		b(V(1.8, 0.7, 1.8), V(x, 12, bord - 0.4), nil, nil, true)
+		b(V(1, 10, 1), V(x, y + 5, bord - 0.4))
+	end
+	b(V(50, 0.4, 0.6), V(-16.8, y + 3.4, bord - 0.4), rgb(104, 70, 48))
+	b(V(50, 0.3, 0.4), V(-16.8, y + 0.4, bord - 0.4), nil, nil, true)
+	for k = 0, 31 do
+		b(V(0.28, 2.9, 0.28), V(-41 + k * 1.57, y + 1.9, bord - 0.4), rgb(104, 70, 48), nil, true)
+	end
+	local garde = b(V(50, 3.2, 0.3), V(-16.8, y + 1.6, bord - 0.4))
+	garde.Transparency, garde.CastShadow = 1, false
+	for _, z in { 28.8, 55.2 } do -- pilastres là où les deux pièces se rejoignent
+		b(V(1.8, 12, 0.7), V(-14, 7, z), nil, nil, true)
+	end
+	-- Escalier, contre le mur est ; dessous, un placard où se cacher
+	volee(dossier, 8.6, 13.4, 52, bord, 1, y, 17, rgb(116, 76, 50), M.WoodPlanks)
+	for k = 1, 17 do
+		local z, h = 52 - (k - 0.5), k * (y - 1) / 17
+		if z > 37.6 then
+			b(V(0.3, h, 1), V(8.5, 1 + h / 2, z), rgb(84, 57, 41), M.WoodPlanks)
+		end
+		b(V(0.26, 3, 0.26), V(8.5, 2.5 + h, z), rgb(104, 70, 48), nil, true)
+	end
+	local main = b(V(0.5, 0.4, math.sqrt(17 ^ 2 + (y - 1) ^ 2)), Vector3.zero, rgb(104, 70, 48), nil, true)
+	main.CFrame = CFrame.lookAt(V(8.5, (y + 1) / 2 + 3.6, (52 + bord) / 2), V(8.5, y + 3.6, bord))
+	b(V(1.2, 5, 1.2), V(8.5, 3.5, 52.4))
+	local boule = b(V(1, 1.2, 1), V(8.5, 6.7, 52.4), COULEURS.lampe, M.Neon, true)
+	b(V(1.4, 0.24, 1.4), V(8.5, 7.4, 52.4), nil, nil, true)
+	table.insert(maison.lampes, { part = boule, lumiere = lumiere(boule, 13, 0.9, COULEURS.lampe) })
+	armoire(maison, V(-1.7, 1, 42.4))
+	maison.armoires[#maison.armoires].ProximityPrompt.ObjectText = "Placard sous l'escalier"
+	-- Deux grands lustres à bougies, des appliques, les ancêtres, et de quoi lire là-haut
+	ampoule(maison, V(-28, y + 10.6, 45), 38, 1.15, "GrandLustre")
+	ampoule(maison, V(-1, y + 10.6, 46), 28, 0.8, "GrandLustre")
+	for k, x in { -24.6, -13.6, -5.6, 5.4 } do
+		applique(maison, V(x, y + 5.6, 28), Vector3.zAxis, k % 2 == 1 and 11 or nil)
+	end
+	for _, z in { 36.6, 50.6 } do
+		applique(maison, V(-42, 7.6, z), Vector3.xAxis, 11)
+		applique(maison, V(-42, y + 4.4, z), Vector3.xAxis)
+	end
+	for _, d in { { V(-28.6, y, 28), Vector3.zAxis, true }, { V(-9.6, y, 28), Vector3.zAxis, true }, { V(9, y, 28), Vector3.zAxis, true }, { V(-42, y, 54), Vector3.xAxis, false }, { V(14, y, 41), -Vector3.xAxis, false }, { V(14, y, 48), -Vector3.xAxis, false }, { V(-42, 1, 54), Vector3.xAxis, false } } do
+		tableau(dossier, d[1], d[2], d[3], rng, rng:NextNumber() < 0.35)
+	end
+	meubler(maison, { { "Bibliotheque", V(-37.6, y, 29.7), 0 }, { "Bibliotheque", V(-19, y, 29.7), 0 }, { "Plante", V(-33, y, 29.9), 0 }, { "Plante", V(12, y, 30), 0 } })
+	lattes(maison, -24, y + 0.1, 32.4)
+	for _, x in { -34, -22, -6, 6 } do -- hautes fenêtres côté rue, rideaux tombants
+		fenetre(dossier, V(x, y, 56), -Vector3.zAxis, true, true)
+		for _, c in { -1, 1 } do
+			for k = 0, 1 do
+				b(V(0.9, 7.6, 0.3), V(x + c * (3.3 + k * 0.8), y + 5.6, 55 - k * 0.12), PIECES.Salon.rideau:Lerp(COULEURS.noir, k * 0.25), M.Fabric, true)
+			end
+		end
+		b(V(9.6, 1, 0.4), V(x, y + 9.6, 54.9), PIECES.Salon.rideau:Lerp(COULEURS.noir, 0.35), M.Fabric, true)
+	end
+end
+
+local function construireMaison(plan, rng)
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Maison"
+	local maison = { dossier = dossier, armoires = {}, lattes = {}, lampes = {}, courantCoupe = false, planches = {}, tiroirs = {}, murs = {}, teinteLampe = COULEURS.lampe }
+	local largeur, profondeur = C * T, R * T
+
+	for i = 1, C * R do
+		task.wait() -- une pièce par image : construire tout d'un coup gèle le serveur
+		local c, r = colRang(i)
+		local m = centre(i)
+		local grand, entree = i == id(1, R), i == plan.sortie -- les deux moitiés du grand salon
+		local central = c == 2 and not entree -- le vrai couloir
+		local piece = PIECES[plan.types[i]]
+		local couleurMur = piece.papier:Lerp(rgb(126, 118, 108), 0.25) -- chaque pièce garde sa couleur, un peu passée
+		local couleurSol, demi = (piece.carreaux and piece.sol or piece.sol:Lerp(rgb(186, 98, 44), 0.55)):Lerp(rgb(0, 0, 0), piece.carreaux and 0.15 or 0.4), T / 2
+		local matiereSol = piece.carreaux and M.CeramicTiles or M.Wood
+		local sols = i == plan.hall and dalleTrouee(dossier, m.X - demi, m.X + demi, m.Z - demi, m.Z + demi, 0.5, 1, couleurSol, matiereSol, "Sol", TROU_CAVE) or { bloc(dossier, Vector3.new(T, 1, T), m - Vector3.new(0, 0.5, 0), couleurSol, matiereSol, "Sol") }
+		for _, s in piece.carreaux and {} or sols do
+			s.Reflectance = 0.07 -- parquet ciré : les lampes s'y reflètent
+			texturer(s, Enum.NormalId.Top, "parquet", piece.sol:Lerp(rgb(206, 116, 58), 0.55), 9)
+		end
+		-- Les 4 côtés : { base du mur, le long de X ?, ouvert ?, extérieur ?, normale vers la pièce }
+		local cotes = {
+			{ m - Vector3.new(0, 0, T / 2), true, r > 1 and plan.ouvert[cle(i, i - C)] or r == 1 and c ~= 2, r == 1, Vector3.new(0, 0, 1) },
+			{ m + Vector3.new(0, 0, T / 2), true, (r < R and plan.ouvert[cle(i, i + C)]) or i == plan.sortie, r == R, Vector3.new(0, 0, -1) },
+			{ m - Vector3.new(T / 2, 0, 0), false, c > 1 and plan.ouvert[cle(i, i - 1)], c == 1, Vector3.new(1, 0, 0) },
+			{ m + Vector3.new(T / 2, 0, 0), false, c < C and plan.ouvert[cle(i, i + 1)], c == C, Vector3.new(-1, 0, 0) },
+		}
+		for k, cote in cotes do
+			local base, leLongDeX, ouvert, exterieur, normale = cote[1], cote[2], cote[3], cote[4], cote[5]
+			if grand and k == 4 or entree and k == 3 then
+				continue -- pas de mur entre le salon et l'entrée
+			end
+			local nu = grand and k == 3 or entree and k == 4 -- la cheminée d'un côté, l'escalier de l'autre : rien au mur
+			-- Chaque mur intérieur n'est construit qu'une fois (par la pièce au-dessus ou à gauche).
+			if exterieur or k == 2 or k == 4 then
+				mur(dossier, base, leLongDeX, ouvert, 1, COULEURS.mur, M.Plaster)
+				if ouvert then
+					cadre(dossier, base, leLongDeX)
+					if not (c == 2 and k == 2) then -- le couloir reste ouvert d'un bout à l'autre ; la porte du porche est à part
+						porteBattante(dossier, base, leLongDeX, rng, exterieur and -88 or 100) -- jardin : vers l'intérieur, l'escalier est juste derrière
+					end
+				end
+				if exterieur then
+					mur(dossier, base - normale * 0.8, leLongDeX, ouvert, 0.6, BARDAGE, M.WoodPlanks)
+					if not ouvert then
+						bloc(dossier, leLongDeX and Vector3.new(T, 3.6, 0.5) or Vector3.new(0.5, 3.6, T), base - normale * 1.3 + Vector3.new(0, 0.8, 0), rgb(94, 90, 86), M.Cobblestone, "Soubassement")
+						fenetre(dossier, base - normale * 1.6, -normale, leLongDeX)
+						local lat = leLongDeX and Vector3.xAxis or Vector3.zAxis
+						for _, c in { -1, 1 } do
+							bloc(dossier, leLongDeX and Vector3.new(1.8, 5.4, 0.25) or Vector3.new(0.25, 5.4, 1.8), base - normale * 2.2 + lat * c * 4 + Vector3.new(0, 6.5, 0), VOLET, M.WoodPlanks, "Volet")
+						end
+						if k == 2 then
+							-- Bow-window côté rue : la façade avance de part et d'autre du porche.
+							local f = base - normale * 3.2
+							bloc(dossier, Vector3.new(12, 3.4, 4), f + Vector3.new(0, 1.2, 0), rgb(94, 90, 86), M.Cobblestone, "BowWindow")
+							bloc(dossier, Vector3.new(11.4, 6.6, 3.6), f + Vector3.new(0, 6.2, 0), BOISERIE, nil, "BowWindow")
+							for _, dx in { -3.6, 0, 3.6 } do
+								bloc(dossier, Vector3.new(2.9, 5.2, 0.3), f + Vector3.new(dx, 6.3, 1.75), VITRE, M.Neon, "VitreBow")
+								bloc(dossier, Vector3.new(2.9, 0.25, 0.3), f + Vector3.new(dx, 7.4, 1.9), BOISERIE, nil, "Croisillon")
+							end
+							for e = 0, 2 do
+								bloc(dossier, Vector3.new(12.6 - e * 1.8, 0.8, 4.8 - e * 1.2), f + Vector3.new(0, 9.9 + e * 0.75, 0), COULEURS.toit, M.RoofShingles, "ToitBow")
+							end
+						end
+					end
+				end
+			end
+			if not (entree and k == 4) then
+				table.insert(maison.murs, { base, normale, leLongDeX, i })
+			end
+			-- Plâtre brossé et plinthe, de part et d'autre de la porte s'il y en a une.
+			local axe = leLongDeX and Vector3.xAxis or Vector3.zAxis
+			local function habillage(d, l, bas, ht, ep, sortie, nom, couleur, matiere)
+				local taille = leLongDeX and Vector3.new(l, ht, ep) or Vector3.new(ep, ht, l)
+				local platre = nom == "PapierPeint"
+				local p = bloc(dossier, taille, base + normale * sortie + axe * d + Vector3.new(0, bas + ht / 2, 0), couleur or platre and couleurMur or rgb(74, 53, 40), matiere or platre and M.SmoothPlastic or M.Wood, nom)
+				p.CastShadow = false
+				if platre then
+					texturer(p, faceVers(normale), "platre", couleurMur, 10)
+				end
+			end
+			local bord, montant = T / 2 - 0.6, P / 2 + 0.6
+			local pans = { { 0, bord * 2 } }
+			if ouvert then
+				local l = bord - montant
+				pans = { { -(montant + l / 2), l }, { montant + l / 2, l } }
+				habillage(0, montant * 2, HP + 0.6, H - HP - 0.6, 0.1, 0.56, "PapierPeint")
+			end
+			for _, pan in pans do
+				local d, l = pan[1], pan[2]
+				habillage(d, l, 0, H, 0.1, 0.56, "PapierPeint")
+				habillage(d, l, 0, 1.3, 0.3, 0.66, "Plinthe")
+				if not central then -- soubassement et sa cimaise, corniche en haut ; le couloir central a déjà les siens
+					habillage(d, l, 1.3, 2.4, 0.12, 0.62, "Lambris", piece.carreaux or rgb(104, 76, 55), piece.carreaux and M.CeramicTiles or M.WoodPlanks)
+					habillage(d, l, 3.7, 0.26, 0.24, 0.62, "Lambris", rgb(74, 53, 40))
+					habillage(d, l, H - 0.6, 0.6, 0.34, 0.68, "Lambris", rgb(74, 53, 40))
+				end
+			end
+			if not ouvert and not nu then
+				if piece.lustre then -- une lampe de chaque côté de la fenêtre ou du tableau
+					for _, s in { -1, 1 } do
+						applique(maison, base + (leLongDeX and Vector3.xAxis or Vector3.zAxis) * s * 11.6 + V(0, 7.2, 0), normale, s > 0 and 9 or nil)
+					end
+				end
+				if exterieur then
+					fenetre(dossier, base, normale, leLongDeX, true)
+					local lateral = leLongDeX and Vector3.xAxis or Vector3.zAxis
+					for _, s in { -1, 1 } do -- trois plis par rideau
+						for k = 0, 2 do
+							bloc(dossier, leLongDeX and Vector3.new(0.62, 6.4, 0.3) or Vector3.new(0.3, 6.4, 0.62), base + normale * (0.88 + k % 2 * 0.14) + lateral * s * (3.35 + k * 0.55) + Vector3.new(0, 4.8, 0), piece.rideau:Lerp(COULEURS.noir, k % 2 * 0.22), M.Fabric, "Rideau").CastShadow = false
+						end
+					end
+					bloc(dossier, leLongDeX and Vector3.new(9.4, 1.1, 0.4) or Vector3.new(0.4, 1.1, 9.4), base + normale * 1.05 + Vector3.new(0, 8.6, 0), piece.rideau:Lerp(COULEURS.noir, 0.35), M.Fabric, "Rideau").CastShadow = false
+					bloc(dossier, leLongDeX and Vector3.new(9, 0.25, 0.25) or Vector3.new(0.25, 0.25, 9), base + normale * 1.1 + Vector3.new(0, 8.1, 0), COULEURS.noir, M.Metal, "Tringle")
+					if rng:NextNumber() < 0.35 then
+						-- Fenêtre condamnée par des planches de travers : ce propriétaire cache quelque chose.
+						for k, angle in { -14, 9, -4 } do
+							local pl = bloc(dossier, leLongDeX and Vector3.new(6.4, 0.7, 0.25) or Vector3.new(0.25, 0.7, 6.4), Vector3.zero, rgb(120, 86, 58), M.WoodPlanks, "Planche")
+							pl.CFrame = CFrame.new(base + normale * 1.05 + Vector3.new(0, 4.6 + k * 1.1, 0)) * CFrame.fromAxisAngle(normale, math.rad(angle))
+						end
+					end
+				else
+					tableau(dossier, base, normale, leLongDeX, rng, rng:NextNumber() < 0.2)
+					local cote = (rng:NextInteger(0, 1) * 2 - 1) * 5.5
+					tableau(dossier, base + (leLongDeX and Vector3.xAxis or Vector3.zAxis) * cote + Vector3.new(0, rng:NextNumber(-0.6, 0.8), 0), normale, leLongDeX, rng, false)
+				end
+			end
+		end
+
+		if c ~= 2 and not grand then
+			for _, z in { -8, 8 } do -- poutres, de part et d'autre de la lampe
+				bloc(dossier, V(T - 1.4, 0.7, 0.9), m + V(0, H - 0.35, z), rgb(66, 48, 37), M.Wood, "Poutre").CastShadow = false
+			end
+		end
+		if central then
+			couloir(dossier, rng, m, i == plan.hall, couleurMur)
+			lattes(maison, m.X + (i % 2 * 2 - 1) * 2, 1.1, m.Z + 5)
+		end
+		-- Les pièces sont chaudes, le couloir reste sombre : on y traverse vite, ou on y attend quelqu'un.
+		local sombre = central and i ~= plan.hall
+		if not grand and not entree then
+			local ampoule = ampoule(maison, m + Vector3.new(0, H, 0), sombre and 13 or 21, sombre and 0.35 or 0.85, piece.lustre)
+			-- Poussière qui flotte dans le halo.
+			local poussiere = Instance.new("ParticleEmitter")
+			poussiere.Size, poussiere.Rate = NumberSequence.new(0.07), 3
+			poussiere.Lifetime, poussiere.Speed = NumberRange.new(5, 8), NumberRange.new(0.2, 0.6)
+			poussiere.SpreadAngle, poussiere.Acceleration = Vector2.new(180, 180), Vector3.new(0, -0.12, 0)
+			poussiere.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.4), NumberSequenceKeypoint.new(1, 1) })
+			poussiere.LightInfluence, poussiere.LightEmission = 1, 0.4
+			poussiere.Parent = ampoule
+		end
+
+		for _, meuble in piece.meubles() do
+			local repere
+			local modele = MODELES:FindFirstChild(type(meuble[1]) == "string" and meuble[3] or type(meuble[2]) == "string" and meuble[2] or "")
+			if type(meuble[1]) == "string" then
+				-- Adossé : son dos touche le mur, quelle que soit sa profondeur.
+				local d = T / 2 - 0.75 - (modele and modele:GetExtentsSize().Z or 2) / 2
+				local x, h = meuble[2], meuble[4] or 0
+				local cote = meuble[1]
+				local pos = cote == "N" and V(x, h, -d) or cote == "S" and V(x, h, d) or cote == "O" and V(-d, h, x) or V(d, h, x)
+				repere = CFrame.new(m + pos) * CFrame.Angles(0, math.rad(cote == "N" and 0 or cote == "S" and 180 or cote == "O" and 90 or -90), 0)
+			else
+				repere = CFrame.new(m + meuble[1]) * CFrame.Angles(0, math.rad(meuble[3] or 0), 0)
+			end
+			if modele then
+				poserModele(maison, modele, repere)
+				continue
+			end
+			if type(meuble[2]) == "string" or type(meuble[1]) == "string" then
+				warn("Modèle de meuble introuvable : " .. tostring(meuble[2]) .. " " .. tostring(meuble[3]))
+				continue
+			end
+			for _, def in meuble[2] do
+				local p = bloc(dossier, def[1], Vector3.zero, def[3], def[4], "Meuble", def[5])
+				p.CFrame = repere * CFrame.new(def[2]) * (def[6] or CFrame.identity)
+				if def[7] == "feu" then
+					local feu = Instance.new("Fire")
+					feu.Size, feu.Heat = 3, 5
+					feu.Parent = p
+					lumiere(p, 9, 1.3, rgb(255, 140, 70)) -- portée courte et sans ombre : bien moins cher, et rien ne traverse le mur
+				end
+			end
+		end
+		if piece.armoire then
+			armoire(maison, m)
+		end
+	end
+
+	-- Plafond du rez-de-chaussée, plancher de l'étage.
+	local haut = 1 + H
+	for _, d in {
+		dalleTrouee(dossier, -largeur / 2 - 1, largeur / 2 + 1, -profondeur / 2 - 1, 28, haut + 0.5, 1, rgb(62, 44, 35), M.WoodPlanks, "Plafond", TROU_ETAGE),
+		dalleTrouee(dossier, -largeur / 2 - 1, largeur / 2 + 1, 28, profondeur / 2 + 1, haut + 0.5, 1, rgb(62, 44, 35), M.WoodPlanks, "Plafond", { -41.5, 13.5, 35, 55.5 }), -- ouvert au-dessus du grand salon
+	} do
+		for _, dalle in d do
+			texturer(dalle, Enum.NormalId.Top, "parquet", rgb(176, 120, 82), 9)
+		end
+	end
+
+	-- Murs extérieurs de l'étage : manoir bleu pétrole aux boiseries crème.
+	local H2, y0 = 11, haut + 1
+	local sommet = y0 + H2
+	local fx, fz = largeur / 2 + 0.8, profondeur / 2 + 0.8 -- faces extérieures
+	dalleTrouee(dossier, -fx - 0.8, fx + 0.8, -fz - 0.8, fz + 0.8, y0 - 0.3, 0.9, BOISERIE, nil, "Corniche", { -fx + 0.6, fx - 0.6, -fz + 0.6, fz - 0.6 })
+	for _, s in { -1, 1 } do
+		cloison(dossier, rng, -fx, s * (fz - 0.5), fx, s * (fz - 0.5), y0, H2, s < 0 and { { 0 } } or {}, BARDAGE, nil, M.WoodPlanks)
+		cloison(dossier, rng, s * (fx - 0.5), -fz, s * (fx - 0.5), fz, y0, H2, {}, BARDAGE, nil, M.WoodPlanks)
+	end
+	etage(maison, rng)
+	PIECES.Salon.volume(maison, rng, y0)
+	cave(maison, rng, profondeur / 2)
+	-- Escaliers du hall : on monte contre le mur, on descend dessous par l'arrière.
+	volee(dossier, TROU_ETAGE[1], TROU_ETAGE[2], -6, -20, 1, y0, 15, rgb(150, 108, 78), M.WoodPlanks)
+	volee(dossier, TROU_ETAGE[1], TROU_ETAGE[2], -6, -20, CAVE, 1, 14, rgb(104, 82, 70), M.WoodPlanks)
+	for k = 1, 15 do -- joue pleine sous les marches, et main courante
+		local z, h = -6 - (k - 0.5) * 14 / 15, k * (y0 - 1) / 15
+		bloc(dossier, V(0.3, h, 14 / 15), V(-6.9, 1 + h / 2, z), rgb(104, 76, 55), M.WoodPlanks, "Joue")
+		if k <= 12 then
+			bloc(dossier, V(0.2, 3, 0.2), V(-6.9, 2.5 + h, z), BOISERIE, M.Wood, "Barreau").CanCollide = false
+		end
+	end
+	local rampeMain = bloc(dossier, V(0.4, 0.3, math.sqrt(14 ^ 2 + (y0 - 1) ^ 2) * 0.82), Vector3.zero, BOISERIE, M.Wood, "Rambarde")
+	rampeMain.CFrame = CFrame.lookAt(V(-6.9, 1 + (y0 - 1) * 0.41 + 3.2, -6 - 14 * 0.41), V(-6.9, y0 + 3.2, -20))
+	rampeMain.CanCollide = false
+
+	-- Fenêtre en arc, éclairée de l'intérieur, avec appui et volets.
+	local function fenetreEtage(centreF, normale, sansVolets)
+		local r = CFrame.lookAt(centreF, centreF - normale) -- +Z local = dehors
+		local function p(taille, x, y, z, couleur, materiau, forme, rot)
+			local b = bloc(dossier, taille, Vector3.zero, couleur, materiau, "FenetreEtage", forme)
+			b.CFrame = r * CFrame.new(x, y, z) * (rot or CFrame.identity)
+		end
+		p(Vector3.new(4.6, 5.2, 0.3), 0, -0.6, 0.1, BOISERIE)
+		p(Vector3.new(0.3, 4.6, 4.6), 0, 2, 0.1, BOISERIE, nil, Cy, PROFOND)
+		p(Vector3.new(3.8, 4.4, 0.3), 0, -0.6, 0.2, VITRE, M.Neon)
+		p(Vector3.new(0.3, 3.8, 3.8), 0, 1.7, 0.2, VITRE, M.Neon, Cy, PROFOND)
+		p(Vector3.new(0.25, 6.2, 0.3), 0, 0.4, 0.35, BOISERIE)
+		p(Vector3.new(3.8, 0.25, 0.3), 0, 0.6, 0.35, BOISERIE)
+		p(Vector3.new(5.4, 0.4, 0.9), 0, -3.4, 0.3, BOISERIE)
+		if not sansVolets then
+			for _, c in { -1, 1 } do
+				p(Vector3.new(1.5, 5.6, 0.25), c * 3.2, -0.4, 0.15, VOLET, M.WoodPlanks)
+			end
+		end
+	end
+	for x = -largeur / 2 + T / 2, largeur / 2 - T / 2, T do
+		for _, s in { -1, 1 } do
+			for _, dx in { -6, 6 } do
+				if s > 0 or math.abs(x) > 1 then -- au milieu, côté jardin : la porte du balcon
+					fenetreEtage(Vector3.new(x + dx, y0 + 5, s * fz), Vector3.new(0, 0, s))
+				end
+			end
+		end
+	end
+	for z = -profondeur / 2 + T / 2, profondeur / 2 - T / 2, T do
+		for _, s in { -1, 1 } do
+			fenetreEtage(Vector3.new(s * fx, y0 + 5, z), Vector3.new(s, 0, 0))
+		end
+	end
+	for _, sx in { -1, 1 } do
+		for _, sz in { -1, 1 } do
+			bloc(dossier, Vector3.new(1.8, sommet, 1.8), Vector3.new(sx * fx, sommet / 2, sz * fz), BOISERIE, nil, "Angle")
+		end
+	end
+
+	-- Toit en écailles : des plaques empilées qui rentrent de moins en moins, comme un chapeau.
+	local function toitCourbe(centreT, lx, lz, etages, retrait, pas, rond)
+		for k = 0, etages - 1 do
+			local d = 2 * retrait * (k + k * k / etages * 0.7)
+			local teinte = COULEURS.toit:Lerp(rgb(150, 110, 150), k % 2 * 0.16)
+			local y = centreT + Vector3.new(0, (k + 0.5) * pas, 0)
+			if lx - d < 0.6 or lz - d < 0.6 then
+				return y.Y
+			elseif rond then
+				bloc(dossier, Vector3.new(pas + 0.05, lx - d, lx - d), y, teinte, M.RoofShingles, "Toit", Cy).CFrame = CFrame.new(y) * DEBOUT
+			else
+				bloc(dossier, Vector3.new(lx - d, pas + 0.05, lz - d), y, teinte, M.RoofShingles, "Toit")
+			end
+		end
+		return centreT.Y + etages * pas
+	end
+	bloc(dossier, Vector3.new(fx * 2 + 4, 1, fz * 2 + 4), Vector3.new(0, sommet + 0.4, 0), BOISERIE, nil, "Corniche")
+	local faite = toitCourbe(Vector3.new(0, sommet + 0.9, 0), fx * 2 + 3, fz * 2 + 3, 11, 0.75, 1.3)
+	-- Balustrade de fer sur le toit plat.
+	local px, pz = fx - 13, fz - 13
+	for _, s in { -1, 1 } do
+		bloc(dossier, Vector3.new(px * 2, 0.3, 0.3), Vector3.new(0, faite + 1.8, s * pz), COULEURS.noir, M.Metal, "Balustrade")
+		bloc(dossier, Vector3.new(0.3, 0.3, pz * 2), Vector3.new(s * px, faite + 1.8, 0), COULEURS.noir, M.Metal, "Balustrade")
+		for x = -px, px, px / 6 do
+			bloc(dossier, Vector3.new(0.3, 2.6, 0.3), Vector3.new(x, faite + 1.2, s * pz), COULEURS.noir, M.Metal, "Balustrade")
+		end
+	end
+	-- Lucarnes dans la pente, devant et derrière.
+	for _, s in { -1, 1 } do
+		for _, x in { -largeur / 3, largeur / 3 } do
+			local z = s * (fz - 3)
+			bloc(dossier, Vector3.new(7, 8, 7), Vector3.new(x, sommet + 5, z), BARDAGE, M.WoodPlanks, "Lucarne")
+			fenetreEtage(Vector3.new(x, sommet + 5, z + s * 3.5), Vector3.new(0, 0, s), true)
+			toitCourbe(Vector3.new(x, sommet + 9, z), 9, 9, 6, 0.6, 0.8)
+		end
+	end
+
+	-- Tour ronde coiffée d'un chapeau de sorcière, à l'angle de la rue : la silhouette du manoir.
+	do
+		local tx, tz = -fx - 5, fz + 5
+		local function anneau(diametre, bas, hauteur, couleur, materiau)
+			bloc(dossier, Vector3.new(hauteur, diametre, diametre), Vector3.zero, couleur, materiau, "Tour", Cy).CFrame = CFrame.new(tx, bas + hauteur / 2, tz) * DEBOUT
+		end
+		anneau(16.6, 0, 4, rgb(94, 90, 86), M.Cobblestone)
+		anneau(15.6, 4, sommet + 6, BARDAGE, M.WoodPlanks)
+		for _, y in { 4, y0 - 0.6, sommet, sommet + 9.4 } do
+			anneau(16.6, y, 0.8, BOISERIE)
+		end
+		for _, angle in { -95, -45, 5 } do -- côté rue et côté jardin
+			local n = Vector3.new(math.sin(math.rad(angle)), 0, math.cos(math.rad(angle)))
+			for _, y in { 8.4, y0 + 5, sommet + 5 } do
+				fenetreEtage(Vector3.new(tx, y, tz) + n * 7.75, n, true)
+			end
+		end
+		local pointe = toitCourbe(Vector3.new(tx, sommet + 10.2, tz), 20, 20, 16, 0.42, 1.25, true)
+		bloc(dossier, Vector3.new(0.4, 6, 0.4), Vector3.new(tx, pointe + 2, tz), COULEURS.noir, M.Metal, "Girouette")
+		bloc(dossier, Vector3.new(3.4, 0.3, 0.3), Vector3.new(tx, pointe + 4, tz), COULEURS.or_, M.Metal, "Girouette")
+		bloc(dossier, Vector3.new(1.2, 1.2, 0.2), Vector3.new(tx + 1.4, pointe + 4.6, tz), COULEURS.or_, M.Metal, "Girouette")
+	end
+
+	-- Grande cheminée de travers, en trois tronçons mal alignés.
+	for k, dx in { 0, 0.7, -0.3 } do
+		local tr = bloc(dossier, Vector3.new(5.4 - k * 0.5, 7, 5.4 - k * 0.5), Vector3.zero, COULEURS.facade, M.Brick, "Cheminee")
+		tr.CFrame = CFrame.new(largeur / 2 - 16 + dx, faite - 5 + k * 6.4, 14) * CFrame.Angles(0, 0, math.rad(({ 2, -5, 6 })[k]))
+		if k == 3 then
+			local fumee = Instance.new("Smoke")
+			fumee.Color, fumee.Opacity, fumee.RiseVelocity = rgb(120, 120, 130), 0.15, 3
+			fumee.Parent = tr
+		end
+	end
+
+	-- Avancée au-dessus du porche, avec balcon et pignon pointu.
+	do
+		local lg, av = 20, 6
+		local z = fz + av
+		bloc(dossier, Vector3.new(lg, H2 + 1, av), Vector3.new(0, y0 + H2 / 2 + 0.3, fz + av / 2), BARDAGE, M.WoodPlanks, "Avancee")
+		for _, c in { -1, 1 } do
+			bloc(dossier, Vector3.new(1.4, H2 + 1, 0.7), Vector3.new(c * (lg / 2 - 0.4), y0 + H2 / 2 + 0.3, z), BOISERIE, nil, "Angle")
+			fenetreEtage(Vector3.new(c * 5, y0 + 5, z), Vector3.zAxis, true)
+			local g, pente = lg / 2 + 0.5, math.rad(52)
+			local h = g * math.tan(pente)
+			local triangle = Instance.new("WedgePart")
+			triangle.Anchored = true
+			triangle.Size = Vector3.new(av + 8, h, g)
+			triangle.CFrame = CFrame.new(c * g / 2, sommet + 0.8 + h / 2, z - (av + 8) / 2) * CFrame.Angles(0, math.rad(-90 * c), 0)
+			triangle.Color, triangle.Material = BARDAGE, M.WoodPlanks
+			triangle.Parent = dossier
+			local pan = bloc(dossier, Vector3.new(g / math.cos(pente) + 2.4, 0.9, av + 11), Vector3.zero, COULEURS.toit, M.RoofShingles, "Toit")
+			pan.CFrame = CFrame.new(c * g / 2, sommet + 1.4 + h / 2, z - (av + 8) / 2 + 1) * CFrame.Angles(0, 0, -pente * c) * CFrame.new(c * 0.9, 0.3, 0)
+			-- Rive crème sous le bord du toit.
+			local rive = bloc(dossier, Vector3.new(g / math.cos(pente) + 1.4, 1, 0.4), Vector3.zero, BOISERIE, nil, "Rive")
+			rive.CFrame = CFrame.new(c * g / 2, sommet + 0.9 + h / 2, z + 0.3) * CFrame.Angles(0, 0, -pente * c) * CFrame.new(c * 0.5, -0.3, 0)
+		end
+		-- Œil-de-bœuf qui surveille la rue.
+		for k, d in { 4.2, 3.4, 1.2 } do
+			bloc(dossier, Vector3.new(0.4, d, d), Vector3.zero, ({ BOISERIE, VITRE, COULEURS.noir })[k], k == 2 and M.Neon or M.SmoothPlastic, "OeilDeBoeuf", Cy).CFrame = CFrame.new(0, sommet + 5, z + k * 0.12) * PROFOND
+		end
+	end
+
+	-- Garage bas côté est, avec sa porte à panneaux.
+	do
+		local gx, gz, l, p = fx + 7, 30, 14, 26
+		bloc(dossier, Vector3.new(l, 11, p), Vector3.new(gx, 5.5, gz), BARDAGE, M.WoodPlanks, "Garage")
+		bloc(dossier, Vector3.new(l + 1.6, 0.8, p + 1.6), Vector3.new(gx, 11.2, gz), BOISERIE, nil, "Corniche")
+		toitCourbe(Vector3.new(gx, 11.6, gz), l + 1.4, p + 1.4, 6, 0.75, 1)
+		bloc(dossier, Vector3.new(11, 8.6, 0.4), Vector3.new(gx, 4.4, gz + p / 2 + 0.1), BOISERIE, nil, "CadreGarage")
+		for k = 0, 3 do
+			bloc(dossier, Vector3.new(10, 1.8, 0.4), Vector3.new(gx, 1.1 + k * 2, gz + p / 2 + 0.25), rgb(150, 50, 50), M.WoodPlanks, "PorteGarage")
+		end
+	end
+
+	jardinArriere(maison, largeur / 2, profondeur / 2)
+
+	-- Porte d'entrée verrouillée, perron, et zone de fuite juste derrière.
+	local s = centre(plan.sortie) + Vector3.new(0, 0, T / 2)
+	maison.porte = creerPart({ Name = "PorteEntree", Size = Vector3.new(P, HP, 0.8), Position = s + Vector3.new(0, HP / 2, 0), Color = rgb(150, 50, 50), Material = M.Wood }, dossier)
+	bloc(dossier, Vector3.new(0.5, 0.5, 0.5), s + Vector3.new(2.6, HP / 2, -0.6), COULEURS.or_, M.Metal)
+	bloc(dossier, Vector3.new(0.5, 0.5, 0.5), s + Vector3.new(2.6, HP / 2, 0.6), COULEURS.or_, M.Metal)
+	-- Grand porche en bois sur toute la largeur de la pièce : plancher, poteaux, rambarde, toit avancé, marches.
+	local profPorche = 10
+	bloc(dossier, Vector3.new(T, 1, profPorche), s + Vector3.new(0, -0.5, profPorche / 2), rgb(150, 105, 70), M.WoodPlanks, "Porche")
+	for k = 0, 4 do
+		local x = -T / 2 + 0.6 + k * (T - 1.2) / 4
+		bloc(dossier, Vector3.new(0.9, HP + 3, 0.9), s + Vector3.new(x, (HP + 3) / 2, profPorche - 0.6), BOISERIE, M.Wood, "Poteau")
+	end
+	for _, sx in { -1, 1 } do
+		-- Rambarde de chaque côté, l'entrée reste libre au milieu.
+		local longueur = T / 2 - P / 2 - 2
+		local cx = sx * (P / 2 + 2 + longueur / 2)
+		bloc(dossier, Vector3.new(longueur, 0.4, 0.4), s + Vector3.new(cx, 3, profPorche - 0.6), BOISERIE, M.Wood, "Rambarde")
+		for b = 0, math.floor(longueur / 1.5) do
+			bloc(dossier, Vector3.new(0.25, 2.6, 0.25), s + Vector3.new(cx - longueur / 2 + b * 1.5, 1.5, profPorche - 0.6), BOISERIE, M.Wood, "Barreau")
+		end
+	end
+	local auvent = bloc(dossier, Vector3.new(T + 2, 0.6, profPorche + 2), Vector3.zero, COULEURS.toit, M.RoofShingles, "ToitPorche")
+	auvent.CFrame = CFrame.new(s + Vector3.new(0, HP + 3.6, profPorche / 2)) * CFrame.Angles(math.rad(12), 0, 0)
+	auvent.CastShadow = true
+	for k = 1, 3 do
+		bloc(dossier, Vector3.new(P + 2, 0.6, 1.6), s + Vector3.new(0, -0.3 - k * 0.3 + 0.3, profPorche + k * 1.6 - 0.8), rgb(130, 92, 60), M.WoodPlanks, "Marche")
+	end
+	-- Rocking-chair et pot de fleurs sur le porche.
+	bloc(dossier, Vector3.new(2.4, 0.4, 2.4), s + Vector3.new(-9, 1.6, 4), rgb(120, 84, 56), M.Wood, "Chaise")
+	bloc(dossier, Vector3.new(2.4, 3, 0.4), s + Vector3.new(-9, 3.1, 2.9), rgb(120, 84, 56), M.Wood)
+	for _, dx in { -1, 1 } do
+		local patin = bloc(dossier, Vector3.new(0.3, 0.3, 3.2), s + Vector3.new(-9 + dx * 1, 0.25, 4), rgb(100, 70, 46), M.Wood)
+		patin.CFrame = patin.CFrame * CFrame.Angles(math.rad(8), 0, 0)
+		bloc(dossier, Vector3.new(0.3, 1.4, 0.3), s + Vector3.new(-9 + dx * 1, 0.9, 4), rgb(100, 70, 46), M.Wood)
+	end
+	bloc(dossier, Vector3.new(1.6, 1.6, 1.6), s + Vector3.new(9, 0.8, 7.5), rgb(180, 90, 60), M.Slate, "Pot", Cy).Orientation = Vector3.new(0, 0, 90)
+	bloc(dossier, Vector3.one * 2, s + Vector3.new(9, 2.4, 7.5), rgb(220, 90, 140), M.Grass, "Fleurs", Bo)
+	local lanterne = bloc(dossier, Vector3.new(0.8, 1.2, 0.8), s + Vector3.new(P / 2 + 1.3, HP - 1, 1.6), COULEURS.lampe, M.Neon)
+	lumiere(lanterne, 18, 2, rgb(255, 190, 120))
+	-- Porte barricadée : personne ne passe par là.
+	for k, angle in { 12, -10, 6 } do
+		local planche = creerPart({ Name = "PlancheEntree", Size = Vector3.new(P + 1.5, 0.8, 0.3), Color = rgb(120, 86, 58), Material = M.WoodPlanks, CanCollide = false }, dossier)
+		planche.CFrame = CFrame.new(s + Vector3.new(0, 1.6 + k * 1.8, -0.7)) * CFrame.Angles(0, 0, math.rad(angle))
+		local cadenas = creerPart({ Name = "Cadenas", Size = Vector3.new(0.8, 1, 0.4), Color = COULEURS.or_, Material = M.Metal, CanCollide = false, Massless = true }, dossier)
+		cadenas.CFrame = planche.CFrame * CFrame.new(k - 2, -0.6, -0.3)
+		cadenas.Anchored = false
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1 = planche, cadenas
+		w.Parent = cadenas
+	end
+	local avertissement = panneau(dossier, Vector3.new(7, 2.4, 0.3), s + Vector3.new(0, HP + 0.8, 0.6), rgb(200, 180, 60), "DÉFENSE D'ENTRER !", 60)
+	avertissement.TextColor3 = rgb(120, 20, 20)
+	avertissement.Parent.Parent.Orientation = Vector3.new(0, 0, -4)
+
+	-- Du butin à l'étage et à la cave.
+	maison.ailleurs = { V(-19, y0, -38), V(19, y0, 10), V(-17, y0, 17), V(21, y0, -14), V(-10, CAVE, 8), V(20, CAVE, 4) }
+
+	dossier.Parent = workspace
+	-- Une fois la maison posée, on cherche la place libre : trous de ratons au pied des murs pleins, paravents dans les coins vides.
+	local function libre(position, taille)
+		for _, p in workspace:GetPartBoundsInBox(CFrame.new(position), taille) do
+			if p.CanCollide or p.Name == "Meuble" or p.Name == "Armoire" then
+				return false
+			end
+		end
+		return true
+	end
+	rng:Shuffle(maison.murs)
+	table.insert(maison.murs, 1, { V(-33, y0, 6), V(1, 0, 0), false, "etage" })
+	table.insert(maison.murs, 3, { V(32, CAVE, 2), V(-1, 0, 0), false, "cave" })
+	local trous, pieces = {}, {}
+	for _, d in maison.murs do
+		for _, dec in d[4] == "etage" and { 6, 10, 16 } or d[4] == "cave" and { 0, 9 } or { 9, -9, 0 } do
+			local base = d[1] + (d[3] and V(dec, 0, 0) or V(0, 0, dec))
+			-- Jamais côté escaliers, ni devant une porte, ni deux dans la même pièce.
+			if #trous < 8 and not pieces[d[4]] and not (d[4] == plan.hall and d[2].X > 0.5) and (dec ~= 0 or d[4] == "cave") and libre(base + d[2] * 3 + V(0, 2.6, 0), V(3.4, 4, 3.4)) then
+				pieces[d[4]] = true
+				table.insert(trous, { trouRaton(maison, base, d[2]), CFrame.lookAlong(base + d[2] * 3 + V(0, 3.2, 0), d[2]) })
+			end
+		end
+	end
+	for k = 1, #trous - #trous % 2 do
+		trous[k][1]:SetAttribute("Sortie", trous[k + (k % 2 == 1 and 1 or -1)][2])
+	end
+	local coins, recoins = {}, 0
+	for i = 1, C * R do
+		for _, s in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			if not (i == id(1, R) and s[1] > 0 or i == plan.sortie) then -- pas de coin là où le salon s'ouvre
+				table.insert(coins, { centre(i) + V(s[1] * 10.8, 0, s[2] * 10.8), s })
+			end
+		end
+	end
+	rng:Shuffle(coins)
+	table.insert(coins, 1, { V(29, CAVE, -3), { 1, -1 } })
+	table.insert(coins, 1, { V(-29.8, y0, -31.2), { -1, 1 } })
+	for _, c in coins do
+		if recoins < 6 and libre(c[1] + V(0, 3.4, 0), V(4, 5, 4)) then
+			recoin(maison, c[1], c[2])
+			recoins += 1
+		end
+	end
+	return maison
+end
+
+---------------------------------------------------------------- Décor fixe : jardin, clôture, hub
+
+local decor = Instance.new("Folder")
+decor.Name = "Decor"
+
+local function poserDecor(nom, cf, taille, parent)
+	local modele = MODELES:FindFirstChild(nom)
+	if not modele then
+		warn("Modèle de décor introuvable : " .. nom)
+		return
+	end
+	local copie = modele:Clone()
+	copie:ScaleTo(copie:GetScale() * (taille or 1))
+	copie:PivotTo(cf)
+	copie.Parent = parent or decor
+	return copie
+end
+local function arbre(position, taille)
+	local n = math.floor(math.abs(position.X * 7 + position.Z * 3))
+	poserDecor(n % 4 == 0 and "Sapin" or n % 2 == 0 and "ArbreMort" or "ArbreMort2", CFrame.new(position - V(0, 0.4, 0)) * CFrame.Angles(0, n, 0), taille * (0.85 + n % 5 * 0.08))
+end
+
+-- Jardin autour de la maison : clôture blanche, ouverte au nord (vers le hub) et au sud (la fuite).
+do
+	local gx, gz = C * T / 2 + 24, R * T / 2 + 16
+	local function cloture(depart, arrivee)
+		local dir = arrivee - depart
+		local n = math.floor(dir.Magnitude / 6)
+		for k = 0, n do
+			bloc(decor, Vector3.new(0.6, 3.2, 0.6), depart + dir * (k / n) + Vector3.new(0, 1.6, 0), COULEURS.blanc, nil, "Piquet")
+		end
+		for _, y in { 1.2, 2.4 } do
+			local rail = bloc(decor, Vector3.new(0.3, 0.4, dir.Magnitude), Vector3.zero, COULEURS.blanc, nil, "Rail")
+			rail.CFrame = CFrame.lookAt(depart + dir / 2 + Vector3.new(0, y, 0), arrivee + Vector3.new(0, y, 0))
+		end
+	end
+	cloture(Vector3.new(-gx, 0, -gz), Vector3.new(-gx, 0, gz))
+	cloture(Vector3.new(gx, 0, -gz), Vector3.new(gx, 0, gz))
+	for _, pos in { Vector3.new(-gx + 6, 0, -gz + 6), Vector3.new(gx - 6, 0, -gz + 6), Vector3.new(-gx + 6, 0, gz - 4), Vector3.new(gx - 6, 0, gz - 4), Vector3.new(-gx + 5, 0, 0), Vector3.new(gx - 5, 0, 0) } do
+		arbre(pos, 1.1)
+	end
+	-- Allée en pas japonais : dalles irrégulières posées sur la terre battue.
+	do
+		local longueur, z0 = 5.6, R * T / 2 + 15.5
+		local rngAllee = Random.new(3)
+		for k = 0, math.floor(longueur / 2.8) do
+			local dalle = bloc(decor, Vector3.new(rngAllee:NextNumber(3.6, 4.6), 0.4, rngAllee:NextNumber(2, 2.5)), Vector3.zero, rgb(112, 106, 100):Lerp(rgb(140, 130, 118), rngAllee:NextNumber()), M.Slate, "Allee")
+			dalle.CFrame = CFrame.new(rngAllee:NextNumber(-0.6, 0.6), 0.35, z0 + k * 2.8) * CFrame.Angles(0, rngAllee:NextNumber(-0.2, 0.2), 0)
+		end
+	end
+
+	-- Jardin d'un propriétaire un peu paranoïaque : chaque coin raconte quelque chose.
+	local mx, mz = C * T / 2, R * T / 2
+	local function ici(x, y, z)
+		return Vector3.new(x, y, z)
+	end
+	-- Boîte aux lettres penchée près de l'entrée du jardin.
+	local poteauBoite = bloc(decor, Vector3.new(0.5, 4, 0.5), ici(10, 2, gz - 2), COULEURS.bois, M.Wood, "BoiteAuxLettres")
+	poteauBoite.Orientation = Vector3.new(0, 0, 8)
+	bloc(decor, Vector3.new(1.4, 1.4, 2.4), ici(10.3, 4.4, gz - 2), rgb(60, 90, 160), M.Metal).Orientation = Vector3.new(0, 0, 8)
+	bloc(decor, Vector3.new(0.2, 1, 0.6), ici(11.1, 5.2, gz - 2.6), rgb(220, 50, 50))
+	-- Voiture garée côté est.
+	local vx, vz = mx + 7.8, 54 -- devant le garage
+	bloc(decor, Vector3.new(6.4, 2.4, 13), ici(vx, 2, vz), rgb(170, 60, 50), M.Metal, "Voiture")
+	bloc(decor, Vector3.new(5.8, 2, 7), ici(vx, 4.2, vz + 1), rgb(170, 60, 50), M.Metal)
+	bloc(decor, Vector3.new(5.9, 1.5, 6.6), ici(vx, 4.3, vz + 1), rgb(60, 80, 100), M.Glass)
+	for _, rx in { -3.2, 3.2 } do
+		for _, rz in { -4, 4.5 } do
+			local roue = bloc(decor, Vector3.new(0.9, 2.4, 2.4), ici(vx + rx, 1.2, vz + rz), COULEURS.noir, nil, "Roue", Cy)
+			roue.Orientation = Vector3.zero
+		end
+	end
+	for _, rx in { -2.2, 2.2 } do
+		local phare = bloc(decor, Vector3.new(1, 0.6, 0.2), ici(vx + rx, 2.4, vz - 6.55), rgb(255, 240, 200), M.Neon, "Phare")
+		local faisceau = Instance.new("SpotLight")
+		faisceau.Face = Enum.NormalId.Front
+		faisceau.Range = 26
+		faisceau.Angle = 45
+		faisceau.Brightness = 2
+		faisceau.Parent = phare
+	end
+	-- Cabane de jardin cadenassée, côté ouest.
+	local cx, cz = -mx - 8, 14
+	bloc(decor, Vector3.new(9, 8, 9), ici(cx, 4, cz), rgb(110, 130, 90), M.WoodPlanks, "Cabane")
+	for _, s in { -1, 1 } do
+		local toitCabane = bloc(decor, Vector3.new(10, 0.6, 6.6), ici(cx, 9.2, cz + s * 2.4), rgb(80, 60, 50), M.Slate)
+		toitCabane.Orientation = Vector3.new(s * 30, 0, 0)
+	end
+	bloc(decor, Vector3.new(0.3, 6, 3.6), ici(cx + 4.6, 3, cz), rgb(90, 70, 50), M.Wood)
+	bloc(decor, Vector3.new(0.4, 1, 0.7), ici(cx + 4.9, 3.4, cz + 1), COULEURS.or_, M.Metal, "Cadenas")
+	local chaine = bloc(decor, Vector3.new(0.2, 0.3, 4), ici(cx + 4.85, 3.6, cz), rgb(150, 150, 155), M.Metal)
+	chaine.Orientation = Vector3.new(14, 0, 0)
+	-- Poubelles renversées, barbecue, nains de jardin qui regardent la maison.
+	bloc(decor, Vector3.new(2.4, 3.6, 2.4), ici(mx + 6, 1.8, -20), rgb(70, 90, 70), M.Metal, "Poubelle", Cy).Orientation = Vector3.new(0, 0, 90)
+	local renversee = bloc(decor, Vector3.new(3.6, 2.4, 2.4), ici(mx + 9, 1.2, -16.5), rgb(70, 90, 70), M.Metal, "Poubelle", Cy)
+	renversee.Orientation = Vector3.new(0, 30, 0)
+	bloc(decor, Vector3.new(1.4, 0.4, 1), ici(mx + 11.5, 0.2, -15), rgb(230, 230, 230), nil, "Dechet")
+	bloc(decor, Vector3.new(3, 0.4, 2), ici(-mx - 6, 3, -12), COULEURS.noir, M.Metal, "Barbecue")
+	bloc(decor, Vector3.new(0.3, 3, 0.3), ici(-mx - 6, 1.5, -12), COULEURS.noir, M.Metal)
+	local braises = bloc(decor, Vector3.new(2.6, 0.2, 1.6), ici(-mx - 6, 3.3, -12), rgb(255, 90, 30), M.Neon, "Braises")
+	lumiere(braises, 8, 1, rgb(255, 110, 40))
+	for k, pos in { ici(-19, 0, mz + 7), ici(19, 0, mz + 7), ici(-mx - 4, 0, -mz + 4) } do
+		bloc(decor, Vector3.new(1.2, 1.6, 1.2), pos + Vector3.new(0, 0.8, 0), TOILES[k], nil, "Nain", Cy).Orientation = Vector3.new(0, 0, 90)
+		bloc(decor, Vector3.new(1, 1, 1), pos + Vector3.new(0, 2, 0), rgb(240, 200, 170), nil, nil, Bo)
+		local bonnet = Instance.new("WedgePart")
+		bonnet.Anchored = true
+		bonnet.Size = Vector3.new(1, 1.4, 1)
+		bonnet.Position = pos + Vector3.new(0, 3, 0)
+		bonnet.Color = rgb(200, 40, 40)
+		bonnet.Parent = decor
+	end
+	-- Portail en pierre avec l'enseigne du jeu : on la lit depuis la place.
+	for _, sx in { -1, 1 } do
+		bloc(decor, Vector3.new(3, 11, 3), ici(sx * 9.6, 5.5, gz), rgb(104, 94, 104), M.Cobblestone, "Pilier")
+		bloc(decor, Vector3.new(3.8, 0.8, 3.8), ici(sx * 9.6, 11.3, gz), rgb(190, 184, 176), M.Concrete, "Pilier")
+		lumiere(bloc(decor, Vector3.one * 1.6, ici(sx * 9.6, 12.5, gz), COULEURS.lampe, M.Neon, "Boule", Bo), 14, 1, COULEURS.lampe)
+	end
+	local enseigne = panneau(decor, Vector3.new(17, 4, 0.6), ici(0, 11, gz + 0.4), rgb(116, 40, 40), "TRASH BANDITS", 120)
+	enseigne.TextColor3 = rgb(255, 236, 200)
+	enseigne.Parent.Parent.Orientation = Vector3.new(0, 0, -2)
+	-- La rue passe entre le jardin et la place : haies, trottoirs, chaussée, marquage et réverbères.
+	for _, x in { { -gx, -12 }, { 12, mx + 1 }, { mx + 15, gx } } do -- coupée pour l'allée du garage
+		bloc(decor, Vector3.new(x[2] - x[1], 4.4, 2.6), ici((x[1] + x[2]) / 2, 2, gz + 2.6), rgb(62, 128, 58), M.Grass, "Haie")
+	end
+	local zRue = gz + 16
+	bloc(decor, Vector3.new(400, 0.5, 14), ici(0, 0.1, zRue), rgb(70, 70, 78), M.Asphalt, "Rue")
+	for _, s in { -1, 1 } do
+		bloc(decor, Vector3.new(400, 0.8, 4), ici(0, 0.15, zRue + s * 9), rgb(176, 172, 166), M.Concrete, "Trottoir")
+	end
+	for x = -190, 190, 12 do
+		bloc(decor, Vector3.new(6, 0.1, 0.6), ici(x, 0.38, zRue), rgb(236, 226, 190), nil, "Marquage").CastShadow = false
+	end
+	for _, x in { -70, -26, 26, 70 } do
+		bloc(decor, Vector3.new(0.6, 14, 0.6), ici(x, 7, zRue - 9), rgb(50, 54, 62), M.Metal, "Reverbere")
+		bloc(decor, Vector3.new(0.4, 0.4, 4), ici(x, 14, zRue - 7.2), rgb(50, 54, 62), M.Metal, "Reverbere")
+		lumiere(bloc(decor, Vector3.new(1, 0.5, 1.6), ici(x, 13.7, zRue - 5.6), COULEURS.lampe, M.Neon, "Reverbere"), 20, 1, COULEURS.lampe)
+	end
+	-- Rideau d'arbres autour du terrain : cache le bord du monde.
+	local rngArbres = Random.new(5)
+	for x = -150, 150, 25 do
+		arbre(ici(x + rngArbres:NextNumber(-6, 6), 0, -gz - 58 + rngArbres:NextNumber(-8, 4)), rngArbres:NextNumber(1.3, 2))
+		arbre(ici(x + rngArbres:NextNumber(-6, 6), 0, HUB.Z + 74 + rngArbres:NextNumber(-4, 8)), rngArbres:NextNumber(1.3, 2))
+	end
+	for z = -60, 60, 24 do
+		for _, sx in { -1, 1 } do
+			arbre(ici(sx * (gx + 24 + rngArbres:NextNumber(-6, 6)), 0, z), rngArbres:NextNumber(1.2, 1.8))
+		end
+	end
+end
+
+decor.Parent = workspace
+
+-- Musique d'ambiance en boucle, entendue partout.
+local musique = Instance.new("Sound")
+musique.Name = "MusiqueAmbiance"
+musique.SoundId = "rbxassetid://" .. SONS.musique
+musique.Looped = true
+musique.Volume = 0.3
+musique.Parent = workspace
+musique:Play()
+
+local apparition = workspace:FindFirstChildOfClass("SpawnLocation")
+if apparition then
+	apparition.CFrame = CFrame.new(LOBBY.Position - Vector3.new(0, 3.4, 0))
+	apparition.Transparency = 1
+	apparition.Duration = 0 -- pas de bouclier Roblox : son nuage de points cachait tout à l'arrivée
+	apparition.CanCollide = false
+	local decal = apparition:FindFirstChildOfClass("Decal")
+	if decal then
+		decal:Destroy()
+	end
+end
+-- Sol : vrai terrain d'herbe (avec brins si Terrain.Decoration est activé) au lieu de la plaque plate.
+-- En tâche à part : le reste du script (arrivée des joueurs) ne doit pas attendre le terrain.
+local function creuserCave(terrain) -- à chaque lancement : la place enregistrée garde un sol plein
+	for _, d in { { -28, 36, -32, 24 }, { -8, 8, -68, -32 } } do
+		terrain:FillBlock(CFrame.new((d[1] + d[2]) / 2, -6, (d[3] + d[4]) / 2), Vector3.new(d[2] - d[1], 20, d[4] - d[3]), Enum.Material.Air)
+	end
+end
+local TERRAIN_VERSION = 6 -- à augmenter si on change le terrain : il sera refait au lancement
+task.spawn(function()
+	local terrain = workspace.Terrain
+	for nom, couleur in { Grass = rgb(52, 62, 42), LeafyGrass = rgb(58, 58, 40), Ground = rgb(74, 62, 50), Mud = rgb(44, 36, 30) } do
+		terrain:SetMaterialColor(Enum.Material[nom], couleur)
+	end
+	if workspace:GetAttribute("TerrainVersion") == TERRAIN_VERSION then
+		creuserCave(terrain)
+		return -- déjà enregistré dans la place : démarrage bien plus rapide
+	end
+	terrain:Clear()
+	-- Rempli par carrés de 100 studs avec une pause entre chacun : d'un seul bloc, cela gèle le serveur.
+	for x = -200, 100, 100 do
+		for z = -210, 190, 100 do
+			terrain:FillBlock(CFrame.new(x + 50, -4, z + 50), Vector3.new(100, 4, 100), Enum.Material.Grass)
+			task.wait()
+		end
+	end
+	-- Terre battue (sans brins d'herbe) sous la maison, la place et l'allée, pour que rien ne traverse les sols.
+	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(C * T + 8, 4, R * T + 8), Enum.Material.Ground)
+	terrain:FillBlock(CFrame.new(0, -4, 70), Vector3.new(12, 4, 28), Enum.Material.Ground)
+	for x = -150, 150, 100 do
+		terrain:FillBlock(CFrame.new(x, -4, 88), Vector3.new(100, 4, 24), Enum.Material.Ground) -- sous la rue
+	end
+	terrain:FillBlock(CFrame.new(0, -4, -98), Vector3.new(90, 4, 34), Enum.Material.Mud) -- décharge du jardin
+	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 6), Vector3.new(118, 4, 100), Enum.Material.Mud) -- décharge du hub
+	terrain:FillBlock(CFrame.new(C * T / 2 + 7.8, -4, 62), Vector3.new(12, 4, 40), Enum.Material.Pavement) -- allée du garage
+	-- Collines tout autour : on ne voit plus le bord du monde.
+	for k = 0, 17 do
+		local a = math.rad(k * 20)
+		terrain:FillBall(Vector3.new(math.cos(a) * 255, -38, 30 + math.sin(a) * 255), 64 + k % 3 * 8, Enum.Material.Grass)
+		task.wait()
+	end
+	-- Plaques de terre et de cailloux au hasard dans le jardin : le gazon d'un propriétaire négligent.
+	local rng = Random.new(7)
+	for _ = 1, 40 do
+		local x, z = rng:NextNumber(-110, 110), rng:NextNumber(-70, 66)
+		local dansMaison = math.abs(x) < C * T / 2 + 6 and math.abs(z) < R * T / 2 + 6
+		if not dansMaison then
+			local matiere = rng:NextNumber() < 0.7 and Enum.Material.LeafyGrass or Enum.Material.Mud
+			local r = rng:NextNumber(4, 9)
+			terrain:FillBlock(CFrame.new(x, -4, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Vector3.new(r * 2, 4, r * 1.4), matiere) -- même hauteur que le sol : pas de bosse
+		end
+	end
+	pcall(function()
+		terrain.GrassLength = 0.1 -- herbe courte : les clôtures et l'allée restent visibles
+	end)
+	local sol = workspace:FindFirstChild("Baseplate")
+	if sol then
+		sol.Transparency = 1
+		sol.CanCollide = false
+		sol.Position = Vector3.new(0, -40, 0) -- hors de vue (le terrain porte les joueurs)
+	end
+	workspace:SetAttribute("TerrainVersion", TERRAIN_VERSION)
+	creuserCave(terrain)
+end)
+
+-- Nuit bleue dehors, pénombre chaude dedans. Mode réaliste : chaque lampe projette de vraies ombres et se reflète sur le métal et le parquet.
+Lighting.LightingStyle, Lighting.PrioritizeLightingQuality = Enum.LightingStyle.Realistic, true
+Lighting.GlobalShadows, Lighting.ShadowSoftness = true, 0.35
+Lighting.ClockTime = 0.4
+Lighting.GeographicLatitude = 62 -- soleil face à la façade
+Lighting.Brightness = LUMINOSITE
+Lighting.Ambient = rgb(44, 40, 48)
+Lighting.OutdoorAmbient = rgb(62, 56, 108)
+Lighting.EnvironmentDiffuseScale = 0.35
+Lighting.EnvironmentSpecularScale = 0.6
+local function effet(classe)
+	local e = Lighting:FindFirstChildOfClass(classe) or Instance.new(classe)
+	e.Parent = Lighting
+	return e
+end
+local atmo = effet("Atmosphere")
+atmo.Density = 0.34
+atmo.Offset = 0.15
+atmo.Color = rgb(50, 44, 108) -- nuit bleue tirant sur le violet
+local ciel = effet("Sky")
+ciel.MoonAngularSize, ciel.SunAngularSize = 0, 0 -- la lune du décor est posée au-dessus de la décharge (Hub)
+atmo.Decay = rgb(58, 38, 88)
+atmo.Glare = 0
+atmo.Haze = 1.7
+local bloom = effet("BloomEffect")
+bloom.Intensity = 0.4
+bloom.Size = 16
+bloom.Threshold = 1.7
+local cc = effet("ColorCorrectionEffect")
+cc.Contrast = 0.16
+cc.Saturation = 0.04
+cc.TintColor = rgb(255, 247, 236)
+local flou = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
+if flou then
+	flou.Enabled = false -- coûteux et gênant pour repérer les objets
+end
+
+---------------------------------------------------------------- État partagé avec les deux HUD
+
+-- Effets joués par les scripts clients : annonce du rôle, silhouette, secousse, alarme, bilan…
+local effetClient = Instance.new("RemoteEvent")
+effetClient.Name = "Effet"
+
+local tableau = Instance.new("Configuration") -- Statut, Reste, Alarme, Quota, Livres, Argent, Libres, File…
+tableau.Name = "PartieEnCours"
+tableau.Parent = game:GetService("ReplicatedStorage")
+
+local SANG, OCRE, MOUSSE = rgb(224, 24, 44), rgb(255, 190, 90), rgb(92, 220, 96)
+local function annoncer(texte)
+	tableau:SetAttribute("Statut", texte)
+end
+local function direRole(joueur, texte)
+	joueur:SetAttribute("Consigne", texte ~= "" and texte or nil)
+end
+local function alerte(joueurs, texte, couleur, duree)
+	for _, j in joueurs do
+		if j.Parent then
+			effetClient:FireClient(j, "alerte", texte, couleur or OCRE, duree or 3)
+		end
+	end
+end
+
+-- Mesure de la conversion (tableau de bord Creator Hub) : où les nouveaux joueurs décrochent, d'où viennent et partent les pièces.
+local AnalyticsService = game:GetService("AnalyticsService")
+local function etape(joueur, n, nom)
+	local e = etat[joueur]
+	if e and n > e.etape then
+		e.etape = n
+		pcall(AnalyticsService.LogOnboardingFunnelStepEvent, AnalyticsService, joueur, n, nom)
+	end
+end
+local function flux(joueur, montant, genre, article)
+	local sens = montant > 0 and Enum.AnalyticsEconomyFlowType.Source or Enum.AnalyticsEconomyFlowType.Sink
+	pcall(AnalyticsService.LogEconomyEvent, AnalyticsService, joueur, sens, "Pieces", math.abs(montant), etat[joueur].pieces.Value, genre.Name, article)
+end
+
+local function gagner(joueur, n, raison)
+	local e = etat[joueur]
+	if e then
+		if raison == "butin" then
+			e.total.Value += n -- classement : ce qui a vraiment été volé
+		end
+		Economie.quete(joueur, raison, raison == "butin" and n or 1)
+		n = e.passes.vip and n * 2 or n
+		e.pieces.Value += n
+		if manche then
+			manche.gains[joueur] = (manche.gains[joueur] or 0) + n
+		end
+		flux(joueur, n, Enum.AnalyticsEconomyTransactionType.Gameplay, raison)
+	end
+end
+
+---------------------------------------------------------------- Objets
+
+local VIDES = { "Vide…", "Une chaussette seule.", "Des vieilles factures.", "Une dent. Tu refermes." }
+
+-- Marteau : deux coups qui sonnent le propriétaire trois secondes, puis le manche casse.
+local function donnerMarteau(joueur)
+	if joueur:GetAttribute("Marteau") then
+		alerte({ joueur }, "Tu as déjà un marteau !", nil, 1.5)
+		return false
+	end
+	joueur:SetAttribute("Marteau", CONFIG.Marteau.coups)
+	alerte({ joueur }, "Un marteau ! " .. CONFIG.Marteau.coups .. " coups avant qu'il casse", OCRE, 2.5)
+	return true
+end
+
+local function poserMarteau(position, maison)
+	local corps = creerPart({ Name = "Marteau", Size = Vector3.new(2, 1, 2), Position = position + Vector3.new(0, 0.5, 0), Transparency = 1, CanCollide = false }, maison.dossier)
+	local modele = MODELES:FindFirstChild("Marteau")
+	if modele then
+		local m = modele:Clone()
+		m:PivotTo(CFrame.new(position + Vector3.new(0, 0.2, 0)) * CFrame.Angles(math.rad(90), 0, 0))
+		m.Parent = corps
+	end
+	lumiere(corps, 5, 0.6, rgb(255, 220, 160))
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Marteau"
+	prompt.ActionText = "Prendre"
+	prompt.MaxActivationDistance = 7
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = corps
+	brancher(prompt, function(joueur)
+		if manche and manche.intrus[joueur] == "actif" and not etat[joueur].cache and donnerMarteau(joueur) then
+			corps:Destroy()
+		end
+	end)
+end
+
+-- Tiroirs : un marteau dans l'un d'eux, quelques pièces dans d'autres, du vide ailleurs. Fouiller fait un peu de bruit.
+local function preparerTiroirs(maison, rng)
+	local l = maison.tiroirs
+	rng:Shuffle(l)
+	for k, tiroir in l do
+		local contenu = k == 1 and "marteau" or k <= 5 and "pieces" or "vide"
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText = tiroir.nom
+		prompt.ActionText = "Fouiller"
+		prompt.HoldDuration = 0.8
+		prompt.MaxActivationDistance = 7
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = tiroir.boite
+		tiroir.boite.Name = contenu == "marteau" and "TiroirMarteau" or "Tiroir"
+		brancher(prompt, function(joueur)
+			if not (manche and manche.intrus[joueur] == "actif") or etat[joueur].cache then
+				return
+			end
+			if contenu == "marteau" and not donnerMarteau(joueur) then
+				return -- le marteau reste là pour un autre
+			end
+			prompt.Enabled = false
+			jouerSon("tiroir", tiroir.boite.Position, 0.6)
+			bruit(joueur, CONFIG.PorteeBruit.tiroir)
+			if contenu == "pieces" then
+				gagner(joueur, CONFIG.PiecesTiroir, "tiroir")
+				alerte({ joueur }, "+" .. CONFIG.PiecesTiroir .. " pièces au fond du tiroir", OCRE, 1.5)
+			elseif contenu == "vide" then
+				alerte({ joueur }, VIDES[math.random(#VIDES)], nil, 1.5)
+			end
+		end)
+	end
+end
+
+---------------------------------------------------------------- Objets à lancer : un vase, une casserole, un canard qui couine
+
+local PROJECTILES = {
+	Vase = { son = "verre", casse = true, { V(1.2, 1.3, 1.3), V(0, 0, 0), rgb(70, 92, 120), M.Marble, Bo }, { V(0.7, 0.6, 0.6), V(0, 0.75, 0), rgb(70, 92, 120), M.Marble, Cy, DEBOUT }, { V(0.16, 0.95, 0.95), V(0, 1.1, 0), rgb(196, 176, 130), M.Marble, Cy, DEBOUT }, { V(0.14, 1.36, 1.36), V(0, 0.05, 0), rgb(196, 176, 130), M.Marble, Cy, DEBOUT }, { V(0.2, 0.8, 0.8), V(0, -0.65, 0), rgb(50, 66, 90), M.Marble, Cy, DEBOUT } },
+	Casserole = { son = "metal", { V(0.9, 1.5, 1.5), V(0, 0, 0), rgb(86, 84, 86), M.CorrodedMetal, Cy, DEBOUT }, { V(0.1, 1.3, 1.3), V(0, 0.45, 0), rgb(22, 20, 22), M.Metal, Cy, DEBOUT }, { V(1.5, 0.2, 0.3), V(1.4, 0.3, 0), rgb(52, 34, 28), M.Wood } },
+	Canard = { son = "couine", { V(1.5, 1, 1.1), V(0, 0, 0), rgb(196, 152, 40), M.SmoothPlastic, Bo }, { V(0.95, 0.95, 0.95), V(-0.5, 0.65, 0), rgb(196, 152, 40), M.SmoothPlastic, Bo }, { V(0.5, 0.2, 0.5), V(-1, 0.55, 0), rgb(176, 78, 28), M.SmoothPlastic }, { V(0.2, 0.24, 0.2), V(-0.82, 0.85, 0.3), rgb(16, 12, 12), M.Glass, Bo }, { V(0.2, 0.24, 0.2), V(-0.82, 0.85, -0.3), rgb(150, 20, 16), M.Neon, Bo } },
+}
+for nom, def in PROJECTILES do
+	local m = Instance.new("Model")
+	m.Name = nom
+	for k, d in ipairs(def) do
+		local p = creerPart({ Name = nom, Size = d[1], CFrame = CFrame.new(d[2]) * (d[6] or CFrame.identity), Color = d[3], Material = d[4], Shape = d[5] or B }, m)
+		if d[5] == Bo then
+			Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+			p.Shape, p.Size = B, d[1]
+		end
+		if k == 1 then
+			m.PrimaryPart = p
+		end
+	end
+	m.Parent = MODELES
+end
+
+local function creerProjectile(nom, cf, maison)
+	local m = MODELES[nom]:Clone()
+	local base = m.PrimaryPart
+	for _, p in m:GetChildren() do
+		if p ~= base then
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1, w.Parent = base, p, p
+			p.Massless, p.CanCollide, p.Anchored = true, false, false
+		end
+	end
+	m.Name = "Projectile"
+	m:PivotTo(cf)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText, prompt.ActionText = nom, "Prendre"
+	prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 6.5, false
+	prompt.Parent = base
+	brancher(prompt, function(joueur)
+		if not (manche and manche.intrus[joueur] == "actif") or etat[joueur].cache then
+			return
+		elseif joueur:GetAttribute("Projectile") then
+			alerte({ joueur }, "Lance d'abord ce que tu tiens (clic)", nil, 1.5)
+			return
+		end
+		joueur:SetAttribute("Projectile", nom)
+		actions[prompt] = nil
+		m:Destroy()
+	end)
+	m.Parent = maison.dossier
+	return m, base, prompt
+end
+
+---------------------------------------------------------------- Horreur-comédie : déguisements, ambiance, pièges
+
+local function tousLesJoueurs()
+	local liste = {}
+	for j in etat do
+		table.insert(liste, j)
+	end
+	return liste
+end
+
+local CAPTURES = {
+	"La hache est tombée.",
+	"Attrapé par la queue !",
+	"Le chasseur t'a flairé !",
+	"Une place de plus au-dessus de la cheminée.",
+}
+
+-- Soude un accessoire décoratif sur le premier membre trouvé (noms R15 puis R6).
+local function accrocher(perso, noms, props, decalage, nomDossier)
+	local membre
+	for _, n in noms do
+		membre = membre or perso:FindFirstChild(n)
+	end
+	if not membre then
+		return nil
+	end
+	nomDossier = nomDossier or "Deguisement"
+	local dossier = perso:FindFirstChild(nomDossier)
+	if not dossier then
+		dossier = Instance.new("Folder")
+		dossier.Name = nomDossier
+		dossier.Parent = perso
+	end
+	props.Anchored = false
+	props.CanCollide = false
+	props.Massless = true
+	local p = creerPart(props, nil)
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CFrame = membre.CFrame * decalage
+	local w = Instance.new("WeldConstraint")
+	w.Part0 = membre
+	w.Part1 = p
+	w.Parent = p
+	p.Parent = dossier
+	return p
+end
+
+local TETE, TORSE, BASSIN, MAIN = { "Head" }, { "UpperTorso", "Torso" }, { "LowerTorso", "Torso" }, { "RightHand", "Right Arm" }
+
+-- Un corps cubique par classe (ServerStorage.Modeles, fabriqués par modeles/bandits.luau).
+-- Soude une copie d'un modèle de ServerStorage.Modeles sur un membre ; sa taille suit celle du personnage.
+local function accrocherModele(perso, nomMembre, nom, decalage, facteur)
+	local membre, modele = perso:FindFirstChild(nomMembre), MODELES:FindFirstChild(nom)
+	if not (membre and modele) then
+		return nil
+	end
+	local copie = modele:Clone()
+	copie:ScaleTo(copie:GetScale() * (facteur or 1))
+	copie:PivotTo(membre.CFrame * decalage)
+	for _, p in copie:GetChildren() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1, w.Parent = membre, p, p
+		end
+	end
+	copie.Parent = perso:FindFirstChild("Accessoires")
+	return copie
+end
+-- Arme, lampe et skin : posés sur un corps sur mesure (joueur, statue ou portrait).
+local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+local BLANC = Color3.new(1, 1, 1)
+local function decorer(perso, role, equipe)
+	local dossier = Instance.new("Folder")
+	dossier.Name = "Accessoires"
+	dossier.Parent = perso
+	local function poser(membre, props, decalage)
+		return accrocher(perso, membre, props, decalage, "Accessoires")
+	end
+	local skin = Catalogue.ParId[equipe[role == "proprio" and "cerf" or "pelage"] or ""]
+	for _, p in skin and perso:GetDescendants() or {} do
+		if p:IsA("BasePart") then
+			local pelage, chemise = p:GetAttribute("Pelage"), skin.chemise and p:GetAttribute("Chemise")
+			if pelage then
+				p.Color = skin.couleur:Lerp(BLANC, pelage)
+			elseif chemise then
+				p.Color = skin.chemise:Lerp(Color3.new(), chemise)
+			end
+		end
+	end
+	if role == "proprio" then
+		if equipe.arme == "poele" then
+			local prise = CFrame.new(0, -0.2, -0.6)
+			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.25, 2.2, 2.2), Color = rgb(34, 32, 34), Material = M.CorrodedMetal, Shape = Cy }, prise * CFrame.new(0, 0, -1.6) * CFrame.Angles(0, 0, math.rad(90)))
+			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.3, 0.3, 1.4), Color = COULEURS.bois, Material = M.Wood }, prise)
+		else
+			accrocherModele(perso, "RightHand", "Hache", CFrame.new(0, -0.15, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(90), 0), 1.05)
+		end
+	else
+		accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -perso.LeftHand.Size.Y * 0.3, -0.5), 0.8)
+	end
+end
+
+-- Retouches des corps au lancement : matières, cou du cerf, et plus rien qui tremble.
+local function retoucher(corps)
+	local cerf = corps.Name == "CorpsChasseur"
+	for _, p in corps:GetDescendants() do
+		if p:IsA("BallSocketConstraint") then
+			p.Enabled = false -- rotules du corps mou : vivantes, elles luttent contre l'animation (corpsMou les rallume)
+		elseif p:IsA("BasePart") and p.Material == M.SmoothPlastic then
+			local lien = p:FindFirstChildOfClass("WeldConstraint")
+			local membre = lien and lien.Part0 and lien.Part0.Name or p.Name
+			local rouge = math.round(p.Color.R * 255)
+			if p.Parent == corps then
+				p.Material = (membre:find("Foot") or cerf and membre:find("Hand")) and M.Leather or cerf and M.Fabric or M.Carpet
+			elseif membre ~= "RightHand" and p.Size.Magnitude > 0.9 then
+				p.Material = (p:GetAttribute("Pelage") or membre == "Head") and M.Carpet or M.Fabric
+			end
+			-- Deux faces au même niveau scintillent : bandes de la chemise et anneaux de la queue rentrent un peu.
+			if cerf and rouge == 54 then
+				p.Size *= V(1, 0.97, 1)
+			elseif not cerf and membre == "LowerTorso" and p.Parent ~= corps and not p:GetAttribute("Pelage") then
+				p.Size *= V(0.93, 0.93, 1)
+			end
+		end
+	end
+	if not cerf then
+		return
+	end
+	-- Le cou d'origine était deux fois plus fin que le torse, avec un collier piqué sur les épaules : encolure épaisse à la place.
+	local torse, tete, pelage = corps.UpperTorso, corps.Head, rgb(92, 58, 42)
+	for _, p in corps.Details:GetChildren() do
+		local lien = p:FindFirstChildOfClass("WeldConstraint")
+		if p.Name == "Neck2" or p.Name == "Part" and lien and lien.Part0 == torse and p:GetAttribute("Pelage") then
+			p:Destroy()
+		end
+	end
+	-- { membre, taille, position depuis le centre du torse, inclinaison, poil clair } : le bas suit le torse, le haut suit la tête.
+	for _, c in {
+		{ torse, V(2, 0.5, 1.3), V(0, 1.12, 0.02), 0 }, { torse, V(1.62, 0.6, 1.24), V(0, 1.4, 0), 0 },
+		{ tete, V(1.42, 0.95, 1.16), V(0, 1.78, 0), -8 }, { tete, V(1.26, 0.9, 1.08), V(0, 2.25, 0.02), -8 },
+		{ torse, V(0.95, 0.75, 0.3), V(0, 1, -0.66), 10, true }, { torse, V(0.5, 0.5, 0.28), V(0, 0.55, -0.68), 6, true },
+		{ tete, V(0.8, 1, 0.24), V(0, 1.72, -0.58), -4, true },
+		{ torse, V(0.5, 0.7, 0.34), V(-0.72, 1.14, -0.5), 12 }, { torse, V(0.5, 0.7, 0.34), V(0.72, 1.14, -0.5), 12 },
+		{ torse, V(0.55, 0.6, 0.45), V(0, 1.42, 0.62), -24 }, { tete, V(0.42, 0.62, 0.4), V(0, 1.98, 0.58), -24 }, { tete, V(0.32, 0.5, 0.34), V(0, 2.42, 0.56), -24 },
+	} do
+		local p = accrocher(corps, { c[1].Name }, { Name = "Cou", Size = c[2], Color = c[5] and pelage:Lerp(BLANC, 0.16) or pelage, Material = M.Carpet },
+			c[1].CFrame:Inverse() * torse.CFrame * CFrame.new(c[3]) * CFrame.Angles(math.rad(c[4]), 0, 0), "Details")
+		p:SetAttribute("Pelage", c[5] and 0.16 or 0)
+	end
+	-- Les bois d'origine se perdaient dans l'ombre : une vraie ramure d'os, en branches épaisses qui s'affinent et pâlissent vers les pointes.
+	for _, p in corps.Details:GetChildren() do
+		if p.Name == "Bois" then
+			p:Destroy()
+		end
+	end
+	local base, pointe = rgb(120, 92, 66), rgb(226, 210, 178)
+	-- { départ, arrivée, épaisseur, teinte (0 = base, 1 = pointe) }, côté droit, depuis le centre de la tête : un merrain et cinq andouillers.
+	for _, b in {
+		{ V(0.34, 1.05, 0.05), V(0.95, 1.75, 0.3), 0.46, 0 }, { V(0.95, 1.75, 0.3), V(1.75, 2.35, 0.35), 0.4, 0.3 }, { V(1.75, 2.35, 0.35), V(2.2, 3.2, 0.1), 0.34, 0.6 }, { V(2.2, 3.2, 0.1), V(2, 4.05, -0.3), 0.24, 1 },
+		{ V(0.72, 1.45, 0.2), V(0.8, 1.85, -0.75), 0.26, 0.6 }, { V(0.8, 1.85, -0.75), V(0.74, 2.4, -1.1), 0.18, 1 },
+		{ V(1.2, 1.95, 0.32), V(1.05, 2.95, 0.05), 0.27, 0.7 }, { V(1.05, 2.95, 0.05), V(1.12, 3.5, -0.25), 0.18, 1 },
+		{ V(1.75, 2.35, 0.35), V(2.6, 2.6, 0.05), 0.26, 0.8 }, { V(2.6, 2.6, 0.05), V(2.95, 3.1, -0.2), 0.17, 1 },
+		{ V(2.1, 2.95, 0.15), V(2.65, 3.75, 0.3), 0.2, 1 },
+	} do
+		for _, cote in { -1, 1 } do
+			local miroir = V(cote, 1, 1)
+			local de, vers = b[1] * miroir, b[2] * miroir
+			accrocher(corps, { "Head" }, { Name = "Bois", Size = V(b[3], b[3], (vers - de).Magnitude + b[3] * 0.6), Color = base:Lerp(pointe, b[4]), Material = M.Limestone },
+				CFrame.lookAt((de + vers) / 2, vers), "Details")
+		end
+	end
+end
+for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos", "CorpsChasseur" } do
+	local corps = MODELES:FindFirstChild(nom)
+	if corps then
+		retoucher(corps)
+	end
+end
+
+-- Un corps sur mesure prêt à porter. Le script client joue ses animations.
+local function creerCorps(role, numero, equipe)
+	local source = MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
+	if not source then
+		warn("Corps introuvable : " .. role .. " " .. tostring(numero))
+		return nil
+	end
+	local corps = source:Clone()
+	corps.Name = "Corps"
+	corps:SetAttribute("Role", role)
+	decorer(corps, role, equipe or {})
+	return corps
+end
+
+-- Cache ou remontre tout ce qui se voit dans `objet` (sauf `sauf`), en gardant les transparences d'origine.
+local function voiler(objet, cache, sauf)
+	for _, d in objet:GetDescendants() do
+		if (d:IsA("BasePart") or d:IsA("Decal")) and not (sauf and d:IsDescendantOf(sauf)) then
+			local avant = d:GetAttribute("Avant")
+			if cache and not avant then
+				d:SetAttribute("Avant", d.Transparency)
+				d.Transparency = 1
+			elseif not cache and avant then
+				d.Transparency = avant
+				d:SetAttribute("Avant", nil)
+			end
+		end
+	end
+end
+
+-- Corps mou : les articulations animées sautent, il ne reste que les rotules. Il tombe, roule, puis se fige pour ne plus rien coûter.
+local function corpsMou(corps, cf, parent, elan, duree)
+	corps:PivotTo(cf)
+	for _, d in corps:GetDescendants() do
+		if d:IsA("AnimationConstraint") or d:IsA("Motor6D") or d:IsA("Light") or d:IsA("AnimationController") then
+			d:Destroy()
+		elseif d:IsA("BallSocketConstraint") then
+			d.Enabled = true
+		elseif d:IsA("BasePart") then
+			local membre = d.Parent == corps
+			d.Anchored, d.CanCollide, d.Massless = false, membre, not membre
+			d.CollisionGroup = "Cadavres"
+		end
+	end
+	local base = corps:FindFirstChild("HumanoidRootPart")
+	if base then
+		base:Destroy()
+	end
+	corps.Name = "CorpsMou"
+	corps.Parent = parent
+	for _, d in corps:GetChildren() do
+		if d:IsA("BasePart") then
+			d:SetNetworkOwner(nil)
+			d.AssemblyLinearVelocity = elan
+			d.AssemblyAngularVelocity = V(math.random(-6, 6), math.random(-6, 6), math.random(-6, 6))
+		end
+	end
+	task.delay(duree or 7, function()
+		if duree then
+			corps:Destroy()
+			return
+		end
+		for _, d in corps:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.Anchored, d.CanCollide = true, false
+			end
+		end
+	end)
+	return corps
+end
+do
+	local PhysicsService = game:GetService("PhysicsService")
+	PhysicsService:RegisterCollisionGroup("Cadavres")
+	PhysicsService:CollisionGroupSetCollidable("Cadavres", "Cadavres", false) -- les membres d'un même corps se chevauchent
+end
+
+local function corpsDe(joueur)
+	local d = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
+	return d and d:FindFirstChild("Corps")
+end
+
+-- Tache de sang façon dessin animé : un cerne noir, une flaque ronde, des gouttes étirées qui rayonnent, un reflet.
+local function eclabousser(sol, dossier, ampleur)
+	local rng, n = Random.new(), 0
+	local function goutte(dx, dz, lx, lz, angle, couleur)
+		n += 1
+		local p = bloc(dossier, V(0.05, lx, lz), Vector3.zero, couleur, M.SmoothPlastic, "Tache", Cy)
+		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+		p.CFrame = CFrame.new(sol + V(dx, 0.03 + n * 0.0015, dz)) * CFrame.Angles(0, angle, 0) * DEBOUT
+	end
+	local gouttes = { { 0, 0, 3.4, 3, 0 } }
+	for k = 1, 11 do
+		local a = k * math.pi * 2 / 11 + rng:NextNumber(-0.2, 0.2)
+		local d, l = rng:NextNumber(1.5, 2), rng:NextNumber(1, 2.4)
+		table.insert(gouttes, { math.cos(a) * d, math.sin(a) * d, l, rng:NextNumber(0.5, 0.8), -a })
+		if k % 2 == 0 then
+			local loin = d + l + rng:NextNumber(0, 0.9)
+			table.insert(gouttes, { math.cos(a) * loin, math.sin(a) * loin, 0.6, 0.5, -a })
+		end
+	end
+	for passe, couleur in { rgb(34, 2, 6), rgb(142, 8, 16) } do
+		for _, g in gouttes do
+			local bord = passe == 1 and 0.22 or 0
+			goutte(g[1] * ampleur, g[2] * ampleur, (g[3] + bord) * ampleur, (g[4] + bord) * ampleur, g[5], couleur)
+		end
+	end
+	goutte(-0.6 * ampleur, -0.5 * ampleur, 0.9 * ampleur, 0.4 * ampleur, 0.6, rgb(214, 66, 66))
+end
+
+local function ajouterTorche(joueur)
+	local tete = joueur.Character and joueur.Character:FindFirstChild("Head")
+	if tete and not tete:FindFirstChild("Torche") then
+		local torche = Instance.new("SpotLight")
+		torche.Name = "Torche"
+		torche.Face = Enum.NormalId.Front
+		torche.Range = 40
+		torche.Angle = 55
+		torche.Brightness = 2.5
+		torche.Color = rgb(255, 236, 200)
+		torche.Shadows = true
+		torche.Parent = tete
+	end
+	majTorche(joueur)
+end
+
+-- Chapeaux, lunettes, sac et traînée : portés partout, sauf la traînée (elle trahirait les ratons pendant la partie).
+-- Sans joueur : un simple mannequin de la boutique, coiffé seulement.
+local function porterCosmetiques(joueur, perso, equipe)
+	local e = etat[joueur]
+	perso, equipe = perso or corpsDe(joueur), equipe or e and (e.essai or e.equipe)
+	if not (perso and equipe) then
+		return
+	end
+	local ancien = perso:FindFirstChild("Cosmetiques")
+	if ancien then
+		ancien:Destroy()
+	end
+	local k, y = perso:GetAttribute("Echelle"), perso:GetAttribute("Sommet") or 1
+	local cerf = perso:GetAttribute("Role") == "proprio"
+	local function mettre(props, decalage)
+		return accrocher(perso, TETE, props, decalage, "Cosmetiques")
+	end
+	local function rond(diametre, hauteur, dy, couleur, matiere)
+		mettre({ Name = "Chapeau", Shape = Cy, Size = V(hauteur, diametre, diametre) * k, Color = couleur, Material = matiere or M.SmoothPlastic }, CFrame.new(0, y + dy * k, 0) * DEBOUT)
+	end
+	if equipe.tete == "chapeau_haut" then
+		rond(2.2, 0.15, 0.05, COULEURS.noir)
+		rond(1.4, 1.5, 0.8, COULEURS.noir)
+		rond(1.45, 0.3, 0.28, rgb(168, 92, 255))
+	elseif equipe.tete == "casserole" then
+		rond(1.9, 0.9, 0.3, rgb(170, 174, 190), M.Metal)
+		mettre({ Name = "Chapeau", Size = V(0.3, 0.25, 1.6) * k, Color = COULEURS.noir }, CFrame.new(0, y + 0.4 * k, 1.6 * k))
+	elseif equipe.tete == "couronne" then
+		rond(1.7, 0.45, 0.2, COULEURS.or_, M.Metal)
+		for n = 0, 4 do
+			local a = n * math.pi * 0.4
+			mettre({ Name = "Chapeau", Size = V(0.32, 0.6, 0.32) * k, Color = COULEURS.or_, Material = M.Metal }, CFrame.new(math.sin(a) * 0.7 * k, y + 0.65 * k, -math.cos(a) * 0.7 * k))
+		end
+		mettre({ Name = "Chapeau", Size = V(0.35, 0.35, 0.12) * k, Color = SANG, Material = M.Neon }, CFrame.new(0, y + 0.2 * k, -0.86 * k))
+	end
+	if equipe.visage == "lunettes" and not cerf then
+		for _, c in { -1, 1 } do
+			mettre({ Name = "Lunettes", Size = V(0.92, 0.5, 0.14) * k, Color = COULEURS.noir, Material = M.Glass }, CFrame.new(c * 0.5 * k, 0.48 * k, -1.06 * k))
+		end
+	end
+	if not joueur then
+		return
+	end
+	local sac = Catalogue.ParId[equipe.sac or ""]
+	joueur:SetAttribute("CouleurSac", sac and sac.couleur or nil)
+	joueur:SetAttribute("MatiereSac", sac and sac.matiere or nil)
+	joueur:SetAttribute("Demarche", equipe.demarche)
+	local trainee = Catalogue.ParId[equipe.effet or ""]
+	if trainee and joueur:GetAttribute("EnPartie") ~= true and perso:FindFirstChild("UpperTorso") then
+		local pe = Instance.new("ParticleEmitter")
+		pe.Name, pe.Color, pe.LightEmission = "Trainee", ColorSequence.new(trainee.couleur), trainee.lumineux and 1 or 0
+		pe.Size = NumberSequence.new(trainee.lumineux and 0.3 or 0.2)
+		pe.Rate, pe.Lifetime, pe.Speed, pe.SpreadAngle = 14, NumberRange.new(0.8, 1.6), NumberRange.new(1, 3), Vector2.new(180, 180)
+		pe.Acceleration = V(0, trainee.id == "effet_billets" and -4 or 2, 0)
+		pe.Parent = perso.UpperTorso
+	end
+end
+
+-- L'avatar du joueur devient invisible ; un corps sur mesure est soudé à sa place, pieds au sol. L'avatar garde collisions et déplacements.
+local tenues = {} -- [joueur] = { rôle, numéro } porté, ou nil
+local function changerTenue(joueur, voulue)
+	tenues[joueur] = voulue or nil
+	local perso = joueur.Character
+	local humanoide = perso and perso:FindFirstChildOfClass("Humanoid")
+	local racineP = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not (humanoide and racineP) then
+		return
+	end
+	local ancien = perso:FindFirstChild("Deguisement")
+	if ancien then
+		ancien:Destroy()
+	end
+	voiler(perso, false)
+	perso:ScaleTo(voulue and voulue[1] == "proprio" and 1.25 or 1) -- il est GRAND
+	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe))
+	if corps then
+		local dossier = Instance.new("Folder")
+		dossier.Name = "Deguisement"
+		local pied = humanoide.RigType == Enum.HumanoidRigType.R15 and humanoide.HipHeight + racineP.Size.Y / 2 or 3 * perso:GetScale()
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1 = racineP, corps.HumanoidRootPart
+		w.C0 = CFrame.new(0, corps:GetAttribute("Bas") - pied, -corps:GetAttribute("Avance")) -- la tête au-dessus des pieds, pas la queue
+		corps:PivotTo(racineP.CFrame * w.C0)
+		w.Parent = corps.HumanoidRootPart
+		corps.Parent = dossier
+		dossier.Parent = perso
+		voiler(perso, true, dossier)
+	end
+	ajouterTorche(joueur)
+	porterCosmetiques(joueur)
+end
+
+-- Hors manche, chacun se promène dans le corps de sa classe : la place est pleine de ratons.
+local function deshabiller(joueur)
+	joueur:SetAttribute("Role", nil)
+	joueur:SetAttribute("Marteau", nil)
+	joueur:SetAttribute("Projectile", nil)
+	if etat[joueur] then
+		changerTenue(joueur, { "intrus", joueur:GetAttribute("Classe") })
+	end
+end
+
+local function habiller(joueur, role)
+	local chasseur, equipe = role == "proprio", etat[joueur] and etat[joueur].equipe or {}
+	local skin = Catalogue.ParId[equipe[chasseur and "cerf" or "pelage"] or ""]
+	if etat[joueur] then
+		etat[joueur].essai = nil -- en partie, on ne porte que ce qu'on possède
+	end
+	joueur:SetAttribute("Marteau", nil)
+	joueur:SetAttribute("Manche", chasseur and (skin and skin.chemise or rgb(126, 18, 26)) or skin and skin.couleur or rgb(128, 120, 140))
+	joueur:SetAttribute("Gants", chasseur and rgb(44, 28, 26) or rgb(28, 24, 34))
+	joueur:SetAttribute("Arme", equipe.arme == "poele" and "poele" or "hache")
+	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
+	changerTenue(joueur, { role, joueur:GetAttribute("Classe") })
+end
+
+-- Mannequins décorés comme en partie : modèles des portraits peints par le script client.
+local function mannequin(role, numero, equipe)
+	local m = creerCorps(role, numero, equipe)
+	for _, p in m and m:GetDescendants() or {} do
+		if p:IsA("BasePart") then
+			p.Anchored = true
+		end
+	end
+	return m
+end
+do
+	local d = Instance.new("Folder")
+	d.Name = "PortraitsPasChezMoi"
+	for nom, def in { chasseur = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" },
+		chapeau_haut = { "intrus", "Carry", { tete = "chapeau_haut" } }, couronne = { "intrus", "Carry", { tete = "couronne" } }, casserole = { "intrus", "Carry", { tete = "casserole" } },
+		lunettes = { "intrus", "Carry", { visage = "lunettes" } }, poele = { "proprio", 1, { arme = "poele" } } } do
+		local m = mannequin(def[1], def[2], def[3])
+		if m then
+			porterCosmetiques(nil, m, def[3] or {})
+			m.Name, m.Parent = nom, d
+		end
+	end
+	local mains = MODELES:FindFirstChild("CorpsBrain") -- mains et avant-bras de la vue à la première personne
+	if mains then
+		mains = mains:Clone()
+		mains.Name, mains.Parent = "mains", d
+	end
+	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "LampeTorche", "Vase", "Casserole", "Canard" } do
+		local m = MODELES:FindFirstChild(nom)
+		if m then
+			m:Clone().Parent = d
+		end
+	end
+	d.Parent = game:GetService("ReplicatedStorage")
+end
+
+local function couperCourant(maison, coupe)
+	maison.courantCoupe = coupe
+	for _, l in maison.lampes do
+		l.lumiere.Enabled = not coupe
+		l.lumiere.Color = maison.teinteLampe
+		l.part.Color = coupe and rgb(60, 55, 50) or maison.teinteLampe
+		l.part.Material = coupe and M.SmoothPlastic or M.Neon
+	end
+end
+
+-- Pendant la manche : lampes qui grésillent et vieille maison qui craque.
+local function ambiance(maison)
+	task.spawn(function()
+		local rng = Random.new()
+		local prochainCraquement = os.clock() + rng:NextNumber(8, 16)
+		while manche and manche.maison == maison do
+			if not maison.courantCoupe then
+				local l = maison.lampes[rng:NextInteger(1, #maison.lampes)]
+				local pp = manche.proprio and racine(manche.proprio)
+				if pp then -- le plus souvent, c'est la lampe la plus proche du chasseur qui grésille : un signe qu'il arrive
+					local pres = 26
+					for _, lampe in maison.lampes do
+						local d = (lampe.part.Position - pp.Position).Magnitude
+						if d < pres and rng:NextNumber() < 0.8 then
+							l, pres = lampe, d
+						end
+					end
+				end
+				for _ = 1, rng:NextInteger(1, 3) do
+					l.lumiere.Enabled = false
+					task.wait(0.06)
+					l.lumiere.Enabled = not maison.courantCoupe
+					task.wait(0.08)
+				end
+			end
+			if os.clock() > prochainCraquement then
+				prochainCraquement = os.clock() + rng:NextNumber(10, 22)
+				local tirage = rng:NextNumber()
+				jouerSon(tirage < 0.5 and "craquement" or tirage < 0.85 and "grince" or "frisson", centre(rng:NextInteger(1, C * R)) + Vector3.new(0, 8, 0), 0.7)
+			end
+			task.wait(rng:NextNumber(0.8, 2.5))
+		end
+	end)
+end
+
+-- Tableau électrique dans la pièce de départ du propriétaire : il peut plonger la maison dans le noir.
+local function tableauElectrique(maison, piece)
+	local boite = creerPart({ Name = "TableauElectrique", Size = Vector3.new(0.6, 3, 2.4), Position = centre(piece) + Vector3.new(-13.1, 5, 11), Color = rgb(90, 95, 100), Material = M.Metal }, maison.dossier)
+	bloc(maison.dossier, Vector3.new(0.3, 0.6, 0.6), boite.Position + Vector3.new(0.4, 0.6, 0), rgb(220, 60, 50), M.Neon, "Levier")
+	creerTexte(boite, 170, 34, "Tableau électrique", 30)
+	local prompt = Instance.new("ProximityPrompt")
+	prompt.ObjectText = "Tableau électrique"
+	prompt.ActionText = "Couper le courant"
+	prompt.MaxActivationDistance = 8
+	prompt.RequiresLineOfSight = false
+	prompt.Parent = boite
+	local recharge = 0
+	brancher(prompt, function(joueur)
+		if not manche or joueur ~= manche.proprio then
+			alerte({ joueur }, "Pas touche, c'est le tableau du chasseur !", nil, 1.5)
+			return
+		end
+		if maison.courantCoupe or os.clock() < recharge then
+			alerte({ joueur }, "Le tableau recharge… (" .. math.max(0, math.ceil(recharge - os.clock())) .. " s)", nil, 1.2)
+			return
+		end
+		recharge = os.clock() + CONFIG.RechargeCourant
+		couperCourant(maison, true)
+		jouerSon("coupure", nil, 0.7)
+		eclat(boite.Position, { COULEURS.blanc, rgb(255, 170, 60) }, 40, { lumineux = true, taille = 0.25, vitesse = 18 })
+		alerte(tousLesJoueurs(), "Le courant est coupé…", COULEURS.proprio, 2)
+		task.delay(CONFIG.DureeCoupure, function()
+			if maison.dossier.Parent then
+				couperCourant(maison, false)
+			end
+		end)
+	end)
+end
+
+---------------------------------------------------------------- Demandes des joueurs
+
+local changerAllure, frapper, utiliserPouvoir -- définis plus bas (gameplay)
+local function consommer(joueur, id)
+	return Economie.consommer(joueur, id)
+end
+
+-- Canal entre l'interface (scripts clients) et le serveur. Le serveur revérifie tout.
+do
+	local canal = Instance.new("Folder")
+	canal.Name = "PasChezMoi"
+	local action = Instance.new("RemoteEvent")
+	action.Name = "Action"
+	action.Parent = canal
+	local infos = Instance.new("RemoteFunction")
+	infos.Name = "Infos"
+	infos.Parent = canal
+	effetClient.Parent = canal
+	canal.Parent = game:GetService("ReplicatedStorage")
+	infos.OnServerInvoke = function(joueur)
+		return Economie.infos(joueur)
+	end
+
+	local function libre(joueur) -- sur la place, pas dans une manche en cours
+		return joueur:GetAttribute("EnPartie") ~= true
+	end
+	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", vocal = "string" }
+	local ACTIONS = {
+		article = function(joueur, id)
+			if type(id) == "string" and libre(joueur) then
+				Economie.article(joueur, id)
+			end
+		end,
+		pack = function(joueur, k)
+			if type(k) == "number" then
+				Economie.pack(joueur, k)
+			end
+		end,
+		code = function(joueur, saisi)
+			if type(saisi) == "string" and #saisi <= 20 then
+				Economie.code(joueur, saisi)
+			end
+		end,
+		passe = function(joueur, nom)
+			if type(nom) == "string" then
+				Economie.passe(joueur, nom)
+			end
+		end,
+		boule = function(joueur)
+			utiliserPouvoir(joueur)
+		end,
+		file = function(joueur, dedans)
+			joueur:SetAttribute("EnFile", dedans == true and libre(joueur) or nil)
+		end,
+		classe = function(joueur, classe)
+			if type(classe) == "string" and CONFIG.Classes[classe] and libre(joueur) and etat[joueur] and joueur:GetAttribute("Classe") ~= classe then
+				etat[joueur].classe = classe
+				joueur:SetAttribute("Classe", classe)
+				deshabiller(joueur)
+			end
+		end,
+		preference = function(joueur, voulue)
+			if (voulue == "auto" or voulue == "cerf" or voulue == "raton") and etat[joueur] then
+				etat[joueur].preference = voulue
+				joueur:SetAttribute("Preference", voulue)
+			end
+		end,
+		reglage = function(joueur, d)
+			local e = etat[joueur]
+			if e and type(d) == "table" and type(d[1]) == "string" and REGLAGES[d[1]] == type(d[2]) and (type(d[2]) ~= "string" or #d[2] < 12) and d[2] == d[2] then
+				e.reglages[d[1]] = d[2]
+			end
+		end,
+		emote = function(joueur)
+			local e = etat[joueur]
+			local a = e and Catalogue.ParId[(e.essai or e.equipe).emote or ""]
+			joueur:SetAttribute("Emote", a and a.anim or 507771019)
+			joueur:SetAttribute("EmoteBoucle", not a or a.boucle == true)
+			joueur:SetAttribute("EmoteDepart", os.clock())
+		end,
+		torche = function(joueur, allumee)
+			joueur:SetAttribute("TorcheEteinte", allumee ~= true)
+			majTorche(joueur)
+		end,
+		creerPrive = function(joueur)
+			Salon.creer(joueur)
+		end,
+		rejoindrePrive = function(joueur, code)
+			Salon.rejoindre(joueur, code)
+		end,
+		quitterPrive = function(joueur)
+			Salon.quitterPrive(joueur)
+		end,
+		fromage = function(joueur)
+			Partie.manger(joueur)
+		end,
+	}
+	-- Essayer : porté douze secondes sur la place, jamais enregistré ni emporté en partie.
+	function ACTIONS.essayer(joueur, id)
+		local e, a = etat[joueur], type(id) == "string" and Catalogue.ParId[id]
+		if not (e and a and Catalogue.Essai[a.slot or ""] and libre(joueur)) then
+			return
+		end
+		local essai = table.clone(e.equipe)
+		essai[a.slot], e.essai = id, essai
+		if a.slot == "emote" then
+			ACTIONS.emote(joueur)
+		else
+			deshabiller(joueur)
+		end
+		alerte({ joueur }, "Essai : " .. a.nom, rgb(168, 92, 255), 3)
+		task.delay(12, function()
+			if e.essai == essai and joueur.Parent then
+				e.essai = nil
+				if libre(joueur) and a.slot ~= "emote" then
+					deshabiller(joueur)
+				end
+			end
+		end)
+	end
+	local derniere = {}
+	action.OnServerEvent:Connect(function(joueur, quoi, valeur)
+		if not etat[joueur] then
+			return
+		end
+		-- Déplacement, coup et capacités : hors anti-spam (relâcher la touche doit toujours passer) ; chacun a ses propres limites.
+		if quoi == "allure" then
+			changerAllure(joueur, valeur)
+			return
+		elseif quoi == "frapper" then
+			frapper(joueur, valeur)
+			return
+		elseif quoi == "capacite" then
+			if type(valeur) == "number" then
+				Partie.pouvoir(joueur, valeur)
+			end
+			return
+		end
+		-- Anti-spam : une action toutes les 0,15 s par joueur.
+		if os.clock() - (derniere[joueur] or 0) < 0.15 then
+			return
+		end
+		derniere[joueur] = os.clock()
+		if ACTIONS[quoi] then
+			ACTIONS[quoi](joueur, valeur)
+		end
+	end)
+	Players.PlayerRemoving:Connect(function(joueur)
+		derniere[joueur] = nil
+	end)
+end
+
+---------------------------------------------------------------- Gameplay
+
+-- Le propriétaire voit une silhouette rouge à travers les murs, là où un intrus fait du bruit.
+function bruit(joueur, portee)
+	if not (manche and manche.proprio and manche.intrus[joueur] == "actif") then
+		return
+	end
+	local h, pp = racine(joueur), racine(manche.proprio)
+	local classe = joueur:GetAttribute("Classe")
+	if classe == "Chaos" and portee == CONFIG.PorteeBruit.tiroir then
+		return -- il a l'habitude de fouiller
+	end
+	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1)
+	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
+		effetClient:FireClient(manche.proprio, "bruit", joueur.Character)
+		manche.proprio:SetAttribute("Bruit", os.clock())
+		effetClient:FireClient(joueur, "entendu")
+	end
+end
+
+function changerAllure(joueur, allure)
+	local v = type(allure) == "string" and CONFIG.VitesseIntrus[allure]
+	local e = etat[joueur]
+	if not (v and e and manche and manche.intrus[joueur] == "actif") or (allure == "sprint" and e.endurance < 15) then
+		return
+	end
+	joueur:SetAttribute("Allure", allure)
+	e.v = nil -- Partie recalcule la vitesse (poids du sac, piège, élan…)
+end
+
+-- Appelée 10 fois par seconde : endurance et bruit de course.
+local function majCourse(joueur, e, h)
+	local v = h.AssemblyLinearVelocity
+	local sprinte = joueur:GetAttribute("Allure") == "sprint" and Vector2.new(v.X, v.Z).Magnitude > 10
+	e.endurance = math.clamp(e.endurance + (sprinte and (e.energie and -1.8 or -2.5) or 1.2), 0, 100)
+	joueur:SetAttribute("Endurance", math.floor(e.endurance / 5) * 5)
+	if e.endurance == 0 then
+		changerAllure(joueur, "marche")
+	end
+	if sprinte and os.clock() > e.prochainBruit then
+		e.prochainBruit = os.clock() + 0.7
+		if math.random() < 0.12 then
+			jouerSon("couine", h.Position, 0.35) -- il panique
+		end
+		bruit(joueur, CONFIG.PorteeBruit.sprint)
+	end
+end
+
+-- Le coup touche devant soi, à portée, sans traverser les murs.
+local function aPortee(cf, cible, ignores, portee)
+	local d = cible - cf.Position
+	if d.Magnitude > (portee or CONFIG.PorteeFrappe) or (d.Magnitude > 3 and d.Unit:Dot(cf.LookVector) < 0.35) then
+		return false
+	end
+	local filtre = RaycastParams.new()
+	filtre.FilterDescendantsInstances = ignores
+	filtre.RespectCanCollide = true
+	return workspace:Raycast(cf.Position, d, filtre) == nil
+end
+
+-- Sous un lit : le corps ne se voit plus, ses yeux si.
+local function yeux(joueur, placard, cache)
+	local corps = placard:GetAttribute("Dedans") and corpsDe(joueur)
+	if corps then
+		voiler(corps, cache)
+		for _, p in placard:GetChildren() do
+			if p.Name == "Yeux" then
+				p.Transparency = cache and 0 or 1
+			end
+		end
+	end
+end
+local function sortirArmoire(joueur)
+	local e = etat[joueur]
+	local placard = e and e.cache
+	if not placard then
+		return
+	end
+	e.cache = nil
+	joueur:SetAttribute("Cache", nil)
+	placard:SetAttribute("Occupee", nil)
+	yeux(joueur, placard, false)
+	local h = racine(joueur)
+	if h then
+		h.Anchored = false
+		if placard.Parent then
+			teleporter(joueur, CFrame.new(placard.Position + (placard:GetAttribute("Sortie") or -Vector3.xAxis) * 4 - Vector3.yAxis))
+		end
+	end
+end
+
+-- Retour à la place après un délai (jumpscare ou fondu). Le corps attend sous la carte, l'écran est couvert.
+local function quitterMaison(joueur, delai, ensuite)
+	local m = manche
+	m.pause = math.max(m.pause, os.clock() + delai + 1.3) -- l'écran « Capturé » reste lisible avant le bilan
+	local h = racine(joueur)
+	if h then
+		h.Anchored = true
+		teleporter(joueur, CFrame.new(0, -200, 0))
+	end
+	task.delay(delai, function()
+		local h2 = joueur.Parent and racine(joueur)
+		if h2 then
+			h2.Anchored = false
+		end
+		if manche ~= m or not etat[joueur] then
+			return
+		end
+		placer(joueur, LOBBY)
+		deshabiller(joueur)
+		vitesse(joueur, CONFIG.VitesseHub)
+		ensuite()
+	end)
+end
+
+local function eliminer(joueur, delai)
+	manche.intrus[joueur] = "attrape"
+	quitterMaison(joueur, delai, function()
+		direRole(joueur, "Attrapé ! Regarde la fin de la partie avec le bouton du bas")
+		alerte({ joueur }, CAPTURES[math.random(#CAPTURES)], COULEURS.proprio, 2.5)
+	end)
+end
+
+local function viderCage(joueur)
+	for _, cage in manche and manche.maison.cages or {} do
+		if cage.occupant == joueur then
+			cage.occupant, cage.prompt.Enabled = nil, false
+		end
+	end
+end
+
+-- Première capture : direction la cave. Les copains ont DureeCage secondes pour ouvrir.
+local function mettreEnCage(joueur)
+	local m, cage = manche, nil
+	for _, c in m.maison.cages do
+		cage = cage or not c.occupant and c or nil
+	end
+	m.intrus[joueur], m.dejaCage[joueur], cage.occupant = "cage", true, joueur
+	m.pause = math.max(m.pause, os.clock() + CONFIG.DureeCapture + 1.3)
+	local h = racine(joueur)
+	if h then
+		h.Anchored = true
+		teleporter(joueur, CFrame.new(0, -200, 0))
+	end
+	task.delay(CONFIG.DureeCapture, function()
+		local h2 = joueur.Parent and racine(joueur)
+		if h2 then
+			h2.Anchored = false
+		end
+		if manche ~= m or m.intrus[joueur] ~= "cage" then
+			return
+		end
+		teleporter(joueur, cage.cf)
+		vitesse(joueur, 6)
+		cage.prompt.Enabled = true
+		direRole(joueur, "En cage ! Un autre raton peut te libérer")
+		local libres = {}
+		for j, s in m.intrus do
+			if s == "actif" then
+				table.insert(libres, j)
+			end
+		end
+		alerte(libres, joueur.DisplayName .. " est en cage à la cave ! " .. CONFIG.DureeCage .. " s pour le libérer", SANG, 3.5)
+		task.delay(CONFIG.DureeCage, function()
+			if manche == m and m.intrus[joueur] == "cage" and cage.occupant == joueur and not m.finie then
+				viderCage(joueur)
+				eliminer(joueur, 0.5)
+			end
+		end)
+	end)
+end
+
+function surCage(joueur, cage)
+	local prisonnier = cage.occupant
+	if not (manche and prisonnier and manche.intrus[prisonnier] == "cage") or manche.finie or manche.intrus[joueur] ~= "actif" and joueur ~= prisonnier then
+		return
+	end
+	if joueur == prisonnier then
+		if not consommer(joueur, "crochet") then
+			alerte({ joueur }, "Il te faudrait un crochet (boutique) ou un copain…", nil, 2)
+			return
+		end
+	else
+		gagner(joueur, CONFIG.Gains.Liberer, "liberation")
+	end
+	viderCage(prisonnier)
+	manche.intrus[prisonnier] = "actif"
+	Partie.reveler(prisonnier, 2) -- la moitié des cœurs, et trois secondes de répit
+	if racine(prisonnier) then
+		teleporter(prisonnier, cage.cf * CFrame.new(0, 0, -5.5))
+	end
+	changerAllure(prisonnier, "marche")
+	direRole(prisonnier, "")
+	jouerSon("planche", cage.prompt.Parent.Position, 1)
+	bruit(joueur, CONFIG.PorteeBruit.sprint)
+	alerte(tousLesJoueurs(), prisonnier.DisplayName .. " s'est échappé de sa cage !", MOUSSE, 2.5)
+end
+
+function surTrou(joueur, trou)
+	if not manche or manche.finie then
+		return
+	end
+	if joueur == manche.proprio then
+		alerte({ joueur }, "Trop gros pour passer !", nil, 1.5)
+		return
+	end
+	local h, e = racine(joueur), etat[joueur]
+	if manche.intrus[joueur] ~= "actif" or not h or e.cache then
+		return
+	elseif os.clock() < (e.prochainTrou or 0) then
+		alerte({ joueur }, "Reprends ton souffle… (" .. math.ceil(e.prochainTrou - os.clock()) .. " s)", nil, 1.2)
+		return
+	end
+	e.prochainTrou = os.clock() + 8 -- pas de va-et-vient infini devant le chasseur
+	local sortie = trou:GetAttribute("Sortie")
+	if not sortie then
+		return -- nombre impair de trous : celui-ci est bouché
+	end
+	teleporter(joueur, sortie)
+	effetClient:FireClient(joueur, "faufile")
+	jouerSon("tiroir", trou.Position, 0.5)
+	jouerSon("tiroir", sortie.Position, 0.5)
+	bruit(joueur, CONFIG.PorteeBruit.tiroir)
+end
+
+local function attraper(joueur, copainDehors) -- copainDehors : force la mise en cage (test en solo)
+	if not (manche and (manche.intrus[joueur] == "actif" or manche.intrus[joueur] == "aterre")) or manche.finie then
+		return
+	end
+	Partie.lacher(joueur)
+	Partie.reveler(joueur)
+	sortirArmoire(joueur)
+	joueur:SetAttribute("Projectile", nil)
+	manche.intrus[joueur] = "attrape"
+	local enCage = copainDehors or false -- en cage seulement s'il reste un raton dehors pour l'aider
+	for _, s in manche.intrus do
+		enCage = enCage or s == "actif"
+	end
+	enCage = enCage and not manche.dejaCage[joueur]
+	local h = racine(joueur)
+	if h then
+		-- Le corps s'envole et retombe comme une poupée de chiffon : pour de bon s'il est éliminé, six secondes sinon.
+		jouerSon("bonk", h.Position, 1)
+		jouerSon("os", h.Position, 1)
+		jouerSon("sifflet", h.Position, 0.7)
+		task.delay(0.7, jouerSon, "chute", h.Position, 1)
+		task.delay(0.9, jouerSon, "couine", h.Position, 0.8)
+		eclat(h.Position, { rgb(150, 10, 20) }, 40, { taille = 0.5, vitesse = 16 })
+		local corps, hp = corpsDe(joueur), manche.proprio and racine(manche.proprio)
+		if corps then
+			local fuite = hp and h.Position - hp.Position or -h.CFrame.LookVector
+			fuite = V(fuite.X, 0, fuite.Z)
+			local mou = corpsMou(corps:Clone(), corps:GetPivot(), manche.maison.dossier, (fuite.Magnitude > 0.1 and fuite.Unit or Vector3.xAxis) * 26 + V(0, 24, 0), enCage and 6 or nil)
+			if manche.proprio then
+				effetClient:FireClient(manche.proprio, "prise", corps, mou, joueur.DisplayName .. (enCage and " : EN CAGE" or " : ÉLIMINÉ"))
+				Partie.pose(manche.proprio, "prise")
+			end
+		end
+		local filtre = RaycastParams.new()
+		filtre.FilterDescendantsInstances = { joueur.Character }
+		filtre.RespectCanCollide = true
+		local sol = workspace:Raycast(h.Position, Vector3.new(0, -12, 0), filtre)
+		if sol then
+			eclabousser(sol.Position, manche.maison.dossier, 1.5)
+		end
+	end
+	joueur:SetAttribute("Danger", 1)
+	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, enCage)
+	if enCage then
+		mettreEnCage(joueur)
+	else
+		eliminer(joueur, CONFIG.DureeCapture)
+	end
+	if manche.proprio then
+		gagner(manche.proprio, CONFIG.Gains.Attrape, "attrape")
+		alerte({ manche.proprio }, "Raton attrapé ! +" .. CONFIG.Gains.Attrape .. " pièces", COULEURS.proprio, 2)
+	end
+end
+
+-- Vitesse du propriétaire selon le moment : endormi ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
+local function vitesseProprio()
+	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne
+	vitesse(manche.proprio, fige and 0 or CONFIG.VitesseProprio + (manche.alarme and 2 or 0))
+end
+
+local function sonner(proprio, h, regle)
+	manche.sonne = os.clock() + regle.duree
+	manche.repit = manche.sonne + regle.repit
+	manche.prochaineFrappe = math.max(manche.prochaineFrappe, manche.sonne)
+	vitesseProprio()
+	eclat(h.Position + Vector3.new(0, 3, 0), { OCRE, COULEURS.blanc }, regle == CONFIG.Marteau and 50 or 15, { lumineux = true, taille = 0.6 })
+	effetClient:FireClient(proprio, "sonne", regle.duree)
+	jouerSon("renifle", h.Position, 1)
+	local corps = corpsDe(proprio)
+	if corps and regle.duree >= 2 then
+		corpsMou(corps:Clone(), corps:GetPivot(), manche.maison.dossier, h.CFrame.LookVector * -12 + V(0, 10, 0), regle.duree)
+		jouerSon("chute", h.Position, 1)
+		voiler(corps, true)
+		task.delay(regle.duree, function()
+			if corps.Parent then
+				voiler(corps, false)
+			end
+		end)
+	end
+	local m = manche
+	task.delay(regle.duree + 0.05, function()
+		if manche == m and manche.proprio == proprio then
+			vitesseProprio()
+		end
+	end)
+end
+
+-- Il ne reste qu'un intrus : la maison rougeoie et il voit le propriétaire à travers les murs.
+local function dernierSurvivant(joueur, persoProprio)
+	manche.dernier = joueur
+	if not manche.alarme then
+		manche.maison.teinteLampe = rgb(255, 110, 74)
+		couperCourant(manche.maison, manche.maison.courantCoupe)
+	end
+	effetClient:FireClient(joueur, "dernier", persoProprio, manche.maison.dossier)
+	local autres = tousLesJoueurs()
+	table.remove(autres, table.find(autres, joueur))
+	alerte(autres, "Il ne reste que " .. joueur.DisplayName .. " !", SANG, 3)
+end
+
+-- Coup d'un intrus : au poing, ou au marteau s'il en a un.
+local function coupIntrus(joueur, h)
+	local e, proprio, coups = etat[joueur], manche.proprio, joueur:GetAttribute("Marteau")
+	local regle = coups and CONFIG.Marteau or CONFIG.Poing
+	if e.cache or os.clock() < (e.prochainCoup or 0) or e.endurance < regle.endurance then
+		return
+	end
+	e.prochainCoup = os.clock() + regle.recharge
+	e.endurance -= regle.endurance
+	joueur:SetAttribute("Geste", os.clock()) -- le script client joue le mouvement
+	jouerSon("frappe", h.Position, 0.5)
+	local hp = proprio and racine(proprio)
+	if not (hp and aPortee(h.CFrame, hp.Position, { joueur.Character, proprio.Character }, regle.portee)) then
+		return
+	end
+	if os.clock() < manche.repit then
+		alerte({ joueur }, "Il est sur ses gardes : fuis !", SANG, 1.2)
+		return
+	end
+	jouerSon("poing", hp.Position, 1)
+	sonner(proprio, hp, regle)
+	effetClient:FireClient(joueur, "frappe", true)
+	Economie.quete(joueur, "coup", 1)
+	if coups then
+		joueur:SetAttribute("Marteau", coups > 1 and coups - 1 or nil)
+		gagner(joueur, CONFIG.Gains.Assomme, "assomme")
+		alerte({ joueur }, coups > 1 and "BONK ! Encore un coup" or "BONK ! Le marteau a cassé", MOUSSE, 2)
+	end
+end
+
+-- L'objet part droit devant : il sonne le chasseur, ou fait du bruit là où il tombe (de quoi l'envoyer ailleurs).
+local function lancer(joueur, h, direction)
+	local nom, m, regle = joueur:GetAttribute("Projectile"), manche, CONFIG.Lancer
+	joueur:SetAttribute("Projectile", nil)
+	local depart = h.Position + V(0, 1.6, 0)
+	local filtre = RaycastParams.new()
+	filtre.FilterDescendantsInstances = { joueur.Character }
+	filtre.RespectCanCollide = true
+	local mur = workspace:Raycast(depart, direction * 3, filtre)
+	local objet, base, prompt = creerProjectile(nom, CFrame.lookAlong(mur and depart or depart + direction * 2.2, direction), m.maison)
+	prompt.Enabled = false
+	base.Anchored, base.CanCollide = false, true
+	base:SetNetworkOwner(nil)
+	base.AssemblyLinearVelocity = direction * regle.vitesse + V(0, 10, 0)
+	base.AssemblyAngularVelocity = V(9, 14, 5)
+	jouerSon("frappe", h.Position, 0.6)
+	local lien
+	lien = base.Touched:Connect(function(touche)
+		if touche:IsDescendantOf(joueur.Character) or not touche.CanCollide and not touche:FindFirstAncestorWhichIsA("Model"):FindFirstChildOfClass("Humanoid") then
+			return
+		end
+		lien:Disconnect()
+		if manche ~= m or m.finie then
+			return
+		end
+		local def, hp = PROJECTILES[nom], m.proprio and racine(m.proprio)
+		jouerSon(def.son, base.Position, 1)
+		eclat(base.Position, { def[1][3], def[2][3] }, 26, { taille = 0.45, vitesse = 13 })
+		if hp and (hp.Position - base.Position).Magnitude < regle.rayon and os.clock() > m.repit then
+			sonner(m.proprio, hp, regle)
+			gagner(joueur, CONFIG.Gains.Objet, "lancer")
+			effetClient:FireClient(joueur, "frappe", true)
+			alerte({ joueur }, nom == "Canard" and "COUIC ! En pleine tête" or "En pleine tête !", MOUSSE, 1.6)
+		elseif m.proprio then
+			effetClient:FireClient(m.proprio, "leurre", base.Position)
+		end
+		if def.casse then
+			objet:Destroy()
+		else
+			task.delay(1.5, function()
+				if objet.Parent then
+					prompt.Enabled = true -- on peut le ramasser et recommencer
+				end
+			end)
+		end
+	end)
+end
+
+-- Touche T : boule puante, un exemplaire de la réserve à chaque fois.
+function utiliserPouvoir(joueur)
+	local h, e, m, regle = racine(joueur), etat[joueur], manche, CONFIG.Boule
+	if not (h and e and m) or m.finie or e.cache or m.intrus[joueur] ~= "actif" then
+		return
+	elseif os.clock() < (e.prochainPouvoir or 0) then
+		alerte({ joueur }, "Pas encore… (" .. math.ceil(e.prochainPouvoir - os.clock()) .. " s)", nil, 1.2)
+		return
+	elseif not consommer(joueur, "boule") then
+		alerte({ joueur }, "Plus de boule puante (boutique)", nil, 2)
+		return
+	end
+	e.prochainPouvoir = os.clock() + regle.recharge
+	jouerSon("couine", h.Position, 1)
+	local nuage = creerPart({ Name = "Nuage", Size = Vector3.one, Position = h.Position, Transparency = 1, CanCollide = false }, m.maison.dossier)
+	local fumee = Instance.new("Smoke")
+	fumee.Color, fumee.Opacity, fumee.Size, fumee.RiseVelocity = rgb(96, 122, 48), 0.5, 9, 1
+	fumee.Parent = nuage
+	task.delay(4, function()
+		fumee.Enabled = false
+	end)
+	Debris:AddItem(nuage, 9)
+	local hp = m.proprio and racine(m.proprio)
+	if hp and (hp.Position - h.Position).Magnitude < regle.rayon and os.clock() > m.repit then
+		sonner(m.proprio, hp, regle)
+	end
+end
+
+function frapper(joueur, direction)
+	local h = racine(joueur)
+	if not Partie.controler(joueur) then
+		return
+	end
+	if manche and h and manche.intrus[joueur] == "actif" and joueur:GetAttribute("Projectile") then
+		-- Direction envoyée par le client : on ne garde qu'un vecteur propre.
+		if not manche.finie and not etat[joueur].cache and typeof(direction) == "Vector3" and direction.Magnitude > 0.5 and direction.Magnitude < 2 then
+			joueur:SetAttribute("Geste", os.clock())
+			lancer(joueur, h, direction.Unit)
+		end
+		return
+	end
+	if manche and h and manche.intrus[joueur] == "actif" then
+		coupIntrus(joueur, h)
+		return
+	end
+	if not (manche and manche.proprio == joueur and h) or os.clock() < manche.prochaineFrappe then
+		return
+	end
+	manche.prochaineFrappe = os.clock() + CONFIG.RechargeFrappe
+	joueur:SetAttribute("Geste", os.clock())
+	jouerSon("frappe", h.Position, 0.8)
+	local n, revelerCerf = Partie.puissanceCoup(joueur)
+	local m = manche
+	task.delay(CONFIG.ElanFrappe, function()
+		revelerCerf()
+		if manche ~= m or m.finie or not h.Parent or os.clock() < m.sonne then
+			return -- sonné pendant l'élan : le coup ne part pas
+		end
+		local touche = false
+		for j, s in m.intrus do
+			local hj = racine(j)
+			if s == "actif" and hj and not etat[j].cache and aPortee(h.CFrame, hj.Position, { joueur.Character, j.Character }) and Partie.degats(j, n, h.Position) then
+				touche = true
+			end
+		end
+		effetClient:FireClient(joueur, "frappe", touche)
+	end)
+end
+
+function surArmoire(joueur, placard)
+	if not manche then
+		return
+	end
+	if joueur == manche.proprio then
+		if os.clock() < math.max(manche.sonne, manche.reveil) then
+			return -- endormi ou sonné, il n'ouvre rien
+		end
+		local trouve = false
+		for j, s in manche.intrus do
+			if s == "actif" and etat[j] and etat[j].cache == placard then
+				sortirArmoire(j)
+				Partie.degats(j, 4) -- trouvé : à terre d'un coup
+				trouve = true
+			end
+		end
+		if not trouve then
+			alerte({ joueur }, "Vide…", nil, 1.2)
+		end
+		return
+	end
+	local e = etat[joueur]
+	if manche.intrus[joueur] ~= "actif" or not e then
+		return
+	end
+	if e.cache == placard then
+		sortirArmoire(joueur)
+	elseif not e.cache and not placard:GetAttribute("Occupee") then
+		local h = racine(joueur)
+		if h then
+			placard:SetAttribute("Occupee", true)
+			e.cache = placard
+			h.Anchored = true
+			local cf = CFrame.lookAlong(placard.Position, placard:GetAttribute("Sortie") or -Vector3.xAxis) -- face aux portes
+			local dedans = placard:GetAttribute("Dedans")
+			teleporter(joueur, dedans and cf * CFrame.new(dedans) or cf)
+			yeux(joueur, placard, true)
+			joueur:SetAttribute("Fente", dedans ~= nil or nil)
+			joueur:SetAttribute("Cache", true)
+			changerAllure(joueur, "marche")
+			alerte({ joueur }, "Caché ! Réappuie sur E pour sortir", COULEURS.intrus, 1.8)
+		end
+	end
+end
+
+-- Il ne manque qu'un objet : lampes rouges, sirène, le cerf s'énerve et le temps qui reste fond d'un coup.
+local function alarmer(maison)
+	manche.alarme = true
+	manche.fin = math.min(manche.fin, os.clock() + CONFIG.DureeAlarme)
+	tableau:SetAttribute("Alarme", true)
+	maison.teinteLampe = rgb(255, 40, 46)
+	couperCourant(maison, maison.courantCoupe)
+	local sirene = Instance.new("Sound")
+	sirene.SoundId = "rbxassetid://" .. SONS.alarme
+	sirene.Looped = true
+	sirene.Volume = 0.25
+	sirene.Parent = maison.dossier
+	sirene:Play()
+	effetClient:FireAllClients("alarme")
+	if manche.proprio then
+		vitesseProprio()
+	end
+	alerte(tousLesJoueurs(), "ALARME ! Plus qu'un objet !", SANG, 3.5)
+end
+
+Partie = require(script.Parent:WaitForChild("Partie"))({
+	CONFIG = CONFIG, etat = etat, tableau = tableau, BALCON = BALCON, CAVE = CAVE, rgb = rgb,
+	manche = function()
+		return manche
+	end,
+	racine = racine, vitesse = vitesse, corpsDe = corpsDe, creerPart = creerPart, bloc = bloc, panneau = panneau, lumiere = lumiere, centre = centre,
+	eclat = eclat, eclabousser = eclabousser, jouerSon = jouerSon, brancher = brancher, effetClient = effetClient, alerte = alerte, bruit = bruit, gagner = gagner, quete = function(...)
+		Economie.quete(...)
+	end,
+	voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
+})
+
+-- Scènes de fin, loin sous la carte : la tanière des ratons et le salon du chasseur. Les perdants regardent depuis une cage.
+local FETES = { ratons = Vector3.new(0, -300, 0), chasseur = Vector3.new(0, -300, 160) }
+do
+	local d = Instance.new("Folder")
+	d.Name = "ScenesDeFin"
+	local function decorFete(o, sol, matSol, paroi, matParoi)
+		for _, def in {
+			{ V(60, 1, 44), V(0, -0.5, 0), sol, matSol }, { V(60, 1, 44), V(0, 24.5, 0), paroi, matParoi },
+			{ V(1, 25, 44), V(-30, 12, 0), paroi, matParoi }, { V(1, 25, 44), V(30, 12, 0), paroi, matParoi },
+			{ V(60, 25, 1), V(0, 12, -22), paroi, matParoi }, { V(60, 25, 1), V(0, 12, 22), paroi, matParoi },
+		} do
+			bloc(d, def[1], o + def[2], def[3], def[4], "Salle")
+		end
+		-- La cage des perdants, à droite de la scène.
+		local fer = rgb(92, 90, 98)
+		for _, y in { 0.2, 8.4 } do
+			bloc(d, V(13, 0.4, 8), o + V(20, y, -9), fer, M.DiamondPlate, "Cage")
+		end
+		for e = 0, 8 do
+			bloc(d, V(8.2, 0.3, 0.3), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(o + V(13.8 + e * 1.55, 4.3, -5.2)) * DEBOUT
+		end
+		for e = 0, 4 do
+			bloc(d, V(8.2, 0.3, 0.3), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(o + V(13.8, 4.3, -5.2 - e * 1.8)) * DEBOUT
+		end
+		lumiere(bloc(d, V(0.6, 0.6, 0.6), o + V(20, 9.4, -4), rgb(255, 90, 70), M.Neon, "Alarme", Bo), 13, 1.6, rgb(255, 90, 70))
+	end
+	local function meuble(nom, cf)
+		local modele = MODELES:FindFirstChild(nom)
+		if modele then
+			local c = modele:Clone()
+			c:PivotTo(cf)
+			c.Parent = d
+		end
+	end
+	local rng = Random.new(5)
+
+	-- Tanière : tout ce que la bande a emporté, empilé n'importe comment.
+	local o = FETES.ratons
+	decorFete(o, rgb(74, 56, 44), M.Ground, rgb(58, 46, 42), M.Rock)
+	for _ = 1, 46 do
+		local a, dist = rng:NextNumber(0, 6.28), rng:NextNumber(0, 1)
+		local p = V(math.cos(a) * dist * 13, (1 - dist) * 4.4 + 0.2, -16 + math.sin(a) * dist * 4.6)
+		bloc(d, V(0.25, 1.8, 1.8), Vector3.zero, rgb(128, 94, 34), M.Foil, "Piece", Cy).CFrame = CFrame.new(o + p) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3))
+	end
+	for k, c in { 13, 9, 5 } do
+		bloc(d, V(c * 2, 1.6, c * 0.75), o + V(0, k * 1.4 - 0.9, -16), rgb(104, 76, 28), M.Foil, "Tas")
+	end
+	meuble("Frigo", CFrame.new(o + V(-9, 2, -16.5)) * CFrame.Angles(0, 0.3, math.rad(14)))
+	meuble("Canape", CFrame.new(o + V(8, 2.6, -17)) * CFrame.Angles(0, -0.2, math.rad(-12)))
+	meuble("Horloge", CFrame.new(o + V(-3.4, 4, -17.6)) * CFrame.Angles(0, 0, math.rad(-18)))
+	meuble("Baignoire", CFrame.new(o + V(-20, 0, -12)) * CFrame.Angles(0, 0.7, 0))
+	meuble("LampePied", CFrame.new(o + V(2.6, 4.4, -17)) * CFrame.Angles(0, 0, math.rad(9)))
+	for k = 0, 18 do -- guirlande
+		local ampoule = bloc(d, V(0.7, 0.7, 0.7), o + V(-27 + k * 3, 15.5 - math.abs(math.sin(k * 0.55)) * 2.4, -13), TOILES[k % #TOILES + 1], M.Neon, "Guirlande", Bo)
+		if k % 6 == 3 then
+			lumiere(ampoule, 22, 0.7, rgb(255, 170, 96))
+		end
+	end
+	panneau(d, V(24, 4, 0.4), o + V(0, 19, -20.8), rgb(120, 84, 56), "IL NE RESTE RIEN.", 110)
+
+	-- Salon du chasseur : cheminée, tapis, et une belle soirée tranquille.
+	o = FETES.chasseur
+	decorFete(o, rgb(120, 80, 54), M.WoodPlanks, rgb(92, 34, 38), M.WoodPlanks)
+	bloc(d, V(26, 0.2, 14), o + V(-3, 0.1, -9), rgb(60, 78, 58), M.Carpet, "Tapis")
+	bloc(d, V(24, 0.2, 12), o + V(-3, 0.14, -9), rgb(82, 104, 76), M.Carpet, "Tapis")
+	meuble("Cheminee", CFrame.new(o + V(0, 0, -19)) * CFrame.identity)
+	meuble("Fauteuil", CFrame.new(o + V(-8, 0, -13)) * CFrame.Angles(0, 0.4, 0))
+	meuble("Bibliotheque", CFrame.new(o + V(-14, 0, -20.3)))
+	meuble("Bibliotheque", CFrame.new(o + V(-20.5, 0, -20.3)))
+	meuble("LampePied", CFrame.new(o + V(8, 0, -18)))
+	for k, x in { -9, 9 } do
+		meuble("Trophee", CFrame.new(o + V(x, 9, -20.2)) * CFrame.Angles(0, math.pi, 0))
+		meuble("RatonEmpaille", CFrame.new(o + V(k * 9 - 13.5, 0, -15)) * CFrame.Angles(0, math.pi + k - 1.5, 0))
+	end
+	lumiere(bloc(d, V(2, 1, 0.5), o + V(0, 1.6, -17), rgb(255, 130, 50), M.Neon, "Braises"), 30, 2.4, rgb(255, 150, 80))
+	lumiere(bloc(d, V(4, 0.4, 4), o + V(-4, 23.8, -4), rgb(255, 230, 190), M.Neon, "Plafonnier"), 34, 1.2, rgb(255, 214, 160))
+	panneau(d, V(20, 3.6, 0.4), o + V(0, 15, -20.8), rgb(84, 56, 40), "ENFIN LA PAIX.", 100)
+	d.Parent = workspace
+end
+local function feter(gagnants, perdants, proprio)
+	if #gagnants == 0 then
+		return
+	end
+	local chasseurGagne = gagnants[1] == proprio
+	local o, noms, presents = chasseurGagne and FETES.chasseur or FETES.ratons, {}, {}
+	local function installer(j, position, danse)
+		if not (j.Parent and racine(j)) then
+			return
+		end
+		habiller(j, j == proprio and "proprio" or "intrus")
+		teleporter(j, CFrame.lookAlong(o + position, Vector3.zAxis))
+		vitesse(j, 0)
+		j:SetAttribute("Cache", nil) -- la manche peut finir pendant qu'il est caché
+		table.insert(presents, j)
+		j:SetAttribute("Danse", danse or nil)
+		if j == proprio then
+			Partie.pose(j, chasseurGagne and "victoire" or "boude")
+		end
+	end
+	for k, j in gagnants do
+		installer(j, V((k - (#gagnants + 1) / 2) * 5, 3.6, -8 - k % 2 * 1.6), not chasseurGagne)
+		table.insert(noms, j.DisplayName)
+	end
+	for k, j in perdants do
+		installer(j, V(15.6 + (k - 1) * 2.6, 3.6, -8 - k % 2 * 2))
+	end
+	for _, j in presents do
+		effetClient:FireClient(j, "fete", o, chasseurGagne and "LA CHASSE EST BONNE" or "ILS ONT TOUT PRIS !", table.concat(noms, "  •  "), CONFIG.DureeFete)
+	end
+	for _ = 1, CONFIG.DureeFete do
+		if not chasseurGagne then
+			eclat(o + V(math.random(-14, 14), 19, -7), { COULEURS.or_, OCRE }, 14, { vitesse = 5, taille = 0.25, duree = 3 })
+		end
+		task.wait(1)
+	end
+	for _, j in presents do
+		if j.Parent then
+			j:SetAttribute("Danse", nil)
+			j:SetAttribute("Pose", nil)
+			placer(j, LOBBY)
+			deshabiller(j)
+			vitesse(j, CONFIG.VitesseHub)
+			effetClient:FireClient(j, "fete", nil)
+		end
+	end
+end
+
+local numeroManche = 0
+local function jouerManche(joueurs, rng, maison)
+	numeroManche += 1
+	-- Seul en Studio : tu es le raton, sauf si tu as choisi « le cerf » dans le menu.
+	local proprio = nil
+	if #joueurs >= 2 or joueurs[1]:GetAttribute("Preference") == "cerf" then
+		proprio = table.remove(joueurs, Partie.choisirCerf(joueurs, etat, numeroManche, rng))
+		etat[proprio].dernierCerf = numeroManche
+		consommer(proprio, "ticket")
+	end
+	manche = {
+		proprio = proprio,
+		intrus = {}, -- [joueur] = "actif", "aterre", "cage", "attrape" ou "parti"
+		ordre = table.clone(joueurs),
+		gains = {},
+		dejaCage = {},
+		maison = maison,
+		essai = #joueurs == 0, -- le cerf seul en Studio : la manche dure quand même
+		fin = os.clock() + CONFIG.DureeManche,
+		prochaineFrappe = os.clock() + CONFIG.DelaiProprio,
+		reveil = os.clock() + CONFIG.DelaiProprio,
+		sonne = -math.huge, -- jusqu'à quand le cerf est sonné
+		repit = -math.huge, -- jusqu'à quand il ne peut plus l'être
+		pause = 0, -- laisse finir le dernier jumpscare avant le bilan
+	}
+	tableau:SetAttribute("EnManche", true)
+	tableau:SetAttribute("Alarme", nil)
+
+	-- Les ratons partent de la décharge ; le cerf dort dans une pièce du devant, à l'opposé.
+	local pieceCerf, devant = 1, {}
+	for i = 1, C * R do
+		if colRang(i) ~= 2 and centre(i).Z > 14 then
+			table.insert(devant, i)
+		end
+	end
+	pieceCerf = devant[rng:NextInteger(1, #devant)]
+	manche.apparitionProprio = CFrame.new(centre(pieceCerf) + V(0, 3, 0))
+
+	for k, j in joueurs do
+		manche.intrus[j] = "actif"
+		j:SetAttribute("EnFile", nil)
+		placer(j, CFrame.lookAlong(Partie.depart + V((k - (#joueurs + 1) / 2) * 4, 3, 0), Vector3.zAxis))
+		etat[j].endurance, etat[j].prochainBruit = 100, 0
+		etat[j].energie, etat[j].chaussettes = consommer(j, "energie"), consommer(j, "chaussettes")
+		habiller(j, "intrus")
+		Partie.preparerJoueur(j, true)
+		changerAllure(j, "marche")
+		direRole(j, "")
+		etape(j, 2, "Premiere manche lancee")
+	end
+	if proprio then
+		proprio:SetAttribute("EnFile", nil)
+		placer(proprio, manche.apparitionProprio)
+		vitesse(proprio, 0)
+		habiller(proprio, "proprio")
+		Partie.preparerJoueur(proprio, false)
+		tableauElectrique(maison, pieceCerf)
+		direRole(proprio, "")
+		etape(proprio, 2, "Premiere manche lancee")
+		effetClient:FireClient(proprio, "role", "LE CERF", "Des bandits fouillent ta maison. Écoute, traque, capture.")
+		local m, delai = manche, CONFIG.DelaiProprio - (consommer(proprio, "cafe") and 3 or 0)
+		m.reveil, m.prochaineFrappe = os.clock() + delai, os.clock() + delai
+		proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + delai)
+		task.delay(delai + 0.05, function()
+			if manche == m then
+				vitesseProprio()
+				alerte(tousLesJoueurs(), "Le cerf est réveillé… COUREZ !", SANG, 2.5)
+			end
+		end)
+	end
+	ambiance(maison)
+
+	-- Le butin : une cachette par pièce, plus l'étage, la cave et le balcon.
+	local lieux = { maison.dehors[1] }
+	for _, l in maison.ailleurs do
+		table.insert(lieux, l)
+	end
+	local pieces = {}
+	for i = 1, C * R do
+		if colRang(i) ~= 2 then -- jamais dans le couloir
+			table.insert(pieces, i)
+			table.insert(lieux, centre(i) + V(rng:NextNumber(i == id(1, R) and 0 or -5, 5), 0, rng:NextNumber(-3, 5)))
+		end
+	end
+	local quota = CONFIG.Quotas[math.clamp(#joueurs, 1, #CONFIG.Quotas)]
+	Partie.semer(lieux, quota, rng)
+	for _, j in joueurs do
+		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
+		effetClient:FireClient(j, "role", classe.titre, "Volez " .. quota .. " objets et ramenez-les à la décharge.")
+	end
+	-- Un marteau oublié dans un coin, un second dans un tiroir.
+	poserMarteau(centre(pieces[rng:NextInteger(1, #pieces)]) + V(12, 0, 4.6), maison)
+	preparerTiroirs(maison, rng)
+
+	-- Des choses à lancer un peu partout, et ce qui reste des voleurs d'avant.
+	local noms = { "Vase", "Casserole", "Canard" }
+	for i = 1, C * R do
+		local couloir = colRang(i) == 2
+		local p = centre(i) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
+		creerProjectile(noms[i % 3 + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
+	end
+	for k, lieu in { centre(2) + V(2, 0, -9), centre(rng:NextInteger(0, 3) * C + rng:NextInteger(0, 1) * 2 + 1) + V(3, 0, -4), V(16, CAVE, 14) } do
+		local corps = creerCorps("intrus", CLASSES[(k + #joueurs) % #CLASSES + 1])
+		if corps then
+			corpsMou(corps, CFrame.new(lieu + V(0, 5, 0)) * CFrame.Angles(math.rad(80), rng:NextNumber(0, 6), 0), maison.dossier, Vector3.zero)
+			eclabousser(lieu, maison.dossier, 1.3)
+			for n = 1, 4 do
+				eclabousser(lieu + V(n * 0.5, 0, 2 + n * 1.9), maison.dossier, 0.42 - n * 0.06) -- il a rampé
+			end
+		end
+	end
+
+	local dernierPas = {} -- [racine] = quand elle pourra de nouveau faire grincer une latte
+	local prochainPas, prochainRale = 0, os.clock() + CONFIG.DelaiProprio
+	while true do
+		local pp = proprio and racine(proprio)
+		-- Pas lourds du propriétaire : on l'entend venir avant de le voir.
+		Partie.tic()
+		local cerfMuet = proprio and proprio:GetAttribute("Embuscade")
+		if pp and not cerfMuet and os.clock() > prochainPas and pp.AssemblyLinearVelocity.Magnitude > 6 then
+			prochainPas = os.clock() + 0.42
+			jouerSon("pas", pp.Position, 1)
+		end
+		if pp and not cerfMuet and os.clock() > prochainRale then
+			prochainRale = os.clock() + rng:NextNumber(6, 13)
+			jouerSon(rng:NextNumber() < 0.65 and "grogne" or "renifle", pp.Position, 1)
+		end
+		local function grince(h) -- marche-t-il sur une latte ? pas deux fois en une seconde
+			local v = h.AssemblyLinearVelocity
+			if os.clock() > (dernierPas[h] or 0) and Vector2.new(v.X, v.Z).Magnitude > 5 then
+				for _, l in maison.lattes do
+					local d = h.Position - l
+					if math.abs(d.X) < 1.9 and math.abs(d.Z) < 1.6 and d.Y > 0 and d.Y < 7 then
+						dernierPas[h] = os.clock() + 1.1
+						jouerSon("parquet", l, 1)
+						return true
+					end
+				end
+			end
+			return false
+		end
+		if pp and not cerfMuet then
+			grince(pp)
+		end
+		for j, s in manche.intrus do
+			local h = racine(j)
+			local e = etat[j]
+			if h and s == "actif" and j:GetAttribute("Allure") ~= "discret" and grince(h) then
+				bruit(j, CONFIG.PorteeBruit.latte)
+			end
+			local distance = (pp and h) and (h.Position - pp.Position).Magnitude or math.huge
+			if e and h and s == "actif" then
+				majCourse(j, e, h)
+				-- Bord rouge : de plus en plus vif quand il approche (paliers, pour ne pas inonder le réseau).
+				local niveau = distance < CONFIG.PorteeDanger and 0.3 + math.floor(distance / CONFIG.PorteeDanger * 7) / 10 or 1
+				j:SetAttribute("Danger", niveau)
+			end
+		end
+		local libres, actif, enCage = 0, nil, false
+		for j, s in manche.intrus do
+			libres += (s == "actif" or s == "aterre") and 1 or 0
+			actif = s == "actif" and j or actif
+			enCage = enCage or s == "cage"
+		end
+		if libres == 1 and actif and proprio and #manche.ordre >= 2 and not manche.dernier and not enCage then
+			dernierSurvivant(actif, proprio.Character)
+		end
+		local reste = math.max(0, math.ceil(manche.fin - os.clock()))
+		tableau:SetAttribute("Reste", reste)
+		if manche.victoire or libres == 0 and not manche.essai or reste <= 0 or (proprio and not proprio.Parent) then
+			break
+		end
+		task.wait(0.1)
+	end
+
+	manche.finie = true -- plus de capture ni de fuite pendant qu'on attend la fin du dernier jumpscare
+	task.wait(math.max(0, manche.pause - os.clock()))
+	local intrusGagnent = manche.victoire == true or (proprio ~= nil and not proprio.Parent)
+	if proprio and proprio.Parent and not intrusGagnent then
+		gagner(proprio, CONFIG.Gains.ProprioGagne, "victoire")
+	end
+	for j, s in intrusGagnent and manche.intrus or {} do
+		if j.Parent and s ~= "parti" then -- même capturé, on a participé
+			gagner(j, CONFIG.Gains.Victoire + (manche.dernier == j and s == "actif" and CONFIG.Gains.Dernier or 0), "victoire")
+		end
+	end
+	annoncer(intrusGagnent and "Les ratons gagnent !" or "Le cerf gagne !")
+
+	local bilans, gagnants, perdants = {}, {}, {}
+	local livres, voulu, argent = manche.livres, manche.quota, manche.argent
+	local participants = {}
+	for _, j in joueurs do
+		if manche.intrus[j] ~= "parti" then -- qui a quitté reste tranquille à la décharge
+			table.insert(participants, j)
+		end
+	end
+	if proprio then
+		table.insert(participants, proprio)
+	end
+	for _, j in participants do
+		Economie.quete(j, "manche", 1)
+	end
+	for _, j in participants do
+		if j.Parent then
+			sortirArmoire(j)
+			Partie.ranger(j)
+			local gagne = (j == proprio) ~= intrusGagnent
+			bilans[j] = {
+				titre = gagne and "VICTOIRE !" or "DÉFAITE…",
+				texte = intrusGagnent and "Les ratons ont réussi leur cambriolage !" or "Le cerf a défendu sa maison !",
+				gagne = gagne,
+				camp = intrusGagnent and "raton" or "cerf",
+				butin = "Butin volé : " .. livres .. " / " .. voulu .. " objets, $" .. argent,
+				gains = manche.gains[j] or 0,
+				vip = etat[j] ~= nil and etat[j].passes.vip == true,
+			}
+			if gagne then
+				table.insert(gagnants, j)
+			else
+				table.insert(perdants, j)
+			end
+			etape(j, 3, "Premiere manche finie")
+			direRole(j, "")
+			j:SetAttribute("Danger", 1)
+		end
+	end
+	manche = nil
+	tableau:SetAttribute("EnManche", nil)
+	tableau:SetAttribute("Alarme", nil)
+	maison.dossier:Destroy()
+	table.clear(actions)
+	for _, j in participants do
+		if j.Parent then
+			placer(j, LOBBY)
+			vitesse(j, CONFIG.VitesseHub)
+			if #gagnants == 0 then
+				deshabiller(j) -- pas de fête : on se change tout de suite
+			end
+		end
+	end
+	feter(gagnants, perdants, proprio)
+	for j, bilan in bilans do
+		if j.Parent then
+			effetClient:FireClient(j, "bilan", bilan)
+		end
+	end
+end
+
+---------------------------------------------------------------- Joueurs
+
+local place = nil -- décor de la place, posé plus bas par Hub
+Economie = require(script.Parent:WaitForChild("Economie"))({
+	CONFIG = CONFIG, etat = etat, rgb = rgb, racine = racine, eclat = eclat, alerte = alerte, flux = flux, gagner = gagner, etape = etape, effetClient = effetClient,
+	rhabiller = function(joueur)
+		if not joueur:GetAttribute("EnPartie") then
+			etat[joueur].essai = nil
+			deshabiller(joueur)
+		end
+	end,
+	afficherClassement = function(liste)
+		local lignes = { "TOP VOLEURS", "" }
+		for k = 1, math.min(8, #liste) do
+			table.insert(lignes, k .. ". " .. liste[k].nom .. "   $" .. liste[k].total)
+		end
+		if place then
+			place.classement.Text = table.concat(lignes, "\n")
+		end
+	end,
+})
+
+Salon = require(script.Parent:WaitForChild("Salon"))({
+	CONFIG = CONFIG, tableau = tableau, racine = racine, pret = pret, alerte = alerte, cercle = HUB + CONFIG.LieuxHub.portail, VIOLET = rgb(168, 92, 255),
+	manche = function()
+		return manche
+	end,
+})
+
+local function surPersonnage(joueur, perso)
+	local humanoide = perso:WaitForChild("Humanoid")
+	humanoide.Died:Connect(function()
+		if manche and (manche.intrus[joueur] == "actif" or manche.intrus[joueur] == "aterre") then
+			attraper(joueur) -- un raton qui meurt (ou se réinitialise) est attrapé
+		elseif manche and manche.intrus[joueur] == "cage" then
+			manche.intrus[joueur] = "attrape"
+			viderCage(joueur)
+		end
+	end)
+	perso:WaitForChild("HumanoidRootPart")
+	task.wait() -- laisse Roblox finir de placer le personnage avant de le déplacer
+	ajouterTorche(joueur) -- les autres voient ton faisceau (le script client en ajoute une sur ta caméra)
+	if manche and manche.proprio == joueur then
+		placer(joueur, manche.apparitionProprio)
+		vitesseProprio()
+		habiller(joueur, "proprio")
+	elseif manche and not manche.finie and (manche.intrus[joueur] == "cage" or manche.intrus[joueur] == "actif") then
+		-- Personnage réinitialisé : il revient dans sa cage (ou à la décharge si un copain l'a libéré entre-temps), pas au hub.
+		local cf = CFrame.new(Partie.depart + V(0, 3, 0))
+		for _, cage in manche.maison.cages do
+			cf = cage.occupant == joueur and cage.cf or cf
+		end
+		placer(joueur, cf)
+		habiller(joueur, "intrus")
+		vitesse(joueur, 6)
+		changerAllure(joueur, "marche") -- sans effet en cage
+	else
+		placer(joueur, LOBBY)
+		deshabiller(joueur)
+	end
+end
+
+Players.PlayerAdded:Connect(function(joueur)
+	camera(joueur, false)
+	joueur.DevEnableMouseLock = false -- Maj sert à courir
+	joueur.CameraMaxZoomDistance = 20
+	local stats = Instance.new("Folder")
+	stats.Name = "leaderstats"
+	local pieces = Instance.new("IntValue")
+	pieces.Name = "Pièces"
+	pieces.Parent = stats
+	stats.Parent = joueur
+	local total = Instance.new("IntValue")
+	total.Name = "Butin"
+	total.Parent = stats
+	local e = { pieces = pieces, total = total, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, recus = {}, reglages = {}, codes = {}, etape = 0, endurance = 100, prochainBruit = 0, classe = CLASSES[math.random(#CLASSES)], preference = "auto" }
+	etat[joueur] = e
+	joueur:SetAttribute("Classe", e.classe)
+	joueur:SetAttribute("Preference", e.preference)
+	Salon.accueillir(joueur)
+	-- La fiche arrive en tâche de fond : on peut se promener en l'attendant.
+	task.spawn(function()
+		Economie.charger(joueur)
+		if etat[joueur] == e then
+			joueur:SetAttribute("Preference", e.preference)
+			joueur:SetAttribute("FicheChargee", e.chargeOk)
+			if joueur:GetAttribute("EnPartie") ~= true then
+				joueur:SetAttribute("Classe", e.classe)
+				deshabiller(joueur)
+			end
+		end
+	end)
+	etape(joueur, 1, "Arrivee sur la place")
+	joueur.CharacterAdded:Connect(function(perso)
+		surPersonnage(joueur, perso)
+	end)
+	joueur.CharacterAppearanceLoaded:Connect(function(perso)
+		if tenues[joueur] then -- vêtements arrivés après le déguisement : on les cache aussi
+			voiler(perso, true, perso:FindFirstChild("Deguisement"))
+		end
+	end)
+	joueur.CharacterRemoving:Connect(function()
+		sortirArmoire(joueur)
+		Partie.lacher(joueur)
+	end)
+	if joueur.Character then
+		task.spawn(surPersonnage, joueur, joueur.Character)
+	end
+end)
+
+Players.PlayerRemoving:Connect(function(joueur)
+	sortirArmoire(joueur)
+	if manche and manche.intrus[joueur] then -- parti en pleine manche : son butin reste par terre, les autres continuent
+		Partie.lacher(joueur)
+		Partie.reveler(joueur)
+		viderCage(joueur)
+		manche.intrus[joueur] = "parti"
+	end
+	tenues[joueur] = nil
+	Economie.partir(joueur)
+	etat[joueur] = nil
+end)
+
+-- « Quitter la partie » du menu pause, pour les ratons : le butin tombe, la manche continue. Sans le cerf il n'y a plus de partie.
+game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent:Connect(function(joueur, quoi)
+	local s = manche and manche.intrus[joueur]
+	if quoi ~= "abandonner" or not etat[joueur] or manche.finie or s ~= "actif" and s ~= "aterre" and s ~= "cage" then
+		return
+	end
+	sortirArmoire(joueur)
+	Partie.lacher(joueur)
+	Partie.reveler(joueur)
+	viderCage(joueur)
+	Partie.ranger(joueur)
+	manche.intrus[joueur] = "parti"
+	quitterMaison(joueur, 0.2, function()
+		joueur:SetAttribute("Danger", 1)
+		direRole(joueur, "")
+	end)
+end)
+
+-- Accès de test, seulement dans Studio (les tests MCP ne voient pas les variables de ce script).
+if RunService:IsStudio() then
+	local test = Instance.new("BindableFunction")
+	test.Name = "TestPasChezMoi"
+	test.OnInvoke = function(action, nom)
+		if action == "etat" then
+			if not manche then
+				return { manche = false }
+			end
+			local intrus = {}
+			for j, s in manche.intrus do
+				intrus[j.Name] = s
+			end
+			return { manche = true, livres = manche.livres, quota = manche.quota, intrus = intrus, proprio = manche.proprio and manche.proprio.Name }
+		elseif action == "aller" then -- nom = { joueur, CFrame } : déplacement que le contrôle des triches accepte
+			teleporter(nom[1], nom[2])
+		elseif action == "attraper" then
+			attraper(Players:FindFirstChild(nom))
+			return true
+		elseif action == "cage" then -- nom = joueur : comme s'il restait un copain dehors
+			manche.essai = true -- la manche continue même sans raton libre
+			attraper(nom, true)
+		elseif action == "dernier" then -- nom = { joueur, personnage montré en rouge }
+			dernierSurvivant(nom[1], nom[2])
+		elseif action == "coup" then -- nom = joueur : seul en Studio, il joue l'intrus et le propriétaire à la fois
+			manche.proprio, manche.reveil, etat[nom].prochainCoup = nom, 0, 0
+			local avant = manche.sonne
+			coupIntrus(nom, racine(nom))
+			manche.proprio = nil
+			return { sonne = manche.sonne ~= avant, duree = manche.sonne - os.clock(), marteau = nom:GetAttribute("Marteau"), endurance = etat[nom].endurance }
+		elseif action == "fete" then -- nom = { gagnants, perdants, chasseur }
+			feter(nom[1], nom[2], nom[3])
+		elseif action == "donner" then -- nom = { joueur, article }
+			etat[nom[1]].stock[nom[2]] = 1
+		elseif action == "ecrouler" then -- nom = joueur : son corps devient mou là où il est
+			local corps = corpsDe(nom)
+			corpsMou(corps:Clone(), corps:GetPivot(), manche and manche.maison.dossier or workspace, V(8, 18, 0))
+		elseif action == "lancer" then -- nom = { joueur, objet, direction }
+			nom[1]:SetAttribute("Projectile", nom[2])
+			frapper(nom[1], nom[3])
+		elseif action == "boule" then
+			utiliserPouvoir(nom)
+			return etat[nom].stock.boule
+		elseif action == "pouvoir" then -- nom = { joueur, numéro }
+			Partie.pouvoir(nom[1], nom[2])
+		elseif action == "essai" then -- la manche continue même sans raton libre
+			manche.essai = true
+		elseif action == "cerf" then -- nom = joueur ou nil : seul en Studio, il passe d'un camp à l'autre
+			manche.proprio, manche.reveil = nom, 0
+		elseif action == "degats" then -- nom = { joueur, cœurs }
+			etat[nom[1]].invulnerable = 0
+			return Partie.degats(nom[1], nom[2])
+		elseif action == "relever" then
+			Partie.reveler(nom, 2)
+		elseif action == "choisirCerf" then -- nom = { faux joueurs, faux états, manche }
+			return Partie.choisirCerf(nom[1], nom[2], nom[3], Random.new(1))
+		elseif action == "finRepit" then
+			manche.repit = 0
+		elseif action == "skin" then -- nom = { joueur, rôle, numéro }
+			nom[1]:SetAttribute("Classe", nom[3] or nom[1]:GetAttribute("Classe"))
+			habiller(nom[1], nom[2])
+		elseif action == "aPortee" then -- nom = { CFrame du frappeur, position visée }
+			return aPortee(nom[1], nom[2], {})
+		elseif action == "declencher" then -- nom = { joueur, invite } : comme si le joueur appuyait sur E
+			local f = actions[nom[2]]
+			if f and nom[2].Enabled then
+				f(nom[1])
+			end
+			return f ~= nil
+		end
+	end
+	test.Parent = game:GetService("ServerStorage")
+end
+
+---------------------------------------------------------------- Place : la décharge (module Hub) et la file (module Salon)
+
+place = require(script.Parent:WaitForChild("Hub")).place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient })
+
+---------------------------------------------------------------- Boucle des manches
+
+-- La prochaine maison est construite d'avance : on la voit depuis la place et le départ n'attend pas.
+local function preparerMaison()
+	local rng = Random.new()
+	local maison = construireMaison(genererPlan(rng), rng)
+	Partie.decharge(maison)
+	return rng, maison
+end
+local rng, maison = preparerMaison()
+
+while true do
+	local joueurs, besoin = Salon.file(), Salon.besoin()
+	place.compte.Text = string.format("TROUVER UNE PARTIE  %d/%d", #joueurs, CONFIG.JoueursMax)
+	if #joueurs < besoin then
+		annoncer(#joueurs == 0 and "Appuie sur Jouer ou entre dans le portail" or "En attente d'un autre bandit…")
+		Salon.chercherAilleurs(joueurs)
+		task.wait(0.4)
+		continue
+	end
+	-- Si trop de monde sort pendant le compte à rebours, on annule. Équipe au complet : on n'attend plus.
+	local t = CONFIG.CompteARebours
+	while t > 0 and #joueurs >= besoin do
+		t = #joueurs == CONFIG.JoueursMax and math.min(t, 5) or t
+		place.compte.Text = string.format("DÉPART DANS %d  (%d/%d)", t, #joueurs, CONFIG.JoueursMax)
+		annoncer("La partie commence dans " .. t .. " s")
+		tableau:SetAttribute("Depart", t)
+		task.wait(1)
+		t -= 1
+		joueurs = Salon.file()
+	end
+	tableau:SetAttribute("Depart", nil)
+	if #joueurs < besoin then
+		continue
+	end
+	place.compte.Text = "PARTIE EN COURS…"
+	-- Fondu au noir avant la téléportation, puis on repart avec ceux qui sont encore là.
+	for _, j in joueurs do
+		effetClient:FireClient(j, "fondu", CONFIG.DureeDepart)
+	end
+	task.wait(CONFIG.DureeDepart)
+	for k = #joueurs, 1, -1 do
+		if not (joueurs[k].Parent and racine(joueurs[k])) then
+			table.remove(joueurs, k)
+		end
+	end
+	if #joueurs < besoin then
+		for _, j in joueurs do
+			effetClient:FireClient(j, "fondu", 0) -- plus assez de monde : on rallume
+		end
+		continue
+	end
+	jouerManche(joueurs, rng, maison)
+	rng, maison = preparerMaison()
+	task.wait(3)
+end

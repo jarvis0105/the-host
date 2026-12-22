@@ -1,0 +1,1 @@
+B=$(ls -d /c/Program\ Files/Blender\ Foundation/*/blender.exe | tail -1); W="$(cygpath -w $PWD)"; o=$1; shift; "$B" -b --factory-startup -t 2 -P rendu_monde.py -- "$W\\$o" "$@" 2>&1 | grep -i "error" | tail -3

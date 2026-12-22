@@ -1,0 +1,403 @@
+-- Trash Bandits — boutique, achats Robux, sauvegarde, cadeau du jour et classement.
+-- À mettre dans ServerScriptService (ModuleScript nommé Economie). Le script Maison lui passe ses outils dans `o`.
+-- Règle d'or : rien n'est donné tant que Roblox n'a pas confirmé (ProcessReceipt, UserOwnsGamePassAsync) ET que la fiche n'est pas écrite.
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local MarketplaceService = game:GetService("MarketplaceService")
+local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+local Sauvegarde = require(script.Parent:WaitForChild("Sauvegarde"))
+
+return function(o)
+	local CONFIG, etat, ARTICLES = o.CONFIG, o.etat, Catalogue.ParId
+	local STOCK_MAX, RECUS_MAX = 3, 60
+	-- Codes cadeaux : { CODE = pièces }. Ici et pas dans Config, que les joueurs pourraient lire. Un code par compte.
+	local CODES = { RATON = 100, POUBELLE = 150 }
+	local VERT, OR = o.rgb(92, 220, 96), o.rgb(255, 196, 90)
+	local Achat, serveur = Enum.AnalyticsEconomyTransactionType, game.JobId ~= "" and game.JobId or "studio"
+	local E = {}
+
+	local okMagasin, magasin = pcall(DataStoreService.GetDataStore, DataStoreService, "PasChezMoi_v1") -- ancien nom du jeu : ne pas le changer, les fiches y sont
+	local okRang, rang = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, "TrashBandits_Butin")
+	if not okMagasin then
+		warn("Sauvegarde désactivée : " .. tostring(magasin))
+		magasin = nil
+	end
+	local function cle(joueur)
+		return "joueur_" .. joueur.UserId
+	end
+
+	---------------------------------------------------------------- Fiche
+
+	local function fiche(e)
+		local possede = {}
+		for id in e.possede do
+			table.insert(possede, id)
+		end
+		return {
+			pieces = e.pieces.Value, total = e.total.Value, possede = possede, equipe = e.equipe, stock = e.stock,
+			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes,
+		}
+	end
+	local function ecrire(joueur, liberer)
+		local e = etat[joueur]
+		return magasin ~= nil and e ~= nil and e.chargeOk == true and Sauvegarde.ecrire(magasin, cle(joueur), serveur, joueur.UserId, fiche(e), liberer)
+	end
+	function E.partir(joueur)
+		if ecrire(joueur, true) and okRang then
+			pcall(rang.SetAsync, rang, tostring(joueur.UserId), etat[joueur].total.Value)
+		end
+	end
+
+	local function verifierPasses(joueur)
+		local e = etat[joueur]
+		for nom, passe in CONFIG.Passes do
+			if passe.id ~= 0 and e and not e.passes[nom] then
+				local ok, oui = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, joueur.UserId, passe.id)
+				e.passes[nom] = ok and oui or nil
+			end
+		end
+	end
+	local function aLeDroit(e, article)
+		return e.possede[article.id] == true or article.passe ~= nil and e.passes[article.passe] == true
+	end
+
+	local function cadeauDuJour(joueur, e)
+		local jour, cadeau = os.time() // 86400, CONFIG.CadeauQuotidien
+		if e.jour == jour then
+			return
+		end
+		e.serie = e.jour == jour - 1 and (e.serie or 0) % cadeau.joursMax + 1 or 1
+		e.jour = jour
+		local montant = cadeau.base + cadeau.parJour * (e.serie - 1)
+		e.pieces.Value += montant
+		o.flux(joueur, montant, Achat.TimedReward, "quotidien")
+		o.effetClient:FireClient(joueur, "quotidien", e.serie, montant)
+	end
+
+	function E.charger(joueur)
+		local e = etat[joueur]
+		local res = magasin and nil or {}
+		-- Un autre serveur peut encore tenir la fiche (téléportation, plantage) : on réessaie jusqu'à la fin de son bail.
+		local limite = os.clock() + Sauvegarde.BAIL + 20
+		while not res and joueur.Parent and os.clock() < limite do
+			res = Sauvegarde.prendre(magasin, cle(joueur), serveur, joueur.UserId)
+			if not res then
+				task.wait(4)
+			end
+		end
+		if not joueur.Parent then
+			if res and magasin then -- parti pendant le chargement : on rend le verrou sans rien changer
+				Sauvegarde.ecrire(magasin, cle(joueur), serveur, joueur.UserId, res, true)
+			end
+			return
+		elseif not res then
+			o.alerte({ joueur }, "Sauvegarde injoignable : reviens plus tard, rien n'est perdu", o.rgb(224, 24, 44), 6)
+			return
+		end
+		e.pieces.Value += res.pieces or 0 -- « += » : ce qui a été gagné pendant l'attente s'ajoute
+		e.total.Value += res.total or 0
+		e.jour, e.serie, e.etape, e.recus = res.jour, res.serie, math.max(e.etape, res.etape or 0), res.recus or {}
+		e.reglages = type(res.reglages) == "table" and res.reglages or {}
+		e.codes = type(res.codes) == "table" and res.codes or {}
+		if type(res.quetes) == "table" and type(res.quetes.faits) == "table" then
+			e.quetes = res.quetes
+		end
+		if CONFIG.Classes[res.classe] then
+			e.classe = res.classe
+		end
+		e.preference = res.preference or e.preference
+		for _, id in res.possede or {} do
+			if ARTICLES[id] then
+				e.possede[id] = true
+			end
+		end
+		for id, n in res.stock or {} do
+			if ARTICLES[id] and ARTICLES[id].conso then
+				e.stock[id] = math.clamp(n, 0, 999) -- un achat en Robux peut dépasser STOCK_MAX
+			end
+		end
+		verifierPasses(joueur)
+		for slot, id in res.equipe or {} do
+			local a = ARTICLES[id]
+			if a and a.slot == slot and aLeDroit(e, a) then -- on ne fait confiance qu'aux articles possédés
+				e.equipe[slot] = id
+			end
+		end
+		e.chargeOk = true
+		cadeauDuJour(joueur, e)
+	end
+
+	-- Le verrou se renouvelle avec chaque sauvegarde : une par minute, décalées entre joueurs.
+	task.spawn(function()
+		while true do
+			task.wait(60)
+			for _, joueur in Players:GetPlayers() do
+				task.spawn(ecrire, joueur, false)
+				task.wait(1)
+			end
+		end
+	end)
+	game:BindToClose(function()
+		local reste = 0
+		for _, joueur in Players:GetPlayers() do
+			reste += 1
+			task.spawn(function()
+				E.partir(joueur)
+				reste -= 1
+			end)
+		end
+		while reste > 0 do
+			task.wait()
+		end
+	end)
+
+	---------------------------------------------------------------- Boutique en pièces
+
+	function E.consommer(joueur, id)
+		local e = etat[joueur]
+		if e and (e.stock[id] or 0) > 0 then
+			e.stock[id] -= 1
+			return true
+		end
+		return false
+	end
+
+	function E.article(joueur, id)
+		local e, a = etat[joueur], ARTICLES[id]
+		if not (e and a) then
+			return
+		elseif not e.chargeOk then
+			o.alerte({ joueur }, "Ta fiche se charge encore…", nil, 2)
+			return
+		end
+		local function payer()
+			if e.pieces.Value < a.prix then
+				o.alerte({ joueur }, "Il te manque " .. (a.prix - e.pieces.Value) .. " pièces. Va voler quelque chose !", nil, 2)
+				return false
+			end
+			e.pieces.Value -= a.prix
+			o.flux(joueur, -a.prix, Achat.Shop, a.id)
+			o.etape(joueur, 4, "Premier achat boutique")
+			return true
+		end
+		if a.conso then
+			if (e.stock[id] or 0) >= STOCK_MAX then
+				o.alerte({ joueur }, "Tes poches sont pleines : " .. STOCK_MAX .. " au maximum", nil, 2)
+			elseif payer() then
+				e.stock[id] = (e.stock[id] or 0) + 1
+			end
+		elseif aLeDroit(e, a) then
+			e.equipe[a.slot] = e.equipe[a.slot] ~= id and id or nil
+			o.rhabiller(joueur)
+		elseif a.passe then
+			E.passe(joueur, a.passe)
+		elseif payer() then
+			e.possede[id] = true
+			e.equipe[a.slot] = id
+			o.rhabiller(joueur)
+			local h = o.racine(joueur)
+			if h then
+				o.eclat(h.Position + Vector3.new(0, 3, 0), { OR, o.rgb(168, 92, 255) }, 60, { lumineux = true })
+			end
+		end
+	end
+
+	---------------------------------------------------------------- Quêtes du jour : comptées et payées ici, sur ce que le serveur a vu
+
+	local function quetesDuJour(e)
+		local jour, liste = os.time() // 86400, {}
+		if not e.quetes or e.quetes.jour ~= jour then -- nouveau jour, compteurs à zéro
+			e.quetes = { jour = jour, faits = {} }
+		end
+		for k = 0, 2 do
+			liste[k + 1] = CONFIG.Quetes[(jour * 3 + k) % #CONFIG.Quetes + 1]
+		end
+		return liste
+	end
+	function E.quete(joueur, raison, n)
+		local e = etat[joueur]
+		if not (e and e.chargeOk) then -- pas avant la fiche : elle remplacerait ce qu'on vient de compter
+			return
+		end
+		for _, q in quetesDuJour(e) do
+			local faits = e.quetes.faits
+			local avant = faits[q.id] or 0
+			if avant < q.but and table.find(q.raisons, raison) then
+				faits[q.id] = math.min(avant + n, q.but)
+				if faits[q.id] == q.but then
+					o.gagner(joueur, q.pieces, "quete")
+					o.alerte({ joueur }, "Quête finie : " .. q.texte .. " (+$" .. q.pieces * (e.passes.vip and 2 or 1) .. ")", OR, 4)
+				end
+			end
+		end
+	end
+
+	function E.code(joueur, saisi)
+		local e = etat[joueur]
+		if not e or os.clock() < (e.prochainCode or 0) then -- pas d'essais en rafale
+			return
+		end
+		e.prochainCode = os.clock() + 2
+		local code = saisi:upper()
+		local montant = CODES[code]
+		if not e.chargeOk then
+			o.alerte({ joueur }, "Ta fiche se charge encore…", nil, 2)
+		elseif not montant then
+			o.alerte({ joueur }, "Ce code n'existe pas", nil, 2)
+		elseif e.codes[code] then
+			o.alerte({ joueur }, "Tu as déjà utilisé ce code", nil, 2)
+		else
+			e.codes[code] = true -- enregistré dans la même fiche que les pièces
+			e.pieces.Value += montant
+			o.flux(joueur, montant, Achat.Gameplay, "code")
+			o.alerte({ joueur }, "Code accepté : +$" .. montant, VERT, 3)
+		end
+	end
+
+	---------------------------------------------------------------- Robux : Game Passes et Developer Products
+
+	function E.passe(joueur, nom)
+		local passe, e = CONFIG.Passes[nom], etat[joueur]
+		if not (passe and e) then
+			return
+		elseif passe.id == 0 then
+			o.alerte({ joueur }, "Bientôt disponible !", OR, 2)
+		elseif not e.passes[nom] then
+			MarketplaceService:PromptGamePassPurchase(joueur, passe.id)
+		end
+	end
+	function E.pack(joueur, k)
+		local pack = CONFIG.Packs[k]
+		if not pack then
+			return
+		elseif pack.id == 0 then
+			o.alerte({ joueur }, "Bientôt disponible !", OR, 2)
+		elseif not (etat[joueur] and etat[joueur].chargeOk and magasin) then
+			o.alerte({ joueur }, "Achats impossibles tant que ta fiche n'est pas chargée", nil, 2.5)
+		else
+			MarketplaceService:PromptProductPurchase(joueur, pack.id)
+		end
+	end
+	MarketplaceService.PromptGamePassPurchaseFinished:Connect(function(joueur, _, achete)
+		if not achete then
+			return
+		end
+		-- L'événement ne suffit pas : on attend que Roblox confirme que le joueur possède bien le passe.
+		for _ = 1, 10 do
+			local e = etat[joueur]
+			if not e then
+				return
+			end
+			local avant = table.clone(e.passes)
+			verifierPasses(joueur)
+			for nom in e.passes do
+				if not avant[nom] then
+					o.alerte({ joueur }, CONFIG.Passes[nom].nom .. " : c'est à toi, merci !", OR, 3)
+					return
+				end
+			end
+			task.wait(6)
+		end
+	end)
+
+	MarketplaceService.ProcessReceipt = function(recu)
+		local Decision = Enum.ProductPurchaseDecision
+		local joueur = Players:GetPlayerByUserId(recu.PlayerId)
+		local e = joueur and etat[joueur]
+		if not (e and e.chargeOk and magasin) or e.recuEnCours then
+			return Decision.NotProcessedYet -- Roblox représentera le reçu
+		end
+		if table.find(e.recus, recu.PurchaseId) then
+			return Decision.PurchaseGranted -- déjà donné et déjà écrit
+		end
+		local pack
+		for _, p in CONFIG.Packs do
+			pack = p.id ~= 0 and p.id == recu.ProductId and p or pack
+		end
+		if not pack then
+			warn("Produit inconnu dans Config.Packs : " .. recu.ProductId)
+			return Decision.NotProcessedYet
+		end
+		local function crediter(signe)
+			e.pieces.Value += signe * (pack.pieces or 0)
+			for id, n in pack.stock or {} do
+				e.stock[id] = math.max((e.stock[id] or 0) + signe * n, 0)
+			end
+		end
+		-- Le contenu et le numéro du reçu partent dans la même écriture : l'un ne peut pas exister sans l'autre.
+		e.recuEnCours = true
+		crediter(1)
+		table.insert(e.recus, recu.PurchaseId)
+		local retire = #e.recus > RECUS_MAX and table.remove(e.recus, 1) or nil
+		local ecrit = ecrire(joueur, false)
+		e.recuEnCours = nil
+		if not ecrit then
+			crediter(-1)
+			table.remove(e.recus, table.find(e.recus, recu.PurchaseId))
+			if retire then
+				table.insert(e.recus, 1, retire)
+			end
+			return Decision.NotProcessedYet
+		end
+		if pack.pieces then
+			o.flux(joueur, pack.pieces, Achat.IAP, pack.nom)
+		end
+		o.alerte({ joueur }, pack.nom .. " ! Merci pour ton soutien", OR, 3)
+		return Decision.PurchaseGranted
+	end
+
+	function E.infos(joueur)
+		local e = etat[joueur]
+		if not e then
+			return nil
+		end
+		local packs, passes = {}, {}
+		for k, p in CONFIG.Packs do
+			packs[k] = { nom = p.nom, pieces = p.pieces, effet = p.effet, dispo = p.id ~= 0 }
+		end
+		for nom, p in CONFIG.Passes do
+			passes[nom] = { nom = p.nom, effet = p.effet, dispo = p.id ~= 0, possede = e.passes[nom] == true }
+		end
+		local quetes = {}
+		for k, q in quetesDuJour(e) do
+			quetes[k] = { texte = q.texte, icone = q.icone, but = q.but, pieces = q.pieces, fait = e.quetes.faits[q.id] or 0 }
+		end
+		return { quetes = quetes, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
+	end
+
+	---------------------------------------------------------------- Classement mondial (même magasin que l'onglet « Global » de Roblox)
+
+	E.classement = {}
+	task.spawn(function()
+		while true do
+			local liste = {}
+			local ok, pages = pcall(function()
+				return rang:GetSortedAsync(false, 10)
+			end)
+			if ok then
+				for k, entree in pages:GetCurrentPage() do
+					local okNom, nom = pcall(Players.GetNameFromUserIdAsync, Players, tonumber(entree.key) or 0)
+					liste[k] = { nom = okNom and nom or "Raton inconnu", total = entree.value }
+				end
+			end
+			if #liste == 0 then -- jeu pas encore publié, ou personne : les joueurs présents
+				for j, e in etat do
+					table.insert(liste, { nom = j.DisplayName, total = e.total.Value })
+				end
+				table.sort(liste, function(a, b)
+					return a.total > b.total
+				end)
+			end
+			E.classement = liste
+			o.afficherClassement(liste)
+			task.wait(ok and #liste > 0 and 120 or 20)
+			for _, joueur in Players:GetPlayers() do -- le rang suit les fiches chargées
+				local e = etat[joueur]
+				if okRang and magasin and e and e.chargeOk and e.total.Value > 0 then
+					pcall(rang.SetAsync, rang, tostring(joueur.UserId), e.total.Value)
+				end
+			end
+		end
+	end)
+	return E
+end

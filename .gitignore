@@ -1,0 +1,7 @@
+*.lock
+*.rbxl.tmp
+# fabriqués par les outils
+outils/*.json
+outils/ecrans/*
+!outils/ecrans/piece.png
+!outils/ecrans/place1.png

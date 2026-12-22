@@ -1,0 +1,100 @@
+-- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
+return {
+	DureeManche = 300,
+	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
+	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
+	VitesseHub = 16,
+	VitesseIntrus = { discret = 8, marche = 14, sprint = 22 },
+	VitesseProprio = 18, -- plus rapide qu'un intrus qui marche, moins qu'un intrus qui sprinte
+	PorteeFrappe = 8,
+	RechargeFrappe = 0.9,
+	ElanFrappe = 0.15, -- la hache part d'abord en arrière : les dégâts tombent quand elle arrive
+	PorteeBruit = { sprint = 60, porte = 42, latte = 34, tiroir = 26 }, -- distance à laquelle le propriétaire repère le bruit
+	Colonnes = 3,
+	Rangees = 4,
+	TailleCase = 28,
+	HauteurMur = 12,
+	LargeurPorte = 7,
+	HauteurPorte = 8,
+	PortesEnPlus = 3, -- ouvertures en plus du strict nécessaire : des boucles pour semer le propriétaire
+	Gains = { Victoire = 40, Attrape = 25, Objet = 10, ProprioGagne = 50, Assomme = 15, Dernier = 30, Liberer = 15 }, -- Dernier : si le dernier raton libre gagne, en plus
+	-- Se défendre. Le poing gagne une seconde, le marteau en gagne trois mais casse. Après chaque coup, un répit
+	-- commun à tous les intrus : même à cinq, on ne peut pas bloquer le propriétaire indéfiniment.
+	Poing = { portee = 6, recharge = 1.2, endurance = 15, duree = 0.9, repit = 4 },
+	DureeCage = 45, -- temps pour libérer un raton en cage ; à la deuxième capture, il est éliminé
+	Marteau = { portee = 8, recharge = 0.9, endurance = 0, duree = 3, repit = 8, coups = 2 },
+	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
+	Boule = { duree = 2, repit = 8, rayon = 12, recharge = 20 }, -- pouvoir du raton
+	-- Butin et vies
+	JoueursMin = 2, -- un cerf et un raton au moins
+	JoueursMax = 5, -- un cerf et quatre ratons
+	Quotas = { 3, 4, 5, 6 }, -- objets à rapporter selon le nombre de ratons
+	Places = 3, -- places dans le sac
+	PlacesCostaud = 2, -- en plus pour le Costaud
+	PoidsButin = 0.05, -- vitesse perdue par place occupée
+	Vies = 4,
+	Invulnerable = 2.5, -- après un coup
+	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
+	PorteeDiscret = 14, -- un raton discret n'est senti par le cerf qu'en dessous de cette distance
+	-- Capacités du cerf : touche du clavier et bouton de manette, lus par les commandes et par le HUD.
+	CapacitesCerf = {
+		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces fraîches" },
+		{ id = "charge", touche = Enum.KeyCode.Two, bouton = Enum.KeyCode.ButtonL2, nom = "Charge", recharge = 14, effet = "Fonce. Attention aux murs" },
+		{ id = "piege", touche = Enum.KeyCode.Three, bouton = Enum.KeyCode.ButtonR1, nom = "Piège", recharge = 16, effet = "Immobilise un raton" },
+		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Cadenas", recharge = 28, effet = "Enchaîne le butin proche" },
+		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence, puis coup double" },
+	},
+	PiegesMax = 3,
+	PiegeDuree = 2.5,
+	CadenasForce = 4, -- secondes pour forcer un cadenas
+	CadenasDuree = 60,
+	EmbuscadeDuree = 7,
+	-- Classes des ratons : un avantage permanent et une capacité (touche G).
+	Classes = {
+		Carry = { id = "Carry", ordre = 1, titre = "LE COSTAUD", nom = "Coup de rein", recharge = 24, effet = "5 places au lieu de 3. G : 6 s sans poids, souffle plein" },
+		Sneak = { id = "Sneak", ordre = 2, titre = "L'OMBRE", nom = "Disparaître", recharge = 28, effet = "On t'entend de bien moins loin. G : invisible 5 s" },
+		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin. G : le butin à travers les murs" },
+		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille en silence. G : trois faux bruits, et le cerf sursaute" },
+	},
+	CompteARebours = 15, -- dans le cercle de lumière
+	PiecesTiroir = 5,
+	DureeCapture = 2.2, -- jumpscare, avant le retour à la place
+	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
+	DureeFete = 9, -- petit film de fin : les gagnants fêtent ça, les perdants regardent depuis une cage
+	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir
+	RechargeCourant = 45,
+	DureeCoupure = 7,
+	CadeauQuotidien = { base = 40, parJour = 20, joursMax = 7 },
+	-- Trois quêtes par jour, les mêmes pour tout le monde. `raisons` : ce que le serveur compte (Economie.quete) ; il paie tout seul quand c'est fini.
+	Quetes = {
+		{ id = "objets", texte = "Rapporte 4 objets à la décharge", raisons = { "objet" }, but = 4, pieces = 60, icone = "sac" },
+		{ id = "copains", texte = "Relève ou libère 2 copains", raisons = { "relever", "liberation" }, but = 2, pieces = 60, icone = "raton" },
+		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 50, icone = "jouer" },
+		{ id = "tiroirs", texte = "Trouve 4 fois des pièces dans un tiroir", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
+		{ id = "argent", texte = "Vole pour 250 $ de butin", raisons = { "butin" }, but = 250, pieces = 70, icone = "liasse" },
+		{ id = "coups", texte = "Touche le cerf 3 fois", raisons = { "coup", "lancer" }, but = 3, pieces = 60, icone = "casserole" },
+		{ id = "gagner", texte = "Gagne une partie", raisons = { "victoire" }, but = 1, pieces = 50, icone = "couronne" },
+		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 ratons", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
+	},
+	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin, au fond du jardin
+	-- Le hub : son centre (le feu de camp), puis chaque lieu par rapport à lui. Le décor et la minimap lisent les mêmes chiffres.
+	Hub = Vector3.new(0, 0, 135), -- côté rue : la façade se voit dès l'arrivée
+	LieuxHub = {
+		portail = Vector3.new(0, 0, -23), boutique = Vector3.new(-30, 0, -13), atelier = Vector3.new(31, 0, -12), club = Vector3.new(-42, 0, 17),
+		classement = Vector3.new(43, 0, 13), quetes = Vector3.new(27, 0, 27), cadeau = Vector3.new(-20, 0, 23),
+	},
+	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
+	Passes = {
+		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
+		fourrures = { id = 0, nom = "Garde-robe", effet = "Raton galaxie et Cerf des braises" },
+	},
+	-- Developer Products (Creator Hub > Monétisation > Produits) ; id 0 = pas encore créé.
+	Packs = {
+		{ id = 0, pieces = 500, nom = "Petit sac de pièces" },
+		{ id = 0, pieces = 1500, nom = "Coffre de pièces" },
+		{ id = 0, pieces = 5000, nom = "Montagne de pièces" },
+		-- Rôle et pouvoirs : ajoutés à la réserve du joueur (les mêmes s'achètent aussi en pièces, pour rester juste).
+		{ id = 0, stock = { ticket = 1 }, nom = "Être le cerf", effet = "Tu es le cerf à la prochaine partie" },
+		{ id = 0, stock = { boule = 2, fromage = 2 }, nom = "Panier du voleur", effet = "2 boules puantes et 2 fromages" },
+	},
+}

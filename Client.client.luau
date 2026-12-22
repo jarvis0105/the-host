@@ -1,0 +1,1566 @@
+-- Trash Bandits — script client « Client » (StarterPlayer > StarterPlayerScripts, LocalScript)
+-- Vue à la première personne, touches, animations, invites « E », grands moments (rôle, capture, bilan) et mode spectateur.
+-- Les deux HUD sont dans « Hud », les menus et la boutique dans « Menu ».
+-- Le serveur décide de tout : ce script ne fait qu'afficher et envoyer des demandes.
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local Debris = game:GetService("Debris")
+
+local joueur = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+local canal = ReplicatedStorage:WaitForChild("PasChezMoi")
+local action, infos, effet = canal:WaitForChild("Action"), canal:WaitForChild("Infos"), canal:WaitForChild("Effet")
+local ecran = joueur:WaitForChild("PlayerGui")
+
+local UI = require(ReplicatedStorage:WaitForChild("Interface"))
+local Catalogue = require(ReplicatedStorage:WaitForChild("Catalogue"))
+local rgb, son, animer, ecranGui, adapterA, cadre, arrondir, texte, bouton = UI.rgb, UI.son, UI.animer, UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.texte, UI.bouton
+local POLICE = UI.TITRE
+local SANG, ROUILLE, MOUSSE = UI.C.SANG, UI.C.ROUILLE, UI.C.MOUSSE
+local JAUNE, CUIR, FOND, NUIT = UI.C.JAUNE, UI.C.CUIR, UI.C.FOND, UI.C.NUIT
+local OS, BLANC, ETEINT = UI.C.OS, UI.C.BLANC, UI.C.ETEINT
+local ROUGE, ENCRE, PAPIER = rgb(214, 28, 34), rgb(18, 14, 20), rgb(250, 240, 222)
+
+local function enPartie()
+	return joueur:GetAttribute("EnPartie") == true
+end
+local function role()
+	return joueur:GetAttribute("Role")
+end
+local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877 }
+
+---------------------------------------------------------------- Lampe torche, mains et objets tenus
+
+local function piece(taille, couleur, materiau, forme, parent)
+	local p = Instance.new("Part")
+	p.Size = taille
+	p.Color = couleur
+	p.Material = materiau or Enum.Material.SmoothPlastic
+	p.Shape = forme or Enum.PartType.Block
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+	p.Parent = parent
+	return p
+end
+local BOULE, CYLINDRE = Enum.PartType.Ball, Enum.PartType.Cylinder
+
+-- Lampe torche accrochée à la caméra : elle suit exactement le regard (haut/bas compris).
+local support = piece(Vector3.one * 0.2, PAPIER, nil, nil, camera)
+support.Transparency = 1
+local torche = Instance.new("SpotLight")
+torche.Face = Enum.NormalId.Front
+torche.Range = 45
+torche.Angle = 50
+torche.Brightness = 2.4
+torche.Color = rgb(255, 236, 200)
+torche.Shadows = true
+torche.Parent = support
+
+-- Chaque modèle tenu en main : { taille, couleur, décalage, matériau, forme }. L'avant est -Z.
+local TOURNE = CFrame.Angles(0, math.rad(90), 0)
+local PEAU = rgb(240, 200, 170)
+local MAINS = {
+	poing = {
+		{ Vector3.new(1.9, 0.62, 0.62), ENCRE, CFrame.new(0, 0, 0.9) * TOURNE, Enum.Material.Fabric, CYLINDRE },
+		{ Vector3.one * 0.74, ENCRE, CFrame.new(0, 0, 0.1), Enum.Material.Fabric, BOULE },
+		{ Vector3.one * 0.8, PEAU, CFrame.new(0, 0, -0.35), nil, BOULE },
+		{ Vector3.new(0.3, 0.3, 0.5), PEAU, CFrame.new(-0.3, 0.2, -0.45), nil, BOULE },
+	},
+	poele = {
+		{ Vector3.new(2, 0.7, 0.7), rgb(134, 30, 46), CFrame.new(0, -0.5, 1) * TOURNE, Enum.Material.Fabric, CYLINDRE },
+		{ Vector3.one * 0.9, PEAU, CFrame.new(0, -0.4, 0), nil, BOULE },
+		{ Vector3.new(0.3, 1.6, 0.3), rgb(120, 70, 40), CFrame.new(0, 0.5, 0), Enum.Material.Wood },
+		{ Vector3.new(0.3, 2.2, 2.2), rgb(40, 38, 48), CFrame.new(0, 2.3, 0) * TOURNE, Enum.Material.Metal, CYLINDRE },
+	},
+	marteau = {
+		{ Vector3.new(2, 0.7, 0.7), ENCRE, CFrame.new(0, -0.5, 1) * TOURNE, Enum.Material.Fabric, CYLINDRE },
+		{ Vector3.one * 0.85, PEAU, CFrame.new(0, 0.1, 0), nil, BOULE },
+		{ Vector3.new(0.34, 0.3, 0.3), PEAU, CFrame.new(-0.25, 0.25, -0.3), nil, BOULE },
+	},
+	arme = {
+		{ Vector3.new(2, 0.7, 0.7), ENCRE, CFrame.new(0, -0.5, 1) * TOURNE, Enum.Material.Fabric, CYLINDRE },
+		{ Vector3.one * 0.9, PEAU, CFrame.new(0, -0.4, 0), nil, BOULE },
+	},
+}
+for _, nom in { "Vase", "Casserole", "Canard", "LampeTorche" } do -- la main seule : l'objet vient de VRAIS
+	MAINS[nom] = { { Vector3.one * 0.85, PEAU, CFrame.new(0, -0.25, 0.1), nil, BOULE }, { Vector3.new(1.8, 0.62, 0.62), ENCRE, CFrame.new(0, -0.35, 1.2) * TOURNE, Enum.Material.Fabric, CYLINDRE } }
+end
+local manches, gants = {}, {} -- repeintes aux couleurs du skin porté
+local corps = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
+local membres = corps and corps:WaitForChild("mains", 5)
+local VRAIS = { -- modèles détaillés tenus à la place des pièces simples
+	arme = { "Hache", CFrame.new(0, 1.1, 0) * CFrame.Angles(0, math.rad(90), 0) },
+	Vase = { "Vase", CFrame.new(0, 0.75, -0.3) },
+	Casserole = { "Casserole", CFrame.new(0, 0.6, -0.3) * CFrame.Angles(0, math.rad(-60), 0) },
+	Canard = { "Canard", CFrame.new(0, 0.6, -0.3) * CFrame.Angles(0, math.rad(200), 0) },
+	LampeTorche = { "LampeTorche", CFrame.new(0, 0.15, -0.6) },
+}
+local function modele(nom, gauche)
+	local parts = {}
+	local function ajouter(p, cf, transparence)
+		table.insert(parts, { p, cf, transparence })
+	end
+	-- Vraie main et vrai avant-bras (ceux des personnages), doigts vers l'avant.
+	local function membre(nomMembre, taille, cf, liste, matiere)
+		local p = membres[(gauche and "Left" or "Right") .. nomMembre]:Clone()
+		p:ClearAllChildren()
+		p.TextureID, p.Material, p.Size = "", matiere, taille
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+		p.Parent = camera
+		ajouter(p, cf * CFrame.Angles(math.rad(90), 0, 0))
+		table.insert(liste, p)
+	end
+	for k, d in MAINS[nom] do
+		local manche = d[2] == ENCRE or k == 1 and nom == "poele"
+		if membres and d[2] == PEAU then
+			if d[1].X > 0.7 then
+				membre("Hand", Vector3.new(0.5, 1.05, 0.62), d[3] * CFrame.new(0, 0, -0.1), gants, Enum.Material.SmoothPlastic)
+			end
+		elseif membres and manche then
+			if d[5] == CYLINDRE then
+				membre("LowerArm", Vector3.new(0.74, 1.9, 0.8), CFrame.new(d[3].Position), manches, Enum.Material.SmoothPlastic)
+			end
+		elseif not VRAIS[nom] then
+			ajouter(piece(d[1], d[2], d[4], d[5], camera), d[3], d[6])
+		end
+	end
+	local vrai = corps and VRAIS[nom] and corps:FindFirstChild(VRAIS[nom][1])
+	if vrai then
+		local copie = vrai:Clone()
+		copie:PivotTo(VRAIS[nom][2])
+		for _, p in copie:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.CastShadow, p.Anchored, p.CanCollide = false, true, false
+				ajouter(p, p.CFrame)
+			end
+		end
+		copie.Parent = camera
+	end
+	return function(cf) -- nil = caché
+		for _, p in parts do
+			p[1].Transparency = cf and (p[3] or 0) or 1
+			if cf then
+				p[1].CFrame = cf * p[2]
+			end
+		end
+	end
+end
+local poingGauche, poingDroit, arme = modele("poing", true), modele("poing"), modele("arme")
+local poele = modele("poele")
+local mainMarteau = modele("marteau")
+local marteau = game:GetService("ReplicatedStorage"):WaitForChild("Marteau"):Clone()
+marteau.Parent = camera
+local function poserMarteau(cf) -- nil = caché loin sous la carte
+	mainMarteau(cf)
+	marteau:PivotTo(cf and cf * CFrame.new(0, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0) or CFrame.new(0, -500, 0))
+end
+local lances = {} -- ce qu'on tient avant de le lancer
+for _, nom in { "Vase", "Casserole", "Canard" } do
+	lances[nom] = modele(nom)
+end
+local lampeTenue = modele("LampeTorche", true)
+
+-- Battements de cœur qui montent quand le propriétaire approche (suit le bord rouge).
+local coeur = Instance.new("Sound")
+coeur.SoundGroup = UI.effets
+coeur.SoundId = "rbxassetid://9043365842"
+coeur.Looped = true
+coeur.Volume = 0
+coeur.Parent = script
+coeur:Play()
+
+-- Dedans : couleurs froides et contrastées. Sur la place : rien, plein soleil.
+local filtre = Instance.new("ColorCorrectionEffect")
+filtre.Name = "Interieur"
+filtre.Parent = Lighting
+
+---------------------------------------------------------------- Gestes du cerf : des angles posés sur les articulations, par-dessus l'animation
+
+local function A(x, y, z)
+	return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0))
+end
+-- Jambes pliées de `a` degrés : le bassin descend juste assez pour que les pieds restent au sol.
+local function plier(p, a, bassin)
+	p.Root = CFrame.new(0, -2.29 * (1 - math.cos(math.rad(a))), 0) * (bassin or CFrame.identity)
+	for _, c in { "Left", "Right" } do
+		p[c .. "Hip"], p[c .. "Knee"], p[c .. "Ankle"] = A(a), A(-2 * a), A(a)
+	end
+	return p
+end
+-- { durée, angles à l'instant t, décalage de l'arme à la première personne }. Bras et cuisse : + = vers l'avant ; buste et tête : - = vers l'avant.
+local POSES = {
+	flair = { 1.3, function(t) -- le museau en l'air, une main en coupe derrière l'oreille, il balaie la pièce
+		return { Waist = A(-14, math.sin(t * 5) * 16), Neck = A(20 + math.sin(t * 30) * 5, math.sin(t * 5) * 30), LeftShoulder = A(35, 0, -75), LeftElbow = A(125) }
+	end, CFrame.new(0.4, -1, 0.3) },
+	eternue = { 1.3, function(t) -- rien à sentir, sauf la poussière : ah… ah… TCHOUM
+		if t < 0.75 then
+			local k = t / 0.75 + math.sin(t * 25) * 0.06
+			return { Waist = A(16 * k), Neck = A(30 * k), LeftShoulder = A(50 * k, 0, -40 * k), LeftElbow = A(110 * k) }
+		end
+		local k = 1 - (t - 0.75) / 0.8
+		return { Waist = A(-58 * k), Neck = A(-34 * k), LeftShoulder = A(-50 * k, 0, -35 * k), LeftElbow = A(10), RightShoulder = A(-40 * k, 0, 30 * k) }
+	end, CFrame.new(0.2, -0.7, 0) * A(-20) },
+	charge = { 1.2, function(t) -- tête baissée, les bois devant, les bras rejetés en arrière
+		return { Waist = A(-48, 0, math.sin(t * 24) * 4), Neck = A(-26), LeftShoulder = A(-50, 0, -28), RightShoulder = A(-50, 0, 28), LeftElbow = A(25), RightElbow = A(25) }
+	end, CFrame.new(0.7, -0.5, 0.9) * A(0, 0, -45) },
+	piege = { 0.9, function(t) -- accroupi, il appuie des deux mains sur le ressort
+		local appui = math.sin(math.min(t / 0.5, 1) * math.pi) * 14
+		return plier({ Waist = A(-42 - appui), Neck = A(12), LeftShoulder = A(72 + appui, 0, 16), RightShoulder = A(72 + appui, 0, -16), LeftElbow = A(18), RightElbow = A(18) }, 58)
+	end, CFrame.new(-0.7, -1.8, 0) * A(-45) },
+	cadenas = { 1, function(t) -- il croise la chaîne, puis tire un grand coup
+		local tire = math.clamp((t - 0.45) / 0.15, 0, 1)
+		return { Waist = A(-16 + tire * 30), Neck = A(-6), LeftShoulder = A(78 - tire * 30, 0, 34 - tire * 60), RightShoulder = A(78 - tire * 30, 0, -34 + tire * 60), LeftElbow = A(20 + tire * 75), RightElbow = A(20 + tire * 75) }
+	end, CFrame.new(0.3, -1.1, 0.5) * A(0, 0, -20) },
+	embuscade = { 1.2, function(t) -- il se tasse et se cache derrière ses mains
+		return plier({ Waist = A(-30), Neck = A(-4, math.sin(t * 4) * 14), LeftShoulder = A(74, 0, 26), RightShoulder = A(74, 0, -26), LeftElbow = A(105), RightElbow = A(105) }, 34)
+	end, CFrame.new(-0.9, 0.5, 0.5) * A(15, 0, 28) },
+	mur = { 1.4, function(t) -- les bois plantés dans le mur : il pousse, il tire, il pédale… plop
+		if t < 1 then
+			local tire = math.abs(math.sin(t * 9))
+			return { Root = CFrame.new(0, 0, tire * 0.35), Waist = A(-62 + tire * 10), Neck = A(-22), LeftShoulder = A(135 - tire * 25, 0, -18), RightShoulder = A(135 - tire * 25, 0, 18), LeftElbow = A(tire * 40), RightElbow = A(tire * 40),
+				LeftHip = A(math.sin(t * 18) * 35), RightHip = A(-math.sin(t * 18) * 35), LeftKnee = A(-30), RightKnee = A(-30) }
+		end
+		local k = math.sin((t - 1) / 0.4 * math.pi)
+		return { Root = CFrame.new(0, k * 0.8, 0), Waist = A(24 * k), Neck = A(26 * k), LeftShoulder = A(20, 0, -115 * k), RightShoulder = A(20, 0, 115 * k), LeftHip = A(45 * k), RightHip = A(20 * k), LeftKnee = A(-50 * k), RightKnee = A(-70 * k) }
+	end, CFrame.new(0.8, -1.4, 0) * A(0, 0, -70) },
+	prise = { 1.1, function(t) -- il soulève le raton par le col, le secoue, et le jette par-dessus l'épaule
+		local jete = math.clamp((t - 0.7) / 0.15, 0, 1)
+		return { Waist = A(-10 + jete * 22, jete * 25), Neck = A(6), LeftShoulder = A(92 + jete * 80, 0, 6 + math.sin(t * 26) * 7 * (1 - jete)), LeftElbow = A(18 + jete * 50) }
+	end, CFrame.new(0.5, -1.2, 0) },
+	victoire = { math.huge, function(t) -- la danse du cerf : déhanché, un doigt au plafond, et un tour complet de temps en temps
+		local b, main = t * 6.4, math.sin(t * 0.8) > 0 and 1 or -1
+		local phase = t % 7.85
+		local tour = phase > 6.85 and (phase - 6.85) * 360 or 0
+		local p = plier({ Waist = A(-4, math.sin(b) * 14, math.sin(b) * 8), Neck = A(-10 + math.abs(math.sin(b)) * 26, 0, math.sin(b) * 12) }, 10 + 14 * math.abs(math.sin(b)), A(0, tour + math.sin(b) * 16, math.sin(b) * -6))
+		local haut, bas = main > 0 and "Right" or "Left", main > 0 and "Left" or "Right"
+		p[haut .. "Shoulder"], p[haut .. "Elbow"] = A(20, 0, main * (138 + math.sin(b * 2) * 16)), A(8)
+		p[bas .. "Shoulder"], p[bas .. "Elbow"] = A(-22, 0, main * -46), A(88)
+		return p
+	end },
+	boude = { math.huge, function(t) -- en cage : bras croisés, il tape du pied et fait non de la tête
+		return { Waist = A(-8), Neck = A(-16, math.sin(t * 2.2) * 26), LeftShoulder = A(42, 0, 30), RightShoulder = A(52, 0, -30), LeftElbow = A(96), RightElbow = A(88), RightAnkle = A(math.max(math.sin(t * 9), 0) * 24) }
+	end },
+}
+-- Geste en cours : { durée, angles, arme }, temps écoulé et force (il entre et sort en douceur).
+local function gesteDe(j)
+	local g = POSES[j:GetAttribute("Pose") or ""]
+	local t = g and math.max(workspace:GetServerTimeNow() - (j:GetAttribute("PoseA") or 0), 0)
+	if g and t < g[1] then
+		return g, t, math.clamp(math.min(t / 0.1, (g[1] - t) / 0.2), 0, 1)
+	end
+	return nil
+end
+-- Dans une vignette, aucune articulation ne bouge toute seule : on place chaque membre, et ce qui est collé dessus.
+local function articuler(corps)
+	local pieces, liens, colles, base = {}, {}, {}, corps.HumanoidRootPart
+	for _, d in corps:GetDescendants() do
+		if d:IsA("AnimationConstraint") then
+			liens[d.Attachment1.Parent] = d
+		elseif d:IsA("WeldConstraint") and d.Part0 and d.Part1 then
+			colles[d.Part1] = { d.Part0, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame) }
+		elseif d:IsA("BasePart") then
+			table.insert(pieces, d)
+		end
+	end
+	return function(cf, angles)
+		local faits = { [base] = cf }
+		local function place(p)
+			if not faits[p] then
+				local l, c = liens[p], colles[p]
+				faits[p] = l and place(l.Attachment0.Parent) * l.Attachment0.CFrame * (angles[l.Name] or CFrame.identity) * l.Attachment1.CFrame:Inverse() or c and place(c[1]) * c[2] or cf
+			end
+			return faits[p]
+		end
+		for _, p in pieces do
+			p.CFrame = place(p)
+		end
+	end
+end
+
+local finCharge = 0 -- la vue du cerf s'élargit jusque-là
+local secousse, coup = 0, 1 -- secousse de caméra (s'éteint seule) ; avancement du coup d'arme (1 = au repos)
+local temps, balanceX, balanceY, phaseCoeur = 0, 0, 0, 0
+local ancienRegard = camera.CFrame
+
+-- Le cerf approche : ses bois se referment sur les bords de l'écran et le rouge monte derrière, au rythme du cœur.
+local menace = ecranGui("Danger", -3, true)
+local rouges, bois = {}, {}
+for k, angle in { 0, 180, 90, -90 } do
+	local couche = k <= 2
+	rouges[k] = UI.voile(menace, { AnchorPoint = Vector2.new(k == 2 and 1 or 0, k == 4 and 1 or 0), Position = UDim2.fromScale(k == 2 and 1 or 0, k == 4 and 1 or 0), Size = UDim2.fromScale(couche and 0.3 or 1, couche and 1 or 0.3), BackgroundTransparency = 1 }, angle, { { 0, 0.1 }, { 0.5, 0.75 }, { 1, 1 } })
+	rouges[k].BackgroundColor3 = rgb(150, 8, 10)
+end
+for cote = 0, 1 do -- { x1, y1, x2, y2, épaisseur }, depuis le bord gauche ; l'autre côté est son reflet
+	local b = cadre(menace, { AnchorPoint = Vector2.new(cote, 0.5), Position = UDim2.fromScale(cote, 0.5), Size = UDim2.fromOffset(300, 760), BackgroundTransparency = 1 })
+	adapterA(b)
+	for _, t in {
+		{ -30, 720, 58, 600, 46 }, { 58, 600, 92, 460, 40 }, { 92, 460, 84, 310, 34 }, { 84, 310, 44, 170, 27 }, { 44, 170, 62, 60, 18 },
+		{ 66, 590, 150, 560, 26 }, { 150, 560, 196, 490, 18 }, { 94, 450, 180, 412, 24 }, { 180, 412, 232, 326, 17 }, { 180, 412, 226, 408, 12 }, { 84, 315, 152, 262, 20 }, { 152, 262, 180, 180, 13 }, { 48, 180, 100, 122, 15 }, { 100, 122, 112, 66, 10 },
+	} do
+		local x1, x2 = cote == 0 and t[1] or 300 - t[1], cote == 0 and t[3] or 300 - t[3]
+		local d = Vector2.new(x2 - x1, t[4] - t[2])
+		arrondir(cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x1 + x2) / 2, (t[2] + t[4]) / 2), Size = UDim2.fromOffset(d.Magnitude + t[5], t[5]), Rotation = math.deg(math.atan2(d.Y, d.X)), BackgroundColor3 = rgb(9, 6, 8) }), t[5], 0)
+	end
+	bois[cote] = b
+end
+local prochainRale = 0
+
+local function image(dt)
+	local cf = camera.CFrame
+	local dedans = enPartie()
+	support.CFrame = cf * CFrame.new(0.4, -0.3, 0)
+	torche.Enabled = dedans and joueur:GetAttribute("TorcheEteinte") ~= true
+
+	local perso = joueur.Character
+	local humanoide = perso and perso:FindFirstChildOfClass("Humanoid")
+	local racine = perso and perso:FindFirstChild("HumanoidRootPart")
+	local torcheTete = perso and perso:FindFirstChild("Head") and perso.Head:FindFirstChild("Torche")
+	if torcheTete then
+		torcheTete.Enabled = false -- la lampe de la caméra la remplace chez toi
+	end
+	local v = racine and Vector2.new(racine.AssemblyLinearVelocity.X, racine.AssemblyLinearVelocity.Z).Magnitude or 0
+	local sprinte = joueur:GetAttribute("Allure") == "sprint" and v > 16 and dedans
+	temps += dt * math.max(v * 0.55, 1.5)
+
+	-- Les mains traînent un peu derrière le regard : elles ont du poids.
+	local ecart = ancienRegard:ToObjectSpace(cf)
+	ancienRegard = cf
+	local rx, ry = ecart:ToOrientation()
+	balanceX = math.clamp(balanceX * 0.86 + ry, -0.25, 0.25)
+	balanceY = math.clamp(balanceY * 0.86 + rx, -0.2, 0.2)
+	local tenue = cf * CFrame.new(balanceX, -balanceY, 0)
+
+	local r = role()
+	local cache = joueur:GetAttribute("Cache") == true
+	local aMarteau = r == "intrus" and dedans and not cache and joueur:GetAttribute("Marteau") ~= nil
+	local jet = r == "intrus" and dedans and not cache and joueur:GetAttribute("Projectile") or nil
+	for nom, poser in lances do
+		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
+	end
+	local eclaire = r == "intrus" and dedans and not cache and torche.Enabled
+	lampeTenue(eclaire and tenue * CFrame.new(-1.35, -1.15 + math.sin(temps + 1) * 0.07, -2.1) * CFrame.Angles(math.rad(4), math.rad(-7), 0) or nil)
+	-- Poings visibles quand un intrus court (la gauche tient la lampe).
+	local court = r == "intrus" and dedans and v > 10
+	local b = math.sin(temps)
+	-- Coup de poing : le bras part droit devant et revient.
+	coup = math.min(coup + dt / 0.45, 1)
+	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
+	local poing = r == "intrus" and dedans and not cache and not aMarteau and not jet and coup < 0.7
+	local jab = tenue * CFrame.new(1.1 - frappe * 0.8, -1.1 + frappe * 0.55, -1.7 - frappe * 1.7)
+	poingGauche(court and not eclaire and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or nil)
+	poingDroit(poing and jab or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
+	poserMarteau(aMarteau and tenue * CFrame.new(1.9 - frappe * 1.3, -2.3 + math.sin(temps) * 0.06 + frappe * 0.6, -3.2 - frappe * 0.5) * CFrame.Angles(math.rad(-12 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil)
+	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
+		local t = coup * 0.45
+		frappe = t < 0.1 and -4 * t or t < 0.16 and -0.4 + (t - 0.1) / 0.06 * 1.4 or 1 - (t - 0.16) / 0.29
+	end
+	local pose = r == "proprio" and dedans and tenue * CFrame.new(2.5 - frappe * 1.9, -2.6 + math.sin(temps) * 0.07 + frappe * 0.7, -3.4 - frappe * 0.4) * CFrame.Angles(math.rad(-15 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil
+	local geste, _, force = gesteDe(joueur)
+	if pose and geste and geste[3] then
+		pose *= CFrame.identity:Lerp(geste[3], force)
+	end
+	local avecPoele = joueur:GetAttribute("Arme") == "poele"
+	arme(not avecPoele and pose or nil)
+	poele(avecPoele and pose or nil)
+
+	-- Balancement de la marche + secousses. On passe par CameraOffset : toucher camera.CFrame ferait dériver la visée.
+	secousse = math.max(secousse - dt * 2.5, 0)
+	if humanoide then
+		local pas = dedans and v > 2 and math.min(v / 16, 1.4) or 0
+		local bruitCam = Vector3.new(math.noise(temps * 9, 1), math.noise(temps * 9, 2), 0) * (UI.secousses and secousse or 0) * 1.4
+		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas, 0) + bruitCam
+	end
+	-- Le chasseur est tout près : le cœur s'emballe et l'image bat avec lui, encore plus fort quand on est caché.
+	local peur = dedans and 1 - (joueur:GetAttribute("Danger") or 1) or 0
+	local volume = math.max(peur * 1.8, cache and 0.45 or 0)
+	coeur.Volume += (volume - coeur.Volume) * math.min(dt * 5, 1)
+	coeur.PlaybackSpeed = 1 + peur * 0.6
+	phaseCoeur += dt * (1.1 + peur * 1.3)
+	local battement = math.max(math.exp(-(phaseCoeur % 1) * 9), 0.6 * math.exp(-((phaseCoeur - 0.24) % 1) * 11)) * math.max(peur, cache and 0.25 or 0)
+	menace.Enabled = peur > 0
+	if peur > 0 then
+		for _, v in rouges do
+			v.BackgroundTransparency = 1 - math.min(peur * 0.75 + (UI.secousses and battement * 0.5 or 0), 1)
+		end
+		local entre = math.min(peur * 1.5, 1) + (UI.secousses and battement * 0.08 or 0)
+		for cote, b in bois do
+			b.Position = UDim2.new(cote, (cote == 0 and -1 or 1) * (1 - entre) * 280 * b.UIScale.Scale, 0.5, math.sin(temps * 0.35 + cote * 2) * 8)
+		end
+		if peur > 0.5 and os.clock() > prochainRale then -- il est sur nous : un râle, pas plus d'un toutes les quatorze secondes
+			prochainRale = os.clock() + 14
+			son(SONS.grogne, 0.45)
+		end
+	end
+	camera.FieldOfView -= battement * 0.9
+	local champ = not dedans and 70 or sprinte and 84 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 76 or 72
+	camera.FieldOfView += (champ - camera.FieldOfView) * math.min(dt * 7, 1)
+
+	-- On voit ses propres jambes en baissant les yeux (Roblox cache tout le corps en première personne).
+	if dedans and perso and not cache then
+		local tenueP = perso:FindFirstChild("Deguisement")
+		local double = tenueP and tenueP:FindFirstChild("Corps")
+		for _, p in double and double:GetDescendants() or {} do
+			if p:IsA("BasePart") and p.Parent == double and (p.Name:find("Foot") or p.Name:find("Leg")) then
+				p.LocalTransparencyModifier = 0
+			end
+		end
+	end
+
+end
+RunService:BindToRenderStep("PasChezMoi", Enum.RenderPriority.Camera.Value + 1, image)
+
+-- Pas : forts en courant, muets en se faufilant (pour tout le monde, c'est ainsi qu'on repère quelqu'un à l'oreille).
+task.spawn(function()
+	while true do
+		for _, j in Players:GetPlayers() do
+			local h = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+			local pas = h and h:FindFirstChild("Running")
+			if pas and pas:IsA("Sound") then
+				local v = h.AssemblyLinearVelocity
+				pas.Volume = math.clamp((Vector2.new(v.X, v.Z).Magnitude - 9) / 13, 0, 1) * 0.9
+			end
+		end
+		task.wait(0.15)
+	end
+end)
+
+---------------------------------------------------------------- Animations maison : chaque client anime tous les corps sur mesure
+
+local ANIMS = {
+	intrus = { repos = 111733344031163, marche = 94184496939499, course = 140716406949569, geste = 108737083013677, danse = 89591922697709 },
+	proprio = { repos = 110958518685815, marche = 90853111693844, geste = 108737083013677, danse = 89591922697709 },
+}
+do
+	local corpsAnimes = {} -- [corps] = { pistes, joueur, racine, geste }
+	local function preparer(double, j, racineJ)
+		local controleur = double:FindFirstChildOfClass("AnimationController")
+		local animateur = controleur and controleur:FindFirstChildOfClass("Animator")
+		if not animateur then
+			return
+		end
+		local pistes = {}
+		local ids = table.clone(ANIMS[double:GetAttribute("Role")] or ANIMS.intrus)
+		local demarche = j and double:GetAttribute("Role") == "intrus" and Catalogue.ParId[j:GetAttribute("Demarche") or ""]
+		if demarche then
+			ids.repos, ids.marche, ids.course = table.unpack(demarche.anims)
+		end
+		for nom, id in ids do
+			local a = Instance.new("Animation")
+			a.AnimationId = "rbxassetid://" .. id
+			local p = animateur:LoadAnimation(a)
+			p.Looped = nom ~= "geste"
+			p.Priority = nom == "geste" and Enum.AnimationPriority.Action or Enum.AnimationPriority.Movement
+			pistes[nom] = p
+		end
+		local articulations = {}
+		for _, d in double:GetDescendants() do
+			if d:IsA("AnimationConstraint") then
+				articulations[d.Name] = d
+			end
+		end
+		corpsAnimes[double] = { articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+	end
+	local function jouer(c, nom, allure)
+		if c.actuelle ~= nom then
+			for n, p in c.pistes do
+				if n ~= "geste" and n ~= nom then
+					p:Stop(0.2)
+				end
+			end
+			c.pistes[nom]:Play(0.2)
+			c.actuelle, c.allure = nom, nil
+		end
+		allure = math.round(allure * 10) / 10
+		if c.allure ~= allure or not c.pistes[nom].IsPlaying then
+			c.allure = allure
+			c.pistes[nom]:AdjustSpeed(allure)
+		end
+	end
+	RunService.PreSimulation:Connect(function() -- l'animation vient d'écrire ses angles : le geste passe par-dessus
+		for _, c in corpsAnimes do
+			local geste, t, force = nil, nil, nil
+			if c.joueur then
+				geste, t, force = gesteDe(c.joueur)
+			end
+			if geste then
+				for nom, angle in geste[2](t) do
+					local l = c.articulations[nom]
+					if l then
+						l.Transform = l.Transform:Lerp(angle, force)
+					end
+				end
+			end
+		end
+	end)
+	local prochain = 0
+	RunService.Heartbeat:Connect(function(dt)
+		if os.clock() > prochain then -- nouveaux corps : quatre fois par seconde suffit
+			prochain = os.clock() + 0.25
+			for _, j in Players:GetPlayers() do
+				local d = j.Character and j.Character:FindFirstChild("Deguisement")
+				local double = d and d:FindFirstChild("Corps")
+				local h = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+				if double and h and not corpsAnimes[double] then
+					preparer(double, j, h)
+				end
+			end
+			for _, statue in game:GetService("CollectionService"):GetTagged("Statue") do
+				if statue:IsDescendantOf(workspace) and not corpsAnimes[statue] then
+					preparer(statue)
+				end
+			end
+		end
+		for double, c in corpsAnimes do
+			if not double:IsDescendantOf(workspace) then
+				corpsAnimes[double] = nil
+				continue
+			end
+			local v = c.racine and not c.racine.Anchored and Vector2.new(c.racine.AssemblyLinearVelocity.X, c.racine.AssemblyLinearVelocity.Z).Magnitude or 0
+			-- Vitesse lissée et seuils différents à l'aller et au retour : sinon, à 16 pile, le corps saute de la marche à la course à chaque image.
+			c.v = (c.v or v) + (v - (c.v or v)) * math.min(dt * 10, 1)
+			v = c.v
+			if c.joueur and c.joueur:GetAttribute("Danse") then
+				jouer(c, "danse", 1)
+			elseif v > (c.actuelle == "course" and 16.8 or 18.5) and c.pistes.course then
+				jouer(c, "course", v / 18)
+			elseif v > (c.actuelle == "marche" and 0.6 or 1.5) then
+				jouer(c, "marche", math.max(v / 11, 0.6))
+			else
+				jouer(c, "repos", 1)
+			end
+			-- Emote : lancée par le serveur, arrêtée dès qu'on bouge.
+			local depart = c.joueur and c.joueur:GetAttribute("EmoteDepart")
+			if depart ~= c.depart then
+				c.depart = depart
+				if c.emote and c.emote.IsPlaying then
+					c.emote:Stop(0.2)
+				else
+					local a = Instance.new("Animation")
+					a.AnimationId = "rbxassetid://" .. c.joueur:GetAttribute("Emote")
+					c.emote = c.animateur:LoadAnimation(a)
+					c.emote.Looped, c.emote.Priority = c.joueur:GetAttribute("EmoteBoucle") == true, Enum.AnimationPriority.Action
+					c.emote:Play(0.2)
+				end
+			elseif v > 2 and c.emote and c.emote.IsPlaying then
+				c.emote:Stop(0.2)
+			end
+			-- Les statues de la place saluent, rient ou montrent du doigt, chacune à son rythme.
+			if not c.joueur and double:HasTag("Statue") and double:GetAttribute("Role") == "intrus" and os.clock() > (c.prochainSalut or 0) then
+				if c.prochainSalut then
+					local a = Instance.new("Animation")
+					a.AnimationId = "rbxassetid://" .. ({ 507770239, 507770818, 507770677, 507770453 })[math.random(4)]
+					local p = c.animateur:LoadAnimation(a)
+					p.Looped, p.Priority = false, Enum.AnimationPriority.Action
+					p.Ended:Once(function()
+						p:Destroy() -- un personnage n'a droit qu'à 256 pistes
+					end)
+					p:Play(0.3)
+				end
+				c.prochainSalut = os.clock() + math.random(6, 16)
+			end
+			local geste = c.joueur and c.joueur:GetAttribute("Geste")
+			if geste ~= c.geste then
+				c.geste = geste
+				c.pistes.geste:Play(0.05)
+				c.pistes.geste:AdjustSpeed(1.6)
+			end
+		end
+	end)
+end
+
+---------------------------------------------------------------- Tableaux de la maison
+
+-- Portraits de la maison : un vrai personnage du jeu, éclairé comme une vieille toile. { modèle, visée depuis la tête, distance }
+local PORTRAITS = {
+	chasseur = { "chasseur", Vector3.new(0, 0.1, 0), 6.4 }, raton1 = { "raton1", Vector3.new(0, -0.5, 0), 5.2 }, raton2 = { "raton2", Vector3.new(0, -0.5, 0), 5.2 },
+	raton3 = { "raton3", Vector3.new(0, -0.5, 0), 5 }, raton5 = { "raton5", Vector3.new(0, -0.6, 0), 5.4 },
+	RatonEmpaille = { "RatonEmpaille", Vector3.zero, 6.5, 0.9 }, Trophee = { "Trophee", Vector3.zero, 8.5, 0.35 },
+	recherche = { "raton2", Vector3.new(0, 0.05, 0), 5.4, 0, true },
+}
+local galerie = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
+local suivis = {} -- [vue] = { modèle, mur, angle de base }
+local function peindre(hote, nom)
+	local hante = nom:sub(-1) == "!" -- le portrait s'est rapproché pendant qu'on avait le dos tourné
+	local d = PORTRAITS[hante and nom:sub(1, -2) or nom]
+	local source = galerie and galerie:FindFirstChild(d[1])
+	if not source then
+		return
+	end
+	-- Un ViewportFrame reste noir sur un mur du monde : l'interface passe chez le joueur, collée au même mur.
+	local gui = hote:FindFirstAncestorWhichIsA("SurfaceGui")
+	local mur = gui.Adornee or gui.Parent
+	gui.Adornee, gui.ResetOnSpawn, gui.Parent = mur, false, ecran
+	local affiche = d[5]
+	local vue = cadre(hote, { Classe = "ViewportFrame", Size = affiche and UDim2.fromScale(0.84, 0.6) or UDim2.fromScale(1, 1), Position = affiche and UDim2.fromScale(0.08, 0.19) or UDim2.new(), BackgroundColor3 = affiche and rgb(150, 128, 92) or rgb(26, 19, 16), Ambient = hante and rgb(60, 10, 8) or affiche and rgb(150, 140, 120) or rgb(150, 128, 108), LightColor = hante and rgb(255, 60, 40) or rgb(255, 214, 160), LightDirection = hante and Vector3.new(0, 1, 0.6) or Vector3.new(0.8, -0.7, 0.9), ImageColor3 = affiche and rgb(196, 170, 126) or rgb(236, 214, 178) })
+	local monde = Instance.new("WorldModel")
+	monde.Parent = vue
+	local m = source:Clone()
+	m:PivotTo(CFrame.Angles(0, d[4] or 0, 0))
+	m.Parent = monde
+	local tete = m:FindFirstChild("Head")
+	local vise = (tete and tete.Position or m:GetBoundingBox().Position) + d[2] + Vector3.new(0, hante and 0.55 or 0, 0)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 40
+	cam.CFrame = CFrame.lookAt(vise + Vector3.new(0, 0, -d[3] * (hante and 0.75 or 1)), vise)
+	cam.Parent = vue
+	vue.CurrentCamera = cam
+	suivis[vue] = { m, mur, m:GetPivot(), gui }
+	if affiche then
+		hote.BackgroundTransparency, hote.BackgroundColor3 = 0, rgb(168, 146, 106)
+		for _, mot in { { "RECHERCHÉ", 0.03 }, { "MORT OU EMPAILLÉ", 0.83 } } do
+			cadre(hote, { Classe = "TextLabel", BackgroundTransparency = 1, Size = UDim2.fromScale(0.9, 0.13), Position = UDim2.fromScale(0.05, mot[2]), FontFace = POLICE, Text = mot[1], TextScaled = true, TextColor3 = rgb(44, 26, 20) })
+		end
+	end
+	for _, angle in { 90, 0 } do -- vernis noirci sur les bords
+		local ombre = cadre(hote, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = NUIT, ZIndex = 3 })
+		local fondu = Instance.new("UIGradient")
+		fondu.Rotation = angle
+		fondu.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.25, 0.95), NumberSequenceKeypoint.new(0.75, 0.95), NumberSequenceKeypoint.new(1, 0.15) })
+		fondu.Parent = ombre
+	end
+end
+local function dessiner(hote, nom)
+	if PORTRAITS[nom:gsub("!", "")] then
+		hote:ClearAllChildren()
+		peindre(hote, nom)
+	else
+		UI.dessiner(hote, nom)
+	end
+end
+local icone = UI.icone
+-- Le serveur marque les toiles de la maison (étiquette et attribut « Icone ») : on les peint ici, et on repeint quand l'attribut change.
+do
+	local CollectionService = game:GetService("CollectionService")
+	local function suivre(d)
+		if d:GetAttribute("Icone") ~= nil then
+			dessiner(d, d:GetAttribute("Icone"))
+			d:GetAttributeChangedSignal("Icone"):Connect(function()
+				dessiner(d, d:GetAttribute("Icone"))
+			end)
+		end
+	end
+	CollectionService:GetInstanceAddedSignal("Icone"):Connect(suivre)
+	for _, d in CollectionService:GetTagged("Icone") do
+		task.spawn(suivre, d)
+	end
+end
+
+-- Les portraits tournent la tête vers celui qui passe ; les plus vieux se rapprochent quand on leur tourne le dos.
+task.spawn(function()
+	while true do
+		task.wait(0.1)
+		local ici = enPartie() and camera.CFrame
+		for vue, d in suivis do
+			if not vue.Parent then
+				suivis[vue] = nil
+			elseif not d[2]:IsDescendantOf(workspace) then -- maison démolie
+				suivis[vue] = nil
+				d[4]:Destroy()
+			elseif ici and (d[2].Position - ici.Position).Magnitude < 9 then -- les plus proches seulement : chaque portrait qui bouge est redessiné
+				local normale = Vector3.FromNormalId(d[4].Face)
+				local vers = (ici.Position - d[2].Position).Unit
+				if vers:Dot(normale) > 0.05 then
+					local angle = math.clamp(vers:Dot(normale:Cross(Vector3.yAxis)), -0.75, 0.75)
+					if math.abs(angle - (d[5] or 0)) > 0.03 then
+						d[5] = (d[5] or 0) + (angle - (d[5] or 0)) * 0.25
+						d[1]:PivotTo(d[3] * CFrame.Angles(0, d[5], 0))
+					end
+				end
+			end
+		end
+		for _, t in ici and game:GetService("CollectionService"):GetTagged("Icone") or {} do
+			local gui = t:GetAttribute("Hante") and t:FindFirstAncestorWhichIsA("SurfaceGui")
+			local mur = gui and gui.Adornee
+			if mur then
+				local d = mur.Position - ici.Position
+				if d.Magnitude < 16 and d.Unit:Dot(ici.LookVector) < -0.2 then
+					t:SetAttribute("Hante", nil) -- une seule fois
+					t:SetAttribute("Icone", t:GetAttribute("Icone") .. "!")
+				end
+			end
+		end
+	end
+end)
+
+---------------------------------------------------------------- Touches et boutons tactiles
+
+local jeu = ecranGui("Jeu", 2)
+adapterA(jeu, 0.72) -- sur un petit téléphone, un bouton garde plus de 50 pixels
+
+-- Une action = un clavier, une manette et un bouton tactile (Input Action System de Roblox).
+local contexte = Instance.new("InputContext")
+contexte.Name = "PasChezMoi"
+contexte.Parent = ReplicatedStorage
+local tactiles = {}
+-- Boutons au doigt : trois colonnes au-dessus du saut de Roblox (en bas à droite), tous de la même taille et du même style.
+-- Le HUD y pose ses capacités, avec leur recharge.
+local function creerAction(nom, touches, dessin, x, y, visiblePour)
+	local a = Instance.new("InputAction")
+	a.Name = nom
+	for _, touche in touches do
+		local lien = Instance.new("InputBinding")
+		lien.KeyCode = touche
+		lien.Parent = a
+	end
+	if dessin then
+		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.3, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(74, 74), Visible = false })
+		arrondir(b, 37, 0)
+		icone(b, "h_" .. dessin, 48, UDim2.fromScale(0.5, 0.5))
+		local lien = Instance.new("InputBinding")
+		lien.UIButton = b
+		lien.Parent = a
+		table.insert(tactiles, { b, visiblePour })
+	end
+	a.Parent = contexte
+	return a
+end
+local K = Enum.KeyCode
+local courir = creerAction("Courir", { K.LeftShift, K.ButtonL3 }, "courir", -140, -36, "intrus")
+local discret = creerAction("Discret", { K.LeftControl, K.C, K.ButtonB }, "discret", -224, -36, "intrus")
+local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", -108, -128, nil)
+local lampe = creerAction("Lampe", { K.F, K.DPadUp }, "lampe", -24, -128, nil)
+local danser = creerAction("Danser", { K.B, K.DPadDown })
+-- Capacités : une pour le raton (G), cinq pour le cerf (1 à 5). Le HUD lit les mêmes touches.
+local boule = creerAction("Boule", { K.T, K.ButtonR1 }, "boule", -108, -212, "intrus")
+local fromage = creerAction("Fromage", { K.H, K.DPadRight }, "fromage", -192, -212, "intrus")
+local capacites = { creerAction("Pouvoir", { K.G, K.ButtonY }, "force", -192, -128, "intrus") }
+local PLACES_CERF = { { -140, -36 }, { -224, -36 }, { -192, -128 }, { -108, -212 }, { -192, -212 } }
+for n, d in require(ReplicatedStorage:WaitForChild("Config")).CapacitesCerf do
+	local a = creerAction("Cerf" .. n, { d.touche, d.bouton }, d.id, PLACES_CERF[n][1], PLACES_CERF[n][2], "proprio")
+	a.Pressed:Connect(function()
+		if role() == "proprio" and enPartie() then
+			action:FireServer("capacite", n)
+		end
+	end)
+end
+local vuePrecedente = creerAction("VuePrecedente", { K.Q, K.DPadLeft })
+local vueSuivante = creerAction("VueSuivante", { K.E, K.DPadRight })
+
+local function majTactile()
+	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	for _, t in tactiles do
+		t[1].Visible = tactile and enPartie() and (t[2] == nil or t[2] == role())
+	end
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
+
+local function majAllure()
+	action:FireServer("allure", courir:GetState() and "sprint" or discret:GetState() and "discret" or "marche")
+end
+for _, a in { courir, discret } do
+	a.StateChanged:Connect(function()
+		if role() == "intrus" then
+			majAllure()
+		end
+	end)
+end
+local prochainCoup = 0
+frapper.Pressed:Connect(function()
+	if not role() or not enPartie() or os.clock() < prochainCoup then
+		return
+	end
+	prochainCoup = os.clock() + (role() == "intrus" and not joueur:GetAttribute("Marteau") and 1.2 or 0.9)
+	coup = 0
+	action:FireServer("frapper", camera.CFrame.LookVector)
+end)
+capacites[1].Pressed:Connect(function()
+	if role() == "intrus" and enPartie() then
+		action:FireServer("capacite", 1)
+	end
+end)
+for a, quoi in { [boule] = "boule", [fromage] = "fromage" } do
+	a.Pressed:Connect(function()
+		if role() == "intrus" and enPartie() then
+			action:FireServer(quoi)
+		end
+	end)
+end
+lampe.Pressed:Connect(function()
+	if enPartie() then
+		son(SONS.clic, 0.4)
+		action:FireServer("torche", joueur:GetAttribute("TorcheEteinte") == true)
+	end
+end)
+
+-- Emote équipée (ou la danse offerte) : tout le monde la voit.
+danser.Pressed:Connect(function()
+	action:FireServer("emote")
+end)
+
+---------------------------------------------------------------- Invites « E » : la touche, l'action, et une barre si on doit maintenir
+
+game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, entree)
+	if invite.Style ~= Enum.ProximityPromptStyle.Custom then
+		return
+	end
+	local g = Instance.new("BillboardGui")
+	g.Name = "Invite"
+	g.Adornee = invite.Parent
+	g.Size = UDim2.fromOffset(320, 76)
+	g.AlwaysOnTop = true
+	g.Active = true
+	g.ResetOnSpawn = false
+	local tactile = entree == Enum.ProximityPromptInputType.Touch
+	local touche = tactile and "" or UserInputService:GetStringForKeyCode(entree == Enum.ProximityPromptInputType.Gamepad and invite.GamepadKeyCode or invite.KeyboardKeyCode)
+	-- Une petite plaque : la touche en clair, l'action à côté. Au doigt, toute la plaque se touche.
+	local rond = cadre(g, { Classe = "TextButton", AutoButtonColor = false, Text = "", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(0, tactile and 60 or 46), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = NUIT, BackgroundTransparency = 0.16 })
+	arrondir(rond, 10, 0)
+	local marge, rangee = Instance.new("UIPadding"), Instance.new("UIListLayout")
+	marge.PaddingLeft, marge.PaddingRight, marge.Parent = UDim.new(0, 8), UDim.new(0, 14), rond
+	rangee.FillDirection, rangee.VerticalAlignment, rangee.Padding, rangee.SortOrder, rangee.Parent = Enum.FillDirection.Horizontal, Enum.VerticalAlignment.Center, UDim.new(0, 9), Enum.SortOrder.LayoutOrder, rond
+	local cle = cadre(rond, { Classe = "TextLabel", Size = UDim2.fromOffset(tactile and 42 or 32, tactile and 42 or 32), BackgroundColor3 = OS, Text = touche, TextSize = 21, FontFace = POLICE, TextColor3 = NUIT })
+	arrondir(cle, 7, 0)
+	if tactile then
+		icone(cle, "doigt", 32, UDim2.fromScale(0.5, 0.5))
+	end
+	local e = Instance.new("UIScale")
+	e.Scale = 0.4
+	e.Parent = rond
+	animer(e, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
+	local nom = texte(rond, invite.ActionText, UDim2.fromOffset(0, 30), nil, 20)
+	nom.TextScaled, nom.TextSize, nom.AutomaticSize, nom.LayoutOrder = false, 20, Enum.AutomaticSize.X, 1
+	local barre = cadre(g, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, tactile and 66 or 52), Size = UDim2.fromOffset(0, 7), BackgroundColor3 = JAUNE })
+	arrondir(barre, 4, 0)
+	g.Parent = ecran
+
+	local liens = {
+		invite:GetPropertyChangedSignal("ActionText"):Connect(function()
+			nom.Text = invite.ActionText
+		end),
+		invite.PromptButtonHoldBegan:Connect(function()
+			animer(barre, invite.HoldDuration, { Size = UDim2.fromOffset(120, 7) }, Enum.EasingStyle.Linear)
+		end),
+		invite.PromptButtonHoldEnded:Connect(function()
+			animer(barre, 0.1, { Size = UDim2.fromOffset(0, 5) })
+		end),
+		invite.Triggered:Connect(function()
+			son(SONS.clic, 0.3)
+			e.Scale = 0.8
+			animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+		end),
+		rond.InputBegan:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				invite:InputHoldBegin()
+			end
+		end),
+		rond.InputEnded:Connect(function(i)
+			if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 then
+				invite:InputHoldEnd()
+			end
+		end),
+	}
+	invite.PromptHidden:Once(function()
+		for _, l in liens do
+			l:Disconnect()
+		end
+		g:Destroy()
+	end)
+end)
+
+---------------------------------------------------------------- Regarder la partie en cours (depuis la place)
+
+local barreVue = cadre(jeu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(420, 54), BackgroundTransparency = 1, Visible = false })
+local cible, nomCible = nil, nil
+local function candidats()
+	local l = {}
+	for _, j in Players:GetPlayers() do
+		if j ~= joueur and j:GetAttribute("EnPartie") == true and j.Character then
+			table.insert(l, j)
+		end
+	end
+	return l
+end
+local function regarder(j)
+	cible = j
+	local sujet = (j or joueur).Character and (j or joueur).Character:FindFirstChildOfClass("Humanoid")
+	if sujet then
+		camera.CameraSubject = sujet
+	end
+	nomCible.Text = j and j.DisplayName or "Regarder la partie"
+end
+local function tourner(sens)
+	local l = candidats()
+	if #l > 0 then
+		regarder(l[((table.find(l, cible) or (sens > 0 and 0 or 1)) - 1 + sens) % #l + 1])
+	end
+end
+bouton(barreVue, "", SANG, UDim2.fromOffset(54, 54), nil, function()
+	tourner(-1)
+end, "gauche")
+local _, etiquetteVue = bouton(barreVue, " ", CUIR, UDim2.fromOffset(280, 54), UDim2.fromOffset(70, 0), function()
+	if cible then
+		regarder(nil) -- un clic sur le nom : retour à la place
+	else
+		tourner(1)
+	end
+end, "oeil")
+nomCible = etiquetteVue
+bouton(barreVue, "", SANG, UDim2.fromOffset(54, 54), UDim2.fromOffset(366, 0), function()
+	tourner(1)
+end, "droite")
+for a, sens in { [vuePrecedente] = -1, [vueSuivante] = 1 } do
+	a.Pressed:Connect(function()
+		if barreVue.Visible then
+			tourner(sens)
+		end
+	end)
+end
+regarder(nil)
+task.spawn(function()
+	while true do
+		barreVue.Visible = not enPartie() and #candidats() > 0
+		if cible and (not cible.Parent or cible:GetAttribute("EnPartie") ~= true) then
+			regarder(barreVue.Visible and candidats()[1] or nil)
+		end
+		task.wait(0.5)
+	end
+end)
+
+---------------------------------------------------------------- Grands moments : annonce du rôle, capture, alarme, bilan
+
+local scene = ecranGui("Scene", 20, true)
+local voile = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BackgroundTransparency = 1 })
+local annonce = cadre(voile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.48), Size = UDim2.fromScale(0.8, 0.4), BackgroundTransparency = 1 })
+local intro = texte(annonce, "", UDim2.fromScale(1, 0.16), nil, 44)
+local grand = texte(annonce, "", UDim2.fromScale(1, 0.5), UDim2.fromScale(0, 0.18), 120, JAUNE)
+local but = texte(annonce, "", UDim2.fromScale(1, 0.14), UDim2.fromScale(0, 0.74), 34)
+local function flash(couleur, depart, duree)
+	depart = UI.secousses and depart or math.max(depart, 0.8)
+	voile.BackgroundColor3 = couleur
+	voile.BackgroundTransparency = depart
+	animer(voile, duree, { BackgroundTransparency = 1 })
+end
+
+local bilan = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1000, 600), BackgroundTransparency = 1, Visible = false })
+adapterA(bilan)
+
+-- Caché : deux battants à persiennes se referment, on épie entre les lattes. Les vraies portes deviennent invisibles pour soi.
+local battants, persiennes = {}, ecranGui("Persiennes", -4, true) -- sous les alertes
+for k, ancre in { 0, 1 } do
+	local b = cadre(persiennes, { AnchorPoint = Vector2.new(ancre, 0), Position = UDim2.fromScale(ancre == 0 and -0.55 or 1.55, 0), Size = UDim2.fromScale(0.5, 1), BackgroundTransparency = 1, ZIndex = 0 })
+	battants[k] = b
+	local function planche(x, y, l, h, rotation)
+		local p = cadre(b, { Position = UDim2.fromScale(x, y), Size = UDim2.fromScale(l, h), BackgroundColor3 = rgb(40, 25, 20) })
+		local ombre = Instance.new("UIGradient")
+		ombre.Rotation = rotation
+		ombre.Color = ColorSequence.new(BLANC, rgb(70, 60, 66))
+		ombre.Parent = p
+	end
+	local dehors, milieu = ancre == 0 and 0 or 0.7, ancre == 0 and 0.955 or 0
+	planche(0, -0.05, 1, 0.27, 90)
+	planche(0, 0.78, 1, 0.3, 90)
+	planche(dehors, 0, 0.3, 1, ancre * 180)
+	planche(milieu, 0, 0.045, 1, 0)
+	for n = 0, 5 do
+		planche(0.02, 0.245 + n * 0.092, 0.96, 0.036, 90)
+	end
+end
+-- Sous un lit ou dans la baignoire : une simple fente, noire au-dessus et au-dessous.
+local fentes = {}
+for k, h in { 0.4, 0.27 } do
+	fentes[k] = cadre(persiennes, { AnchorPoint = Vector2.new(0, k - 1), Position = UDim2.fromScale(0, k == 1 and -h or 1 + h), Size = UDim2.fromScale(1, h), BackgroundColor3 = rgb(12, 9, 10), ZIndex = 0 })
+end
+local portesCachees = {}
+joueur:GetAttributeChangedSignal("Cache"):Connect(function()
+	local cache = joueur:GetAttribute("Cache") == true
+	local fente = cache and joueur:GetAttribute("Fente") == true
+	for k, f in fentes do
+		animer(f, 0.35, { Position = UDim2.fromScale(0, k == 1 and (fente and 0 or -f.Size.Y.Scale) or (fente and 1 or 1 + f.Size.Y.Scale)) }, Enum.EasingStyle.Quint)
+	end
+	cache = cache and not fente
+	for _, b in battants do
+		local gauche = b.AnchorPoint.X == 0
+		animer(b, 0.35, { Position = UDim2.fromScale(gauche and (cache and 0 or -0.55) or (cache and 1 or 1.55), 0) }, Enum.EasingStyle.Quint)
+	end
+	for _, p in portesCachees do
+		p.LocalTransparencyModifier = 0
+	end
+	table.clear(portesCachees)
+	local h = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	if (cache or fente) and h then
+		-- shortcut: position lue sur le personnage ; si le placard n'est pas encore atteint à cause du réseau, ses portes restent visibles
+		task.wait(0.15)
+		camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, h.CFrame.LookVector)
+		local filtrage = OverlapParams.new()
+		filtrage.FilterDescendantsInstances = { joueur.Character }
+		for _, p in fente and {} or workspace:GetPartBoundsInBox(CFrame.new(h.Position), Vector3.new(4.2, 9, 5), filtrage) do
+			if p.Name == "Paravent" or p.Size.X < 3.6 and p.Size.Y < 8.8 and p.Name ~= "Mur" and p.Name ~= "Trou" then
+				p.LocalTransparencyModifier = 1
+				table.insert(portesCachees, p)
+			end
+		end
+	end
+end)
+
+-- Les bords de l'écran se perdent dans le noir.
+local vignette = cadre(ecranGui("Vignette", -5, true), { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false, ZIndex = -1 })
+for _, angle in { 0, 90 } do
+	local fondu = Instance.new("UIGradient")
+	fondu.Rotation = angle
+	fondu.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0.45) })
+	fondu.Parent = cadre(vignette, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), ZIndex = -1 })
+end
+
+-- Petit viseur au centre : plus facile de viser une poignée ou le propriétaire.
+local viseur = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = OS, Visible = false, ZIndex = 0 })
+arrondir(viseur, 3, 1.5)
+
+local EFFETS = {}
+function EFFETS.sonne(duree)
+	secousse, finCharge = 1, 0
+	son(SONS.choc, 0.8)
+	flash(NUIT, 0.05, duree)
+	local flou = Instance.new("BlurEffect")
+	flou.Size = 34
+	flou.Parent = Lighting
+	animer(flou, duree, { Size = 0 })
+	Debris:AddItem(flou, duree + 0.1)
+end
+-- Dernier survivant : le propriétaire et les objets restent visibles à travers les murs.
+function EFFETS.dernier(proprio, maison)
+	secousse = 0.8
+	son(SONS.choc, 0.8)
+	local function surligner(cible, couleur)
+		local h = Instance.new("Highlight")
+		h.Name = "Dernier"
+		h.FillColor, h.FillTransparency = couleur, 0.35
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.Adornee = cible
+		h.Parent = scene
+	end
+	if proprio then
+		surligner(proprio, ROUGE)
+	end
+	for _, o in maison:GetChildren() do
+		if o.Name == "Butin" then
+			surligner(o, JAUNE)
+		end
+	end
+	voile.BackgroundColor3 = ROUILLE
+	voile.BackgroundTransparency = 0.25
+	intro.Text, grand.Text, but.Text = "Il ne reste que toi…", "DERNIER SURVIVANT", "Tu le vois à travers les murs. Bonne chance."
+	for _, t in { intro, grand, but } do
+		t.TextTransparency = 0
+		t.UIStroke.Transparency = 0
+	end
+	task.wait(1.4)
+	animer(voile, 0.8, { BackgroundTransparency = 1 })
+	for _, t in { intro, grand, but } do
+		animer(t, 1, { TextTransparency = 1 })
+		animer(t.UIStroke, 1, { Transparency = 1 })
+	end
+end
+-- Passage dans un trou de raton : un clin d'œil noir, la caméra racle le mur.
+function EFFETS.faufile()
+	flash(Color3.new(), 0, 0.45)
+	secousse = 0.5
+end
+-- Petit film de fin : quatre plans, bandes noires de cinéma, puis la photo souvenir.
+local film = 0
+function EFFETS.fete(o, titre, noms, duree)
+	film += 1
+	local ceFilm = film
+	joueur:SetAttribute("Film", o ~= nil or nil) -- les menus se cachent pendant le film
+	camera.CameraType = o and Enum.CameraType.Scriptable or Enum.CameraType.Custom
+	if not o then
+		return
+	end
+	local bandes = {}
+	for k, y in { 0, 1 } do
+		bandes[k] = cadre(scene, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(), ZIndex = 3 })
+		animer(bandes[k], 0.7, { Size = UDim2.fromScale(1, 0.11) })
+	end
+	voile.BackgroundColor3, voile.BackgroundTransparency = Color3.new(), 0
+	animer(voile, 0.8, { BackgroundTransparency = 1 })
+	local function plan(t, de, vers, de2, vers2)
+		if film ~= ceFilm then
+			return
+		end
+		camera.CFrame = CFrame.lookAt(o + de, o + vers)
+		animer(camera, t, { CFrame = CFrame.lookAt(o + de2, o + vers2) }, Enum.EasingStyle.Sine)
+		task.wait(t)
+	end
+	local v = Vector3.new
+	local t = duree / 9
+	plan(2.6 * t, v(-16, 1.6, 16), v(0, 7, -14), v(-8, 6, 7), v(0, 5, -10)) -- on découvre la scène au ras du sol
+	plan(2.4 * t, v(-11, 4, -1), v(-8, 4.4, -9), v(10, 4.4, -1), v(8, 4.4, -9)) -- travelling sur les visages
+	plan(1.6 * t, v(17, 3.4, 5), v(19, 4.6, -9), v(18.4, 4.6, 0), v(19, 4.8, -9)) -- les perdants derrière les barreaux
+	grand.Text, intro.Text, but.Text = titre, "", noms
+	for _, x in { grand, but } do
+		x.TextTransparency, x.UIStroke.Transparency = 0, 0
+	end
+	plan(1.4 * t, v(3, 9, 15), v(2, 5, -9), v(2, 6.5, 9), v(2, 6, -9))
+	if film == ceFilm then -- clic : photo souvenir, image figée en sépia
+		son(SONS.clic, 1)
+		flash(BLANC, 0, 0.5)
+		animer(filtre, 0.2, { TintColor = rgb(255, 226, 180), Contrast = 0.15, Saturation = -0.45 })
+		task.wait(0.8 * t)
+	end
+	for _, x in { grand, but } do
+		animer(x, 0.4, { TextTransparency = 1 })
+		animer(x.UIStroke, 0.4, { Transparency = 1 })
+	end
+	animer(filtre, 0.5, { TintColor = BLANC, Contrast = 0, Saturation = 0 })
+	for _, b in bandes do
+		b:Destroy()
+	end
+end
+-- Écran noir avant une téléportation : on ne voit jamais le décor sauter.
+function EFFETS.fondu(duree)
+	bilan.Visible = false
+	voile.BackgroundColor3 = Color3.new()
+	animer(voile, duree * 0.7, { BackgroundTransparency = 0 })
+	task.wait(duree + 0.5)
+	if not enPartie() then
+		animer(voile, 0.9, { BackgroundTransparency = 1 })
+	end
+end
+-- Annonce du rôle : noir complet, la phrase s'écrit lettre par lettre, puis le nom surgit en grésillant.
+function EFFETS.role(nom, objectif)
+	local teinte = role() ~= "proprio" and rgb(226, 222, 236) or rgb(214, 24, 34)
+	voile.BackgroundColor3 = Color3.new()
+	voile.BackgroundTransparency = 0
+	local couleurs = { [intro] = intro.TextColor3, [grand] = grand.TextColor3, [but] = but.TextColor3 }
+	for _, t in { intro, grand, but } do
+		t.Text, t.TextTransparency = "", 0
+		t.TextColor3, t.UIStroke.Transparency = t == grand and teinte or rgb(170, 164, 180), 1
+	end
+	local phrase = role() ~= "proprio" and "Ça sent la poubelle fraîche…" or "Des griffes sur ton parquet…"
+	for k in utf8.codes(phrase) do
+		intro.Text = phrase:sub(1, (utf8.offset(phrase, 2, k) or #phrase + 1) - 1)
+		task.wait(0.055)
+	end
+	task.wait(0.7)
+	son(SONS.stinger, 0.9)
+	secousse = 0.8
+	grand.Text = nom
+	local place = grand.Position
+	for k = 1, 26 do -- le nom tremble et clignote comme une vieille ampoule
+		local force = 1 - k / 26
+		grand.Position = place + UDim2.fromOffset(math.random(-14, 14) * force, math.random(-9, 9) * force)
+		grand.TextTransparency = math.random() < 0.3 * force and 0.85 or 0
+		voile.BackgroundColor3 = role() == "proprio" and math.random() < 0.3 * force and rgb(60, 0, 6) or Color3.new()
+		task.wait(0.045)
+	end
+	grand.Position, grand.TextTransparency, voile.BackgroundColor3 = place, 0, Color3.new()
+	but.Text = objectif
+	task.wait(1.8)
+	animer(voile, 1.6, { BackgroundTransparency = 1 })
+	for _, t in { intro, grand, but } do
+		animer(t, 1.2, { TextTransparency = 1 })
+	end
+	task.wait(1.3)
+	for _, t in { intro, grand, but } do
+		t.TextColor3 = couleurs[t]
+	end
+end
+-- Le cerf entend un craquement du côté du bruit, le même pour un vrai raton et pour un leurre.
+local prochaineOreille = 0
+local function entendre(position)
+	if os.clock() < prochaineOreille then
+		return
+	end
+	prochaineOreille = os.clock() + 1.5 -- un sprint fait du bruit sans arrêt
+	local ici = camera.CFrame.Position
+	local ecart = position - ici
+	local p = piece(Vector3.one * 0.2, PAPIER, nil, nil, workspace)
+	p.Transparency = 1
+	p.Position = ici + (ecart.Magnitude > 16 and ecart.Unit * 16 or ecart) -- ramené assez près pour bien entendre d'où il vient
+	local s = Instance.new("Sound")
+	s.SoundId, s.SoundGroup = "rbxassetid://" .. SONS.craquement, UI.effets
+	s.Volume, s.PlaybackSpeed, s.RollOffMinDistance = 1.1 - math.min(ecart.Magnitude, 60) / 60 * 0.6, 1.25, 16
+	s.Parent = p
+	s:Play()
+	Debris:AddItem(p, 4)
+end
+-- Silhouette rouge à travers les murs, là où un intrus vient de faire du bruit.
+function EFFETS.bruit(perso)
+	if not perso then
+		return
+	end
+	local racineBruit = perso:FindFirstChild("HumanoidRootPart")
+	if racineBruit then
+		entendre(racineBruit.Position)
+	end
+	local h = perso:FindFirstChild("Trahi")
+	if not h then
+		h = Instance.new("Highlight")
+		h.Name = "Trahi"
+		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		h.FillColor, h.OutlineColor = ROUGE, Color3.new(1, 1, 1)
+		h.Parent = perso
+	end
+	h.FillTransparency, h.OutlineTransparency = 0.15, 0
+	local jeton = os.clock()
+	h:SetAttribute("Jeton", jeton)
+	animer(h, 1.4, { FillTransparency = 1, OutlineTransparency = 1 }, Enum.EasingStyle.Quint)
+	task.delay(1.5, function()
+		if h.Parent and h:GetAttribute("Jeton") == jeton then
+			h:Destroy()
+		end
+	end)
+end
+function EFFETS.touche()
+	secousse = 1
+	flash(ROUGE, 0.35, 0.5)
+end
+function EFFETS.charge(perso) -- le cerf fonce : le sol tremble autour de lui
+	local h = perso and perso:FindFirstChild("HumanoidRootPart")
+	if h and enPartie() then
+		secousse = math.max(secousse, 1 - (h.Position - camera.CFrame.Position).Magnitude / 60)
+		if perso == joueur.Character then
+			finCharge = os.clock() + 1.2
+		end
+	end
+end
+function EFFETS.frappe(touche)
+	secousse = touche and 0.8 or 0.25
+	if touche and role() == "proprio" then -- impact sec : éclat clair (le rouge veut dire « tu es blessé »), os qui craque, vue qui se resserre
+		flash(rgb(255, 232, 190), 0.55, 0.16)
+		son(SONS.os, 0.8)
+		if UI.secousses then
+			camera.FieldOfView -= 9
+		end
+	elseif touche then
+		flash(BLANC, 0.6, 0.3)
+	end
+end
+-- Un objet vient de tomber là : le chasseur voit d'où vient le bruit.
+function EFFETS.leurre(position)
+	entendre(position)
+	local p = piece(Vector3.one * 0.2, PAPIER, nil, nil, workspace)
+	p.Transparency, p.Position = 1, position
+	local g = Instance.new("BillboardGui")
+	g.Size, g.AlwaysOnTop, g.Adornee, g.ResetOnSpawn = UDim2.fromOffset(64, 64), true, p, false
+	g.Parent = ecran
+	icone(g, "bruit", 52, UDim2.fromScale(0.5, 0.5))
+	task.wait(2)
+	g:Destroy()
+	p:Destroy()
+end
+-- Jumpscare : noir complet, un râle… puis il est là, crâne et mains en avant, éclairé par en dessous.
+-- Le cerf tient sa prise à bout de bras, une seconde, sans perdre la vue ni les commandes. Le corps mou attend la fin pour apparaître chez lui.
+function EFFETS.prise(source, mou, legende)
+	local main = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
+	main = main and main:FindFirstChild("Corps")
+	if not (source and main) then
+		return
+	end
+	local function montrer(cache)
+		for _, p in mou and mou:GetDescendants() or {} do
+			if p:IsA("BasePart") then
+				p.LocalTransparencyModifier = cache and 1 or 0
+			end
+		end
+	end
+	montrer(true)
+	local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Ambient = rgb(96, 78, 74), LightColor = rgb(255, 224, 190), LightDirection = Vector3.new(0.3, -0.6, -1) })
+	local monde = Instance.new("WorldModel")
+	monde.Parent = vue
+	local cam = Instance.new("Camera")
+	cam.FieldOfView, cam.CFrame, cam.Parent = 60, CFrame.identity, vue
+	vue.CurrentCamera = cam
+	local raton, bras = source:Clone(), main:Clone()
+	for _, m in { raton, bras } do
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored, p.LocalTransparencyModifier = true, 0
+				p.Transparency = p:GetAttribute("Avant") or p.Transparency
+			end
+		end
+	end
+	local poser, bouger = articuler(raton), articuler(bras)
+	for _, p in bras:GetDescendants() do -- du cerf, on ne garde que l'avant-bras gauche
+		local l = p:IsA("BasePart") and p:FindFirstChildOfClass("WeldConstraint")
+		local membre = l and l.Part0 and l.Part0.Name or p.Name
+		if p:IsA("BasePart") and membre ~= "LeftHand" and membre ~= "LeftLowerArm" then
+			p.Transparency = 1
+		end
+	end
+	raton.Parent, bras.Parent = monde, monde
+	bouger(CFrame.new(0.5, -3, -4.4), { LeftShoulder = A(98, 0, 14), LeftElbow = A(14), LeftWrist = A(-20) })
+	local mot = texte(vue, legende, UDim2.fromScale(0.5, 0.07), UDim2.fromScale(0.25, 0.74), 40, JAUNE)
+	son(SONS.couine, 0.9)
+	local prise = bras.LeftHand.Position
+	local t0, t = os.clock(), 0
+	while t < 1.1 and vue.Parent do
+		t = os.clock() - t0
+		local monte, jete = 1 - math.min(t / 0.14, 1), math.clamp((t - 0.72) / 0.38, 0, 1)
+		local cote = t * 26
+		-- Le col reste dans le poing ; le reste du corps pend et se débat.
+		local col = CFrame.new(prise + Vector3.new(-jete * 5, -monte * 5 + jete * 7, -0.75 - jete * 14)) * A(jete * 260, 180, math.sin(cote * 0.5) * 9 * (1 - jete))
+		poser(col * CFrame.new(0, -1.15, 0), {
+			Neck = A(-6, math.sin(cote * 0.7) * 24), LeftShoulder = A(70 + math.sin(cote) * 45, 0, -50), RightShoulder = A(70 - math.sin(cote) * 45, 0, 50),
+			LeftHip = A(25 + math.sin(cote) * 50), RightHip = A(25 - math.sin(cote) * 50), LeftKnee = A(-40), RightKnee = A(-40),
+		})
+		if jete > 0 then
+			bouger(CFrame.new(0.5, -3 - jete * 3, -4.4), { LeftShoulder = A(98 + jete * 50, 0, 14), LeftElbow = A(14) })
+		end
+		task.wait()
+	end
+	montrer(false)
+	vue:Destroy()
+end
+function EFFETS.attrape(proprio, enCage)
+	local ombre
+	secousse = 1
+	voile.BackgroundColor3 = Color3.new()
+	voile.BackgroundTransparency = 0
+	son(SONS.grogne, 1)
+	local d = proprio and proprio:FindFirstChild("Deguisement")
+	local source = d and d:FindFirstChild("Corps") or corps and corps:FindFirstChild("chasseur")
+	if source then
+		local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = rgb(70, 34, 32), LightColor = rgb(255, 170, 130), LightDirection = Vector3.new(0.25, 1, 0.7), Visible = false })
+		local monde = Instance.new("WorldModel")
+		monde.Parent = vue
+		local double = source:Clone()
+		for _, p in double:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored, p.LocalTransparencyModifier = true, 0
+				p.Transparency = p:GetAttribute("Avant") or p.Transparency
+			end
+		end
+		double:PivotTo(CFrame.new())
+		-- Les deux bras se tendent vers toi, tout le bras pivote autour de l'épaule.
+		for _, cote in { "Left", "Right" } do
+			local haut = double:FindFirstChild(cote .. "UpperArm")
+			local s = cote == "Left" and -1 or 1
+			if haut then
+				local epaule = CFrame.new(haut.Position + Vector3.new(-s * haut.Size.X * 0.3, haut.Size.Y * 0.35, 0))
+				local rotation = epaule * CFrame.Angles(math.rad(78), 0, math.rad(-s * 24)) * epaule:Inverse()
+				for _, nom in { "UpperArm", "LowerArm", "Hand" } do
+					local m = double:FindFirstChild(cote .. nom)
+					m.CFrame = rotation * m.CFrame
+				end
+			end
+		end
+		double.Parent = monde
+		local tete = double.Head
+		local taille = tete.Size.Y
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 62
+		cam.Parent = vue
+		vue.CurrentCamera = cam
+		task.wait(0.35) -- le silence avant
+		vue.Visible = true
+		son(SONS.cri, 1)
+		son(SONS.os, 0.9)
+		secousse = 1
+		local t0 = os.clock()
+		while os.clock() - t0 < 1.25 do
+			local t = os.clock() - t0
+			local a = math.min(t / 0.14, 1)
+			local recul = taille * (6.2 - 4.1 * a - 0.35 * t)
+			local force = 5 * (1 - t / 1.6)
+			local vise = tete.Position - Vector3.yAxis * taille * 0.12
+			cam.CFrame = CFrame.lookAt(vise + Vector3.new(0, -taille * 0.35, -recul), vise) * CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force * 2.4))
+			vue.ImageColor3 = math.random() < 0.12 and rgb(255, 40, 30) or BLANC
+			task.wait()
+		end
+		-- Il recule : une ombre dans le rouge, il ne reste que ses yeux.
+		ombre, vue.BackgroundTransparency, vue.ImageColor3 = vue, 1, BLANC
+		vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.28, 0.56)
+		local vise = tete.Position - Vector3.yAxis * taille * 1.6
+		cam.CFrame = CFrame.lookAt(vise - Vector3.zAxis * taille * 8, vise)
+	end
+	son(SONS.couine, 0.6) -- la chute comique
+	local rouge = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
+	UI.degrade(rouge, rgb(176, 14, 28), rgb(34, 2, 8))
+	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(ombre and 0.7 or 0.5, 0.46), Size = UDim2.fromOffset(620, 300), BackgroundTransparency = 1, ZIndex = 6 })
+	adapterA(mots)
+	for _, t in {
+		texte(mots, "CAPTURÉ…", UDim2.fromScale(1, 0.44), nil, 118, rgb(255, 74, 62)),
+		texte(mots, "Le cerf t'a attrapé !", UDim2.fromScale(1, 0.15), UDim2.fromScale(0, 0.46), 38, OS),
+		texte(mots, enCage and "En cage à la cave : un autre raton peut te libérer" or "Éliminé : tu peux regarder la fin de la partie", UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.86), 24, OS),
+	} do
+		t.ZIndex, t.Rotation = 6, t.TextColor3 == OS and 0 or -5
+	end
+	task.wait(1.7)
+	rouge:Destroy()
+	mots:Destroy()
+	if ombre then
+		ombre:Destroy()
+	end
+	animer(voile, 0.7, { BackgroundTransparency = 1 })
+end
+function EFFETS.alarme()
+	if enPartie() then
+		secousse = 0.8
+		flash(ROUGE, 0.4, 1)
+	end
+end
+function EFFETS.quotidien(serie, montant)
+	task.wait(2)
+	EFFETS.bilan({ dessin = "cadeau", titre = "CADEAU DU JOUR", texte = "Jour " .. serie .. " d'affilée. Reviens demain, il grossira.", gains = montant, vip = true })
+end
+function EFFETS.bilan(d)
+	for _, enfant in bilan:GetChildren() do
+		if enfant:IsA("GuiObject") then
+			enfant:Destroy()
+		end
+	end
+	bilan.Visible = true
+	local fond = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = BLANC, BackgroundTransparency = 0.08, Active = true, ZIndex = 0 })
+	local perdu = d.gagne == false
+	UI.degrade(fond, perdu and rgb(74, 14, 22) or UI.C.VIOLET:Lerp(NUIT, 0.45), NUIT)
+	-- Les vainqueurs, en ombres chinoises.
+	for _, o in d.camp == "cerf" and { { "chasseur", -40, 90, 360, 510 } } or d.camp and { { "raton1", -10, 190, 300, 400 }, { "raton3", 710, 230, 280, 360 } } or {} do
+		UI.portrait(bilan, o[1], UDim2.fromOffset(o[4], o[5]), UDim2.fromOffset(o[2], o[3])).ImageColor3 = rgb(20, 14, 26)
+	end
+	if not perdu then
+		icone(bilan, d.dessin or "couronne", 92, UDim2.fromOffset(500, 58)).Rotation = -4
+	end
+	texte(bilan, d.titre, UDim2.fromOffset(800, 112), UDim2.fromOffset(100, 104), 100, perdu and UI.C.CREME or JAUNE).Rotation = -4
+	texte(bilan, d.texte, UDim2.fromOffset(800, 34), UDim2.fromOffset(100, 230), 29, OS)
+	local plaque = UI.panneau(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320, 284))
+	icone(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))
+	local total = texte(plaque, "+0", UDim2.fromOffset(180, 50), UDim2.fromOffset(146, d.butin and 17 or 34), 48, OS)
+	total.TextXAlignment = Enum.TextXAlignment.Left
+	if d.butin then
+		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 78), 21, UI.C.CREME)
+	end
+	bouton(bilan, "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280, 506), function()
+		bilan.Visible = false
+	end)
+	bouton(bilan, "Boutique", CUIR, UDim2.fromOffset(180, 64), UDim2.fromOffset(542, 506), function()
+		bilan.Visible = false
+		joueur:SetAttribute("Page", "boutique") -- le script Menu l'ouvre
+	end)
+	for k = 1, 20 do
+		total.Text = "+" .. math.floor(d.gains * k / 20)
+		task.wait(0.03)
+	end
+	-- Prochain objectif : l'article le moins cher qu'on n'a pas encore. (Le rappel VIP ne sort que si le passe est en vente.)
+	local ok, i = pcall(infos.InvokeServer, infos)
+	if not ok or not bilan.Visible then
+		return
+	end
+	local prochain
+	for _, a in Catalogue.Articles do
+		if a.prix and not a.conso and not i.possede[a.id] and (not prochain or a.prix < prochain.prix) then
+			prochain = a
+		end
+	end
+	if prochain then
+		local pieces = joueur.leaderstats["Pièces"].Value
+		local fond = cadre(bilan, { Position = UDim2.fromOffset(320, 446), Size = UDim2.fromOffset(360, 10), BackgroundColor3 = ETEINT })
+		arrondir(fond, 5, 0)
+		local plein = cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = JAUNE })
+		arrondir(plein, 7, 0)
+		animer(plein, 0.6, { Size = UDim2.fromScale(math.min(pieces / prochain.prix, 1), 1) })
+		texte(bilan, pieces >= prochain.prix and prochain.nom .. " : tu peux l'acheter !" or prochain.nom .. " : " .. pieces .. " / " .. prochain.prix, UDim2.fromOffset(600, 24), UDim2.fromOffset(200, 414), 21, OS)
+	end
+	if not d.vip and i.passes.vip.dispo and d.gains > 0 then
+		texte(bilan, "Avec le VIP : +" .. d.gains * 2, UDim2.fromOffset(600, 24), UDim2.fromOffset(200, 466), 20, UI.C.CREME)
+	end
+end
+effet.OnClientEvent:Connect(function(nom, ...)
+	if EFFETS[nom] then
+		EFFETS[nom](...)
+	end
+end)
+
+---------------------------------------------------------------- Place ou partie : on bascule tout l'écran d'un coup
+
+local musique = workspace:WaitForChild("MusiqueAmbiance", 10)
+local vent = Instance.new("Sound")
+vent.SoundId = "rbxassetid://" .. SONS.vent
+vent.Looped, vent.Volume, vent.SoundGroup = true, 0, UI.effets
+vent.Parent = script
+vent:Play()
+-- Poursuite : le serveur dit quand elle commence et finit ; l'ambiance s'efface derrière.
+local chasse = Instance.new("Sound")
+chasse.SoundId = "rbxassetid://" .. SONS.poursuite
+chasse.Looped, chasse.Volume, chasse.SoundGroup = true, 0, UI.musique
+chasse.Parent = script
+chasse:Play()
+local function majMusique()
+	local poursuivi = enPartie() and joueur:GetAttribute("Poursuite") == true
+	if poursuivi and chasse.Volume < 0.02 then
+		chasse.TimePosition = 0
+	end
+	animer(chasse, poursuivi and 0.5 or 2.5, { Volume = poursuivi and 0.5 or 0 })
+	if musique then
+		animer(musique, 1.5, { Volume = poursuivi and 0.1 or enPartie() and 0.4 or 0.08 })
+	end
+end
+joueur:GetAttributeChangedSignal("Poursuite"):Connect(majMusique)
+
+-- FPS : seules les lampes proches projettent des ombres (c'est ce qui coûte le plus cher).
+task.spawn(function()
+	while true do
+		local ici, proches = camera.CFrame.Position, {}
+		for _, l in game:GetService("CollectionService"):GetTagged("Ombre") do
+			if l.Parent then
+				table.insert(proches, { l, (l.Parent.Position - ici).Magnitude })
+			end
+		end
+		table.sort(proches, function(a, b)
+			return a[2] < b[2]
+		end)
+		for k, p in proches do
+			p[1].Shadows = enPartie() and k <= (UserInputService.PreferredInput == Enum.PreferredInput.Touch and 2 or 5) -- la pièce et ses quatre voisines ; deux sur téléphone
+		end
+		task.wait(0.5)
+	end
+end)
+-- FPS : dans la maison, on ne voit pas dehors ; la place et la rue sont retirées de l'affichage (chez soi seulement).
+local profondeur = Instance.new("DepthOfFieldEffect") -- la place seulement : la forêt s'adoucit, les personnages restent nets
+profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, profondeur.NearIntensity, profondeur.Parent = 24, 38, 0.16, 0, Lighting
+local exterieur = { workspace:WaitForChild("Decor"), workspace:WaitForChild("ZonesDepart") }
+local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
+local function basculer()
+	local dedans = enPartie()
+	viseur.Visible, vignette.Visible = dedans, dedans
+	for _, d in exterieur do
+		d.Parent = not dedans and workspace or nil
+	end
+	profondeur.Enabled = not dedans
+	Lighting.Brightness = dedans and 0 or soleil
+	Lighting.Ambient = dedans and rgb(36, 32, 32) or ambiance
+	animer(vent, 2, { Volume = dedans and 0.35 or 0 })
+	if not dedans then
+		for _, h in scene:GetChildren() do
+			if h:IsA("Highlight") then
+				h:Destroy()
+			end
+		end
+	end
+	if dedans then
+		cible = nil
+		regarder(nil)
+	end
+	animer(filtre, 0.8, dedans and { TintColor = rgb(222, 224, 236), Contrast = 0.1, Saturation = -0.25 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
+	majMusique()
+	majTactile()
+end
+joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
+joueur:GetAttributeChangedSignal("Role"):Connect(function()
+	majTactile()
+	if role() then
+		for _, p in manches do
+			p.Color = joueur:GetAttribute("Manche") or ENCRE
+			p.Material = Enum.Material.SmoothPlastic
+		end
+		for _, p in gants do
+			p.Color = joueur:GetAttribute("Gants") or PEAU
+			p.Material = Enum.Material.SmoothPlastic
+		end
+	end
+	if role() == "intrus" then
+		majAllure() -- touche déjà enfoncée au départ de la manche
+	end
+end)
+-- Le mur de télés de la décharge grésille.
+task.spawn(function()
+	while true do
+		for _, t in not enPartie() and game:GetService("CollectionService"):GetTagged("Tele") or {} do
+			t.Transparency = math.random() < 0.15 and 0.75 or 0
+		end
+		task.wait(0.12)
+	end
+end)
+basculer()

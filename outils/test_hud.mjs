@@ -1,0 +1,30 @@
+// Le HUD traverse une partie entière : chaque état de joueur, chaque sac, les deux rôles, clavier / manette / doigt. Une erreur Luau arrête le test.
+import*as M from"./monde.mjs";import*as g from"./gui.mjs";
+const j=g.joueur,E=M.G.t.Enum,u=M.game.GetService("UserInputService");M.Inst.prototype.GetImageForKeyCode=()=>"rbxasset://bouton.png";M.hooks.maxAttentes=3;
+const joueurs=["Ana","Bob","Zoé"].map((nom,k)=>{const o=new M.Inst("Player");Object.assign(o.pr,{Name:nom,DisplayName:nom,UserId:k+2});o.SetAttribute("Role","intrus");return o});
+const c=new M.Inst("Model"),h=new M.Inst("Part");h.pr.Name="HumanoidRootPart";h.pr.CFrame=new M.CF(new M.V(0,4,0));h.pr.AssemblyLinearVelocity=new M.V(20,0,0);h.ecrit("Parent",c);j.ecrit("Character",c);
+M.charger("Hud.client.luau");const ev=g.canal.FindFirstChild("Effet").ev.OnClientEvent,hb=M.services.RunService.ev.Heartbeat;
+let t=1e4;const os=M.G.t.os,horloge=os.t?os.t:os;const vrai=horloge.clock;horloge.clock=()=>t;const pas=()=>{M.hooks.attentes=0;t+=.1;hb.tirer(.1)};
+M.Inst.prototype.GetServerTimeNow=()=>t;if(Object.hasOwn(M.workspace,"GetServerTimeNow"))M.workspace.GetServerTimeNow=()=>t;
+const ecran=n=>g.ecran.FindFirstChild(n),textes=x=>x.ch.flatMap(e=>[...(e.pr.Visible===false?[]:[e.pr.Text||"",...textes(e)])]).filter(Boolean);
+const veut=(q,s,oui=true)=>{if(textes(ecran(q)).some(x=>String(x).includes(s))!==oui)throw Error(`${q} : « ${s} » ${oui?"absent":"présent"} dans ${textes(ecran(q)).join(" | ")}`)};
+const T=(k,v)=>g.tableau.SetAttribute(k,v),A=(k,v)=>j.SetAttribute(k,v),n=()=>M.workspace.GetServerTimeNow();
+for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.PreferredInput[mode]??E.PreferredInput.t?.[mode];
+ // raton
+ M.hooks.joueurs=[j,...joueurs];joueurs.forEach(o=>{o.SetAttribute("Statut","actif");o.SetAttribute("Vie",4)});
+ for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Quota",4);T("Livres",0);T("Reste",200);pas();
+ veut("Hud","3:20");veut("Hud","Fouille la maison");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();veut("HudRaton","3/5");veut("HudRaton","$68");veut("Hud","Rapporte ton sac");
+ A("Sac","Diadème maudit:3:120|Télé:2:40");pas();veut("HudRaton","5/5");veut("Hud","Sac plein");A("Sac","");T("Livres",2);ev.tirer("livre",160);pas();veut("HudRaton","vide");
+ for(const a of["sprint","discret","marche"]){A("Allure",a);pas()}for(const d of[.9,.6,.2,1]){A("Danger",d);pas()}veut("HudRaton","Cours !",false);
+ joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudRaton","s pour l'aider");veut("HudRaton","En cage");veut("HudRaton","Éliminé");
+ joueurs[0].SetAttribute("Statut","actif");pas();veut("HudRaton","s pour l'aider",false);A("Statut","aterre");A("DeboutA",n()+7);A("Vie",1);pas();veut("HudRaton","Debout dans");A("Statut","actif");pas();veut("HudRaton","Debout dans",false);ev.tirer("entendu");
+ for(const[k,v]of[["Marteau",true],["Projectile",true],["Marteau",undefined],["Projectile",undefined],["Recharge1",n()+5]]){A(k,v);pas()}
+ // fin, place, puis cerf
+ A("EnPartie",false);for(const k of["Vie","Sac","SacMax","Statut","Recharge1","Classe"])A(k,undefined);pas();T("Livres",0);
+ joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+13);A("EnPartie",true);pas();veut("HudCerf","Tu te réveilles");veut("HudCerf","Flair :");veut("Hud","Protège ton butin");
+ A("Reveil",n()-20);pas();veut("HudCerf","Tu te réveilles",false);veut("HudCerf","Flair :",false);
+ for(const p of[1,2,3,0]){A("Proximite",p);pas()}veut("HudCerf","Il est là !",false);veut("HudCerf","Un raton est proche",false);A("Bruit",1);ev.tirer("leurre",new M.V(0,4,-60));pas();veut("HudCerf","Au loin, ");t+=5;pas();
+ joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");pas();veut("HudCerf","1 / 3");joueurs[1].SetAttribute("Statut","actif");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudCerf","1 / 3");veut("HudCerf","Éliminé");
+ A("Recharge2",n()+14);pas();if(mode!=="Touch")veut("HudCerf","Charge : fonce");A("Embuscade",true);A("EmbuscadeFin",n()+7);A("Recharge5",n()+32);pas();A("Embuscade",undefined);A("Pieges",3);T("Livres",1);pas();veut("Hud","Protège ton butin");T("Livres",3);pas();veut("Hud","Un objet de plus et ils gagnent");T("Livres",1);
+ M.hooks.joueurs=[j,joueurs[0]];pas();veut("HudCerf","Éliminé",false);A("EnPartie",false);for(const k of["Recharge2","Recharge5","Reveil","Pieges","Proximite"])A(k,undefined);pas();console.log("ok",mode)}
+console.log("TOUT BON : HUD",[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "));

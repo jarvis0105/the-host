@@ -1,0 +1,44 @@
+import*as M from"./monde.mjs";import*as g from"./gui.mjs";
+const j=g.joueur;const at=o=>{for(const[k,v]of Object.entries(o))j.SetAttribute(k,v)};
+at({Classe:"Brain",FicheChargee:true,Preference:"auto"});g.tableau.SetAttribute("Statut","Appuie sur JOUER ou entre dans le portail");g.tableau.SetAttribute("File",0);
+const p=new M.Inst("Model");const h=new M.Inst("Part");h.pr.Name="HumanoidRootPart";h.pr.CFrame=new M.CF(new M.V(0,4,156));h.ecrit("Parent",p);j.ecrit("Character",p);
+const quoi=process.argv[2],[role,...etats]=quoi.split("-"),a=e=>etats.includes(e),manche_=/^(raton|cerf)$/.test(role);M.hooks.maxAttentes=3;
+const uis=M.game.GetService("UserInputService");M.Inst.prototype.GetImageForKeyCode=()=>"";
+if(a("tel")){uis.pr.PreferredInput=M.G.t.Enum.PreferredInput.Touch;M.workspace.pr.CurrentCamera.pr.ViewportSize=M.G.t.Vector2.new(844,332)}
+if(manche_){const n=M.workspace.GetServerTimeNow();at({EnPartie:true,Role:role==="cerf"?"proprio":"intrus",Statut:"actif",Vie:3,Endurance:70,Allure:"marche",Pieges:2,Proximite:a("pres")?3:a("calme")?0:2,Danger:a("calme")?1:a("pres")?.3:.6,SacMax:a("plein")?3:5,Sac:a("neuf")?"Vase Ming:1:42|Gramophone:2:48|Pendule:1:26":a("plein")?"Diadème maudit:3:120":a("calme")?"":"Tableau de maître:2:45|Coffret à bijoux:1:38"});if(role==="cerf")at({Classe:undefined,Vie:undefined,Sac:undefined});
+ for(const[k,v]of Object.entries({Livres:2,Quota:5,Libres:3,Reste:a("fin")?24:214,EnManche:true}))g.tableau.SetAttribute(k,v);
+ const autres=[["Ana","actif",4],["Bob","aterre",1],["Zoé","cage",2],["MaximilienDu59","attrape",1]].slice(0,role==="cerf"?4:3);
+ if(a("libres"))for(const x of autres)x[1]="actif";
+ M.hooks.joueurs=[j,...autres.map(([nom,s,v],k)=>{const o=new M.Inst("Player");Object.assign(o.pr,{Name:nom,DisplayName:nom,UserId:k+2});for(const[c,w]of Object.entries({EnPartie:true,Role:"intrus",Statut:s,Vie:v,DeboutA:n+9}))o.SetAttribute(c,w);const c=new M.Inst("Model"),t=new M.Inst("Part");t.pr.Name="HumanoidRootPart";t.pr.CFrame=new M.CF(new M.V(k*22-20,4,k*-25+30));t.ecrit("Parent",c);o.ecrit("Character",c);return o})];
+ h.pr.CFrame=new M.CF(new M.V(8,4,10));h.pr.AssemblyLinearVelocity=new M.V(18,0,0);
+ if(role==="cerf")at({Recharge1:n+9,Recharge3:n+4});
+ if(a("embuscade"))at({Embuscade:true,EmbuscadeFin:n+5,Recharge5:n+30});if(a("reveil"))at({Reveil:n+6,Recharge1:0,Recharge3:0,Proximite:0,Pieges:0});if(a("terre"))at({Statut:"aterre",DeboutA:n+9,Vie:1});if(a("recharge"))at({Recharge1:n+8})}
+if(a("tel")){const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),d=src.indexOf('local jeu = ecranGui("Jeu", 2)'),f=src.indexOf("UserInputService:GetPropertyChangedSignal(\"PreferredInput\"):Connect(majTactile)");
+ M.charger("jeu",`local ReplicatedStorage, UserInputService = game:GetService("ReplicatedStorage"), game:GetService("UserInputService")
+local UI, joueur = require(ReplicatedStorage:WaitForChild("Interface")), game:GetService("Players").LocalPlayer
+local ecranGui, adapterA, cadre, arrondir, icone = UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.icone
+local function role() return joueur:GetAttribute("Role") end
+local function enPartie() return true end
+local action = { FireServer = function() end }
+`+src.slice(d,f)+"\nmajTactile()")}
+if(role==="raton"){const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
+ M.charger("menace",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface"))
+local ecranGui, adapterA, cadre, arrondir, rgb = UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.rgb
+local SONS, son = { grogne = 1 }, function() end
+`+x("-- Le cerf approche : ses bois","local function image(dt)")+"local peur, battement, temps = 1 - "+j.GetAttribute("Danger")+", 0.2, 0\n"+x("	menace.Enabled = peur > 0","	camera.FieldOfView -= battement"))}
+if(/^(victoire|defaite|capture)$/.test(quoi)){at({EnPartie:quoi==="capture",Role:"intrus"});M.hooks.maxAttentes=quoi==="capture"?.5:60;const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
+ M.charger("scene",`local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UI, joueur = require(ReplicatedStorage:WaitForChild("Interface")), game:GetService("Players").LocalPlayer
+local Catalogue = require(ReplicatedStorage:WaitForChild("Catalogue"))
+local rgb, animer, ecranGui, adapterA, cadre, arrondir, texte, bouton, icone = UI.rgb, UI.animer, UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.texte, UI.bouton, UI.icone
+local JAUNE, CUIR, NUIT, OS, BLANC, ETEINT, MOUSSE = UI.C.JAUNE, UI.C.CUIR, UI.C.NUIT, UI.C.OS, UI.C.BLANC, UI.C.ETEINT, UI.C.MOUSSE
+local infos = ReplicatedStorage:WaitForChild("PasChezMoi"):WaitForChild("Infos")
+local SONS, son, secousse, corps, EFFETS = {}, function() end, 0, nil, {}
+`+x("local scene = ecranGui","-- Caché : deux battants")+x("function EFFETS.attrape","function EFFETS.alarme")+x("function EFFETS.bilan","effet.OnClientEvent")+(quoi==="capture"?`
+task.spawn(EFFETS.attrape, nil, true)`:`
+task.spawn(EFFETS.bilan, { titre = "${quoi==="victoire"?"VICTOIRE !":"DÉFAITE…"}", texte = "${quoi==="victoire"?"Les ratons ont réussi leur cambriolage !":"Le cerf a défendu sa maison !"}", gagne = ${quoi==="victoire"}, camp = "${quoi==="victoire"?"raton":"cerf"}", butin = "Butin volé : 4 / 4 objets, $145", gains = 250, vip = false })`));g.page(g.ecran.ch,"ecrans/"+quoi+".html","piece.png");console.log(quoi,[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "));process.exit()}
+M.charger("Hud.client.luau");
+if(manche_){const ev=g.canal.FindFirstChild("Effet").ev.OnClientEvent;if(role==="cerf"&&!a("calme")&&!a("reveil"))ev?.tirer("leurre",new M.V(40,4,-15));if(a("alerte")){const tk=M.G.t.task,w=tk.t?.wait??tk.wait,met=f=>{if(tk.t)tk.t.wait=f;else tk.wait=f};met(()=>{throw Error("ARRET")});try{ev?.tirer("alerte","CLAC ! Un piège à loup",M.G.t.Color3.fromRGB(224,24,44),2)}catch(e){if(e.message!=="ARRET")throw e}met(w)}g.tableau.SetAttribute("Reste",a("fin")?23:213);const hb=M.services.RunService?.ev.Heartbeat;hb?.tirer(.016)}
+else{M.charger("Menu.client.luau",quoi==="robux"?(await import("fs")).readFileSync(M.D+"Menu.client.luau","utf8").replace('onglet, rang = "skins"','onglet, rang = "robux"'):undefined);if(quoi==="pause"){at({EnPartie:true,Role:"intrus"})}else if(role!=="accueil"){j.SetAttribute("Page",role==="robux"?"boutique":role)}}
+if(quoi==="pause"){const m=M.RS.ch.find(e=>e.pr.Name==="TrashBanditsMenu")?.ch.find(e=>e.pr.Name==="Menu");m.ev.Pressed.tirer()}
+g.page(g.ecran.ch,"ecrans/"+quoi+".html",manche_||quoi==="pause"?"piece.png":"place1.png");console.log(quoi,[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "))

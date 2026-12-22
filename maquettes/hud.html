@@ -1,0 +1,110 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><title>HUD Trash Bandits</title>
+<link href="https://fonts.googleapis.com/css2?family=Denk+One&display=swap" rel="stylesheet">
+<style>
+:root{--charbon:#141317;--os:#efe6d2;--cendre:#a39b8c;--jaune:#ffb52e;--rouge:#ef3b2f;--carton:#b48650;--feutre:#4a3220}
+*{margin:0;box-sizing:border-box}body{background:#000;overflow:hidden}
+svg{display:block;font-family:"Denk One",sans-serif}
+text{fill:var(--os)}.j{fill:var(--jaune)}.r{fill:var(--rouge)}.c{fill:var(--cendre)}.k{fill:var(--feutre)}
+.o{paint-order:stroke;stroke:#0b0a0d;stroke-opacity:.75;stroke-width:3px;stroke-linejoin:round}
+</style><body><script>
+const Q=new URLSearchParams(location.search),E=Q.get("e")||"cerf",mob=/mobile/.test(E),cerf=/^cerf/.test(E),W=mob?844:1280,H=mob?390:760;
+const OS="#efe6d2",CH="#141317",JA="#ffb52e",RO="#ef3b2f",CE="#a39b8c",CA="#b48650",FE="#4a3220";
+const g=(x,y,s,c,a="")=>`<g transform="translate(${x} ${y}) scale(${s})" ${a}>${c}</g>`;
+const t=(x,y,s,c,k="",a="start")=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="${a}" class="o ${k}">${c}</text>`;
+const tp=(x,y,s,c,k="",a="start")=>`<text x="${x}" y="${y}" font-size="${s}" text-anchor="${a}" class="${k}">${c}</text>`;
+/* ---------- dessins, boîte 48 x 48, deux tons, sans contour ---------- */
+const I={
+flair:f=>`<path fill="${f}" d="M4 17c1-7 10-10 20-10s19 3 20 10c1 9-7 13-12 19-4 5-12 5-16 0C11 30 3 26 4 17z"/><path d="M11 19c2-5 9-4 9 1 0 4-4 5-6 3M37 19c-2-5-9-4-9 1 0 4 4 5 6 3" stroke="${CH}" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M8 34c-4 3 1 6-3 10M40 34c4 3-1 6 3 10" stroke="${f}" stroke-width="3.4" fill="none" stroke-linecap="round"/>`,
+charge:f=>`<path fill="${f}" d="M27 14l9 4 8 7-8 8-10 3-7-5v-12z"/><path d="M27 15c-1-6 3-9 9-10M31 9l-3-6M35 17c3-4 6-5 10-5M41 13l1-6" stroke="${f}" stroke-width="3.6" fill="none" stroke-linecap="round"/><circle cx="33" cy="23" r="2.4" fill="${CH}"/><path d="M14 17H4M12 25H1M14 33H6" stroke="${f}" stroke-width="3.6" stroke-linecap="round"/>`,
+piege:f=>`<path fill="${f}" d="M2.8 28.2L6.8 14.2 10.8 28.2zM9.9 24.4L13.9 10.4 17.9 24.4zM20.0 23.0L24.0 9.0 28.0 23.0zM30.1 24.4L34.1 10.4 38.1 24.4zM37.2 28.2L41.2 14.2 45.2 28.2z"/><ellipse cx="24" cy="31" rx="19.500" ry="9.500" fill="${CH}" stroke="${f}" stroke-width="4.600"/><ellipse cx="24" cy="30" rx="6" ry="2.800" fill="${f}"/><path fill="${f}" stroke="${CH}" stroke-width="1.600" d="M2.8 35.8L6.8 22.8 10.8 35.8zM9.9 39.6L13.9 26.6 17.9 39.6zM20.0 41.0L24.0 28.0 28.0 41.0zM30.1 39.6L34.1 26.6 38.1 39.6zM37.2 35.8L41.2 22.8 45.2 35.8z"/>`,
+cadenas:f=>`<path d="M16 22v-6a8 8 0 0 1 16 0v6" stroke="${f}" stroke-width="5" fill="none"/><rect x="10" y="21" width="28" height="22" rx="5" fill="${f}"/><circle cx="24" cy="30" r="3.6" fill="${CH}"/><path d="M24 31v7" stroke="${CH}" stroke-width="3.4" stroke-linecap="round"/><path d="M9 27H3M45 27h-6M9 35H1M47 35h-8" stroke="${f}" stroke-width="3.6" stroke-linecap="round"/>`,
+embuscade:f=>`<path fill="${f}" d="M4 21c5-1 12 1 17 6-4 6-15 6-17-6zM44 21c-5-1-12 1-17 6 4 6 15 6 17-6z"/><ellipse cx="14.500" cy="26.500" rx="2" ry="3.400" fill="${CH}"/><ellipse cx="33.500" cy="26.500" rx="2" ry="3.400" fill="${CH}"/><path d="M3 15l17 7M45 15l-17 7" stroke="${f}" stroke-width="3.6" stroke-linecap="round"/><path d="M14 41h20" stroke="${f}" stroke-width="3.6" stroke-linecap="round" stroke-dasharray="1 8"/>`,
+reperage:f=>`<path fill="${f}" d="M2 20c6-8 14-8 22-3 8-5 16-5 22 3-1 11-7 17-14 17-4 0-6-4-8-6-2 2-4 6-8 6C9 37 3 31 2 20z"/><circle cx="14" cy="24" r="5.400" fill="${CH}"/><circle cx="34" cy="24" r="5.400" fill="${CH}"/><circle cx="15.500" cy="22.500" r="2" fill="${JA}"/><circle cx="35.500" cy="22.500" r="2" fill="${JA}"/>`,
+poing:f=>`<path fill="${f}" d="M9 20c0-4 5-5 7-2 0-5 7-6 8-1 1-5 8-4 8 1 2-3 7-2 7 3v10c0 8-6 13-14 13S9 40 9 31z"/><path d="M16 19v8M24 18v9M32 19v8" stroke="${CH}" stroke-width="2.400" stroke-linecap="round"/><path fill="${f}" d="M9 19l2-14 6 13zM18 17l5-15 4 15zM28 17l6-14 5 16z"/>`,
+boule:f=>`<circle cx="22" cy="30" r="14" fill="${f}"/><rect x="24" y="11" width="9" height="8" rx="2" transform="rotate(28 28 15)" fill="${f}"/><path d="M33 11c2-6 7-6 9-3" stroke="${f}" stroke-width="3" fill="none" stroke-linecap="round"/><circle cx="43" cy="9" r="3.600" fill="${JA}"/><path d="M15 27c4-4 8 4 14 0M15 34c4-4 8 4 14 0" stroke="${CH}" stroke-width="2.800" fill="none" stroke-linecap="round"/>`,
+fromage:f=>`<path fill="${f}" d="M3 26L33 9c7 2 11 8 11 17z"/><path fill="${f}" d="M3 29h41v12H3z"/><circle cx="15" cy="35" r="3.600" fill="${CH}"/><circle cx="31" cy="37" r="4" fill="${CH}"/><circle cx="31" cy="19" r="3.400" fill="${CH}"/>`,
+hache:f=>`<path d="M12 44L31 9" stroke="${f}" stroke-width="5" stroke-linecap="round"/><path fill="${f}" d="M22 8c6 2 10 1 14-4 8 6 11 15 9 25-6-3-12-3-17 0-1-5-4-9-9-11z"/>`,
+micro:f=>`<rect x="17" y="5" width="14" height="23" rx="7" fill="${f}"/><path d="M11 22c0 17 26 17 26 0M24 35v8" stroke="${f}" stroke-width="3.600" fill="none" stroke-linecap="round"/>`,
+patte:f=>`<ellipse cx="24" cy="32" rx="11" ry="9" fill="${f}"/><ellipse cx="9" cy="22" rx="4.500" ry="6" fill="${f}"/><ellipse cx="19" cy="13" rx="4.500" ry="6.500" fill="${f}"/><ellipse cx="30" cy="13" rx="4.500" ry="6.500" fill="${f}"/><ellipse cx="39" cy="22" rx="4.500" ry="6" fill="${f}"/>`,
+coeur:f=>`<path fill="${f}" d="M24 42C8 31 4 23 4 16 4 6 18 3 24 13 30 3 44 6 44 16c0 7-4 15-20 26z"/>`,
+/* un objet volé : petit baluchon */
+butin:f=>`<path fill="${f}" d="M17 14c-3-6-1-9 1-10l6 4 6-4c2 1 4 4 1 10 10 6 14 14 12 22-1 5-5 7-19 7S6 41 5 36c-2-8 2-16 12-22z"/>`,
+};
+/* tête de raton, boîte 64 : état libre | terre | cage */
+const raton=(etat="libre",m="#a9a4b2")=>{const y=etat==="libre"?`<circle cx="21" cy="34" r="4.600" fill="${OS}"/><circle cx="43" cy="34" r="4.600" fill="${OS}"/><circle cx="22" cy="34" r="2.200" fill="${CH}"/><circle cx="42" cy="34" r="2.200" fill="${CH}"/>`:etat==="terre"?`<path d="M17 30l8 8m0-8l-8 8M39 30l8 8m0-8l-8 8" stroke="${OS}" stroke-width="3" stroke-linecap="round"/>`:`<path d="M16 34q5 5 10 0M38 34q5 5 10 0" stroke="${OS}" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+return`<path fill="${m}" d="M7 22L9 4l15 9zM57 22L55 4l-15 9z"/><path fill="${CH}" d="M12 17l1-7 7 4zM52 17l-1-7-7 4z"/><path fill="${m}" d="M32 9c15 0 25 9 26 22l5 8-8 1c-4 11-13 17-23 17S13 51 9 40l-8-1 5-8C7 18 17 9 32 9z"/><path fill="${OS}" d="M8 30c5-10 16-9 22-2l2 14-13 4C11 45 7 38 8 30zM56 30c-5-10-16-9-22-2l-2 14 13 4c8-1 12-8 11-16z"/><path fill="#2b2731" d="M8 33c4-8 15-9 21-2l2 8c-5 6-13 7-18 5-4-2-6-6-5-11zM56 33c-4-8-15-9-21-2l-2 8c5 6 13 7 18 5 4-2 6-6 5-11z"/><path fill="${OS}" d="M22 47c0-6 5-9 10-9s10 3 10 9-5 9-10 9-10-3-10-9z"/><ellipse cx="32" cy="42.500" rx="5" ry="3.600" fill="${CH}"/>${y}`};
+const cle=(x,y,c)=>`<text x="${x}" y="${y}" font-size="16" text-anchor="middle" class="o">${c}</text>`;
+/* ombre douce derrière un groupe : remplace les panneaux et leurs bordures */
+const ombre=(cx,cy,rx,ry,o=.8)=>`<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="url(#om)" opacity="${o}"/>`;
+/* capacité : icône seule ; en recharge elle se vide puis se remplit par le bas */
+let nc=0;const cap=(x,y,s,nom,touche,o={})=>{const id="c"+nc++,p=o.part??1;return g(x-s/2,y-s/2,s/48,(o.rot?`<g transform="rotate(${o.rot} 24 24)">`:"<g>")+
+ (p<1?`<g opacity=".28">${I[nom](OS)}</g><clipPath id="${id}"><rect x="-4" y="${48-48*p}" width="56" height="${48*p+4}"/></clipPath><g clip-path="url(#${id})" opacity=".62">${I[nom](OS)}</g>`:I[nom](o.actif?JA:OS))+"</g>")+
+ (o.compte?`<text x="${x+s*.46}" y="${y+s*.52}" font-size="${s*.5}" text-anchor="middle" class="o ${o.actif?"j":""}" style="stroke-width:7px;stroke-opacity:1">${o.compte}</text>`:"")+(touche?cle(x,y+s/2+21,touche):"")+
+ (o.points!==undefined?[0,1,2].map(k=>`<circle cx="${x-9+k*9}" cy="${y-s/2-7}" r="3" fill="${k<o.points?JA:"#6d675d"}"/>`).join(""):"")};
+/* temps et butin : commun aux deux rôles */
+const haut=(temps,n,q,legende,couleur,s=1)=>ombre(W/2,14*s,250*s,92*s,.95)+t(W/2,44*s,44*s,temps,"","middle")+Array.from({length:q},(_,k)=>g(W/2+(k-(q-1)/2)*28*s-11*s,56*s,.46*s,I.butin(k<n?couleur:"#5a554d"))).join("")+t(W/2,101*s,17*s,legende,"","middle");
+/* l'oreille du cerf : un disque, et une couronne qui s'allonge du côté du bruit */
+const oreille=(cx,cy,r,angle,force,texte)=>{let o=ombre(cx,cy,r*2.3,r*2.1,.9);
+ const bois=c=>`<path d="M${cx-10*c} ${cy-r-2}c${-6*c}-14 ${-24*c}-16 ${-26*c}-36M${cx-19*c} ${cy-r-19}c${3*c}-9 ${1*c}-14 ${-2*c}-20M${cx-31*c} ${cy-r-24}c${-8*c}-1 ${-13*c}-5 ${-15*c}-12" stroke="${OS}" stroke-width="${r*.1}" fill="none" stroke-linecap="round"/>`;
+ o+=bois(1)+bois(-1);o+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${CH}" opacity=".9"/><path d="M${cx} ${cy}L${cx-r*.62} ${cy-r*.78}A${r} ${r} 0 0 1 ${cx+r*.62} ${cy-r*.78}Z" fill="${OS}" opacity=".1"/>`;
+ for(let k=0;k<48;k++){const a=k*7.5,d=Math.abs(((a-angle+540)%360)-180),f=Math.exp(-(d*d)/900)*force,l=r*(.07+f*.42*(.65+.35*Math.abs(Math.sin(k*2.3))));if(Math.abs(((a+540)%360)-180)<24)continue;const R=a*Math.PI/180,x=Math.sin(R),y=-Math.cos(R),q=r+4;o+=`<path d="M${cx+x*q} ${cy+y*q}L${cx+x*(q+l)} ${cy+y*(q+l)}" stroke="${f>.25?JA:CE}" stroke-width="${r*.075}" stroke-linecap="round"/>`}
+ const R=angle*Math.PI/180;if(force)o+=`<circle cx="${cx+Math.sin(R)*r*.6}" cy="${cy-Math.cos(R)*r*.6}" r="${r*.13}" fill="${JA}"/><circle cx="${cx+Math.sin(R)*r*.6}" cy="${cy-Math.cos(R)*r*.6}" r="${r*.24}" stroke="${JA}" stroke-width="2" fill="none" opacity=".5"/><circle cx="${cx-r*.42}" cy="${cy+r*.35}" r="${r*.08}" fill="${JA}" opacity=".35"/>`;
+ return o+`<path d="M${cx} ${cy-r*.16}l${r*.13} ${r*.3}-${r*.13}-${r*.09}-${r*.13} ${r*.09}z" fill="${OS}"/>`+(texte||"")};
+/* la corde à linge : libre = assis dessus, à terre = affalé, capturé = pendu par la queue */
+const corde=(x0,y0,l,liste,s=1)=>{const n=liste.length,y=k=>y0+Math.sin((k+.5)/n*Math.PI)*16*s;let o=ombre(x0+l*.55,y0-4,l*.72,88*s,.9)+`<path d="M${x0-4} ${y0-13*s}q${-6*s} ${8*s} 1 ${16*s}" stroke="#8b8794" stroke-width="${4*s}" fill="none" stroke-linecap="round"/><circle cx="${x0-4}" cy="${y0-14*s}" r="${5*s}" fill="#8b8794"/><path d="M${x0} ${y0}Q${x0+l/2} ${y0+32*s} ${x0+l+30} ${y0-6}" stroke="${CA}" stroke-width="${3.6*s}" fill="none"/>`;
+ liste.forEach(([nom,e,sec],k)=>{const x=x0+(k+.5)*l/n,h=y(k),z=.78*s;
+  if(e==="cage")o+=`<path d="M${x} ${h}q${8*s} ${10*s} 0 ${20*s}" stroke="#8b8794" stroke-width="${8*s}" fill="none"/><rect x="${x-4*s}" y="${h-7*s}" width="${8*s}" height="${17*s}" rx="2" fill="${CA}"/><g transform="translate(${x} ${h+40*s}) rotate(180) scale(${z*.86}) translate(-32 -32)" opacity=".75">${raton("cage","#77727f")}</g>`+t(x,h+86*s,14*s,nom,"c","middle");
+  else if(e==="terre")o+=`<g transform="translate(${x} ${h-16*s}) rotate(28) scale(${z}) translate(-32 -32)">${raton("terre")}</g>`+t(x,h+27*s,14*s,nom,"","middle")+t(x,h+52*s,24*s,sec+" s","j","middle");
+  else o+=g(x-32*z,h-50*z,z,raton())+t(x,h+27*s,14*s,nom,"","middle")});return o};
+/* le sac du raton : il gonfle, le butin dépasse */
+const sac=(x,y,s,pris,max,val,plein)=>{const k=pris/max,l=52+k*30;return g(x,y,s,ombre(0,-60,150,120,.85)+
+ `<g transform="rotate(-9 -20 -140)"><path d="M-40-116c-16-12-18-32-2-40l-4-14h30l-4 14c16 8 14 28-2 40z" fill="#5f8fb8"/><path d="M-50-136q19 8 38 0" stroke="${OS}" stroke-width="4" fill="none"/></g><g transform="rotate(12 24 -136)"><path d="M4-122l-4-26 11 10 8-16 8 16 11-10-4 26z" fill="${JA}"/><circle cx="19" cy="-130" r="3.500" fill="${RO}"/></g>`+
+ `<path d="M-26-118C${-l-18}-96 ${-l-16}-34 ${-l+2}-8 ${-l+16} 6 ${l-16} 6 ${l-2}-8 ${l+16}-34 ${l+18}-96 26-118z" fill="#7a5a3a"/><path d="M${l*.4}-104C${l+14}-84 ${l+12}-34 ${l-2}-8c-8 9-20 11-34 11C${l*.7}-26 ${l*.72}-70 ${l*.4}-104z" fill="#5f442b"/>`+
+ `<path d="M-34-126q34 14 68 0l-7 18q-27 8-54 0z" fill="#8f6b46"/><path d="M-30-112q30 12 60 0" stroke="${JA}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M-${l*.62}-30l12 5M${l*.3}-14l12-6" stroke="${FE}" stroke-width="3" stroke-dasharray="5 4"/>`+
+ `<text x="0" y="-44" font-size="50" text-anchor="middle" class="o" style="stroke-width:6px;stroke-opacity:.9">${pris}/${max}</text><text x="0" y="-14" font-size="25" text-anchor="middle" class="o ${plein?"r":"j"}">${val}</text>`)};
+const etiquette=(x,y,r,nom,places,vers)=>{const l=nom.length*8.200+34;return`<path d="M${x+l-6} ${y}Q${(x+l+vers[0])/2} ${y+14} ${vers[0]} ${vers[1]}" stroke="${OS}" stroke-width="1.800" fill="none"/><g transform="rotate(${r} ${x+l/2} ${y})"><path d="M${x} ${y-14}h${l-12}l12 14-12 14h-${l-12}z" fill="${CA}"/><circle cx="${x+l-9}" cy="${y}" r="3" fill="${CH}"/>${tp(x+10,y+5.5,16,nom,"k")}${places>1?`<text x="${x+8}" y="${y+27}" font-size="13" class="o c">prend ${places} places</text>`:""}</g>`};
+/* le plan griffonné sur un bout de carton */
+const plan=(x,y,l,rot)=>{const c=l/4.600;let o=`<g transform="rotate(${rot} ${x+l/2} ${y+l/2})"><path d="M${x+3} ${y+2}l${l*.4}-3 ${l*.55} 4 ${3} ${l*.5}-4 ${l*.48}-${l*.5} 2-${l*.47}-3-2-${l*.46}z" fill="${CA}"/>`;
+ for(let i=0;i<3;i++)for(let j=0;j<3;j++)o+=`<rect x="${x+l*.14+i*c*1.150+(j%2)}" y="${y+l*.1+j*c*1.050}" width="${c*1.060}" height="${c*.96}" rx="2" fill="${i===1?"#a87b48":"#b38550"}" stroke="${FE}" stroke-width="2.600"/>`;
+ o+=`<path d="M${x+l*.52} ${y+l*.78}v${l*.08}" stroke="${FE}" stroke-width="3" stroke-dasharray="4 5"/>`+g(x+l*.52-11,y+l*.83,.46,I.butin(FE));
+ o+=`<circle cx="${x+l*.24}" cy="${y+l*.52}" r="5.500" fill="${OS}" stroke="${FE}" stroke-width="2.500"/><circle cx="${x+l*.75}" cy="${y+l*.2}" r="5.500" fill="${RO}" stroke="${FE}" stroke-width="2.500"/><path d="M${x+l*.6} ${y+l*.4}l8 17-8-5-8 5z" fill="${CH}" transform="rotate(-24 ${x+l*.6} ${y+l*.45})"/>`;
+ return o+`<rect x="${x+l*.34}" y="${y-9}" width="${l*.32}" height="17" fill="${OS}" opacity=".5" transform="rotate(-3 ${x+l/2} ${y})"/></g>`};
+const vies=(x,y,n,s)=>[0,1,2,3].map(k=>g(x+k*48*s*1.080,y,s,I.coeur(k<n?RO:"#5a554d"))).join("");
+const griffes=(x,y,n,s=1)=>[0,1,2].map(k=>`<path d="M${x+k*15*s} ${y}q${7*s} ${16*s}-${5*s} ${34*s}q${-3*s}-${16*s} ${5*s}-${34*s}z" fill="${k<n?RO:"#5a554d"}" stroke="${k<n?RO:"#5a554d"}" stroke-width="${3*s}" stroke-linejoin="round"/>`).join("");
+const copain=(x,y,nom,e,info,v,s=1)=>g(x,y,.56*s,e==="terre"?`<g transform="rotate(24 32 32)">${raton("terre")}</g>`:raton(e))+t(x+46*s,y+17*s,17*s,nom)+(info?t(x+46*s,y+34*s,14*s,info, ""):vies(x+46*s,y+22*s,v,.25*s));
+const paupieres=`<path d="M0 0H${W}V96Q${W/2} 214 0 96z" fill="#060507"/><path d="M0 ${H}H${W}V${H-120}Q${W/2} ${H-226} 0 ${H-120}z" fill="#060507"/>`;
+const aide=(n,txt,y)=>ombre(W/2,y-4,300,44,.85)+`<text x="${W/2}" y="${y}" font-size="19" text-anchor="middle" class="o"><tspan class="j">${n}</tspan>  ${txt}</text>`;
+let s="";
+if(E==="cerf"||E==="cerf-reveil"){const rev=E!=="cerf";
+ if(rev)s+=paupieres;
+ s+=haut(rev?"4:56":"3:34",rev?0:2,5,rev?"Protège ton butin":"2 objets volés sur 5",RO);
+ s+=corde(930,64,330,rev?[["Ana","libre"],["Bob","libre"],["Zoé","libre"],["Max","libre"]]:[["Ana","libre"],["Bob","terre",9],["Zoé","libre"],["Max","cage"]]);
+ s+=rev?oreille(112,650,50,0,0,t(186,648,21,"Rien autour de toi","c")):oreille(112,650,50,52,1,t(198,642,23,"Un raton est proche")+t(198,665,16,"Bruit fort, devant à droite","c"));
+ s+=ombre(W/2,H-34,330,86,.95);const X=k=>W/2+(k-3)*88,Y=H-62;
+ s+=cap(X(1),Y,50,"flair",1,rev?{}:{part:.45,compte:9})+cap(X(2),Y,50,"charge",2,{actif:rev})+cap(X(3),Y,50,"piege",3,{points:rev?3:2})+cap(X(4),Y,50,"cadenas",4)+cap(X(5),Y,50,"embuscade",5,rev?{}:{actif:1});
+ if(!rev)s+=`<path d="M${X(5)-22} ${Y-34}h44" stroke="#6d675d" stroke-width="4" stroke-linecap="round"/><path d="M${X(5)-22} ${Y-34}h31" stroke="${JA}" stroke-width="4" stroke-linecap="round"/>`;
+ s+=rev?aide("Charge","Fonce. Attention aux murs.",H-124):"";
+ if(rev)s+=ombre(W/2,170,220,46,.7)+t(W/2,176,24,`Tu te réveilles dans <tspan class="j">6</tspan>`,"","middle");
+ s+=g(W-52,H-52,.75,I.micro(CE))}
+if(E==="raton"||E==="raton-terre"){const te=E!=="raton";
+ s+=haut("3:34",2,5,te?"2 objets sur 5 à la décharge":"Rapporte ton sac à la décharge",JA);
+ s+=ombre(90,90,290,190,1)+g(16,10,1.120,raton(te?"terre":"libre"))+t(98,36,25,"Le Cerveau")+vies(98,46,te?0:3,.5);
+ s+=copain(26,94,"Bob","libre","",4)+copain(26,140,"Zoé",te?"libre":"terre",te?"":"À terre : <tspan class='j'>9 s</tspan> pour l'aider",2)+copain(26,186,"Max","cage","En cage : ouvre-lui");
+ s+=ombre(100,H-90,170,130,.6)+plan(22,H-172,150,-3);
+ s+=ombre(W/2,H-34,310,100,.95);const Y=H-66;
+ s+=cap(W/2-124,Y-4,70,"reperage","G",{rot:-5,part:te?.6:1,compte:te?14:""})+(te?"<g opacity='.35'>":"<g>")+cap(W/2-34,Y,56,"poing","Clic",{rot:4})+cap(W/2+48,Y,56,"boule","T",{rot:-4})+cap(W/2+130,Y,56,"fromage","H",{rot:5})+"</g>";
+ const e=.7;if(!te)s+=`<path d="M${W/2-46} ${H-124}h210" stroke="#5a554d" stroke-width="9" stroke-linecap="round"/><path d="M${W/2-46} ${H-124}h${210*e}" stroke="${JA}" stroke-width="9" stroke-linecap="round"/>`+g(W/2-184,H-139,.56,I.patte(OS))+t(W/2-152,H-118,17,"Tu marches");
+ if(!te)s+=etiquette(W-392,H-128,-4,"Diadème maudit",2,[W-160,H-158])+etiquette(W-338,H-78,5,"Vase Ming",1,[W-170,H-150]);
+ s+=sac(W-124,H-22,1.080,te?0:3,5,te?"vide":"$180");
+ if(!te)s+=ombre(W/2,152,230,48,.85)+griffes(W/2-128,136,2)+t(W/2-72,161,25,"Le cerf approche","r");
+ else s+=`<rect width="${W}" height="${H}" fill="${RO}" opacity=".12"/>`+ombre(W/2,H*.47,360,130,.95)+t(W/2,H*.45,46,"Tu es à terre","r","middle")+t(W/2,H*.45+34,20,"Un copain peut te relever avant que le cerf te capture","","middle")+`<path d="M${W/2-130} ${H*.45+60}h260" stroke="#5a554d" stroke-width="9" stroke-linecap="round"/><path d="M${W/2-130} ${H*.45+60}h140" stroke="${JA}" stroke-width="9" stroke-linecap="round"/>`+t(W/2+146,H*.45+66,20,"8 s","j");
+ s+=g(W-34,H-262,.5,I.micro(CE))}
+const rond=(x,y,r,nom,o={})=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${CH}" opacity=".72"/>`+cap(x,y,r*1.250,nom,"",o);
+const manche=`<circle cx="92" cy="${H-86}" r="52" fill="${CH}" opacity=".4"/><circle cx="92" cy="${H-86}" r="24" fill="${OS}" opacity=".35"/>`;
+if(E==="cerf-mobile"){s+=manche+haut("3:34",2,5,"2 objets volés sur 5",RO,.72)+corde(600,40,236,[["Ana","libre"],["Bob","terre",9],["Zoé","libre"],["Max","cage"]],.72)+oreille(64,78,30,52,1,t(114,74,16,"Un raton est proche")+t(114,92,12.500,"Bruit fort, devant à droite","c"));
+ s+=rond(W-62,H-62,40,"hache")+rond(W-148,H-44,28,"flair",{part:.45,compte:9})+rond(W-140,H-110,28,"charge")+rond(W-76,H-146,28,"piege",{points:2})+rond(W-206,H-92,28,"cadenas")+rond(W-140,H-176,28,"embuscade",{actif:1})}
+if(E==="raton-mobile"){s+=manche+haut("3:34",2,5,"Rapporte ton sac à la décharge",JA,.72)+ombre(60,60,230,130,1)+g(10,8,.78,raton())+t(68,26,17,"Le Cerveau")+vies(68,33,3,.36)+copain(14,64,"Bob","libre","",4,.8)+copain(14,98,"Zoé","terre","À terre : <tspan class='j'>9 s</tspan> pour l'aider",2,.8)+copain(14,132,"Max","cage","En cage : ouvre-lui",0,.8)+plan(W-108,14,94,3);
+ s+=griffes(W/2-84,92,2,.7)+t(W/2-44,110,17,"Le cerf approche","r")+sac(W/2+10,H-8,.66,3,5,"$180")+`<path d="M${W/2-150} ${H-18}h84" stroke="#5a554d" stroke-width="7" stroke-linecap="round"/><path d="M${W/2-150} ${H-18}h58" stroke="${JA}" stroke-width="7" stroke-linecap="round"/>`+t(W/2-150,H-30,14,"Tu marches");
+ s+=rond(W-62,H-62,40,"poing")+rond(W-148,H-48,30,"boule")+rond(W-138,H-116,30,"fromage")+rond(W-66,H-150,32,"reperage")}
+document.body.innerHTML=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}"><defs><radialGradient id="om"><stop offset="0" stop-color="#0c0b0f" stop-opacity=".88"/><stop offset=".55" stop-color="#0c0b0f" stop-opacity=".6"/><stop offset="1" stop-color="#0c0b0f" stop-opacity="0"/></radialGradient></defs><image href="piece.png" width="${W}" height="${H}" preserveAspectRatio="xMidYMid slice"/>${cerf?`<rect width="${W}" height="${H}" fill="#0a0810" opacity=".28"/>`:""}${s}</svg>`;
+</script></html>
