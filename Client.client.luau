@@ -1870,16 +1870,38 @@ function EFFETS.prise(source, mou, legende)
 	montrer(false)
 	vue:Destroy()
 end
+-- Trois coups de griffe qui déchirent l'écran : un sillon noir, le sang au milieu.
+local function griffes(parent, position, taille, z)
+	for k = 1, 3 do
+		local long = taille * (k == 2 and 1 or 0.82)
+		local g = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = position + UDim2.fromOffset((k - 2) * taille * 0.24, 0), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Rotation = 24 + k * 3, ZIndex = z })
+		for passe, couleur in { rgb(8, 2, 4), rgb(214, 24, 34) } do
+			for n = 0, 15 do -- seize tranches, larges au milieu et pointues aux bouts, qui apparaissent de haut en bas
+				local u = (n + 0.5) / 16
+				local large = taille * (passe == 1 and 0.085 or 0.05) * math.sin(math.pi * u ^ 0.8)
+				local t = cadre(g, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(math.sin(u * 3) * taille * 0.05, (u - 0.5) * long), Size = UDim2.fromOffset(large, long / 16 + 1), BackgroundColor3 = couleur:Lerp(Color3.new(), passe == 2 and u * 0.5 or 0), Visible = false, ZIndex = z })
+				task.delay(k * 0.06 + u * 0.1, function()
+					t.Visible = true
+				end)
+			end
+		end
+	end
+end
+-- Un titre qui s'abat : il arrive trop gros et se plante.
+local function abattre(t, angle)
+	local e = Instance.new("UIScale")
+	e.Scale, e.Parent, t.Rotation = UI.secousses and 1.9 or 1, t, angle
+	animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+end
 function EFFETS.attrape(proprio, enCage)
 	local ombre
-	secousse = 1
 	voile.BackgroundColor3 = Color3.new()
 	voile.BackgroundTransparency = 0
-	son(SONS.grogne, 1)
+	son(SONS.grogne, 0.5)
 	local d = proprio and proprio:FindFirstChild("Deguisement")
 	local source = d and d:FindFirstChild("Corps") or corps and corps:FindFirstChild("chasseur")
 	if source then
-		local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = rgb(70, 34, 32), LightColor = rgb(255, 170, 130), LightDirection = Vector3.new(0.25, 1, 0.7), Visible = false })
+		local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = Vector3.new(0.25, 1, 0.7) })
 		local monde = Instance.new("WorldModel")
 		monde.Parent = vue
 		local double = source:Clone()
@@ -1910,52 +1932,77 @@ function EFFETS.attrape(proprio, enCage)
 		cam.FieldOfView = 62
 		cam.Parent = vue
 		vue.CurrentCamera = cam
-		-- Le silence avant : dans le noir, deux yeux rouges s'ouvrent.
-		local ambiance, clarte, face = vue.Ambient, vue.LightColor, tete.Position + Vector3.yAxis * taille * 0.5
-		vue.Ambient, vue.LightColor, vue.Visible = Color3.new(), Color3.new(), true
-		cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * 5, face)
+		-- Dans le noir, il ne reste que ses yeux : loin d'un côté, puis plus près de l'autre, la tête penchée… puis plus rien. C'est ce vide qui fait peur.
+		-- Une fois sur trois, il n'y a qu'un seul regard : on ne peut pas s'y habituer.
+		local face, cote = tete.Position + Vector3.yAxis * taille * 0.5, math.random() < 0.5 and -1 or 1
+		local yeux = {}
 		for _, p in double:GetDescendants() do
 			if p.Name == "Eyes" then
-				local ouvert = p.Size
-				p.Size = Vector3.new(ouvert.X, 0.02, ouvert.Z)
-				animer(p, 0.2, { Size = ouvert }, Enum.EasingStyle.Quint)
+				yeux[p] = p.Size
 			end
 		end
-		task.wait(0.5)
-		vue.Ambient, vue.LightColor = ambiance, clarte
+		local function regard(distance, decalage, penche, duree)
+			cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * distance, face) * CFrame.Angles(0, math.rad(decalage), math.rad(penche))
+			vue.Visible = true
+			for p, ouvert in yeux do
+				p.Size = Vector3.new(ouvert.X, 0.02, ouvert.Z)
+				animer(p, 0.16, { Size = ouvert }, Enum.EasingStyle.Quint)
+			end
+			task.wait(duree)
+			vue.Visible = false
+		end
+		if math.random() > 0.34 then
+			regard(11, cote * 17, 0, 0.42)
+			task.wait(0.12)
+		end
+		son(SONS.craquement, 0.5)
+		regard(5, cote * -9, cote * 24, 0.38)
+		task.wait(0.34)
+		-- Il est là. Il surgit en deux images, le grand-angle lui déforme la gueule, sa tête se tord par à-coups.
+		vue.Ambient, vue.LightColor, vue.Visible = rgb(74, 34, 32), rgb(255, 170, 130), true
 		son(SONS.cri, 1)
+		son(SONS.stinger, 0.9)
 		son(SONS.os, 0.9)
 		secousse = 1
-		local t0 = os.clock()
-		while os.clock() - t0 < 1.25 do
-			local t = os.clock() - t0
-			local a = math.min(t / 0.14, 1)
-			local recul = taille * (6.2 - 4.1 * a - 0.35 * t)
-			local force = 5 * (1 - t / 1.6)
-			local vise = tete.Position - Vector3.yAxis * taille * 0.12
-			cam.CFrame = CFrame.lookAt(vise + Vector3.new(0, -taille * 0.35, -recul), vise) * CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force * 2.4))
-			vue.ImageColor3 = math.random() < 0.12 and rgb(255, 40, 30) or BLANC
+		local doux, vise = not UI.secousses, tete.Position + Vector3.yAxis * taille * 0.5
+		local t0, t = os.clock(), 0
+		while t < 1.05 do
+			t = os.clock() - t0
+			local a = math.min(t / (doux and 0.3 or 0.07), 1)
+			local mord = math.clamp((t - 0.88) / 0.17, 0, 1) -- à la fin, il se jette sur toi
+			local recul = taille * (6.2 - 4.35 * a - 0.2 * t - 0.45 * mord)
+			local force = doux and 0 or 5.5 * (1 - t * 0.6)
+			local tordu = doux and 0 or ({ 0, -13, 9, -20, 6 })[math.min(math.floor(t / 0.19) + 1, 5)] * cote
+			cam.FieldOfView = 62 + (doux and 6 or 26) * a
+			cam.CFrame = CFrame.lookAt(vise + Vector3.new(0, -taille * 0.25, -recul), vise)
+				* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
+			vue.ImageColor3 = not doux and t > 0.5 and t < 0.6 and rgb(255, 40, 30) or BLANC -- un seul éclair rouge : pas de clignotement rapide, dangereux pour les épileptiques
 			task.wait()
 		end
-		-- Il recule : une ombre dans le rouge, il ne reste que ses yeux.
+		-- Noir. Puis son ombre dans le rouge : il ne reste que ses yeux.
+		vue.Visible = false
+		son(SONS.choc, 1)
+		task.wait(0.14)
 		ombre, vue.BackgroundTransparency, vue.ImageColor3 = vue, 1, BLANC
-		vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.28, 0.56)
-		local vise = tete.Position - Vector3.yAxis * taille * 1.6
-		cam.CFrame = CFrame.lookAt(vise - Vector3.zAxis * taille * 8, vise)
+		vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
+		vise = tete.Position - Vector3.yAxis * taille * 0.9
+		cam.FieldOfView, cam.CFrame = 62, CFrame.lookAt(vise - Vector3.zAxis * taille * 6.4, vise)
+		vue.Visible = true
 	end
 	son(SONS.couine, 0.6) -- la chute comique
 	local rouge = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
-	UI.degrade(rouge, rgb(176, 14, 28), rgb(34, 2, 8))
-	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(ombre and 0.7 or 0.5, 0.46), Size = UDim2.fromOffset(620, 300), BackgroundTransparency = 1, ZIndex = 6 })
+	UI.degrade(rouge, rgb(12, 4, 7), rgb(150, 12, 24))
+	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(ombre and 0.68 or 0.5, 0.5), Size = UDim2.fromOffset(660, 420), BackgroundTransparency = 1, ZIndex = 6 })
 	adapterA(mots)
-	for _, t in {
-		texte(mots, "CAPTURÉ…", UDim2.fromScale(1, 0.44), nil, 118, rgb(255, 74, 62)),
-		texte(mots, "Le cerf t'a attrapé !", UDim2.fromScale(1, 0.15), UDim2.fromScale(0, 0.46), 38, OS),
-		texte(mots, enCage and "En cage à la cave : un autre raton peut te libérer" or "Éliminé : tu peux regarder la fin de la partie", UDim2.fromScale(1, 0.1), UDim2.fromScale(0, 0.86), 24, OS),
-	} do
-		t.ZIndex, t.Rotation = 6, t.TextColor3 == OS and 0 or -5
-	end
-	task.wait(1.7)
+	griffes(mots, UDim2.fromOffset(330, 190), 760, 6)
+	local titre = texte(mots, enCage and "CAPTURÉ" or "ÉLIMINÉ", UDim2.fromOffset(660, 150), UDim2.fromOffset(0, 90), 140, OS)
+	titre.ZIndex = 7
+	abattre(titre, -5)
+	local etiquette = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(330, 272), Size = UDim2.fromOffset(520, 92), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.1, ZIndex = 7 })
+	arrondir(etiquette, 12, 0)
+	texte(etiquette, enCage and "En cage à la cave" or "Le cerf t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
+	texte(etiquette, enCage and "Un autre raton peut encore te libérer" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
+	task.wait(1.9)
 	rouge:Destroy()
 	mots:Destroy()
 	if ombre then
@@ -1982,27 +2029,43 @@ function EFFETS.bilan(d)
 	bilan.Visible = true
 	local fond = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = BLANC, BackgroundTransparency = 0.08, Active = true, ZIndex = 0 })
 	local perdu = d.gagne == false
-	UI.degrade(fond, perdu and rgb(74, 14, 22) or UI.C.VIOLET:Lerp(NUIT, 0.45), NUIT)
+	local x = perdu and 200 or 0 -- défaite : le vainqueur occupe la gauche, le texte passe à droite
+	UI.degrade(fond, perdu and rgb(10, 5, 8) or UI.C.VIOLET:Lerp(NUIT, 0.45), perdu and rgb(104, 10, 22) or NUIT)
+	if perdu and d.camp == "cerf" then -- le cerf, noir sur rouge : on ne voit que ses yeux
+		local v = UI.portrait(bilan, "chasseur", UDim2.fromOffset(620, 860), UDim2.fromOffset(-250, -110), 11)
+		v.Ambient, v.LightColor = rgb(26, 8, 12), rgb(96, 20, 24)
+		son(SONS.grogne, 0.6)
+	end
 	-- Les vainqueurs, en ombres chinoises.
-	for _, o in d.camp == "cerf" and { { "chasseur", -40, 90, 360, 510 } } or d.camp and { { "raton1", -10, 190, 300, 400 }, { "raton3", 710, 230, 280, 360 } } or {} do
+	for _, o in d.camp == "cerf" and (perdu and {} or { { "chasseur", -40, 90, 360, 510 } }) or d.camp and perdu and { { "raton3", -190, 170, 330, 440 }, { "raton1", 0, 230, 280, 370 } } or d.camp and { { "raton1", -10, 190, 300, 400 }, { "raton3", 710, 230, 280, 360 } } or {} do
 		UI.portrait(bilan, o[1], UDim2.fromOffset(o[4], o[5]), UDim2.fromOffset(o[2], o[3])).ImageColor3 = rgb(20, 14, 26)
 	end
 	if not perdu then
 		icone(bilan, d.dessin or "couronne", 92, UDim2.fromOffset(500, 58)).Rotation = -4
 	end
-	texte(bilan, d.titre, UDim2.fromOffset(800, 112), UDim2.fromOffset(100, 104), 100, perdu and UI.C.CREME or JAUNE).Rotation = -4
-	texte(bilan, d.texte, UDim2.fromOffset(800, 34), UDim2.fromOffset(100, 230), 29, OS)
-	local plaque = UI.panneau(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320, 284))
+	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), perdu and 124 or 100, perdu and OS or JAUNE)
+	titre.ZIndex = 2
+	if perdu then
+		abattre(titre, -4)
+	else
+		titre.Rotation = -4
+	end
+	texte(bilan, d.texte, UDim2.fromOffset(700, 34), UDim2.fromOffset(150 + x, 212), 29, OS).ZIndex = 2
+	local manque = (d.voulu or 0) - (d.livres or 0)
+	if perdu and d.camp == "cerf" and manque > 0 then -- si près du but : c'est ce qui donne envie de rejouer
+		texte(bilan, manque == 1 and "Il ne manquait qu'un objet !" or "Il manquait " .. manque .. " objets", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
+	end
+	local plaque = UI.panneau(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320 + x, 292))
 	icone(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))
 	local total = texte(plaque, "+0", UDim2.fromOffset(180, 50), UDim2.fromOffset(146, d.butin and 17 or 34), 48, OS)
 	total.TextXAlignment = Enum.TextXAlignment.Left
 	if d.butin then
 		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 78), 21, UI.C.CREME)
 	end
-	bouton(bilan, "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280, 506), function()
+	bouton(bilan, "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280 + x, 506), function()
 		bilan.Visible = false
 	end)
-	bouton(bilan, "Boutique", CUIR, UDim2.fromOffset(180, 64), UDim2.fromOffset(542, 506), function()
+	bouton(bilan, "Boutique", CUIR, UDim2.fromOffset(180, 64), UDim2.fromOffset(542 + x, 506), function()
 		bilan.Visible = false
 		joueur:SetAttribute("Page", "boutique") -- le script Menu l'ouvre
 	end)
@@ -2023,15 +2086,15 @@ function EFFETS.bilan(d)
 	end
 	if prochain then
 		local pieces = joueur.leaderstats["Pièces"].Value
-		local fond = cadre(bilan, { Position = UDim2.fromOffset(320, 446), Size = UDim2.fromOffset(360, 10), BackgroundColor3 = ETEINT })
+		local fond = cadre(bilan, { Position = UDim2.fromOffset(320 + x, 456), Size = UDim2.fromOffset(360, 10), BackgroundColor3 = ETEINT })
 		arrondir(fond, 5, 0)
 		local plein = cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = JAUNE })
 		arrondir(plein, 7, 0)
 		animer(plein, 0.6, { Size = UDim2.fromScale(math.min(pieces / prochain.prix, 1), 1) })
-		texte(bilan, pieces >= prochain.prix and prochain.nom .. " : tu peux l'acheter !" or prochain.nom .. " : " .. pieces .. " / " .. prochain.prix, UDim2.fromOffset(600, 24), UDim2.fromOffset(200, 414), 21, OS)
+		texte(bilan, pieces >= prochain.prix and prochain.nom .. " : tu peux l'acheter !" or prochain.nom .. " : " .. pieces .. " / " .. prochain.prix, UDim2.fromOffset(600, 24), UDim2.fromOffset(200 + x, 424), 21, OS)
 	end
 	if not d.vip and i.passes.vip.dispo and d.gains > 0 then
-		texte(bilan, "Avec le VIP : +" .. d.gains * 2, UDim2.fromOffset(600, 24), UDim2.fromOffset(200, 466), 20, UI.C.CREME)
+		texte(bilan, "Avec le VIP : +" .. d.gains * 2, UDim2.fromOffset(600, 24), UDim2.fromOffset(200 + x, 474), 20, UI.C.CREME)
 	end
 end
 effet.OnClientEvent:Connect(function(nom, ...)

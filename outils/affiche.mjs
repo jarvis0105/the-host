@@ -71,3 +71,4 @@ if(process.argv.includes("video")){const I=[];for(let i=0;i<72;i++){const t=i/24
  fs.writeFileSync("video_couloir.json",JSON.stringify(I))}
 // La façade seule : le reste de la maison ne se voit pas de la rue.
 if(fs.existsSync("maison.json"))ecrire("affiche_facade.json",JSON.parse(fs.readFileSync("maison.json")).filter(p=>p.p[2]+p.s[2]/2>50&&p.p[2]<100));
+export{acteur,assembler,E,fs};

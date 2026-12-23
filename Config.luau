@@ -37,12 +37,18 @@ return {
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
 		attenteSeul = 18, -- secondes à attendre un autre joueur avant de lancer une partie seul
-		vitesse = 0.92, -- par rapport à un joueur
-		vue = 48, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
-		reaction = 0.5, -- temps avant de réagir
+		-- Il monte en puissance : { au début, à la fin }, selon le butin livré ou le temps passé (le plus avancé des deux).
+		crescendo = {
+			vitesse = { 0.94, 1.04 }, -- par rapport à un joueur ; à 1.04, un raton qui sprinte le sème encore
+			vue = { 50, 64 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
+			reaction = { 0.4, 0.15 }, -- temps avant de réagir
+			repit = { 1.5, 1 }, -- pause après un coup réussi
+			fouille = { 0.55, 0.9 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			ruse = { 0, 0.3 }, -- chance d'approcher un bruit en Embuscade (coup double : jamais au début)
+			charge = { 0.05, 0.1 }, -- chance de charger, dix fois par seconde, quand la voie est libre
+		},
+		traque = 12, -- secondes à fouiller les pièces voisines après avoir perdu quelqu'un
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
-		repit = 1.6, -- pause après un coup réussi
-		fouille = 0.5, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
 	},
 	Invulnerable = 2.5, -- après un coup
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
@@ -69,7 +75,7 @@ return {
 	},
 	CompteARebours = 15, -- dans le cercle de lumière
 	PiecesTiroir = 15,
-	DureeCapture = 2.2, -- jumpscare, avant le retour à la place
+	DureeCapture = 3.1, -- jumpscare, avant le retour à la place
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 9, -- petit film de fin : les gagnants fêtent ça, les perdants regardent depuis une cage
 	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir

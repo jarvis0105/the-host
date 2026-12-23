@@ -643,7 +643,19 @@ return function(o)
 
 	-- `lieux` : où il fait sa ronde.
 	function P.piloter(bot, m, lieux)
-		local R = CONFIG.BotCerf
+		local R, palier = { patience = CONFIG.BotCerf.patience }, -1
+		local function doser() -- plus la partie avance, plus il est dangereux
+			local c = math.clamp(math.max(m.livres / m.quota, 1 - (m.fin - os.clock()) / CONFIG.DureeManche), 0, 1)
+			if math.abs(c - palier) > 0.05 then
+				palier = c
+				for nom, b in CONFIG.BotCerf.crescendo do
+					R[nom] = b[1] + (b[2] - b[1]) * c
+				end
+				P.elan = R.vitesse
+				o.vitesseProprio()
+			end
+		end
+		doser()
 		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
 		local chemin = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
 		local portes = {}
@@ -656,6 +668,7 @@ return function(o)
 		end
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge = nil, nil, nil, 0
+		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
 		bot.entendre = function(nom, a)
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
 			if p then -- un bruit donne une direction, pas une position exacte
@@ -744,6 +757,30 @@ return function(o)
 			end
 		end
 
+		local function fouiller(t, chance) -- une cachette tout près, s'il y en a une
+			local pres = {}
+			for _, a in m.maison.armoires do
+				local ecart = a.Position - h.Position
+				if ecart.Magnitude < 18 and math.abs(ecart.Y) < 6 then
+					table.insert(pres, a)
+				end
+			end
+			cachette = pres[1] and math.random() < chance and { pres[math.random(#pres)], t + 7 } or nil
+			return cachette ~= nil
+		end
+		local function voisines(vers) -- les deux pièces les plus proches de là où il filait
+			local vise, choix = h.Position + (vers.Magnitude > 1 and vers.Unit * 18 or V(0, 0, 0)), {}
+			for _, l in lieux do
+				if (l - h.Position).Magnitude > 8 then
+					table.insert(choix, l)
+				end
+			end
+			table.sort(choix, function(a, b)
+				return (a - vise).Magnitude < (b - vise).Magnitude
+			end)
+			return choix[1], choix[2]
+		end
+
 		local function agir(t)
 			-- 1. Un raton à terre : il va le ramasser. Même délai qu'un joueur, le temps qu'un copain arrive.
 			local gisant, loin = nil, 70
@@ -784,6 +821,8 @@ return function(o)
 				end
 				proie, vueA, piste, cachette, ronde = vu, t, nil, nil, nil
 				local cible = racine(vu).Position
+				fuite, traque = racine(vu).AssemblyLinearVelocity * V(1, 0, 1), nil
+				local devant = cible + fuite * math.min(d / 40, 0.5) -- il coupe la route au lieu de courir derrière
 				if t < pause then
 					humain:MoveTo(h.Position)
 				elseif d < CONFIG.PorteeFrappe * 0.8 then
@@ -792,11 +831,11 @@ return function(o)
 					o.frapper(bot)
 				else
 					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 then
-						humain:MoveTo(cible) -- en ligne droite : rien ne le gêne
-						if d > 13 and math.random() < 0.04 and t > (etat[bot].recharges[2] or 0) then
+						humain:MoveTo(devant) -- en ligne droite : rien ne le gêne
+						if d > 13 and math.random() < R.charge and t > (etat[bot].recharges[2] or 0) then
 							P.pouvoir(bot, 2)
 							charge = t + 1.25 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
-							humain:MoveTo(h.Position + (cible - h.Position).Unit * 60)
+							humain:MoveTo(h.Position + (devant - h.Position).Unit * 60)
 						end
 					else
 						aller(cible)
@@ -812,22 +851,19 @@ return function(o)
 
 			-- 3. Il l'a perdu, ou il a entendu quelque chose : il va voir, et ouvre parfois une cachette tout près.
 			if piste and t > piste[2] then
+				local reste = (piste[1] - h.Position).Magnitude
+				if not proie and t > ruse and reste > 14 and reste < 45 then -- il a entendu sans être vu : parfois, il se tait et vient quand même
+					ruse = t + 10
+					capacite(5, R.ruse)
+				end
 				local arrive = aller(piste[1])
 				if arrive == nil and t < piste[2] + 14 then
 					return
 				end
 				local poursuivait = proie ~= nil and t < vueA + 14
-				piste, proie, pause = nil, nil, t + 0.8
-				if math.random() < (poursuivait and R.fouille or R.fouille / 2) then
-					local pres = {}
-					for _, a in m.maison.armoires do
-						local ecart = a.Position - h.Position
-						if ecart.Magnitude < 18 and math.abs(ecart.Y) < 6 then
-							table.insert(pres, a)
-						end
-					end
-					cachette = pres[1] and { pres[math.random(#pres)], t + 7 }
-				elseif not poursuivait then
+				piste, proie, pause = nil, nil, t + (poursuivait and 0.3 or 0.7)
+				traque = poursuivait and { fin = t + CONFIG.BotCerf.traque, voisines(fuite) } or nil
+				if not fouiller(t, poursuivait and R.fouille or R.fouille / 2) and not poursuivait then
 					capacite(1, 0.5)
 				end
 				return
@@ -847,6 +883,21 @@ return function(o)
 					end)
 				elseif aller(placard.Position + (placard:GetAttribute("Sortie") or V(-1, 0, 0)) * 4) == false or t > cachette[2] then
 					cachette = nil
+				end
+				return
+			end
+
+			-- Il ne lâche pas l'affaire : il passe les pièces vers lesquelles sa proie filait.
+			if traque then
+				local arrive = traque[1] and aller(traque[1])
+				if not traque[1] or t > traque.fin then
+					traque = nil
+				elseif arrive ~= nil then
+					table.remove(traque, 1)
+					pause = t + (arrive and 0.5 or 0.1)
+					if arrive then
+						fouiller(t, R.fouille / 2)
+					end
 				end
 				return
 			end
@@ -881,6 +932,7 @@ return function(o)
 			if t < m.reveil or t < m.sonne then
 				bloqueA = t
 			elseif t > charge then
+				doser()
 				ouvrir()
 				agir(t)
 			end

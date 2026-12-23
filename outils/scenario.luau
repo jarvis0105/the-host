@@ -220,11 +220,20 @@ local piloter = Partie.piloter
 function Partie.piloter() end -- le scénario le lance lui-même, au premier plan
 local r2, mz2 = maisonNeuve()
 n = 0
-local pilote, bot, loinAvant = false, nil, nil
+local pilote, bot, loinAvant, essai = false, nil, nil, nil
 brancherPas(function()
 	n += 1
 	if not manche or manche.finie then return end
-	if pilote then
+	if essai then -- il voit un raton filer vers la droite, le perd, et doit fouiller la pièce de droite, pas celle de gauche
+		essai.n += 1
+		avancerBot(bot)
+		if essai.n == 6 then
+			teleporter(A, CFrame.new(centre(1) + V(0, 300, 0)))
+		end
+		if (racine(bot).Position - essai.but).Magnitude < 7 or essai.n > 200 then
+			manche.finie = true
+		end
+	elseif pilote then
 		avancerBot(bot)
 		if not fin.arrive and (racine(bot).Position - racine(A).Position).Magnitude < 20 then
 			fin.arrive = os.clock() - fin.debut
@@ -257,6 +266,20 @@ brancherPas(function()
 		assert(fin.frappe, "le bot n'a jamais touche le raton")
 		assert(fin.arrive < 4.5, "le bot hésite à chaque bruit : " .. fin.arrive .. " s")
 		assert(manche.intrus[A] == "attrape", "capture par le bot : " .. manche.intrus[A])
+		assert(Partie.elan < 0.97, "il démarre doucement : " .. Partie.elan)
+		local c, livres = centre(1), manche.livres
+		manche.butins, manche.intrus[A], manche.livres = {}, "actif", manche.quota
+		etat[A].cache, etat[A].invulnerable = nil, os.clock() + 99
+		teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0)))
+		teleporter(A, CFrame.new(c + V(25, 3, 0)))
+		racine(A).AssemblyLinearVelocity = V(20, 0, 0)
+		essai = { n = 0, but = c + V(48, 3, 0) }
+		piloter(bot, manche, { c + V(-14, 3, 0), essai.but })
+		assert(essai.n > 6 and essai.n <= 200, "il abandonne au lieu de fouiller la pièce d'à côté")
+		assert(Partie.elan > 1.03 and bot.Character.Humanoid.WalkSpeed > 18, "il ne monte pas en puissance : " .. Partie.elan)
+		print("   perdu de vue, retrouve la bonne pièce en " .. essai.n / 10 .. " s")
+		racine(A).AssemblyLinearVelocity = Vector3.zero
+		manche.intrus[A], manche.livres, essai = "attrape", livres, nil
 		print("   frappe en " .. math.floor(fin.frappe - fin.debut) .. " s, capture en " .. math.floor(os.clock() - fin.debut) .. " s")
 	end
 end)

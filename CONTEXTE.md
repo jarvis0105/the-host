@@ -17,7 +17,8 @@
 6. Refonte du hub, de la maison et des menus d'après [cette image](maquettes/reference-refonte.webp).
 7. Après le premier essai du créateur dans Roblox, le 22 décembre 2026 : marche redressée, manoir à tours, serre et garage, camionnettes à la place de la décharge, cerf joué par l'ordinateur, tiroirs utiles, rugissements, feu et sol du hub ([images](apercus/convoi.jpg)).
 8. La fuite : un vrai film de fin de 11 s quand les ratons gagnent ([images](apercus/fuite.jpg)). Idée du trajet en véhicule vue dans *Gamble With Your Friends*, scène et plans à nous.
-9. Sensations, d'après un tour des jeux Roblox libres sur GitHub ([sources](CREDITS.md)) : pas du cerf calés sur ses pieds, étouffés par les murs, qui font trembler le sol de près ; gerbes aux coups et quand il finit dans le mur ; poussière de course ; souffle et tics de tête à l'arrêt ; mains à ressort ; orage au loin. Le cerf bot n'hésite plus à chaque bruit. C'est la dernière étape faite.
+9. Sensations, d'après un tour des jeux Roblox libres sur GitHub ([sources](CREDITS.md)) : pas du cerf calés sur ses pieds, étouffés par les murs, qui font trembler le sol de près ; gerbes aux coups et quand il finit dans le mur ; poussière de course ; souffle et tics de tête à l'arrêt ; mains à ressort ; orage au loin. Le cerf bot n'hésite plus à chaque bruit.
+10. Peur et défaite (23 décembre 2026) : jumpscare en trois temps (des yeux dans le noir, un silence, la gueule plein cadre), écrans « CAPTURÉ », « ÉLIMINÉ » et « DÉFAITE » refaits, cerf bot qui devient plus dangereux au fil de la partie. Icône, miniatures et textes de la page Roblox dans [publication](publication/PAGE.md), bouton « Publier sur Roblox » dans `.github/workflows/publier.yml`. C'est la dernière étape faite.
 
 ## Audit
 
@@ -31,11 +32,12 @@
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
-Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 9 n'a été vu dans Roblox** : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
+Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 10 n'a été vu dans Roblox** : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
 - la marche des ratons, qui se faisait à quatre pattes ;
 - le cerf bot dans les portes, les escaliers et la cave : son chemin dépend de Roblox, le simulateur ne le teste pas ;
 - le départ des camionnettes, le col taillé dans la colline et le film de fin (cinq plans, réglés dans `fuite`, `Client.client.luau`) ;
 - les pas du cerf (rythme et volume), le roulis de la vue pendant une secousse, la force de l'éclair, et si le tonnerre s'entend ;
+- le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
 - les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
 
 Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à plusieurs, la voix, la sauvegarde.
@@ -44,7 +46,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | # | Risque | Détail |
 |---|---|---|
 | 1 | **Fluidité** | Maison : environ 6 300 pièces et 78 lampes. Hub : environ 3 000 pièces et 18 lampes. Avant l'étape 7 : 5 400 et 68, 2 700 et 18. |
-| 2 | **Le cerf bot** | Trop fort ou trop bête, on ne le sait pas encore. Seul contre lui, la première capture finit la partie, car personne ne peut ouvrir la cage. Réglages : `BotCerf` dans `Config.luau`. |
+| 2 | **Le cerf bot** | Trop fort ou trop bête, on ne le sait pas encore ; il a été renforcé à l'étape 10 (`crescendo` : une valeur au début, une à la fin). Seul contre lui, la première capture finit la partie, car personne ne peut ouvrir la cage. Réglages : `BotCerf` dans `Config.luau`. |
 | 3 | **Pas de tutoriel** | Une phrase au début, les capacités du cerf expliquées pendant son réveil, un panneau de règles au hub. |
 | 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |

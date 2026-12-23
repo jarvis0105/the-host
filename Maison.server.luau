@@ -3438,7 +3438,7 @@ end
 -- Vitesse du propriétaire selon le moment : endormi ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
 	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne
-	vitesse(manche.proprio, fige and 0 or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (type(manche.proprio) == "table" and CONFIG.BotCerf.vitesse or 1))
+	vitesse(manche.proprio, fige and 0 or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (type(manche.proprio) == "table" and Partie.elan or 1))
 end
 
 local function sonner(proprio, h, regle)
@@ -4055,10 +4055,11 @@ local function jouerManche(joueurs, rng, maison)
 			Partie.ranger(j)
 			local gagne = (j == proprio) ~= intrusGagnent
 			bilans[j] = {
-				titre = gagne and "VICTOIRE !" or "DÉFAITE…",
+				titre = gagne and "VICTOIRE !" or "DÉFAITE",
 				texte = intrusGagnent and "Les ratons ont réussi leur cambriolage !" or "Le cerf a défendu sa maison !",
 				gagne = gagne,
 				camp = intrusGagnent and "raton" or "cerf",
+				livres = livres, voulu = voulu,
 				butin = "Butin volé : " .. livres .. " / " .. voulu .. " objets, $" .. argent,
 				gains = manche.gains[j] or 0,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
