@@ -7,7 +7,7 @@ function corps(nom){let id;for(const[i,n]of a.nom)if(n===nom&&a.classe.get(i)===
  const r=f(id);for(const[i,x]of m){const p=a.prop[i]||{};for(const k of["Attachment0","Attachment1","Part0","Part1"])if(p[k]!==undefined&&m.has(p[k]))x.pr[k]=m.get(p[k]);if(x.c==="AnimationConstraint")x.pr.Transform=new M.CF()}return r}
 const clone0=M.Inst.prototype.Clone;let prof=0;M.Inst.prototype.Clone=function(){prof++;const x=clone0.call(this);prof--;if(!prof){const A=[this,...this.desc()],B=[x,...x.desc()];B.forEach((b,i)=>{b.forme=A[i].forme;for(const k of["Attachment0","Attachment1","Part0","Part1"]){const j=A.indexOf(b.pr[k]);if(j>=0)b.pr[k]=B[j]}})}return x};
 M.Inst.prototype.LoadAnimation=()=>{const x=new M.Inst("AnimationTrack");x.pr.IsPlaying=true;x.AdjustSpeed=()=>{};return x};
-M.CF.prototype.ToOrientation=()=>[0,0,0];M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.Inst.prototype.BindToRenderStep=(n,p,f)=>{image=f};
+M.CF.prototype.ToOrientation=()=>[0,0,0];M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.Inst.prototype.BindToRenderStep=(n,p,f)=>{if(n==="PasChezMoi")image=f};
 M.Inst.prototype.IsDescendantOf=function(x){for(let p=this;p;p=p.par)if(p===x)return true;return false};M.Inst.prototype.HasTag??=()=>false;
 M.CF.prototype.Lerp=function(o,k){if(k>=1)return o;if(k<=0)return this;const m=this.r.map((v,i)=>v+(o.r[i]-v)*k),c=j=>new M.V(m[j],m[j+3],m[j+6]);const X=c(0).Unit,z=X.Cross(c(1)).Unit,Y=z.Cross(X);return new M.CF(this.p.add(o.p.sub(this.p).mul(k)),[X.X,Y.X,z.X,X.Y,Y.Y,z.Y,X.Z,Y.Z,z.Z])};
 let t=1000;M.G.t.os.clock=()=>t;M.Inst.prototype.GetServerTimeNow=()=>t;

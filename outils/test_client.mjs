@@ -4,7 +4,7 @@ const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return 
 const mm=mk("Model","Marteau",M.RS);mk("Part","P",mm);const po=mk("Folder","PortraitsPasChezMoi",M.RS),mn=mk("Folder","mains",po);
 for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
 const pe=mk("Model","Moi",M.workspace);const hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
-M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.CF.prototype.ToOrientation=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=(n,p,f)=>{image=f};
+M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.CF.prototype.ToOrientation=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=(n,p,f)=>{if(n==="PasChezMoi")image=f};
 try{M.charger("Client.client.luau")}catch(e){console.log("CHARGEMENT",e.message.slice(0,300))}
 console.log([...M.avis].slice(0,8).join("\n"));
 const f=c=>{const t=c*.45;return t<.1?-4*t:t<.16?-.4+(t-.1)/.06*1.4:1-(t-.16)/.29};
@@ -33,3 +33,9 @@ try{for(const cage of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;
  if(!vus.has("CAPTURÉ")||!vus.has("ÉLIMINÉ"))throw Error("titres absents");
  for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["livres",3],["voulu",5],["butin","b"],["gains",40]]))}
  if(!vus.has("Il manquait 2 objets"))throw Error("objets manquants non dits");console.log("ok défaite")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
+
+// La caméra panique quand le cerf est là, se calme quand il s'éloigne, et ne bouge pas avec « Doux ».
+{const j=g.joueur,c=new M.Inst("Model"),q=new M.Inst("Part"),hu=new M.Inst("Humanoid");q.pr.Name="HumanoidRootPart";q.pr.CFrame=new M.CF(new M.V(0,4,0));q.pr.AssemblyLinearVelocity=new M.V(0,0,0);q.ecrit("Parent",c);hu.ecrit("Parent",c);j.ecrit("Character",c);
+ const cam=M.workspace.pr.CurrentCamera;cam.pr.CameraType=M.G.t.Enum.CameraType.Custom;const os=M.G.t.os.t||M.G.t.os;let t=100;os.clock=()=>t;const UI=M.RS.FindFirstChild("Interface");
+ const joue=d=>{j.SetAttribute("Danger",d);let max=0;for(let k=0;k<90;k++){t+=1/60;cam.pr.CFrame=new M.CF(new M.V(0,5,0));image(1/60);const v=cam.pr.CFrame.LookVector;if(k>60)max=Math.max(max,Math.hypot(v.X,v.Y))}return max};
+ j.SetAttribute("Role","intrus");j.SetAttribute("EnPartie",true);const pres=joue(.3),loin=(joue(1),joue(1));console.log("panique : près",pres.toFixed(4),"loin",loin.toFixed(4));if(!(pres>.008&&pres<.06)||loin>.001)throw Error("panique")}

@@ -390,27 +390,15 @@ local temps, balanceX, balanceY, phaseCoeur = 0, 0, 0, 0
 local elanX, elanY = 0, 0 -- vitesse du ressort qui porte les mains
 local ancienRegard = camera.CFrame
 
--- Le cerf approche : ses bois se referment sur les bords de l'écran et le rouge monte derrière, au rythme du cœur.
+-- Le cerf approche : les bords de l'écran virent à l'ambre, puis au rouge, au rythme du cœur. Quand il est là, un éclair rouge et la caméra panique.
 local menace = ecranGui("Danger", -3, true)
-local rouges, bois = {}, {}
+local rouges = {}
 for k, angle in { 0, 180, 90, -90 } do
 	local couche = k <= 2
 	rouges[k] = UI.voile(menace, { AnchorPoint = Vector2.new(k == 2 and 1 or 0, k == 4 and 1 or 0), Position = UDim2.fromScale(k == 2 and 1 or 0, k == 4 and 1 or 0), Size = UDim2.fromScale(couche and 0.3 or 1, couche and 1 or 0.3), BackgroundTransparency = 1 }, angle, { { 0, 0.1 }, { 0.5, 0.75 }, { 1, 1 } })
-	rouges[k].BackgroundColor3 = rgb(150, 8, 10)
 end
-for cote = 0, 1 do -- { x1, y1, x2, y2, épaisseur }, depuis le bord gauche ; l'autre côté est son reflet
-	local b = cadre(menace, { AnchorPoint = Vector2.new(cote, 0.5), Position = UDim2.fromScale(cote, 0.5), Size = UDim2.fromOffset(300, 760), BackgroundTransparency = 1 })
-	adapterA(b)
-	for _, t in {
-		{ -30, 720, 58, 600, 46 }, { 58, 600, 92, 460, 40 }, { 92, 460, 84, 310, 34 }, { 84, 310, 44, 170, 27 }, { 44, 170, 62, 60, 18 },
-		{ 66, 590, 150, 560, 26 }, { 150, 560, 196, 490, 18 }, { 94, 450, 180, 412, 24 }, { 180, 412, 232, 326, 17 }, { 180, 412, 226, 408, 12 }, { 84, 315, 152, 262, 20 }, { 152, 262, 180, 180, 13 }, { 48, 180, 100, 122, 15 }, { 100, 122, 112, 66, 10 },
-	} do
-		local x1, x2 = cote == 0 and t[1] or 300 - t[1], cote == 0 and t[3] or 300 - t[3]
-		local d = Vector2.new(x2 - x1, t[4] - t[2])
-		arrondir(cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x1 + x2) / 2, (t[2] + t[4]) / 2), Size = UDim2.fromOffset(d.Magnitude + t[5], t[5]), Rotation = math.deg(math.atan2(d.Y, d.X)), BackgroundColor3 = rgb(9, 6, 8) }), t[5], 0)
-	end
-	bois[cote] = b
-end
+-- `reglage` : la force des saccades (0 = aucune). `ecart` : ce qu'on a ajouté à la caméra, rendu avant que Roblox ne la relise, sinon la visée dériverait.
+local panique = { reglage = 1, force = 0, suite = 0, but = Vector3.zero, angle = Vector3.zero, ecart = CFrame.identity, depuis = -math.huge }
 local prochainRale = 0
 
 local function image(dt)
@@ -485,8 +473,19 @@ local function image(dt)
 		-- Force au carré : un grand choc claque, un petit se sent à peine. Le roulis, lui, ne touche pas la visée (la direction du regard ne change pas).
 		local choc, h = UI.secousses and secousse * secousse or 0, os.clock() * 14
 		local bruitCam = Vector3.new(math.noise(h, 1), math.noise(h, 2), 0) * choc * 1.7
-		if choc > 0.001 and dedans and camera.CameraType == Enum.CameraType.Custom then
-			camera.CFrame = cf * CFrame.Angles(0, 0, math.rad(math.noise(h, 3) * choc * 5))
+		-- Panique : la tête part d'un coup, s'arrête, repart ailleurs. Plus fort en courant ; rien avec le réglage « Doux ».
+		local danger = joueur:GetAttribute("Danger") or 1
+		local veut = UI.secousses and r == "intrus" and dedans and (danger < 0.5 and (sprinte and 1 or 0.7) or danger < 0.7 and 0.2) or 0
+		panique.force += (veut - panique.force) * math.min(dt * 4, 1)
+		if os.clock() > panique.suite then
+			panique.suite = os.clock() + 0.06 + math.random() * 0.13
+			panique.but = Vector3.new(math.random() * 2 - 1, math.random() * 2 - 1, math.random() * 2 - 1) -- tangage, lacet, roulis
+		end
+		panique.angle = panique.angle:Lerp(panique.but, math.min(dt * 26, 1))
+		local p = panique.angle * panique.force * panique.reglage
+		if (choc > 0.001 or panique.force > 0.01) and dedans and camera.CameraType == Enum.CameraType.Custom then
+			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5))
+			camera.CFrame = cf * panique.ecart
 		end
 		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas, 0) + bruitCam
 	end
@@ -498,13 +497,16 @@ local function image(dt)
 	phaseCoeur += dt * (1.1 + peur * 1.3)
 	local battement = math.max(math.exp(-(phaseCoeur % 1) * 9), 0.6 * math.exp(-((phaseCoeur - 0.24) % 1) * 11)) * math.max(peur, cache and 0.25 or 0)
 	menace.Enabled = peur > 0
+	if peur <= 0.5 then
+		panique.depuis = -math.huge
+	elseif panique.depuis < 0 then
+		panique.depuis = os.clock()
+	end
 	if peur > 0 then
+		local eclair = UI.secousses and math.max(1 - (os.clock() - panique.depuis) / 0.6, 0) or 0
 		for _, v in rouges do
-			v.BackgroundTransparency = 1 - math.min(peur * 0.75 + (UI.secousses and battement * 0.5 or 0), 1)
-		end
-		local entre = math.min(peur * 1.5, 1) + (UI.secousses and battement * 0.08 or 0)
-		for cote, b in bois do
-			b.Position = UDim2.new(cote, (cote == 0 and -1 or 1) * (1 - entre) * 280 * b.UIScale.Scale, 0.5, math.sin(temps * 0.35 + cote * 2) * 8)
+			v.BackgroundColor3 = peur > 0.5 and rgb(165, 12, 12) or rgb(176, 88, 14)
+			v.BackgroundTransparency = 1 - math.min(peur * (peur > 0.5 and 0.8 or 0.7) + eclair * 0.4 + (UI.secousses and battement * 0.4 or 0), 1)
 		end
 		if peur > 0.5 and os.clock() > prochainRale then -- il est sur nous : un râle, pas plus d'un toutes les quatorze secondes
 			prochainRale = os.clock() + 14
@@ -528,6 +530,14 @@ local function image(dt)
 
 end
 RunService:BindToRenderStep("PasChezMoi", Enum.RenderPriority.Camera.Value + 1, image)
+RunService:BindToRenderStep("PasChezMoiRendre", Enum.RenderPriority.Camera.Value - 1, function()
+	if panique.ecart ~= CFrame.identity then
+		if camera.CameraType == Enum.CameraType.Custom then
+			camera.CFrame *= panique.ecart:Inverse()
+		end
+		panique.ecart = CFrame.identity
+	end
+end)
 
 -- Pas : forts en courant, muets en se faufilant (pour tout le monde, c'est ainsi qu'on repère quelqu'un à l'oreille).
 task.spawn(function()
@@ -2279,7 +2289,7 @@ task.spawn(function()
 	local contours = {}
 	for k = 1, 4 do -- peu et réutilisés : un contour coûte cher sur téléphone
 		local h = Instance.new("Highlight")
-		h.Name, h.FillTransparency, h.OutlineTransparency, h.DepthMode, h.Enabled, h.Parent = "Faisceau", 0.82, 0.1, Enum.HighlightDepthMode.Occluded, false, script
+		h.Name, h.FillTransparency, h.OutlineTransparency, h.DepthMode, h.Enabled, h.Parent = "Faisceau", 0.82, 0.1, Enum.HighlightDepthMode.Occluded, false, workspace
 		contours[k] = h
 	end
 	while true do

@@ -1,36 +1,37 @@
 # Cahier des charges des deux HUD
 
 Code : `Hud.client.luau` (les écrans), `Interface.luau` (police, couleurs, dessins), `Client.client.luau` (boutons au doigt).
-Le HUD ne fait que lire ce que le serveur publie. Aucune règle, aucun événement et aucun attribut n'a changé.
+Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni événement, ni attribut côté serveur.
 
 ## Règles communes
-- Police : Denk One partout pendant la manche. Quatre tailles : 44 (temps, sac), 28 (alertes), 20 (étape, noms), 17 (détails, touches).
-- Marge de 24 px. Plaques anthracite sans bordure, une par sujet. La même information n'apparaît jamais deux fois.
-- Crème = information. Jaune = objectif, recharge active, aide. Rouge = danger seulement. Gris = éteint ou absent.
-- Capacités : un rond sombre par capacité, icône crème, touche dedans en bas, nom au-dessus ; active = icône jaune ; en recharge, les secondes et une barre.
-- Alerte : pastille rouge sombre, puis rouge vif au dernier niveau.
+- Police : Denk One partout pendant la manche. Tailles : 40 (temps), 32 (sac), 28 (alertes de jeu), 20 (noms, consigne), 17 (détails, touches).
+- Marge de 24 px. Plaques anthracite à liseré crème très léger, une par sujet. La même information n'apparaît jamais deux fois.
+- **Le centre reste libre.** La consigne se montre 8 s quand elle change, l'alerte 2,2 s quand le danger monte, puis elles s'effacent.
+- Crème = information. Jaune = objectif, recharge active, aide, touche. Ambre = il approche. Rouge = danger. Gris = éteint ou absent.
+- Capacités : une tuile par capacité, icône, nom dessous, touche posée sur le bord ; active = icône jaune ; en recharge, les secondes et une barre.
 - Une animation répond toujours à un changement et dure moins d'une seconde.
 
 ## Cerf : prédateur, silencieux
 | Zone | Contenu | Lit |
 |---|---|---|
-| Bas gauche | Radar et sa ramure (la ramure donne la **distance**), puis la **direction** du bruit | `Proximite`, `Bruit`, effets `bruit` et `leurre` |
-| Haut centre | Temps, butin perdu en rouge, alerte « Un raton est proche » puis « Il est là ! » | `Reste`, `Livres`, `Quota`, `Proximite` |
-| Haut gauche | Portrait et « Le cerf » (pas de cœurs, il n'en a pas ; caché sur téléphone) | |
-| Haut droite | Une tête par raton (secondes à terre, en cage, éliminé), « 1 / 4 libre » ; dessous, l'objectif | `Statut`, `DeboutA` |
-| Bas centre | Cinq capacités ; une explication à la fois | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
+| Bas gauche | Radar : la ramure donne la **distance**, la couronne et le point rouge la **direction** | `Proximite`, `Bruit`, effets `bruit` et `leurre` |
+| Haut centre | Temps et butin perdu en rouge ; dessous, l'alerte brève | `Reste`, `Livres`, `Quota`, `Proximite` |
+| Haut gauche | Portrait et « Le cerf » (caché sur téléphone) | |
+| Haut droite | Une vignette par raton : libre, secondes à terre, en cage, éliminé ; dessous, la consigne | `Statut`, `DeboutA` |
+| Bas centre | Cinq capacités ; leurs explications pendant le réveil seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
+| Dans la maison | Lueur ambre d'un raton au sac plein, rouge d'un raton à terre ; rien s'il est discret ou caché | `Sac`, `SacMax`, `Statut`, `Allure`, `Cache` |
 | Réveil | Paupières qui s'ouvrent, petit compte à rebours | `Reveil` |
 
 ## Ratons : cartoon, chaleureux
 | Zone | Contenu | Lit |
 |---|---|---|
-| Haut gauche | Ma tête, ma classe, mes cœurs ; copains avec cœurs, ou « À terre : 9 s pour l'aider », « En cage : à libérer » | `Classe`, `Vie`, `Statut`, `DeboutA` |
-| Haut centre | Temps, butin livré en jaune ; dessous, trois griffures et « Le cerf approche » | `Livres`, `Quota`, `Danger` |
-| Tout l'écran | Quand le cerf approche : bords rouges et bois noirs qui se referment | `Danger` |
-| Haut droite | Plan sur papier, puis l'objectif (une seule ligne, la prochaine étape) | positions, `Sac`, `Consigne` |
-| Bas gauche | Direction de la décharge | position |
-| Bas centre | Bruit et souffle, quatre capacités | `Allure`, `Endurance`, `Recharge1` |
-| Bas droite | Le sac : places, valeur, objets qui dépassent | `Sac`, `SacMax` |
+| Haut gauche | Ma plaque (liseré jaune), puis une par copain : cœurs, « À terre, 9 s » ou « En cage » | `Classe`, `Vie`, `Statut`, `DeboutA` |
+| Haut centre | Temps et butin livré en jaune ; dessous, l'alerte brève et ses trois griffures | `Livres`, `Quota`, `Danger` |
+| Tout l'écran | Bords ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Pas de dessin sur les bords. | `Danger` |
+| Haut droite | Plan sur papier ; dessous, la consigne | positions, `Sac`, `Consigne` |
+| Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide | position |
+| Bas centre | Souffle ; un mot sur le bruit seulement en courant ou en étant discret ; quatre capacités | `Allure`, `Endurance`, `Recharge1` |
+| Bas droite | Le sac : dessin, places, valeur | `Sac`, `SacMax` |
 
 ## Téléphone
 - Boutons ronds de 53 px au moins, trois colonnes à droite, au-dessus du saut de Roblox. Les capacités s'y posent avec leur recharge.
