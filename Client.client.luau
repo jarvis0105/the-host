@@ -819,26 +819,6 @@ local PORTRAITS = {
 }
 local galerie = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
 local suivis = {} -- [vue] = { modèle, mur, angle de base }
--- Une scène peinte (UI.TOILES, dans Interface) : son décor, ses personnages, sa caméra.
-local function poserToile(vue, monde, toile)
-	local vues = toile.peindre(function(l, h, p, x, y, z, couleur, forme, rot)
-		local q = Instance.new("Part")
-		q.Size, q.CFrame, q.Color, q.Shape = Vector3.new(l, h, p), CFrame.new(x, y + (forme == Enum.PartType.Cylinder and p or h) / 2, z) * (rot or CFrame.identity), couleur, forme or Enum.PartType.Block
-		q.Anchored, q.Material, q.Parent = true, Enum.Material.SmoothPlastic, monde
-	end, function(corps, x, y, z, angle)
-		local c = galerie:FindFirstChild(corps)
-		c = c and c:Clone()
-		if c then
-			local cf, t = c:GetBoundingBox()
-			c:PivotTo(CFrame.new(x, y + (c:GetPivot().Y - cf.Y + t.Y / 2), z) * CFrame.Angles(0, math.pi + angle, 0))
-			c.Parent = monde
-		end
-	end)
-	local cam = Instance.new("Camera")
-	cam.FieldOfView, cam.CFrame, cam.Parent = vues[3], CFrame.lookAt(vues[1], vues[2]), vue
-	vue.CurrentCamera, vue.BackgroundColor3 = cam, rgb(24, 26, 34)
-	vue.LightDirection, vue.Ambient, vue.ImageColor3 = Vector3.new(-0.5, -0.8, -0.7), rgb(168, 154, 140), rgb(246, 228, 196)
-end
 local function peindre(hote, nom)
 	local hante = nom:sub(-1) == "!" -- le portrait s'est rapproché pendant qu'on avait le dos tourné
 	local toile = UI.TOILES[nom]
@@ -856,7 +836,7 @@ local function peindre(hote, nom)
 	local monde = Instance.new("WorldModel")
 	monde.Parent = vue
 	if toile then
-		poserToile(vue, monde, toile)
+		UI.peindre(vue, monde, toile)
 	else
 		local m = source:Clone()
 		m:PivotTo(CFrame.Angles(0, d[4] or 0, 0))
@@ -2137,14 +2117,29 @@ function EFFETS.attrape(proprio, enCage)
 	son(SONS.couine, 0.6) -- la chute comique
 	local rouge = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
 	UI.degrade(rouge, rgb(12, 4, 7), rgb(150, 12, 24))
-	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(ombre and 0.68 or 0.5, 0.5), Size = UDim2.fromOffset(660, 420), BackgroundTransparency = 1, ZIndex = 6 })
+	if enCage then -- la cave : lui derrière les barreaux, le texte à gauche
+		if ombre then
+			ombre:Destroy()
+			ombre = nil
+		end
+		UI.scene(rouge, "capture", 1)
+		local nuit = cadre(rouge, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(14, 4, 7) })
+		local fondu = Instance.new("UIGradient")
+		fondu.Transparency, fondu.Parent = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(0.66, 1), NumberSequenceKeypoint.new(1, 1) }), nuit
+		for _, x in rouge:GetChildren() do
+			if x:IsA("GuiObject") then
+				x.ZIndex = 4
+			end
+		end
+	end
+	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(enCage and 0.29 or ombre and 0.68 or 0.5, 0.5), Size = UDim2.fromOffset(660, 420), BackgroundTransparency = 1, ZIndex = 6 })
 	adapterA(mots)
 	griffes(mots, UDim2.fromOffset(330, 190), 760, 6)
 	local titre = texte(mots, enCage and "CAPTURÉ" or "ÉLIMINÉ", UDim2.fromOffset(660, 150), UDim2.fromOffset(0, 90), 140, OS)
 	titre.ZIndex = 7
 	abattre(titre, -5)
 	local etiquette = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(330, 272), Size = UDim2.fromOffset(520, 92), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.1, ZIndex = 7 })
-	arrondir(etiquette, 12, 0)
+	arrondir(etiquette, 14, 1.5, rgb(160, 34, 38))
 	texte(etiquette, enCage and "En cage à la cave" or "Le cerf t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
 	texte(etiquette, enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
 	task.wait(1.9)
@@ -2176,21 +2171,34 @@ function EFFETS.bilan(d)
 	local perdu = d.gagne == false
 	local x = d.camp and 200 or 0 -- fin de partie : les vainqueurs occupent la gauche, le texte passe à droite. Un cadeau, lui, reste au centre.
 	UI.degrade(fond, perdu and rgb(10, 5, 8) or NUIT, perdu and rgb(104, 10, 22) or rgb(78, 47, 20)) -- rouge sang, ou l'or du butin
-	if perdu and d.camp == "cerf" then -- le cerf, noir sur rouge : on ne voit que ses yeux
-		local v = UI.portrait(bilan, "chasseur", UDim2.fromOffset(620, 860), UDim2.fromOffset(-250, -110), 11)
-		v.Ambient, v.LightColor = rgb(26, 8, 12), rgb(96, 20, 24)
-		son(SONS.grogne, 0.6)
-	elseif d.camp == "cerf" then
-		UI.portrait(bilan, "chasseur", UDim2.fromOffset(620, 860), UDim2.fromOffset(-250, -110), 11)
-	elseif d.camp then -- les ratons : en pleine lumière s'ils sont des nôtres, en ombres chinoises sinon
-		for _, o in { { "raton3", -190, 60, 330, 440 }, { "raton1", 0, 120, 330, 440 } } do
-			UI.portrait(bilan, o[1], UDim2.fromOffset(o[4], o[5]), UDim2.fromOffset(o[2], o[3])).ImageColor3 = perdu and rgb(20, 14, 26) or BLANC
+	local echelle = bilan:FindFirstChildOfClass("UIScale").Scale
+	if d.camp == "cerf" then -- le cerf chasse le voleur : la pièce entière, assombrie du côté du texte
+		UI.scene(bilan, "defaite", echelle).ImageColor3 = BLANC
+		local nuit = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = rgb(14, 7, 9) })
+		local fondu = Instance.new("UIGradient")
+		fondu.Transparency, fondu.Parent = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.95), NumberSequenceKeypoint.new(0.4, 0.95), NumberSequenceKeypoint.new(0.54, 0.22), NumberSequenceKeypoint.new(1, 0.1) }), nuit
+		if perdu then
+			son(SONS.grogne, 0.6)
+		end
+	elseif d.camp then -- les ratons fêtent leur butin ; en ombres chinoises pour le cerf qui a perdu
+		for k = 0, 11 do -- des rayons derrière eux
+			cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(180, 330), Size = UDim2.fromOffset(46, 2600), Rotation = k * 15, BackgroundColor3 = JAUNE, BackgroundTransparency = 0.93 })
+		end
+		local vue = UI.scene(bilan, "victoire", echelle, UDim2.fromOffset(760, 640), UDim2.fromOffset(-205, 10))
+		vue:SetAttribute("Ombre", perdu)
+		if perdu then
+			vue.ImageColor3 = rgb(20, 14, 26)
+		else
+			local hasard = Random.new(7)
+			for k = 1, 34 do -- des confettis, retombés autour d'eux
+				cadre(bilan, { Position = UDim2.fromOffset(hasard:NextInteger(-150, 520), hasard:NextInteger(-60, 420)), Size = UDim2.fromOffset(8, 14), Rotation = hasard:NextInteger(0, 170), BackgroundColor3 = ({ JAUNE, ROUGE, OS, MOUSSE })[k % 4 + 1], BackgroundTransparency = 0.15 })
+			end
 		end
 	end
 	if not d.camp then
 		icone(bilan, d.dessin or "couronne", 92, UDim2.fromOffset(500, 58)).Rotation = -4
 	end
-	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), d.camp and 124 or 100, perdu and OS or JAUNE)
+	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), d.camp and 124 or 100, perdu and rgb(255, 92, 78) or JAUNE)
 	titre.ZIndex = 2
 	if d.camp then
 		abattre(titre, -4)

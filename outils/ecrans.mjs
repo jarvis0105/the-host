@@ -31,6 +31,7 @@ if(/^(victoire|defaite|capture)$/.test(quoi)){M.G.t.task.delay=(d,f,...l)=>f(...
 local UI, joueur = require(ReplicatedStorage:WaitForChild("Interface")), game:GetService("Players").LocalPlayer
 local Catalogue = require(ReplicatedStorage:WaitForChild("Catalogue"))
 local rgb, animer, ecranGui, adapterA, cadre, arrondir, texte, bouton, icone = UI.rgb, UI.animer, UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.texte, UI.bouton, UI.icone
+local ROUGE = UI.H.ROUGE
 local JAUNE, CUIR, NUIT, OS, BLANC, ETEINT, MOUSSE = UI.C.JAUNE, UI.C.CUIR, UI.C.NUIT, UI.C.OS, UI.C.BLANC, UI.C.ETEINT, UI.C.MOUSSE
 local infos = ReplicatedStorage:WaitForChild("PasChezMoi"):WaitForChild("Infos")
 local SONS, son, secousse, corps, EFFETS = {}, function() end, 0, nil, {}

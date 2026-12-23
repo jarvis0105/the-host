@@ -75,10 +75,18 @@ majPieces()
 -- Une fenêtre ouverte assombrit la place : on ne lit qu'une chose à la fois.
 local ombre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.45, Visible = false })
 local fenetre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 24), Size = UDim2.fromOffset(880, 600), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.03, Visible = false, Active = true })
-lisere(fenetre, 18)
+arrondir(fenetre, 18, 4, C.CUIR)
 local echelleFenetre = Instance.new("UIScale")
 echelleFenetre.Parent = fenetre
 UI.degrade(fenetre, C.FOND, C.NUIT)
+local enseigne = cadre(fenetre, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 0, 54), BackgroundColor3 = C.CUIR }) -- la planche du titre
+arrondir(enseigne, 13, 0)
+for k, y in { 15, 31, 42 } do -- le fil du bois
+	cadre(enseigne, { Position = UDim2.new(0, 14 + k * 9, 0, y), Size = UDim2.new(1, -40 - k * 22, 0, 2), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.78 })
+end
+local chantier = cadre(fenetre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }) -- la page Admin seulement
+UI.ruban(chantier, UDim2.fromOffset(190, 16), UDim2.new(1, -26, 1, 0), Vector2.new(1, 0.5))
+UI.ruban(chantier, UDim2.fromOffset(190, 16), UDim2.fromOffset(26, 0), Vector2.new(0, 0.5))
 local dessinPage = icone(fenetre, "chariot", 40, UDim2.fromOffset(44, 35))
 local titrePage = gauche(texte(fenetre, "", UDim2.fromOffset(480, 42), UDim2.fromOffset(80, 14), 36, C.OS))
 local corps = cadre(fenetre, { Position = UDim2.fromOffset(20, 70), Size = UDim2.new(1, -40, 1, -86), BackgroundTransparency = 1 })
@@ -109,6 +117,7 @@ local function ouvrir(nom)
 	vider()
 	titrePage.Text, fenetre.Visible, ombre.Visible, pied.Visible = p[1], true, true, false
 	joueur:SetAttribute("Fenetre", true)
+	chantier.Visible = nom == "admin"
 	UI.dessiner(dessinPage, p[3])
 	if not joueur:GetAttribute("EnPartie") then -- une seule bourse à l'écran : elle suit la fenêtre
 		argent.Parent, argent.Position = fenetre, UDim2.new(1, -260, 0, 10)
@@ -652,13 +661,14 @@ local menu = cadre(pied, { Size = UDim2.fromOffset(230, 304), BackgroundTranspar
 local echelleMenu, neuf = Instance.new("UIScale"), nil
 echelleMenu.Parent = menu
 for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutique" }, { "Inventaire", "h_sacados", "inventaire" }, { "Quêtes", "h_quete", "quetes" }, { "Paramètres", "h_rouage", "reglages" } } do
-	local b = cadre(menu, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(0, (k - 1) * 62), Size = UDim2.fromOffset(230, 56), BackgroundColor3 = k == 1 and C.JAUNE or C.NUIT, BackgroundTransparency = k == 1 and 0 or 0.1 })
+	local b = cadre(menu, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(0, (k - 1) * 62), Size = UDim2.fromOffset(230, 56), BackgroundColor3 = k == 1 and C.JAUNE or C.CUIR, BackgroundTransparency = k == 1 and 0 or 0.06 })
 	lisere(b)
+	b.UIStroke.Color, b.UIStroke.Transparency = UI.H.CARTON, 0.6
 	icone(b, d[2], k == 1 and 42 or 36, UDim2.new(0, 34, 0.5, 0))
 	gauche(texte(b, d[1], UDim2.new(1, -78, 0.56, 0), UDim2.new(0, 68, 0.22, 0), k == 1 and 30 or 25, k == 1 and C.NUIT or C.OS)).UIStroke.Enabled = k > 1 -- l'action principale, en jaune comme partout
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
-			animer(b, 0.12, k == 1 and { BackgroundColor3 = C.JAUNE:Lerp(C.BLANC, oui and 0.25 or 0) } or { BackgroundColor3 = oui and C.CUIR or C.NUIT, BackgroundTransparency = oui and 0 or 0.1 })
+			animer(b, 0.12, k == 1 and { BackgroundColor3 = C.JAUNE:Lerp(C.BLANC, oui and 0.25 or 0) } or { BackgroundColor3 = C.CUIR:Lerp(C.BLANC, oui and 0.15 or 0), BackgroundTransparency = oui and 0 or 0.06 })
 		end)
 	end
 	b.Activated:Connect(function()
@@ -892,6 +902,7 @@ local function mettrePause(oui)
 	end
 	abandon.Visible, abandonTexte.Text = joueur:GetAttribute("Role") == "intrus", "Quitter la partie"
 	gens:ClearAllChildren()
+	liste.Size = UDim2.fromOffset(300, 64 + #Players:GetPlayers() * 54)
 	for k, j in Players:GetPlayers() do
 		local f = cadre(gens, { Position = UDim2.fromOffset(10, (k - 1) * 54), Size = UDim2.new(1, -20, 0, 48), BackgroundColor3 = C.CUIR, BackgroundTransparency = 0.55 })
 		arrondir(f, 12, 0)

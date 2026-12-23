@@ -15,7 +15,7 @@ local function rgb(r, g, b)
 end
 -- Anthracite, sang, et l'orange des fenêtres. Le violet reste une petite touche.
 local C = {
-	NUIT = rgb(16, 15, 19), FOND = rgb(31, 29, 35), ETEINT = rgb(72, 67, 70), CUIR = rgb(46, 43, 51), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
+	NUIT = rgb(16, 15, 19), FOND = rgb(31, 29, 35), ETEINT = rgb(72, 67, 70), CUIR = rgb(66, 47, 35), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
@@ -103,6 +103,19 @@ function UI.lisere(objet, rayon)
 end
 function UI.panneau(parent, taille, position, ancre, rayon)
 	return UI.lisere(cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.12 }), rayon)
+end
+-- Ruban de chantier : des bandes jaunes et noires en un seul cadre.
+function UI.ruban(parent, taille, position, ancre)
+	local r = cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = C.BLANC, BorderSizePixel = 0 })
+	local points = {}
+	for k = 0, 8 do
+		local c = k % 2 == 0 and C.JAUNE or C.NUIT
+		table.insert(points, ColorSequenceKeypoint.new(k == 0 and 0 or k / 9 + 0.002, c))
+		table.insert(points, ColorSequenceKeypoint.new((k + 1) / 9, c))
+	end
+	local d = Instance.new("UIGradient")
+	d.Rotation, d.Color, d.Parent = 35, ColorSequence.new(points), r
+	return r
 end
 -- Ce qui est choisi (skin, classe) se voit à son contour jaune ; `non` : l'inverse.
 function UI.choisir(objet, non)
@@ -339,7 +352,10 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	local h = taille.Y.Offset
 	local vif = couleur:Lerp(C.BLANC, 0.18)
 	local clair = couleur == JAUNE -- l'action principale : fond jaune, texte sombre
-	UI.lisere(b, math.min(12, h / 2)) -- à plat, comme les tuiles du HUD
+	UI.lisere(b, math.min(12, h / 2)) -- à plat, comme les tuiles du HUD ; du bois, cerné d'ambre
+	if couleur == CUIR then
+		b.UIStroke.Color, b.UIStroke.Transparency = UI.H.CARTON, 0.6
+	end
 	local e = Instance.new("UIScale")
 	e.Parent = b
 	local etiquette = texte(b, contenu, UDim2.new(0.9, 0, 0.7, 0), UDim2.new(0.05, 0, 0.15, 0), math.clamp(h * 0.46, 16, 34), clair and NUIT or OS)
@@ -621,6 +637,247 @@ do
 		corps("chasseur", 0, -2.8, -3, 0.3)
 		return { V(0, 0.4, 9.4), V(0, 1.2, -3), 42 }
 	end }
+end
+
+-- Pose un personnage figé : p = { BrasG, BrasD, JambeG, JambeD, Tete = rotation autour de l'épaule, de la hanche, du cou }. Côtés vus par lui.
+local function poser(m, p)
+	local racine, buste, bassin = m:FindFirstChild("HumanoidRootPart"), m:FindFirstChild("UpperTorso"), m:FindFirstChild("LowerTorso")
+	if not (racine and buste and bassin) then
+		return
+	end
+	local outil = m:FindFirstChild("body") -- l'objet qu'il tient d'habitude
+	if outil then
+		outil:Destroy()
+	end
+	for _, d in m:GetDescendants() do -- figé pour de bon : une soudure ramènerait les poils à leur place
+		if d:IsA("WeldConstraint") or d:IsA("JointInstance") or d:IsA("Constraint") then
+			d:Destroy()
+		end
+	end
+	local base = racine.CFrame
+	local function lieu(q)
+		return base:PointToObjectSpace(q.Position)
+	end
+	local hautBuste, hanche, large = lieu(buste).Y + buste.Size.Y / 2, lieu(bassin).Y - 0.1, buste.Size.X / 2
+	local tours = {}
+	for cote, s in { G = -1, D = 1 } do
+		local nom = s < 0 and "Left" or "Right"
+		local bras, jambe = m:FindFirstChild(nom .. "UpperArm"), m:FindFirstChild(nom .. "UpperLeg")
+		local e, h = bras and lieu(bras) + Vector3.new(-s * bras.Size.X * 0.3, bras.Size.Y * 0.35, 0) or Vector3.zero, jambe and lieu(jambe) + Vector3.new(0, jambe.Size.Y * 0.4, 0) or Vector3.zero
+		tours["Bras" .. cote], tours["Jambe" .. cote] = e, h
+	end
+	tours.Tete = Vector3.new(0, hautBuste, 0)
+	for _, q in m:GetDescendants() do
+		if q:IsA("BasePart") and q ~= racine and q ~= buste and q ~= bassin then
+			local v = lieu(q)
+			local cote = v.X < 0 and "G" or "D"
+			local nom = v.Y > hautBuste + 0.05 and "Tete" or math.abs(v.X) > large + 0.04 and v.Y > hanche - 0.6 and "Bras" .. cote or v.Y < hanche and math.abs(v.Z) < 0.8 and "Jambe" .. cote
+			if nom and p[nom] then
+				local pivot = base * CFrame.new(tours[nom])
+				q.CFrame = pivot * p[nom] * pivot:Inverse() * q.CFrame
+			end
+		end
+	end
+end
+-- Peint une scène dans un cadre : son décor, ses personnages, sa caméra.
+function UI.peindre(vue, monde, scene)
+	local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 20)
+	local vues = scene.peindre(function(l, h, p, x, y, z, couleur, forme, rot)
+		local q = Instance.new("Part")
+		q.Size, q.CFrame, q.Color, q.Shape = Vector3.new(l, h, p), CFrame.new(x, y + (forme == Enum.PartType.Cylinder and p or h) / 2, z) * (rot or CFrame.identity), couleur, forme or Enum.PartType.Block
+		q.Anchored, q.Material, q.Parent = true, Enum.Material.SmoothPlastic, monde
+	end, function(corps, x, y, z, angle, pose)
+		local c = galerie and galerie:FindFirstChild(corps)
+		c = c and c:Clone()
+		if c then
+			local cf, t = c:GetBoundingBox()
+			if pose then
+				poser(c, pose)
+			end
+			c:PivotTo(CFrame.new(x, y + (c:GetPivot().Y - cf.Y + t.Y / 2), z) * CFrame.Angles(0, math.pi + angle, 0) * (pose and pose.Corps or CFrame.identity))
+			c.Parent = monde
+		end
+	end)
+	local cam = Instance.new("Camera")
+	cam.FieldOfView, cam.CFrame, cam.Parent = vues[3], CFrame.lookAt(vues[1], vues[2]), vue
+	vue.CurrentCamera, vue.BackgroundColor3 = cam, rgb(24, 26, 34)
+	vue.LightDirection, vue.Ambient, vue.ImageColor3 = Vector3.new(-0.5, -0.8, -0.7), rgb(168, 154, 140), rgb(246, 228, 196)
+end
+
+---------------------------------------------------------------- Les scènes des grands écrans : victoire, défaite, capture. Des images fixes : une seule image à calculer, même sur téléphone.
+
+UI.SCENES = {}
+do
+	local V, A, Cy, Bo = Vector3.new, function(x, y, z)
+		return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0))
+	end, Enum.PartType.Cylinder, Enum.PartType.Ball
+	local DEBOUT, FACE = A(0, 0, 90), A(0, 90, 0)
+	local NOIR, OR, OR2, JUTE = rgb(16, 14, 18), rgb(255, 190, 52), rgb(214, 138, 30), rgb(176, 132, 82)
+	local function rond(b, h, d, x, y, z, c) -- un cylindre debout, posé en y
+		b(h, d, d, x, y + h / 2 - d / 2, z, c, Cy, DEBOUT)
+	end
+	local function sac(b, x, y, z, t, c)
+		b(t, t * 0.94, t, x, y - t * 0.08, z, c, Bo)
+		rond(b, t * 0.22, t * 0.2, x, y + t * 0.8, z, c:Lerp(NOIR, 0.35))
+		b(t * 0.34, t * 0.2, t * 0.12, x - t * 0.1, y + t * 0.96, z, c, nil, A(0, 0, 24))
+		b(t * 0.34, t * 0.2, t * 0.12, x + t * 0.12, y + t * 0.96, z, c, nil, A(0, 0, -30))
+	end
+	local function poubelle(b, x, z, h, d, c)
+		rond(b, h, d, x, 0, z, c)
+		for k = 0, 9 do -- les nervures de la tôle
+			local a = k * math.pi / 5
+			b(0.12, h * 0.8, 0.12, x + math.sin(a) * d * 0.495, h * 0.08, z + math.cos(a) * d * 0.495, c:Lerp(NOIR, 0.28), nil, CFrame.Angles(0, a, 0))
+		end
+		rond(b, 0.24, d * 1.1, x, h - 0.2, z, c:Lerp(rgb(255, 255, 255), 0.22))
+		rond(b, 0.2, d * 1.04, x, 0, z, c:Lerp(NOIR, 0.4))
+		rond(b, 0.05, d * 0.96, x, h + 0.02, z, NOIR)
+		for k = 0, 8 do -- le butin qui déborde
+			local a = k * 0.7
+			local t = 0.7 + k % 3 * 0.16
+			b(t, t, t, x + math.sin(a) * d * 0.34, h - 0.24, z + math.cos(a) * d * 0.34, ({ OR, rgb(74, 128, 150), OR2, rgb(150, 58, 48) })[k % 4 + 1], k % 2 == 0 and Bo or nil, CFrame.Angles(a, a, 0))
+		end
+	end
+	local function piece(b, x, y, z, r)
+		b(0.12, 0.6, 0.6, x, y, z, OR, Cy, r or DEBOUT)
+		b(0.14, 0.36, 0.36, x, y + 0.12, z, OR2, Cy, r or DEBOUT)
+	end
+	UI.SCENES.victoire = { peindre = function(b, corps)
+		poubelle(b, -4.3, -0.6, 3, 2.9, rgb(70, 108, 78))
+		poubelle(b, 0, -1.2, 3.9, 3.1, rgb(134, 140, 144))
+		poubelle(b, 4.3, -0.6, 2.7, 2.9, rgb(98, 88, 120))
+		corps("raton2", -4.3, 3.1, -0.6, 0.18, { BrasG = A(0, 0, -148), BrasD = A(0, 0, 128), JambeG = A(14, 0, -12), JambeD = A(-6, 0, 12), Tete = A(4, 0, 9), Corps = A(0, 0, 5) })
+		corps("raton1", 0, 4, -1.2, -0.08, { BrasG = A(0, 0, -164), BrasD = A(0, 0, 118), JambeG = A(0, 0, -10), JambeD = A(0, 0, 10), Tete = A(8, 0, -5) })
+		corps("raton5", 4.3, 2.8, -0.6, -0.22, { BrasG = A(0, 0, -122), BrasD = A(0, 0, 152), JambeG = A(-8, 0, -12), JambeD = A(12, 0, 12), Tete = A(4, 0, -10), Corps = A(0, 0, -6) })
+		-- La coupe, au bout du bras levé
+		local x, y, z = 2.1, 9, -1.1
+		rond(b, 0.24, 1, x, y, z, rgb(70, 46, 30))
+		rond(b, 0.5, 0.3, x, y + 0.24, z, OR2)
+		b(1.3, 1.2, 1.3, x, y + 0.5, z, OR, Bo)
+		rond(b, 0.62, 1.3, x, y + 1.1, z, OR)
+		rond(b, 0.12, 1.5, x, y + 1.66, z, OR:Lerp(rgb(255, 255, 255), 0.4))
+		for _, s in { -1, 1 } do
+			b(0.5, 0.14, 0.18, x + s * 0.82, y + 1.5, z, OR2)
+			b(0.14, 0.6, 0.18, x + s * 1.02, y + 0.98, z, OR2)
+			b(0.5, 0.14, 0.18, x + s * 0.76, y + 0.9, z, OR2, nil, A(0, 0, s * 30))
+		end
+		sac(b, -6.7, 0, 0.6, 2.2, rgb(40, 38, 48))
+		sac(b, -2.2, 0, 2, 2, JUTE)
+		sac(b, 1.9, 0, 1.9, 2.3, rgb(46, 43, 54))
+		for k = 0, 15 do
+			piece(b, (k * 4.3) % 12.1 - 6, 0, 2.6 + k % 4 * 0.5)
+		end
+		return { V(0, 6.6, 21), V(0, 5.5, 0), 36 }
+	end }
+	-- Une pièce vue de l'intérieur : sol, mur du fond et poutres, assez larges pour tous les écrans.
+	local function planches(b, z0, sol, n)
+		for k = 0, n do
+			b(60, 0.4, 1.9, 0, -0.42, z0 + k * 2, sol:Lerp(NOIR, k % 3 * 0.14))
+		end
+	end
+	UI.SCENES.defaite = { lumiere = rgb(255, 196, 150), ambiance = rgb(88, 74, 84), peindre = function(b, corps)
+		planches(b, -13, rgb(116, 70, 44), 13)
+		b(60, 22, 0.6, 0, 0, -14, rgb(86, 46, 42))
+		b(60, 3.4, 0.3, 0, 0, -13.6, rgb(70, 42, 32))
+		b(60, 0.4, 0.5, 0, 3.4, -13.5, rgb(104, 64, 42))
+		for k = -5, 5 do
+			b(0.7, 22, 0.7, k * 6 + 3, 0, -13.5, rgb(62, 38, 32))
+		end
+		b(60, 1, 0.9, 0, 12.6, -13.4, rgb(62, 38, 32))
+		-- La porte ouverte sur la nuit, le cerf devant
+		b(5.4, 10.4, 0.3, -8.2, 0, -13.3, rgb(112, 70, 44))
+		b(4.4, 9.8, 0.3, -8.2, 0, -13.1, rgb(38, 56, 92))
+		b(0.2, 1.9, 1.9, -7.2, 7, -13, rgb(226, 220, 190), Cy, FACE)
+		for k = 0, 3 do
+			b(0.26, 6.4 + k % 2 * 1.6, 0.1, -10 + k * 1.2, 0, -12.9, rgb(20, 28, 46), nil, A(0, 0, k * 3 - 4))
+		end
+		-- La fenêtre, la commode renversée, le tapis
+		b(4.6, 5.4, 0.3, 14.5, 5, -13.3, rgb(112, 70, 44))
+		b(3.8, 4.6, 0.3, 14.5, 5.4, -13.1, rgb(38, 56, 92))
+		b(0.3, 4.6, 0.3, 14.5, 5.4, -12.9, rgb(112, 70, 44))
+		b(3.8, 0.3, 0.3, 14.5, 7.5, -12.9, rgb(112, 70, 44))
+		b(4.6, 3, 2.4, -14.4, 0, -10.8, rgb(104, 60, 38))
+		for k = 0, 1 do
+			b(4, 1.1, 0.2, -14.4, 0.3 + k * 1.3, -9.5, rgb(130, 80, 50))
+			b(0.5, 0.2, 0.2, -14.4, 0.8 + k * 1.3, -9.3, OR2)
+		end
+		rond(b, 0.06, 13, -4.6, 0, -4, rgb(108, 28, 34))
+		rond(b, 0.08, 11, -4.6, 0, -4, rgb(84, 24, 36))
+		corps("chasseur", -8.4, 0, -5.4, 0.62, { BrasD = A(150, 0, 24), BrasG = A(64, 0, -26), JambeG = A(24), JambeD = A(-22), Tete = A(-6, 0, 6), Corps = A(-8) })
+		-- Le raton détale, son sac sur l'épaule, et sème ses pièces
+		corps("raton1", -3.2, 0.4, -2.2, 0.8, { BrasD = A(136, 0, -16), BrasG = A(-58, 0, -18), JambeG = A(52), JambeD = A(-48), Tete = A(6, 0, -6), Corps = A(-13) })
+		sac(b, -4.9, 2.3, -3, 2.3, JUTE)
+		for k = 0, 6 do
+			piece(b, -4.6 - k * 0.55, k % 3 * 0.8, -0.6 + k % 4 * 0.6, k % 3 == 0 and DEBOUT or A(k * 40, k * 50, 60))
+		end
+		return { V(0, 5, 15), V(0, 4.9, -6), 38 }
+	end }
+	UI.SCENES.capture = { lumiere = rgb(255, 190, 134), ambiance = rgb(72, 70, 88), peindre = function(b, corps)
+		-- La cave : dalles, murs de pierre
+		for i = 0, 7 do
+			for k = -8, 8 do
+				b(3.4, 0.4, 2.5, k * 3.5 + i % 2 * 1.7, -0.42, -10 + i * 2.6, rgb(66, 62, 70):Lerp(NOIR, (i * 3 + k * 5) % 4 * 0.09))
+			end
+		end
+		b(64, 25, 0.4, 0, -1, -12, rgb(30, 28, 36))
+		b(64, 0.3, 26, 0, -0.6, 0, rgb(30, 28, 36))
+		for i = 0, 8 do
+			for k = -9, 9 do
+				b(3, 1.5, 0.5, k * 3.2 + i % 2 * 1.6, 0.1 + i * 1.65, -11.7, rgb(72, 68, 80):Lerp(NOIR, (i * 5 + k * 7) % 5 * 0.1))
+			end
+		end
+		b(64, 1.3, 1.6, 0, 12, -9, rgb(64, 42, 30))
+		-- La cage : des montants de bois, des barreaux, un cadenas
+		local X, BOIS, FER = 4.4, rgb(122, 78, 48), rgb(98, 102, 112)
+		b(8.2, 0.5, 6.4, X, 0, -2, BOIS)
+		b(8.2, 0.6, 6.4, X, 8.6, -2, BOIS:Lerp(NOIR, 0.15))
+		for _, sx in { -1, 1 } do
+			for _, sz in { -1, 1 } do
+				b(0.8, 8.4, 0.8, X + sx * 3.7, 0.3, -2 + sz * 2.8, BOIS)
+				for _, y in { 0.8, 7.9 } do
+					b(1, 0.5, 1, X + sx * 3.7, y, -2 + sz * 2.8, FER)
+				end
+			end
+			for k = -2, 2 do
+				rond(b, 8.2, 0.24, X + sx * 3.7, 0.4, -2 + k, FER)
+			end
+		end
+		for k = -3, 3 do
+			rond(b, 8.2, 0.24, X + k * 0.98, 0.4, -4.8, FER:Lerp(NOIR, 0.3))
+			if k ~= 0 then -- un barreau manque au milieu : on voit son visage
+				rond(b, 8.2, 0.28, X + (k > 0 and 0.4 or -0.4) + k * 0.94, 0.4, 0.8, FER)
+			end
+		end
+		b(7, 0.36, 0.3, X, 1.2, 0.9, FER)
+		b(7, 0.36, 0.3, X, 7.6, 0.9, FER)
+		corps("raton1", X, 0.5, -1.4, -0.12, { BrasG = A(78, 0, 14), BrasD = A(78, 0, -14), Tete = A(-13, 0, 8) })
+		b(1.3, 1.2, 0.5, X + 3.5, 3.4, 1.5, OR2)
+		b(0.24, 0.4, 0.1, X + 3.5, 3.8, 1.78, NOIR)
+		for _, s in { -1, 1 } do
+			b(0.2, 0.8, 0.2, X + 3.5 + s * 0.36, 4.5, 1.5, FER)
+		end
+		b(0.92, 0.2, 0.2, X + 3.5, 5.2, 1.5, FER)
+		-- Dans l'ombre : caisses et sacs
+		b(3.6, 3.4, 3.4, -12.5, 0, -8, rgb(92, 60, 40), nil, A(0, 14, 0))
+		b(2.8, 2.6, 2.8, -12.2, 3.4, -8, rgb(80, 52, 36), nil, A(0, -10, 0))
+		sac(b, -9.4, 0, -6.4, 2.8, rgb(40, 38, 48))
+		sac(b, -14, 0, -4.2, 3.2, rgb(34, 32, 42))
+		sac(b, 13.4, 0, -6, 3, rgb(40, 38, 48))
+		return { V(0, 5, 19.4), V(0, 4.8, -4), 34 }
+	end }
+end
+-- Pose une scène dans un écran. Sans taille : tout l'écran, quelle que soit l'échelle du parent.
+function UI.scene(parent, nom, echelle, taille, position)
+	local scene = UI.SCENES[nom]
+	local v = workspace.CurrentCamera.ViewportSize
+	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Scene_" .. nom, BackgroundTransparency = 1, Size = taille or UDim2.fromOffset(v.X / echelle + 4, v.Y / echelle + 4), AnchorPoint = position and Vector2.zero or Vector2.new(0.5, 0.5), Position = position or UDim2.fromScale(0.5, 0.5) })
+	task.spawn(function()
+		local monde = Instance.new("WorldModel")
+		monde.Parent = vue
+		UI.peindre(vue, monde, scene)
+		vue.ImageColor3 = vue:GetAttribute("Ombre") and rgb(20, 14, 26) or C.BLANC
+		vue.LightDirection, vue.LightColor, vue.Ambient = Vector3.new(-0.45, -0.7, -0.8), scene.lumiere or rgb(255, 236, 206), scene.ambiance or rgb(140, 122, 112)
+	end)
+	return vue
 end
 
 return UI
