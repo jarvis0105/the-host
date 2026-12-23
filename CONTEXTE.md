@@ -19,7 +19,8 @@
 8. La fuite : un vrai film de fin de 11 s quand les ratons gagnent ([images](apercus/fuite.jpg)). Idée du trajet en véhicule vue dans *Gamble With Your Friends*, scène et plans à nous.
 9. Sensations, d'après un tour des jeux Roblox libres sur GitHub ([sources](CREDITS.md)) : pas du cerf calés sur ses pieds, étouffés par les murs, qui font trembler le sol de près ; gerbes aux coups et quand il finit dans le mur ; poussière de course ; souffle et tics de tête à l'arrêt ; mains à ressort ; orage au loin. Le cerf bot n'hésite plus à chaque bruit.
 10. Peur et défaite (23 décembre 2026) : jumpscare en trois temps (des yeux dans le noir, un silence, la gueule plein cadre), écrans « CAPTURÉ », « ÉLIMINÉ » et « DÉFAITE » refaits, cerf bot qui devient plus dangereux au fil de la partie. Icône, miniatures et textes de la page Roblox dans [publication](publication/PAGE.md), bouton « Publier sur Roblox » dans `.github/workflows/publier.yml`.
-11. Après une partie du créateur, le 23 décembre 2026 : plus de cadavres au départ, diadème et objets à lancer refaits, réveil (leurre) et citrouille, huit butins de plus tirés au sort ([images](apercus/objets.jpg)), trois difficultés, trois lieux ([images](apercus/lieux.jpg)), panneau admin, numéro de version dans Paramètres. Les lieux gardent la même charpente : `lieu`, à la fin de `Hub.luau`, repeint la maison pendant l'écran noir et en change les règles (traces plus longues dans la neige, lampes mortes, portes tombées, plus de lattes). C'est la dernière étape faite.
+11. Après une partie du créateur, le 23 décembre 2026 : plus de cadavres au départ, diadème et objets à lancer refaits, réveil (leurre) et citrouille, huit butins de plus tirés au sort ([images](apercus/objets.jpg)), trois difficultés, trois lieux ([images](apercus/lieux.jpg)), panneau admin, numéro de version dans Paramètres. Les lieux gardent la même charpente : `lieu`, à la fin de `Hub.luau`, repeint la maison pendant l'écran noir et en change les règles (traces plus longues dans la neige, lampes mortes, portes tombées, plus de lattes).
+12. Demandes du créateur, le 23 décembre 2026 : fête de fin refaite (le cerf pleure en cage, sans sa hache, les ratons dansent : `fetes` dans `Hub.luau`, `DANSES` et `larmes` dans `Client.client.luau`), arrière-cour au hub (musée du casse, piste, mirador), parties plus longues (quotas de 4 à 8, seconde chance en solo), panneau admin réservé à deux noms, boutons, menu du hub, boutique et écran de victoire repris ([images](apercus/arriere-cour.jpg), [fête](apercus/victoire.jpg)). C'est la dernière étape faite.
 
 ## Audit
 
@@ -33,7 +34,7 @@
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
-Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 11 n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
+Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 12 n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
 - la marche des ratons, qui se faisait à quatre pattes ;
 - le cerf bot dans les portes, les escaliers et la cave : son chemin dépend de Roblox, le simulateur ne le teste pas ;
 - le départ des camionnettes, le col taillé dans la colline et le film de fin (cinq plans, réglés dans `fuite`, `Client.client.luau`) ;
@@ -41,19 +42,21 @@ Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarr
 - le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
 - les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
 
+De l'étape 12 : les danses et les larmes, la montée du mirador, la durée réelle d'une partie, le son de la cloche.
+
 Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à plusieurs, la voix, la sauvegarde.
 
 ### Risques, du plus grave au moins grave
 | # | Risque | Détail |
 |---|---|---|
-| 1 | **Fluidité** | Maison : environ 6 300 pièces et 78 lampes. Hub : environ 3 000 pièces et 18 lampes. Avant l'étape 7 : 5 400 et 68, 2 700 et 18. |
-| 2 | **Le cerf bot** | Trop fort ou trop bête, on ne le sait pas encore ; il a été renforcé à l'étape 10 (`crescendo` : une valeur au début, une à la fin). Seul contre lui, la première capture finit la partie, car personne ne peut ouvrir la cage. Réglages : `BotCerf` dans `Config.luau`. |
+| 1 | **Fluidité** | Maison : environ 6 300 pièces et 78 lampes. Hub : environ 3 700 pièces et 23 lampes. Avant l'étape 7 : 5 400 et 68, 2 700 et 18. |
+| 2 | **Le cerf bot** | Trop fort ou trop bête, on ne le sait pas encore ; il a été renforcé à l'étape 10 (`crescendo` : une valeur au début, une à la fin). Seul contre lui, on s'échappe une fois de la cage ; la deuxième capture finit la partie. Réglages : `BotCerf` dans `Config.luau`. |
 | 3 | **Pas de tutoriel** | Une phrase au début, les capacités du cerf expliquées pendant son réveil, un panneau de règles au hub. |
 | 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
 | 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 196 700 caractères sur 200 000, et 197 variables de premier niveau sur 200. Sortir du code avant d'en ajouter. |
+| 8 | **Script presque plein** | `Maison.server.luau` : environ 194 500 caractères sur 200 000, et 197 variables de premier niveau sur 200. Sortir du code avant d'en ajouter. |
 
 ## Décisions à respecter
 
@@ -97,6 +100,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | `node test_hud.mjs`, `test_client.mjs`, `test_gestes.mjs` | Écrans de jeu, effets, gestes du cerf |
 | `node test_orage.mjs` | L'éclair, le tonnerre, et la lumière rendue après |
 | `node test_film.mjs` puis `bash film.sh ecrans/f.png "0 3 5 8"` | Joue le film de fin sur les vrais corps, puis en rend les images clés (0 à 8) |
+| `node test_fete.mjs` | Joue la fête de fin sur les vrais corps |
 | `node maison_run.mjs` | Construit la maison et le hub, et écrit les fichiers pour Blender |
 | `bash planche.sh accueil raton cerf-tel` | Images des écrans dans `outils/ecrans/` |
 | `bash rendre.sh ecrans/x.png decor.json 0,8,166 0,14,104 19 eevee vite terre` | Vue 3D du hub (après `maison_run.mjs`) |

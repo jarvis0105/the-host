@@ -38,7 +38,7 @@ bouton(argent, "", C.JAUNE, UDim2.fromOffset(36, 36), UDim2.new(1, -43, 0, 7), f
 end, "plus")
 -- En haut à gauche : ton raton, ton nom, ton niveau.
 local identite = UI.panneau(pied, UDim2.fromOffset(312, 84), UDim2.fromOffset(20, 10))
-local rond = cadre(identite, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), BackgroundColor3 = C.VIOLET:Lerp(C.NUIT, 0.4), ClipsDescendants = true })
+local rond = cadre(identite, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), BackgroundColor3 = C.CUIR, ClipsDescendants = true })
 arrondir(rond, 34, 2.5, C.JAUNE)
 local function majVisage()
 	local ancien = rond:FindFirstChildOfClass("ViewportFrame")
@@ -186,7 +186,7 @@ pages.jouer = { "JOUER", function(p)
 	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 74), UDim2.fromOffset(4, 384), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
-	petit(p, "Seul, tu affrontes un cerf joué par l'ordinateur. À plusieurs, le choix le plus demandé l'emporte. Facile : pièces x0,7. Cauchemar : x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	petit(p, "Seul : contre un cerf bot. À plusieurs : le choix le plus demandé. Pièces : Facile x0,7, Cauchemar x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	arrondir(prive, 10, 0)
 	if tableau:GetAttribute("Prive") then
@@ -269,10 +269,10 @@ local function rayon(p, mien)
 		table.insert(fiches, { nom = nom, detail = detail, prix = prix, etat = etat, surClic = surClic, dessiner = dessiner, vignette = vignette, rarete = rarete, essayer = essayer, cout = cout })
 	end
 	local vitrine = cadre(p, { Position = UDim2.fromOffset(174, 0), Size = UDim2.fromOffset(666, 511), BackgroundColor3 = C.BLANC, ClipsDescendants = true })
-	UI.degrade(vitrine, C.VIOLET:Lerp(C.NUIT, 0.62), C.NUIT)
+	UI.degrade(vitrine, C.CUIR, C.NUIT)
 	arrondir(vitrine, 10, 0)
 	for _, d in { 440, 340, 240 } do -- la lueur derrière l'article
-		arrondir(cadre(vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(185, 250), Size = UDim2.fromOffset(d, d), BackgroundColor3 = C.VIOLET, BackgroundTransparency = 0.82 }), d / 2, 0)
+		arrondir(cadre(vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(185, 250), Size = UDim2.fromOffset(d, d), BackgroundColor3 = UI.rgb(255, 176, 92), BackgroundTransparency = 0.93 }), d / 2, 0)
 	end
 	local article = cadre(vitrine, { Size = UDim2.fromOffset(370, 511), BackgroundTransparency = 1 })
 	local fiche = cadre(vitrine, { Position = UDim2.fromOffset(382, 0), Size = UDim2.fromOffset(268, 511), BackgroundTransparency = 1 })
@@ -490,7 +490,7 @@ pages.reglages = { "PARAMÈTRES", function(p)
 	end
 end, "h_rouage" }
 
----------------------------------------------------------------- Administration : visible du créateur seul, et vérifiée par le serveur à chaque ordre
+---------------------------------------------------------------- Administration : visible des administrateurs (Config.Admins), et vérifiée par le serveur à chaque ordre
 
 local cibleAdmin = joueur
 pages.admin = { "ADMIN", function(p)
@@ -659,13 +659,13 @@ local menu = cadre(pied, { Size = UDim2.fromOffset(230, 304), BackgroundTranspar
 local echelleMenu, neuf = Instance.new("UIScale"), nil
 echelleMenu.Parent = menu
 for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutique" }, { "Inventaire", "h_sacados", "inventaire" }, { "Quêtes", "h_quete", "quetes" }, { "Paramètres", "h_rouage", "reglages" } } do
-	local b = cadre(menu, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(0, (k - 1) * 62), Size = UDim2.fromOffset(k == 1 and 230 or 214, 56), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.22 })
+	local b = cadre(menu, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(0, (k - 1) * 62), Size = UDim2.fromOffset(230, 56), BackgroundColor3 = k == 1 and C.JAUNE or C.NUIT, BackgroundTransparency = k == 1 and 0 or 0.1 })
 	arrondir(b, 10, 0)
 	icone(b, d[2], k == 1 and 42 or 36, UDim2.new(0, 34, 0.5, 0))
-	gauche(texte(b, d[1], UDim2.new(1, -78, 0.56, 0), UDim2.new(0, 68, 0.22, 0), k == 1 and 30 or 25, C.OS))
+	gauche(texte(b, d[1], UDim2.new(1, -78, 0.56, 0), UDim2.new(0, 68, 0.22, 0), k == 1 and 30 or 25, k == 1 and C.NUIT or C.OS)).UIStroke.Enabled = k > 1 -- l'action principale, en jaune comme partout
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
-			animer(b, 0.12, { BackgroundColor3 = oui and C.CUIR or C.NUIT, BackgroundTransparency = oui and 0 or 0.22 })
+			animer(b, 0.12, k == 1 and { BackgroundColor3 = C.JAUNE:Lerp(C.BLANC, oui and 0.25 or 0) } or { BackgroundColor3 = oui and C.CUIR or C.NUIT, BackgroundTransparency = oui and 0 or 0.1 })
 		end)
 	end
 	b.Activated:Connect(function()
@@ -689,8 +689,8 @@ arrondir(voixPoint, 6, 0)
 
 -- En bas à gauche, le passe VIP : son seul avantage, écrit en clair. Caché quand on l'a.
 local vip = UI.panneau(pied, UDim2.fromOffset(352, 92), UDim2.new(0, 20, 1, -20), Vector2.new(0, 1))
-vip.BackgroundColor3, vip.BackgroundTransparency = UI.rgb(18, 30, 62), 0.08
-arrondir(vip, 10, 2.5, UI.rgb(62, 118, 214))
+vip.BackgroundTransparency = 0.1
+arrondir(vip, 10, 2, C.JAUNE:Lerp(C.NUIT, 0.45))
 icone(vip, "couronne", 62, UDim2.fromOffset(48, 44))
 gauche(texte(vip, CONFIG.Passes.vip.nom, UDim2.fromOffset(160, 28), UDim2.fromOffset(94, 6), 25, C.JAUNE))
 gauche(texte(vip, CONFIG.Passes.vip.effet, UDim2.fromOffset(250, 20), UDim2.fromOffset(94, 34), 17, C.OS))
@@ -765,7 +765,7 @@ task.spawn(function()
 		end
 	end
 end)
-local flammes, lueur = {}, nil
+local flammes, lueur, dalles = {}, nil, {}
 task.spawn(function()
 	while true do
 		task.wait(0.1)
@@ -780,6 +780,8 @@ task.spawn(function()
 			for _, p in place:GetChildren() do
 				if p.Name == "Flamme" then
 					table.insert(flammes, { p, p.Size, p.CFrame })
+				elseif p.Name == "Dalle" then
+					table.insert(dalles, { p, p.Color:Lerp(C.NUIT, 0.72), p.Color:Lerp(C.OS, 0.25), 0 })
 				end
 			end
 			lueur = place:FindFirstChild("LueurFeu", true)
@@ -788,6 +790,25 @@ task.spawn(function()
 			local h = 1 + math.noise(t * 2.2, (k + 3) // 4 * 7.3) * 0.7
 			f[1].Size = f[2] * Vector3.new(1, h, 1)
 			f[1].CFrame = f[3] + Vector3.new(math.noise(t * 1.6, (k + 3) // 4) * 0.3, f[2].Y * (h - 1) / 2, 0)
+		end
+		-- La piste de l'arrière-cour : un damier qui change à chaque temps, et la dalle où l'on marche s'allume puis s'éteint doucement.
+		local moi = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+		if dalles[1] and moi and (moi.Position - dalles[1][1].Position).Magnitude < 70 then -- de loin, personne ne la voit
+			local pieds = {}
+			for _, j in Players:GetPlayers() do
+				local h = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+				table.insert(pieds, h and h.Position or nil)
+			end
+			for k, q in dalles do
+				local p = q[1].Position
+				q[4] = math.max(q[4] - 0.12, (k + math.floor(t * 2)) % 2 * 0.3)
+				for _, h in pieds do
+					if math.abs(h.X - p.X) < 2 and math.abs(h.Z - p.Z) < 2 and h.Y - p.Y < 7 then
+						q[4] = 1
+					end
+				end
+				q[1].Color = q[2]:Lerp(q[3], q[4])
+			end
 		end
 		if lueur then
 			lueur.Brightness = 1.7 + math.noise(t * 3, 4) * 0.8

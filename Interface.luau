@@ -13,9 +13,9 @@ local UI = {}
 local function rgb(r, g, b)
 	return Color3.fromRGB(r, g, b)
 end
--- Nuit violette, sang, et l'orange des fenêtres.
+-- Anthracite, sang, et l'orange des fenêtres. Le violet reste une petite touche.
 local C = {
-	NUIT = rgb(16, 14, 20), FOND = rgb(32, 26, 44), ETEINT = rgb(72, 67, 70), CUIR = rgb(50, 45, 58), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
+	NUIT = rgb(16, 15, 19), FOND = rgb(36, 33, 41), ETEINT = rgb(72, 67, 70), CUIR = rgb(50, 45, 58), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
@@ -337,6 +337,12 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	local vif = couleur:Lerp(C.BLANC, 0.18)
 	local clair = couleur == JAUNE -- l'action principale : fond jaune, texte sombre
 	arrondir(b, 9, 0)
+	if h >= 24 then -- une tranche plus sombre en bas : on voit que ça s'enfonce
+		local tranche, plein, ombre = Instance.new("UIGradient"), C.BLANC, rgb(168, 160, 168)
+		local bord = 1 - math.clamp(h * 0.09, 3, 6) / h
+		tranche.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, plein), ColorSequenceKeypoint.new(bord, plein), ColorSequenceKeypoint.new(bord + 0.002, ombre), ColorSequenceKeypoint.new(1, ombre) })
+		tranche.Rotation, tranche.Parent = 90, b
+	end
 	local e = Instance.new("UIScale")
 	e.Parent = b
 	local etiquette = texte(b, contenu, UDim2.new(0.9, 0, 0.7, -4), UDim2.new(0.05, 0, 0.15, 2), math.clamp(h * 0.46, 16, 34), clair and NUIT or OS)

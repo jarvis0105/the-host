@@ -244,6 +244,19 @@ return function(o)
 		end
 	end
 
+	-- Le musée du hub : le vrai butin, sur un socle. Rend le nom, la valeur et les places ; k = 0 : le diadème.
+	function P.exposer(parent, cf, k)
+		local def = k == 0 and DIADEME or BUTINS[k]
+		for _, d in def[4] do
+			local ovale = d[5] == Bo and not (d[1].X == d[1].Y and d[1].Y == d[1].Z)
+			local p = o.creerPart({ Name = "Hub", Size = d[1], CFrame = cf * CFrame.new(d[2]) * (d[6] == true and DEBOUT or d[6] or CFrame.identity), Color = d[3], Material = d[4] or M.SmoothPlastic, Shape = not ovale and d[5] or nil, CanCollide = false, CanQuery = false, CastShadow = false }, parent)
+			if ovale then
+				Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+			end
+		end
+		return def[1], def[2], def[3]
+	end
+
 	-- Tout tomber par terre (capture, départ, mise à terre) ; `un` : un seul objet, sur un simple coup.
 	function P.lacher(joueur, un)
 		local e, m = etat[joueur], o.manche()
@@ -302,10 +315,15 @@ return function(o)
 		return m and m.diff and m.intrus[joueur] and m.diff.gains or 1
 	end
 
-	---------------------------------------------------------------- Administration : le créateur du jeu et la liste Config.Admins, vérifiés ici à chaque ordre
+	---------------------------------------------------------------- Administration : les noms de Config.Admins et personne d'autre, vérifiés ici à chaque ordre
 
 	function P.estAdmin(joueur)
-		return type(joueur) ~= "table" and (game:GetService("RunService"):IsStudio() or game.CreatorType == Enum.CreatorType.User and joueur.UserId == game.CreatorId or table.find(CONFIG.Admins, joueur.UserId) ~= nil)
+		for _, nom in type(joueur) ~= "table" and CONFIG.Admins or {} do
+			if nom:lower() == joueur.Name:lower() then -- jamais DisplayName : n'importe qui peut prendre le même
+				return true
+			end
+		end
+		return false
 	end
 	local ADMIN = {}
 	function ADMIN.lancer(joueur)
@@ -354,7 +372,7 @@ return function(o)
 	end
 	function ADMIN.expulser(joueur, _, cible)
 		if cible ~= joueur then
-			cible:Kick("Expulsé par le créateur du jeu.")
+			cible:Kick("Expulsé par un administrateur.")
 			return cible.DisplayName .. " est expulsé"
 		end
 	end
@@ -1128,7 +1146,7 @@ return function(o)
 					enCage = enCage or s == "cage"
 				end
 				local tirage = math.random()
-				ronde = enCage and tirage < 0.3 and V(16, o.CAVE + 1, 8) or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
+				ronde = enCage and #m.ordre > 1 and tirage < 0.3 and V(16, o.CAVE + 1, 8) or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
 			end
 			local arrive = aller(ronde)
 			if arrive ~= nil then

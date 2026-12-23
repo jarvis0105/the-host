@@ -1,7 +1,7 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 return {
-	Version = "11 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
-	Admins = {}, -- UserId en plus du créateur du jeu, par exemple { 123456 }
+	Version = "12 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	Difficultes = {
 		facile = { ordre = 1, nom = "Facile", duree = 360, cerf = { 0, 0.5 }, vitesse = -0.04, quota = 0, gains = 0.7 },
@@ -34,6 +34,7 @@ return {
 	-- Se défendre. Le poing gagne une seconde, le marteau en gagne trois mais casse. Après chaque coup, un répit
 	-- commun à tous les intrus : même à cinq, on ne peut pas bloquer le propriétaire indéfiniment.
 	Poing = { portee = 6, recharge = 1.2, endurance = 15, duree = 0.9, repit = 4 },
+	CoupsSerrure = 6, -- seul contre le cerf : appuis (1 s chacun) pour sortir de sa première cage
 	DureeCage = 45, -- temps pour libérer un raton en cage ; à la deuxième capture, il est éliminé
 	Marteau = { portee = 8, recharge = 0.9, endurance = 0, duree = 3, repit = 8, coups = 2 },
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
@@ -41,7 +42,7 @@ return {
 	-- Butin et vies
 	JoueursMin = 2, -- un cerf et un raton ; seul, on joue contre le bot (BotCerf)
 	JoueursMax = 5, -- un cerf et quatre ratons
-	Quotas = { 3, 4, 5, 6 }, -- objets à rapporter selon le nombre de ratons
+	Quotas = { 4, 6, 7, 8 }, -- objets à rapporter selon le nombre de ratons
 	Places = 3, -- places dans le sac
 	PlacesCostaud = 2, -- en plus pour le Costaud
 	PoidsButin = 0.05, -- vitesse perdue par place occupée
@@ -90,7 +91,7 @@ return {
 	PiecesTiroir = 15,
 	DureeCapture = 3.1, -- jumpscare, avant le retour à la place
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
-	DureeFete = 9, -- petit film de fin : les gagnants fêtent ça, les perdants regardent depuis une cage
+	DureeFete = 12, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
 	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir
 	RechargeCourant = 45,
 	DureeCoupure = 7,

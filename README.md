@@ -42,7 +42,9 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 
 **Lieu et difficulté** : dans JOUER, chacun choisit ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
 
-**Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Seuls le créateur du jeu et les numéros de `Admins` (`Config.luau`) y ont droit, et le serveur le revérifie à chaque ordre ; dans Studio, tout le monde. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser. Si le jeu appartient à un groupe Roblox, il faut remplir `Admins`.
+**Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser.
+
+**Arrière-cour** : derrière l'arrivée du hub, sous le néon. Le musée du casse montre du vrai butin, sa valeur et sa place dans le sac ; la piste s'allume sous les pas ; le mirador se grimpe palier par palier, avec une cloche en haut.
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
@@ -59,11 +61,11 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
 - **Tiroirs** : jamais vides. Un marteau, un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
-- Les ratons gagnent en rapportant 3 à 6 objets selon leur nombre. Au dernier objet, l'alarme laisse 90 s.
+- Les ratons gagnent en rapportant 4 à 8 objets selon leur nombre. Au dernier objet, l'alarme laisse 90 s.
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison rend un cœur et tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
-- Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave. Deuxième : éliminé.
+- Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, on force la serrure en six coups). Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.

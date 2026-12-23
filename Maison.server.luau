@@ -162,6 +162,7 @@ local function eclat(position, couleurs, nombre, options)
 end
 -- Sons (Creator Store, gratuits, créateurs vérifiés). Remplace un identifiant pour changer un son.
 local SONS = {
+	cloche = 9113849445,
 	musique = 92277043831284, -- ambiance horreur en boucle
 	planche = 9120805690,
 	bonk = 132937320140224,
@@ -2107,7 +2108,7 @@ do
 		if x ~= 0 then -- la route du convoi passe au milieu
 			arbre(ici(x + (math.abs(x) == 25 and x * 0.4 or 0) + rngArbres:NextNumber(-6, 6), 0, -gz - 58 + rngArbres:NextNumber(-8, 4)), rngArbres:NextNumber(1.3, 2))
 		end
-		arbre(ici(x + rngArbres:NextNumber(-6, 6), 0, HUB.Z + 74 + rngArbres:NextNumber(-4, 8)), rngArbres:NextNumber(1.3, 2))
+		arbre(ici(x + rngArbres:NextNumber(-6, 6), 0, HUB.Z + 98 + rngArbres:NextNumber(-4, 8)), rngArbres:NextNumber(1.3, 2))
 	end
 	for z = -60, 60, 24 do
 		for _, sx in { -1, 1 } do
@@ -2151,7 +2152,7 @@ local function creuserCave(terrain) -- à chaque lancement : la place enregistr�
 		terrain:FillBlock(CFrame.new(c * 33, 45, -245) * CFrame.Angles(0, 0, math.rad(-c * 40)), Vector3.new(34, 90, 160), Enum.Material.Air)
 	end
 end
-local TERRAIN_VERSION = 6 -- à augmenter si on change le terrain : il sera refait au lancement
+local TERRAIN_VERSION = 7 -- à augmenter si on change le terrain : il sera refait au lancement
 task.spawn(function()
 	local terrain = workspace.Terrain
 	for nom, couleur in { Grass = rgb(52, 62, 42), LeafyGrass = rgb(58, 58, 40), Ground = rgb(74, 62, 50), Mud = rgb(44, 36, 30) } do
@@ -2176,7 +2177,7 @@ task.spawn(function()
 		terrain:FillBlock(CFrame.new(x, -4, 88), Vector3.new(100, 4, 24), Enum.Material.Ground) -- sous la rue
 	end
 	terrain:FillBlock(CFrame.new(0, -4, -98), Vector3.new(90, 4, 34), Enum.Material.Mud) -- le parking du convoi
-	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 6), Vector3.new(118, 4, 100), Enum.Material.Mud) -- décharge du hub
+	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 21), Vector3.new(118, 4, 130), Enum.Material.Mud) -- décharge du hub et son arrière-cour
 	terrain:FillBlock(CFrame.new(C * T / 2 + 7.8, -4, 62), Vector3.new(12, 4, 40), Enum.Material.Pavement) -- allée du garage
 	-- Collines tout autour : on ne voit plus le bord du monde.
 	for k = 0, 17 do
@@ -3314,8 +3315,10 @@ local function mettreEnCage(joueur)
 		end
 		teleporter(joueur, cage.cf)
 		vitesse(joueur, 6)
-		cage.prompt.Enabled = true
-		direRole(joueur, "En cage ! Un autre raton peut te libérer")
+		local seul = #m.ordre == 1
+		cage.prompt.Enabled, cage.coups = true, 0
+		cage.prompt.ActionText, cage.prompt.HoldDuration = seul and "Forcer la serrure" or "Libérer", seul and 1 or 2.5
+		direRole(joueur, seul and "En cage ! Force la serrure avec E : c'est ta seule chance" or "En cage ! Un autre raton peut te libérer")
 		local libres = {}
 		for j, s in m.intrus do
 			if s == "actif" then
@@ -3338,7 +3341,13 @@ function surCage(joueur, cage)
 		return
 	end
 	if joueur == prisonnier then
-		if not consommer(joueur, "crochet") then
+		local seul = #manche.ordre == 1
+		cage.coups += 1
+		if seul and cage.coups < CONFIG.CoupsSerrure then
+			jouerSon("tiroir", cage.prompt.Parent.Position, 0.8)
+			alerte({ joueur }, "La serrure cède… " .. cage.coups .. " / " .. CONFIG.CoupsSerrure, nil, 1.2)
+			return
+		elseif not seul and not consommer(joueur, "crochet") then
 			alerte({ joueur }, "Il te faudrait un crochet (boutique) ou un copain…", nil, 2)
 			return
 		end
@@ -3394,7 +3403,7 @@ local function attraper(joueur, copainDehors) -- copainDehors : force la mise en
 	sortirArmoire(joueur)
 	joueur:SetAttribute("Projectile", nil)
 	manche.intrus[joueur] = "attrape"
-	local enCage = copainDehors or false -- en cage seulement s'il reste un raton dehors pour l'aider
+	local enCage = copainDehors or #manche.ordre == 1 -- en cage s'il reste un raton dehors pour l'aider ; seul, il forcera la serrure lui-même
 	for _, s in manche.intrus do
 		enCage = enCage or s == "actif"
 	end
@@ -3726,92 +3735,16 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 	convoi = DEHORS.convoi, creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
 })
 
--- Scènes de fin, loin sous la carte : la tanière des ratons et le salon du chasseur. Les perdants regardent depuis une cage.
-local FETES = { ratons = Vector3.new(0, -300, 0), chasseur = Vector3.new(0, -300, 160) }
-do
-	local d = Instance.new("Folder")
-	d.Name = "ScenesDeFin"
-	local function decorFete(o, sol, matSol, paroi, matParoi)
-		for _, def in {
-			{ V(60, 1, 44), V(0, -0.5, 0), sol, matSol }, { V(60, 1, 44), V(0, 24.5, 0), paroi, matParoi },
-			{ V(1, 25, 44), V(-30, 12, 0), paroi, matParoi }, { V(1, 25, 44), V(30, 12, 0), paroi, matParoi },
-			{ V(60, 25, 1), V(0, 12, -22), paroi, matParoi }, { V(60, 25, 1), V(0, 12, 22), paroi, matParoi },
-		} do
-			bloc(d, def[1], o + def[2], def[3], def[4], "Salle")
-		end
-		-- La cage des perdants, à droite de la scène.
-		local fer = rgb(92, 90, 98)
-		for _, y in { 0.2, 8.4 } do
-			bloc(d, V(13, 0.4, 8), o + V(20, y, -9), fer, M.DiamondPlate, "Cage")
-		end
-		for e = 0, 8 do
-			bloc(d, V(8.2, 0.3, 0.3), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(o + V(13.8 + e * 1.55, 4.3, -5.2)) * DEBOUT
-		end
-		for e = 0, 4 do
-			bloc(d, V(8.2, 0.3, 0.3), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(o + V(13.8, 4.3, -5.2 - e * 1.8)) * DEBOUT
-		end
-		lumiere(bloc(d, V(0.6, 0.6, 0.6), o + V(20, 9.4, -4), rgb(255, 90, 70), M.Neon, "Alarme", Bo), 13, 1.6, rgb(255, 90, 70))
-	end
-	local function meuble(nom, cf)
-		local modele = MODELES:FindFirstChild(nom)
-		if modele then
-			local c = modele:Clone()
-			c:PivotTo(cf)
-			c.Parent = d
-		end
-	end
-	local rng = Random.new(5)
-
-	-- Tanière : tout ce que la bande a emporté, empilé n'importe comment.
-	local o = FETES.ratons
-	decorFete(o, rgb(74, 56, 44), M.Ground, rgb(58, 46, 42), M.Rock)
-	for _ = 1, 46 do
-		local a, dist = rng:NextNumber(0, 6.28), rng:NextNumber(0, 1)
-		local p = V(math.cos(a) * dist * 13, (1 - dist) * 4.4 + 0.2, -16 + math.sin(a) * dist * 4.6)
-		bloc(d, V(0.25, 1.8, 1.8), Vector3.zero, rgb(128, 94, 34), M.Foil, "Piece", Cy).CFrame = CFrame.new(o + p) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3))
-	end
-	for k, c in { 13, 9, 5 } do
-		bloc(d, V(c * 2, 1.6, c * 0.75), o + V(0, k * 1.4 - 0.9, -16), rgb(104, 76, 28), M.Foil, "Tas")
-	end
-	meuble("Frigo", CFrame.new(o + V(-9, 2, -16.5)) * CFrame.Angles(0, 0.3, math.rad(14)))
-	meuble("Canape", CFrame.new(o + V(8, 2.6, -17)) * CFrame.Angles(0, -0.2, math.rad(-12)))
-	meuble("Horloge", CFrame.new(o + V(-3.4, 4, -17.6)) * CFrame.Angles(0, 0, math.rad(-18)))
-	meuble("Baignoire", CFrame.new(o + V(-20, 0, -12)) * CFrame.Angles(0, 0.7, 0))
-	meuble("LampePied", CFrame.new(o + V(2.6, 4.4, -17)) * CFrame.Angles(0, 0, math.rad(9)))
-	for k = 0, 18 do -- guirlande
-		local ampoule = bloc(d, V(0.7, 0.7, 0.7), o + V(-27 + k * 3, 15.5 - math.abs(math.sin(k * 0.55)) * 2.4, -13), TOILES[k % #TOILES + 1], M.Neon, "Guirlande", Bo)
-		if k % 6 == 3 then
-			lumiere(ampoule, 22, 0.7, rgb(255, 170, 96))
-		end
-	end
-	panneau(d, V(24, 4, 0.4), o + V(0, 19, -20.8), rgb(120, 84, 56), "IL NE RESTE RIEN.", 110)
-
-	-- Salon du chasseur : cheminée, tapis, et une belle soirée tranquille.
-	o = FETES.chasseur
-	decorFete(o, rgb(120, 80, 54), M.WoodPlanks, rgb(92, 34, 38), M.WoodPlanks)
-	bloc(d, V(26, 0.2, 14), o + V(-3, 0.1, -9), rgb(60, 78, 58), M.Carpet, "Tapis")
-	bloc(d, V(24, 0.2, 12), o + V(-3, 0.14, -9), rgb(82, 104, 76), M.Carpet, "Tapis")
-	meuble("Cheminee", CFrame.new(o + V(0, 0, -19)) * CFrame.identity)
-	meuble("Fauteuil", CFrame.new(o + V(-8, 0, -13)) * CFrame.Angles(0, 0.4, 0))
-	meuble("Bibliotheque", CFrame.new(o + V(-14, 0, -20.3)))
-	meuble("Bibliotheque", CFrame.new(o + V(-20.5, 0, -20.3)))
-	meuble("LampePied", CFrame.new(o + V(8, 0, -18)))
-	for k, x in { -9, 9 } do
-		meuble("Trophee", CFrame.new(o + V(x, 9, -20.2)) * CFrame.Angles(0, math.pi, 0))
-		meuble("RatonEmpaille", CFrame.new(o + V(k * 9 - 13.5, 0, -15)) * CFrame.Angles(0, math.pi + k - 1.5, 0))
-	end
-	lumiere(bloc(d, V(2, 1, 0.5), o + V(0, 1.6, -17), rgb(255, 130, 50), M.Neon, "Braises"), 30, 2.4, rgb(255, 150, 80))
-	lumiere(bloc(d, V(4, 0.4, 4), o + V(-4, 23.8, -4), rgb(255, 230, 190), M.Neon, "Plafonnier"), 34, 1.2, rgb(255, 214, 160))
-	panneau(d, V(20, 3.6, 0.4), o + V(0, 15, -20.8), rgb(84, 56, 40), "ENFIN LA PAIX.", 100)
-	d.Parent = workspace
-end
-local function feter(gagnants, perdants, proprio)
+-- Scènes de fin, loin sous la carte (module Hub) : la tanière des ratons, avec le cerf en cage, et le salon du chasseur.
+local FETES = DEHORS.fetes({ rgb = rgb, bloc = bloc, lumiere = lumiere, panneau = panneau, modeles = MODELES, toiles = TOILES })
+local function feter(gagnants, perdants, proprio, contreBot)
 	if #gagnants == 0 then
 		return
 	end
 	local chasseurGagne = gagnants[1] == proprio
 	local o, noms, presents = chasseurGagne and FETES.chasseur or FETES.ratons, {}, {}
-	local function installer(j, position, danse)
+	local figurants, cerf, danseurs = {}, nil, 0
+	local function installer(j, position, danse, pose)
 		if not (j.Parent and racine(j)) then
 			return
 		end
@@ -3820,26 +3753,61 @@ local function feter(gagnants, perdants, proprio)
 		vitesse(j, 0)
 		j:SetAttribute("Cache", nil) -- la manche peut finir pendant qu'il est caché
 		table.insert(presents, j)
-		j:SetAttribute("Danse", danse or nil)
-		if j == proprio then
-			Partie.pose(j, chasseurGagne and "victoire" or "boude")
+		j:SetAttribute("Danse", danse)
+		if pose then
+			Partie.pose(j, pose)
 		end
 	end
-	for k, j in gagnants do
-		installer(j, V((k - (#gagnants + 1) / 2) * 5, 3.6, -8 - k % 2 * 1.6), not chasseurGagne)
+	local function figurant(role, classe, position, danse) -- un corps sans joueur : le cerf bot, et la bande qui complète la danse
+		local corps = creerCorps(role, classe)
+		if corps then
+			corps.HumanoidRootPart.Anchored = true
+			corps:SetAttribute("Danse", danse)
+			corps:AddTag("Statue")
+			corps:PivotTo(CFrame.lookAlong(o + position + V(0, corps:GetAttribute("Bas"), 0), Vector3.zAxis))
+			corps.Parent = workspace
+			table.insert(figurants, corps)
+		end
+		return corps
+	end
+	if chasseurGagne then
+		installer(proprio, V(0, 3.6, -9.6), nil, "victoire")
+		for k, j in perdants do
+			installer(j, V(15.6 + (k - 1) * 2.6, 3.6, -8 - k % 2 * 2), nil, "boude")
+		end
+	else
+		for k, j in gagnants do
+			installer(j, FETES.piste[k] + V(0, 3.6, 0), k)
+			danseurs = k
+		end
+		for k = danseurs + 1, 4 do
+			figurant("intrus", ({ "Brain", "Chaos", "Sneak", "Carry" })[k], FETES.piste[k], k)
+		end
+		if perdants[1] then
+			installer(perdants[1], FETES.cage + V(0, 4, 0), nil, "pleure")
+			cerf = perdants[1].Character
+		elseif contreBot then
+			cerf = figurant("proprio", nil, FETES.cage)
+		end
+		local arme = cerf and cerf:FindFirstChild("Hache", true)
+		if arme then
+			arme:Destroy() -- confisquée
+		end
+	end
+	for _, j in gagnants do
 		table.insert(noms, j.DisplayName)
 	end
-	for k, j in perdants do
-		installer(j, V(15.6 + (k - 1) * 2.6, 3.6, -8 - k % 2 * 2))
-	end
 	for _, j in presents do
-		effetClient:FireClient(j, "fete", o, chasseurGagne and "LA CHASSE EST BONNE" or "ILS ONT TOUT PRIS !", table.concat(noms, "  •  "), CONFIG.DureeFete)
+		effetClient:FireClient(j, "fete", o, chasseurGagne and "LA CHASSE EST BONNE" or "ILS ONT TOUT PRIS !", table.concat(noms, "  •  "), CONFIG.DureeFete, cerf)
 	end
 	for _ = 1, CONFIG.DureeFete do
 		if not chasseurGagne then
-			eclat(o + V(math.random(-14, 14), 19, -7), { COULEURS.or_, OCRE }, 14, { vitesse = 5, taille = 0.25, duree = 3 })
+			eclat(o + V(math.random(-12, 12), 17, 2), { COULEURS.or_, OCRE }, 14, { vitesse = 5, taille = 0.25, duree = 3 })
 		end
 		task.wait(1)
+	end
+	for _, f in figurants do
+		f:Destroy()
 	end
 	for _, j in presents do
 		if j.Parent then
@@ -4025,7 +3993,7 @@ local function jouerManche(joueurs, rng, maison)
 		end
 		local reste = math.max(0, math.ceil(manche.fin - os.clock()))
 		tableau:SetAttribute("Reste", reste)
-		if manche.victoire or libres == 0 and not manche.essai or reste <= 0 or (proprio and not proprio.Parent) then
+		if manche.victoire or libres == 0 and not manche.essai and not (enCage and #manche.ordre == 1) or reste <= 0 or (proprio and not proprio.Parent) then
 			break
 		end
 		task.wait(0.1)
@@ -4100,7 +4068,7 @@ local function jouerManche(joueurs, rng, maison)
 			end
 		end
 	end
-	feter(gagnants, perdants, proprio)
+	feter(gagnants, perdants, proprio, type(proprio) == "table")
 	for j, bilan in bilans do
 		if j.Parent then
 			effetClient:FireClient(j, "bilan", bilan)
@@ -4333,7 +4301,7 @@ end
 
 ---------------------------------------------------------------- Place : la décharge (module Hub) et la file (module Salon)
 
-place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient })
+place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, jouerSon = jouerSon })
 
 ---------------------------------------------------------------- Boucle des manches
 

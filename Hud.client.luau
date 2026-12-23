@@ -435,14 +435,13 @@ local function repere(couleur, diametre)
 	return p
 end
 
--- Le retour : un panneau qui montre la camionnette, seulement quand le sac a quelque chose à livrer.
-local retour = groupe(raton, UDim2.fromOffset(150, 124), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1))
-for _, t in { { 75, 26, 25, 98 }, { 75, 26, 125, 98 }, { 25, 98, 125, 98 }, { 60, 64, 90, 64 } } do -- un triangle aux coins ronds
-	trait(retour, t[1], t[2], t[3], t[4], 50, H.CHARBON)
-end
-icone(retour, "h_camion", 46, UDim2.fromOffset(75, 46))
-local versRetour = icone(retour, "h_fleche", 26, UDim2.fromOffset(28, 92), nil, H.JAUNE)
-gauche(mot(retour, "Camionnette", UDim2.fromOffset(120, 24), UDim2.fromOffset(36, 80), MOYEN))
+-- Le retour : une flèche vers la camionnette et sa distance, seulement quand le sac a quelque chose à livrer.
+local retour = plaque(raton, UDim2.fromOffset(232, 62), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1))
+arrondir(cadre(retour, { Position = UDim2.fromOffset(9, 9), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = H.JAUNE }), 22, 0)
+local versRetour = icone(retour, "h_fleche", 28, UDim2.fromOffset(31, 31), nil, H.CHARBON)
+gauche(mot(retour, "Camionnette", UDim2.fromOffset(120, 24), UDim2.fromOffset(64, 8), MOYEN))
+local distance = gauche(mot(retour, "", UDim2.fromOffset(120, 20), UDim2.fromOffset(64, 33), PETIT, H.JAUNE))
+icone(retour, "h_camion", 34, UDim2.fromOffset(204, 31), nil, H.CENDRE)
 -- Où se trouve `position` pour celui qui regarde : à droite, vers le bas de l'écran, distance.
 local function autour(h, position)
 	local v = camera.CFrame.LookVector
@@ -865,8 +864,9 @@ RunService.Heartbeat:Connect(function()
 		majCapacite(tuiles.classe, joueur:GetAttribute("Recharge1"), CONFIG.Classes[joueur:GetAttribute("Classe") or "Carry"].recharge)
 		retour.Visible = sacVu > 0 and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 		if retour.Visible then
-			local x, y = autour(h, CONFIG.Decharge)
+			local x, y, loin = autour(h, CONFIG.Decharge)
 			versRetour.Rotation = math.deg(math.atan2(x, -y))
+			distance.Text = loin < 12 and "Tu y es" or "à " .. math.floor(loin * 0.28 + 0.5) .. " m" -- un stud : 28 cm
 		end
 		majBande()
 		if aTerre.Visible then

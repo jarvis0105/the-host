@@ -296,7 +296,56 @@ local POSES = {
 	boude = { math.huge, function(t) -- en cage : bras croisés, il tape du pied et fait non de la tête
 		return { Waist = A(-8), Neck = A(-16, math.sin(t * 2.2) * 26), LeftShoulder = A(42, 0, 30), RightShoulder = A(52, 0, -30), LeftElbow = A(96), RightElbow = A(88), RightAnkle = A(math.max(math.sin(t * 9), 0) * 24) }
 	end },
+	pleure = { math.huge, function(t) -- en cage : il s'accroche aux barreaux et hurle à la lune ; de temps en temps, il se cache dans ses mains
+		local s, k = math.sin(t * 8), math.clamp((math.sin(t * 0.8 - 0.6) - 0.45) * 5, 0, 1)
+		local tete = math.sin(t * 1.4) * 16 * (1 - k)
+		return plier({
+			Waist = A(-6 - 18 * k + s * 3), Neck = A(12 - 22 * k + s * 5, tete),
+			LeftShoulder = A(80 + s * 4, 0, -14 + 46 * k), RightShoulder = A(80 + s * 4, 0, 14 - 46 * k), LeftElbow = A(24 + 78 * k), RightElbow = A(24 + 78 * k),
+		}, 14 + math.abs(s) * 5)
+	end },
 }
+-- Les danses de la bande, à 120 battements par minute : (temps, corps) -> angles. Tous sur le même temps, et le même refrain toutes les quatre mesures.
+local function flechir(p, c, a, bassin)
+	p.Root = CFrame.new(0, -(c.l1 + c.l2) * (1 - math.cos(math.rad(a))), 0) * (bassin or CFrame.identity)
+	for _, cote in { "Left", "Right" } do
+		p[cote .. "Hip"], p[cote .. "Knee"], p[cote .. "Ankle"] = A(a), A(-2 * a), A(a)
+	end
+	return p
+end
+local DANSES = {
+	function(u, c) -- l'essuie-glace : les deux bras en l'air, d'un côté puis de l'autre
+		local b = math.sin(u * math.pi / 2)
+		return flechir({ Waist = A(0, 0, b * 17), Neck = A(6, 0, -b * 14), LeftShoulder = A(8, 0, -150 + b * 24), RightShoulder = A(8, 0, 150 + b * 24), LeftElbow = A(14), RightElbow = A(14) }, c, 10 + 16 * math.abs(b), A(0, b * 10, b * 7))
+	end,
+	function(u, c) -- le moulinet : les poings tournent l'un autour de l'autre, un genou puis l'autre
+		local b, r = math.sin(u * math.pi), u * math.pi * 3
+		local p = flechir({ Waist = A(-14, b * 12), Neck = A(8, -b * 16) }, c, 16)
+		p.LeftShoulder, p.RightShoulder = A(52 + math.sin(r) * 16, 0, 20), A(52 - math.sin(r) * 16, 0, -20)
+		p.LeftElbow, p.RightElbow = A(78 + math.cos(r) * 18), A(78 - math.cos(r) * 18)
+		local cote = b > 0 and "Left" or "Right"
+		p[cote .. "Hip"], p[cote .. "Knee"] = A(16 + math.abs(b) * 58), A(-32 - math.abs(b) * 60)
+		return p
+	end,
+	function(u, c) -- le twist : les hanches d'un côté, les épaules de l'autre
+		local b = math.sin(u * math.pi)
+		return flechir({ Waist = A(-6, -b * 52), Neck = A(4, b * 26), LeftShoulder = A(34 + b * 34, 0, -22), RightShoulder = A(34 - b * 34, 0, 22), LeftElbow = A(74), RightElbow = A(74) }, c, 22 + 10 * math.cos(u * math.pi / 2), A(0, b * 32))
+	end,
+	function(u, c) -- la toupie : un bras au plafond, l'autre sur la hanche, et un tour complet tous les huit temps
+		local b, tour = math.abs(math.sin(u * math.pi / 2)), math.clamp((u % 8 - 6) / 1.6, 0, 1) * 360
+		return flechir({ Waist = A(-4, 0, b * 10), Neck = A(12), LeftShoulder = A(16, 0, -(148 + b * 14)), LeftElbow = A(6), RightShoulder = A(-18, 0, 48), RightElbow = A(92) }, c, 8 + 18 * b, A(0, tour))
+	end,
+}
+local function danseBande(n, t, c)
+	local u = t * 2 % 64
+	if u % 16 >= 12 then -- le refrain : tous ensemble, on saute, les poings en l'air
+		local b = math.sin(u * math.pi % math.pi)
+		local p = flechir({ Waist = A(4 - b * 6), Neck = A(6 + b * 10), LeftShoulder = A(20, 0, -(118 + b * 40)), RightShoulder = A(20, 0, 118 + b * 40), LeftElbow = A(50 - b * 40), RightElbow = A(50 - b * 40) }, c, 26 * (1 - b))
+		p.Root += Vector3.new(0, b * 0.9, 0)
+		return p
+	end
+	return DANSES[(n - 1) % #DANSES + 1](u, c)
+end
 -- Geste en cours : { durée, angles, arme }, temps écoulé et force (il entre et sort en douceur).
 local function gesteDe(j)
 	local g = POSES[j:GetAttribute("Pose") or ""]
@@ -543,7 +592,6 @@ local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
 	return { Waist = A(-14, -a * 24), Neck = A(10, a * 18), RightShoulder = A(88 - math.max(a, 0) * 50), RightElbow = A(math.max(a, 0) * 100) }
 end
 
-local DANSE = 89591922697709
 local JEUX = setmetatable({}, { __mode = "k" }) -- [corps] = fonction(horloge, c) : les angles d'un acteur le temps d'une scène, posés par-dessus sa marche
 do
 	local corpsAnimes = {} -- [corps] = { articulations, pistes, joueur, racine, phase… }
@@ -561,7 +609,7 @@ do
 			return
 		end
 		local cerf = double:GetAttribute("Role") == "proprio"
-		local pistes = { danse = charger(animateur, DANSE, true) }
+		local pistes = {}
 		local achetee = j and not cerf and Catalogue.ParId[j:GetAttribute("Demarche") or ""]
 		if achetee then
 			pistes.repos, pistes.marche, pistes.course = charger(animateur, achetee.anims[1], true), charger(animateur, achetee.anims[2], true), charger(animateur, achetee.anims[3], true)
@@ -610,6 +658,10 @@ do
 		for corps, c in corpsAnimes do
 			if not c.pistes[c.actuelle or "repos"] and not (c.emote and c.emote.IsPlaying) then
 				poser(c, demarche(c, c.cerf, maintenant + c.decale, c.joueur and c.joueur:GetAttribute("Allure") == "discret"))
+			end
+			local danse = (c.joueur or corps):GetAttribute("Danse")
+			if danse then
+				poser(c, danseBande(danse, workspace:GetServerTimeNow() % 1024, c))
 			end
 			if JEUX[corps] then
 				poser(c, JEUX[corps](maintenant, c))
@@ -703,9 +755,7 @@ do
 					gerbe("mur", tete.Position + c.racine.CFrame.LookVector * 2)
 				end
 			end
-			if c.joueur and c.joueur:GetAttribute("Danse") then
-				jouer(c, "danse", 1)
-			elseif v > (c.actuelle == "course" and 16.8 or 18.5) then
+			if v > (c.actuelle == "course" and 16.8 or 18.5) then
 				jouer(c, "course", v / 18)
 			elseif v > (c.actuelle == "marche" and 0.6 or 1.5) then
 				jouer(c, "marche", math.max(v / 11, 0.6))
@@ -726,7 +776,7 @@ do
 				c.emote:Stop(0.2)
 			end
 			-- Les statues de la place saluent, rient ou montrent du doigt, chacune à son rythme.
-			if not c.joueur and double:HasTag("Statue") and not JEUX[double] and double:GetAttribute("Role") == "intrus" and os.clock() > (c.prochainSalut or 0) then
+			if not c.joueur and double:HasTag("Statue") and not JEUX[double] and not double:GetAttribute("Danse") and double:GetAttribute("Role") == "intrus" and os.clock() > (c.prochainSalut or 0) then
 				if c.prochainSalut then
 					local p = charger(c.animateur, ({ 507770239, 507770818, 507770677, 507770453 })[math.random(4)], false, Enum.AnimationPriority.Action)
 					c.emote = p
@@ -1283,19 +1333,74 @@ local function ouvrirFilm(o)
 	end
 	voile.BackgroundColor3, voile.BackgroundTransparency = Color3.new(), 0
 	animer(voile, 0.8, { BackgroundTransparency = 1 })
-	return function(t, de, vers, de2, vers2)
+	return function(t, de, vers, de2, vers2, sens)
 		if film ~= ceFilm then
 			return
 		end
 		camera.CFrame = CFrame.lookAt(o + de, o + vers)
-		animer(camera, t, { CFrame = CFrame.lookAt(o + de2, o + vers2) }, Enum.EasingStyle.Sine)
+		animer(camera, t, { CFrame = CFrame.lookAt(o + de2, o + vers2) }, Enum.EasingStyle.Sine, sens)
 		task.wait(t)
 	end, function()
 		return film == ceFilm
 	end, bandes
 end
--- Petit film de fin : quatre plans, puis la photo souvenir.
-function EFFETS.fete(o, titre, noms, duree)
+-- Les larmes du cerf en cage : deux filets sous les yeux, des gouttes qui jaillissent à chaque sanglot, une flaque qui s'étale.
+local function larmes(o, corps)
+	local decor, eau = Instance.new("Folder"), rgb(176, 222, 250)
+	decor.Name, decor.Parent = "Larmes", workspace
+	local function goutte(taille, forme)
+		local p = piece(taille, eau, Enum.Material.Glass, forme, decor)
+		p.Transparency, p.Reflectance = 0.15, 0.2
+		return p
+	end
+	local filets, gouttes = {}, {}
+	for k, x in { -0.46, 0.46 } do
+		filets[k] = { goutte(Vector3.new(0.26, 1, 0.1)), x }
+		for n = 0, 6 do
+			table.insert(gouttes, { goutte(Vector3.one * (0.2 + n % 3 * 0.05), BOULE), x, n / 7, 0.8 + n * 37 % 10 / 10 })
+		end
+	end
+	local flaque = goutte(Vector3.new(0.06, 1, 1), CYLINDRE)
+	local debut, ceFilm, prochain = os.clock(), film, 0
+	local cage = o + Vector3.new(0, 0.45, -6.5)
+	local lien
+	lien = RunService.Heartbeat:Connect(function()
+		if film ~= ceFilm or not corps:IsDescendantOf(workspace) then
+			lien:Disconnect()
+			decor:Destroy()
+			return
+		end
+		local t = os.clock() - debut
+		local crane = corps:FindFirstChild("Fakehead", true)
+		if not crane then
+			return
+		end
+		if t > prochain then -- un sanglot, plus ou moins aigu
+			prochain = t + 1.5
+			local s = Instance.new("Sound")
+			s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. SONS.couine, 0.5, 0.52 + math.random() * 0.1, UI.effets, flaque
+			s:Play()
+			game:GetService("Debris"):AddItem(s, 4)
+		end
+		for k, f in filets do
+			local long = 0.5 + 0.12 * math.sin(t * 5 + k * 2)
+			f[1].Size = Vector3.new(0.26, long, 0.1)
+			f[1].CFrame = crane.CFrame * CFrame.new(f[2] * 1.08, -0.04 - long / 2, -0.74)
+		end
+		for _, g in gouttes do -- chacune part de l'œil en cloche, sur le côté, et retombe : tout dépend du temps
+			local u = (t * 1.05 + g[3]) % 1 * 1.05
+			local cote = g[2] > 0 and 1 or -1
+			local depart = crane.CFrame * Vector3.new(g[2] * 1.2, 0, -0.7)
+			local p = depart + crane.CFrame.RightVector * cote * 1.7 * g[4] * u - Vector3.new(0, 0, -0.5 * u) + Vector3.new(0, 3.6 * g[4] * u - 11 * u * u, 0)
+			g[1].Position = Vector3.new(p.X, math.max(p.Y, cage.Y), p.Z)
+		end
+		local large = math.min(1 + t * 0.45, 6)
+		flaque.Size = Vector3.new(0.06, large, large * 0.8)
+		flaque.CFrame = CFrame.new(cage + Vector3.new(0, 0, 0.8)) * CFrame.Angles(0, 0.4, math.rad(90))
+	end)
+end
+-- Le film de fin. `cerf` : son corps, quand les ratons gagnent ; on part de ses larmes, on recule, et on découvre la fête. Sinon, le salon du chasseur.
+function EFFETS.fete(o, titre, noms, duree, cerf)
 	if not o then
 		film += 1
 		joueur:SetAttribute("Film", nil)
@@ -1304,20 +1409,35 @@ function EFFETS.fete(o, titre, noms, duree)
 	end
 	local plan, encore, bandes = ouvrirFilm(o)
 	local v = Vector3.new
-	local t = duree / 9
-	plan(2.6 * t, v(-16, 1.6, 16), v(0, 7, -14), v(-8, 6, 7), v(0, 5, -10)) -- on découvre la scène au ras du sol
-	plan(2.4 * t, v(-11, 4, -1), v(-8, 4.4, -9), v(10, 4.4, -1), v(8, 4.4, -9)) -- travelling sur les visages
-	plan(1.6 * t, v(17, 3.4, 5), v(19, 4.6, -9), v(18.4, 4.6, 0), v(19, 4.8, -9)) -- les perdants derrière les barreaux
+	if cerf then
+		larmes(o, cerf)
+		if cerf:HasTag("Statue") then -- le cerf bot : ce n'est qu'un corps, il lui faut son geste
+			JEUX[cerf] = POSES.pleure[2]
+		end
+		local t = duree / 12
+		plan(4.8 * t, v(0.7, 6.5, -3.5), v(0, 6.5, -6.4), v(0.75, 5.8, 13.5), v(0, 5, -3), Enum.EasingDirection.InOut) -- il pleure ; on recule entre deux barreaux : tout le monde danse
+		plan(2.3 * t, v(-10, 2.4, 8), v(-5, 3.8, 1), v(9, 3.2, 8), v(4.6, 4, 1)) -- travelling au ras de la piste
+		plan(1.8 * t, v(3.3, 8.8, -9.9), v(-0.6, 4.8, 2), v(-2.6, 8.8, -9.9), v(0.8, 4.8, 2)) -- par-dessus son épaule : ce qu'il voit, lui
+	else
+		local t = duree / 9
+		plan(2.6 * t, v(-16, 1.6, 16), v(0, 7, -14), v(-8, 6, 7), v(0, 5, -10)) -- on découvre la scène au ras du sol
+		plan(2.4 * t, v(-11, 4, -1), v(-8, 4.4, -9), v(10, 4.4, -1), v(8, 4.4, -9)) -- travelling sur les visages
+		plan(1.6 * t, v(17, 3.4, 5), v(19, 4.6, -9), v(18.4, 4.6, 0), v(19, 4.8, -9)) -- les perdants derrière les barreaux
+	end
 	grand.Text, intro.Text, but.Text = titre, "", noms
 	for _, x in { grand, but } do
 		x.TextTransparency, x.UIStroke.Transparency = 0, 0
 	end
-	plan(1.4 * t, v(3, 9, 15), v(2, 5, -9), v(2, 6.5, 9), v(2, 6, -9))
+	if cerf then
+		plan(duree / 12 * 1.9, v(-2, 9.5, 18), v(0, 5, -3), v(0, 6.6, 14), v(0, 5, -3))
+	else
+		plan(duree / 9 * 1.4, v(3, 9, 15), v(2, 5, -9), v(2, 6.5, 9), v(2, 6, -9))
+	end
 	if encore() then -- clic : photo souvenir, image figée en sépia
 		son(SONS.clic, 1)
 		flash(BLANC, 0, 0.5)
 		animer(filtre, 0.2, { TintColor = rgb(255, 226, 180), Contrast = 0.15, Saturation = -0.45 })
-		task.wait(0.8 * t)
+		task.wait(duree / 12)
 	end
 	for _, x in { grand, but } do
 		animer(x, 0.4, { TextTransparency = 1 })
@@ -1674,7 +1794,7 @@ function EFFETS.role(nom, objectif)
 		t.Text, t.TextTransparency = "", 0
 		t.TextColor3, t.UIStroke.Transparency = t == grand and teinte or rgb(170, 164, 180), 1
 	end
-	local phrase = role() ~= "proprio" and "Ça sent la poubelle fraîche…" or "Des griffes sur ton parquet…"
+	local phrase = role() ~= "proprio" and "Minuit. La maison dort encore…" or "Des griffes sur ton parquet…"
 	for k in utf8.codes(phrase) do
 		intro.Text = phrase:sub(1, (utf8.offset(phrase, 2, k) or #phrase + 1) - 1)
 		task.wait(0.055)
@@ -2003,7 +2123,7 @@ function EFFETS.attrape(proprio, enCage)
 	local etiquette = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(330, 272), Size = UDim2.fromOffset(520, 92), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.1, ZIndex = 7 })
 	arrondir(etiquette, 12, 0)
 	texte(etiquette, enCage and "En cage à la cave" or "Le cerf t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
-	texte(etiquette, enCage and "Un autre raton peut encore te libérer" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
+	texte(etiquette, enCage and "Un copain peut t'ouvrir. Seul, force la serrure" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
 	task.wait(1.9)
 	rouge:Destroy()
 	mots:Destroy()
@@ -2031,23 +2151,25 @@ function EFFETS.bilan(d)
 	bilan.Visible = true
 	local fond = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = BLANC, BackgroundTransparency = 0.08, Active = true, ZIndex = 0 })
 	local perdu = d.gagne == false
-	local x = perdu and 200 or 0 -- défaite : le vainqueur occupe la gauche, le texte passe à droite
-	UI.degrade(fond, perdu and rgb(10, 5, 8) or UI.C.VIOLET:Lerp(NUIT, 0.45), perdu and rgb(104, 10, 22) or NUIT)
+	local x = d.camp and 200 or 0 -- fin de partie : les vainqueurs occupent la gauche, le texte passe à droite. Un cadeau, lui, reste au centre.
+	UI.degrade(fond, perdu and rgb(10, 5, 8) or NUIT, perdu and rgb(104, 10, 22) or rgb(78, 47, 20)) -- rouge sang, ou l'or du butin
 	if perdu and d.camp == "cerf" then -- le cerf, noir sur rouge : on ne voit que ses yeux
 		local v = UI.portrait(bilan, "chasseur", UDim2.fromOffset(620, 860), UDim2.fromOffset(-250, -110), 11)
 		v.Ambient, v.LightColor = rgb(26, 8, 12), rgb(96, 20, 24)
 		son(SONS.grogne, 0.6)
+	elseif d.camp == "cerf" then
+		UI.portrait(bilan, "chasseur", UDim2.fromOffset(620, 860), UDim2.fromOffset(-250, -110), 11)
+	elseif d.camp then -- les ratons : en pleine lumière s'ils sont des nôtres, en ombres chinoises sinon
+		for _, o in { { "raton3", -190, 60, 330, 440 }, { "raton1", 0, 120, 330, 440 } } do
+			UI.portrait(bilan, o[1], UDim2.fromOffset(o[4], o[5]), UDim2.fromOffset(o[2], o[3])).ImageColor3 = perdu and rgb(20, 14, 26) or BLANC
+		end
 	end
-	-- Les vainqueurs, en ombres chinoises.
-	for _, o in d.camp == "cerf" and (perdu and {} or { { "chasseur", -40, 90, 360, 510 } }) or d.camp and perdu and { { "raton3", -190, 170, 330, 440 }, { "raton1", 0, 230, 280, 370 } } or d.camp and { { "raton1", -10, 190, 300, 400 }, { "raton3", 710, 230, 280, 360 } } or {} do
-		UI.portrait(bilan, o[1], UDim2.fromOffset(o[4], o[5]), UDim2.fromOffset(o[2], o[3])).ImageColor3 = rgb(20, 14, 26)
-	end
-	if not perdu then
+	if not d.camp then
 		icone(bilan, d.dessin or "couronne", 92, UDim2.fromOffset(500, 58)).Rotation = -4
 	end
-	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), perdu and 124 or 100, perdu and OS or JAUNE)
+	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), d.camp and 124 or 100, perdu and OS or JAUNE)
 	titre.ZIndex = 2
-	if perdu then
+	if d.camp then
 		abattre(titre, -4)
 	else
 		titre.Rotation = -4

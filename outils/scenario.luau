@@ -311,6 +311,9 @@ assert(avantLivre and tableau:GetAttribute("Livres") == tableau:GetAttribute("Qu
 print("3. depart du convoi : bon")
 
 ---- 4. Lieux, votes, difficulté et administration
+assert(not Partie.estAdmin(A) and not Partie.estAdmin(B), "un joueur normal n'est pas admin, meme dans Studio")
+A.Name = "AntoninBretaud" -- la casse ne compte pas
+assert(Partie.estAdmin(A), "admin par son nom")
 for id in CONFIG.Lieux do
 	brancherPas(nil)
 	local r4, mz4 = maisonNeuve()
@@ -340,8 +343,40 @@ for id in CONFIG.Lieux do
 	assert(vu and not manche, "fin par l'admin")
 	print("4. lieu " .. id .. " : bon")
 end
-Partie.estAdmin = function() return false end
+A.Name, A.DisplayName = "Ana", "antoninbretaud" -- le nom affiché se choisit : il ne donne rien
 etat[A].dieu = nil Partie.admin(A, { "dieu" })
 assert(not etat[A].dieu, "un joueur normal ne commande rien")
+
+---- 5. Seul : la première capture mène en cage, on force la serrure ; la seconde finit la partie
+brancherPas(nil)
+local r5, mz5 = maisonNeuve()
+Partie.regler({ A }, mz5, r5)
+local etapes, coups, fuite = 0, 0, nil
+brancherPas(function()
+	if not manche or manche.finie then return end
+	manche.reveil = os.clock() + 999
+	if etapes == 0 and manche.butins then
+		etapes = 1
+		attraper(A)
+		assert(manche.intrus[A] == "cage", "seul : en cage, pas elimine")
+	elseif etapes == 1 and manche.intrus[A] == "cage" then
+		local cage
+		for _, c in mz5.cages do cage = c.occupant == A and c or cage end
+		if cage and cage.prompt.Enabled then
+			assert(cage.prompt.ActionText == "Forcer la serrure", "consigne")
+			coups += 1
+			surCage(A, cage)
+		end
+	elseif etapes == 1 and manche.intrus[A] == "actif" then
+		etapes, fuite = 2, os.clock()
+	elseif etapes == 2 and os.clock() > fuite + 4 then
+		etapes = 3
+		attraper(A)
+		assert(manche.intrus[A] == "attrape", "seconde capture : elimine")
+	end
+end)
+jouerManche({ A }, r5, mz5)
+assert(etapes == 3 and coups == CONFIG.CoupsSerrure and not manche, "seconde chance : etape " .. etapes .. ", " .. coups .. " coups")
+print("5. seconde chance en solo : bon")
 
 print("TOUT BON : manches")
