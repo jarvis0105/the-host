@@ -11,6 +11,7 @@ Tour des jeux et outils Roblox publiés sur GitHub, le 22 décembre 2026 : une c
 | Secousses coupées si l'appareil demande moins de mouvement | [Judash399/SimpleShaker](https://github.com/Judash399/SimpleShaker), idée | MIT |
 | Bruits en concurrence pour le cerf bot, pas étouffés par les murs | [MaxQiisagayassrigger/sounder](https://github.com/MaxQiisagayassrigger/sounder), idées | MIT |
 | Tonnerre : `rbxasset://sounds/HalloweenLightning.wav`, son livré avec Roblox | repéré dans [last-bus-home](https://github.com/MaxQiisagayassrigger/last-bus-home) | (Roblox) |
+| Pluie, vent de grenier, gouttes, lustre, souffle court, pas selon le sol, réception | Compte ProSoundEffects du Creator Store de Roblox (« Courtesy of Pro Sound Effects »), libre d'usage dans Roblox | (Roblox) |
 
 ## Regardé et écarté
 | Dépôt | Pourquoi |

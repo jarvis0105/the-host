@@ -19,7 +19,7 @@ local pieces = joueur:WaitForChild("leaderstats"):WaitForChild("Pièces")
 local hub = UI.ecran("Hub", 5)
 UI.adapter(hub)
 local pages, ouverte = {}, nil -- [nom] = { titre, construire(corps) }
-local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, vocal = "ouvert" }
+local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = true, vocal = "ouvert" }
 
 ---------------------------------------------------------------- Accueil : argent et niveau, en haut à droite
 
@@ -573,7 +573,7 @@ end, "h_quete" }
 ---------------------------------------------------------------- Réglages
 
 local function appliquer()
-	UI.musique.Volume, UI.effets.Volume, UI.secousses = reglages.musique, reglages.effets, reglages.secousses
+	UI.musique.Volume, UI.effets.Volume, UI.secousses, UI.details = reglages.musique, reglages.effets, reglages.secousses, reglages.details
 end
 local function regler(nom, valeur)
 	reglages[nom] = valeur
@@ -582,7 +582,7 @@ local function regler(nom, valeur)
 end
 local function choix(p, y, nom, options, valeur, surChoix)
 	gauche(texte(p, nom, UDim2.fromOffset(300, 34), UDim2.fromOffset(4, y + 6), 28, C.OS))
-	UI.choix(p, options, valeur, UDim2.fromOffset(#options * 130, 48), UDim2.fromOffset(310, y - 1), surChoix)
+	UI.choix(p, options, valeur, UDim2.fromOffset(#options * 130, 42), UDim2.fromOffset(310, y + 2), surChoix)
 end
 local VOLUMES = { { 0, "Muet" }, { 0.35, "Bas" }, { 0.7, "Moyen" }, { 1, "Fort" } }
 pages.reglages = { "PARAMÈTRES", function(p)
@@ -590,12 +590,16 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		regler("musique", v)
 		rafraichir("reglages")
 	end)
-	choix(p, 66, "Bruitages", VOLUMES, reglages.effets, function(v)
+	choix(p, 50, "Bruitages", VOLUMES, reglages.effets, function(v)
 		regler("effets", v)
 		rafraichir("reglages")
 	end)
-	choix(p, 132, "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, reglages.secousses, function(v)
+	choix(p, 100, "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, reglages.secousses, function(v)
 		regler("secousses", v)
+		rafraichir("reglages")
+	end)
+	choix(p, 150, "Détails d'ambiance", { { true, "Oui" }, { false, "Non" } }, reglages.details, function(v) -- « Non » : pour un appareil qui rame
+		regler("details", v)
 		rafraichir("reglages")
 	end)
 	gauche(texte(p, "Touches", UDim2.fromOffset(300, 28), UDim2.fromOffset(4, 206), 26, C.JAUNE))

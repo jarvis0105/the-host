@@ -24,6 +24,7 @@ UI.HUD = Font.fromEnum(Enum.Font.DenkOne) -- une seule police dans tout le jeu
 UI.TITRE, UI.CORPS = UI.HUD, UI.HUD
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
+UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
 local NUIT, ETEINT, CUIR, JAUNE, OS, SANG, ROUILLE, MOUSSE = C.NUIT, C.ETEINT, C.CUIR, C.JAUNE, C.OS, C.SANG, C.ROUILLE, C.MOUSSE
 
 -- Deux groupes de sons, réglables dans le menu.

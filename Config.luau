@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "25 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "26 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -29,6 +29,11 @@ local CONFIG = {
 		abandonnee = { ordre = 3, nom = "L'abandonnée", traces = 14 },
 		chateau = { ordre = 4, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier" },
 		backrooms = { ordre = 5, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature" },
+	},
+	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle.
+	Meteos = {
+		manoir = { { "pluie", 0.55 }, { "brume", 0.2 } }, chalet = { { "neige", 1 } }, abandonnee = { { "brume", 0.45 }, { "pluie", 0.4 } },
+		chateau = { { "pluie", 0.6 }, { "brume", 0.25 } }, backrooms = {},
 	},
 	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
 	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
@@ -244,6 +249,16 @@ local CONFIG = {
 		{ id = 0, stock = { boule = 2, fromage = 2 }, nom = "Panier du voleur", effet = "2 boules puantes et 2 fromages" },
 	},
 }
+-- La météo d'une partie : `tirage` entre 0 et 1.
+function CONFIG.meteo(lieu, tirage)
+	for _, m in CONFIG.Meteos[lieu or ""] or {} do
+		if tirage < m[2] then
+			return m[1]
+		end
+		tirage -= m[2]
+	end
+	return "clair"
+end
 -- Qui chasse dans ce lieu, et sa capacité n : celle du cerf, avec ce que ce chasseur en change.
 function CONFIG.chasseur(lieu)
 	local id = CONFIG.Lieux[lieu or ""] and CONFIG.Lieux[lieu].chasseur or "cerf"

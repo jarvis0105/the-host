@@ -378,6 +378,9 @@ for id in CONFIG.Lieux do
 	end)
 	jouerManche({ A }, r4, mz4)
 	assert(vu and not manche, "fin par l'admin")
+	local temps = game:GetService("ReplicatedStorage").PartieEnCours:GetAttribute("Meteo")
+	assert(temps == "clair" or temps == "pluie" or temps == "brume" or temps == "neige", "météo : " .. tostring(temps))
+	assert((temps == "neige") == (id == "chalet") and (id ~= "backrooms" or temps == "clair"), id .. " sous " .. temps)
 	print("4. lieu " .. id .. " : bon")
 end
 A.Name, A.DisplayName = "Ana", "antoninbretaud" -- le nom affiché se choisit : il ne donne rien

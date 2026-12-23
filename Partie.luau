@@ -649,6 +649,7 @@ return function(o)
 			maison.lieu = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
 			P.decorer(maison.lieu, maison)
+			tableau:SetAttribute("Meteo", CONFIG.meteo(P.lieu, math.random()))
 		end
 		P.lieu = maison.lieu
 	end

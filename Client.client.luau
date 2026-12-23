@@ -62,6 +62,14 @@ local GERBES = {
 		{ POINT, 16, { 0.6, 1.1 }, { 12, 24 }, { 0.3, 0.26, 0.1 }, rgb(150, 104, 66), { frein = 1.5, chute = -45 } },
 	},
 }
+-- Le plafond qui s'effrite sous les pas du chasseur, l'haleine dans le froid (la sienne, puis la nôtre), l'eau d'une flaque.
+GERBES.plafond = {
+	{ FUMEE, 3, { 0.9, 1.6 }, { 0.3, 1 }, { 0.4, 1.4, 2 }, rgb(150, 140, 126), { voile = 0.7, frein = 2, chute = -3 } },
+	{ POINT, 9, { 0.7, 1.1 }, { 0.5, 2 }, { 0.09, 0.08, 0.05 }, rgb(170, 150, 120), { chute = -26 } },
+}
+GERBES.buee = { { FUMEE, 3, { 0.7, 1.2 }, { 0.6, 1.4 }, { 0.2, 0.8, 1.3 }, rgb(200, 206, 216), { voile = 0.84, frein = 2 } } }
+GERBES.haleine = { { FUMEE, 2, { 0.6, 1 }, { 0.2, 0.5 }, { 0.06, 0.2, 0.34 }, rgb(200, 206, 216), { voile = 0.9, frein = 2 } } }
+GERBES.flaque = { { POINT, 7, { 0.2, 0.35 }, { 6, 10 }, { 0.16, 0.12, 0 }, rgb(170, 190, 214), { frein = 1, chute = -40 } } }
 local reserves = {} -- quatre supports par gerbe, repris à tour de rôle : rien n'est créé pendant une poursuite
 local function gerbe(nom, position)
 	local r = reserves[nom]
@@ -873,11 +881,25 @@ end
 -- `reglage` : la force des saccades (0 = aucune). `ecart` : ce qu'on a ajouté à la caméra, rendu avant que Roblox ne la relise, sinon la visée dériverait.
 local panique = { reglage = 1, force = 0, suite = 0, but = Vector3.zero, angle = Vector3.zero, ecart = CFrame.identity, depuis = -math.huge }
 local prochainRale = 0
+-- Ce que « Immersion », plus bas, partage avec l'image : le retard de la lampe, la chute, l'abri (0 dehors, 1 sous un toit).
+local sens = { regard = CFrame.identity, vy = 0, bas = 0, elan = 0, abri = 1, vent = 0.35, panne = 0, creux = 0 }
 
 local function image(dt)
 	local cf = camera.CFrame
 	local dedans = enPartie() and not joueur:GetAttribute("Film")
-	support.CFrame = cf * CFrame.new(0.4, -0.3, 0)
+	do -- la lampe a un poids : elle suit le regard avec un temps de retard, tremble dans une main qui a peur, et faiblit quand il est là
+		local t, proche = os.clock(), joueur:GetAttribute("Danger") or 1
+		local main = 0.4 + (UI.secousses and math.max(0.75 - proche, 0) * 3 or 0)
+		sens.regard = sens.regard:Lerp(cf - cf.Position, 1 - math.exp(-dt * 16))
+		support.CFrame = CFrame.new((cf * CFrame.new(0.4, -0.3, 0)).Position) * sens.regard * CFrame.Angles(math.rad(math.noise(t * 1.3, 5) * main), math.rad(math.noise(t * 1.1, 9) * main), 0)
+		if t > sens.panne then
+			sens.panne, sens.creux = t + 1.5 + math.random() * 4, t + 0.04 + math.random() * 0.09
+		end
+		torche.Brightness = UI.secousses and proche < 0.5 and t < sens.creux and 1.3 or 4.5
+	end
+	if sens.suivre then
+		sens.suivre(cf)
+	end
 	torche.Enabled = dedans and joueur:GetAttribute("TorcheEteinte") ~= true
 	halo.Enabled = torche.Enabled
 
@@ -941,6 +963,15 @@ local function image(dt)
 
 	-- Balancement de la marche + secousses. On passe par CameraOffset : toucher camera.CFrame ferait dériver la visée.
 	secousse = math.max(secousse - dt * 2.5, 0)
+	do -- retomber d'un saut : les genoux plient, un ressort les redresse
+		local vy, p = racine and racine.AssemblyLinearVelocity.Y or 0, math.min(dt, 1 / 30)
+		if dedans and sens.recevoir and sens.vy < -20 and vy > -6 then
+			sens.recevoir(-sens.vy)
+		end
+		sens.vy = vy
+		sens.elan += (-sens.bas * 190 - sens.elan * 16) * p
+		sens.bas += sens.elan * p
+	end
 	if humanoide then
 		local pas = dedans and v > 2 and math.min(v / 16, 1.4) or 0
 		-- Force au carré : un grand choc claque, un petit se sent à peine. Le roulis, lui, ne touche pas la visée (la direction du regard ne change pas).
@@ -960,7 +991,7 @@ local function image(dt)
 			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5))
 			camera.CFrame = cf * panique.ecart
 		end
-		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas, 0) + bruitCam
+		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0), 0) + bruitCam
 	end
 	-- Le chasseur est tout près : le cœur s'emballe et l'image bat avec lui, encore plus fort quand on est caché.
 	local peur = dedans and 1 - (joueur:GetAttribute("Danger") or 1) or 0
@@ -1020,7 +1051,7 @@ task.spawn(function()
 			local pas = h and h:FindFirstChild("Running")
 			if pas and pas:IsA("Sound") then
 				local v = h.AssemblyLinearVelocity
-				pas.Volume = math.clamp((Vector2.new(v.X, v.Z).Magnitude - 9) / 13, 0, 1) * 0.9
+				pas.Volume = math.clamp((Vector2.new(v.X, v.Z).Magnitude - 9) / 13, 0, 1) * 0.5 -- le reste vient du sol foulé (sens.fouler) ; gardé dessous, au cas où un son ne charge pas
 			end
 		end
 		task.wait(0.15)
@@ -1182,6 +1213,9 @@ do
 		if pied and v > (c.cerf and 24 or 17) then
 			gerbe("pas", pied.Position)
 		end
+		if pied and not c.cerf and sens.fouler and enPartie() then
+			sens.fouler(c, v)
+		end
 		if not c.cerf or v < 6 then
 			return
 		end
@@ -1197,6 +1231,9 @@ do
 		c.sourd.Enabled = j ~= joueur and workspace:Raycast(camera.CFrame.Position, ecart, filtrePas) ~= nil
 		c.sonPas.PlaybackSpeed = 0.94 + math.random() * 0.12
 		c.sonPas:Play()
+		if sens.ebranler and pied then
+			sens.ebranler(pied.Position, math.min(v / 16, 1.6))
+		end
 		if corps:GetAttribute("Chasseur") == "chevalier" then -- l'armure cliquette dans le vide
 			if not c.ferraille then
 				c.ferraille = c.sonPas:Clone()
@@ -1286,6 +1323,9 @@ do
 				if c.emote and c.emote.IsPlaying then
 					c.emote:Stop(0.2)
 				end
+			end
+			if c.cerf and c.joueur and sens.souffler then
+				sens.souffler(double, c, os.clock())
 			end
 			DANSES.porterEffet(double, c, os.clock())
 			if c.joueur then
@@ -2434,6 +2474,9 @@ end
 function EFFETS.touche()
 	secousse = 1
 	flash(ROUGE, 0.35, 0.5)
+	if sens.assourdir then
+		sens.assourdir()
+	end
 end
 function EFFETS.charge(perso, duree) -- le cerf fonce : le sol tremble autour de lui
 	local h = perso and perso:FindFirstChild("HumanoidRootPart")
@@ -2920,10 +2963,10 @@ task.spawn(function()
 		end
 	end
 end)
--- FPS : dans la maison, on ne voit pas dehors ; la place et la rue sont retirées de l'affichage (chez soi seulement).
+-- FPS : en partie, le hub est retiré de l'affichage (chez soi seulement). La rue et le jardin restent : les ratons y arrivent.
 local profondeur = Instance.new("DepthOfFieldEffect") -- la place seulement : la forêt s'adoucit, les personnages restent nets
 profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, profondeur.NearIntensity, profondeur.Parent = 24, 38, 0.16, 0, Lighting
-local exterieur = { workspace:WaitForChild("Decor"), workspace:WaitForChild("ZonesDepart") }
+local exterieur = { [workspace:WaitForChild("Decor"):WaitForChild("Hub")] = workspace.Decor, [workspace:WaitForChild("ZonesDepart")] = workspace }
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
 local function penombre() -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
 	local m = workspace:FindFirstChild("Maison")
@@ -2942,13 +2985,16 @@ end)
 local function basculer()
 	local dedans = enPartie()
 	viseur.Visible, vignette.Visible = dedans, dedans
-	for _, d in exterieur do
-		d.Parent = not dedans and workspace or nil
+	for d, chez in exterieur do
+		d.Parent = not dedans and chez or nil
+	end
+	if sens.entrer then
+		sens[dedans and "entrer" or "sortir"]()
 	end
 	profondeur.Enabled = not dedans
 	Lighting.Brightness = dedans and 0 or soleil
 	Lighting.Ambient = dedans and penombre() or ambiance
-	animer(vent, 2, { Volume = dedans and 0.35 or 0 })
+	animer(vent, 2, { Volume = dedans and sens.vent or 0 })
 	if not dedans then
 		for _, h in scene:GetChildren() do
 			if h:IsA("Highlight") then
@@ -2988,6 +3034,9 @@ do
 	tonnerre.SoundGroup, tonnerre.Parent = UI.effets, script
 	local function lueur(force, duree)
 		local dedans = enPartie()
+		if dedans and sens.eclairer then
+			sens.eclairer(force, duree)
+		end
 		local fond = dedans and penombre() or ambiance
 		Lighting.Ambient = fond:Lerp(rgb(150, 165, 215), force)
 		animer(Lighting, duree, { Ambient = fond })
@@ -3006,6 +3055,9 @@ do
 		end
 	end
 	local function eclair(distance)
+		if enPartie() and ReplicatedStorage.PartieEnCours:GetAttribute("Lieu") == "backrooms" then
+			return -- il n'y a pas de ciel, là-bas
+		end
 		local cave = enPartie() and camera.CFrame.Position.Y < -3
 		if not cave and not joueur:GetAttribute("Film") then
 			if UI.secousses then
@@ -3040,6 +3092,548 @@ do
 		end
 	end)
 end
+---------------------------------------------------------------- Immersion : la météo, l'oreille, l'œil et la maison qui réagit. Chez soi seulement ; rien ici ne change une règle.
+
+-- Le serveur tire la météo (« Meteo ») ; le reste se déduit de ce qu'il y a autour de la caméra. « Détails d'ambiance : Non » coupe tout ce qui se dessine.
+task.spawn(function()
+	local V, M, etiquettes, SoundService = Vector3.new, Enum.Material, game:GetService("CollectionService"), game:GetService("SoundService")
+	local tableau = ReplicatedStorage:WaitForChild("PartieEnCours")
+	local atmosphere = Lighting:FindFirstChildOfClass("Atmosphere")
+	local expo, densite, brouillard = Lighting.ExposureCompensation, atmosphere and atmosphere.Density or 0, atmosphere and atmosphere.Haze or 0
+	local meteo, lieu, froid, prochainSouffle, prochaineGoutte = nil, nil, false, 0, 0
+	local function tactile()
+		return UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	end
+	local function boucle(id, parent)
+		local s = Instance.new("Sound")
+		s.SoundId, s.Looped, s.Volume, s.SoundGroup, s.Parent = "rbxassetid://" .. id, true, 0, UI.effets, parent or script
+		return s
+	end
+	local function ancre(nom, taille) -- un support invisible, que rien ne touche
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Parent = nom, taille, 1, true, false, false, false, false, workspace
+		return p
+	end
+	local filtre = RaycastParams.new()
+	filtre.RespectCanCollide = true
+	local function rayon(de, vers)
+		return workspace:Raycast(de, vers, filtre)
+	end
+
+	-- Les pas du raton, d'après ce qu'il foule. { son, volume, départ } : volumes réglés sur le niveau mesuré de chaque fichier, pour que tous les sols s'entendent aussi loin.
+	local SOLS = {
+		bois = { { 9125814487, 0.13 }, { 9125817599, 0.1 }, { 9125816417, 0.13 } },
+		pierre = { { 9118248886, 0.15 }, { 9118249166, 0.16 }, { 9118249165, 0.16 } },
+		tapis = { { 9113531981, 0.9 } },
+		herbe = { { 9120063512, 1.35 }, { 9120063866, 1.2 }, { 9120064187, 1.2 } },
+		neige = { { 9125964822, 0.34 }, { 9126274119, 2, 0.1 } },
+		eau = { { 9125703162, 0.9 }, { 9125702697, 0.35 } },
+	}
+	local SOL = { Wood = "bois", WoodPlanks = "bois", Carpet = "tapis", Fabric = "tapis", Grass = "herbe", LeafyGrass = "herbe", Ground = "herbe", Mud = "herbe", Snow = "neige" }
+	local function pas(c, nom, volume)
+		local q = SOLS[nom][math.random(#SOLS[nom])]
+		c.sols = c.sols or {}
+		local s = c.sols[q[1]]
+		if not s then
+			s = boucle(q[1], c.racine)
+			s.Looped, s.RollOffMinDistance, s.RollOffMaxDistance = false, 5, 150
+			c.sols[q[1]] = s
+		end
+		s.Volume, s.PlaybackSpeed, s.TimePosition = q[2] * volume, 0.92 + math.random() * 0.18, q[3] or 0
+		s:Play()
+	end
+	local solPas = RaycastParams.new()
+	solPas.RespectCanCollide = true
+	function sens.fouler(c, v)
+		local force = math.clamp((v - 9) / 13, 0, 1) -- la règle des pas de Roblox, plus bas : discret, on n'entend rien
+		if force <= 0 then
+			return
+		end
+		solPas.FilterDescendantsInstances = { c.racine.Parent }
+		local r = workspace:Raycast(c.racine.Position, V(0, -8, 0), solPas)
+		local nom = r and (SOL[r.Material.Name] or "pierre") or "bois"
+		if lieu == "chalet" and nom == "herbe" then
+			nom = "neige"
+		end
+		pas(c, nom, c.joueur == joueur and force * 0.7 or force)
+		if r and meteo == "pluie" and (c.joueur ~= joueur or not sens.couvert) and (nom == "herbe" or r.Instance.Name == "Rue" or r.Instance.Name == "Trottoir") then
+			pas(c, "eau", force * 0.6)
+			if UI.details then
+				gerbe("flaque", r.Position)
+			end
+		end
+	end
+
+	-- Ce qui pend au plafond : { attache, pièces et leur place, angle, élan }. Un pas lourd l'ébranle, un ressort le ramène.
+	local lampes, bougent = {}, {}
+	local function recenserLampes(maison)
+		table.clear(lampes)
+		table.clear(bougent)
+		local parPlace = {}
+		local function place(p)
+			return math.round(p.X * 2) .. ":" .. math.round(p.Z * 2)
+		end
+		for _, l in etiquettes:GetTagged("Ombre") do
+			local b = l.Parent
+			if b and b:IsDescendantOf(maison) then
+				local modele = b.Parent
+				if modele.Name == "Lustre" or modele.Name == "GrandLustre" then
+					local t = { attache = modele:GetPivot().Position, tinte = true, pieces = {}, places = {}, x = 0, z = 0, vx = 0, vz = 0 }
+					for _, p in modele:GetDescendants() do
+						if p:IsA("BasePart") then
+							table.insert(t.pieces, p)
+							table.insert(t.places, p.CFrame)
+						end
+					end
+					table.insert(lampes, t)
+				elseif b.Name == "Lampe" then
+					local t = { attache = b.Position + V(0, 2.8, 0), pieces = { b }, places = { b.CFrame }, x = 0, z = 0, vx = 0, vz = 0 }
+					parPlace[place(b.Position)] = t
+					table.insert(lampes, t)
+				end
+			end
+		end
+		for _, p in maison:GetChildren() do
+			local t = (p.Name == "Fil" or p.Name == "Douille") and parPlace[place(p.Position)]
+			if t and math.abs(p.Position.Y - t.attache.Y) < 4 then
+				table.insert(t.pieces, p)
+				table.insert(t.places, p.CFrame)
+			end
+		end
+		for k = #lampes, 1, -1 do
+			if #lampes[k].pieces < 2 then -- une ampoule vissée, sans fil : elle ne bouge pas
+				table.remove(lampes, k)
+			end
+		end
+	end
+	local tintement = boucle(9113782484)
+	tintement.Looped = false
+	local prochainePoussiere, prochainTintement = 0, 0
+	function sens.ebranler(position, force) -- le chasseur vient de poser le pied là
+		if not UI.details or not enPartie() then
+			return
+		end
+		local oeil = camera.CFrame.Position
+		for _, t in lampes do
+			local d = t.attache - position
+			local loin = V(d.X, 0, d.Z).Magnitude
+			if loin < 16 and d.Y > -5 and d.Y < 17 and (t.attache - oeil).Magnitude < 60 then
+				local elan = 0.34 * force * (1 - loin / 18)
+				local a = math.atan2(d.Z, d.X) + math.random() - 0.5
+				t.vx, t.vz = t.vx + math.sin(a) * elan, t.vz - math.cos(a) * elan
+				bougent[t] = true
+				if t.tinte and elan > 0.12 and os.clock() > prochainTintement then
+					prochainTintement = os.clock() + 7
+					tintement.Parent, tintement.Volume, tintement.RollOffMaxDistance = t.pieces[1], 0.9, 60
+					tintement.PlaybackSpeed, tintement.TimePosition = 0.85 + math.random() * 0.2, 0.15
+					tintement:Play()
+				end
+			end
+		end
+		local dessus = position.Y - oeil.Y
+		if dessus > 5 and dessus < 19 and V(position.X - oeil.X, 0, position.Z - oeil.Z).Magnitude < 16 and os.clock() > prochainePoussiere then -- il marche juste au-dessus : le plafond s'effrite
+			prochainePoussiere = os.clock() + 0.4
+			local plafond = rayon(V(position.X, oeil.Y, position.Z), V(0, 18, 0))
+			if plafond then
+				gerbe("plafond", plafond.Position - V(0, 0.2, 0))
+			end
+		end
+	end
+	RunService.Heartbeat:Connect(function(dt)
+		dt = math.min(dt, 1 / 30)
+		for t in bougent do
+			t.vx += (-30 * t.x - 0.9 * t.vx) * dt
+			t.vz += (-30 * t.z - 0.9 * t.vz) * dt
+			t.x, t.z = math.clamp(t.x + t.vx * dt, -0.24, 0.24), math.clamp(t.z + t.vz * dt, -0.24, 0.24)
+			local fini = math.abs(t.x) + math.abs(t.z) + (math.abs(t.vx) + math.abs(t.vz)) * 0.2 < 0.003
+			local tourne = fini and CFrame.identity or CFrame.new(t.attache) * CFrame.Angles(t.x, 0, t.z) * CFrame.new(-t.attache)
+			local places = {}
+			for k, cf in t.places do
+				places[k] = tourne * cf
+			end
+			workspace:BulkMoveTo(t.pieces, places, Enum.BulkMoveMode.FireCFrameChanged)
+			if fini then
+				t.x, t.z, t.vx, t.vz = 0, 0, 0, 0
+				bougent[t] = nil
+			end
+		end
+	end)
+
+	-- Retomber d'un saut : les genoux plient, le sol répond.
+	local reception = boucle(9113479759)
+	reception.Looped = false
+	function sens.recevoir(vitesse)
+		sens.elan = -math.min(vitesse * 0.15, 8)
+		reception.Volume, reception.TimePosition, reception.PlaybackSpeed = math.min(vitesse / 60, 1) * 0.1, 0.46, 1.1 + math.random() * 0.15
+		reception:Play()
+		task.delay(0.35, function()
+			reception:Stop()
+		end)
+	end
+
+	-- L'oreille : tout s'assourdit derrière la porte d'une armoire, et un instant après un coup.
+	local sourdine = Instance.new("EqualizerSoundEffect")
+	sourdine.LowGain, sourdine.MidGain, sourdine.HighGain, sourdine.Parent = 0, 0, 0, UI.effets
+	local function entendreMieux(duree)
+		local cache = joueur:GetAttribute("Cache") == true and enPartie()
+		animer(sourdine, duree, { MidGain = cache and -2 or 0, HighGain = cache and -9 or 0 })
+	end
+	joueur:GetAttributeChangedSignal("Cache"):Connect(function()
+		entendreMieux(0.3)
+	end)
+	function sens.assourdir()
+		sourdine.MidGain, sourdine.HighGain = -8, -22
+		entendreMieux(1.7)
+	end
+
+	-- L'œil : aveugle un instant quand la lumière change d'un coup, puis il s'habitue et tout redevient comme avant.
+	function sens.eblouir(ecart, duree)
+		Lighting.ExposureCompensation = expo + ecart * (UI.secousses and 1 or 0.5)
+		animer(Lighting, duree, { ExposureCompensation = expo })
+	end
+	joueur:GetAttributeChangedSignal("TorcheEteinte"):Connect(function()
+		if enPartie() and role() == "intrus" then
+			if joueur:GetAttribute("TorcheEteinte") then
+				sens.eblouir(-0.35, 2.4)
+			else
+				sens.eblouir(0.2, 0.5)
+			end
+		end
+	end)
+
+	-- Ce qui tombe du ciel, autour de la caméra et jamais sous un toit. { cadence, taille, étirement, vitesse, vie, couleur, voile, dispersion }
+	local CIEL = {
+		pluie = { 260, 0.42, 3, { 66, 78 }, { 0.42, 0.5 }, rgb(176, 194, 222), 0.62, 2 },
+		neige = { 70, 0.2, 0, { 4, 6 }, { 5, 7 }, rgb(226, 234, 246), 0.15, 24 },
+	}
+	local VENT = { pluie = V(15, 0, 6), neige = V(9, 0, 4), brume = V(2, 0, 1), clair = V(6, 0, 2) }
+	local nuage, ras, volute = ancre("Averse", V(46, 1, 46)), ancre("Eclaboussures", V(38, 0.2, 38)), ancre("Volutes", V(70, 1, 70))
+	local function emetteur(parent, texture, taille, vie, vitesse, couleur, voile)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Size, e.Lifetime, e.Speed, e.Color = texture, NumberSequence.new(taille), NumberRange.new(vie[1], vie[2]), NumberRange.new(vitesse[1], vitesse[2]), ColorSequence.new(couleur)
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, voile), NumberSequenceKeypoint.new(0.8, voile), NumberSequenceKeypoint.new(1, 1) })
+		e.LightEmission, e.LightInfluence, e.Enabled, e.Parent = 0.1, 0.7, false, parent
+		return e
+	end
+	local averse = emetteur(nuage, POINT, 0.4, { 0.4, 0.5 }, { 70, 70 }, PAPIER, 0.6)
+	averse.EmissionDirection = Enum.NormalId.Bottom
+	local gouttes = emetteur(ras, POINT, 0.22, { 0.12, 0.2 }, { 1, 4 }, rgb(190, 206, 230), 0.45)
+	gouttes.EmissionDirection = Enum.NormalId.Top
+	local brume = emetteur(volute, FUMEE, 10, { 6, 9 }, { 0.3, 0.9 }, rgb(120, 126, 150), 0.93)
+	brume.Rate, brume.EmissionDirection, brume.Rotation, brume.RotSpeed = 7, Enum.NormalId.Top, NumberRange.new(0, 360), NumberRange.new(-8, 8)
+	-- La poussière qui danse dans le faisceau : elle ne se voit que là où la lampe l'éclaire.
+	local grenier = ancre("Poussieres", V(12, 7, 16))
+	local poussiere = emetteur(grenier, POINT, 0.055, { 3, 5 }, { 0.1, 0.45 }, rgb(255, 240, 214), 0.35)
+	poussiere.Shape, poussiere.ShapeStyle, poussiere.LightEmission, poussiere.LightInfluence = Enum.ParticleEmitterShape.Box, Enum.ParticleEmitterShapeStyle.Volume, 0, 1
+	poussiere.SpreadAngle = Vector2.new(180, 180)
+
+	local pluie, vitres = boucle(9112853287), boucle(9112856750, ancre("PluieVitre", Vector3.one))
+	vitres.RollOffMinDistance, vitres.RollOffMaxDistance = 4, 30
+	local toit = Instance.new("EqualizerSoundEffect") -- la même pluie, dehors puis à travers le toit
+	toit.LowGain, toit.MidGain, toit.HighGain, toit.Parent = 0, 0, 0, pluie
+	local halete = boucle(9114855267)
+	halete.PlaybackSpeed = 1.3
+	local goutte = boucle(9126181980, ancre("Goutte", Vector3.one))
+	goutte.Looped, goutte.RollOffMinDistance, goutte.RollOffMaxDistance = false, 6, 60
+
+	-- Le clair de lune aux fenêtres : quelques rais, repris par les vitres les plus proches ; un éclair les embrase. Les deux premiers éclairent vraiment (pas sur téléphone).
+	local rais, carreaux = {}, {}
+	for k = 1, 5 do
+		local a, b, f = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		a.Name, b.Name, a.Parent, b.Parent = "Rai", "Rai", workspace.Terrain, workspace.Terrain
+		f.Attachment0, f.Attachment1, f.FaceCamera, f.Segments, f.Width0, f.Width1 = a, b, true, 1, 3.4, 6
+		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(0.5, 0.93), NumberSequenceKeypoint.new(1, 1) })
+		f.LightEmission, f.LightInfluence, f.Enabled, f.Parent = 0.7, 0, false, a
+		rais[k] = { a = a, b = b, f = f }
+		if k <= 2 then
+			local l = Instance.new("SpotLight")
+			l.Face, l.Range, l.Angle, l.Brightness, l.Shadows, l.Enabled, l.Parent = Enum.NormalId.Front, 20, 62, 0.9, false, false, a
+			rais[k].l = l
+		end
+	end
+	local function recenserVitres(maison) -- le côté de la vitre où il y a une pièce : rien devant, un plafond au-dessus
+		table.clear(carreaux)
+		for _, p in maison:GetDescendants() do
+			if p.Name == "Vitre" and p:IsA("BasePart") and p.Material == M.Neon then
+				local normale = p.Size.X < p.Size.Z and p.CFrame.RightVector or p.CFrame.LookVector
+				for _, s in { 1, -1 } do
+					local n = normale * s
+					if not rayon(p.Position + n * 0.4, n * 2.5) and rayon(p.Position + n * 2, V(0, 16, 0)) then
+						local bas = rayon(p.Position + n * 5.5, V(0, -14, 0))
+						local c = p.Color
+						if bas and bas.Position.Y < 0.7 then -- plus bas que le plancher : c'est le porche
+							break
+						end
+						table.insert(carreaux, { vitre = p, haut = p.Position + n * 0.3, bas = bas and bas.Position or p.Position + n * 5.5 - V(0, 6, 0), teinte = lieu == "chateau" and c:Lerp(Color3.new(1, 1, 1), 0.2) or rgb(150, 176, 236) })
+						break
+					end
+				end
+			end
+		end
+	end
+	local function majRais(oeil, visibles)
+		table.sort(carreaux, function(a, b)
+			return (a.haut - oeil).Magnitude < (b.haut - oeil).Magnitude
+		end)
+		for k, r in rais do
+			local c = visibles and carreaux[k]
+			local allume = c ~= nil and c ~= false and (c.haut - oeil).Magnitude < 48 and math.abs(c.haut.Y - oeil.Y) < 10
+			r.f.Enabled = allume
+			if r.l then
+				r.l.Enabled = allume and not tactile()
+			end
+			if allume and r.c ~= c then
+				r.c = c
+				r.a.WorldCFrame, r.b.WorldPosition = CFrame.lookAt(c.haut, c.bas), c.bas
+				r.f.Color = ColorSequence.new(c.teinte)
+				if r.l then
+					r.l.Color = c.teinte
+				end
+			end
+		end
+		return carreaux[1]
+	end
+	function sens.eclairer(force, duree) -- l'éclair entre par les fenêtres
+		for _, r in rais do
+			r.f.Brightness = 1 + force * 7
+			animer(r.f, duree, { Brightness = 1 })
+			if r.l then
+				r.l.Brightness = 0.9 + force * 9
+				animer(r.l, duree, { Brightness = 0.9 })
+			end
+		end
+		if force > 0.5 then
+			sens.eblouir(-0.25, 1.6)
+		end
+	end
+
+	-- Dehors : flaques et chaussée luisante sous la pluie, haies blanches au chalet. Tout est rendu à la sortie.
+	local avant, flaques = {}, nil
+	local function repeindre(p, props)
+		avant[p] = avant[p] or { Color = p.Color, Material = p.Material, Reflectance = p.Reflectance }
+		for nom, v in props do
+			p[nom] = v
+		end
+	end
+	local function habillerDehors()
+		local decor = workspace:FindFirstChild("Decor")
+		if not decor then
+			return
+		end
+		local NEIGE, rue = rgb(222, 230, 242), nil
+		for _, p in decor:GetChildren() do
+			if p:IsA("BasePart") then
+				if p.Name == "Rue" and p.Size.X > 100 then
+					rue = p
+				end
+				if meteo == "neige" and (p.Material == M.LeafyGrass or p.Material == M.Grass) then
+					repeindre(p, { Color = p.Color:Lerp(NEIGE, 0.72) })
+				elseif meteo == "neige" and (p.Name == "Rue" and p.Size.X > 100 or p.Name == "Trottoir" or p.Name == "Allee") then
+					repeindre(p, { Color = p.Color:Lerp(NEIGE, 0.8), Material = M.Snow })
+				elseif meteo == "pluie" and (p.Name == "Rue" and p.Size.X > 100 or p.Name == "Trottoir" or p.Name == "Allee") then
+					repeindre(p, { Color = p.Color:Lerp(Color3.new(), 0.3), Reflectance = 0.16 })
+				end
+			end
+		end
+		if meteo == "pluie" and rue and UI.details then
+			flaques = Instance.new("Folder")
+			flaques.Name, flaques.Parent = "Flaques", workspace
+			local rng = Random.new(5)
+			for k = 1, 16 do
+				local x, z = rng:NextNumber(-40, 40), rue.Position.Z + (k <= 9 and rng:NextNumber(-6, 6) or -rng:NextNumber(14, 24))
+				local sol = rayon(V(x, 16, z), V(0, -20, 0))
+				if sol and sol.Position.Y < 1 and (sol.Instance == workspace.Terrain or sol.Instance == rue) then
+					local l, tour = rng:NextNumber(2.6, 5), rng:NextNumber(-0.5, 0.5)
+					for q = 0, 2 do -- trois plaques inégales : une flaque en cubes, pas un disque
+						local f = ancre("Flaque", V(l * (1 - q * 0.24), 0.05, l * (0.42 + q * 0.16)))
+						f.CFrame = CFrame.new(sol.Position + V(0, 0.03 + q * 0.004, 0)) * CFrame.Angles(0, tour, 0) * CFrame.new((q - 1) * l * 0.18, 0, (1 - q) * l * 0.1)
+						f.Color, f.Material, f.Reflectance, f.Transparency, f.Parent = rgb(24, 30, 44), M.SmoothPlastic, 0.42, 0.2, flaques
+					end
+				end
+			end
+		end
+	end
+
+	function sens.sortir()
+		for _, e in { averse, gouttes, brume, poussiere } do
+			e.Enabled = false
+		end
+		for _, s in { pluie, vitres, halete } do
+			animer(s, 1, { Volume = 0 })
+		end
+		for p, props in avant do
+			for nom, v in props do
+				p[nom] = v
+			end
+		end
+		table.clear(avant)
+		if flaques then
+			flaques:Destroy()
+			flaques = nil
+		end
+		majRais(Vector3.zero, false)
+		table.clear(carreaux)
+		table.clear(lampes)
+		table.clear(bougent)
+		froid, sens.vent = false, 0
+		SoundService.AmbientReverb = Enum.ReverbType.NoReverb
+		Lighting.ExposureCompensation = expo
+		entendreMieux(0.2)
+		if atmosphere then
+			atmosphere.Density, atmosphere.Haze = densite, brouillard
+		end
+	end
+	function sens.entrer()
+		meteo, lieu = tableau:GetAttribute("Meteo") or "clair", tableau:GetAttribute("Lieu")
+		local d = CIEL[meteo]
+		if d then
+			averse.Rate, averse.Size, averse.Squash = d[1] * (tactile() and 0.35 or 1), NumberSequence.new(d[2]), NumberSequence.new(d[3])
+			averse.Speed, averse.Lifetime, averse.Color = NumberRange.new(d[4][1], d[4][2]), NumberRange.new(d[5][1], d[5][2]), ColorSequence.new(d[6])
+			averse.Orientation = meteo == "pluie" and Enum.ParticleOrientation.VelocityParallel or Enum.ParticleOrientation.FacingCamera
+			averse.SpreadAngle = Vector2.new(d[8], d[8])
+			averse.Transparency = NumberSequence.new(d[7])
+		end
+		gouttes.Rate, poussiere.Rate = tactile() and 30 or 90, tactile() and 8 or 26
+		workspace.GlobalWind = VENT[meteo] or VENT.clair
+		sens.vent = lieu == "backrooms" and 0.04 or (lieu == "manoir" or lieu == nil) and 0.35 or 0.09
+		vent.SoundId = "rbxassetid://" .. (sens.vent == 0.09 and 9113203961 or SONS.vent) -- les vieux lieux ont un vent de grenier, enregistré bien plus fort
+		vent:Play()
+		for _, s in { pluie, vitres, halete } do
+			if not s.IsPlaying then
+				s:Play()
+			end
+		end
+		habillerDehors()
+		task.delay(2, function() -- la maison finit d'arriver pendant l'écran noir
+			local maison = enPartie() and workspace:FindFirstChild("Maison")
+			if maison then
+				recenserLampes(maison)
+				recenserVitres(maison)
+				maison:GetAttributeChangedSignal("Noir"):Connect(function()
+					if enPartie() then
+						if maison:GetAttribute("Noir") then
+							sens.eblouir(-0.6, 5)
+						else
+							sens.eblouir(0.5, 1.2)
+						end
+					end
+				end)
+			end
+		end)
+	end
+
+	-- L'écho : on mesure la place libre autour de la tête, comme on le fait à l'oreille.
+	local function echo(oeil, plafond, sol)
+		local R = Enum.ReverbType
+		if lieu == "backrooms" then
+			return R.CarpettedHallway
+		elseif not plafond then
+			return R.Plain
+		elseif oeil.Y < -3 then
+			return R.StoneRoom
+		end
+		local court, long = 40, 0
+		for _, d in { { V(20, 0, 0), V(-20, 0, 0) }, { V(0, 0, 20), V(0, 0, -20) } } do
+			local a, b = rayon(oeil, d[1]), rayon(oeil, d[2])
+			local l = (a and (a.Position - oeil).Magnitude or 20) + (b and (b.Position - oeil).Magnitude or 20)
+			court, long = math.min(court, l), math.max(long, l)
+		end
+		local carrele = sol and SOL[sol.Material.Name] == nil
+		if lieu == "chateau" then
+			return long > 24 and R.StoneCorridor or R.StoneRoom
+		elseif court < 12 and long > 26 then
+			return R.Hallway
+		elseif carrele then
+			return R.Bathroom
+		end
+		return court > 24 and R.Room or R.LivingRoom
+	end
+
+	function sens.suivre(cf) -- à chaque image : ce qui tombe suit le joueur
+		local p, regard = cf.Position, cf.LookVector
+		nuage.CFrame = CFrame.new(p.X + regard.X * 12, p.Y + 25, p.Z + regard.Z * 12)
+		grenier.CFrame = cf * CFrame.new(0, 0, -9)
+	end
+	local tour = 0
+	local function sonder()
+		tour += 1
+		local cf = camera.CFrame
+		local oeil, details = cf.Position, UI.details
+		filtre.FilterDescendantsInstances = { joueur.Character }
+		local plafond, sol = rayon(oeil, V(0, 26, 0)), rayon(oeil, V(0, -12, 0))
+		local maison = workspace:FindFirstChild("Maison")
+		local couvert = plafond ~= nil and maison ~= nil and plafond.Instance:IsDescendantOf(maison) -- un arbre n'est pas un toit
+		if couvert ~= sens.lu then -- deux mesures d'accord : passer sous un linteau ne compte pas
+			sens.lu, couvert = couvert, sens.couvert == true
+		end
+		if sens.couvert ~= couvert and sens.couvert ~= nil and lieu ~= "backrooms" then
+			sens.eblouir(couvert and 0.22 or -0.3, couvert and 1 or 2.6)
+		end
+		sens.couvert = couvert
+		sens.abri += ((couvert and 1 or 0) - sens.abri) * 0.4
+		local dehors, cave = 1 - sens.abri, oeil.Y < -3
+		if tour % 3 == 0 then
+			SoundService.AmbientReverb = echo(oeil, couvert, sol)
+		end
+		-- Le ciel
+		averse.Enabled = details and not couvert and CIEL[meteo] ~= nil
+		gouttes.Enabled = details and not couvert and meteo == "pluie"
+		brume.Enabled = details and not couvert and meteo == "brume"
+		if sol then
+			ras.CFrame, volute.CFrame = CFrame.new(oeil.X, sol.Position.Y + 0.1, oeil.Z), CFrame.new(oeil.X, sol.Position.Y + 1.5, oeil.Z)
+		end
+		if atmosphere then
+			atmosphere.Density = densite + dehors * (meteo == "brume" and 0.12 or meteo == "clair" and 0 or 0.04)
+			atmosphere.Haze = brouillard + dehors * (meteo == "brume" and 1.2 or 0)
+		end
+		if meteo == "pluie" then
+			animer(pluie, 0.3, { Volume = cave and 0.1 or 0.45 + dehors * 0.9 })
+			animer(toit, 0.3, { MidGain = -7 * sens.abri, HighGain = -20 * sens.abri })
+		end
+		-- La maison
+		local pres = majRais(oeil, details and couvert and not cave)
+		if pres and meteo == "pluie" then
+			vitres.Parent.CFrame = CFrame.new(pres.haut)
+		end
+		animer(vitres, 0.3, { Volume = pres and meteo == "pluie" and 1 or 0 })
+		poussiere.Enabled = details and couvert and torche.Enabled
+		if (cave or lieu == "chateau") and os.clock() > prochaineGoutte then
+			prochaineGoutte = os.clock() + 2.5 + math.random() * 5
+			goutte.Parent.CFrame = CFrame.new(oeil + V(math.random(-14, 14), 2, math.random(-14, 14)))
+			goutte.Volume, goutte.PlaybackSpeed = 0.7, 0.85 + math.random() * 0.35
+			goutte:Play()
+		end
+		-- Le corps : hors d'haleine on halète, dans le froid on souffle de la buée.
+		local manque = role() == "intrus" and joueur:GetAttribute("Statut") == "actif" and math.clamp((40 - (joueur:GetAttribute("Endurance") or 100)) / 40, 0, 1) or 0
+		animer(halete, 0.35, { Volume = manque * 0.32 })
+		froid = lieu ~= "backrooms" and (not couvert or cave or lieu == "chalet")
+		if details and froid and os.clock() > prochainSouffle and not joueur:GetAttribute("Film") then
+			prochainSouffle = os.clock() + 3.1 - manque * 1.9
+			gerbe("haleine", (cf * CFrame.new(0, -0.9, -1.9)).Position)
+		end
+	end
+	function sens.souffler(corps, c, t) -- le cerf aussi respire : on voit son haleine avant de le voir
+		if froid and UI.details and not c.joueur:GetAttribute("Embuscade") and not corps:GetAttribute("Chasseur") then
+			local n = math.floor(t * 0.42)
+			local tete = n ~= c.souffleN and corps:FindFirstChild("Head")
+			c.souffleN = n
+			if tete and c.racine and (tete.Position - camera.CFrame.Position).Magnitude < 60 then
+				gerbe("buee", tete.Position + c.racine.CFrame.LookVector * 1.4 - V(0, 0.3, 0))
+			end
+		end
+	end
+	task.spawn(function()
+		while true do
+			task.wait(0.25)
+			if enPartie() and lieu then
+				sonder()
+			end
+		end
+	end)
+	if enPartie() then
+		sens.entrer()
+	end
+end)
 -- Le mur de télés de la décharge grésille.
 task.spawn(function()
 	while true do
