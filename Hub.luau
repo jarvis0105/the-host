@@ -2565,6 +2565,30 @@ local function pelage(corps, cerf, accrocher)
 		end
 	end
 	if not cerf then
+		-- Ce que le client fera vivre (« Vie ») : reconnu à sa taille d'origine, dans modeles/bandits.luau.
+		local ech, anneaux = 0, {}
+		for _, p in corps.Details:GetChildren() do -- le crâne, 2 x 1,5 x 1,6 studs avant la mise à l'échelle
+			local s = p:IsA("BasePart") and p.Size
+			ech = s and math.abs(s.Y / s.X - 0.75) < 0.01 and math.abs(s.Z / s.X - 0.8) < 0.01 and s.X / 2 or ech
+		end
+		for _, p in corps.Details:GetChildren() do
+			local lien = p:FindFirstChildOfClass("WeldConstraint")
+			local membre, t = lien and lien.Part0, p:IsA("BasePart") and p.Size / ech
+			for nom, q in membre == corps:FindFirstChild("Head") and t and { Oeil = V(0.34, 0.36, 0.1), Pupille = V(0.18, 0.24, 0.1), Reflet = V(0.07, 0.08, 0.04), Sourcil = V(0.95, 0.24, 0.2), Oreille = V(0.62, 0.66, 0.4), Pavillon = V(0.36, 0.42, 0.1) } or {} do
+				if (t - q).Magnitude < 0.03 then
+					p:SetAttribute("Vie", nom)
+				end
+			end
+			if t and membre == corps:FindFirstChild("LowerTorso") and math.abs(t.Z - 0.52) < 0.02 then
+				table.insert(anneaux, p)
+			end
+		end
+		table.sort(anneaux, function(a, b)
+			return a.Position.Z < b.Position.Z
+		end)
+		for k, p in anneaux do
+			p:SetAttribute("Vie", "Queue" .. k)
+		end
 		for _, cote in { "Left", "Right" } do
 			local dehors = cote == "Left" and "gauche" or "droite"
 			tour(cote .. "UpperArm", -0.14, 0.24)
@@ -3329,6 +3353,9 @@ local function convoi(o)
 		for n, objet in objets do
 			local rang = (n - 1) % 6
 			objet.CFrame = choisi.cf * CFrame.new(rang % 3 * 1.95 - 1.95, 2.9 + (n - 1) // 6 * 1.7, 0.2 + rang // 3 * 2.4) * CFrame.Angles(0, math.rad(n * 37 % 50 - 25), 0)
+			if objet:GetAttribute("Gros") then -- au milieu, posé sur le plancher
+				objet.CFrame = choisi.cf * CFrame.new(0, 1.9 + objet.Size.Y / 2, 3.4)
+			end
 			objet.ProximityPrompt.Enabled, objet.Parent = false, choisi.van
 			if not dernier then
 				game:GetService("Debris"):AddItem(objet, r.absence / 2) -- parti derrière la crête

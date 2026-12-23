@@ -3160,7 +3160,7 @@ end
 function changerAllure(joueur, allure)
 	local v = type(allure) == "string" and CONFIG.VitesseIntrus[allure]
 	local e = etat[joueur]
-	if not (v and e and manche and manche.intrus[joueur] == "actif") or (allure == "sprint" and e.endurance < 15) then
+	if not (v and e and manche and manche.intrus[joueur] == "actif") or (allure == "sprint" and (e.endurance < 15 or e.gros)) then
 		return
 	end
 	joueur:SetAttribute("Allure", allure)
@@ -3381,6 +3381,9 @@ function surTrou(joueur, trou)
 	end
 	local h, e = racine(joueur), etat[joueur]
 	if manche.intrus[joueur] ~= "actif" or not h or e.cache then
+		return
+	elseif e.gros then
+		alerte({ joueur }, "Ça ne passera jamais là-dedans !", nil, 1.5)
 		return
 	elseif os.clock() < (e.prochainTrou or 0) then
 		alerte({ joueur }, "Reprends ton souffle… (" .. math.ceil(e.prochainTrou - os.clock()) .. " s)", nil, 1.2)

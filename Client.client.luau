@@ -31,7 +31,7 @@ end
 local function role()
 	return joueur:GetAttribute("Role")
 end
-local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445, pas = 9120880067 }
+local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445, pas = 9120880067, siffle = 9120742710, prise = 9119669065 }
 
 ---------------------------------------------------------------- Lampe torche, mains et objets tenus
 
@@ -913,6 +913,7 @@ local function image(dt)
 	local v = racine and Vector2.new(racine.AssemblyLinearVelocity.X, racine.AssemblyLinearVelocity.Z).Magnitude or 0
 	local sprinte = joueur:GetAttribute("Allure") == "sprint" and v > 16 and dedans
 	temps += dt * math.max(v * 0.55, 1.5)
+	local porte = dedans and joueur:GetAttribute("Porte") ~= nil -- le gros lot : les deux pattes prises
 
 	-- Les mains traînent un peu derrière le regard : elles ont du poids.
 	local ecart = ancienRegard:ToObjectSpace(cf)
@@ -930,12 +931,12 @@ local function image(dt)
 
 	local r = role()
 	local cache = joueur:GetAttribute("Cache") == true
-	local aMarteau = r == "intrus" and dedans and not cache and joueur:GetAttribute("Marteau") ~= nil
-	local jet = r == "intrus" and dedans and not cache and joueur:GetAttribute("Projectile") or nil
+	local aMarteau = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Marteau") ~= nil
+	local jet = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Projectile") or nil
 	for nom, poser in lances do
 		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
 	end
-	local eclaire = r == "intrus" and dedans and not cache and torche.Enabled
+	local eclaire = r == "intrus" and dedans and not cache and not porte and torche.Enabled
 	lampeTenue(eclaire and tenue * CFrame.new(-1.35, -1.15 + math.sin(temps + 1) * 0.07, -2.1) * CFrame.Angles(math.rad(4), math.rad(-7), 0) or nil)
 	-- Poings visibles quand un intrus court (la gauche tient la lampe).
 	local court = r == "intrus" and dedans and v > 10
@@ -945,8 +946,9 @@ local function image(dt)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
 	local poing = r == "intrus" and dedans and not cache and not aMarteau and not jet and coup < 0.7
 	local jab = tenue * CFrame.new(1.1 - frappe * 0.8, -1.1 + frappe * 0.55, -1.7 - frappe * 1.7)
-	poingGauche(court and not eclaire and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or nil)
-	poingDroit(poing and jab or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
+	local effort = porte and math.sin(temps * 0.5) * 0.06 or 0
+	poingGauche(porte and tenue * CFrame.new(-1.35, -1.35 + effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(-14), 0) or court and not eclaire and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or nil)
+	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or poing and jab or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
 	poserMarteau(aMarteau and tenue * CFrame.new(1.9 - frappe * 1.3, -2.3 + math.sin(temps) * 0.06 + frappe * 0.6, -3.2 - frappe * 0.5) * CFrame.Angles(math.rad(-12 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local t = coup * 0.45
@@ -973,7 +975,7 @@ local function image(dt)
 		sens.bas += sens.elan * p
 	end
 	if humanoide then
-		local pas = dedans and v > 2 and math.min(v / 16, 1.4) or 0
+		local pas = dedans and v > 2 and math.min(v / 16, 1.4) * (1 + (porte and 1.3 or 0.6 * (sens.charge or 0))) or 0 -- plus le sac est lourd, plus on tangue
 		-- Force au carré : un grand choc claque, un petit se sent à peine. Le roulis, lui, ne touche pas la visée (la direction du regard ne change pas).
 		local choc, h = UI.secousses and secousse * secousse or 0, os.clock() * 14
 		local bruitCam = Vector3.new(math.noise(h, 1), math.noise(h, 2), 0) * choc * 1.7
@@ -1076,6 +1078,8 @@ local function demarche(c, cerf, t, discret)
 	local amplitude = (cerf and 27 or 30 + course * 12) * pas
 	local plie = discret and 24 or cerf and 7 or 10 -- pattes de bête, jamais tout à fait tendues
 	local penche = cerf and 11 + course * 5 or discret and 24 or 7 + course * 9
+	local peur = c.peur or 0 -- le chasseur est tout près : il se tasse, ramène les pattes et tremble
+	plie, penche = plie + peur * 7, penche + peur * 7
 	local p, bas = {}, 0
 	for nom, sens in { Left = 1, Right = -1 } do
 		local hanche = plie + s * sens * amplitude
@@ -1087,11 +1091,15 @@ local function demarche(c, cerf, t, discret)
 			p[nom .. "Shoulder"] = A((nom == "Right" and 12 or 4) + bras * (nom == "Right" and 0.4 or 1) + souffle * 1.5, 0, -7 * sens)
 			p[nom .. "Elbow"] = A(nom == "Right" and 38 or 16 + math.max(bras, 0) * 0.5)
 		else -- pattes ramenées devant lui, prêtes à chiper
-			p[nom .. "Shoulder"] = A(20 + bras + souffle * 2, 0, 9 * sens)
-			p[nom .. "Elbow"] = A(58 + course * 22 - bras * 0.4 + (pas < 0.1 and math.sin(t * 5 + sens) * 5 or 0))
+			local frisson = peur > 0.05 and math.noise(t * 17, sens * 3) * 9 * peur or 0
+			p[nom .. "Shoulder"] = A(20 + bras + souffle * 2 + peur * 24 * (1 - course) + frisson, 0, 9 * sens)
+			p[nom .. "Elbow"] = A(58 + course * 22 - bras * 0.4 + peur * 30 * (1 - course) - frisson + (pas < 0.1 and math.sin(t * 5 + sens) * 5 or 0))
 		end
 	end
 	local guette = pas < 0.1 and math.sin(t * 0.7) * math.abs(math.sin(t * 0.31)) * (cerf and 24 or 32) or 0 -- à l'arrêt, il surveille
+	if c.vers then -- il ne le quitte pas des yeux, même en fuyant ; le cerf bot, lui, fixe le raton qu'il a devant lui
+		guette += (c.vers - guette) * (cerf and 1 or peur)
+	end
 	p.Root = CFrame.new(0, bas - c.l1 - c.l2, 0) * A(0, s * 5 * pas, k * (cerf and 3 or 2) * pas)
 	-- À l'arrêt, le poids passe d'une hanche à l'autre, sans rythme reconnaissable ; et la tête du cerf, parfois, se casse d'un coup sur le côté.
 	local appui = (1 - pas) * math.clamp(math.noise(t * 0.16, 7.3) * 2.2, -1, 1) * 4
@@ -1101,6 +1109,13 @@ local function demarche(c, cerf, t, discret)
 	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas, casse - appui)
 	if c.genre and not discret then -- à pas de loup, tout le monde se ressemble : on doit pouvoir lire qui se cache
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
+	end
+	if not cerf and c.joueur and c.joueur:GetAttribute("Porte") then -- le gros lot à bout de bras, le dos en arrière
+		local peine = math.sin(t * 9) * 2
+		p.Waist, p.Neck = A(9, 0, k * 4 * pas), A(-5, guette * 0.4)
+		for nom, sens in { Left = 1, Right = -1 } do
+			p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(62 + peine * sens, 0, 10 * sens), A(20 - peine)
+		end
 	end
 	return p
 end
@@ -1327,6 +1342,9 @@ do
 			if c.cerf and c.joueur and sens.souffler then
 				sens.souffler(double, c, os.clock())
 			end
+			if sens.vivre then
+				sens.vivre(double, c, os.clock(), dt)
+			end
 			DANSES.porterEffet(double, c, os.clock())
 			if c.joueur then
 				DANSES.semer(double, c, os.clock())
@@ -1362,6 +1380,9 @@ do
 			local geste = c.joueur and c.joueur:GetAttribute("Geste")
 			if geste ~= c.geste then
 				c.geste, c.coup = geste, os.clock()
+				if c.cerf and sens.froler then
+					sens.froler(c)
+				end
 			end
 		end
 	end)
@@ -1598,7 +1619,7 @@ do
 	UserInputService.JumpRequest:Connect(function()
 		local perso = joueur.Character
 		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
-		if not (h and humain) or h.Anchored or os.clock() < pret or not enPartie() or joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache")
+		if not (h and humain) or h.Anchored or os.clock() < pret or not enPartie() or joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache") or joueur:GetAttribute("Porte")
 			or humain.FloorMaterial ~= Enum.Material.Air or h.AssemblyLinearVelocity.Y > 14 then -- un saut normal d'abord
 			return
 		end
@@ -1684,7 +1705,11 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, e
 	e.Scale = 0.4
 	e.Parent = rond
 	animer(e, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
-	local nom = texte(rond, invite.ActionText, UDim2.fromOffset(0, 30), nil, 20)
+	local gros = invite.Parent and invite.Parent:GetAttribute("Gros")
+	local function libelle()
+		return gros and joueur:GetAttribute("Porte") and "Poser" or invite.ActionText
+	end
+	local nom = texte(rond, libelle(), UDim2.fromOffset(0, 30), nil, 20)
 	nom.TextScaled, nom.TextSize, nom.AutomaticSize, nom.LayoutOrder = false, 20, Enum.AutomaticSize.X, 1
 	local barre = cadre(g, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, tactile and 66 or 52), Size = UDim2.fromOffset(0, 7), BackgroundColor3 = JAUNE })
 	arrondir(barre, 4, 0)
@@ -1692,7 +1717,16 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, e
 
 	local liens = {
 		invite:GetPropertyChangedSignal("ActionText"):Connect(function()
-			nom.Text = invite.ActionText
+			nom.Text = libelle()
+		end),
+		joueur:GetAttributeChangedSignal("Porte"):Connect(function()
+			nom.Text = libelle()
+			if gros and joueur:GetAttribute("Porte") and not tactile then
+				task.wait(3)
+				g.Enabled = not joueur:GetAttribute("Porte") -- on a compris : le centre redevient libre, la touche marche toujours
+			else
+				g.Enabled = true
+			end
 		end),
 		invite.PromptButtonHoldBegan:Connect(function()
 			animer(barre, invite.HoldDuration, { Size = UDim2.fromOffset(120, 7) }, Enum.EasingStyle.Linear)
@@ -1701,6 +1735,9 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, e
 			animer(barre, 0.1, { Size = UDim2.fromOffset(0, 5) })
 		end),
 		invite.Triggered:Connect(function()
+			if invite.Parent and invite.Parent:HasTag("Butin") and not gros and sens.saisir then
+				sens.saisir(invite.Parent)
+			end
 			son(SONS.clic, 0.3)
 			e.Scale = 0.8
 			animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -3634,6 +3671,293 @@ task.spawn(function()
 		sens.entrer()
 	end
 end)
+---------------------------------------------------------------- Ce qui vit : visages, oreilles, queues, gros lot, butin qui vole dans le sac
+
+do
+	local V, etiquettes, rad = Vector3.new, game:GetService("CollectionService"), math.rad
+	-- Attache souple : la pièce suit toujours son membre, mais on peut la bouger d'un rien. Chez soi seulement.
+	local function assouplir(p)
+		local dur = p:FindFirstChildOfClass("WeldConstraint")
+		if not (dur and dur.Part0) then
+			return nil
+		end
+		local l = Instance.new("Weld")
+		l.Name, l.Part0, l.Part1, l.C0, l.Parent = "Souple", dur.Part0, p, dur.Part0.CFrame:ToObjectSpace(p.CFrame), p
+		dur.Enabled = false
+		return { p = p, l = l, c0 = l.C0, taille = p.Size, cote = l.C0.X < 0 and -1 or 1 }
+	end
+	local function visage(double)
+		local f = { yeux = {}, pupilles = {}, sourcils = {}, oreilles = {}, queue = {}, mains = {}, cligne = 0, coup = 0, regardX = 0, regardY = 0, suite = 0 }
+		local ou = { Oeil = f.yeux, Pupille = f.pupilles, Reflet = f.pupilles, Sourcil = f.sourcils, Oreille = f.oreilles, Pavillon = f.oreilles }
+		local d = double:FindFirstChild("Details")
+		for _, p in d and d:GetChildren() or {} do
+			local vie = p:GetAttribute("Vie")
+			local q = vie and assouplir(p)
+			if q and ou[vie] then
+				table.insert(ou[vie], q)
+			elseif q then
+				f.queue[tonumber(vie:sub(6))] = q -- « Queue3 »
+			end
+			local l = p.Name ~= "Meche" and p:FindFirstChildOfClass("WeldConstraint")
+			if l and l.Part0 and l.Part0.Name:find("Hand") then -- le plan du Cerveau, le mégaphone du Chaos
+				table.insert(f.mains, p)
+			end
+		end
+		return f
+	end
+	local function chasseurVu(c) -- le corps du chasseur le plus proche de ce raton ; jamais en embuscade, sa peur le trahirait
+		local mieux, distance = nil, 34
+		local corps = etiquettes:GetTagged("CerfBot")
+		for _, j in Players:GetPlayers() do
+			if j:GetAttribute("Role") == "proprio" and j.Character then
+				table.insert(corps, j.Character)
+			end
+		end
+		for _, m in corps do
+			local h = m:FindFirstChild("HumanoidRootPart")
+			local d = h and (h.Position - c.racine.Position).Magnitude or math.huge
+			if d < distance and not (Players:GetPlayerFromCharacter(m) or m):GetAttribute("Embuscade") then
+				mieux, distance = h, d
+			end
+		end
+		return mieux, distance
+	end
+	local rayon = RaycastParams.new()
+	rayon.FilterType = Enum.RaycastFilterType.Exclude
+	local function enVue(c, h) -- un mur entre eux : il a peur, mais ne montre pas d'où ça vient
+		rayon.FilterDescendantsInstances = { c.racine.Parent, h.Parent }
+		local yeux = c.racine.Position + V(0, 1.5, 0)
+		return not workspace:Raycast(yeux, h.Position + V(0, 1.5, 0) - yeux, rayon)
+	end
+	local function versDegres(racine, position, max) -- l'angle de cou pour regarder là
+		local p = racine.CFrame:PointToObjectSpace(position)
+		return math.clamp(math.deg(math.atan2(-p.X, -p.Z)), -max, max)
+	end
+	function sens.vivre(double, c, t, dt)
+		local moi = c.joueur == joueur and enPartie()
+		local tete = double:FindFirstChild("Head")
+		if moi or not tete or (tete.Position - camera.CFrame.Position).Magnitude > 55 then
+			c.peur, c.vers = nil, nil
+			return
+		end
+		-- Où il regarde, et combien il a peur : quatre fois par seconde.
+		if t > (c.prochainRegard or 0) then
+			c.prochainRegard = t + 0.25
+			c.veutPeur, c.menace = 0, nil
+			if c.cerf then
+				local h = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") -- le bot te suit des yeux, s'il peut te voir
+				c.menace = c.joueur and c.joueur:HasTag("CerfBot") and h and role() == "intrus" and joueur:GetAttribute("Statut") == "actif"
+					and not joueur:GetAttribute("Cache") and not joueur:GetAttribute("Ombre") and joueur:GetAttribute("Allure") ~= "discret" and (h.Position - tete.Position).Magnitude < 40 and h or nil
+			elseif c.joueur and c.racine and c.joueur:GetAttribute("Statut") == "actif" and not c.joueur:GetAttribute("Cache") and not c.joueur:GetAttribute("Ombre") then
+				local h, d = chasseurVu(c)
+				c.menace, c.veutPeur = h and enVue(c, h) and h or nil, h and math.clamp((34 - d) / 20, 0, 1) or 0
+			end
+		end
+		c.peur = (c.peur or 0) + ((c.veutPeur or 0) - (c.peur or 0)) * math.min(dt * 3, 1)
+		local vise = c.menace and c.menace.Parent and c.racine and versDegres(c.racine, c.menace.Position, c.cerf and 55 or 75)
+		if vise and c.cerf and math.abs(vise) >= 55 then
+			vise = nil -- derrière lui : il ne le voit pas
+		end
+		c.vers = vise and (c.vers or 0) + (vise - (c.vers or 0)) * math.min(dt * 7, 1) or c.vers and math.abs(c.vers) > 1 and c.vers * (1 - math.min(dt * 5, 1)) or nil
+		if c.cerf then
+			return
+		end
+		local f = c.visage or visage(double)
+		c.visage = f
+		local prises = c.joueur ~= nil and c.joueur:GetAttribute("Porte") ~= nil
+		if prises ~= (f.prises or false) then -- il range ce qu'il tient pour porter le gros lot
+			f.prises = prises
+			for _, p in f.mains do
+				p.LocalTransparencyModifier = prises and 1 or 0
+			end
+		end
+		-- Paupières : un clin d'œil toutes les deux à six secondes, parfois double. La peur les garde grandes ouvertes.
+		if t > f.cligne then
+			f.coup = t
+			f.cligne = t + (math.random() < 0.18 and 0.28 or 2 + math.random() * 4 + c.peur * 3)
+		end
+		local depuis = t - f.coup
+		local etat = depuis < 0.05 and 0.45 or depuis < 0.12 and 0.1 or depuis < 0.17 and 0.5 or 1
+		local cran = math.round(c.peur * 4) / 4
+		if etat ~= f.etat or cran ~= f.cran then
+			f.etat, f.cran = etat, cran
+			for _, q in f.yeux do
+				q.p.Size = q.taille * V(1 + cran * 0.22, (1 + cran * 0.34) * etat, 1)
+			end
+			for _, q in f.pupilles do
+				q.p.LocalTransparencyModifier = etat < 0.3 and 1 or 0
+				q.p.Size = q.taille * V(1 - cran * 0.3, (1 - cran * 0.3) * math.max(etat, 0.5), 1)
+			end
+			for _, q in f.sourcils do -- relevés vers le milieu : l'inquiétude
+				q.l.C0 = q.c0 * CFrame.new(0, cran * 0.09, 0) * CFrame.Angles(0, 0, rad(q.cote * cran * 24))
+			end
+		end
+		-- Le regard saute d'un point à l'autre, ou reste collé au danger.
+		if t > f.suite then
+			f.suite = t + 0.5 + math.random() * 2.2
+			f.versX, f.versY = (math.random() * 2 - 1) * 0.06, (math.random() * 2 - 1) * 0.035
+			local x, y = c.peur > 0.3 and c.vers and -math.clamp(c.vers / 75, -1, 1) * 0.07 or f.versX, c.peur > 0.3 and 0 or f.versY
+			if c.peur > 0.3 then
+				f.suite = t + 0.12
+			end
+			if math.abs(x - f.regardX) + math.abs(y - f.regardY) > 0.008 then
+				f.regardX, f.regardY = x, y
+				for _, q in f.pupilles do
+					q.l.C0 = q.c0 + V(x, y, 0)
+				end
+			end
+		end
+		-- Oreilles : un frémissement de temps en temps ; couchées quand il a peur.
+		local frisson = t % 5.3
+		frisson = frisson < 0.35 and math.sin(frisson / 0.35 * math.pi * 3) * 10 or 0
+		local couche = math.round(c.peur * 38 + frisson)
+		if couche ~= f.couche then
+			f.couche = couche
+			for _, q in f.oreilles do
+				local pied = CFrame.new(q.c0.X, q.c0.Y - 0.25, q.c0.Z)
+				q.l.C0 = pied * CFrame.Angles(rad(couche * 0.8), 0, rad(-q.cote * couche * 0.5)) * pied:Inverse() * q.c0
+			end
+		end
+		-- Queue : elle ondule, bat au rythme de la course, et se hérisse.
+		local racineQueue = f.queue[1]
+		if racineQueue then
+			local allure = math.clamp((c.v or 0) / 14, 0, 1)
+			local ample, vite = 9 + allure * 5 - c.peur * 5, 1.7 + allure * 6 + c.peur * 9
+			local pied = CFrame.new(racineQueue.c0.Position)
+			local retour = pied:Inverse()
+			for k = 2, 7 do
+				local q = f.queue[k]
+				if q then
+					local u = (k - 1) / 6
+					q.l.C0 = pied * CFrame.Angles(rad((c.peur * 20 + allure * 9) * u), rad(math.sin(t * vite + c.decale - k * 0.45) * ample * (0.5 + u)), 0) * retour * q.c0
+				end
+			end
+			local gonfle = math.round(c.peur * 3) / 3
+			if gonfle ~= f.gonfle then
+				f.gonfle = gonfle
+				for _, q in f.queue do
+					q.p.Size = q.taille * V(1 + gonfle * 0.4, 1 + gonfle * 0.4, 1)
+				end
+			end
+		end
+	end
+
+	-- La hache siffle et te manque : on la sent passer.
+	function sens.froler(c)
+		local h = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+		if role() ~= "intrus" or not (h and c.racine) or not enPartie() or joueur:GetAttribute("Statut") ~= "actif" or (h.Position - c.racine.Position).Magnitude > 12 then
+			return
+		end
+		local vie = joueur:GetAttribute("Vie")
+		task.delay(0.24, function()
+			if joueur:GetAttribute("Vie") == vie and joueur:GetAttribute("Statut") == "actif" then
+				son(SONS.siffle, 0.9)
+				secousse = math.max(secousse, 0.45)
+				if UI.secousses then
+					camera.FieldOfView += 5
+				end
+			end
+		end)
+	end
+
+	-- Le butin saute de sa place dans le sac. On garde une copie le temps que le serveur dise oui.
+	local attente, attenteA = nil, 0
+	function sens.saisir(objet)
+		local m = Instance.new("Model")
+		for _, p in objet:GetChildren() do
+			if p:IsA("BasePart") then
+				local q = p:Clone()
+				for _, x in q:GetChildren() do -- ni attache ni lumière : la copie ne doit rien tirer derrière elle
+					if not x:IsA("DataModelMesh") then
+						x:Destroy()
+					end
+				end
+				q.Anchored, q.CanCollide, q.CastShadow, q.Parent = true, false, false, m
+			end
+		end
+		attente, attenteA = m, os.clock()
+	end
+	local dernierSac = ""
+	joueur:GetAttributeChangedSignal("Sac"):Connect(function()
+		local sac = joueur:GetAttribute("Sac") or ""
+		local gagne = #sac > #dernierSac
+		dernierSac = sac
+		local pris = 0
+		for _, b in sac:split("|") do
+			pris += tonumber(b:split(":")[2]) or 0
+		end
+		sens.charge = math.min(pris / (joueur:GetAttribute("SacMax") or CONFIG.Places), 1)
+		local m = attente
+		attente = nil
+		if not (gagne and m and os.clock() - attenteA < 2 and #m:GetChildren() > 0) then
+			return
+		end
+		son(SONS.prise, 0.7)
+		if UI.secousses then
+			camera.FieldOfView -= 2.5
+		end
+		m.Parent = workspace
+		local de, debut = m:GetPivot(), os.clock()
+		task.spawn(function()
+			while m.Parent do
+				local u = (os.clock() - debut) / 0.3
+				if u >= 1 then
+					break
+				end
+				local vers = camera.CFrame * CFrame.new(0.9, -1.5, -1.2) * CFrame.Angles(0, u * 5, u * 3)
+				local ici = de:Lerp(vers, u * u * (3 - 2 * u))
+				m:PivotTo(ici + V(0, math.sin(u * math.pi) * 0.8, 0))
+				m:ScaleTo(math.max(1 - u * 0.75, 0.05))
+				RunService.RenderStepped:Wait()
+			end
+			m:Destroy()
+		end)
+	end)
+	function EFFETS.chute(position) -- le gros lot vient de retomber
+		local d = (position - camera.CFrame.Position).Magnitude
+		if d < 70 and enPartie() then
+			gerbe("mur", position)
+			secousse = math.max(secousse, 0.9 * (1 - d / 40))
+		end
+	end
+
+	-- Le gros lot : porté seul, il tangue devant le raton ; à deux, chacun tient un bout. Les copains le voient à travers les murs tant qu'il manque quelqu'un.
+	local contour
+	RunService.PreSimulation:Connect(function()
+		local appel
+		for _, objet in enPartie() and etiquettes:GetTagged("GrosLot") or {} do
+			local lien, un, deux = objet:FindFirstChild("Lien"), objet:GetAttribute("Porteur1"), objet:GetAttribute("Porteur2")
+			local a, b = un and Players:GetPlayerByUserId(un), deux and Players:GetPlayerByUserId(deux)
+			local ha = a and a.Character and a.Character:FindFirstChild("HumanoidRootPart")
+			local hb = b and b.Character and b.Character:FindFirstChild("HumanoidRootPart")
+			if lien and ha then
+				local bas, t = objet.Size.Y / 2 - CONFIG.GrosLot.sol, os.clock()
+				local v = ha.AssemblyLinearVelocity
+				local marche = math.min(V(v.X, 0, v.Z).Magnitude / 8, 1)
+				local tangue = CFrame.new(0, math.abs(math.sin(t * 6)) * 0.12 * marche, 0) * CFrame.Angles(math.sin(t * 6) * 0.025 * marche, 0, math.sin(t * 3) * (hb and 0.03 or 0.07) * marche)
+				local ecart = hb and (hb.Position - ha.Position) * V(1, 0, 1)
+				if ecart and ecart.Magnitude > 1 then
+					local milieu = (ha.Position + hb.Position) / 2 + V(0, bas, 0)
+					lien.C0 = ha.CFrame:ToObjectSpace(CFrame.lookAt(milieu, milieu + ecart:Cross(V(0, 1, 0))) * tangue)
+				else
+					lien.C0 = CFrame.new(0, bas, -objet.Size.Z / 2 - 1.4) * tangue
+				end
+			end
+			if un and not deux and un ~= joueur.UserId and role() == "intrus" and joueur:GetAttribute("Statut") == "actif" then
+				appel = objet
+			end
+		end
+		if appel and not contour then
+			contour = Instance.new("Highlight")
+			contour.Name, contour.DepthMode, contour.FillTransparency, contour.OutlineColor, contour.Parent = "Appel", Enum.HighlightDepthMode.AlwaysOnTop, 0.85, JAUNE, scene
+			contour.FillColor = JAUNE
+		end
+		if contour then
+			contour.Adornee, contour.Enabled = appel, appel ~= nil
+		end
+	end)
+end
+
 -- Le mur de télés de la décharge grésille.
 task.spawn(function()
 	while true do

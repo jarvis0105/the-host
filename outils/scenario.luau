@@ -674,4 +674,89 @@ do
 end
 print("10. talents et outils : bon")
 
+---- 11. Le gros lot : un par lieu, porté seul au pas, à deux presque normalement, lâché sous les coups, payé aux deux ; et les dehors du château et des Backrooms
+do
+	brancherPas(nil)
+	A:SetAttribute("Classe", "Brain") B:SetAttribute("Classe", "Brain") etat[D].preference = "cerf"
+	for _, j in { A, B, D } do etat[j].talents = {} j:SetAttribute("Outil", nil) j:SetAttribute("Difficulte", "normal") end
+	local noms = { manoir = "Piano à queue", chalet = "Ours empaillé", abandonnee = "Coffre-fort rouillé", chateau = "Trône du roi", backrooms = "Distributeur" }
+	local function decorPresent(nom)
+		for _, x in workspace.Decor:GetChildren() do if x.Name == nom then return true end end
+		return false
+	end
+	for _, lieu in { "manoir", "backrooms", "chateau", "chalet", "abandonnee" } do
+		for _, j in { A, B, D } do j:SetAttribute("Lieu", lieu) end
+		local r, mz = maisonNeuve()
+		assert(decorPresent("Haie"), "le décor de la rue est revenu avant " .. lieu)
+		Partie.regler({ A, B, D }, mz, r)
+		assert(mz.lieu == lieu, "lieu voulu")
+		local bati = 0
+		for _, x in mz.dossier:GetDescendants() do
+			if x.Name == "Rempart" or x.Name == "Niveau" then
+				bati += 1
+				if x:IsA("BasePart") and x.CanCollide then -- l'arrivée et l'allée jusqu'à la porte restent libres
+					local p, t = x.Position, x.Size
+					local rond = x.Shape == Enum.PartType.Cylinder
+					local dx, dy, dz = (rond and t.Y or t.X) / 2, (rond and t.X or t.Y) / 2, t.Z / 2
+					assert(p.Y + dy < 1.5 or p.Y - dy > 9 or math.abs(p.X) - dx > 3.2 or p.Z - dz > 94 or p.Z + dz < 57, "passage bouché en " .. p.X .. " " .. p.Y .. " " .. p.Z .. " taille " .. t.X .. " " .. t.Y .. " " .. t.Z)
+				end
+			end
+		end
+		assert((bati > 100) == (lieu == "chateau" or lieu == "backrooms"), lieu .. " : " .. bati .. " pièces dehors")
+		assert(decorPresent("Haie") == (lieu ~= "backrooms"), "haies retirées dans les Backrooms seulement")
+		local n, vu = 0, false
+		brancherPas(function()
+			n += 1
+			if not manche or manche.finie then return end
+			if n == 3 then
+				manche.reveil = os.clock() + 999
+				local g = manche.gros
+				assert(g and g.def[1] == noms[lieu], "gros lot de " .. lieu)
+				local p = g.objet.Position
+				assert(math.abs(p.X) < 42 and p.Z > -57 and p.Z < 57 and math.abs(p.Y - 1 - g.objet.Size.Y / 2) < 0.01, "posé dans la maison : " .. tostring(p))
+				assert(#manche.butins == manche.quota + 6 and not table.find(manche.butins, g.objet), "en plus du butin")
+				if lieu ~= "manoir" then vu = true manche.livres = manche.quota manche.finie = true return end
+				local prompt = g.objet.ProximityPrompt
+				teleporter(A, g.objet.CFrame) actions[prompt](A)
+				assert(etat[A].gros == g and A:GetAttribute("Porte") == "Piano à queue:150:1" and not g.objet.Anchored and g.objet:FindFirstChild("Lien"), "soulevé")
+				assert(prompt.ActionText == "Prendre l'autre bout", "un copain est invité")
+				changerAllure(A, "sprint")
+				assert(A:GetAttribute("Allure") ~= "sprint" and math.abs(Partie.vitesse(A) - 14 * CONFIG.GrosLot.seul) < 0.01, "seul, au pas : " .. Partie.vitesse(A))
+				actions[manche.butins[2].ProximityPrompt](A)
+				assert(#etat[A].sac == 0, "les pattes prises")
+				teleporter(B, CFrame.new(ici(A) + V(4, 0, 0))) actions[prompt](B)
+				assert(#g.porteurs == 2 and math.abs(Partie.vitesse(A) - 14 * CONFIG.GrosLot.deux) < 0.01 and Partie.vitesse(B) == Partie.vitesse(A), "à deux")
+				Partie.tic()
+				assert(#g.porteurs == 2, "toujours deux")
+				teleporter(B, CFrame.new(ici(A) + V(13.5, 0, 0))) Partie.tic()
+				assert(#g.porteurs == 1 and g.porteurs[1] == A and B:GetAttribute("Porte") == nil, "trop loin : le second lâche")
+				teleporter(B, CFrame.new(ici(A) + V(4, 0, 0))) actions[prompt](B)
+				etat[A].invulnerable = 0
+				assert(Partie.degats(A, 1, ici(A) + V(1, 0, 0)), "touché")
+				assert(not etat[A].gros and g.porteurs[1] == B and #g.porteurs == 1 and A:GetAttribute("Porte") == nil, "sous le coup, il lâche ; l'autre tient bon")
+				actions[prompt](B)
+				assert(#g.porteurs == 0 and g.objet.Anchored and not g.objet:FindFirstChild("Lien") and (g.objet.Position - ici(B)).Magnitude < 6 and prompt.ActionText:find("Soulever"), "reposé")
+				actions[prompt](A) actions[prompt](B)
+				etat[A].cache = {} Partie.tic() etat[A].cache = nil
+				assert(#g.porteurs == 1 and g.porteurs[1] == B, "on ne se cache pas avec un piano")
+				actions[prompt](A)
+				local avant, pa, pb = manche.livres, etat[A].nuit.butin or 0, etat[B].nuit.butin or 0
+				teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0))) teleporter(B, CFrame.new(Partie.depart + V(4, 3, 0)))
+				for _, j in { A, B } do etat[j].derniereposition = ici(j) end
+				Partie.tic()
+				assert(manche.livres == avant + CONFIG.GrosLot.compte and not manche.gros and not etat[A].gros and not etat[B].gros, "livré, compte double")
+				assert(A:GetAttribute("Porte") == nil and B:GetAttribute("Porte") == nil and #etat[B].sac == 0, "les pattes libres")
+				assert(etat[A].nuit.gros == 1 and etat[B].nuit.gros == 1, "compté pour les deux")
+				vu = true
+				manche.livres = manche.quota manche.finie = true
+			end
+		end)
+		jouerManche({ A, B, D }, r, mz)
+		assert(vu, "vérifié : " .. lieu)
+	end
+	local _, mz = maisonNeuve()
+	assert(decorPresent("Haie") and decorPresent("Voiture"), "tout le décor est revenu")
+end
+print("11. gros lot et dehors : bon")
+
 print("TOUT BON : manches")

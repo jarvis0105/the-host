@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "26 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "27 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -24,11 +24,11 @@ local CONFIG = {
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
-		manoir = { ordre = 1, nom = "Le manoir", traces = 14 },
-		chalet = { ordre = 2, nom = "Le chalet", traces = 26 },
-		abandonnee = { ordre = 3, nom = "L'abandonnée", traces = 14 },
-		chateau = { ordre = 4, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier" },
-		backrooms = { ordre = 5, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature" },
+		manoir = { ordre = 1, nom = "Le manoir", traces = 14, detail = "Le cerf y chasse. Gros lot : un piano à queue." },
+		chalet = { ordre = 2, nom = "Le chalet", traces = 26, detail = "Dans la neige, le cerf suit tes traces plus longtemps. Gros lot : un ours empaillé." },
+		abandonnee = { ordre = 3, nom = "L'abandonnée", traces = 14, detail = "Plus noire, des portes tombées, un plancher qui grince. Gros lot : un coffre-fort." },
+		chateau = { ordre = 4, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier", detail = "Le Chevalier se cache parmi les armures. Gros lot : le trône du roi." },
+		backrooms = { ordre = 5, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là. Gros lot : un distributeur." },
 	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle.
 	Meteos = {
@@ -67,6 +67,9 @@ local CONFIG = {
 	Quotas = { 4, 6, 7, 8 }, -- objets à rapporter selon le nombre de ratons
 	Places = 3, -- places dans le sac
 	PlacesCostaud = 2, -- en plus pour le Costaud
+	-- Le gros lot : un objet par partie, différent selon le lieu, trop lourd pour un sac. Vitesses en parts de la marche ; bruits en studs, un par `cadence` secondes.
+	-- ecart : au-delà, le second lâche. sol : du centre du raton à ses pattes, moins un peu (l'objet flotte à peine).
+	GrosLot = { compte = 2, maintien = 0.8, portee = 9, seul = 0.55, costaud = 0.72, deux = 0.95, ecart = 12, bruitSeul = 44, bruitDeux = 20, cadence = 1.3, sol = 2.5 },
 	PoidsButin = 0.05, -- vitesse perdue par place occupée
 	PoidsCostaud = 0.02, -- la même chose pour le Costaud
 	PoidsMin = 0.015, -- ni le talent ni l'haltère ne descendent plus bas
@@ -168,6 +171,7 @@ local CONFIG = {
 		{ id = "copains", texte = "Relève ou libère 2 copains", raisons = { "relever", "liberation" }, but = 2, pieces = 60, icone = "raton" },
 		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 50, icone = "jouer" },
 		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
+		{ id = "gros", texte = "Livre un gros lot", raisons = { "gros" }, but = 1, pieces = 70, icone = "force" },
 		{ id = "argent", texte = "Vole pour 250 $ de butin", raisons = { "butin" }, but = 250, pieces = 70, icone = "liasse" },
 		{ id = "coups", texte = "Touche le cerf 3 fois", raisons = { "coup", "lancer" }, but = 3, pieces = 60, icone = "casserole" },
 		{ id = "gagner", texte = "Gagne une partie", raisons = { "victoire" }, but = 1, pieces = 50, icone = "couronne" },
@@ -177,6 +181,7 @@ local CONFIG = {
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
 		butin = "Le butin brille en or sous ta lampe ({lampe}). Pour le voler, {tenir}.",
+		gros = "Trop gros pour ton sac ! Seul, on avance au pas et tout craque. À deux, ça roule.",
 		sac = "Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.",
 		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit.",
 		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
@@ -216,6 +221,7 @@ local CONFIG = {
 	-- Le surnom de fin de partie : un par joueur, au meilleur de chaque ligne, dans l'ordre. `mot` : l'unité, écrite avec le compte.
 	Surnoms = {
 		{ nom = "Ange gardien", raisons = { "relever", "liberation" }, min = 1, mot = "sauvetage" },
+		{ nom = "Gros bras", raisons = { "gros" }, min = 1, mot = "gros lot" },
 		{ nom = "Roi du butin", raisons = { "butin" }, min = 60, mot = "$" },
 		{ nom = "Gardien féroce", raisons = { "attrape" }, min = 1, mot = "capture" },
 		{ nom = "Main lourde", raisons = { "coup", "lancer" }, min = 2, mot = "coup" },

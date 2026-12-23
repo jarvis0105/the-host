@@ -10,6 +10,43 @@ local TERRE = {
 	backrooms = { Grass = Color3.fromRGB(128, 116, 68), LeafyGrass = Color3.fromRGB(136, 122, 72), Ground = Color3.fromRGB(120, 106, 66), Mud = Color3.fromRGB(96, 84, 52) },
 	abandonnee = { Grass = Color3.fromRGB(62, 64, 44), LeafyGrass = Color3.fromRGB(74, 66, 40), Ground = Color3.fromRGB(58, 50, 42), Mud = Color3.fromRGB(34, 32, 28) },
 }
+-- Le décor fixe (haies, portail, arbres…) que les Backrooms retirent : rendu avant la maison suivante.
+local retires = {}
+local function rendre()
+	for _, q in retires do
+		q.Parent = workspace.Decor
+	end
+	table.clear(retires)
+end
+-- De quoi bâtir l'extérieur d'un lieu : des blocs pleins, droits ou ronds, rangés dans la maison (donc détruits avec elle).
+local function chantier(o)
+	local B = {}
+	function B.bloc(l, h, p, x, y, z, couleur, matiere, rot, nom) -- y : le bas
+		local q = o.bloc(o.maison.dossier, Vector3.new(l, h, p), Vector3.zero, couleur, matiere, nom or "Rempart")
+		q.CFrame = CFrame.new(x, y + h / 2, z) * (rot or CFrame.identity)
+		q.CastShadow = l * h * p > 200
+		return q
+	end
+	function B.decor(...) -- ni collision ni ombre
+		local q = B.bloc(...)
+		q.CanCollide, q.CanQuery, q.CastShadow = false, false, false
+		return q
+	end
+	function B.rond(d, h, x, y, z, couleur, matiere, nom) -- cylindre debout
+		local q = o.bloc(o.maison.dossier, Vector3.new(h, d, d), Vector3.zero, couleur, matiere, nom or "Rempart", Enum.PartType.Cylinder)
+		q.CFrame = CFrame.new(x, y + h / 2, z) * CFrame.Angles(0, 0, math.pi / 2)
+		q.CastShadow = d * h > 200
+		return q
+	end
+	function B.raser(noms, test) -- abat ce qui porte un de ces noms, et ce que `test` désigne
+		for _, p in o.maison.dossier:GetChildren() do
+			if p:IsA("BasePart") and (noms[p.Name] or test(p, p.Position.Y - p.Size.Y / 2)) then
+				p:Destroy()
+			end
+		end
+	end
+	return B
+end
 local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng) : le château et les Backrooms ; le chalet et l'abandonnée sont dans `decorer`
 local function decorer(id, o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
@@ -133,11 +170,14 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PIERRE, SOMBRE, VITRAUX = C(136, 133, 140), C(84, 80, 88), { C(132, 34, 44), C(44, 62, 132), C(168, 118, 44), C(52, 104, 72) }
 	local d = maison.dossier
+	local B = LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 	for n, p in d:GetDescendants() do
 		if n % 1500 == 0 then
 			task.wait()
 		end
-		if p:IsA("Texture") and (p.Parent.Name == "PapierPeint" or p.Parent.Name == "Sol") then
+		if p.Name == "Rempart" then
+			continue
+		elseif p:IsA("Texture") and (p.Parent.Name == "PapierPeint" or p.Parent.Name == "Sol") then
 			p:Destroy()
 		elseif p:IsA("BasePart") then
 			if p.Name == "PapierPeint" or p.Name == "Mur" then
@@ -157,6 +197,7 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 			end
 		end
 	end
+	B.torches(maison)
 	for _, l in maison.lampes do -- la lumière des torches
 		l.teinte = C(255, 150, 74)
 		l.part.Color, l.lumiere.Color = l.teinte, l.teinte
@@ -202,17 +243,183 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 		end
 	end
 end
+-- Le château vu de dehors : plus un toit du manoir. Donjon, créneaux, tours rondes, châtelet à herse, douves.
+function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
+	local C, V, M, A = Color3.fromRGB, Vector3.new, Enum.Material, CFrame.Angles
+	local B = chantier(o)
+	local bloc, decor, rond = B.bloc, B.decor, B.rond
+	local X, Z, HAUT, FER, ARDOISE = 43.2, 57.2, 25, C(38, 36, 42), C(44, 42, 54)
+	B.raser({ Croisee = true, Tour = true, Rive = true, OeilDeBoeuf = true, Volet = true, BowWindow = true, VitreBow = true, Croisillon = true, ToitBow = true, ToitPorche = true, Chaise = true, Pot = true, Fleurs = true, PlancheEntree = true }, function(p, bas)
+		return bas > 24.2 or p.Position.Z > 56.6 and (p.Name == "Manoir" or p.Name == "Poteau" or p.Name == "Rambarde" or p.Name == "Barreau" or p.Name == "Deco" or p.Name == "Vitre")
+	end)
+	local function pierre(k)
+		return PIERRE:Lerp(SOMBRE, k or rng:NextNumber(0.1, 0.5))
+	end
+	local function creneaux(x1, x2, z1, z2, y) -- corbeaux, parapet et merlons autour d'un rectangle
+		for _, c in { { x2 - x1 + 2, 1.4, (x1 + x2) / 2, z2 + 0.6, true }, { x2 - x1 + 2, 1.4, (x1 + x2) / 2, z1 - 0.6, true }, { 1.4, z2 - z1 + 2, x2 + 0.6, (z1 + z2) / 2 }, { 1.4, z2 - z1 + 2, x1 - 0.6, (z1 + z2) / 2 } } do
+			bloc(c[1], 1, c[2], c[3], y - 1, c[4], SOMBRE, M.Slate)
+			bloc(c[1], 2.4, c[2] - (c[5] and 0.4 or 0), c[3], y, c[4], pierre(0.3), M.Cobblestone)
+			local long = c[5] and c[1] or c[2]
+			local n = math.floor(long / 4.8)
+			for k = 0, n do
+				local e = -long / 2 + 1.1 + k * (long - 2.2) / n
+				bloc(c[5] and 2.2 or 1.2, 2, c[5] and 1.2 or 2.2, c[3] + (c[5] and e or 0), y + 2.4, c[4] + (c[5] and 0 or e), pierre(), M.Cobblestone)
+			end
+		end
+	end
+	local function ogive(cf, l, h, couleur) -- `cf` : milieu de l'appui, +Z vers le dehors
+		local function p(taille, x, y, z, teinte, matiere, tourne)
+			local q = decor(taille.X, taille.Y, taille.Z, 0, 0, 0, teinte, matiere)
+			q.CFrame = cf * CFrame.new(x, y, z) * A(0, 0, tourne and math.pi / 4 or 0)
+		end
+		local pointe = l * 0.707
+		p(V(l + 1, h + 0.8, 0.5), 0, h / 2, 0.1, SOMBRE, M.Slate)
+		p(V(pointe + 0.8, pointe + 0.8, 0.5), 0, h + 0.1, 0.1, SOMBRE, M.Slate, true)
+		p(V(l, h, 0.3), 0, h / 2, 0.3, couleur, M.Neon)
+		p(V(pointe, pointe, 0.28), 0, h, 0.3, couleur, M.Neon, true)
+		p(V(0.2, h + pointe * 0.6, 0.2), 0, h / 2 + pointe * 0.3, 0.42, FER, M.Metal)
+		p(V(l, 0.2, 0.2), 0, h * 0.5, 0.42, FER, M.Metal)
+	end
+	local function toitRond(d, h, x, y, z) -- une pointe d'ardoise, en gradins
+		for k = 0, 6 do
+			rond(d * (1 - k / 7), h / 7 + 0.05, x, y + k * h / 7, z, ARDOISE:Lerp(FER, k % 2 * 0.4), M.Slate)
+		end
+		decor(0.3, 5, 0.3, x, y + h - 0.4, z, FER, M.Metal)
+		decor(2.6, 1.5, 0.12, x + 1.4, y + h + 2.9, z, C(132, 28, 38), M.Fabric)
+	end
+	local function tour(x, z, d, y, h, n)
+		rond(d, h, x, y, z, pierre(0.28), M.Cobblestone)
+		rond(d + 1.4, 0.8, x, y + h - 3.6, z, SOMBRE, M.Slate)
+		rond(d + 2.2, 2.8, x, y + h - 2.8, z, pierre(0.2), M.Cobblestone)
+		for k = 1, n do
+			local a = k / n * math.pi * 2
+			local q = bloc(2, 1.8, 1.2, 0, 0, 0, pierre(), M.Cobblestone)
+			q.CFrame = CFrame.new(x, y + h + 0.9, z) * A(0, a, 0) * CFrame.new(0, 0, d / 2 + 0.4)
+		end
+	end
+	-- La terrasse qui ferme l'étage, et le chemin de ronde.
+	bloc(X * 2, 1.4, Z * 2, 0, HAUT, 0, C(74, 72, 80), M.Slate)
+	creneaux(-X, X, -Z, Z, HAUT + 1)
+	-- Fenêtres en ogive et contreforts.
+	local n = 0
+	local function vitrail()
+		n += 1
+		return n % 4 == 0 and C(40, 46, 78) or VITRAUX[rng:NextInteger(1, #VITRAUX)]
+	end
+	for _, s in { -1, 1 } do
+		for k = 0, 2 do
+			local x = s * (20 + k * 8)
+			ogive(CFrame.new(x, 4.6, Z), 2.6, 5, vitrail())
+			ogive(CFrame.new(x, 16.4, Z), 2.2, 4, vitrail())
+			ogive(CFrame.new(x, 16.4, -Z) * A(0, math.pi, 0), 2.2, 4, vitrail())
+		end
+		for k = 0, 3 do
+			bloc(1.8, 19, 2.2, s * (16 + k * 8), 0, Z + 1, pierre(0.4), M.Cobblestone)
+			bloc(1.8, 2.4, 1.4, s * (16 + k * 8), 18.4, Z + 0.7, SOMBRE, M.Slate, A(-0.5, 0, 0))
+		end
+		for _, z in { -40, -20, 0, 20, 40 } do
+			ogive(CFrame.new(s * X, 16.4, z) * A(0, s * math.pi / 2, 0), 2.2, 4, vitrail())
+		end
+		-- Une grosse tour ronde à chaque angle de la rue, une échauguette suspendue à ceux du jardin.
+		rond(16.4, 5, s * 48.2, 0, 58.2, SOMBRE, M.Cobblestone)
+		tour(s * 48.2, 58.2, 14.4, 4, 35, 10)
+		tour(s * 48.2, 58.2, 8.6, 39, 9, 0)
+		toitRond(11.4, 12, s * 48.2, 48, 58.2)
+		for k, y in { 10, 19, 28 } do
+			ogive(CFrame.new(s * 48.2, y, 58.2) * A(0, s * (k - 2) * 0.5, 0) * CFrame.new(0, 0, 7), 1.6, 3.4, vitrail())
+		end
+		rond(5, 2, s * X, 15, -Z, SOMBRE, M.Slate)
+		tour(s * X, -Z, 8, 17, 15, 6)
+		toitRond(8, 9, s * X, 32, -Z)
+	end
+	-- Le donjon, assez avancé pour dépasser des créneaux quand on arrive par la rue.
+	bloc(30, 29, 30, 0, HAUT + 1.4, 30, pierre(0.35), M.Cobblestone)
+	creneaux(-15, 15, 15, 45, HAUT + 30.4)
+	for k = 0, 7 do
+		bloc(22 - k * 2.8, 3, 22 - k * 2.8, 0, HAUT + 30.4 + k * 3, 30, ARDOISE:Lerp(FER, k % 2 * 0.4), M.Slate)
+	end
+	for _, s in { -1, 1 } do
+		ogive(CFrame.new(s * 10, 38, 45), 2.4, 6, vitrail())
+		ogive(CFrame.new(s * 15, 38, 30) * A(0, s * math.pi / 2, 0), 2.4, 6, vitrail())
+	end
+	local function disque(d, ep, z, couleur, matiere)
+		local q = rond(d, ep, 0, 0, 0, couleur, matiere)
+		q.CFrame, q.CanCollide = CFrame.new(0, 43.4, z) * A(0, math.pi / 2, 0), false
+	end
+	disque(11.4, 0.8, 45.2, SOMBRE, M.Slate) -- la rosace
+	disque(9.8, 0.6, 45.5, C(150, 30, 46), M.Neon)
+	disque(5.4, 0.6, 45.6, C(48, 66, 150), M.Neon)
+	disque(2, 0.7, 45.7, C(214, 158, 58), M.Neon)
+	for k = 0, 3 do
+		decor(0.3, 9.8, 0.3, 0, 38.5, 45.95, FER, M.Metal, A(0, 0, k * math.pi / 4))
+	end
+	-- Le châtelet : deux tours, une herse relevée, un passage voûté jusqu'à la porte.
+	for _, s in { -1, 1 } do
+		tour(s * 10.6, 63, 9, 0, 21, 8)
+		ogive(CFrame.new(s * 10.6, 15, 67.4), 1.2, 2.6, vitrail())
+		decor(3, 8.6, 0.16, s * 10.6, 5.4, 67.7, C(118, 24, 34), M.Fabric) -- bannière : un écu d'or
+		decor(3.4, 0.24, 0.24, s * 10.6, 14, 67.7, C(150, 114, 52), M.Metal)
+		decor(1.3, 1.3, 0.1, s * 10.6, 9.4, 67.82, C(190, 146, 62), M.Fabric, A(0, 0, math.pi / 4))
+		decor(1.1, 1.1, 0.14, s * 10.6 - 0.8, 4.9, 67.7, C(104, 20, 30), M.Fabric, A(0, 0, math.pi / 4))
+		decor(1.1, 1.1, 0.14, s * 10.6 + 0.8, 4.9, 67.7, C(104, 20, 30), M.Fabric, A(0, 0, math.pi / 4))
+		bloc(3.4, 3.4, 2.6, s * 5.6, 11, 64.6, pierre(0.4), M.Cobblestone, A(0, 0, math.pi / 4)).CanCollide = false -- le bas de la voûte
+	end
+	bloc(14, 5.4, 3, 0, 13.4, 64.6, pierre(0.25), M.Cobblestone)
+	bloc(14.6, 0.8, 3.8, 0, 18.4, 64.6, SOMBRE, M.Slate)
+	for k = -2, 2 do
+		bloc(1.8, 1.8, 1.2, k * 2.9, 19.2, 65.6, pierre(), M.Cobblestone)
+	end
+	bloc(23, 1, 7.6, 0, 14.4, 60.4, SOMBRE, M.Slate) -- le plafond du passage
+	for k = -4, 4 do
+		decor(0.34, 5, 0.34, k * 1.3, 9.6, 63.2, FER, M.Metal)
+		decor(0.6, 0.6, 0.34, k * 1.3, 9.3, 63.2, FER, M.Metal, A(0, 0, math.pi / 4))
+	end
+	for _, y in { 10.6, 12.6 } do
+		decor(11, 0.3, 0.4, 0, y, 63.2, FER, M.Metal)
+	end
+	-- Les douves, noires, où se reflètent les vitraux ; des gargouilles au bord du vide.
+	for _, s in { -1, 1 } do
+		local eau = decor(24.4, 0.1, 6.6, s * 28.2, 0.12, 66.4, C(16, 26, 36), M.Glass)
+		eau.Reflectance = 0.22
+		for _, r in { { 26, 0.9, 63 }, { 26, 0.9, 69.8 } } do
+			bloc(r[1], 0.9, r[2], s * 28.2, 0, r[3], SOMBRE, M.Cobblestone)
+		end
+		for _, e in { -1, 1 } do
+			bloc(0.9, 0.9, 6, s * 28.2 + e * 12.6, 0, 66.4, SOMBRE, M.Cobblestone)
+		end
+		for _, x in { 17, 36 } do
+			local cf = CFrame.new(s * x, HAUT + 1.2, Z + 2.6)
+			for _, g in { { V(1.2, 1.3, 2.6), V(0, 0, 0), 0 }, { V(1, 0.9, 1.1), V(0, 0.7, 1.6), 0 }, { V(0.3, 0.6, 0.3), V(-0.35, 1.3, 1.5), 0 }, { V(0.3, 0.6, 0.3), V(0.35, 1.3, 1.5), 0 }, { V(0.2, 2.2, 1.4), V(-0.9, 1.2, -0.5), 0.5 }, { V(0.2, 2.2, 1.4), V(0.9, 1.2, -0.5), -0.5 } } do
+				decor(g[1].X, g[1].Y, g[1].Z, 0, 0, 0, SOMBRE, M.Slate).CFrame = cf * CFrame.new(g[2]) * A(0, 0, g[3])
+			end
+		end
+	end
+	function B.torches(maison) -- quatre vraies flammes à l'entrée
+		for _, p in { { 5.7, 67.2 }, { 15.6, 66.2 } } do
+			for _, s in { -1, 1 } do
+				local x, z = s * p[1], p[2]
+				decor(0.3, 1.8, 0.3, x, 6.2, z, FER, M.Metal, A(0.3, 0, 0))
+				decor(0.8, 0.4, 0.8, x, 7.8, z + 0.2, FER, M.Metal)
+				local flamme = decor(0.5, 0.9, 0.5, x, 8.2, z + 0.2, C(255, 170, 80), M.Neon, A(0, 0.6, 0), "Flamme")
+				decor(0.28, 0.6, 0.28, x, 8.9, z + 0.2, C(255, 214, 130), M.Neon, A(0, 0.2, 0.2), "Flamme")
+				table.insert(maison.lampes, { part = flamme, lumiere = o.lumiere(flamme, 20, 1.5, C(255, 150, 74)) })
+			end
+		end
+	end
+	return B
+end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PAPIER, MOQUETTE, DALLE, NEON = C(204, 184, 104), C(146, 126, 74), C(200, 192, 160), C(255, 248, 206)
 	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true }
 	local d, plafonds, lustres = maison.dossier, {}, {}
+	LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 	for n, p in d:GetDescendants() do
 		if n % 1500 == 0 then
 			task.wait()
 		end
-		if not p.Parent then
-			continue -- parti avec son tableau
+		if not p.Parent or p.Name == "Niveau" then
+			continue -- parti avec son tableau, ou déjà à sa couleur
 		elseif p:IsA("Texture") then
 			if p.Parent.Name == "PapierPeint" then
 				p.Color3 = PAPIER
@@ -277,6 +484,95 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			piece(V(0.9, 2.6, 0.06), cf * CFrame.new(1.6, 10, -0.2) * CFrame.Angles(-0.2, 0, 0.1), PAPIER:Lerp(C(255, 255, 255), 0.12), M.Fabric, "Lambeau")
 		end
 	end
+end
+
+-- Les Backrooms n'ont pas de dehors : la rue, le jardin et la maison sont dans une seule salle jaune, trop grande. Le seul trou du mur donne sur la vraie nuit, là où attendent les camionnettes.
+function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
+	local C, M = Color3.fromRGB, Enum.Material
+	local B = chantier(o)
+	local PLINTHE, HAUT = C(158, 138, 78), 25
+	B.raser({ Croisee = true, Tour = true, Toit = true, Rive = true, OeilDeBoeuf = true, Volet = true, BowWindow = true, VitreBow = true, Croisillon = true, ToitBow = true, ToitPorche = true, Chaise = true, Pot = true, Fleurs = true, PlancheEntree = true, Palissade = true, Soubassement = true }, function(p, bas)
+		return bas > 24.2 or p.Position.Z > 56.6 and (p.Name == "Manoir" or p.Name == "Poteau" or p.Name == "Rambarde" or p.Name == "Barreau" or p.Name == "Vitre") or p.Name == "Manoir" and p.Color.R < 0.4 and math.abs(p.Position.X) > 42.2 and p.Position.Y > 11 and p.Size.Z > 50
+	end)
+	local GARDE = { Hub = true, Barriere = true, Cabane = true, ToitCabane = true, Poubelle = true, Dechet = true, Nain = true, Rue = true, Trottoir = true, Allee = true, Marquage = true, Barbecue = true, Braises = true }
+	for _, q in workspace.Decor:GetChildren() do
+		local p = q:IsA("Model") and q:GetPivot().Position or q:IsA("BasePart") and q.Position
+		if p and not GARDE[q.Name] and math.abs(p.X) < 69 and p.Z > -84 and p.Z < 99 and (q:IsA("Model") or q.Name == "Haie" or q.Name == "Grille" or q.Name == "Massif" or q.Name == "Lierre" or q.Name == "Citrouille" or q.Name == "Voiture" or q.Name == "Pilier" or q.Name == "Boule" or q.Name == "BoiteAuxLettres" or q.Name == "Reverbere" or q.Name == "Piquet" or q.Name == "Rail" or q.Name == "Panneau" or q.Name == "Deco" and (p - Vector3.new(10.6, 4.8, 69.6)).Magnitude < 3) then
+			table.insert(retires, q)
+			q.Parent = nil
+		end
+	end
+	local motif = maison.dossier:FindFirstChild("PapierPeint", true)
+	motif = motif and motif:FindFirstChildOfClass("Texture")
+	local function mur(l, p, x, z, y, h) -- du papier peint jusqu'au plafond, une plinthe au pied
+		local q = B.bloc(l, h or HAUT, p, x, y or 0, z, PAPIER, M.SmoothPlastic, nil, "Niveau")
+		q.CastShadow = false
+		if motif then
+			for _, face in l > p and { Enum.NormalId.Front, Enum.NormalId.Back } or { Enum.NormalId.Left, Enum.NormalId.Right } do
+				local t = motif:Clone()
+				t.Face, t.Color3, t.Parent = face, PAPIER, q
+			end
+		end
+		if not y then
+			B.decor(l + 0.3, 1.1, p + 0.3, x, 0.3, z, PLINTHE, M.Wood, nil, "Niveau")
+		end
+		return q
+	end
+	local function sol(x1, x2, z1, z2, haut)
+		local q = B.bloc(x2 - x1, 0.4, z2 - z1, (x1 + x2) / 2, haut - 0.4, (z1 + z2) / 2, MOQUETTE, M.Carpet, nil, "Niveau")
+		q.CastShadow = false
+	end
+	sol(-41.5, 41.5, 70.6, 97.5, 0.62) -- la rue, sous la moquette
+	sol(-41.5, 41.5, 56.8, 70.6, 0.16)
+	sol(-9.2, 9.2, -84, -75.2, 0.14)
+	for _, s in { -1, 1 } do
+		sol(s < 0 and -65.5 or 43.2, s < 0 and -43.2 or 65.5, -28.6, 57, 0.14)
+		sol(s < 0 and -65.5 or 9.2, s < 0 and -9.2 or 65.5, -84, -57, 0.14)
+		mur(1, 41, s * 41.6, 77.2) -- la salle d'arrivée
+		mur(24, 1, s * 54, 57.4)
+		mur(1, 142, s * 65.6, -13.4) -- le long du jardin
+		mur(43.6, 1, s * 43.8, -84.4) -- le fond, ouvert au milieu
+	end
+	mur(84, 1, 0, 97.6)
+	mur(44, 1, 0, -84.4, 15, HAUT - 15)
+	local plafond = B.bloc(132.4, 1, 183, 0, HAUT, 6.6, DALLE, M.CeramicTiles, nil, "Niveau")
+	plafond.CastShadow = false
+	-- Des cloisons qui ne ferment rien, des piliers sans raison ; jamais sur l'axe de la porte ni aux points d'arrivée.
+	for _, c in { { 1, 13, -15, 73 }, { 12, 1, -27, 80 }, { 1, 14, 24, 66 }, { 14, 1, 31, 86 }, { 1, 9, 15.6, 91 }, { 1, 10, -31, 63.4 } } do
+		mur(c[1], c[2], c[3], c[4])
+	end
+	for _, c in { { -22, 90 }, { 22, 76 }, { 34, 74 }, { -36, 90 } } do
+		mur(2.2, 2.2, c[1], c[2])
+	end
+	-- Les néons, au cordeau. Un sur six est mort. Quelques-uns éclairent vraiment et sautent avec les autres.
+	local n = 0
+	local function neon(x, z, vrai)
+		n += 1
+		local mort = not vrai and n % 6 == 0
+		local q = B.decor(7, 0.3, 3, x, HAUT - 0.24, z, mort and C(120, 114, 88) or NEON, mort and M.SmoothPlastic or M.Neon, nil, "Niveau")
+		B.decor(7.5, 0.2, 3.5, x, HAUT - 0.16, z, C(150, 144, 120), M.Metal, nil, "Niveau")
+		if vrai then
+			table.insert(maison.lampes, { part = q, lumiere = o.lumiere(q, 44, 1.3, NEON), teinte = NEON })
+		end
+	end
+	for _, z in { 63, 77, 91 } do
+		for k = -2, 2 do
+			neon(k * 15, z, z ~= 77 and k % 2 == 0 or z == 77 and k % 2 ~= 0)
+		end
+	end
+	for _, s in { -1, 1 } do
+		for k = -4, 3 do
+			neon(s * 54, k * 15 + 3, k % 3 == 0)
+		end
+		neon(s * 20, -72, true)
+		neon(s * 42, -72)
+	end
+	-- La sortie : verte, la seule couleur du coin.
+	local sortie = o.panneau(maison.dossier, Vector3.new(9, 3, 0.4), Vector3.new(0, 17.4, -83.6), C(24, 96, 58), "SORTIE", 120)
+	sortie.TextColor3 = C(224, 255, 226)
+	local boitier = sortie.Parent.Parent
+	boitier.Name = "Niveau"
+	o.lumiere(boitier, 26, 1.4, C(92, 220, 130))
 end
 
 return function(o)
@@ -403,6 +699,98 @@ return function(o)
 		end
 	end
 
+	-- Le gros lot, un par lieu : { nom, valeur, taille hors tout, pièces }. Trop lourd pour un sac : il se porte à bout de bras, mieux à deux.
+	local GROS = {}
+	do
+		local R, OR, BOIS, FER = CFrame.Angles, rgb(206, 156, 62), rgb(112, 62, 36), rgb(70, 72, 80)
+		local d90 = R(0, math.pi / 2, 0)
+		local laque, ivoire = rgb(22, 20, 24), rgb(238, 230, 212)
+		local piano = {
+			{ V(4.6, 0.9, 1.6), V(0, 0.1, -0.9), laque }, { V(3.9, 0.9, 1.2), V(-0.35, 0.1, 0.5), laque }, { V(2.5, 0.9, 1), V(-1.05, 0.1, 1.5), laque },
+			{ V(4.66, 0.08, 1.66), V(0, -0.24, -0.9), OR, M.Metal }, { V(3.96, 0.08, 1.26), V(-0.35, -0.24, 0.5), OR, M.Metal }, { V(3.4, 0.06, 2.4), V(-0.4, 0.57, 0.1), rgb(168, 118, 52), M.Metal },
+			{ V(4.3, 0.24, 0.9), V(0, -0.1, -2), laque }, { V(3.8, 0.14, 0.7), V(0, 0.08, -2.02), ivoire }, { V(3.8, 0.1, 0.08), V(0, 0.14, -1.66), rgb(150, 24, 34), M.Fabric },
+			{ V(4.2, 0.12, 2.9), V(0.1, 1.42, 0.25), laque, nil, nil, R(0, 0, 0.42) }, { V(0.1, 1.5, 0.1), V(1.5, 1.2, -0.2), OR, M.Metal, nil, R(0, 0, 0.1) }, { V(1.7, 0.75, 0.08), V(0, 0.95, -1.35), laque, nil, nil, R(-0.3, 0, 0) },
+			{ V(1.2, 0.6, 0.04), V(0, 1, -1.42), ivoire, nil, nil, R(-0.3, 0, 0) }, { V(0.12, 0.7, 0.4), V(0, -0.85, -1.2), OR, M.Metal },
+		}
+		for _, p in { V(-1.9, -0.95, -1.2), V(1.9, -0.95, -1.2), V(-0.9, -0.95, 1.4) } do
+			table.insert(piano, { V(1.1, 0.4, 0.4), p, laque, nil, Cy, true })
+			table.insert(piano, { V(0.24, 0.3, 0.3), p - V(0, 0.55, 0), OR, M.Metal, Cy, true })
+		end
+		for k = 0, 12 do
+			if k % 7 ~= 2 and k % 7 ~= 6 then
+				table.insert(piano, { V(0.13, 0.12, 0.42), V(-1.74 + k * 0.29, 0.2, -1.9), laque })
+			end
+		end
+		GROS.manoir = { "Piano à queue", 150, V(4.8, 3.2, 4.4), piano }
+		local poil, clair, creme = rgb(92, 60, 40), rgb(118, 80, 54), rgb(196, 160, 118)
+		local ours = {
+			{ V(3.6, 0.3, 3.4), V(0, -1.55, 0), BOIS, M.Wood }, { V(3.8, 0.12, 3.6), V(0, -1.42, 0), rgb(76, 40, 24), M.Wood }, { V(1.5, 0.36, 0.06), V(0, -1.55, -1.72), OR, M.Metal },
+			{ V(2.4, 2.2, 1.9), V(0, -0.35, 0.3), poil }, { V(1.5, 1.6, 0.3), V(0, -0.4, -0.72), creme }, { V(2.7, 0.7, 2.1), V(0, -1.05, 0.25), clair },
+			{ V(1.7, 1.3, 1.4), V(0, 1.05, 0.05), poil }, { V(0.9, 0.6, 0.7), V(0, 0.82, -0.9), creme }, { V(0.46, 0.3, 0.2), V(0, 1.02, -1.28), NOIR }, { V(0.6, 0.1, 0.1), V(0, 0.66, -1.24), NOIR },
+			{ V(3, 0.2, 0.3), V(0, 0.42, -0.1), rgb(170, 40, 44), M.Fabric }, { V(0.5, 1, 0.24), V(0.5, 0, -0.95), rgb(170, 40, 44), M.Fabric, nil, R(0, 0, 0.14) },
+		}
+		for _, s in { -1, 1 } do
+			for _, q in {
+				{ V(0.5, 0.5, 0.36), V(s * 0.68, 1.72, 0.1), poil }, { V(0.28, 0.28, 0.1), V(s * 0.68, 1.72, -0.12), creme }, { V(0.2, 0.22, 0.08), V(s * 0.42, 1.24, -0.68), rgb(255, 176, 60), M.Neon }, { V(0.5, 0.14, 0.14), V(s * 0.42, 1.46, -0.66), rgb(58, 36, 26), nil, nil, R(0, 0, s * 0.35) },
+				{ V(0.76, 0.76, 1.7), V(s * 1.35, 0.05, -0.5), poil, nil, nil, R(0.35, 0, 0) }, { V(0.8, 0.8, 0.3), V(s * 1.35, 0.36, -1.4), clair, nil, nil, R(0.35, 0, 0) }, { V(0.95, 0.85, 1.7), V(s * 0.8, -1, -0.85), poil }, { V(0.8, 0.7, 0.12), V(s * 0.8, -1, -1.74), creme },
+			} do
+				table.insert(ours, q)
+			end
+			for g = -1, 1 do
+				table.insert(ours, { V(0.12, 0.12, 0.3), V(s * 1.35 + g * 0.24, 0.24, -1.66), ivoire })
+			end
+		end
+		GROS.chalet = { "Ours empaillé", 150, V(3.8, 3.6, 3.6), ours }
+		local acier, rouille = rgb(74, 84, 86), rgb(140, 78, 46)
+		local coffre = {
+			{ V(3.2, 2.9, 2.6), V(0, 0.1, 0.1), acier, M.Metal }, { V(3.36, 0.24, 2.76), V(0, 1.5, 0.1), rgb(58, 66, 70), M.Metal }, { V(3.36, 0.24, 2.76), V(0, -1.3, 0.1), rgb(58, 66, 70), M.Metal }, { V(2.6, 2.3, 0.26), V(0, 0.1, -1.24), rgb(92, 102, 102), M.Metal },
+			{ V(2.2, 1.9, 0.1), V(0, 0.1, -1.4), acier, M.Metal }, { V(0.3, 0.8, 0.8), V(0.42, 0.2, -1.5), FER, M.Metal, Cy, d90 }, { V(0.16, 0.56, 0.56), V(0.42, 0.2, -1.68), OR, M.Metal, Cy, d90 }, { V(0.2, 0.36, 0.36), V(-0.5, 0.2, -1.56), OR, M.Metal, Cy, d90 },
+			{ V(1.1, 0.7, 0.06), V(-1.1, 1.1, -1.4), rouille, M.CorrodedMetal, nil, R(0, 0, 0.2) }, { V(0.06, 1.2, 1.5), V(1.62, -0.4, 0.3), rouille, M.CorrodedMetal, nil, R(0.2, 0, 0) }, { V(0.06, 0.9, 1), V(-1.62, 0.6, -0.3), rouille, M.CorrodedMetal, nil, R(0.5, 0, 0) },
+			{ V(1.2, 0.3, 0.05), V(0, 0.92, -1.47), OR, M.Metal },
+		}
+		for _, s in { -1, 1 } do
+			table.insert(coffre, { V(0.26, 0.5, 0.26), V(-1.4, s * 0.7 + 0.1, -1.32), FER, M.Metal })
+			table.insert(coffre, { V(0.5, 0.3, 0.5), V(s * 1.2, -1.55, -0.8), FER, M.Metal })
+			table.insert(coffre, { V(0.5, 0.3, 0.5), V(s * 1.2, -1.55, 1), FER, M.Metal })
+		end
+		for k = 0, 2 do -- le volant : trois barres croisées
+			table.insert(coffre, { V(1.1, 0.12, 0.12), V(-0.5, 0.2, -1.68), OR, M.Metal, nil, R(0, 0, k * math.pi / 3) })
+		end
+		GROS.abandonnee = { "Coffre-fort rouillé", 150, V(3.4, 3.4, 3.2), coffre }
+		local velours, sombre = rgb(132, 24, 38), rgb(94, 16, 28)
+		local trone = {
+			{ V(3.2, 0.3, 2.9), V(0, -1.65, 0), rgb(86, 84, 94), M.Slate }, { V(2.6, 0.4, 2.2), V(0, -0.75, -0.05), OR, M.Metal }, { V(2.2, 0.36, 1.9), V(0, -0.45, -0.1), velours, M.Fabric },
+			{ V(2.6, 2.7, 0.4), V(0, 0.45, 0.95), OR, M.Metal }, { V(1.9, 2, 0.16), V(0, 0.4, 0.7), velours, M.Fabric }, { V(1.35, 1.35, 0.4), V(0, 1.55, 0.95), OR, M.Metal, nil, R(0, 0, math.pi / 4) }, { V(0.62, 0.62, 0.2), V(0, 1.62, 0.7), rgb(190, 26, 44), M.Neon, nil, R(0, 0, math.pi / 4) },
+			{ V(2.62, 0.14, 2.24), V(0, -0.96, -0.05), rgb(140, 98, 34), M.Metal },
+		}
+		for _, x in { -0.6, 0, 0.6 } do
+			for _, y in { -0.1, 0.6 } do
+				table.insert(trone, { V(0.16, 0.16, 0.1), V(x, y, 0.6), OR, M.Metal, nil, R(0, 0, math.pi / 4) })
+			end
+		end
+		for _, s in { -1, 1 } do
+			for _, q in {
+				{ V(0.4, 0.3, 2), V(s * 1.3, 0.3, -0.1), OR, M.Metal }, { V(0.44, 0.12, 1.5), V(s * 1.3, 0.5, -0.05), velours, M.Fabric }, { V(0.56, 0.56, 0.56), V(s * 1.3, 0.34, -1.15), OR, M.Metal, Bo }, { V(0.3, 1, 0.3), V(s * 1.3, -0.3, -0.95), OR, M.Metal },
+				{ V(0.36, 0.7, 0.36), V(s * 1.1, -1.2, -0.95), OR, M.Metal }, { V(0.36, 0.7, 0.36), V(s * 1.1, -1.2, 0.9), OR, M.Metal }, { V(0.5, 0.5, 0.5), V(s * 1.3, 2, 0.95), OR, M.Metal, Bo }, { V(0.1, 1.9, 0.1), V(s * 0.98, 0.4, 0.64), sombre, M.Fabric },
+			} do
+				table.insert(trone, q)
+			end
+		end
+		GROS.chateau = { "Trône du roi", 150, V(3.2, 3.8, 3), trone }
+		local rouge, vitre = rgb(176, 36, 40), rgb(196, 226, 232)
+		local machine = {
+			{ V(2.8, 3.5, 1.9), V(0, 0.05, 0.15), rouge, M.Metal }, { V(2.9, 0.2, 2), V(0, 1.8, 0.15), rgb(120, 22, 28), M.Metal }, { V(2.7, 0.24, 1.7), V(0, -1.76, 0.15), NOIR, M.Metal }, { V(1.8, 2.5, 0.1), V(-0.36, 0.4, -0.84), rgb(40, 44, 52) },
+			{ V(1.74, 0.36, 0.12), V(-0.36, 1.4, -0.88), vitre, M.Neon }, { V(1.8, 0.5, 0.12), V(-0.36, -1.25, -0.86), NOIR, M.Metal }, { V(0.56, 0.4, 0.08), V(0.96, 0.9, -0.84), rgb(120, 220, 150), M.Neon }, { V(0.5, 0.9, 0.08), V(0.96, 0.1, -0.84), rgb(196, 198, 204), M.Metal }, { V(0.3, 0.08, 0.06), V(0.96, 0.4, -0.9), NOIR }, { V(0.46, 0.3, 0.1), V(0.96, -0.7, -0.84), NOIR },
+		}
+		for r = 0, 3 do
+			table.insert(machine, { V(1.74, 0.06, 0.2), V(-0.36, 0.84 - r * 0.5, -0.92), rgb(150, 154, 160), M.Metal })
+			for k = 0, 3 do
+				table.insert(machine, { V(0.36, 0.26, 0.26), V(-0.99 + k * 0.42, 1.05 - r * 0.5, -0.96), ({ rgb(236, 170, 48), rgb(70, 150, 110), rgb(226, 222, 210), rgb(64, 104, 176) })[(k + r) % 4 + 1], M.Metal, Cy, true })
+			end
+		end
+		GROS.backrooms = { "Distributeur", 150, V(2.9, 3.8, 2.2), machine }
+	end
+
 	local function hauteurSol(p)
 		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or p.Z < -57 and 0 or 1
 	end
@@ -456,14 +844,8 @@ return function(o)
 		end
 	end
 
-	local function creerButin(def, position)
-		local maison = o.manche().maison
-		local objet = o.creerPart({ Name = "Butin", Size = V(2, 2, 2), Transparency = 1, CanCollide = false }, maison.dossier)
-		objet:SetAttribute("Nom", def[1])
-		objet:SetAttribute("Valeur", def[2])
-		objet:SetAttribute("Places", def[3])
-		objet:SetAttribute("Compte", def == DIADEME and 2 or 1)
-		for _, d in def[4] do
+	local function assembler(objet, pieces)
+		for _, d in pieces do
 			local ovale = d[5] == Bo and not (d[1].X == d[1].Y and d[1].Y == d[1].Z)
 			local p = o.creerPart({ Name = "Morceau", Size = d[1], CFrame = objet.CFrame * CFrame.new(d[2]) * (d[6] == true and DEBOUT or d[6] or CFrame.identity), Color = d[3], Material = d[4] or M.SmoothPlastic, Shape = not ovale and d[5] or nil, Anchored = false, CanCollide = false, Massless = true }, objet)
 			if ovale then
@@ -472,6 +854,15 @@ return function(o)
 			local w = Instance.new("WeldConstraint")
 			w.Part0, w.Part1, w.Parent = objet, p, p
 		end
+	end
+	local function creerButin(def, position)
+		local maison = o.manche().maison
+		local objet = o.creerPart({ Name = "Butin", Size = V(2, 2, 2), Transparency = 1, CanCollide = false }, maison.dossier)
+		objet:SetAttribute("Nom", def[1])
+		objet:SetAttribute("Valeur", def[2])
+		objet:SetAttribute("Places", def[3])
+		objet:SetAttribute("Compte", def == DIADEME and 2 or 1)
+		assembler(objet, def[4])
 		o.lumiere(objet, def == DIADEME and 16 or 8, def == DIADEME and 2 or 1.2, rgb(255, 196, 96))
 		objet:AddTag("Butin") -- le client le retrouve sans parcourir les milliers de pièces de la maison
 		local prompt = Instance.new("ProximityPrompt")
@@ -490,7 +881,10 @@ return function(o)
 			if not (m and not m.finie and m.intrus[joueur] == "actif" and e and h) or e.cache or not objet.Parent then
 				return
 			end
-			if places(e) + def[3] > capacite(joueur, e) then
+			if e.gros then
+				o.alerte({ joueur }, "Tu as les pattes prises !", nil, 1.6)
+				return
+			elseif places(e) + def[3] > capacite(joueur, e) then
 				o.alerte({ joueur }, "Sac plein ! File à la camionnette", nil, 2)
 				return
 			end
@@ -516,6 +910,156 @@ return function(o)
 		return objet
 	end
 
+	-- Le gros lot. `porteurs` : le premier le tient, l'objet suit son corps ; chaque client le dessine entre les deux quand ils sont deux.
+	local function majGros(g)
+		local tenu, h = g.porteurs[1], g.porteurs[1] and racine(g.porteurs[1])
+		if g.lien then
+			g.lien:Destroy()
+			g.lien = nil
+		end
+		g.objet.Anchored, g.objet.Massless = not h, true
+		if h then
+			local l = Instance.new("Weld")
+			l.Name, l.Part0, l.Part1 = "Lien", h, g.objet
+			l.C0 = CFrame.new(0, g.objet.Size.Y / 2 - CONFIG.GrosLot.sol, -g.objet.Size.Z / 2 - 1.4)
+			l.Parent = g.objet
+			g.lien = l
+		end
+		for k = 1, 2 do
+			g.objet:SetAttribute("Porteur" .. k, g.porteurs[k] and g.porteurs[k].UserId or nil)
+		end
+		g.objet.ProximityPrompt.ActionText = tenu and "Prendre l'autre bout" or "Soulever : " .. g.def[1] .. "  $" .. g.def[2]
+		for _, j in g.porteurs do
+			j:SetAttribute("Porte", g.def[1] .. ":" .. g.def[2] .. ":" .. #g.porteurs)
+		end
+	end
+	local function lacherGros(joueur, ou, muet)
+		local e, m = etat[joueur], o.manche()
+		local g = m and m.gros
+		if not (e and e.gros) then
+			return false
+		end
+		e.gros = nil
+		joueur:SetAttribute("Porte", nil)
+		local k = g and table.find(g.porteurs, joueur)
+		if not k then
+			return false
+		end
+		table.remove(g.porteurs, k)
+		majGros(g)
+		if not g.porteurs[1] then
+			local h = racine(joueur)
+			local p = ou or h and h.Position.Y > -60 and h.Position + h.CFrame.LookVector * 2.4 or e.derniereposition or V(0, 1, 0)
+			g.objet.CFrame = CFrame.new(p.X, hauteurSol(p) + g.objet.Size.Y / 2, p.Z) * CFrame.Angles(0, h and math.atan2(-h.CFrame.LookVector.X, -h.CFrame.LookVector.Z) or 0, 0)
+			if not muet then
+				o.jouerSon("bonk", g.objet.Position, 1.2)
+				o.effetClient:FireAllClients("chute", g.objet.Position)
+				o.bruit(joueur, CONFIG.PorteeBruit.porte)
+			end
+		end
+		return true
+	end
+	local function soulever(joueur)
+		local m, e, h = o.manche(), etat[joueur], racine(joueur)
+		local g = m and m.gros
+		if not (g and not m.finie and m.intrus[joueur] == "actif" and e and h) or e.cache or not g.objet.Parent then
+			return
+		elseif e.gros then
+			lacherGros(joueur)
+			return
+		elseif #g.porteurs >= 2 then
+			return
+		end
+		table.insert(g.porteurs, joueur)
+		e.gros, e.derniereposition = g, h.Position
+		majGros(g)
+		o.changerAllure(joueur, "marche")
+		o.jouerSon("tiroir", h.Position, 0.8)
+		if #g.porteurs == 2 then
+			o.alerte(g.porteurs, "À deux, ça roule !", VERT, 1.8)
+		elseif not g.vu then -- la première fois, toute la bande est prévenue
+			g.vu = true
+			for j, s in m.intrus do
+				if j ~= joueur and s == "actif" then
+					o.alerte({ j }, joueur.DisplayName .. " porte le gros lot : va l'aider !", rgb(255, 190, 60), 3)
+				end
+			end
+		end
+	end
+	local function semerGros(m, lieux, rng)
+		local def = GROS[m.lieu] or GROS.manoir
+		rng:Shuffle(lieux)
+		local ici
+		for _, p in lieux do -- au rez-de-chaussée, là où il tient
+			if p.Y > -1 and p.Y < 6 and p.Z > -56 then
+				ici = ici or p
+				if m.maison.libre(V(p.X, 1.8 + def[3].Y / 2, p.Z), def[3] - V(0, 0.8, 0)) then
+					ici = p
+					break
+				end
+			end
+		end
+		if not ici then
+			return
+		end
+		table.remove(lieux, table.find(lieux, ici))
+		local objet = o.creerPart({ Name = "Butin", Size = def[3], CFrame = CFrame.new(ici.X, hauteurSol(ici) + def[3].Y / 2, ici.Z) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0), Transparency = 1, CanCollide = false }, m.maison.dossier)
+		for nom, valeur in { Nom = def[1], Valeur = def[2], Places = 99, Compte = CONFIG.GrosLot.compte, Gros = true } do
+			objet:SetAttribute(nom, valeur)
+		end
+		assembler(objet, def[4])
+		o.lumiere(objet, 12, 1, rgb(255, 196, 96))
+		objet:AddTag("Butin")
+		objet:AddTag("GrosLot")
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText, prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = def[1], CONFIG.GrosLot.maintien, CONFIG.GrosLot.portee, false
+		prompt.Parent = objet
+		o.brancher(prompt, soulever)
+		m.gros = { objet = objet, def = def, porteurs = {}, portes = {}, prochain = 0 }
+		for _, p in m.maison.dossier:GetChildren() do
+			if p.Name == "Porte" then
+				table.insert(m.gros.portes, p)
+			end
+		end
+		majGros(m.gros)
+	end
+	-- Dix fois par seconde : qui le tient encore, les portes qu'on pousse avec, et le vacarme.
+	local function ticGros(m, t)
+		local g = m.gros
+		for _, j in table.clone(g.porteurs) do
+			local h, e = racine(j), etat[j]
+			local avant = e and e.derniereposition
+			if not (h and e) or m.intrus[j] ~= "actif" or e.cache or avant and (h.Position - avant).Magnitude > 14 then
+				lacherGros(j, avant)
+			end
+		end
+		local a, b = g.porteurs[1], g.porteurs[2]
+		if b and (racine(a).Position - racine(b).Position).Magnitude > CONFIG.GrosLot.ecart then
+			lacherGros(b)
+			o.alerte({ a, b }, "Trop loin l'un de l'autre !", ROUGE, 1.8)
+			b = nil
+		end
+		local h = a and racine(a)
+		local v = h and h.AssemblyLinearVelocity * V(1, 0, 1) or V(0, 0, 0)
+		if v.Magnitude < 2 then
+			return
+		end
+		for _, porte in g.portes do
+			local prompt = porte:FindFirstChildOfClass("ProximityPrompt")
+			if prompt and prompt.ActionText == "Ouvrir" and (porte.Position - h.Position).Magnitude < 7 and (porte.Position - h.Position):Dot(v) > 0 and o.actions[prompt] then
+				o.actions[prompt](a)
+			end
+		end
+		if t > g.prochain then
+			g.prochain = t + CONFIG.GrosLot.cadence
+			local discret = b and a:GetAttribute("Allure") == "discret"
+			if not discret then
+				o.jouerSon("craquement", h.Position, b and 0.25 or 0.6)
+				o.bruit(a, b and CONFIG.GrosLot.bruitDeux or CONFIG.GrosLot.bruitSeul)
+			end
+		end
+	end
+
 	-- Six objets de plus que demandé (sauf contrat), tirés au sort : le cerf ne peut pas tous les garder.
 	function P.semer(lieux, quota, rng)
 		local m = o.manche()
@@ -529,6 +1073,7 @@ return function(o)
 		tableau:SetAttribute("Quota", quota)
 		tableau:SetAttribute("Livres", 0)
 		tableau:SetAttribute("Argent", 0)
+		semerGros(m, lieux, rng)
 		local melange = table.clone(BUTINS)
 		rng:Shuffle(melange)
 		for k = 1, math.min(quota + (m.contrat.choix or 6), #lieux) do
@@ -558,6 +1103,9 @@ return function(o)
 
 	-- Tout tomber par terre (capture, départ, mise à terre) ; `un` : un seul objet, sur un simple coup.
 	function P.lacher(joueur, un)
+		if lacherGros(joueur) and un then
+			return
+		end
 		local e, m = etat[joueur], o.manche()
 		if not (e and e.sac and #e.sac > 0) then
 			return
@@ -604,7 +1152,7 @@ return function(o)
 	end
 	P.chasseur = chasseur
 	function P.decorer(id, maison) -- sans maison, seulement le sol
-		decorer(id, { maison = maison, terrain = workspace.Terrain, bloc = o.bloc, lattes = o.lattes, mur = o.BARDAGE, boiserie = o.BOISERIE,
+		decorer(id, { maison = maison, terrain = workspace.Terrain, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, lattes = o.lattes, mur = o.BARDAGE, boiserie = o.BOISERIE,
 			oublier = function(p)
 				o.actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
 			end,
@@ -747,6 +1295,7 @@ return function(o)
 	local ranger, garer
 	P.depart = ZONE
 	function P.decharge(maison)
+		rendre()
 		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, route = CONFIG.Route, chauffeur = function(k)
 			return o.creerCorps("intrus", ({ "Brain", "Chaos", "Carry" })[k])
 		end })
@@ -757,6 +1306,20 @@ return function(o)
 	end
 	local function livrer(joueur, e, m)
 		local total, copain, avant = 0, false, m.livres
+		local g = e.gros
+		if g then -- le gros lot passe devant, et rapporte autant à celui qui tenait l'autre bout
+			local porteurs = table.clone(g.porteurs)
+			for _, j in porteurs do
+				lacherGros(j, nil, true)
+				o.quete(j, "gros", 1)
+				if j ~= joueur then
+					o.gagner(j, g.def[2], "butin")
+					o.effetClient:FireClient(j, "livre", g.def[2])
+				end
+			end
+			table.insert(e.sac, 1, g.objet)
+			m.gros = nil
+		end
 		for _, objet in e.sac do
 			total += objet:GetAttribute("Valeur")
 			m.livres += objet:GetAttribute("Compte")
@@ -828,7 +1391,10 @@ return function(o)
 			return 0
 		end
 		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"] * (1 + talent(joueur, 1))
-		if t < (e.force or 0) then
+		if e.gros then -- à bout de bras : au pas quand on est seul, presque normalement à deux
+			local G = CONFIG.GrosLot
+			return math.min(v, CONFIG.VitesseIntrus.marche * (1 + talent(joueur, 1)) * (#e.gros.porteurs > 1 and G.deux or joueur:GetAttribute("Classe") == "Carry" and G.costaud or G.seul))
+		elseif t < (e.force or 0) then
 			return v * 1.15
 		end
 		local poids = (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PoidsCostaud or CONFIG.PoidsButin) * (1 + talent(joueur, 4)) * (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Haltere or 1)
@@ -1754,7 +2320,7 @@ return function(o)
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v = {}, {}, 0, 0, 0, 0, nil
-		e.vie, e.poursuite, e.nuit = CONFIG.Vies, 0, {}
+		e.vie, e.poursuite, e.nuit, e.gros = CONFIG.Vies, 0, {}, nil
 		joueur:SetAttribute("Vie", raton and e.vie or nil)
 		joueur:SetAttribute("Statut", raton and "actif" or nil)
 		joueur:SetAttribute("Embuscade", nil)
@@ -1798,6 +2364,7 @@ return function(o)
 			aider(j, "touche", e.vie < CONFIG.Vies)
 			aider(j, "souffle", e.endurance < 5)
 			aider(j, "lancer", j:GetAttribute("Projectile") ~= nil)
+			aider(j, "gros", m.gros ~= nil and (racine(j).Position - m.gros.objet.Position).Magnitude < 13)
 			aider(j, "sac", #e.sac > 0)
 			aider(j, "butin", t > m.debut + 9 and #e.sac == 0)
 		end
@@ -1875,6 +2442,9 @@ return function(o)
 				table.remove(m.traces, 1)
 			end
 		end
+		if m.gros then
+			ticGros(m, t)
+		end
 		local libres, plusProche = 0, math.huge
 		for j, s in m.intrus do
 			if j.Parent then
@@ -1922,7 +2492,7 @@ return function(o)
 						end
 					end
 				end
-				if #e.sac > 0 and h.Position.Y > -5 and ((h.Position - ZONE) * V(1, 0, 1)).Magnitude < 9.5 then
+				if (#e.sac > 0 or e.gros) and h.Position.Y > -5 and ((h.Position - ZONE) * V(1, 0, 1)).Magnitude < 9.5 then
 					livrer(j, e, m)
 				end
 			end
@@ -1947,12 +2517,12 @@ return function(o)
 			for _, objet in e.sac or {} do
 				objet:Destroy()
 			end
-			e.sac = {}
+			e.sac, e.gros = {}, nil
 		end
 		if type(joueur) ~= "table" then
 			sauter(joueur, 1)
 		end
-		for _, nom in { "Griffes", "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
+		for _, nom in { "Porte", "Griffes", "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
 			joueur:SetAttribute(nom, nil)
 		end
 	end

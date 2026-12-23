@@ -33,7 +33,7 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 | Maj | Courir (bruyant) | Clic | Coup de hache |
 | Ctrl ou C | Discret (muet) | E | Capturer, ouvrir, fouiller |
 | Clic | Frapper, lancer | 1 | Flair : traces fraîches |
-| E | Voler, se cacher, relever un copain | 2 | Charge (gare aux murs) |
+| E | Voler, soulever ou poser le gros lot, se cacher, relever un copain | 2 | Charge (gare aux murs) |
 | G | Capacité de ta classe | 3 | Piège à loup (3 au plus) |
 | T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
 | F / B | Lampe / emote | 5 | Embuscade : silence, puis coup double |
@@ -42,7 +42,7 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 
 À la décharge : **M** ouvre le menu. En partie, **M** ouvre la pause (la partie continue) : paramètres et, pour les ratons, quitter la partie. Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 
-**Lieu et difficulté** : dans JOUER, chacun choisit ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
+**Lieu et difficulté** : dans JOUER, chacun choisit son lieu sur une miniature en 3D (`Miniatures` dans `Catalogue.luau`) ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
 
 **Chasseurs** : le cerf au manoir, au chalet et à l'abandonnée. Mêmes force, vitesse et touches pour les autres ; seules les touches 2 et 5 changent (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
 | | 2 | 5 |
@@ -93,6 +93,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
 - **Tiroirs** : jamais vides. Un marteau, un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
 - Les ratons gagnent en rapportant 4 à 8 objets selon leur nombre. Au dernier objet, l'alarme laisse 90 s.
+- Le **gros lot**, un par lieu : piano à queue, ours empaillé, coffre-fort, trône du roi, distributeur. Il vaut 150 pièces et compte pour deux objets, mais ne rentre dans aucun sac : on le porte. Seul, on avance au pas et tout craque ; un copain prend l'autre bout (E) et on marche presque normalement, sans courir. Un coup, une cachette, ou plus de 12 studs entre les deux, et on lâche. Livré à deux, chacun touche la somme entière. Réglages : `GrosLot` dans `Config.luau`, modèles dans `GROS` (`Partie.luau`).
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison rend un cœur et tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
@@ -104,6 +105,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - **Météo** : tirée au départ, la même pour tous, et sans effet sur les règles. Pluie, brume ou ciel clair ; toujours de la neige au chalet, jamais rien dans les Backrooms. Chances : `Meteos` dans `Config.luau`.
 - **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du raton sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid. En Embuscade, rien de tout cela ne le trahit.
 - **Détails d'ambiance** (Paramètres) : « Non » coupe tout ce qui se dessine (pluie, poussière, clair de lune, lustres), pour un appareil qui rame. Les sons restent.
+- **Visages** : les ratons clignent des yeux, regardent autour d'eux, remuent les oreilles et la queue. Quand le chasseur est à moins de 34 studs, leurs yeux s'arrondissent et la queue se hérisse ; s'ils le voient, ils tournent la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le raton est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du raton part par saccades. « Secousses et flashs : Doux » la supprime.
 - Classes : **Costaud** (5 places), **Ombre** (peu bruyante), **Cerveau** (voit les prix), **Chaos** (faux bruits).
 - Le cerf est choisi ainsi : ticket « Rôle : le cerf », puis volontaires, puis celui qui ne l'a pas été depuis le plus longtemps.

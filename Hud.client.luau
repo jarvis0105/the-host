@@ -405,12 +405,15 @@ au("Endurance", function()
 	local e = joueur:GetAttribute("Endurance") or 100
 	animer(souffle, 0.12, { Size = UDim2.fromScale(e / 100, 1), BackgroundColor3 = e < 25 and H.ROUGE or H.JAUNE })
 end)
-au("Allure", function()
-	local a = joueur:GetAttribute("Allure")
-	pasTexte.Text = a == "sprint" and "On t'entend" or a == "discret" and "Silencieux" or "" -- marcher est normal : rien à dire
-	pasTexte.TextColor3 = a == "sprint" and H.ROUGE or a == "discret" and H.CENDRE or H.OS
+local function majPas()
+	local a, porte = joueur:GetAttribute("Allure"), joueur:GetAttribute("Porte")
+	local seul = porte and porte:sub(-1) == "1"
+	pasTexte.Text = seul and "Trop lourd, tout craque" or a == "sprint" and "On t'entend" or a == "discret" and "Silencieux" or "" -- marcher est normal : rien à dire
+	pasTexte.TextColor3 = (seul or a == "sprint") and H.ROUGE or a == "discret" and H.CENDRE or H.OS
 	UI.dessiner(pasIcone, "h_patte", pasTexte.TextColor3)
-end)
+end
+au("Allure", majPas)
+au("Porte", majPas)
 
 -- Le sac : il gonfle avec le butin, qui dépasse du col. Le nom et le prix de l'objet passent au-dessus quand on le ramasse.
 local sac = plaque(raton, UDim2.fromOffset(190, 48), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1), 24)
@@ -463,6 +466,19 @@ local function majSac()
 			end
 		end
 	end
+	local gros = joueur:GetAttribute("Porte") -- le gros lot ne va pas dans le sac : son nom et son prix restent au-dessus tant qu'on le tient
+	if gros then
+		local q = gros:split(":")
+		local copie = "Dans les pattes : " .. q[1] .. ", $" .. q[2]
+		if nomPris.Text ~= copie then
+			nomPris.Text = copie
+			bond(nomPris, 1.15)
+		end
+		animer(nomPris, 0.1, { TextTransparency = 0 })
+		animer(nomPris.UIStroke, 0.1, { Transparency = 0 })
+	elseif nomPris.Text:sub(1, 16) == "Dans les pattes " then
+		nomPris.Text = ""
+	end
 	plein = pris >= max
 	sacCompte.Text, sacCompte.TextColor3 = pris .. "/" .. max, plein and H.JAUNE or H.OS
 	sacValeur.Text = total > 0 and "$" .. total or "vide"
@@ -472,6 +488,7 @@ local function majSac()
 end
 au("Sac", majSac)
 au("SacMax", majSac)
+au("Porte", majSac)
 
 -- Le plan, sur un bout de papier : les murs, la rue en haut, la camionnette en bas.
 local plan = plaque(raton, UDim2.fromOffset(150, 176), UDim2.new(), Vector2.new(1, 0), 8)
@@ -775,6 +792,9 @@ local function lueur(j, h)
 	elseif statut ~= "actif" or j:GetAttribute("Allure") == "discret" then
 		return nil
 	end
+	if j:GetAttribute("Porte") then
+		return AMBRE
+	end
 	local pris = 0
 	for _, b in (j:GetAttribute("Sac") or ""):split("|") do
 		pris += tonumber(b:split(":")[2]) or 0
@@ -1027,13 +1047,14 @@ RunService.Heartbeat:Connect(function()
 			local d = or_.Position - h.Position
 			filon.Position, filon.Rotation = surCarte(h.Position), math.deg(math.atan2(-d.X, d.Z)) -- la rue est en haut du plan
 		end
-		retour.Visible = (sacVu > 0 or or_ ~= nil) and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+		local charge = sacVu > 0 or joueur:GetAttribute("Porte") ~= nil
+		retour.Visible = (charge or or_ ~= nil) and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 		if retour.Visible then
-			local vers = sacVu > 0 and CONFIG.Decharge or or_.Position
+			local vers = charge and CONFIG.Decharge or or_.Position
 			local x, y, loin = autour(h, vers)
-			but.Text = sacVu > 0 and "Camionnette" or "Trésor"
+			but.Text = charge and "Camionnette" or "Trésor"
 			versRetour.Rotation = math.deg(math.atan2(x, -y))
-			distance.Text = sacVu == 0 and math.abs(vers.Y - h.Position.Y) > 8 and (vers.Y > h.Position.Y and "En haut" or "En bas") or loin < 12 and "Ici" or math.floor(loin * 0.28 + 0.5) .. " m" -- un stud : 28 cm
+			distance.Text = not charge and math.abs(vers.Y - h.Position.Y) > 8 and (vers.Y > h.Position.Y and "En haut" or "En bas") or loin < 12 and "Ici" or math.floor(loin * 0.28 + 0.5) .. " m" -- un stud : 28 cm
 		end
 		majBande()
 		if aTerre.Visible then

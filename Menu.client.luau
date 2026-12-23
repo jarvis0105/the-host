@@ -156,11 +156,14 @@ end
 ---------------------------------------------------------------- Jouer
 
 local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos = "megaphone" }
--- Une ligne de choix : { valeur, mot }… ; `vote` envoie le choix au serveur.
-local function ligneChoix(p, y, nom, options, valeur, vote)
-	gauche(texte(p, nom, UDim2.fromOffset(150, 24), UDim2.fromOffset(4, y + 9), 22, C.JAUNE))
-	UI.choix(p, options, valeur, UDim2.fromOffset(686, 44), UDim2.fromOffset(150, y - 1), vote)
-end
+local CIEL = { -- derrière chaque lieu en miniature, le ciel de l'endroit
+	hasard = { Color3.fromRGB(74, 52, 116), Color3.fromRGB(34, 28, 58) },
+	manoir = { Color3.fromRGB(38, 46, 92), Color3.fromRGB(92, 66, 88) },
+	chalet = { Color3.fromRGB(34, 58, 96), Color3.fromRGB(116, 142, 178) },
+	abandonnee = { Color3.fromRGB(24, 28, 38), Color3.fromRGB(62, 70, 72) },
+	chateau = { Color3.fromRGB(44, 26, 60), Color3.fromRGB(116, 48, 60) },
+	backrooms = { Color3.fromRGB(58, 50, 26), Color3.fromRGB(122, 106, 56) },
+}
 local function ordonner(liste) -- { au hasard, puis les entrées de Config dans l'ordre }
 	local t = {}
 	for id, d in liste do
@@ -171,33 +174,44 @@ end
 pages.jouer = { "JOUER", function(p)
 	local choisie = joueur:GetAttribute("Classe")
 	for id, d in CONFIG.Classes do
-		local b = bouton(p, "", C.CUIR, UDim2.fromOffset(200, 212), UDim2.fromOffset((d.ordre - 1) * 212, 0), function()
+		local b = bouton(p, "", C.CUIR, UDim2.fromOffset(200, 176), UDim2.fromOffset((d.ordre - 1) * 212, 0), function()
 			action:FireServer("classe", id)
 		end)
 		if id == choisie then
 			UI.choisir(b)
 		end
-		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(180, 104), UDim2.fromOffset(10, 4), 6.4)
-		texte(b, d.titre, UDim2.new(0.92, 0, 0, 26), UDim2.new(0.04, 0, 0, 110), 24, C.OS)
-		petit(b, d.effet, UDim2.new(0.9, 0, 0, 66), UDim2.new(0.05, 0, 0, 138), 14, C.OS)
+		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(180, 92), UDim2.fromOffset(10, 2), 6.4)
+		texte(b, d.titre, UDim2.new(0.92, 0, 0, 26), UDim2.new(0.04, 0, 0, 95), 24, C.OS)
+		petit(b, d.effet, UDim2.new(0.92, 0, 0, 50), UDim2.new(0.04, 0, 0, 122), 14, C.OS)
 		icone(b, DESSIN_CLASSE[id], 32, UDim2.fromOffset(24, 24))
 	end
-	ligneChoix(p, 226, "Ton rôle", { { "auto", "Au hasard" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt chasseur" } }, joueur:GetAttribute("Preference") or "auto", function(v)
+	local lieux, voulu = ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard"
+	table.insert(lieux, 1, { "hasard", "Au hasard" })
+	for k, d in lieux do
+		local pris = d[1] == voulu
+		local b = bouton(p, "", C.OS, UDim2.fromOffset(132, 122), UDim2.fromOffset((k - 1) * 140.8, 188), function()
+			action:FireServer("vote", { "Lieu", d[1] ~= "hasard" and d[1] })
+		end)
+		UI.degrade(b, CIEL[d[1]][1], CIEL[d[1]][2])
+		UI.objet(b, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromOffset(124, 92), UDim2.fromOffset(4, 2))
+		texte(b, d[2], UDim2.new(0.94, 0, 0, 24), UDim2.new(0.03, 0, 0, 94), 20, pris and C.JAUNE or C.OS)
+		if pris then
+			UI.choisir(b)
+		end
+	end
+	local difficulte = joueur:GetAttribute("Difficulte") or "normal"
+	UI.choix(p, { { "auto", "Peu importe" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt chasseur" } }, joueur:GetAttribute("Preference") or "auto", UDim2.fromOffset(414, 46), UDim2.fromOffset(0, 324), function(v)
 		action:FireServer("preference", v)
 	end)
-	local lieux = ordonner(CONFIG.Lieux)
-	table.insert(lieux, 1, { false, "Au hasard" })
-	ligneChoix(p, 276, "Lieu", lieux, joueur:GetAttribute("Lieu") or false, function(v)
-		action:FireServer("vote", { "Lieu", v })
-	end)
-	ligneChoix(p, 326, "Difficulté", ordonner(CONFIG.Difficultes), joueur:GetAttribute("Difficulte") or "normal", function(v)
+	UI.choix(p, ordonner(CONFIG.Difficultes), difficulte, UDim2.fromOffset(406, 46), UDim2.fromOffset(430, 324), function(v)
 		action:FireServer("vote", { "Difficulte", v })
 	end)
 	local enFile = joueur:GetAttribute("EnFile") == true
-	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 74), UDim2.fromOffset(4, 384), function()
+	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(414, 74), UDim2.fromOffset(0, 384), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
-	petit(p, "Au château, c'est le Chevalier qui chasse ; aux Backrooms, la Créature ; ailleurs, le cerf. Pièces : Facile x0,7, Cauchemar x1,5. Un contrat tiré au sort peut changer une règle.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	local gain = CONFIG.Difficultes[difficulte].gains
+	petit(p, (CONFIG.Lieux[voulu] and CONFIG.Lieux[voulu].detail or "Le lieu le plus demandé l'emporte, sinon c'est le hasard.") .. (gain ~= 1 and " Pièces x" .. tostring(gain):gsub("%.", ",") .. "." or ""), UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	lisere(prive)
 	if tableau:GetAttribute("Prive") then

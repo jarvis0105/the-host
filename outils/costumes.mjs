@@ -32,8 +32,10 @@ const g=await import("./gui.mjs"),notes=[],P1=M.game.GetService("ReplicatedStora
 const f0=new M.Inst("Frame");
 M.charger("Objets",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface")) local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 local f = Instance.new("Folder") f.Name = "Objets" f.Parent = workspace
-for _, a in C.Articles do if (a.costume or a.animal or a.vehicule) and a.slot ~= "pelage" and a.slot ~= "cerf" and a.slot ~= "coiffe" then UI.objet(f, a, UDim2.fromOffset(100, 100)) end end`,M.scr);
-for(const v of M.workspace.FindFirstChild("Objets").ch){const id=v.pr.Name.slice(6),m=v.ch.find(x=>x.c==="Model"),c=v.pr.CurrentCamera?.pr.CFrame;if(!m||!c){console.log("SANS IMAGE",id);continue}
+for _, a in C.Articles do if (a.costume or a.animal or a.vehicule) and a.slot ~= "pelage" and a.slot ~= "cerf" and a.slot ~= "coiffe" then UI.objet(f, a, UDim2.fromOffset(100, 100)) end end
+for id, m in C.Miniatures do UI.objet(f, { id = "lieu_" .. id, animal = m }, UDim2.fromOffset(100, 100)) end
+for _, r in UI.PORTRAIT do UI.portrait(f, r, UDim2.fromOffset(100, 100), nil, 6.4) end`,M.scr);
+for(const v of M.workspace.FindFirstChild("Objets").ch){const id=v.pr.Name.replace("Objet_",""),m=v.ch.find(x=>x.c==="Model"),c=v.pr.CurrentCamera?.pr.CFrame;if(!m||!c){console.log("SANS IMAGE",id);continue}
  M.exporter(m,"ecrans/S_o_"+id+".json",p=>p.pr.Size);const q=c.p,w=c.mul(new M.CF(new M.V(0,0,-1))).p;notes.push([id,[q.X,q.Y,q.Z],[w.X,w.Y,w.Z]].map(x=>Array.isArray(x)?x.map(y=>y.toFixed(3)).join():x).join(" "))}
 fs.writeFileSync("ecrans/objets.txt",notes.join("\n"));console.log("objets",notes.length);
 for(const v of M.workspace.ch.filter(x=>/^S_c_/.test(x.pr.Name)))console.log(v.pr.Name,M.exporter(v,"ecrans/"+v.pr.Name+".json",p=>p.pr.Size).length);process.exit()

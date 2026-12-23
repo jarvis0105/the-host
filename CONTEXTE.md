@@ -30,7 +30,8 @@
 19. Preset du bot, donné par le créateur le 23 décembre 2026 : « dur mais pas impossible ». Un seul réglage pour les trois chasseurs, en parts des vitesses d'un raton (`BotCerf`, `gardiens` dans `Config.luau`) ; la vitesse ne monte plus pendant la partie, seuls la vue, la mémoire et l'insistance s'affinent. Le bot seulement : un joueur chasseur garde ses vitesses. Le même jour, essai d'un style réaliste, abandonné par le créateur : **on reste en voxel / low-poly**.
 20. « Améliore le jeu sur tous les aspects », le 23 décembre 2026. Choix fait d'après les manques de l'audit, sans toucher au style ni au bot : aide des premières parties, contrats, carrière (rangs, succès, titres gagnés), surnoms de fin de partie ([images](apercus/carriere.jpg)). Fluidité : la lampe et le Cerveau relisaient les 4 000 enfants de la maison jusqu'à quinze fois par seconde ; ils passent par des étiquettes (`Butin`, `Piege`). Les récompenses de quête ne sont plus réduites par la difficulté Facile, l'annonce disait un autre montant.
 21. Grande liste du créateur, le 23 décembre 2026 : 12 skins, 14 chapeaux, bandanas, tenues, capes, jet pack, 13 traînées, 9 emotes, 4 compagnons, 7 véhicules de convoi, talents et outils ([garde-robe](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). **Choix fait à sa place, à lui de le confirmer :** il demandait des « stats » et des objets utiles sans dire comment les obtenir ; ils viennent avec les rangs et ne s'achètent jamais, parce que les pièces se vendent en Robux. Tout est dans `Catalogue.luau` (`carnet` décrit les pièces, `C.monter` les assemble), `P.vitesse` et `capacite` dans `Partie.luau`, `E.talent` dans `Economie.luau`, `DANSES.rebord` (s'agripper), `trainees` et `apprivoiser` dans `Client.client.luau`, `carrosser` dans `Hub.luau`. Boutique à douze rayons avec vignettes en 3D (`UI.objet`).
-22. « Un peu de réalisme, plus immersif », le 23 décembre 2026. Le style reste voxel : le réalisme vient de la lumière, du son et du corps. **Défaut trouvé au passage : depuis l'étape 14, chaque joueur cachait tout le dossier `Decor` en partie, donc la rue, les haies, le portail, le break et les murs invisibles** ; les ratons arrivaient sur un terrain vide. Seul `Decor.Hub` est caché désormais ([avant et après](apercus/rue.jpg)). Ajouté : météo, flaques, clair de lune aux fenêtres, poussière dans la lampe, buée, écho mesuré autour de la tête, pas selon le sol, pluie étouffée par le toit, ouïe sourde dans une cachette ou après un coup, œil qui s'habitue, lampe qui traîne derrière le regard, réception d'un saut, lustres et plafond ébranlés par le chasseur. Tout est dans « Immersion », à la fin de `Client.client.luau` (`sens` est la table partagée avec l'image) ; `Meteos` dans `Config.luau`. C'est la dernière étape faite.
+22. « Un peu de réalisme, plus immersif », le 23 décembre 2026. Le style reste voxel : le réalisme vient de la lumière, du son et du corps. **Défaut trouvé au passage : depuis l'étape 14, chaque joueur cachait tout le dossier `Decor` en partie, donc la rue, les haies, le portail, le break et les murs invisibles** ; les ratons arrivaient sur un terrain vide. Seul `Decor.Hub` est caché désormais ([avant et après](apercus/rue.jpg)). Ajouté : météo, flaques, clair de lune aux fenêtres, poussière dans la lampe, buée, écho mesuré autour de la tête, pas selon le sol, pluie étouffée par le toit, ouïe sourde dans une cachette ou après un coup, œil qui s'habitue, lampe qui traîne derrière le regard, réception d'un saut, lustres et plafond ébranlés par le chasseur. Tout est dans « Immersion », à la fin de `Client.client.luau` (`sens` est la table partagée avec l'image) ; `Meteos` dans `Config.luau`.
+23. « Améliore le ressenti, les personnages, le gameplay, les interfaces, les zones », le 23 décembre 2026. *Zones* : le château a de vrais remparts, un donjon, une herse, des douves ; les Backrooms ne montrent plus la rue ni le jardin, tout est pris dans un seul niveau jaune ([images](apercus/exterieurs.jpg), `LIEUX.remparts` et `LIEUX.niveau` dans `Partie.luau` ; `retires` et `rendre` y rangent puis rendent le décor de la rue). *Gameplay* : le gros lot, un objet par lieu qu'on porte à deux ([images](apercus/gros-lots.jpg), `GROS` dans `Partie.luau`, `GrosLot` dans `Config.luau`). *Personnages* : clins d'œil, regard, sourcils, oreilles, queue, peur (`sens.vivre` dans `Client.client.luau`, pièces marquées `Vie` par `pelage` dans `Hub.luau`). *Ressenti* : le butin vole jusqu'au sac, la hache siffle quand elle te rate, le sac plein fait tanguer la vue. *Interfaces* : page JOUER refaite avec les lieux en miniature ([image](apercus/jouer.jpg)). C'est la dernière étape faite.
 
 ## Audit
 
@@ -40,7 +41,7 @@
 - **Le serveur décide de tout :** butin, coups, captures, gains, achats, quêtes.
 - **Sauvegarde :** réparée à l'étape 17, jamais essayée dans Roblox. Un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
 - **Achats :** rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche.
-- **Contenu :** 5 capacités par chasseur, 3 chasseurs, 5 lieux, 4 classes de ratons, 7 contrats, 131 articles, 3 titres, 6 points de talent et 4 outils à gagner, 7 rangs, 8 succès, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
+- **Contenu :** 5 capacités par chasseur, 3 chasseurs, 5 lieux avec chacun son gros lot, 4 classes de ratons, 7 contrats, 131 articles, 3 titres, 6 points de talent et 4 outils à gagner, 7 rangs, 8 succès, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
@@ -51,6 +52,8 @@ Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarr
 - les pas du cerf (rythme et volume), le roulis de la vue pendant une secousse, la force de l'éclair, et si le tonnerre s'entend ;
 - le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
 - les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
+
+De l'étape 23 : **le gros lot à plusieurs** d'abord (le porter dans les portes et l'escalier de la terrasse, la gêne pour la vue quand on est seul, l'écart de 12 studs avec une mauvaise connexion), la fluidité du château, les visages vus de près, le dosage du sifflement de la hache.
 
 De l'étape 22 : **la rue à l'arrivée** d'abord, puis la fluidité sous la pluie (sinon « Détails d'ambiance : Non »), le dosage des sons (réglé sur le niveau mesuré des fichiers, jamais écouté en jeu), la force des rais de lune et de l'éclair, le balancement des lustres, le retard de la lampe.
 
@@ -77,14 +80,14 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 ### Risques, du plus grave au moins grave
 | # | Risque | Détail |
 |---|---|---|
-| 1 | **Fluidité** | Maison : environ 8 200 pièces et 81 lampes. Hub : environ 4 800 pièces et 25 lampes. À l'étape 12 : 6 300 et 78, 3 700 et 23, fluide chez le créateur ; l'étape 13 n'est pas mesurée. Depuis l'étape 22, la rue et le jardin s'affichent aussi en partie : environ 1 140 pièces et 11 lampes de plus. |
+| 1 | **Fluidité** | Maison : environ 8 200 pièces et 81 lampes. Hub : environ 4 800 pièces et 25 lampes. À l'étape 12 : 6 300 et 78, 3 700 et 23, fluide chez le créateur ; l'étape 13 n'est pas mesurée. Depuis l'étape 22, la rue et le jardin s'affichent aussi en partie : environ 1 140 pièces et 11 lampes de plus. À l'étape 23, le plus lourd est le château : environ 9 040 pièces et 71 lampes, contre 8 910 et 67 avant (Backrooms : 6 980 et 83). |
 | 2 | **Le bot** | Réglé sur le preset de l'étape 19, jamais joué. Calculé en ligne droite, sans obstacle, repéré à 25 studs : sac vide, il touche après environ 190 studs (7 pièces) ; sac plein, 110 (4 pièces). Seul contre lui, un complice ouvre la cage une fois ; la deuxième capture finit la partie. S'il est trop dur : `poursuite` d'abord. Un raton au dernier rang, tous ses points en vitesse et en dos, haltère à la ceinture, reste rattrapé sac plein, mais de très peu (21,4 studs/s contre 21,6) ; avec un ou deux objets, il sème le bot. |
 | 3 | **Aide jamais vue par un débutant** | Dix phrases, au bon moment, une fois par compte (étape 20). À vérifier avec quelqu'un qui n'a jamais joué : comprend-il sans qu'on lui parle ? |
 | 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
 | 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs, ni la durée d'appui sur E, ni la portée des invites à 10 studs près. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 195 700 caractères sur 200 000, et presque 200 variables de premier niveau sur 200. `Hub.luau` : environ 192 900. `Client.client.luau` : environ 180 800. `Catalogue.luau` : environ 130 900. Sortir du code avant d'en ajouter. |
+| 8 | **Script presque plein** | `Maison.server.luau` : environ 195 100 caractères sur 200 000. `Client.client.luau` : environ 194 100 ; `Hub.luau` : environ 193 800. `Catalogue.luau` : environ 137 100. `Partie.luau` : environ 117 600, c'est là qu'il reste de la place côté serveur. Sortir du code avant d'en ajouter. |
 
 ## Décisions à respecter
 
@@ -130,9 +133,10 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | `node test_eco.mjs` | Codes, achats, quêtes, carrière, talents |
 | `node test_hud.mjs`, `test_client.mjs`, `test_gestes.mjs` | Écrans de jeu, effets, gestes du cerf |
 | `node test_tenues.mjs` | Démarches, emotes, effets, traînées, compagnons |
+| `node test_vie.mjs` | Visages, queue, peur, gros lot porté seul puis à deux (`banc.mjs` : les vrais corps, commun aux deux tests) |
 | `node modeles.mjs` puis `python scenes.py m_<article> …` | Chaque compagnon et chaque véhicule, en image |
 | `VEHICULES="vehicule_neon vehicule_or" node test_film.mjs` | Le film de fin dans les véhicules des ratons |
-| `node costumes.mjs` puis `python scenes.py c_<article> …` | Chaque article porté, en image ; et les vignettes de la boutique (`o_<article>`, caméra dans `ecrans/objets.txt`) |
+| `node costumes.mjs` puis `python scenes.py c_<article> …` | Chaque article porté, en image ; et les vignettes de la boutique et des lieux (`o_<article>`, `o_lieu_<lieu>`, caméra dans `ecrans/objets.txt`) |
 | `node test_immersion.mjs` | Météo, écho, sols, lustres, rue visible, tout rendu en sortant |
 | `node immersion_maison.mjs chateau` | Les mêmes mesures dans une vraie maison : fenêtres, lampes, écho pièce par pièce |
 | `node test_orage.mjs` | L'éclair, le tonnerre, et la lumière rendue après |
