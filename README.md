@@ -40,7 +40,15 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 
 À la décharge : **M** ouvre le menu. En partie, **M** ouvre la pause (la partie continue) : paramètres et, pour les ratons, quitter la partie. Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 
-**Lieu et difficulté** : dans JOUER, chacun choisit ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
+**Lieu et difficulté** : dans JOUER, chacun choisit ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
+
+**Chasseurs** : le cerf au manoir, au chalet et à l'abandonnée. Mêmes force, vitesse et touches pour les autres ; seules les touches 2 et 5 changent (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
+| | 2 | 5 |
+|---|---|---|
+| **Le Chevalier** (château) | Charge de garde : tout droit, à grand bruit | Fausse statue : figé comme les armures du décor, 10 s au plus, puis coup double |
+| **La Créature** (Backrooms) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s, puis coup double |
+
+Les skins de cerf ne se voient que sur le cerf.
 
 **Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser.
 

@@ -8,6 +8,6 @@ await import("./gui.mjs");
 const gal=M.RS.FindFirstChild("PortraitsPasChezMoi");
 const code=`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface"))
 for lettre, liste in { T_ = UI.TOILES, S_ = UI.SCENES } do for nom, toile in liste do local vue = Instance.new("ViewportFrame") vue.Name = lettre .. nom vue.Parent = workspace local monde = Instance.new("WorldModel") monde.Parent = vue UI.peindre(vue, monde, toile) end end
-local cri = game:GetService("ReplicatedStorage").PortraitsPasChezMoi:FindFirstChild("chasseur"):Clone() cri.Name = "S_cri" cri:PivotTo(CFrame.new()) UI.gueule(cri) cri.Parent = workspace`;
+for _, qui in { "chasseur", "chevalier", "creature" } do local cri = game:GetService("ReplicatedStorage").PortraitsPasChezMoi:FindFirstChild(qui):Clone() cri.Name = qui == "chasseur" and "S_cri" or "S_cri_" .. qui cri:PivotTo(CFrame.new()) UI.gueule(cri) cri.Parent = workspace end`;
 M.charger("Toiles",code,M.scr);
 for(const v of M.workspace.ch.filter(x=>/^[TS]_/.test(x.pr.Name))){const o=M.exporter(v,"ecrans/"+v.pr.Name+".json",p=>p.pr.Size);console.log(v.pr.Name,o.length)}

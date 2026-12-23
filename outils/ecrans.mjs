@@ -1,5 +1,6 @@
 import*as M from"./monde.mjs";import*as g from"./gui.mjs";
 const j=g.joueur;const at=o=>{for(const[k,v]of Object.entries(o))j.SetAttribute(k,v)};
+for(const l of["chateau","backrooms"])if(process.argv[2].includes(l))g.tableau.SetAttribute("Lieu",l);
 at({Classe:"Brain",FicheChargee:true,Preference:"auto"});g.tableau.SetAttribute("Statut","Appuie sur JOUER ou entre dans le portail");g.tableau.SetAttribute("File",0);
 const p=new M.Inst("Model");const h=new M.Inst("Part");h.pr.Name="HumanoidRootPart";h.pr.CFrame=new M.CF(new M.V(0,4,156));h.ecrit("Parent",p);j.ecrit("Character",p);
 const quoi=process.argv[2],[role,...etats]=quoi.split("-"),a=e=>etats.includes(e),manche_=/^(raton|cerf)$/.test(role);M.hooks.maxAttentes=3;

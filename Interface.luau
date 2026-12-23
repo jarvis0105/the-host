@@ -171,7 +171,6 @@ local ICONES = {
 	gilet = { { 50, 52, 66, 76, rgb(204, 190, 56), 0.12 }, { 50, 20, 24, 22, NUIT, 0.5 }, { 50, 58, 66, 9, GRIS_CLAIR, 0 }, { 50, 76, 66, 9, GRIS_CLAIR, 0 }, { 50, 60, 4, 60, NUIT, 0 } },
 	bonnet = { { 50, 16, 22, 22, OS }, { 50, 46, 66, 50, rgb(76, 98, 124), 0.5 }, { 50, 60, 66, 24, rgb(76, 98, 124), 0 }, { 50, 76, 80, 20, rgb(112, 136, 162), 0.3 } },
 	cone = { { 50, 14, 16, 16, JAUNE }, { 50, 34, 20, 18, SANG, 0.1 }, { 50, 52, 38, 18, JAUNE, 0.1 }, { 50, 70, 56, 18, rgb(70, 170, 214), 0.1 }, { 50, 86, 74, 14, SANG, 0.1 } },
-	scotch = { { 44, 50, 70, 70, GRIS_CLAIR }, { 44, 50, 34, 34, NUIT }, { 78, 80, 40, 14, GRIS_CLAIR, 0 } },
 	ampoule = { { 50, 20, 24, 22, rgb(58, 92, 62), 0.15 }, { 50, 58, 50, 60, JAUNE }, { 42, 48, 10, 18, OS, 0.5, 20 } },
 	noel = { { 80, 50, 22, 22, OS }, { 62, 30, 42, 22, SANG, 0.4, 28 }, { 44, 48, 56, 46, SANG, 0.35 }, { 44, 78, 78, 20, OS, 0.4 } },
 	chapeau = { { 50, 42, 50, 56, ETEINT, 0.1 }, { 50, 58, 50, 13, JAUNE, 0 }, { 50, 72, 92, 14, ETEINT } },
@@ -693,6 +692,19 @@ end
 -- Le cerf du jumpscare : bras tendus vers toi, gueule grande ouverte, crocs, langue, et le noir au fond.
 function UI.gueule(m)
 	poser(m, { BrasG = CFrame.Angles(math.rad(78), 0, math.rad(24)), BrasD = CFrame.Angles(math.rad(78), 0, math.rad(-24)) })
+	if m:GetAttribute("Chasseur") then -- le Chevalier relève sa visière (il n'y a personne dedans) ; la mâchoire de la Créature se décroche
+		local pivot = m.Head.CFrame * CFrame.new(0, 1.1, -0.2)
+		for _, p in m:GetDescendants() do
+			if p.Name == "Visiere" then
+				p.CFrame = pivot * CFrame.Angles(math.rad(82), 0, 0) * pivot:Inverse() * p.CFrame
+			elseif p.Name == "Bouche" then
+				p.Size, p.CFrame = Vector3.new(p.Size.X * 1.4, p.Size.Y * 1.7, p.Size.Z), p.CFrame * CFrame.new(0, -0.3, 0)
+			elseif p.Name == "DentBasse" then
+				p.CFrame *= CFrame.new(0, -0.58, 0)
+			end
+		end
+		return
+	end
 	local tete, museau, machoire = m:FindFirstChild("Head"), m:FindFirstChild("Muzzle", true), m:FindFirstChild("Jaw", true)
 	if not (tete and museau and machoire) then
 		return
@@ -732,6 +744,12 @@ function UI.gueule(m)
 	end
 end
 -- Peint une scène dans un cadre : son décor, ses personnages, sa caméra.
+function UI.chasseur() -- le mannequin de celui qui chasse dans la partie en cours
+	local RS = game:GetService("ReplicatedStorage")
+	local tableau = RS:FindFirstChild("PartieEnCours")
+	local _, id = require(RS:WaitForChild("Config")).chasseur(tableau and tableau:GetAttribute("Lieu"))
+	return id == "cerf" and "chasseur" or id
+end
 function UI.peindre(vue, monde, scene)
 	local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 20)
 	local vues = scene.peindre(function(l, h, p, x, y, z, couleur, forme, rot)
@@ -739,7 +757,7 @@ function UI.peindre(vue, monde, scene)
 		q.Size, q.CFrame, q.Color, q.Shape = Vector3.new(l, h, p), CFrame.new(x, y + (forme == Enum.PartType.Cylinder and p or h) / 2, z) * (rot or CFrame.identity), couleur, forme or Enum.PartType.Block
 		q.Anchored, q.Material, q.Parent = true, Enum.Material.SmoothPlastic, monde
 	end, function(corps, x, y, z, angle, pose)
-		local c = galerie and galerie:FindFirstChild(corps)
+		local c = galerie and galerie:FindFirstChild(corps == "chasseur" and UI.chasseur() or corps)
 		c = c and c:Clone()
 		if c then
 			local cf, t = c:GetBoundingBox()

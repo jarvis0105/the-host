@@ -392,7 +392,7 @@ au("Endurance", function()
 end)
 au("Allure", function()
 	local a = joueur:GetAttribute("Allure")
-	pasTexte.Text = a == "sprint" and "Le cerf t'entend" or a == "discret" and "Silencieux" or "" -- marcher est normal : rien à dire
+	pasTexte.Text = a == "sprint" and "On t'entend" or a == "discret" and "Silencieux" or "" -- marcher est normal : rien à dire
 	pasTexte.TextColor3 = a == "sprint" and H.ROUGE or a == "discret" and H.CENDRE or H.OS
 	UI.dessiner(pasIcone, "h_patte", pasTexte.TextColor3)
 end)
@@ -506,7 +506,7 @@ local function autour(h, position)
 end
 
 -- Danger : trois griffures qui se remplissent. Les bords ambre puis rouges, le cœur et la caméra qui panique sont dans le script Client.
-local danger, majDanger = pastille(raton, { { "Le cerf rôde", 196 }, { "Le cerf approche", 234 }, { { "COUCOU !", 168 }, { "IL A VU LE SAC", 236 } } })
+local danger, majDanger = pastille(raton, { { "Ça rôde…", 156 }, { "Ça approche", 188 }, { { "COUCOU !", 168 }, { "IL A VU LE SAC", 236 } } })
 local griffures = {}
 for k = 1, 3 do
 	griffures[k] = trait(danger, 11 + k * 12, 9, 6 + k * 12, 29, 5, H.ETEINT)
@@ -574,7 +574,7 @@ local aTerre = groupe(raton, UDim2.fromOffset(640, 150), UDim2.fromScale(0.5, 0.
 aTerre.Visible = false
 local voileTerre = UI.voile(nuit, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.6), Visible = false }, 90, { { 0, 1 }, { 0.5, 0.25 }, { 1, 1 } })
 mot(aTerre, "Tu es à terre", UDim2.fromOffset(640, 56), UDim2.new(), GEANT, H.ROUGE)
-mot(aTerre, "Un copain peut te relever avant que le cerf te capture", UDim2.fromOffset(640, 28), UDim2.fromOffset(0, 60), MOYEN)
+mot(aTerre, "Un copain peut te relever avant la capture", UDim2.fromOffset(640, 28), UDim2.fromOffset(0, 60), MOYEN)
 local compteTerre = mot(aTerre, "", UDim2.fromOffset(640, 40), UDim2.fromOffset(0, 98), GROS, H.JAUNE)
 au("Statut", function()
 	aTerre.Visible = joueur:GetAttribute("Statut") == "aterre"
@@ -685,9 +685,9 @@ local function majSens(h)
 end
 
 -- Qui on est : le portrait et le nom, comme les ratons. Pas de cœurs : le cerf n'en a pas.
-local soi = plaque(cerf, UDim2.fromOffset(142, 54), UDim2.fromOffset(MARGE - 6, MARGE - 6), Vector2.zero, 27)
-icone(soi, "cerf", 40, UDim2.fromOffset(32, 26))
-gauche(mot(soi, "Le cerf", UDim2.fromOffset(74, 26), UDim2.fromOffset(60, 14), MOYEN))
+local soi = plaque(cerf, UDim2.fromOffset(182, 54), UDim2.fromOffset(MARGE - 6, MARGE - 6), Vector2.zero, 27)
+local tete = icone(soi, "cerf", 40, UDim2.fromOffset(32, 26))
+local nomChasseur = gauche(mot(soi, "Le cerf", UDim2.fromOffset(114, 26), UDim2.fromOffset(60, 14), MOYEN))
 
 -- Les ratons : une vignette chacun. Libre, sa tête suffit ; sinon les secondes à terre, une cage ou une croix.
 local proies = groupe(cerf, UDim2.fromOffset(280, 60), UDim2.new(1, -MARGE, 0, 12), Vector2.new(1, 0))
@@ -780,12 +780,25 @@ local pouvoirs = {}
 for n, def in CONFIG.CapacitesCerf do
 	pouvoirs[n] = capacite(cerf, def.nom, def.id, tostring(n), (n - 3) * 88, def.bouton, "Cerf" .. n)
 end
+local function capaciteDe(n)
+	return CONFIG.capacite(tableau:GetAttribute("Lieu"), n)
+end
+local function majChasseur() -- le lieu change le chasseur, donc son nom et deux de ses capacités
+	local qui, id = CONFIG.chasseur(tableau:GetAttribute("Lieu"))
+	nomChasseur.Text = qui.nom
+	UI.dessiner(tete, id == "cerf" and "cerf" or "h_embuscade", id ~= "cerf" and H.ROUGE or nil)
+	for n, c in pouvoirs do
+		c.nom.Text = capaciteDe(n).court or capaciteDe(n).nom
+	end
+end
+tableau:GetAttributeChangedSignal("Lieu"):Connect(majChasseur)
+majChasseur()
 local hache = capacite(cerf, "", "hache", "", 0, Enum.KeyCode.ButtonR2, "Frapper") -- au doigt seulement : à la souris, on voit la hache dans sa main
 local aide = mot(cerf, "", UDim2.fromOffset(620, 28), UDim2.new(0.5, 0, 1, -132), MOYEN, H.OS, CENTRE)
 local aideVue
 local function expliquer(n)
 	if n and n ~= aideVue then
-		local d = CONFIG.CapacitesCerf[n]
+		local d = capaciteDe(n)
 		aide.Text = d.nom .. " : " .. d.effet:sub(1, 1):lower() .. d.effet:sub(2)
 		bond(aide, 1.12)
 	end
@@ -823,8 +836,8 @@ local function majCapacites()
 	-- Le réveil et huit secondes encore : les cinq explications à tour de rôle.
 	local lecon = reste > -8 and reste <= CONFIG.DelaiProprio + 1 and 5 - math.clamp(math.floor((reste + 8) / (CONFIG.DelaiProprio + 8) * 5), 0, 4) or nil
 	for n, c in pouvoirs do
-		local def, active = CONFIG.CapacitesCerf[n], n == 5 and joueur:GetAttribute("Embuscade") == true
-		majCapacite(c, active and joueur:GetAttribute("EmbuscadeFin") or joueur:GetAttribute("Recharge" .. n), active and CONFIG.EmbuscadeDuree or def.recharge, active, n == lecon)
+		local def, active = capaciteDe(n), n == 5 and joueur:GetAttribute("Embuscade") == true
+		majCapacite(c, active and joueur:GetAttribute("EmbuscadeFin") or joueur:GetAttribute("Recharge" .. n), active and (def.duree or CONFIG.EmbuscadeDuree) or def.recharge, active, n == lecon)
 	end
 	expliquer(lecon)
 end

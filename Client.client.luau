@@ -272,6 +272,13 @@ local POSES = {
 	embuscade = { 1.2, function(t) -- il se tasse et se cache derrière ses mains
 		return plier({ Waist = A(-30), Neck = A(-4, math.sin(t * 4) * 14), LeftShoulder = A(74, 0, 26), RightShoulder = A(74, 0, -26), LeftElbow = A(105), RightElbow = A(105) }, 34)
 	end, CFrame.new(-0.9, 0.5, 0.5) * A(15, 0, 28) },
+	statue = { 10, function() -- au garde-à-vous, exactement comme les armures du décor
+		local p = {}
+		for _, nom in { "Root", "Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle" } do
+			p[nom] = CFrame.identity
+		end
+		return p
+	end },
 	mur = { 1.4, function(t) -- les bois plantés dans le mur : il pousse, il tire, il pédale… plop
 		if t < 1 then
 			local tire = math.abs(math.sin(t * 9))
@@ -775,7 +782,7 @@ do
 		if hanche and genou and cheville then
 			l1, l2 = (hanche.Attachment1.Position - genou.Attachment0.Position).Magnitude, (genou.Attachment1.Position - cheville.Attachment0.Position).Magnitude
 		end
-		corpsAnimes[double] = { genre = achetee and achetee.allure, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { genre = achetee and achetee.allure or double:GetAttribute("Chasseur") == "creature" and "pantin" or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then
@@ -858,6 +865,14 @@ do
 		c.sourd.Enabled = j ~= joueur and workspace:Raycast(camera.CFrame.Position, ecart, filtrePas) ~= nil
 		c.sonPas.PlaybackSpeed = 0.94 + math.random() * 0.12
 		c.sonPas:Play()
+		if corps:GetAttribute("Chasseur") == "chevalier" then -- l'armure cliquette dans le vide
+			if not c.ferraille then
+				c.ferraille = c.sonPas:Clone()
+				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.Parent = "rbxassetid://9125719520", 0.3, c.racine
+			end
+			c.ferraille.PlaybackSpeed = 1.15 + math.random() * 0.3
+			c.ferraille:Play()
+		end
 		if j ~= joueur and enPartie() then
 			secousse = math.max(secousse, 0.5 * (1 - ecart.Magnitude / 32))
 		end
@@ -2044,12 +2059,12 @@ function EFFETS.touche()
 	secousse = 1
 	flash(ROUGE, 0.35, 0.5)
 end
-function EFFETS.charge(perso) -- le cerf fonce : le sol tremble autour de lui
+function EFFETS.charge(perso, duree) -- le cerf fonce : le sol tremble autour de lui
 	local h = perso and perso:FindFirstChild("HumanoidRootPart")
 	if h and enPartie() then
 		secousse = math.max(secousse, 1 - (h.Position - camera.CFrame.Position).Magnitude / 60)
 		if perso == joueur.Character then
-			finCharge = os.clock() + 1.2
+			finCharge = os.clock() + (duree or 1.2)
 		end
 	end
 end
@@ -2209,13 +2224,14 @@ function EFFETS.attrape(proprio, enCage)
 		double.Parent = monde
 		local tete = double.Head
 		local taille = tete.Size.Y
+		local haut = double:GetAttribute("Visage") or taille * 0.5 -- la Créature a la tête bien plus haut
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 62
 		cam.Parent = vue
 		vue.CurrentCamera = cam
 		-- Dans le noir, il ne reste que ses yeux : loin d'un côté, puis plus près de l'autre, la tête penchée… puis plus rien. C'est ce vide qui fait peur.
 		-- Une fois sur trois, il n'y a qu'un seul regard : on ne peut pas s'y habituer.
-		local face, cote = tete.Position + Vector3.yAxis * taille * 0.5, math.random() < 0.5 and -1 or 1
+		local face, cote = tete.Position + Vector3.yAxis * haut, math.random() < 0.5 and -1 or 1
 		local yeux = {}
 		for _, p in double:GetDescendants() do
 			if p.Name == "Eyes" then
@@ -2245,7 +2261,7 @@ function EFFETS.attrape(proprio, enCage)
 		son(SONS.stinger, 0.9)
 		son(SONS.os, 0.9)
 		secousse = 1
-		local doux, vise = not UI.secousses, tete.Position + Vector3.yAxis * taille * 0.5
+		local doux, vise = not UI.secousses, tete.Position + Vector3.yAxis * haut
 		local t0, t = os.clock(), 0
 		while t < 1.05 do
 			t = os.clock() - t0
@@ -2267,7 +2283,7 @@ function EFFETS.attrape(proprio, enCage)
 		task.wait(0.14)
 		ombre, vue.BackgroundTransparency, vue.ImageColor3 = vue, 1, BLANC
 		vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
-		vise = tete.Position - Vector3.yAxis * taille * 0.9
+		vise = tete.Position + Vector3.yAxis * (haut - taille * 1.4)
 		cam.FieldOfView, cam.CFrame = 62, CFrame.lookAt(vise - Vector3.zAxis * taille * 6.4, vise)
 		vue.Visible = true
 	end
@@ -2297,7 +2313,7 @@ function EFFETS.attrape(proprio, enCage)
 	abattre(titre, -5)
 	local etiquette = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(330, 272), Size = UDim2.fromOffset(520, 92), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.1, ZIndex = 7 })
 	arrondir(etiquette, 14, 1.5, rgb(160, 34, 38))
-	texte(etiquette, enCage and "En cage à la cave" or "Le cerf t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
+	texte(etiquette, enCage and "En cage à la cave" or CONFIG.chasseur(ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")).nom .. " t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
 	texte(etiquette, enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
 	task.wait(1.9)
 	rouge:Destroy()
@@ -2510,7 +2526,8 @@ local exterieur = { workspace:WaitForChild("Decor"), workspace:WaitForChild("Zon
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
 local function penombre() -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
 	local m = workspace:FindFirstChild("Maison")
-	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or rgb(98, 84, 72)
+	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
+	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or lieu == "backrooms" and rgb(134, 124, 88) or lieu == "chateau" and rgb(86, 82, 92) or rgb(98, 84, 72)
 end
 workspace.ChildAdded:Connect(function(m)
 	if m.Name == "Maison" then

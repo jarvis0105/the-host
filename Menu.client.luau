@@ -164,7 +164,7 @@ end
 local function ordonner(liste) -- { au hasard, puis les entrées de Config dans l'ordre }
 	local t = {}
 	for id, d in liste do
-		t[d.ordre] = { id, d.nom }
+		t[d.ordre] = { id, d.court or d.nom }
 	end
 	return t
 end
@@ -182,7 +182,7 @@ pages.jouer = { "JOUER", function(p)
 		petit(b, d.effet, UDim2.new(0.9, 0, 0, 66), UDim2.new(0.05, 0, 0, 138), 14, C.OS)
 		icone(b, DESSIN_CLASSE[id], 32, UDim2.fromOffset(24, 24))
 	end
-	ligneChoix(p, 226, "Ton rôle", { { "auto", "Au hasard" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt cerf" } }, joueur:GetAttribute("Preference") or "auto", function(v)
+	ligneChoix(p, 226, "Ton rôle", { { "auto", "Au hasard" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt chasseur" } }, joueur:GetAttribute("Preference") or "auto", function(v)
 		action:FireServer("preference", v)
 	end)
 	local lieux = ordonner(CONFIG.Lieux)
@@ -197,7 +197,7 @@ pages.jouer = { "JOUER", function(p)
 	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 74), UDim2.fromOffset(4, 384), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
-	petit(p, "Seul : contre un cerf bot. À plusieurs : le choix le plus demandé. Pièces : Facile x0,7, Cauchemar x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	petit(p, "Au château, c'est le Chevalier qui chasse ; aux Backrooms, la Créature ; ailleurs, le cerf. Pièces : Facile x0,7, Cauchemar x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	lisere(prive)
 	if tableau:GetAttribute("Prive") then
@@ -488,7 +488,7 @@ pages.reglages = { "PARAMÈTRES", function(p)
 	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(300, 20), UDim2.fromOffset(532, 210), 15, C.CREME).TextXAlignment = Enum.TextXAlignment.Right
 	local TOUCHES = {
 		"Raton", "Maj : courir    Ctrl / C : discret", "Clic : frapper ou lancer    E : agir", "G : capacité    T : boule puante    H : fromage", "F : lampe    B : emote",
-		"Cerf", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
+		"Chasseur", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
 	}
 	for k, t in TOUCHES do
 		local colonne, ligne = (k - 1) // 5, (k - 1) % 5
@@ -568,7 +568,7 @@ pages.vocal = { "CHAT VOCAL", function(p)
 		majMicro()
 		rafraichir("vocal")
 	end)
-	gauche(petit(p, "La voix est de proximité : plus on est loin, moins on s'entend. Le cerf t'entend aussi… Sur manette, garde R3 enfoncé pour parler ; sur téléphone, touche le micro en bas à droite.", UDim2.fromOffset(830, 44), UDim2.fromOffset(4, 116), 16, C.OS))
+	gauche(petit(p, "La voix est de proximité : plus on est loin, moins on s'entend. Le chasseur t'entend aussi… Sur manette, garde R3 enfoncé pour parler ; sur téléphone, touche le micro en bas à droite.", UDim2.fromOffset(830, 44), UDim2.fromOffset(4, 116), 16, C.OS))
 	gauche(texte(p, "Qui a le micro", UDim2.fromOffset(400, 28), UDim2.fromOffset(4, 176), 26, C.JAUNE))
 	local liste = defilant(p, UDim2.new(1, 0, 0, 220), UDim2.fromOffset(0, 210), UDim2.fromOffset(260, 44))
 	for _, j in Players:GetPlayers() do

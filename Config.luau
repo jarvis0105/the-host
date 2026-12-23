@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
-return {
-	Version = "21 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+local CONFIG = {
+	Version = "22 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	Difficultes = {
@@ -8,11 +8,13 @@ return {
 		normal = { ordre = 2, nom = "Normal", duree = 300, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
 		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 270, cerf = { 0.5, 1 }, vitesse = 0.03, quota = 1, gains = 1.5 },
 	},
-	-- traces : secondes pendant lesquelles le cerf peut les suivre.
+	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
 		manoir = { ordre = 1, nom = "Le manoir", traces = 14 },
 		chalet = { ordre = 2, nom = "Le chalet", traces = 26 },
 		abandonnee = { ordre = 3, nom = "L'abandonnée", traces = 14 },
+		chateau = { ordre = 4, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier" },
+		backrooms = { ordre = 5, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature" },
 	},
 	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
 	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
@@ -75,6 +77,21 @@ return {
 		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Cadenas", recharge = 28, effet = "Enchaîne le butin proche" },
 		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence, puis coup double" },
 	},
+	-- Les chasseurs : même force, même vitesse, mêmes touches. Deux capacités changent de forme ; `court` tient sous le bouton.
+	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? }. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
+	Chasseurs = {
+		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.4 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {} },
+		chevalier = {
+			nom = "Le Chevalier", un = "un chevalier très susceptible", accueil = "On touche à ton argenterie. L'honneur du gîte est en jeu.", victoire = "Le Chevalier a sauvé l'argenterie !",
+			charge = { 1.7, 44, 1.8, true }, sons = { "metal", "grince" }, cri = { "metal", 0.5 },
+			capacites = { [2] = { nom = "Charge de garde", court = "Garde", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Fausse statue", court = "Statue", effet = "Figé comme une armure, puis coup double. 5 pour en sortir", duree = 10 } },
+		},
+		creature = {
+			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
+			charge = { 0.7, 64, 1.1, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
+			capacites = { [2] = { nom = "Glissement", court = "Glisse", effet = "File droit sur un raton en vue" }, [5] = { nom = "Grésillement", court = "Néons", effet = "Les néons sautent, puis coup double", duree = 5 } },
+		},
+	},
 	PiegesMax = 3,
 	PiegeDuree = 2.5,
 	CadenasForce = 4, -- secondes pour forcer un cadenas
@@ -129,7 +146,17 @@ return {
 		{ id = 0, pieces = 1500, nom = "Coffre de pièces" },
 		{ id = 0, pieces = 5000, nom = "Montagne de pièces" },
 		-- Rôle et pouvoirs : ajoutés à la réserve du joueur (les mêmes s'achètent aussi en pièces, pour rester juste).
-		{ id = 0, stock = { ticket = 1 }, nom = "Être le cerf", effet = "Tu es le cerf à la prochaine partie" },
+		{ id = 0, stock = { ticket = 1 }, nom = "Être le chasseur", effet = "Tu es le chasseur à la prochaine partie" },
 		{ id = 0, stock = { boule = 2, fromage = 2 }, nom = "Panier du voleur", effet = "2 boules puantes et 2 fromages" },
 	},
 }
+-- Qui chasse dans ce lieu, et sa capacité n : celle du cerf, avec ce que ce chasseur en change.
+function CONFIG.chasseur(lieu)
+	local id = CONFIG.Lieux[lieu or ""] and CONFIG.Lieux[lieu].chasseur or "cerf"
+	return CONFIG.Chasseurs[id], id
+end
+function CONFIG.capacite(lieu, n)
+	local base = CONFIG.CapacitesCerf[n]
+	return base and setmetatable(table.clone(CONFIG.chasseur(lieu).capacites[n] or {}), { __index = base })
+end
+return CONFIG

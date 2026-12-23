@@ -1963,6 +1963,7 @@ local function construireMaison(plan, rng)
 	rng:Shuffle(maison.murs)
 	table.insert(maison.murs, 1, { V(-33, y0, 6), V(1, 0, 0), false, "etage" })
 	table.insert(maison.murs, 3, { V(32, CAVE, 2), V(-1, 0, 0), false, "cave" })
+	maison.libre = libre
 	local trous, pieces = {}, {}
 	for _, d in maison.murs do
 		for _, dec in d[4] == "etage" and { 6, 10, 16 } or d[4] == "cave" and { 0, 9 } or { 9, -9, 0 } do
@@ -2649,6 +2650,9 @@ local function creerCorps(role, numero, equipe, enJeu)
 	local corps = source:Clone()
 	corps.Name = "Corps"
 	corps:SetAttribute("Role", role)
+	if role == "proprio" and enJeu then
+		Catalogue.deguiser(corps, select(2, Partie.chasseur()), accrocher)
+	end
 	decorer(corps, role, equipe or {}, enJeu)
 	return corps
 end
@@ -2788,9 +2792,6 @@ local function porterCosmetiques(joueur, perso, equipe)
 		rond(2.2, 0.15, 0.05, COULEURS.noir)
 		rond(1.4, 1.5, 0.8, COULEURS.noir)
 		rond(1.45, 0.3, 0.28, rgb(168, 92, 255))
-	elseif equipe.tete == "casserole" then
-		rond(1.9, 0.9, 0.3, rgb(170, 174, 190), M.Metal)
-		mettre({ Name = "Chapeau", Size = V(0.3, 0.25, 1.6) * k, Color = COULEURS.noir }, CFrame.new(0, y + 0.4 * k, 1.6 * k))
 	elseif equipe.tete == "couronne" then
 		rond(1.7, 0.45, 0.2, COULEURS.or_, M.Metal)
 		for n = 0, 4 do
@@ -2880,16 +2881,20 @@ local function habiller(joueur, role)
 		etat[joueur].essai = nil -- en partie, on ne porte que ce qu'on possède
 	end
 	joueur:SetAttribute("Marteau", nil)
-	joueur:SetAttribute("Manche", chasseur and (skin and skin.chemise or rgb(126, 18, 26)) or skin and skin.couleur or rgb(128, 120, 140))
-	joueur:SetAttribute("Gants", chasseur and rgb(44, 28, 26) or rgb(28, 24, 34))
+	local autre = chasseur and Catalogue.Chasseurs[select(2, Partie.chasseur())]
+	joueur:SetAttribute("Manche", autre and autre.manche or chasseur and (skin and skin.chemise or rgb(126, 18, 26)) or skin and skin.couleur or rgb(128, 120, 140))
+	joueur:SetAttribute("Gants", autre and autre.gants or chasseur and rgb(44, 28, 26) or rgb(28, 24, 34))
 	joueur:SetAttribute("Arme", equipe.arme == "poele" and "poele" or "hache")
 	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
 	changerTenue(joueur, { role, joueur:GetAttribute("Classe") })
 end
 
 -- Mannequins décorés comme en partie : modèles des portraits peints par le script client.
-local function mannequin(role, numero, equipe)
+local function mannequin(role, numero, equipe, nom)
 	local m = creerCorps(role, numero, equipe)
+	if m then
+		Catalogue.deguiser(m, nom, accrocher)
+	end
 	for _, p in m and m:GetDescendants() or {} do
 		if p:IsA("BasePart") then
 			p.Anchored = true
@@ -2900,10 +2905,10 @@ end
 do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
-	for nom, def in { chasseur = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" },
+	for nom, def in { chasseur = { "proprio", 1 }, chevalier = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" },
 		chapeau_haut = { "intrus", "Carry", { tete = "chapeau_haut" } }, couronne = { "intrus", "Carry", { tete = "couronne" } }, casserole = { "intrus", "Carry", { tete = "casserole" } },
 		lunettes = { "intrus", "Carry", { visage = "lunettes" } }, poele = { "proprio", 1, { arme = "poele" } } } do
-		local m = mannequin(def[1], def[2], def[3])
+		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
 			porterCosmetiques(nil, m, def[3] or {})
 			m.Name, m.Parent = nom, d
@@ -2964,7 +2969,8 @@ local function ambiance(maison)
 				prochainRugit = os.clock() + rng:NextNumber(26, 48)
 				local pp = manche.proprio and os.clock() > manche.reveil and not manche.proprio:GetAttribute("Embuscade") and racine(manche.proprio)
 				local a = rng:NextNumber(0, math.pi * 2)
-				jouerSon("rugit", pp and pp.Position or Vector3.new(math.cos(a) * 130, 12, math.sin(a) * 130), pp and 1.6 or 1, pp and 0.8 or 0.62, 420)
+				local cri = pp and Partie.chasseur().cri or { "rugit", 0.62 }
+				jouerSon(cri[1], pp and pp.Position or Vector3.new(math.cos(a) * 130, 12, math.sin(a) * 130), pp and 1.6 or 1, cri[2], 420)
 			end
 			if os.clock() > prochainCraquement then
 				prochainCraquement = os.clock() + rng:NextNumber(10, 22)
@@ -3486,7 +3492,7 @@ end
 
 -- Vitesse du propriétaire selon le moment : endormi ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
-	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne
+	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or Partie.statue(manche.proprio)
 	vitesse(manche.proprio, (fige or manche.gele) and 0 or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (type(manche.proprio) == "table" and Partie.elan or 1))
 end
 
@@ -3761,13 +3767,10 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 		Economie.quete(...)
 	end,
 	frapper = frapper, surArmoire = surArmoire, actions = actions, rugir = function(ou)
-		jouerSon("rugit", ou, 2, 0.85, 400)
+		local cri = Partie.chasseur().cri
+		jouerSon(cri[1], ou, 2, cri[2], 400)
 	end,
-	teleporter = teleporter, lieu = function(id, maison)
-		DEHORS.lieu(id, { maison = maison, terrain = workspace.Terrain, bloc = bloc, lattes = lattes, mur = BARDAGE, boiserie = BOISERIE, oublier = function(p)
-			actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
-		end })
-	end,
+	teleporter = teleporter, lattes = lattes, BARDAGE = BARDAGE, BOISERIE = BOISERIE,
 	convoi = DEHORS.convoi, creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
 })
 
@@ -3795,7 +3798,7 @@ local function feter(gagnants, perdants, proprio, contreBot)
 		end
 	end
 	local function figurant(role, classe, position, danse) -- un corps sans joueur : le cerf bot, et la bande qui complète la danse
-		local corps = creerCorps(role, classe)
+		local corps = creerCorps(role, classe, nil, role == "proprio")
 		if corps then
 			corps.HumanoidRootPart.Anchored = true
 			corps:SetAttribute("Danse", danse)
@@ -3890,6 +3893,7 @@ local function jouerManche(joueurs, rng, maison)
 	}
 	manche.lieu, manche.diff = Partie.lieu, Partie.diff
 	manche.fin = os.clock() + manche.diff.duree
+	tableau:SetAttribute("Lieu", manche.lieu) -- avant le reste : les écrans y lisent qui chasse
 	tableau:SetAttribute("EnManche", true)
 	tableau:SetAttribute("Alarme", nil)
 
@@ -3925,16 +3929,17 @@ local function jouerManche(joueurs, rng, maison)
 		tableauElectrique(maison, pieceCerf)
 		direRole(proprio, "")
 		etape(proprio, 2, "Premiere manche lancee")
-		effetClient:FireClient(proprio, "role", "LE CERF", "Des bandits fouillent ta maison. Écoute, traque, capture.")
+		effetClient:FireClient(proprio, "role", Partie.chasseur().nom:upper(), Partie.chasseur().accueil)
 		local m, delai = manche, CONFIG.DelaiProprio - (consommer(proprio, "cafe") and 3 or 0)
 		m.reveil, m.prochaineFrappe = os.clock() + delai, os.clock() + delai
 		proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + delai)
 		task.delay(delai + 0.05, function()
 			if manche == m then
 				vitesseProprio()
-				alerte(tousLesJoueurs(), "Le cerf est réveillé… COUREZ !", SANG, 2.5)
+				alerte(tousLesJoueurs(), Partie.chasseur().nom .. " se réveille… COUREZ !", SANG, 2.5)
 				if racine(proprio) then
-					jouerSon("rugit", racine(proprio).Position, 2, 0.8, 400)
+					local cri = Partie.chasseur().cri
+					jouerSon(cri[1], racine(proprio).Position, 2, cri[2], 400)
 				end
 			end
 		end)
@@ -3986,7 +3991,7 @@ local function jouerManche(joueurs, rng, maison)
 		local cerfMuet = proprio and proprio:GetAttribute("Embuscade")
 		if pp and not cerfMuet and os.clock() > prochainRale then
 			prochainRale = os.clock() + rng:NextNumber(6, 13)
-			jouerSon(rng:NextNumber() < 0.65 and "grogne" or "renifle", pp.Position, 1)
+			jouerSon(Partie.chasseur().sons[rng:NextNumber() < 0.65 and 1 or 2], pp.Position, 1)
 		end
 		local function grince(h) -- marche-t-il sur une latte ? pas deux fois en une seconde
 			local v = h.AssemblyLinearVelocity
@@ -4047,7 +4052,7 @@ local function jouerManche(joueurs, rng, maison)
 			gagner(j, CONFIG.Gains.Victoire + (manche.dernier == j and s == "actif" and CONFIG.Gains.Dernier or 0), "victoire")
 		end
 	end
-	annoncer(intrusGagnent and "Les ratons gagnent !" or "Le cerf gagne !")
+	annoncer(intrusGagnent and "Les ratons gagnent !" or Partie.chasseur().nom .. " gagne !")
 
 	local bilans, gagnants, perdants = {}, {}, {}
 	local livres, voulu, argent = manche.livres, manche.quota, manche.argent
@@ -4070,7 +4075,7 @@ local function jouerManche(joueurs, rng, maison)
 			local gagne = (j == proprio) ~= intrusGagnent
 			bilans[j] = {
 				titre = gagne and "VICTOIRE !" or "DÉFAITE",
-				texte = intrusGagnent and "Les ratons ont réussi leur cambriolage !" or "Le cerf a défendu sa maison !",
+				texte = intrusGagnent and "Les ratons ont réussi leur cambriolage !" or Partie.chasseur().victoire,
 				gagne = gagne,
 				camp = intrusGagnent and "raton" or "cerf",
 				livres = livres, voulu = voulu,
@@ -4347,7 +4352,7 @@ local function preparerMaison()
 	local rng = Random.new()
 	local maison = construireMaison(genererPlan(rng), rng)
 	Partie.decharge(maison)
-	DEHORS.lieu("manoir", { terrain = workspace.Terrain })
+	Partie.decorer("manoir")
 	return rng, maison
 end
 function DEHORS.tenter(joueurs, rng, maison) -- dans une fonction à part : ce script a presque ses 200 variables
@@ -4398,7 +4403,7 @@ while true do
 	while t > 0 and #joueurs >= besoin do
 		t = #joueurs == CONFIG.JoueursMax and math.min(t, 5) or t
 		place.compte.Text = string.format("DÉPART DANS %d  (%d/%d)", t, #joueurs, CONFIG.JoueursMax)
-		annoncer((#joueurs == 1 and "Seul contre un cerf affamé : départ dans " or "La partie commence dans ") .. t .. " s")
+		annoncer((#joueurs == 1 and "Seul contre le chasseur : départ dans " or "La partie commence dans ") .. t .. " s")
 		tableau:SetAttribute("Depart", t)
 		task.wait(1)
 		t -= 1

@@ -381,6 +381,53 @@ jouerManche({ A }, r5, mz5)
 assert(etapes == 3 and coups > CONFIG.DelaiComplice - 1 and coups < CONFIG.DelaiComplice + 5 and not manche, "seconde chance : etape " .. etapes .. ", ouvert apres " .. coups .. " s")
 print("5. seconde chance en solo : bon")
 
+---- 7. Les autres chasseurs : leurs deux capacités à eux, et rien ne reste coincé après
+for lieu, qui in { chateau = "Le Chevalier", backrooms = "La Créature" } do
+	brancherPas(nil)
+	A:SetAttribute("Lieu", lieu) D:SetAttribute("Lieu", lieu) etat[D].preference = "cerf" etat[D].dernierCerf = nil
+	local r7, mz7 = maisonNeuve()
+	Partie.regler({ A, D }, mz7, r7)
+	assert(Partie.lieu == lieu and Partie.chasseur().nom == qui, "chasseur du lieu")
+	local n, humain, vu = 0, D.Character.Humanoid, false
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		if n == 5 then
+			manche.reveil = os.clock() - 1
+			assert(manche.proprio == D and tableau:GetAttribute("Lieu") == lieu, "lieu annoncé")
+			vitesseProprio()
+			etat[D].recharges = {}
+			local normale = humain.WalkSpeed
+			assert(normale > 0, "réveillé")
+			Partie.pouvoir(D, 5)
+			assert(D:GetAttribute("Embuscade") == true, "embuscade")
+			if lieu == "chateau" then
+				assert(humain.WalkSpeed == 0 and humain.AutoRotate == false and D:GetAttribute("Pose") == "statue", "figé comme une armure")
+				Partie.pouvoir(D, 5)
+				assert(not D:GetAttribute("Embuscade") and humain.WalkSpeed == normale and humain.AutoRotate == true, "la 5 le libère")
+				etat[D].recharges[5] = 0
+				Partie.pouvoir(D, 5)
+				local force = Partie.puissanceCoup(D)
+				assert(force == 4 and humain.AutoRotate == true, "coup double, et il se tourne")
+				Partie.pouvoir(D, 2)
+				assert(not D:GetAttribute("Embuscade"), "charger le sort de sa pose")
+			else
+				assert(humain.WalkSpeed == normale, "la Créature marche dans le noir")
+				Partie.pouvoir(D, 2)
+			end
+			assert(racine(D):FindFirstChildOfClass("Attachment"), "file droit") -- le simulateur joue toute la charge d'un coup
+		elseif n == 200 then
+			assert(not racine(D):FindFirstChildOfClass("LinearVelocity"), "élan rendu")
+			vu = true
+			etat[A].dieu = nil A.Name = "antoninbretaud" Partie.admin(A, { "ratons" }) A.Name = "Ana"
+		end
+	end)
+	jouerManche({ A, D }, r7, mz7)
+	assert(vu and not manche, "manche finie")
+	print("7. " .. qui .. " : bon")
+end
+A:SetAttribute("Lieu", nil) D:SetAttribute("Lieu", nil)
+
 -- 6. Une erreur en pleine partie : le serveur ne reste pas bloqué
 local r6 = Random.new(6)
 local mz6 = construireMaison(genererPlan(r6), r6)

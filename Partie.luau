@@ -1,6 +1,284 @@
 -- Trash Bandits — règles de la manche : butin, décharge, vies, classes des ratons, capacités du cerf.
 -- À mettre dans ServerScriptService (ModuleScript nommé Partie). Le script Maison lui passe ses outils dans `o`.
 -- Tout est décidé ici, côté serveur : le client ne fait que demander « j'utilise la capacité n ».
+-- Les lieux : la même charpente, un autre endroit. Repeint la maison déjà construite, change le sol, l'air et ce qu'on y trouve.
+-- `o` : { maison, terrain, bloc, lattes, mur, boiserie, oublier } ; sans maison, on remet seulement le sol et l'air du manoir.
+local TERRE = {
+	manoir = { Grass = Color3.fromRGB(52, 62, 42), LeafyGrass = Color3.fromRGB(58, 58, 40), Ground = Color3.fromRGB(74, 62, 50), Mud = Color3.fromRGB(44, 36, 30) },
+	chalet = { Grass = Color3.fromRGB(196, 208, 226), LeafyGrass = Color3.fromRGB(182, 196, 218), Ground = Color3.fromRGB(156, 166, 186), Mud = Color3.fromRGB(116, 122, 138) },
+	chateau = { Grass = Color3.fromRGB(44, 50, 46), LeafyGrass = Color3.fromRGB(48, 48, 44), Ground = Color3.fromRGB(62, 60, 64), Mud = Color3.fromRGB(38, 36, 40) },
+	backrooms = { Grass = Color3.fromRGB(128, 116, 68), LeafyGrass = Color3.fromRGB(136, 122, 72), Ground = Color3.fromRGB(120, 106, 66), Mud = Color3.fromRGB(96, 84, 52) },
+	abandonnee = { Grass = Color3.fromRGB(62, 64, 44), LeafyGrass = Color3.fromRGB(74, 66, 40), Ground = Color3.fromRGB(58, 50, 42), Mud = Color3.fromRGB(34, 32, 28) },
+}
+local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng) : le château et les Backrooms ; le chalet et l'abandonnée sont dans `decorer`
+local function decorer(id, o)
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	for nom, couleur in TERRE[id] do
+		o.terrain:SetMaterialColor(M[nom], couleur)
+	end
+	local maison = o.maison
+	if id == "manoir" or not maison then
+		return
+	end
+	local rng, d = Random.new(), maison.dossier
+	local function piece(taille, cf, couleur, matiere, nom)
+		local p = o.bloc(d, taille, cf.Position, couleur, matiere, nom)
+		p.CFrame, p.CanCollide, p.CanQuery, p.CastShadow = cf, false, false, false
+		return p
+	end
+	local chalet = id == "chalet"
+	local RONDINS, PIN, NEIGE = C(98, 62, 40), C(158, 108, 68), C(222, 230, 242)
+	local function est(p, couleur) -- même couleur, à l'arrondi près
+		return (p.Color.R - couleur.R) ^ 2 + (p.Color.G - couleur.G) ^ 2 + (p.Color.B - couleur.B) ^ 2 < 1e-4
+	end
+	if LIEUX[id] then
+		return LIEUX[id](maison, piece, est, o, rng)
+	end
+	local n = 0
+	for _, p in d:GetDescendants() do
+		n += 1
+		if n % 1500 == 0 then
+			task.wait() -- pas tout dans la même image
+		end
+		if p:IsA("Texture") and p.Parent.Name == "PapierPeint" then
+			if chalet then
+				p.Color3 = p.Color3:Lerp(PIN, 0.7)
+			else
+				p.Color3 = p.Color3:Lerp(C(96, 100, 84), 0.62)
+			end
+		elseif p:IsA("BasePart") then
+			local dessus = p.Position.Y + p.Size.Y / 2
+			if est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then -- le bardage, les tours et les volets
+				p.Color = (chalet and RONDINS or C(94, 92, 84)):Lerp(Color3.new(), rng:NextNumber(0, 0.16))
+			elseif est(p, o.boiserie) then
+				p.Color = chalet and C(74, 46, 32) or C(142, 136, 120)
+			elseif p.Material == M.RoofShingles then
+				if chalet then
+					p.Color, p.Material = NEIGE, M.Snow
+				else
+					p.Color = C(56, 60, 48)
+				end
+			elseif p.Name == "PapierPeint" then
+				if chalet then
+					p.Color, p.Material = p.Color:Lerp(PIN, 0.75), M.WoodPlanks
+				else
+					p.Color = p.Color:Lerp(C(82, 86, 70), 0.62)
+				end
+			elseif p.Name == "Mur" and p.Material == M.SmoothPlastic then -- l'étage et le haut du grand salon
+				p.Color = chalet and p.Color:Lerp(PIN, 0.75) or p.Color:Lerp(C(82, 86, 70), 0.62)
+				p.Material = chalet and M.WoodPlanks or p.Material
+			elseif not chalet and p.Material == M.Neon and (p.Name == "Croisee" or p.Name == "Vitre" or p.Name == "VitreBow" or p.Name == "OeilDeBoeuf") then
+				if rng:NextNumber() < 0.85 then -- presque plus rien n'est allumé, et des planches barrent les vitres
+					p.Color, p.Material = C(20, 24, 28), M.Slate
+					local mince = p.Size.X < p.Size.Z
+					for k = 1, p.Name == "Croisee" and 2 or 0 do
+						local l = (mince and p.Size.Z or p.Size.X) + 0.8
+						piece(V(l, 0.6, p.Size[mince and "X" or "Z"] + 0.7), p.CFrame * CFrame.Angles(0, mince and math.pi / 2 or 0, 0) * CFrame.new(0, k * 1.5 - 2.2, 0) * CFrame.Angles(0, 0, rng:NextNumber(-0.35, 0.35)), C(96, 82, 68), M.WoodPlanks, "Planche")
+					end
+				end
+			elseif not chalet and (p.Name == "Rideau" or p.Name == "Salon" and p.Material == M.Fabric) then
+				p.Color = p.Color:Lerp(C(52, 48, 42), 0.7)
+			elseif chalet and (p.Name == "Palissade" or p.Name == "Soubassement") and p.Size.X * p.Size.Z > 1 then
+				piece(V(p.Size.X + 0.2, 0.35, p.Size.Z + 0.2), CFrame.new(p.Position.X, dessus + 0.1, p.Position.Z), NEIGE, M.Snow, "Neige")
+			end
+		end
+	end
+	if chalet then
+		-- Quatre rideaux de flocons autour de la maison, jamais dedans.
+		for _, r in { { 0, -78, 130, 34 }, { 0, 74, 130, 26 }, { -62, 0, 30, 120 }, { 62, 0, 30, 120 } } do
+			local nuage = piece(V(r[3], 1, r[4]), CFrame.new(r[1], 34, r[2]), NEIGE, nil, "Flocons")
+			nuage.Transparency = 1
+			local f = Instance.new("ParticleEmitter")
+			f.Size, f.Rate, f.EmissionDirection = NumberSequence.new(0.22), 70, Enum.NormalId.Bottom
+			f.Lifetime, f.Speed, f.SpreadAngle = NumberRange.new(7, 9), NumberRange.new(4, 5.5), Vector2.new(16, 16)
+			f.Color, f.LightInfluence, f.LightEmission = ColorSequence.new(NEIGE), 0.6, 0.25
+			f.Parent = nuage
+		end
+		return
+	end
+	-- Abandonnée : une lampe sur deux est morte, un tiers des portes sont tombées, le plancher grince partout.
+	for k = #maison.lampes, 1, -1 do
+		local l = maison.lampes[k]
+		if #maison.lampes > 8 and rng:NextNumber() < 0.5 then
+			l.lumiere.Enabled, l.part.Color, l.part.Material = false, C(52, 48, 44), M.SmoothPlastic
+			table.remove(maison.lampes, k)
+		end
+	end
+	for _, p in d:GetChildren() do
+		if p.Name == "Porte" and p.Position.Y > 0 and rng:NextNumber() < 0.34 then
+			piece(V(p.Size.X, 0.35, p.Size.Y), CFrame.new(p.Position.X, p.Position.Y - p.Size.Y / 2 + 0.24, p.Position.Z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), C(74, 56, 44), M.WoodPlanks, "PorteTombee")
+			o.oublier(p)
+			p:Destroy()
+		end
+	end
+	for _, m in maison.murs do -- { pied du mur, vers la pièce, le long de X, pièce } : lierre dehors, planches et toiles d'araignée dedans
+		local base, normale, long = m[1], m[2], m[3]
+		if typeof(m[4]) == "number" and rng:NextNumber() < 0.6 then
+			local x = rng:NextNumber(-9, 9)
+			local cf = CFrame.lookAlong(base + normale * 0.78 + (long and V(x, 0, 0) or V(0, 0, x)), normale)
+			for k = 1, 3 do -- le papier peint se décolle en lambeaux
+				piece(V(rng:NextNumber(0.7, 1.5), rng:NextNumber(1.6, 3.4), 0.06), cf * CFrame.new(k * 1.1 - 2, 9.4 - k * 0.5, -0.12) * CFrame.Angles(-0.12, 0, rng:NextNumber(-0.14, 0.14)), C(112, 106, 84), M.Fabric, "Lambeau")
+			end
+			for k = 1, 4 do
+				piece(V(rng:NextNumber(0.8, 2.2), 0.2, 0.5), cf * CFrame.new(rng:NextNumber(-3, 3), 0.12, -rng:NextNumber(0.6, 2.4)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), C(70, 56, 46), M.WoodPlanks, "Gravats")
+			end
+		end
+	end
+	for _, l in table.clone(maison.lattes) do
+		o.lattes(maison, l.X + rng:NextNumber(-1, 1), l.Y, l.Z - 9)
+	end
+end
+
+function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannières… et des armures vides. Presque toutes.
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	local PIERRE, SOMBRE, VITRAUX = C(136, 133, 140), C(84, 80, 88), { C(132, 34, 44), C(44, 62, 132), C(168, 118, 44), C(52, 104, 72) }
+	local d = maison.dossier
+	for n, p in d:GetDescendants() do
+		if n % 1500 == 0 then
+			task.wait()
+		end
+		if p:IsA("Texture") and (p.Parent.Name == "PapierPeint" or p.Parent.Name == "Sol") then
+			p:Destroy()
+		elseif p:IsA("BasePart") then
+			if p.Name == "PapierPeint" or p.Name == "Mur" then
+				p.Color, p.Material = PIERRE:Lerp(SOMBRE, rng:NextNumber(0, 0.35)), M.Cobblestone
+			elseif est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then
+				p.Color, p.Material = PIERRE:Lerp(SOMBRE, rng:NextNumber(0.1, 0.5)), M.Cobblestone
+			elseif est(p, o.boiserie) then
+				p.Color = SOMBRE
+			elseif p.Name == "Sol" then
+				p.Color, p.Material, p.Reflectance = C(78, 76, 84), M.Slate, 0.04
+			elseif p.Material == M.RoofShingles then
+				p.Color = C(36, 34, 46)
+			elseif p.Material == M.Neon and (p.Name == "Croisee" or p.Name == "Vitre" or p.Name == "VitreBow" or p.Name == "OeilDeBoeuf") then
+				p.Color = VITRAUX[rng:NextInteger(1, #VITRAUX)]
+			elseif p.Name == "Rideau" then
+				p.Color = C(84, 22, 30)
+			end
+		end
+	end
+	for _, l in maison.lampes do -- la lumière des torches
+		l.teinte = C(255, 150, 74)
+		l.part.Color, l.lumiere.Color = l.teinte, l.teinte
+	end
+	-- Le long des murs : une armure là où il y a la place, une bannière entre deux. Rien ne dit laquelle respire.
+	local armures, portes = 0, {}
+	for _, p in d:GetDescendants() do
+		if p:IsA("BasePart") and (p.Name == "Porte" or p.Name == "Mur" and p.Size.Y < 5) then -- un battant, ou le linteau d'un passage ouvert
+			table.insert(portes, p.Position)
+		end
+	end
+	local function gene(pied) -- jamais devant un passage
+		for _, q in portes do
+			if math.abs(q.Y - pied.Y) < 12 and ((q - pied) * V(1, 0, 1)).Magnitude < 7 then
+				return true
+			end
+		end
+		return false
+	end
+	for k, m in table.clone(maison.murs) do
+		local base, normale, long = m[1], m[2], m[3]
+		if typeof(m[4]) == "number" then
+			local pose = false
+			for _, x in armures < 6 and { 9, -9, 6.5, -6.5, 4, -4, 0 } or {} do
+				local pied = base + normale * 2.5 + (long and V(x, 0, 0) or V(0, 0, x))
+				if not pose and not gene(pied) and maison.libre(pied + V(0, 4.2, 0), long and V(4.8, 6, 2.8) or V(2.8, 6, 4.8)) then
+					local corps = o.armure(armures % 3 == 2)
+					if corps then
+						pose, armures = true, armures + 1
+						corps:PivotTo(CFrame.lookAlong(pied + V(0, corps:GetAttribute("Bas") or 0, 0), normale))
+						corps.Name, corps.Parent = "Armure", d
+					end
+				end
+			end
+			if not pose and k % 2 == 0 then
+				local x = rng:NextNumber(-6, 6)
+				local cf = CFrame.lookAlong(base + normale * 0.86 + (long and V(x, 0, 0) or V(0, 0, x)), normale)
+				piece(V(2.6, 0.18, 0.18), cf * CFrame.new(0, 10.4, 0), C(150, 114, 52), M.Metal, "Banniere")
+				piece(V(2.2, 5, 0.08), cf * CFrame.new(0, 7.9, 0), C(112, 24, 32), M.Fabric, "Banniere")
+				piece(V(0.9, 0.9, 0.06), cf * CFrame.new(0, 8.6, -0.06) * CFrame.Angles(0, 0, math.pi / 4), C(176, 134, 58), M.Fabric, "Banniere")
+				piece(V(0.7, 0.8, 0.08), cf * CFrame.new(-0.7, 5.1, 0) * CFrame.Angles(0, 0, 0.14), C(96, 20, 28), M.Fabric, "Banniere") -- le bas, mité
+			end
+		end
+	end
+end
+function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	local PAPIER, MOQUETTE, DALLE, NEON = C(204, 184, 104), C(146, 126, 74), C(200, 192, 160), C(255, 248, 206)
+	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true }
+	local d, plafonds, lustres = maison.dossier, {}, {}
+	for n, p in d:GetDescendants() do
+		if n % 1500 == 0 then
+			task.wait()
+		end
+		if not p.Parent then
+			continue -- parti avec son tableau
+		elseif p:IsA("Texture") then
+			if p.Parent.Name == "PapierPeint" then
+				p.Color3 = PAPIER
+			elseif p.Parent.Name == "Sol" then
+				p:Destroy()
+			end
+		elseif p:IsA("BasePart") then
+			local tapis = p.Name ~= "Sol" and (p.Material == M.Fabric or p.Material == M.Carpet) and p.Size.Y < 0.45 and p.Position.Y > 0.9 and p.Position.Y < 1.6
+			if (ENLEVES[p.Name] or tapis) and not p:FindFirstChildWhichIsA("ProximityPrompt", true) then
+				p:Destroy()
+			elseif p.Name == "PapierPeint" or p.Name == "Mur" or p.Name == "Lambris" or p.Name == "Relief" then
+				p.Color, p.Material = PAPIER, p.Name == "PapierPeint" and p.Material or M.SmoothPlastic
+			elseif p.Name == "Plinthe" then
+				p.Color = C(158, 138, 78)
+			elseif p.Name == "Sol" then
+				p.Color, p.Material, p.Reflectance = MOQUETTE:Lerp(C(110, 96, 58), rng:NextNumber(0, 0.5)), M.Carpet, 0
+			elseif p.Name == "Plafond" then
+				p.Color, p.Material = DALLE, M.Plaster
+				table.insert(plafonds, p)
+			elseif p.Position.Y > 9 and p.Position.Y < 13.2 and (p.Name == "Fil" or p.Name == "Douille" or p.Name == "Lampe" or p.Name == "Ampoule" or p.Name == "Piece") then
+				table.insert(lustres, p)
+			elseif p.Material == M.Neon and (p.Name == "Croisee" or p.Name == "Vitre" or p.Name == "VitreBow" or p.Name == "OeilDeBoeuf") then
+				p.Color, p.Material = C(172, 154, 86), M.SmoothPlastic
+			elseif p.Name == "Croisee" or est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then
+				p.Color = C(172, 154, 86)
+			elseif est(p, o.boiserie) then
+				p.Color = C(190, 172, 100)
+			elseif p.Material == M.RoofShingles then
+				p.Color = C(122, 108, 62)
+			elseif p.Material ~= M.Neon and p.Material ~= M.Glass then -- les meubles déteignent
+				p.Color = p.Color:Lerp(C(158, 140, 88), (p.Name == "Poutre" or p.Material == M.Wood or p.Material == M.WoodPlanks) and 0.66 or 0.42)
+			end
+		end
+	end
+	for _, l in maison.lampes do -- chaque lampe devient une dalle lumineuse au plafond
+		local p = l.part.Position
+		l.teinte = NEON
+		l.part.Color, l.lumiere.Color = NEON, NEON
+		for _, q in p.Y > 1 and p.Y < 13 and plafonds or {} do
+			local e = p - q.Position
+			if q.Position.Y < 16 and math.abs(e.X) < q.Size.X / 2 - 2 and math.abs(e.Z) < q.Size.Z / 2 - 2 then
+				local dalle = piece(V(5, 0.2, 2.4), CFrame.new(p.X, q.Position.Y - q.Size.Y / 2 - 0.08, p.Z), NEON, M.Neon, "Neon")
+				piece(V(5.3, 0.16, 2.7), dalle.CFrame * CFrame.new(0, 0.05, 0), C(150, 144, 120), M.Metal, "Neon")
+				l.lumiere.Parent, l.part = dalle, dalle
+				for _, r in lustres do -- l'ancien lustre s'en va
+					local ecart = (r.Position - p) * V(1, 0, 1)
+					if r.Parent and ecart.Magnitude < 3.4 and r.Position.Y > 9 then
+						r:Destroy()
+					end
+				end
+				break
+			end
+		end
+	end
+	for _, m in maison.murs do -- des taches d'humidité, et du papier qui se décolle
+		if typeof(m[4]) == "number" and rng:NextNumber() < 0.7 then
+			local x = rng:NextNumber(-8, 8)
+			local cf = CFrame.lookAlong(m[1] + m[2] * 0.79 + (m[3] and V(x, 0, 0) or V(0, 0, x)), m[2])
+			for k = 1, 3 do
+				piece(V(rng:NextNumber(0.8, 2), rng:NextNumber(0.6, 2.2), 0.03), cf * CFrame.new(k * 0.8 - 1.6, 0.8 + k * 0.4, -0.02 - k * 0.004), PAPIER:Lerp(C(96, 78, 40), 0.35 + k * 0.08), M.SmoothPlastic, "Humidite")
+			end
+			piece(V(0.9, 2.6, 0.06), cf * CFrame.new(1.6, 10, -0.2) * CFrame.Angles(-0.2, 0, 0.1), PAPIER:Lerp(C(255, 255, 255), 0.12), M.Fabric, "Lambeau")
+		end
+	end
+end
+
 return function(o)
 	local CONFIG, etat, racine, rgb = o.CONFIG, o.etat, o.racine, o.rgb
 	local V, M = Vector3.new, Enum.Material
@@ -298,13 +576,38 @@ return function(o)
 		return meilleurs[rng:NextInteger(1, #meilleurs)], haut > 0
 	end
 	P.lieu, P.diff = "manoir", CONFIG.Difficultes.normal
+	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne
+		return CONFIG.chasseur(P.lieu)
+	end
+	P.chasseur = chasseur
+	function P.decorer(id, maison) -- sans maison, seulement le sol
+		decorer(id, { maison = maison, terrain = workspace.Terrain, bloc = o.bloc, lattes = o.lattes, mur = o.BARDAGE, boiserie = o.BOISERIE,
+			oublier = function(p)
+				o.actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
+			end,
+			armure = function(poele) -- le même corps que le vrai, les yeux éteints
+				local corps = o.creerCorps("proprio", 1, poele and { arme = "poele" } or {}, true)
+				for _, p in corps and corps:GetDescendants() or {} do
+					if p:IsA("BasePart") then
+						p.Anchored, p.CanCollide = true, false
+						if p.Name == "Eyes" then
+							p.Color, p.Material = NOIR, M.SmoothPlastic
+						end
+					elseif p:IsA("Light") or p:IsA("AnimationController") then
+						p:Destroy()
+					end
+				end
+				return corps
+			end })
+	end
 	function P.regler(joueurs, maison, rng)
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
 		diff = choisie and diff or "normal"
 		P.diff = CONFIG.Difficultes[diff]
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
 			maison.lieu = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
-			o.lieu(maison.lieu, maison)
+			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
+			P.decorer(maison.lieu, maison)
 		end
 		P.lieu = maison.lieu
 	end
@@ -365,7 +668,7 @@ return function(o)
 	function ADMIN.ticket(_, _, cible)
 		if etat[cible] then
 			etat[cible].stock.ticket = (etat[cible].stock.ticket or 0) + 1
-			return cible.DisplayName .. " sera le cerf"
+			return cible.DisplayName .. " sera le chasseur"
 		end
 	end
 	function ADMIN.expulser(joueur, _, cible)
@@ -625,22 +928,85 @@ return function(o)
 		o.alerte({ joueur }, #points > 0 and "Des traces fraîches…" or "Rien. Ils se terrent.", ROUGE, 1.8)
 		return true
 	end
-	function CERF.charge(joueur, h, _, m)
-		o.jouerSon("grogne", h.Position, 1)
-		P.pose(joueur, "charge")
-		o.effetClient:FireAllClients("charge", joueur.Character)
+	local function devant(joueur, h, m) -- où il fonce : la Créature file droit sur le raton qu'elle voit, le Chevalier devant lui
+		local droit = (h.CFrame.LookVector * V(1, 0, 1)).Unit
+		if select(2, chasseur()) ~= "creature" then
+			return droit
+		end
+		local vise, loin = droit, 55
+		for j, s in m.intrus do
+			local hj = s == "actif" and not etat[j].cache and not j:GetAttribute("Ombre") and racine(j)
+			local d = hj and (hj.Position - h.Position) or V(0, 0, 0)
+			local plat = d * V(1, 0, 1)
+			if hj and plat.Magnitude > 1 and plat.Magnitude < loin and math.abs(d.Y) < 5 and plat.Unit:Dot(droit) > 0.7 then
+				local filtre = RaycastParams.new()
+				filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character, j.Character }, true
+				if not workspace:Raycast(h.Position, d, filtre) then
+					vise, loin = plat.Unit, plat.Magnitude
+				end
+			end
+		end
+		return vise
+	end
+	local function gresiller(h, m, duree) -- les lampes sautent autour de lui, lentement : pas de clignotement dangereux pour les épileptiques
 		task.spawn(function()
-			local fin, lance = os.clock() + 1.2, false
-			o.vitesse(joueur, 46)
+			local fin, touchees = os.clock() + duree, {}
+			while os.clock() < fin and o.manche() == m and not m.finie do
+				for _, l in m.maison.lampes do
+					if (l.part.Position - h.Position).Magnitude < 38 then
+						touchees[l] = true
+						l.lumiere.Enabled = not m.maison.courantCoupe and math.random() < 0.4
+					end
+				end
+				task.wait(0.4)
+			end
+			for l in touchees do
+				l.lumiere.Enabled = not m.maison.courantCoupe
+			end
+		end)
+	end
+	function CERF.charge(joueur, h, _, m)
+		local qui, id = chasseur()
+		local duree, allure, assomme, droit = table.unpack(qui.charge)
+		o.jouerSon(id == "cerf" and "grogne" or id == "chevalier" and "metal" or "coupure", h.Position, 1)
+		P.pose(joueur, "charge")
+		o.effetClient:FireAllClients("charge", joueur.Character, duree)
+		if id == "creature" then
+			gresiller(h, m, duree)
+		end
+		local elan
+		if droit then -- une fois lancé, il ne tourne plus : un pas de côté suffit
+			local sens = devant(joueur, h, m)
+			local attache = Instance.new("Attachment")
+			attache.Parent = h
+			elan = Instance.new("LinearVelocity")
+			elan.Attachment0, elan.RelativeTo, elan.VectorVelocity = attache, Enum.ActuatorRelativeTo.World, sens * allure
+			elan.ForceLimitsEnabled, elan.ForceLimitMode, elan.MaxAxesForce = true, Enum.ForceLimitMode.PerAxis, V(60000, 0, 60000) -- la chute reste libre
+			elan.Parent = h
+			task.delay(duree + 0.1, function() -- quoi qu'il arrive
+				attache:Destroy()
+				elan:Destroy()
+			end)
+		end
+		task.spawn(function()
+			local fin, lance, cliquetis = os.clock() + duree, false, 0
+			o.vitesse(joueur, allure)
 			while os.clock() < fin and o.manche() == m and not m.finie and os.clock() > m.sonne do
 				local v = (h.AssemblyLinearVelocity * V(1, 0, 1)).Magnitude
 				lance = lance or v > 32
 				if lance and v < 7 then
-					o.sonner(joueur, h, { duree = 1.4, repit = 4 }) -- le mur a gagné : les bois restent plantés dedans, puis sortent d'un coup
+					if elan then
+						elan:Destroy()
+					end
+					o.sonner(joueur, h, { duree = assomme, repit = 4 }) -- le mur a gagné : la tête reste plantée dedans, puis sort d'un coup
 					P.pose(joueur, "mur")
 					task.delay(1, o.jouerSon, "couine", h.Position, 1)
-					o.jouerSon("os", h.Position, 1)
+					o.jouerSon(id == "chevalier" and "metal" or "os", h.Position, 1)
 					return
+				end
+				if id == "chevalier" and os.clock() > cliquetis then
+					cliquetis = os.clock() + 0.24
+					o.jouerSon("metal", h.Position, 0.9, 1.2, 200)
 				end
 				for j, s in m.intrus do
 					local hj = racine(j)
@@ -649,6 +1015,9 @@ return function(o)
 					end
 				end
 				task.wait(0.05)
+			end
+			if elan then
+				elan:Destroy()
 			end
 			if o.manche() == m and m.proprio == joueur then
 				o.vitesseProprio()
@@ -723,11 +1092,12 @@ return function(o)
 		end)
 		return true
 	end
-	local function regard(joueur, allume)
+	local function regard(joueur, allume) -- les yeux, et le tube au néon de la Créature
 		local corps = o.corpsDe(joueur)
 		for _, p in corps and corps.Details:GetChildren() or {} do
-			if p.Name == "Eyes" then
-				p.Color, p.Material = allume and rgb(255, 26, 34) or NOIR, allume and M.Neon or M.SmoothPlastic
+			if p.Name == "Eyes" or p.Name == "Tube" then
+				p:SetAttribute("Teinte", p:GetAttribute("Teinte") or p.Color)
+				p.Color, p.Material = allume and p:GetAttribute("Teinte") or NOIR, allume and M.Neon or M.SmoothPlastic
 				local lueur = p:FindFirstChildOfClass("PointLight")
 				if lueur then
 					lueur.Enabled = allume
@@ -735,22 +1105,55 @@ return function(o)
 			end
 		end
 	end
-	local function finEmbuscade(joueur)
-		if joueur:GetAttribute("Embuscade") then
-			joueur:SetAttribute("Embuscade", nil)
-			regard(joueur, true)
+	function P.statue(joueur) -- le Chevalier joue les armures décoratives
+		return joueur ~= nil and joueur:GetAttribute("Embuscade") == true and select(2, chasseur()) == "chevalier"
+	end
+	local function figer(joueur, oui)
+		local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if humain then
+			humain.AutoRotate = not oui -- sinon il pivote avec le regard du joueur
+		end
+		if o.manche() then
+			o.vitesseProprio()
 		end
 	end
-	function CERF.embuscade(joueur) -- yeux éteints, pas muets : le prochain coup fait le double
-		joueur:SetAttribute("EmbuscadeFin", workspace:GetServerTimeNow() + CONFIG.EmbuscadeDuree)
+	local function finEmbuscade(joueur)
+		if joueur:GetAttribute("Embuscade") then
+			local statue = P.statue(joueur)
+			joueur:SetAttribute("Embuscade", nil)
+			regard(joueur, true)
+			if statue then
+				joueur:SetAttribute("Pose", nil)
+				figer(joueur, false)
+			end
+		end
+	end
+	function CERF.embuscade(joueur, h, _, m, duree) -- yeux éteints, pas muets : le prochain coup fait le double
+		joueur:SetAttribute("EmbuscadeFin", workspace:GetServerTimeNow() + duree)
 		joueur:SetAttribute("Embuscade", true)
-		P.pose(joueur, "embuscade")
+		local _, id = chasseur()
+		P.pose(joueur, id == "chevalier" and "statue" or "embuscade")
 		regard(joueur, false)
-		task.delay(CONFIG.EmbuscadeDuree, finEmbuscade, joueur)
+		if id == "chevalier" then
+			figer(joueur, true)
+		elseif id == "creature" then
+			o.jouerSon("coupure", h.Position, 0.7)
+			gresiller(h, m, duree)
+		end
+		local jeton = joueur:GetAttribute("EmbuscadeFin")
+		task.delay(duree, function()
+			if joueur:GetAttribute("EmbuscadeFin") == jeton then
+				finEmbuscade(joueur)
+			end
+		end)
 		return true
 	end
 	function P.puissanceCoup(joueur) -- dégâts du coup de hache
 		local surprise = joueur:GetAttribute("Embuscade") == true
+		if P.statue(joueur) then
+			figer(joueur, false) -- il se tourne vers sa proie pendant l'élan
+			joueur:SetAttribute("Pose", nil)
+		end
 		return surprise and 4 or 2, function()
 			finEmbuscade(joueur)
 		end
@@ -819,7 +1222,13 @@ return function(o)
 		if cerf and (os.clock() < m.reveil or os.clock() < m.sonne) or not cerf and (m.intrus[joueur] ~= "actif" or n ~= 1) then
 			return
 		end
-		local def = cerf and CONFIG.CapacitesCerf[n] or not cerf and CONFIG.Classes[joueur:GetAttribute("Classe")]
+		if cerf and P.statue(joueur) then -- toute autre touche le fait bouger ; la 5, elle, ne fait que ça
+			finEmbuscade(joueur)
+			if n == 5 then
+				return
+			end
+		end
+		local def = cerf and CONFIG.capacite(P.lieu, n) or not cerf and CONFIG.Classes[joueur:GetAttribute("Classe")]
 		if not def then
 			return
 		end
@@ -827,7 +1236,7 @@ return function(o)
 		if os.clock() < (e.recharges[n] or 0) then
 			return
 		end
-		if (cerf and CERF[def.id] or RATON[def.id])(joueur, h, e, m) then
+		if (cerf and CERF[def.id] or RATON[def.id])(joueur, h, e, m, def.duree or CONFIG.EmbuscadeDuree) then
 			e.recharges[n] = os.clock() + def.recharge
 			joueur:SetAttribute("Recharge" .. n, workspace:GetServerTimeNow() + def.recharge)
 		end
@@ -852,7 +1261,7 @@ return function(o)
 		h:SetNetworkOwner(nil)
 		modele:AddTag("CerfBot")
 		modele:SetAttribute("Classe", "Carry")
-		local bot = { Character = modele, DisplayName = "Le cerf", Name = "CerfBot", UserId = 0, Parent = modele }
+		local bot = { Character = modele, DisplayName = chasseur().nom, Name = "CerfBot", UserId = 0, Parent = modele }
 		function bot.GetAttribute(_, nom)
 			return modele:GetAttribute(nom)
 		end
@@ -1072,7 +1481,7 @@ return function(o)
 						humain:MoveTo(devant) -- en ligne droite : rien ne le gêne
 						if d > 13 and math.random() < R.charge and t > (etat[bot].recharges[2] or 0) then
 							P.pouvoir(bot, 2)
-							charge = t + 1.25 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
+							charge = t + chasseur().charge[1] + 0.05 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
 							humain:MoveTo(h.Position + (devant - h.Position).Unit * 60)
 						end
 					else
