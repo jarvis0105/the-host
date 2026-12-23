@@ -4357,6 +4357,20 @@ function DEHORS.tenter(joueurs, rng, maison) -- dans une fonction à part : ce s
 		alerte(tousLesJoueurs(), "Un souci a coupé la partie. On repart !", nil, 4)
 	end
 end
+function DEHORS.regler(joueurs, maison, rng) -- un lieu qui rate ne doit pas figer le serveur sur « départ dans 1 s » : on repart au manoir
+	local ok, err = pcall(Partie.regler, joueurs, maison, rng)
+	if not ok then
+		warn("Lieu impossible : " .. tostring(err))
+		maison.dossier:Destroy()
+		table.clear(actions)
+		rng, maison = preparerMaison()
+		ok, err = pcall(Partie.regler, joueurs, maison, rng, "manoir")
+		if not ok then
+			warn("Manoir impossible : " .. tostring(err))
+		end
+	end
+	return ok, rng, maison
+end
 local rng, maison = preparerMaison()
 
 while true do
@@ -4390,14 +4404,15 @@ while true do
 		effetClient:FireClient(j, "fondu", CONFIG.DureeDepart)
 	end
 	local noir = os.clock()
-	Partie.regler(joueurs, maison, rng) -- la maison change de lieu pendant que l'écran est noir
+	local pret
+	pret, rng, maison = DEHORS.regler(joueurs, maison, rng) -- la maison change de lieu pendant que l'écran est noir
 	task.wait(math.max(0.1, CONFIG.DureeDepart - os.clock() + noir))
 	for k = #joueurs, 1, -1 do
 		if not (joueurs[k].Parent and racine(joueurs[k])) then
 			table.remove(joueurs, k)
 		end
 	end
-	if #joueurs < besoin then
+	if not pret or #joueurs < besoin then
 		for _, j in joueurs do
 			effetClient:FireClient(j, "fondu", 0) -- plus assez de monde : on rallume
 		end

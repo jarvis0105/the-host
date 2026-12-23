@@ -1415,7 +1415,9 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			if q.Position.Y < 16 and math.abs(e.X) < q.Size.X / 2 - 2 and math.abs(e.Z) < q.Size.Z / 2 - 2 then
 				local dalle = piece(V(5, 0.2, 2.4), CFrame.new(p.X, q.Position.Y - q.Size.Y / 2 - 0.08, p.Z), NEON, M.Neon, "Neon")
 				piece(V(5.3, 0.16, 2.7), dalle.CFrame * CFrame.new(0, 0.05, 0), C(150, 144, 120), M.Metal, "Neon")
-				l.lumiere.Parent, l.part = dalle, dalle
+				local neuve = l.lumiere:Clone() -- un lustre voisin a pu emporter l'ancienne : Roblox interdit de replacer un objet détruit
+				l.lumiere:Destroy()
+				neuve.Parent, l.lumiere, l.part = dalle, neuve, dalle
 				for _, r in lustres do -- l'ancien lustre s'en va
 					local ecart = (r.Position - p) * V(1, 0, 1)
 					if r.Parent and ecart.Magnitude < 3.4 and r.Position.Y > 9 then
@@ -2490,7 +2492,7 @@ return function(o)
 		end
 	end
 	local reperer
-	function P.regler(joueurs, maison, rng)
+	function P.regler(joueurs, maison, rng, secours) -- secours : le lieu imposé quand celui des joueurs n'a pas pu se construire
 		reperer(joueurs)
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
 		diff = choisie and diff or "normal"
@@ -2514,7 +2516,7 @@ return function(o)
 		tableau:SetAttribute("Contrat", id)
 		tableau:SetAttribute("Diff", diff)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
-			maison.lieu = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
+			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
 			P.decorer(maison.lieu, maison)
 			LIEUX.alleger(maison.dossier)

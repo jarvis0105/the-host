@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "32.1 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "32.2 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -94,7 +94,7 @@ local CONFIG = {
 	},
 	Saut = 7.2, -- hauteur d'un saut, en studs (celle de Roblox)
 	-- S'agripper : en l'air face à un rebord, le raton se hisse. haut : au-dessus du sol, sans talent ; bras : au-dessus de ses pieds.
-	Grimpe = { haut = 8, bras = 3.4, repit = 0.6 },
+	Grimpe = { haut = 8, bas = 5.5, bras = 3.4, repit = 0.6 }, -- sous `bas`, un saut normal suffit : pas de second élan
 	-- Les outils, un seul à la fois, offerts par le rang (articles « outil_… » du Catalogue).
 	Haltere = 0.7, -- part du poids qui reste
 	PlacesSacoche = 1,

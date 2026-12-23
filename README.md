@@ -40,7 +40,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 | T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
 | F / B | Lampe / emote | 5 | Embuscade : silence, puis coup double |
 
-**S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, jusqu'à 8 studs au-dessus du sol (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
+**S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
 À la décharge : **M** ouvre le menu. En partie, **M** ouvre la pause (la partie continue) : paramètres et, pour les ratons, quitter la partie. Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 

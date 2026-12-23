@@ -635,6 +635,21 @@ DEHORS.tenter({ A }, r6, mz6)
 Partie.tic = vraiTic
 assert(not manche and tableau:GetAttribute("EnManche") == nil and A:GetAttribute("EnPartie") ~= true and A:GetAttribute("Role") == nil, "apres une erreur, retour a la place")
 print("6. reprise après une erreur : bon")
+-- Un lieu qui ne se construit pas : une maison neuve, au manoir, et la partie part quand même
+do
+	local vrai, r, mz = Partie.regler, Random.new(8), nil
+	mz = construireMaison(genererPlan(r), r)
+	local rate = mz
+	Partie.regler = function(j, m, g, secours) if not secours then error("lieu simulé en panne") end return vrai(j, m, g, secours) end
+	local pret, r2, mz2 = DEHORS.regler({ A }, mz, r)
+	assert(pret and mz2 ~= rate and mz2.lieu == "manoir" and not rate.dossier.Parent, "un lieu en panne bloque le départ")
+	Partie.regler = function() error("tout en panne") end
+	pret, r2, mz2 = DEHORS.regler({ A }, mz2, r2)
+	assert(not pret and mz2.dossier.Parent, "deux pannes : retour à la file")
+	Partie.regler = vrai
+	mz2.dossier:Destroy()
+	print("6. lieu en panne, départ sauvé : bon")
+end
 
 ---- 10. Talents et outils : chacun change sa valeur, et tout se remet en place
 do

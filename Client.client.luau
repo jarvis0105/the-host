@@ -1690,7 +1690,7 @@ do
 		end
 		local bras = CONFIG.Grimpe.bras
 		local dessus = workspace:Raycast(Vector3.new(mur.Position.X, bas + bras, mur.Position.Z) + sens * 0.7, Vector3.new(0, -bras, 0), filtre)
-		if not dessus or dessus.Normal.Y < 0.8 or dessus.Position.Y - sol.Position.Y > CONFIG.Grimpe.haut + griffes then
+		if not dessus or dessus.Normal.Y < 0.8 or dessus.Position.Y - sol.Position.Y > CONFIG.Grimpe.haut + griffes or dessus.Position.Y - sol.Position.Y < CONFIG.Grimpe.bas then
 			return
 		end
 		local y = dessus.Position.Y
