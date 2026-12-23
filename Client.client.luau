@@ -31,7 +31,7 @@ end
 local function role()
 	return joueur:GetAttribute("Role")
 end
-local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, cri = 139162107746216, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445, pas = 9120880067, siffle = 9120742710, prise = 9119669065 }
+local SONS = { clic = 88442833509532, pieces = 93529351909119, choc = 1846887425, stinger = 1837950656, vent = 9114057128, grogne = 9114630281, os = 9119559518, couine = 9125994570, craquement = 9120830503, poursuite = 1841476877, moteur = 9125345489, klaxon = 9114402481, pneus = 9113661517, tintement = 9113849445, pas = 9120880067, siffle = 9120742710, prise = 9119669065 }
 
 ---------------------------------------------------------------- Lampe torche, mains et objets tenus
 
@@ -112,13 +112,13 @@ support.Transparency = 1
 local torche = Instance.new("SpotLight")
 torche.Face = Enum.NormalId.Front
 torche.Range = 60
-torche.Angle = 58
-torche.Brightness = 4.5
+torche.Angle = 76
+torche.Brightness = 6
 torche.Color = rgb(255, 236, 200)
 torche.Shadows = true
 torche.Parent = support
 local halo = Instance.new("SpotLight") -- le bord doux du faisceau : on voit aussi où l'on met les pieds
-halo.Face, halo.Range, halo.Angle, halo.Brightness, halo.Color, halo.Shadows, halo.Parent = Enum.NormalId.Front, 30, 120, 0.9, torche.Color, false, support
+halo.Face, halo.Range, halo.Angle, halo.Brightness, halo.Color, halo.Shadows, halo.Parent = Enum.NormalId.Front, 34, 135, 1.3, torche.Color, false, support
 
 -- Chaque modèle tenu en main : { taille, couleur, décalage, matériau, forme }. L'avant est -Z.
 local TOURNE = CFrame.Angles(0, math.rad(90), 0)
@@ -201,6 +201,24 @@ local function modele(nom, gauche)
 			end
 		end
 		copie.Parent = camera
+	end
+	if nom == "arme" and membres then -- un chasseur sculpté voit ses propres mains sur le manche
+		function MAINS.ganter(double)
+			for _, q in double.Details:GetChildren() do
+				local k = ({ RightLowerArm = 1, RightHand = 2 })[q:GetAttribute("Membre") or ""]
+				if k then
+					local p = q:Clone()
+					for _, w in p:GetChildren() do
+						if w:IsA("WeldConstraint") then
+							w:Destroy()
+						end
+					end
+					p.Anchored, p.CastShadow, p.LocalTransparencyModifier, p.Parent = true, false, 0, camera
+					parts[k][1]:Destroy()
+					parts[k] = { p, CFrame.new(0, 0.7, 0.45) * CFrame.Angles(math.rad(38), math.rad(12), 0) * CFrame.new(0, 0, k == 1 and 1.02 or 0) * CFrame.Angles(math.rad(90), 0, 0) }
+				end
+			end
+		end
 	end
 	return function(cf) -- nil = caché
 		for _, p in parts do
@@ -882,7 +900,8 @@ end
 local panique = { reglage = 1, force = 0, suite = 0, but = Vector3.zero, angle = Vector3.zero, ecart = CFrame.identity, depuis = -math.huge }
 local prochainRale = 0
 -- Ce que « Immersion », plus bas, partage avec l'image : le retard de la lampe, la chute, l'abri (0 dehors, 1 sous un toit).
-local sens = { regard = CFrame.identity, vy = 0, bas = 0, elan = 0, abri = 1, vent = 0.35, panne = 0, creux = 0 }
+local sens = { regard = CFrame.identity, vy = 0, bas = 0, elan = 0, abri = 1, vent = 0.35, panne = 0, creux = 0, file = Instance.new("BlurEffect") }
+sens.file.Name, sens.file.Size, sens.file.Parent = "Mouvement", 0, Lighting
 
 local function image(dt)
 	local cf = camera.CFrame
@@ -895,10 +914,14 @@ local function image(dt)
 		if t > sens.panne then
 			sens.panne, sens.creux = t + 1.5 + math.random() * 4, t + 0.04 + math.random() * 0.09
 		end
-		torche.Brightness = UI.secousses and proche < 0.5 and t < sens.creux and 1.3 or 4.5
+		torche.Brightness = UI.secousses and proche < 0.5 and t < sens.creux and 1.8 or 6
+		-- Un regard qui tourne vite laisse une traînée ; jamais à l'arrêt, ni en marchant droit. L'écart de la lampe donne la vitesse.
+		local ecart = math.acos(math.clamp(sens.regard.LookVector:Dot(cf.LookVector), -1, 1))
+		sens.file.Size = dedans and UI.secousses and UI.details and math.clamp((ecart - 0.07) * 38, 0, 9) or 0
 	end
 	if sens.suivre then
 		sens.suivre(cf)
+		sens.frayeur.tic()
 	end
 	torche.Enabled = dedans and joueur:GetAttribute("TorcheEteinte") ~= true
 	halo.Enabled = torche.Enabled
@@ -1020,7 +1043,7 @@ local function image(dt)
 		end
 	end
 	camera.FieldOfView -= battement * 0.9
-	local champ = not dedans and 70 or sprinte and 84 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 76 or 72
+	local champ = not dedans and 70 or sprinte and 88 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 78 or 77
 	camera.FieldOfView += (champ - camera.FieldOfView) * math.min(dt * 7, 1)
 
 	-- On voit ses propres jambes en baissant les yeux (Roblox cache tout le corps en première personne).
@@ -1160,6 +1183,9 @@ do
 		if hanche and genou and cheville then
 			l1, l2 = (hanche.Attachment1.Position - genou.Attachment0.Position).Magnitude, (genou.Attachment1.Position - cheville.Attachment0.Position).Magnitude
 		end
+		if j == joueur and double:GetAttribute("Sculpte") and MAINS.ganter then
+			MAINS.ganter(double)
+		end
 		corpsAnimes[double] = { genre = achetee and achetee.allure or double:GetAttribute("Chasseur") == "creature" and "pantin" or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
@@ -1211,7 +1237,11 @@ do
 			if c.joueur then
 				local geste, t, force = gesteDe(c.joueur)
 				if geste then
-					poser(c, geste[2](t), force)
+					local p = geste[2](t)
+					if p.Root and p.LeftHip then
+						p.Root += Vector3.yAxis * (2.29 - c.l1 - c.l2) * (1 - p.LeftHip.UpVector.Y) -- `plier` compte sur des jambes de 2,29 ; celles des sculptures sont plus longues
+					end
+					poser(c, p, force)
 				end
 			end
 		end
@@ -1528,10 +1558,10 @@ local function creerAction(nom, touches, dessin, arc, angle, visiblePour)
 		lien.Parent = a
 	end
 	if dessin then
-		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.16, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(nom == "Frapper" and 86 or 74, nom == "Frapper" and 86 or 74), Visible = false })
-		arrondir(b, 43, 1.5, UI.H.OS)
-		b.UIStroke.Transparency = 0.82
-		icone(b, "h_" .. dessin, 48, UDim2.fromScale(0.5, 0.5))
+		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.6, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(nom == "Frapper" and 86 or 74, nom == "Frapper" and 86 or 74), Visible = false })
+		arrondir(b, 43, 1, UI.H.OS)
+		b.UIStroke.Transparency = 0.55
+		icone(b, "h_" .. dessin, 42, UDim2.fromScale(0.5, 0.5))
 		local lien = Instance.new("InputBinding")
 		lien.UIButton = b
 		lien.Parent = a
@@ -1901,7 +1931,11 @@ local vignette = cadre(ecranGui("Vignette", -5, true), { Size = UDim2.fromScale(
 for _, angle in { 0, 90 } do
 	local fondu = Instance.new("UIGradient")
 	fondu.Rotation = angle
-	fondu.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(0.22, 1), NumberSequenceKeypoint.new(0.78, 1), NumberSequenceKeypoint.new(1, 0.45) })
+	local t = {}
+	for _, q in { { 0, 0.02 }, { 0.05, 0.2 }, { 0.12, 0.54 }, { 0.22, 0.86 }, { 0.34, 1 }, { 0.66, 1 }, { 0.78, 0.86 }, { 0.88, 0.54 }, { 0.95, 0.2 }, { 1, 0.02 } } do
+		table.insert(t, NumberSequenceKeypoint.new(q[1], q[2]))
+	end
+	fondu.Transparency = NumberSequence.new(t)
 	fondu.Parent = cadre(vignette, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), ZIndex = -1 })
 end
 
@@ -2665,85 +2699,16 @@ function EFFETS.attrape(proprio, enCage)
 	local d = proprio and proprio:FindFirstChild("Deguisement")
 	local source = d and d:FindFirstChild("Corps") or corps and corps:FindFirstChild("chasseur")
 	if source then
-		local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = Vector3.new(0.25, 1, 0.7) })
-		local monde = Instance.new("WorldModel")
-		monde.Parent = vue
-		local double = source:Clone()
-		for _, p in double:GetDescendants() do
-			if p:IsA("BasePart") then
-				p.Anchored, p.LocalTransparencyModifier = true, 0
-				p.Transparency = p:GetAttribute("Avant") or p.Transparency
-			end
-		end
-		double:PivotTo(CFrame.new())
-		UI.gueule(double)
-		double.Parent = monde
-		local tete = double.Head
-		local taille = tete.Size.Y
-		local haut = double:GetAttribute("Visage") or taille * 0.5 -- la Créature a la tête bien plus haut
-		local cam = Instance.new("Camera")
-		cam.FieldOfView = 62
-		cam.Parent = vue
-		vue.CurrentCamera = cam
-		-- Dans le noir, il ne reste que ses yeux : loin d'un côté, puis plus près de l'autre, la tête penchée… puis plus rien. C'est ce vide qui fait peur.
-		-- Une fois sur trois, il n'y a qu'un seul regard : on ne peut pas s'y habituer.
-		local face, cote = tete.Position + Vector3.yAxis * haut, math.random() < 0.5 and -1 or 1
-		local yeux = {}
-		for _, p in double:GetDescendants() do
-			if p.Name == "Eyes" then
-				yeux[p] = p.Size
-			end
-		end
-		local function regard(distance, decalage, penche, duree)
-			cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * distance, face) * CFrame.Angles(0, math.rad(decalage), math.rad(penche))
-			vue.Visible = true
-			for p, ouvert in yeux do
-				p.Size = Vector3.new(ouvert.X, 0.02, ouvert.Z)
-				animer(p, 0.16, { Size = ouvert }, Enum.EasingStyle.Quint)
-			end
-			task.wait(duree)
-			vue.Visible = false
-		end
-		if math.random() > 0.34 then
-			regard(11, cote * 17, 0, 0.42)
-			task.wait(0.12)
-		end
-		son(SONS.craquement, 0.5)
-		regard(5, cote * -9, cote * 24, 0.38)
-		task.wait(0.34)
-		-- Il est là. Il surgit en deux images, le grand-angle lui déforme la gueule, sa tête se tord par à-coups.
-		vue.Ambient, vue.LightColor, vue.Visible = rgb(74, 34, 32), rgb(255, 170, 130), true
-		son(SONS.cri, 1)
-		son(SONS.stinger, 0.9)
-		son(SONS.os, 0.9)
-		secousse = 1
-		local doux, vise = not UI.secousses, tete.Position + Vector3.yAxis * haut
-		local t0, t = os.clock(), 0
-		while t < 1.05 do
-			t = os.clock() - t0
-			local a = math.min(t / (doux and 0.3 or 0.07), 1)
-			local mord = math.clamp((t - 0.88) / 0.17, 0, 1) -- à la fin, il se jette sur toi
-			local recul = taille * (6.2 - 4.35 * a - 0.2 * t - 0.45 * mord)
-			local force = doux and 0 or 5.5 * (1 - t * 0.6)
-			local tordu = doux and 0 or ({ 0, -13, 9, -20, 6 })[math.min(math.floor(t / 0.19) + 1, 5)] * cote
-			cam.FieldOfView = 62 + (doux and 6 or 26) * a
-			local cible = vise - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
-			cam.CFrame = CFrame.lookAt(cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -recul), cible)
-				* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
-			vue.ImageColor3 = not doux and t > 0.5 and t < 0.6 and rgb(255, 40, 30) or BLANC -- un seul éclair rouge : pas de clignotement rapide, dangereux pour les épileptiques
-			task.wait()
-		end
-		-- Noir. Puis son ombre dans le rouge : il ne reste que ses yeux.
-		vue.Visible = false
-		son(SONS.choc, 1)
-		task.wait(0.14)
-		ombre, vue.BackgroundTransparency, vue.ImageColor3 = vue, 1, BLANC
-		vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
-		vise = tete.Position + Vector3.yAxis * (haut - taille * 1.4)
-		cam.FieldOfView, cam.CFrame = 62, CFrame.lookAt(vise - Vector3.zAxis * taille * 6.4, vise)
-		vue.Visible = true
+		ombre = UI.jumpscare(scene, source, corps and corps:FindFirstChild("gueule"), SONS, CONFIG.Frayeurs, function()
+			secousse = 1
+		end)
 	end
-	son(SONS.couine, 0.6) -- la chute comique
+	UI.taire(1.2)
+	task.wait(1.25) -- plus rien, ni image ni son : le vide après le cri
+	son(SONS.choc, 0.9)
+	if ombre then
+		ombre.Visible = true
+	end
 	local rouge = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
 	UI.degrade(rouge, rgb(12, 4, 7), rgb(150, 12, 24))
 	if enCage then -- la cave : lui derrière les barreaux, le texte à gauche
@@ -2932,14 +2897,20 @@ chasse.SoundId = "rbxassetid://" .. SONS.poursuite
 chasse.Looped, chasse.Volume, chasse.SoundGroup = true, 0, UI.musique
 chasse.Parent = script
 chasse:Play()
+sens.frayeur = UI.hanter(CONFIG.Frayeurs)
+local function hanter()
+	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
+	sens.frayeur[enPartie() and "entrer" or "sortir"](lieu and CONFIG.Lieux[lieu].chasseur or "cerf", role() == "intrus")
+end
 local function majMusique()
 	local poursuivi = enPartie() and joueur:GetAttribute("Poursuite") == true
+	sens.frayeur.poursuite(poursuivi)
 	if poursuivi and chasse.Volume < 0.02 then
 		chasse.TimePosition = 0
 	end
 	animer(chasse, poursuivi and 0.5 or 2.5, { Volume = poursuivi and 0.5 or 0 })
 	if musique then
-		animer(musique, 1.5, { Volume = poursuivi and 0.1 or enPartie() and 0.4 or 0.08 })
+		animer(musique, 1.5, { Volume = poursuivi and 0.06 or enPartie() and 0.24 or 0.08 })
 	end
 end
 joueur:GetAttributeChangedSignal("Poursuite"):Connect(majMusique)
@@ -2984,7 +2955,7 @@ task.spawn(function()
 			for _, p in cibles do -- des étiquettes, pas les milliers d'enfants de la maison sept fois par seconde
 				if n < #contours then
 					local d = p.Position - oeil
-					if d.Magnitude < 42 and d.Unit:Dot(regard) > 0.9 then
+					if d.Magnitude < 42 and d.Unit:Dot(regard) > 0.84 then
 						local mur = workspace:Raycast(oeil, d, filtre)
 						if not mur or (mur.Position - p.Position).Magnitude < 3.5 then
 							n += 1
@@ -3008,7 +2979,7 @@ local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
 local function penombre() -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
 	local m = workspace:FindFirstChild("Maison")
 	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
-	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or lieu == "backrooms" and rgb(134, 124, 88) or lieu == "chateau" and rgb(86, 82, 92) or rgb(98, 84, 72)
+	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or lieu == "backrooms" and rgb(126, 116, 80) or lieu == "chateau" and rgb(76, 72, 84) or rgb(84, 72, 64)
 end
 workspace.ChildAdded:Connect(function(m)
 	if m.Name == "Maison" then
@@ -3022,12 +2993,14 @@ end)
 local function basculer()
 	local dedans = enPartie()
 	viseur.Visible, vignette.Visible = dedans, dedans
+	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
 	for d, chez in exterieur do
 		d.Parent = not dedans and chez or nil
 	end
 	if sens.entrer then
 		sens[dedans and "entrer" or "sortir"]()
 	end
+	hanter()
 	profondeur.Enabled = not dedans
 	Lighting.Brightness = dedans and 0 or soleil
 	Lighting.Ambient = dedans and penombre() or ambiance
@@ -3043,13 +3016,14 @@ local function basculer()
 		cible = nil
 		regarder(nil)
 	end
-	animer(filtre, 0.8, dedans and { TintColor = rgb(255, 248, 238), Contrast = 0.04, Saturation = 0.04 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
+	animer(filtre, 0.8, dedans and { TintColor = lieu == "chateau" and rgb(248, 241, 244) or rgb(255, 240, 216), Contrast = lieu == "chateau" and 0.14 or 0.22, Saturation = lieu == "backrooms" and 0.06 or 0.2 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
 	majMusique()
 	majTactile()
 end
 joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
 joueur:GetAttributeChangedSignal("Role"):Connect(function()
 	majTactile()
+	hanter()
 	if role() then
 		for _, p in manches do
 			p.Color = joueur:GetAttribute("Manche") or ENCRE

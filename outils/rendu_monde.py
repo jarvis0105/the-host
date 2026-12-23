@@ -1,5 +1,6 @@
 # blender -b -P rendu_monde.py -- sortie.png fichier.json[,...] ex,ey,ez cx,cy,cz [focale] [eevee] [ambiance]
-import bpy,json,sys,math,mathutils as mu
+import bpy,json,sys,os,math,mathutils as mu
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd())
 a=sys.argv[sys.argv.index('--')+1:];out,fs,e,c=a[:4];foc=float(a[4]) if len(a)>4 else 22;ee='eevee' in a;ouvre='coupe' in a
 for x in list(bpy.data.objects):bpy.data.objects.remove(x)
 S=bpy.context.scene;K=mu.Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
@@ -32,22 +33,43 @@ def mat(c,neon,m='',axe=0,trav=1):
         mx=N.new('ShaderNodeMix');mx.data_type='VECTOR';rp=N.new('ShaderNodeMapRange');rp.inputs['From Min'].default_value=.48;rp.inputs['From Max'].default_value=.6;Lk(n.outputs[0],rp.inputs['Value']);Lk(rp.outputs[0],mx.inputs['Factor']);mx.inputs[4].default_value=l;mx.inputs[5].default_value=(.16,.062,.026);Lk(mx.outputs[1],h.inputs[0])
     Lk(v,h.inputs['Scale']);Lk(h.outputs[0],b.inputs['Base Color']);bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.35;bp.inputs['Distance'].default_value=.12;Lk(v,bp.inputs['Height']);Lk(bp.outputs[0],b.inputs['Normal'])
     return t
+# Les motifs posés sur une face (« Texture » de Roblox), répétés à la bonne taille. Sans l'image dans outils/textures, la face reste unie.
+import os
+IMAGES={};D0=globals().get('D') or os.path.dirname(os.path.abspath(sys.argv[0] if not globals().get('__file__') else __file__))
+FACES={'Front':((0,0,-1),(-1,0,0),(0,1,0)),'Back':((0,0,1),(1,0,0),(0,1,0)),'Left':((-1,0,0),(0,0,1),(0,1,0)),'Right':((1,0,0),(0,0,-1),(0,1,0)),'Top':((0,1,0),(1,0,0),(0,0,-1)),'Bottom':((0,-1,0),(1,0,0),(0,0,1))}
+def motif(p,t,ou):
+    face,num,c,tu,tv,tr=t;f=D0+'/textures/'+num+'.png'
+    if VITE or not ee or not os.path.exists(f) or p['f']!='Block' or p['w']:return
+    k=(num,tuple(round(v,2) for v in c),round(tr,2))
+    if k not in IMAGES:
+        q=IMAGES[k]=bpy.data.materials.new('t');q.use_nodes=True;N=q.node_tree.nodes;Lk=q.node_tree.links.new;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=.6 if p['n']=='Sol' else .85
+        i=N.new('ShaderNodeTexImage');i.image=bpy.data.images.load(f,check_existing=True);x=N.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1;x.inputs[7].default_value=(*[v**2.2 for v in c],1)
+        Lk(i.outputs[0],x.inputs[6]);Lk(x.outputs[2],b.inputs['Base Color']);a=N.new('ShaderNodeMath');a.operation='MULTIPLY';a.inputs[1].default_value=1-tr;Lk(i.outputs[1],a.inputs[0]);Lk(a.outputs[0],b.inputs['Alpha'])
+    n,u,v=[mu.Vector(q) for q in FACES[face]];z=mu.Vector(p['s']);d=lambda a:abs(a.dot(z));o=n*(d(n)/2+.012);U,W=d(u),d(v)
+    me=bpy.data.meshes.new('t');me.from_pydata([o-u*U/2-v*W/2,o+u*U/2-v*W/2,o+u*U/2+v*W/2,o-u*U/2+v*W/2],[],[(0,1,2,3)]);uv=me.uv_layers.new()
+    for g,(a,b) in zip(uv.data,((0,-W/tv),(U/tu,-W/tv),(U/tu,0),(0,0))):g.uv=(a,b)
+    me.materials.append(IMAGES[k]);ob=bpy.data.objects.new('t',me);S.collection.objects.link(ob);ob.matrix_world=ou;ob.visible_shadow=False
 L=mu.Vector(eval('('+e+')'));cache={}
 P=[p for f in fs.split(',') for p in json.load(open(f,encoding='utf-8'))]
 if 'vite' in a: # vue large : rien derrière la caméra, ni les petites choses à l'intérieur de la maison
     ey=mu.Vector(eval('('+e+')'));vd=(mu.Vector(eval('('+c+')'))-ey).normalized();P=[p for p in P if (mu.Vector(p['p'])-ey).dot(vd)>-6 and (p['p'][2]>90 or max(p['s'])>2 and (p['p'][2]>52 or p['p'][1]>24))]
 if 'pres' in a: # une seule pièce : bien plus rapide
     ct=eval('('+c+')');P=[p for p in P if all(abs(p['p'][i]-ct[i])-max(p['s'])/2<R for i,R in (((0,34),(1,17),(2,26)) if 'grand' in a else ((0,20),(1,14),(2,20))))]
+import sculptures
+KI=mu.Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)))
 for p in P:
     if ouvre and p['p'][1]>float(a[a.index('coupe')+1]):continue
     fantome=p['tr']>.6
     if fantome and not p.get('txt'):continue
     r=p['r'];M=mu.Matrix(((r[0],r[1],r[2],p['p'][0]),(r[3],r[4],r[5],p['p'][1]),(r[6],r[7],r[8],p['p'][2]),(0,0,0,1)))
+    if p.get('g'):
+        z=p['s'];o=bpy.data.objects.new('p',sculptures.maille(p['g']));S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Diagonal((*z,1))@KI;continue
     neon=p['m']=='Neon';z=p['s'];o3=sorted(range(3),key=lambda q:-z[q]);k=(p['f'],p['w'],tuple(round(v,2) for v in p['c']),p['m'],tuple(round(v,1) for v in z))
     if k not in cache:
         me=(w if p['w'] else {'Cylinder':cyl,'Ball':sph}.get(p['f'],cube)).copy();me.materials.clear();me.materials.append(mat(p['c'],neon,p['m'],o3[0],o3[1]));me.transform(mu.Matrix.Diagonal((*z,1)));cache[k]=me
     if not fantome:
         o=bpy.data.objects.new('p',cache[k]);S.collection.objects.link(o);o.matrix_world=K@M
+    for t in p.get('x') or []:motif(p,t,K@M)
     if p.get('txt'):
         cu=bpy.data.curves.new('t','FONT');cu.body=p['txt'];cu.align_x=cu.align_y='CENTER';n=p['txt'].split('\n');cu.size=min(p['s'][1]*.8/len(n),p['s'][0]*1.7/max(map(len,n)))
         o=bpy.data.objects.new('t',cu);S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Translation((0,0,p['s'][2]/2+.05));cu.materials.append(mat(p['tc'],False))

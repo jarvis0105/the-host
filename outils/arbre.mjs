@@ -11,6 +11,7 @@ export function lire(f){const d=fs.readFileSync(f);let p=32;const cl={},par=new 
    if((k==="size"||k==="Size")&&ty===14){const X=inter(b,q,N).map(fl),Y=inter(b,q+4*N,N).map(fl),Z=inter(b,q+8*N,N).map(fl);ids.forEach((x,j)=>(prop[x]??={}).size=[X[j],Y[j],Z[j]])}
    if(k==="CFrame"&&ty===16){let z=q;const R=[];for(let j=0;j<N;j++){const id=b[z++];if(id===0){const m=[];for(let a=0;a<9;a++){m.push(b.readFloatLE(z));z+=4}R.push(m)}else{const v=[[1,0,0],[0,1,0],[0,0,1],[-1,0,0],[0,-1,0],[0,0,-1]],o=id-1,a=v[Math.floor(o/6)],u=v[o%6],w=[a[1]*u[2]-a[2]*u[1],a[2]*u[0]-a[0]*u[2],a[0]*u[1]-a[1]*u[0]];R.push([a[0],u[0],w[0],a[1],u[1],w[1],a[2],u[2],w[2]])}}
      const X=inter(b,z,N).map(fl),Y=inter(b,z+4*N,N).map(fl),Z=inter(b,z+8*N,N).map(fl);ids.forEach((x,j)=>Object.assign(prop[x]??={},{pos:[X[j],Y[j],Z[j]],rot:R[j]}))}
+   if(k==="WorldPivotData"&&ty===30){let z=q+1;const plein=[];for(let j=0;j<N;j++)plein.push(b[z++]===0?(z+=36,false):b[z-1]===2);const X=inter(b,z,N).map(fl),Y=inter(b,z+4*N,N).map(fl),Z=inter(b,z+8*N,N).map(fl);ids.forEach((x,j)=>{if(b[z+12*N+1+j]&&plein[j])(prop[x]??={}).pivot=[X[j],Y[j],Z[j]]})} // sans rotation seulement
    if(k==="Color3uint8"){ids.forEach((x,j)=>(prop[x]??={}).col=[b[q+j],b[q+N+j],b[q+2*N+j]])}
    globalThis.dbgP?.(cl[i].k,k,ty);if(/^(shape|Shape)$/.test(k)&&ty===18){inter(b,q,N).forEach((v,j)=>(prop[ids[j]]??={}).forme=v)}
    if(/^Part[01](Internal)?$/.test(k)&&ty===19){refs(b,q,N).forEach((v,j)=>(prop[ids[j]]??={})[k.slice(0,5)]=v)}

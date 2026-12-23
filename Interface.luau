@@ -20,8 +20,9 @@ local C = {
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
-UI.HUD = Font.fromEnum(Enum.Font.DenkOne) -- une seule police dans tout le jeu
-UI.TITRE, UI.CORPS = UI.HUD, UI.HUD
+UI.HUD = Font.fromEnum(Enum.Font.SpecialElite) -- en partie : une machine à écrire, un rapport de police
+UI.TITRE = Font.fromEnum(Enum.Font.DenkOne) -- les menus et la décharge
+UI.CORPS = UI.TITRE
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -43,16 +44,151 @@ workspace.DescendantAdded:Connect(ranger)
 for _, d in workspace:GetDescendants() do
 	ranger(d)
 end
-function UI.son(id, volume)
+-- Le silence total, d'un coup : les bruits brefs s'arrêtent net, tout le reste se tait `duree` secondes ; la musique, elle, revient en douceur.
+function UI.taire(duree)
+	for _, s in script:GetChildren() do
+		if s:IsA("Sound") then
+			s:Destroy()
+		end
+	end
+	for _, g in { UI.musique, UI.effets } do
+		local e = g:FindFirstChild("Silence") or Instance.new("EqualizerSoundEffect")
+		e.Name, e.LowGain, e.MidGain, e.HighGain, e.Priority, e.Parent = "Silence", -80, -80, -80, 9, g
+		if g == UI.musique then
+			TweenService:Create(e, TweenInfo.new(2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 0, false, duree), { LowGain = 0, MidGain = 0, HighGain = 0 }):Play()
+			Debris:AddItem(e, duree + 2)
+		else
+			Debris:AddItem(e, duree)
+		end
+	end
+end
+function UI.son(id, volume, vitesse, debut)
 	local s = Instance.new("Sound")
 	s.SoundId, s.Volume, s.SoundGroup, s.Parent = "rbxassetid://" .. id, volume or 0.6, UI.effets, script
+	s.PlaybackSpeed, s.TimePosition = vitesse or 1, debut or 0
 	s:Play()
 	Debris:AddItem(s, 8)
+	return s
 end
 function UI.animer(objet, duree, props, style, sens)
 	local t = TweenService:Create(objet, TweenInfo.new(duree, style or Enum.EasingStyle.Quad, sens or Enum.EasingDirection.Out), props)
 	t:Play()
 	return t
+end
+
+-- La peur par l'oreille, chez soi seulement : un grondement sourd, des bruits au loin qui ne veulent rien dire, et lui, qu'on entend respirer avant de le voir.
+-- En embuscade, il ne s'entend pas. `f` : Frayeurs, dans Config.
+function UI.hanter(f)
+	local dossier = Instance.new("Folder") -- à part : `taire` arrête ce qui est posé dans le script
+	dossier.Name, dossier.Parent = "Frayeur", script
+	local function boucle(d)
+		local s = Instance.new("Sound")
+		s.SoundId, s.Looped, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. d[1], true, 0, d[3] or 1, UI.effets, dossier
+		return s
+	end
+	local fond = boucle(f.fond)
+	local voix, souffle, chez
+	local poursuivi, calme, dernier, prochain, suite = false, 0, -60, 0, 0
+	local function pres(ici) -- le chasseur le plus proche, s'il ne se cache pas
+		local mieux, distance = nil, f.portee
+		local corps = game:GetService("CollectionService"):GetTagged("CerfBot")
+		for _, j in Players:GetPlayers() do
+			if j:GetAttribute("Role") == "proprio" and j.Character then
+				table.insert(corps, j.Character)
+			end
+		end
+		for _, m in corps do
+			local h = m:FindFirstChild("HumanoidRootPart")
+			local d = h and (h.Position - ici).Magnitude or math.huge
+			if d < distance and not (Players:GetPlayerFromCharacter(m) or m):GetAttribute("Embuscade") then
+				mieux, distance = h, d
+			end
+		end
+		return mieux
+	end
+	local function respirer(h)
+		chez = h
+		if souffle then
+			souffle:Destroy()
+		end
+		souffle = h and boucle(voix)
+		if souffle then
+			souffle.RollOffMode, souffle.RollOffMinDistance, souffle.RollOffMaxDistance, souffle.Parent = Enum.RollOffMode.InverseTapered, 7, f.portee, h
+			souffle:Play()
+			UI.animer(souffle, 0.8, { Volume = voix[2] })
+		end
+	end
+	local H = {}
+	function H.entrer(chasseur, raton)
+		H.sortir()
+		fond:Play()
+		UI.animer(fond, 6, { Volume = f.fond[2] * (raton and 1 or 0.5) })
+		if not raton then
+			return
+		end
+		task.spawn(function() -- un cri qui se charge au moment de crier arrive trop tard
+			local liste = {}
+			for _, q in { f.vu, f.attente, table.unpack(f.cri[chasseur] or f.cri.cerf) } do
+				table.insert(liste, boucle(q))
+			end
+			game:GetService("ContentProvider"):PreloadAsync(liste)
+			for _, s in liste do
+				s:Destroy()
+			end
+		end)
+		voix, prochain = f.souffle[chasseur] or f.souffle.cerf, os.clock() + f.tous[1]
+	end
+	function H.tic() -- appelé à chaque image, agit quatre fois par seconde
+		local t = os.clock()
+		if not voix or t < suite then
+			return
+		end
+		suite = t + 0.25
+		local ici = camera.CFrame.Position
+		local h = pres(ici)
+		if h ~= chez then -- parti, ou à l'affût : plus un bruit, tout de suite
+			respirer(h)
+		end
+		if calme > 0 and t > calme then
+			calme = 0
+			UI.animer(fond, 8, { Volume = f.fond[2] })
+		end
+		if t > prochain then
+			prochain = t + f.tous[1] + math.random() * (f.tous[2] - f.tous[1])
+			if not h and not poursuivi then
+				local q, a = f.loin[math.random(#f.loin)], math.rad(math.random() * 200 - 100)
+				local p = Instance.new("Part") -- dans le dos ou sur le côté, jamais devant
+				p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = "AuLoin", Vector3.one, 1, true, false, false, false
+				p.CFrame = CFrame.new(ici) * camera.CFrame.Rotation * CFrame.new(math.sin(a) * 50, 4, math.cos(a) * 50)
+				local s = boucle(q)
+				s.Looped, s.Volume, s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance, s.Parent = false, q[2], Enum.RollOffMode.InverseTapered, 24, 160, p
+				p.Parent = workspace
+				s:Play()
+				Debris:AddItem(p, 18)
+			end
+		end
+	end
+	function H.sortir()
+		respirer(nil)
+		voix, poursuivi, calme = nil, false, 0
+		UI.animer(fond, 1.5, { Volume = 0 })
+	end
+	function H.poursuite(oui)
+		if oui == poursuivi then
+			return
+		end
+		poursuivi = oui
+		if oui then
+			if os.clock() > dernier + 14 then
+				dernier = os.clock()
+				UI.son(f.vu[1], f.vu[2])
+			end
+		else -- semé : même le grondement s'arrête, et on se demande où il est
+			calme = os.clock() + 5
+			UI.animer(fond, 0.4, { Volume = 0 })
+		end
+	end
+	return H
 end
 
 function UI.ecran(nom, ordre, plein)
@@ -432,7 +568,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. modele .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
 	task.spawn(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
-		local source = galerie and galerie:WaitForChild(modele, 10)
+		local source = galerie and (skin and galerie:FindFirstChild(skin.id) or galerie:WaitForChild(modele, 10)) -- un skin sculpté a son propre mannequin
 		if not (source and vue.Parent) then
 			return
 		end
@@ -446,7 +582,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 		end
 		if skin and skin.slot == "sac" then
 			Catalogue.poserSac(m, skin, 1.7, coller)
-		elseif skin then
+		elseif skin and source.Name ~= skin.id then
 			Catalogue.costumer(m, skin, coller)
 		end
 		m:PivotTo(CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or -22), 0)) -- un sac se regarde de dos
@@ -714,20 +850,32 @@ local function poser(m, p)
 	local function lieu(q)
 		return base:PointToObjectSpace(q.Position)
 	end
-	local hautBuste, hanche, large = lieu(buste).Y + buste.Size.Y / 2, lieu(bassin).Y - 0.1, buste.Size.X / 2
+	local sculpte = m:GetAttribute("Sculpte")
+	local hautBuste, hanche, large = lieu(buste).Y + buste.Size.Y / 2, lieu(bassin).Y - 0.1, sculpte and 0.6 or buste.Size.X / 2
 	local tours = {}
 	for cote, s in { G = -1, D = 1 } do
 		local nom = s < 0 and "Left" or "Right"
 		local bras, jambe = m:FindFirstChild(nom .. "UpperArm"), m:FindFirstChild(nom .. "UpperLeg")
 		local e, h = bras and lieu(bras) + Vector3.new(-s * bras.Size.X * 0.3, bras.Size.Y * 0.35, 0) or Vector3.zero, jambe and lieu(jambe) + Vector3.new(0, jambe.Size.Y * 0.4, 0) or Vector3.zero
+		if sculpte then -- l'épaule et la hanche de la sculpture
+			e, h = base:PointToObjectSpace(bras[nom .. "ShoulderRigAttachment"].WorldPosition), base:PointToObjectSpace(jambe[nom .. "HipRigAttachment"].WorldPosition)
+		end
 		tours["Bras" .. cote], tours["Jambe" .. cote] = e, h
 	end
 	tours.Tete = Vector3.new(0, hautBuste, 0)
+	if sculpte then
+		tours.Tete = base:PointToObjectSpace(m.Head.NeckRigAttachment.WorldPosition)
+	end
 	for _, q in m:GetDescendants() do
 		if q:IsA("BasePart") and q ~= racine and q ~= buste and q ~= bassin then
 			local v = lieu(q)
 			local cote = v.X < 0 and "G" or "D"
 			local nom = v.Y > hautBuste + 0.05 and "Tete" or math.abs(v.X) > large + 0.04 and v.Y > hanche - 0.6 and "Bras" .. cote or v.Y < hanche and math.abs(v.Z) < 0.8 and "Jambe" .. cote
+			local membre = q:GetAttribute("Membre")
+			if membre then
+				cote = membre:sub(1, 4) == "Left" and "G" or "D"
+				nom = membre == "Head" and "Tete" or (membre:find("Arm") or membre:find("Hand")) and "Bras" .. cote or (membre:find("Leg") or membre:find("Foot")) and "Jambe" .. cote
+			end
 			if nom and p[nom] then
 				local pivot = base * CFrame.new(tours[nom])
 				q.CFrame = pivot * p[nom] * pivot:Inverse() * q.CFrame
@@ -737,6 +885,10 @@ local function poser(m, p)
 end
 -- Le cerf du jumpscare : bras tendus vers toi, gueule grande ouverte, crocs, langue, et le noir au fond.
 function UI.gueule(m)
+	local hache = m:FindFirstChild("Hache", true) -- les mains vides : elle passerait devant sa figure
+	if hache then
+		hache:Destroy()
+	end
 	poser(m, { BrasG = CFrame.Angles(math.rad(78), 0, math.rad(24)), BrasD = CFrame.Angles(math.rad(78), 0, math.rad(-24)) })
 	if m:GetAttribute("Chasseur") then -- le Chevalier relève sa visière (il n'y a personne dedans) ; la mâchoire de la Créature se décroche
 		local pivot = m.Head.CFrame * CFrame.new(0, 1.1, -0.2)
@@ -996,4 +1148,104 @@ function UI.scene(parent, nom, echelle, taille, position)
 	return vue
 end
 
+-- Le jumpscare : des yeux dans le noir, puis plus rien, puis il est sur toi. Rend la vignette, cachée, réglée sur son ombre pour l'écran suivant.
+function UI.jumpscare(scene, source, gueule, sons, f, secouer)
+	local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = Vector3.new(0.25, 1, 0.7) })
+	local monde = Instance.new("WorldModel")
+	monde.Parent = vue
+	local double = source:Clone()
+	for _, p in double:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.LocalTransparencyModifier = true, 0
+			p.Transparency = p:GetAttribute("Avant") or p.Transparency
+		end
+	end
+	double:PivotTo(CFrame.new())
+	UI.gueule(double)
+	double.Parent = monde
+	local tete, qui = double.Head, double:GetAttribute("Chasseur")
+	local taille = tete.Size.Y
+	local haut = double:GetAttribute("Visage") or taille * 0.5 -- la Créature a la tête bien plus haut
+	-- Sculpté : distance de la caméra une fois qu'il est là, puis quand il mord ; de combien elle passe sous ses yeux ; et où elle vise.
+	local plan = double:GetAttribute("Sculpte") and (qui == "chevalier" and { 1.75, 1, 0.1, -0.12 } or qui == "creature" and { 1.6, 0.8, 0.3, -0.25 } or { 2.15, 1.7, 0.55, -0.15 })
+	gueule = plan and not qui and gueule and gueule:Clone()
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 62
+	cam.Parent = vue
+	vue.CurrentCamera = cam
+	-- Dans le noir, il ne reste que ses yeux : loin d'un côté, puis plus près de l'autre, la tête penchée… puis plus rien. C'est ce vide qui fait peur.
+	-- Une fois sur trois, il n'y a qu'un seul regard : on ne peut pas s'y habituer.
+	local face, cote = tete.Position + Vector3.yAxis * haut, math.random() < 0.5 and -1 or 1
+	local yeux = {}
+	for _, p in double:GetDescendants() do
+		if p.Name == "Eyes" then
+			yeux[p] = p.Size
+		end
+	end
+	local function regard(distance, decalage, penche, duree)
+		cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * distance, face) * CFrame.Angles(0, math.rad(decalage), math.rad(penche))
+		vue.Visible = true
+		for p, ouvert in yeux do
+			p.Size = Vector3.new(ouvert.X, 0.02, ouvert.Z)
+			UI.animer(p, 0.16, { Size = ouvert }, Enum.EasingStyle.Quint)
+		end
+		task.wait(duree)
+		vue.Visible = false
+	end
+	local aspire = UI.son(f.attente[1], f.attente[2], f.attente[3], f.attente[4])
+	if math.random() > 0.34 then
+		regard(plan and 5 or 11, cote * 17, 0, 0.42)
+		task.wait(0.12)
+	end
+	UI.son(sons.craquement, 0.5)
+	regard(plan and 2.6 or 5, cote * -9, cote * 24, 0.38)
+	aspire:Destroy() -- coupé net
+	task.wait(0.5)
+	-- Il est là. Il surgit en deux images, le grand-angle lui déforme la gueule, sa tête se tord par à-coups.
+	vue.Ambient, vue.LightColor, vue.Visible = rgb(74, 34, 32), rgb(255, 170, 130), true
+	for _, q in f.cri[qui or "cerf"] do -- un rugissement rauque, un cri aigu, un coup grave
+		UI.son(q[1], q[2], q[3], q[4])
+	end
+	UI.son(sons.os, 0.9)
+	secouer()
+	local doux = not UI.secousses
+	local t0, t = os.clock(), 0
+	while t < 1.05 do
+		t = os.clock() - t0
+		local a = math.min(t / (doux and 0.3 or 0.07), 1)
+		local mord = math.clamp((t - 0.88) / 0.17, 0, 1) -- à la fin, il se jette sur toi
+		local force = doux and 0 or 5.5 * (1 - t * 0.6)
+		local tordu = doux and 0 or ({ 0, -13, 9, -20, 6 })[math.min(math.floor(t / 0.19) + 1, 5)] * cote
+		local cible = face - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
+		local oeil = cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -taille * (6.2 - 4.35 * a - 0.2 * t - 0.45 * mord))
+		if gueule and t > 0.52 then -- la gueule s'ouvre en grand, et on tombe dedans
+			if gueule.Parent ~= monde then
+				gueule.Parent, double.Parent = monde, nil
+				secouer()
+			end
+			local fond = math.min((t - 0.52) / 0.5, 1)
+			cible = Vector3.new(0, gueule.Position.Y - 0.05 - 0.08 * fond, 0)
+			oeil, tordu = Vector3.new(0, gueule.Position.Y - 0.13, gueule.Position.Z - gueule.Size.Z / 2 - 1.15 + 0.8 * fond * fond), tordu * 0.4
+		elseif plan then
+			local pres = gueule and 0 or math.clamp((t - 0.6) / 0.42, 0, 1)
+			cible = face + Vector3.yAxis * (plan[4] - 0.2 * pres)
+			oeil = Vector3.new(face.X, face.Y - plan[3] * (1 - 0.4 * pres), -(8 + (plan[1] - 8) * a + (plan[2] - plan[1]) * pres * pres))
+		end
+		cam.FieldOfView = 62 + (doux and 6 or 26) * a
+		cam.CFrame = CFrame.lookAt(oeil, cible)
+			* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
+		vue.ImageColor3 = not doux and t > 0.5 and t < 0.6 and rgb(255, 40, 30) or C.BLANC -- un seul éclair rouge : pas de clignotement rapide, dangereux pour les épileptiques
+		task.wait()
+	end
+	-- Noir. Ensuite, son ombre dans le rouge : il ne reste que ses yeux.
+	if gueule then
+		gueule:Destroy()
+		double.Parent = monde
+	end
+	vue.Visible, vue.BackgroundTransparency, vue.ImageColor3 = false, 1, C.BLANC
+	vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
+	local vise = tete.Position + Vector3.yAxis * (haut - taille * 1.4)
+	cam.FieldOfView, cam.CFrame = 62, CFrame.lookAt(vise - Vector3.zAxis * taille * 6.4, vise)
+	return vue
+end
 return UI

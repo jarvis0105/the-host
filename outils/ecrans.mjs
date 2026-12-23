@@ -24,6 +24,7 @@ local action = { FireServer = function() end }
 `+src.slice(d,f)+"\nmajTactile()")}
 if(quoi==="victoire-promu")M.hooks.promu=true;if(role==="raton"){const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
  M.charger("menace",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface"))
+local Lighting = game:GetService("Lighting")
 local ecranGui, adapterA, cadre, arrondir, rgb = UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.rgb
 local SONS, son = { grogne = 1 }, function() end
 `+x("-- Le cerf approche : les bords","local function image(dt)")+"local peur, battement, temps = 1 - "+j.GetAttribute("Danger")+", 0.2, 0\n"+x("	menace.Enabled = peur > 0","	camera.FieldOfView -= battement"))}

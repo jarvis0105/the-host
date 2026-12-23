@@ -20,7 +20,7 @@ const pelage=()=>{const h=fs.readFileSync(M.D+"Hub.luau","utf8");return h.slice(
 {const src=fs.readFileSync(M.D+"Maison.server.luau","utf8"),cut=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
  M.charger("retouche",`local V, M, rgb = Vector3.new, Enum.Material, Color3.fromRGB
 local BLANC, MODELES = Color3.new(1, 1, 1), workspace.ModelesTest
-`+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+"\nlocal DEHORS = {}\n"+pelage()+"DEHORS.pelage = pelage\n"+cut("local function retoucher","\n-- Un corps sur mesure"))}
+`+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+"\nlocal DEHORS, Catalogue = {}, require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Catalogue\"))\n"+pelage()+"DEHORS.pelage = pelage\n"+cut("local function retoucher","\n-- Un corps sur mesure"))}
 const FORMES=["Ball","Block","Cylinder"];
 const ens=(id)=>{g.joueur.SetAttribute("Demarche",id);const o=pe.FindFirstChild("Deguisement");o?.Destroy?.();const x=modeles.FindFirstChild("CorpsCarry").Clone();x.pr.Name="Corps";x.SetAttribute("Role","intrus");x.ecrit("Parent",mk("Folder","Deguisement",pe));return x};
 M.hooks.joueurs=[g.joueur];g.joueur.SetAttribute("Classe","Carry");

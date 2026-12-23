@@ -471,10 +471,10 @@ local function cadre(dossier, base, leLongDeX)
 	local poteau = leLongDeX and Vector3.new(0.6, HP, 1.5) or Vector3.new(1.5, HP, 0.6)
 	local axe = leLongDeX and Vector3.new(1, 0, 0) or Vector3.new(0, 0, 1)
 	for _, s in { -1, 1 } do
-		bloc(dossier, poteau, base + axe * s * (P / 2 + 0.3) + Vector3.new(0, HP / 2, 0), rgb(82, 58, 43), Enum.Material.Wood)
+		bloc(dossier, poteau, base + axe * s * (P / 2 + 0.3) + Vector3.new(0, HP / 2, 0), rgb(82, 58, 43), Enum.Material.Wood, "Cadre")
 	end
 	local haut = leLongDeX and Vector3.new(P + 1.2, 0.6, 1.5) or Vector3.new(1.5, 0.6, P + 1.2)
-	bloc(dossier, haut, base + Vector3.new(0, HP + 0.3, 0), rgb(82, 58, 43), Enum.Material.Wood)
+	bloc(dossier, haut, base + Vector3.new(0, HP + 0.3, 0), rgb(82, 58, 43), Enum.Material.Wood, "Cadre")
 end
 
 -- Porte battante qu'on ouvre et ferme (touche E) : le propriétaire en ferme pour piéger, les intrus la claquent derrière eux.
@@ -484,7 +484,7 @@ local function porteBattante(dossier, base, leLongDeX, rng, angle)
 	local fermee = CFrame.new(base + Vector3.new(0, hauteur / 2, 0)) * (leLongDeX and CFrame.identity or CFrame.Angles(0, math.rad(90), 0))
 	-- Rotation autour de la charnière (bord gauche du battant).
 	local ouverte = fermee * CFrame.new(-largeur / 2, 0, 0) * CFrame.Angles(0, math.rad(angle), 0) * CFrame.new(largeur / 2, 0, 0)
-	local battant = creerPart({ Name = "Porte", Size = Vector3.new(largeur, hauteur, 0.4), Color = rgb(104, 70, 48), Material = Enum.Material.Wood, CastShadow = true }, dossier)
+	local battant = creerPart({ Name = "Porte", Size = Vector3.new(largeur, hauteur, 0.4), Color = rgb(108, 42, 34), Material = Enum.Material.Wood, CastShadow = true }, dossier)
 	local estOuverte = false -- toutes fermées au départ : une porte ouverte veut dire que quelqu'un est passé
 	battant.CFrame = fermee
 	local function souder(props, decalage)
@@ -498,8 +498,8 @@ local function porteBattante(dossier, base, leLongDeX, rng, angle)
 	end
 	for _, z in { -0.26, 0.26 } do
 		-- Deux panneaux en relief et une poignée ronde sur chaque face.
-		souder({ Name = "Relief", Size = Vector3.new(largeur - 2, 3.4, 0.16), Color = rgb(78, 53, 38), Material = Enum.Material.Wood }, CFrame.new(0, 1.7, z))
-		souder({ Name = "Relief", Size = Vector3.new(largeur - 2, 2, 0.16), Color = rgb(78, 53, 38), Material = Enum.Material.Wood }, CFrame.new(0, -2.1, z))
+		souder({ Name = "Relief", Size = Vector3.new(largeur - 2, 3.4, 0.16), Color = rgb(84, 30, 26), Material = Enum.Material.Wood }, CFrame.new(0, 1.7, z))
+		souder({ Name = "Relief", Size = Vector3.new(largeur - 2, 2, 0.16), Color = rgb(84, 30, 26), Material = Enum.Material.Wood }, CFrame.new(0, -2.1, z))
 		souder({ Name = "Poignee", Size = Vector3.one * 0.55, Color = rgb(170, 160, 150), Material = Enum.Material.Metal, Shape = Enum.PartType.Ball }, CFrame.new(largeur / 2 - 0.6, -0.4, z * 1.9))
 	end
 	local prompt = Instance.new("ProximityPrompt")
@@ -648,7 +648,7 @@ local PIECES = {
 		lustre = true,
 		rideau = rgb(110, 34, 42),
 		sol = rgb(206, 166, 128),
-		papier = rgb(96, 74, 92),
+		papier = rgb(122, 34, 38),
 		meubles = function()
 			return {
 				{ V(0, 0, 0), tapis(V(5, 0, 27.4), rgb(92, 24, 30)) },
@@ -661,7 +661,7 @@ local PIECES = {
 	Couloir = {
 		rideau = rgb(110, 34, 42),
 		sol = rgb(206, 166, 128),
-		papier = rgb(112, 70, 58),
+		papier = rgb(122, 34, 38),
 		meubles = function()
 			return {
 				{ V(0, 0, 0), tapis(V(5, 0, 27.4), rgb(92, 24, 30)) },
@@ -677,7 +677,7 @@ local PIECES = {
 	["Entrée"] = {
 		rideau = rgb(110, 34, 42),
 		sol = rgb(214, 176, 140),
-		papier = rgb(168, 142, 118),
+		papier = rgb(122, 34, 38),
 		meubles = function()
 			return {
 				{ V(0, 0, 0), tapis(V(5, 0, 27.4), rgb(92, 24, 30)) },
@@ -692,7 +692,7 @@ local PIECES = {
 		lustre = true,
 		rideau = rgb(120, 40, 40),
 		sol = rgb(206, 148, 104),
-		papier = rgb(168, 142, 118),
+		papier = rgb(122, 34, 38),
 		meubles = function()
 			return {
 				-- Le coin du feu : deux grands canapés face à face, le milieu reste libre (le cerf peut s'y réveiller).
@@ -721,7 +721,7 @@ local PIECES = {
 		rideau = rgb(150, 130, 70),
 		sol = rgb(206, 198, 186),
 		carreaux = rgb(214, 206, 190), -- carrelage au sol et sur le bas des murs
-		papier = rgb(84, 108, 76),
+		papier = rgb(70, 104, 66),
 		meubles = function()
 			return {
 				-- Le coin cuisson, en L
@@ -750,7 +750,7 @@ local PIECES = {
 		lustre = true,
 		rideau = rgb(84, 30, 46),
 		sol = rgb(198, 150, 116),
-		papier = rgb(104, 58, 74),
+		papier = rgb(98, 32, 58),
 		meubles = function()
 			local t = {
 				{ V(-7.8, 0, -7.6), tapis(V(11, 0, 9), rgb(58, 40, 62)) },
@@ -774,7 +774,7 @@ local PIECES = {
 	Chambre = {
 		rideau = rgb(70, 62, 110),
 		sol = rgb(222, 180, 140),
-		papier = rgb(118, 98, 88),
+		papier = rgb(46, 66, 98),
 		meubles = function()
 			return {
 				{ V(-4, 0, -2), tapis(V(17, 0, 10), rgb(122, 26, 34)) },
@@ -799,7 +799,7 @@ local PIECES = {
 	Bureau = {
 		rideau = rgb(40, 66, 48),
 		sol = rgb(186, 138, 104),
-		papier = rgb(64, 88, 70),
+		papier = rgb(36, 74, 56),
 		meubles = function()
 			return {
 				{ V(0, 0, 2), tapis(V(9, 0, 7), rgb(44, 66, 52)) },
@@ -1372,14 +1372,14 @@ end
 -- Étage : un long couloir du balcon à la galerie du grand salon, trois chambres d'un côté, deux et l'escalier de l'autre.
 local function etage(maison, rng)
 	local dossier, y, ht = maison.dossier, 14, 11
-	local mur1, mur2 = rgb(134, 104, 92), rgb(94, 106, 96)
+	local mur1, mur2 = rgb(122, 40, 42), rgb(46, 74, 78)
 	local function c(x1, z1, x2, z2, portes, couleur)
 		cloison(dossier, rng, x1, z1, x2, z2, y, ht, portes, couleur or mur1, "platre")
 	end
 	c(-5, -55.5, -5, 28, { { -42, 100 }, { -23.5 }, { 14, 100 } })
 	c(5, -55.5, 5, 28, { { -42, -100 }, { -14, -100 }, { 14, -100 } })
 	c(-33, -55.5, 33, -55.5, { { 0, 88 } })
-	c(-42, 28, 33, 28, { { 0, 100 } }, rgb(158, 136, 116)) -- au bout du couloir, la galerie du grand salon
+	c(-42, 28, 33, 28, { { 0, 100 } }, rgb(122, 40, 42)) -- au bout du couloir, la galerie du grand salon
 	c(-33, -55.5, -33, -28, {}, mur2)
 	c(-33, 0, -33, 28, {}, mur2)
 	c(33, -55.5, 33, 28, {}, mur2)
@@ -1542,8 +1542,8 @@ local function cave(maison, rng, mz)
 end
 
 -- Le couloir : 112 studs d'enfilade, lambris sombres, poutres et portraits qui te suivent. Des renfoncements derrière, pour se cacher.
-local function couloir(dossier, rng, m, hall, couleur)
-	local sombre = rgb(58, 38, 34)
+local function couloir(maison, rng, m, hall, couleur)
+	local dossier, sombre = maison.dossier, rgb(58, 38, 34)
 	for _, sx in hall and { 1 } or { -1, 1 } do
 		local x = m.X + sx * 5.5
 		cloison(dossier, rng, x, m.Z - T / 2, x, m.Z + T / 2, 1, H, { { m.Z } }, couleur, "platre")
@@ -1556,6 +1556,7 @@ local function couloir(dossier, rng, m, hall, couleur)
 				bloc(dossier, V(0.1, 2.3, 2.3), V(x - sx * 0.7, 2.9, z + k * 3), rgb(74, 48, 42), M.Wood, "Lambris").CanCollide = false
 			end
 			tableau(dossier, V(x, 1.4, z), V(-sx, 0, 0), false, rng, rng:NextNumber() < 0.35)
+			applique(maison, V(x, 7.4, z + sz * 3.7), V(-sx, 0, 0), sz == sx and 9 or nil)
 		end
 	end
 	for k = 0, 3 do
@@ -1568,7 +1569,7 @@ end
 -- elle rejoint le couloir de l'étage. Un chemin de plus pour semer le cerf, et pour lui un poste de guet au-dessus de tout le monde.
 function PIECES.Salon.volume(maison, rng, y)
 	local dossier, FONCE, bord = maison.dossier, rgb(74, 50, 36), 35 -- bord : où s'arrête la galerie
-	local murs = PIECES.Salon.papier:Lerp(rgb(126, 118, 108), 0.25)
+	local murs = PIECES.Salon.papier:Lerp(rgb(126, 118, 108), 0.1)
 	local function b(taille, position, couleur, materiau, decor)
 		local p = bloc(dossier, taille, position, couleur or FONCE, materiau or M.Wood, "Salon")
 		if decor then
@@ -1666,7 +1667,7 @@ local function construireMaison(plan, rng)
 		local grand, entree = i == id(1, R), i == plan.sortie -- les deux moitiés du grand salon
 		local central = c == 2 and not entree -- le vrai couloir
 		local piece = PIECES[plan.types[i]]
-		local couleurMur = piece.papier:Lerp(rgb(126, 118, 108), 0.25) -- chaque pièce garde sa couleur, un peu passée
+		local couleurMur = piece.papier:Lerp(rgb(126, 118, 108), 0.1) -- chaque pièce garde sa couleur, un peu passée
 		local couleurSol, demi = (piece.carreaux and piece.sol or piece.sol:Lerp(rgb(186, 98, 44), 0.55)):Lerp(rgb(0, 0, 0), piece.carreaux and 0.15 or 0.4), T / 2
 		local matiereSol = piece.carreaux and M.CeramicTiles or M.Wood
 		local sols = i == plan.hall and dalleTrouee(dossier, m.X - demi, m.X + demi, m.Z - demi, m.Z + demi, 0.5, 1, couleurSol, matiereSol, "Sol", TROU_CAVE) or { bloc(dossier, Vector3.new(T, 1, T), m - Vector3.new(0, 0.5, 0), couleurSol, matiereSol, "Sol") }
@@ -1791,7 +1792,7 @@ local function construireMaison(plan, rng)
 			end
 		end
 		if central then
-			couloir(dossier, rng, m, i == plan.hall, couleurMur)
+			couloir(maison, rng, m, i == plan.hall, couleurMur)
 			lattes(maison, m.X + (i % 2 * 2 - 1) * 2, 1.1, m.Z + 5)
 		end
 		-- Les pièces sont chaudes, le couloir reste sombre : on y traverse vite, ou on y attend quelqu'un.
@@ -2244,9 +2245,9 @@ atmo.Decay = rgb(58, 38, 88)
 atmo.Glare = 0
 atmo.Haze = 1.7
 local bloom = effet("BloomEffect")
-bloom.Intensity = 0.4
-bloom.Size = 16
-bloom.Threshold = 1.7
+bloom.Intensity = 0.55
+bloom.Size = 30
+bloom.Threshold = 1.5
 local cc = effet("ColorCorrectionEffect")
 cc.Contrast = 0.08
 cc.Saturation = 0.04
@@ -2543,7 +2544,7 @@ local function decorer(perso, role, equipe, enJeu)
 			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.25, 2.2, 2.2), Color = rgb(34, 32, 34), Material = M.CorrodedMetal, Shape = Cy }, prise * CFrame.new(0, 0, -1.6) * CFrame.Angles(0, 0, math.rad(90)))
 			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.3, 0.3, 1.4), Color = COULEURS.bois, Material = M.Wood }, prise)
 		else
-			accrocherModele(perso, "RightHand", "Hache", CFrame.new(0, -0.15, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05) -- le tranchant vers le bas
+			accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05) -- le tranchant vers le bas
 		end
 	else
 		accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -perso.LeftHand.Size.Y * 0.3, -0.5), 0.8)
@@ -2636,12 +2637,16 @@ for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos", "CorpsCh
 	local corps = MODELES:FindFirstChild(nom)
 	if corps then
 		retoucher(corps)
-		DEHORS.pelage(corps, nom == "CorpsChasseur", accrocher)
+		local finir = nom ~= "CorpsChasseur" and Catalogue.raton(corps, accrocher)
+		DEHORS.pelage(corps, not finir, accrocher)
+		if finir then
+			finir()
+		end
 	end
 end
 
 -- Un corps sur mesure prêt à porter. Le script client joue ses animations.
-local function creerCorps(role, numero, equipe, enJeu)
+local function creerCorps(role, numero, equipe, enJeu, chasseur)
 	local source = MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
 	if not source then
 		warn("Corps introuvable : " .. role .. " " .. tostring(numero))
@@ -2650,8 +2655,8 @@ local function creerCorps(role, numero, equipe, enJeu)
 	local corps = source:Clone()
 	corps.Name = "Corps"
 	corps:SetAttribute("Role", role)
-	if role == "proprio" and enJeu then
-		Catalogue.deguiser(corps, select(2, Partie.chasseur()), accrocher)
+	if role == "proprio" and (enJeu or chasseur) then
+		Catalogue.deguiser(corps, chasseur or select(2, Partie.chasseur()), accrocher, equipe and equipe.cerf)
 	end
 	decorer(corps, role, equipe or {}, enJeu)
 	return corps
@@ -2847,10 +2852,7 @@ end
 
 -- Mannequins décorés comme en partie : modèles des portraits peints par le script client.
 local function mannequin(role, numero, equipe, nom)
-	local m = creerCorps(role, numero, equipe)
-	if m then
-		Catalogue.deguiser(m, nom, accrocher)
-	end
+	local m = creerCorps(role, numero, equipe, nil, nom)
 	for _, p in m and m:GetDescendants() or {} do
 		if p:IsA("BasePart") then
 			p.Anchored = true
@@ -2861,12 +2863,14 @@ end
 do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
+	Catalogue.charger(CONFIG.Modeles3D, 12)
 	for nom, def in { chasseur = { "proprio", 1 }, chevalier = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
 			m.Name, m.Parent = nom, d
 		end
 	end
+	Catalogue.vestiaire(d, mannequin)
 	local mains = MODELES:FindFirstChild("CorpsBrain") -- mains et avant-bras de la vue à la première personne
 	if mains then
 		mains = mains:Clone()

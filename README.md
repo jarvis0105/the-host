@@ -4,7 +4,7 @@ Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à q
 
 **Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire). Sources et licences : [CREDITS.md](CREDITS.md).
 
-![Aperçu calculé hors de Roblox](apercus/refonte.jpg)
+![Aperçu calculé hors de Roblox](apercus/couloirs.jpg)
 
 ## Ouvrir le jeu
 Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un raton contre le cerf bot ; choisis « Plutôt cerf » dans JOUER pour être le cerf, sans adversaire. À plusieurs : onglet Test → Clients et serveurs.
@@ -14,7 +14,7 @@ Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un ra
 |---|---|---|---|
 | `Config.luau` | ReplicatedStorage → `Config` | ModuleScript | Tous les réglages, numéros des achats |
 | `Catalogue.luau` | ReplicatedStorage → `Catalogue` | ModuleScript | Articles de la boutique |
-| `Interface.luau` | ReplicatedStorage → `Interface` | ModuleScript | Couleurs, boutons, icônes |
+| `Interface.luau` | ReplicatedStorage → `Interface` | ModuleScript | Couleurs, boutons, icônes, jumpscare, sons de peur |
 | `Maison.server.luau` | ServerScriptService → `Maison` | Script | Maison, corps, déroulé des manches |
 | `Partie.luau` | ServerScriptService → `Partie` | ModuleScript | Butin, vies, capacités, choix du cerf, cerf bot |
 | `Economie.luau` | ServerScriptService → `Economie` | ModuleScript | Boutique, Robux, cadeau, quêtes, classement |
@@ -25,7 +25,7 @@ Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un ra
 | `Hud.client.luau` | StarterPlayer → StarterPlayerScripts → `Hud` | LocalScript | HUD du raton et HUD du cerf (règles dans `maquettes/CAHIER-HUD.md`) |
 | `Menu.client.luau` | StarterPlayer → StarterPlayerScripts → `Menu` | LocalScript | Menus, boutique, inventaire, quêtes, paramètres, voix |
 
-Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabrique. Si tu changes le terrain dans `Maison`, augmente `TERRAIN_VERSION`.
+Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabrique. Si tu changes le terrain dans `Maison`, augmente `TERRAIN_VERSION`.
 
 ## Touches
 | Raton | | Cerf | |
@@ -51,6 +51,11 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 | **La Créature** (Backrooms) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s, puis coup double |
 
 Les skins de cerf ne se voient que sur le cerf.
+
+**Chasseurs sculptés** ([images](apercus/monstres.jpg), [skins](apercus/skins-cerf.jpg)) : de vrais maillages texturés, faits d'après les planches du créateur, dans `modeles/monstres/`. **Tant qu'ils ne sont pas envoyés sur Roblox, le jeu montre les chasseurs en cubes.** Pour les activer :
+1. Onglet Actions → **Envoyer les modèles 3D** → Run workflow. La clé `ROBLOX_API_KEY` doit venir du compte qui possède le jeu, avec l'accès « assets » en lecture et écriture.
+2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
+3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
 **Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser.
 
@@ -104,6 +109,8 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - **Lueur** : le cerf voit briller à travers les murs, à moins de 70 studs, un raton dont le sac est plein (ambre) ou qui est à terre (rouge). Marcher discrètement ou se cacher éteint la lueur du sac. Réglage : `PorteeLueur` dans `Config.luau`.
 - **Météo** : tirée au départ, la même pour tous, et sans effet sur les règles. Pluie, brume ou ciel clair ; toujours de la neige au chalet, jamais rien dans les Backrooms. Chances : `Meteos` dans `Config.luau`.
 - **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du raton sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid. En Embuscade, rien de tout cela ne le trahit.
+- **Peur** : un grondement sourd pendant toute la partie, des bruits au loin quand le chasseur n'est pas là (jamais ses pas ni une latte : ils ne trompent pas), sa respiration à moins de 40 studs, un coup quand il te voit, cinq secondes de silence quand tu l'as semé. En Embuscade, on ne l'entend pas respirer. Sons et volumes : `Frayeurs` dans `Config.luau`.
+- **Jumpscare** : ses yeux dans le noir, un souffle qu'on aspire, une demi-seconde de vide, il est sur toi, puis plus un son. Le cerf ouvre la gueule et t'avale ([images](apercus/jumpscare.jpg)).
 - **Détails d'ambiance** (Paramètres) : « Non » coupe tout ce qui se dessine (pluie, poussière, clair de lune, lustres), pour un appareil qui rame. Les sons restent.
 - **Visages** : les ratons clignent des yeux, regardent autour d'eux, remuent les oreilles et la queue. Quand le chasseur est à moins de 34 studs, leurs yeux s'arrondissent et la queue se hérisse ; s'ils le voient, ils tournent la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le raton est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du raton part par saccades. « Secousses et flashs : Doux » la supprime.

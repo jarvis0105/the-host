@@ -5,3 +5,4 @@ outils/*.json
 outils/ecrans/*
 !outils/ecrans/piece.png
 !outils/ecrans/place1.png
+__pycache__/

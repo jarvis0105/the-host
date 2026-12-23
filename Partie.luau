@@ -48,6 +48,89 @@ local function chantier(o)
 	return B
 end
 local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng) : le château et les Backrooms ; le chalet et l'abandonnée sont dans `decorer`
+
+-- L'intérieur, commun à tous les lieux : papier rayé au-dessus d'un lambris crème à panneaux, plafonds clairs, damier de l'entrée au salon,
+-- tapis à médaillons. Chaque lieu le repeint ensuite à sa façon. Les motifs sont des formes simples, blanches, teintées ici.
+LIEUX.MOTIFS = { rayures = "rbxassetid://131310841128645", damier = "rbxassetid://10630078103", losanges = "rbxassetid://107560841612556" }
+LIEUX.PEINTS = { Plinthe = true, Lambris = true, Cadre = true, Moulure = true }
+function LIEUX.motif(p, face, nom, couleur, u, v, transparence)
+	local x = Instance.new("Texture")
+	x.Name, x.Texture, x.Face, x.Color3 = nom, LIEUX.MOTIFS[nom], face, couleur
+	x.StudsPerTileU, x.StudsPerTileV, x.Transparency = u, v, transparence
+	x.Parent = p
+end
+function LIEUX.interieur(maison, bloc)
+	local C, V, M, BLANC = Color3.fromRGB, Vector3.new, Enum.Material, Color3.new(1, 1, 1)
+	local CREME, PANNEAU, CLAIR, PLAFOND = C(170, 152, 122), C(194, 177, 146), C(204, 189, 158), C(196, 180, 150)
+	local d, tapis = maison.dossier, {}
+	local function decor(taille, cf, couleur, matiere, nom)
+		local p = bloc(d, taille, cf.Position, couleur, matiere, nom)
+		p.CFrame, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = cf, false, false, false, false
+		return p
+	end
+	for n, p in d:GetDescendants() do
+		if n % 1500 == 0 then
+			task.wait()
+		end
+		if p:IsA("Texture") then
+			local mur = p.Parent
+			if mur and (mur.Name == "PapierPeint" or mur.Name == "Mur" or mur.Name == "Salon") then -- sans parent : le parquet qu'on vient d'ôter
+				p.Name, p.Texture, p.Color3 = "rayures", LIEUX.MOTIFS.rayures, mur.Color:Lerp(BLANC, 0.1)
+				p.StudsPerTileU, p.StudsPerTileV, p.Transparency = 21, 21, 0.45
+			end
+		elseif not p:IsA("BasePart") then
+			continue
+		elseif p.Name == "Plinthe" or p.Name == "Cadre" then
+			p.Color, p.Material = CLAIR, M.SmoothPlastic
+		elseif p.Name == "Lambris" and p.Material ~= M.CeramicTiles then
+			local s, enX = p.Size, p.Size.X > p.Size.Z
+			local long, ep = math.max(s.X, s.Z), math.min(s.X, s.Z)
+			p.Color, p.Material = s.Y > 2.35 and CREME or s.Y > 1 and PANNEAU or CLAIR, M.SmoothPlastic
+			if s.Y > 2.35 and s.Y < 2.5 and long > 2.4 then -- des panneaux en relief, de la même largeur partout
+				local nb = math.max(math.floor(long / 4.2 + 0.5), 1)
+				local pas = long / nb
+				for k = 1, nb do
+					local e = (k - 0.5) * pas - long / 2
+					decor(enX and V(pas - 0.7, 1.6, ep + 0.14) or V(ep + 0.14, 1.6, pas - 0.7), CFrame.new(p.Position + (enX and V(e, 0, 0) or V(0, 0, e))), PANNEAU, M.SmoothPlastic, "Moulure")
+				end
+			end
+		elseif p.Name == "Plafond" or p.Name == "PlafondEtage" or p.Name == "Salon" and p.Material == M.WoodPlanks and p.Size.X > 50 then
+			p.Color, p.Material = PLAFOND, M.Plaster -- le dessus reste le parquet de l'étage
+		elseif p.Name == "Sol" and p.Position.Z > 28 and p.Position.X < 14 then
+			local parquet = p:FindFirstChildWhichIsA("Texture")
+			if parquet then
+				parquet:Destroy()
+			end
+			p.Color, p.Material, p.Reflectance = C(98, 32, 36), M.Marble, 0.05
+			LIEUX.motif(p, Enum.NormalId.Top, "damier", C(214, 194, 158), 7, 7, 0)
+		elseif p.Material == M.Carpet and p.Size.Y < 0.2 and p.Size.X * p.Size.Z > 6 then
+			table.insert(tapis, p)
+		end
+	end
+	for _, p in tapis do
+		local dessus = true -- seulement la nappe du dessus : les autres ne montrent que leur bord
+		for _, q in tapis do
+			if q ~= p and (q.Position - p.Position).Magnitude < 0.3 and q.Position.Y > p.Position.Y then
+				dessus = false
+				break
+			end
+		end
+		if dessus and p.Size.X ~= p.Size.Z then
+			local s, OR = p.Size, C(206, 170, 104)
+			LIEUX.motif(p, Enum.NormalId.Top, "losanges", OR, 11, 6.2, 0.8)
+			local large, long = math.min(s.X, s.Z), math.max(s.X, s.Z)
+			local cote = math.min(large * 0.5, 3)
+			local nb = math.max(math.floor(long / (large * 2.2) + 0.5), 1)
+			for k = 1, nb do
+				local e = (k - 0.5) * long / nb - long / 2
+				local cf = p.CFrame * CFrame.new(s.X < s.Z and 0 or e, s.Y / 2 + 0.01, s.X < s.Z and e or 0) * CFrame.Angles(0, math.pi / 4, 0)
+				decor(V(cote, 0.04, cote), cf, C(214, 194, 158), M.Carpet, "Medaillon")
+				decor(V(cote * 0.72, 0.05, cote * 0.72), cf * CFrame.new(0, 0.01, 0), p.Color:Lerp(Color3.new(), 0.4), M.Carpet, "Medaillon")
+				decor(V(cote * 0.3, 0.06, cote * 0.3), cf * CFrame.new(0, 0.02, 0) * CFrame.Angles(0, math.pi / 4, 0), OR, M.Carpet, "Medaillon")
+			end
+		end
+	end
+end
 local function decorer(id, o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	for nom, couleur in TERRE[id] do
@@ -77,15 +160,28 @@ local function decorer(id, o)
 		if n % 1500 == 0 then
 			task.wait() -- pas tout dans la même image
 		end
-		if p:IsA("Texture") and p.Parent.Name == "PapierPeint" then
-			if chalet then
-				p.Color3 = p.Color3:Lerp(PIN, 0.7)
-			else
-				p.Color3 = p.Color3:Lerp(C(96, 100, 84), 0.62)
+		if p:IsA("Texture") then
+			if p.Name == "rayures" and chalet then -- du lambris de pin jusqu'au plafond
+				p:Destroy()
+			elseif p.Name == "rayures" then -- un papier fané
+				p.Color3, p.Transparency = p.Color3:Lerp(C(96, 100, 84), 0.62), 0.6
+			elseif p.Name == "damier" then
+				p.Color3 = chalet and C(176, 128, 82) or C(134, 126, 102)
 			end
 		elseif p:IsA("BasePart") then
 			local dessus = p.Position.Y + p.Size.Y / 2
-			if est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then -- le bardage, les tours et les volets
+			if LIEUX.PEINTS[p.Name] and p.Material == M.SmoothPlastic then
+				if chalet then -- le bois nu, plus sombre que les murs
+					p.Color, p.Material = p.Name == "Moulure" and C(112, 72, 44) or C(92, 58, 36), M.Wood
+				else -- la peinture a jauni, par endroits elle est partie
+					p.Color = p.Color:Lerp(C(104, 98, 74), rng:NextNumber(0.35, 0.75))
+				end
+			elseif p.Name == "Plafond" or p.Name == "PlafondEtage" or p.Material == M.Plaster and p.Size.X > 50 then
+				p.Color, p.Material = chalet and C(126, 84, 52) or C(118, 112, 92), chalet and M.WoodPlanks or M.Plaster
+			elseif p.Material == M.Marble then
+				p.Color, p.Reflectance = chalet and C(96, 58, 34) or C(64, 44, 38), 0
+				p.Material = chalet and M.WoodPlanks or M.Slate
+			elseif est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then -- le bardage, les tours et les volets
 				p.Color = (chalet and RONDINS or C(94, 92, 84)):Lerp(Color3.new(), rng:NextNumber(0, 0.16))
 			elseif est(p, o.boiserie) then
 				p.Color = chalet and C(74, 46, 32) or C(142, 136, 120)
@@ -95,7 +191,7 @@ local function decorer(id, o)
 				else
 					p.Color = C(56, 60, 48)
 				end
-			elseif p.Name == "PapierPeint" then
+			elseif p.Name == "PapierPeint" or p.Name == "Salon" and p:FindFirstChildWhichIsA("Texture") then
 				if chalet then
 					p.Color, p.Material = p.Color:Lerp(PIN, 0.75), M.WoodPlanks
 				else
@@ -177,11 +273,25 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 		end
 		if p.Name == "Rempart" then
 			continue
-		elseif p:IsA("Texture") and (p.Parent.Name == "PapierPeint" or p.Parent.Name == "Sol") then
-			p:Destroy()
+		elseif p:IsA("Texture") then
+			if p.Name == "damier" then -- marbre noir et ivoire
+				p.Color3 = C(188, 178, 156)
+			elseif p.Name == "rayures" or p.Parent and p.Parent.Name == "Sol" then
+				p:Destroy()
+			end
 		elseif p:IsA("BasePart") then
-			if p.Name == "PapierPeint" or p.Name == "Mur" then
+			if p.Name == "PapierPeint" or p.Name == "Mur" or p:FindFirstChild("rayures") then
 				p.Color, p.Material = PIERRE:Lerp(SOMBRE, rng:NextNumber(0, 0.35)), M.Cobblestone
+			elseif LIEUX.PEINTS[p.Name] and p.Material == M.SmoothPlastic then -- boiseries de chêne noirci, panneaux bordeaux
+				if p.Name == "Moulure" then
+					p.Color = C(92, 24, 30)
+				else
+					p.Color, p.Material = p.Color.R > 0.7 and C(72, 48, 34) or C(50, 34, 27), M.Wood
+				end
+			elseif p.Name == "Plafond" or p.Name == "PlafondEtage" or p.Material == M.Plaster and p.Size.X > 50 then
+				p.Color, p.Material = C(66, 50, 42), M.WoodPlanks
+			elseif p.Material == M.Marble then
+				p.Color, p.Reflectance = C(32, 28, 34), 0.1
 			elseif est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then
 				p.Color, p.Material = PIERRE:Lerp(SOMBRE, rng:NextNumber(0.1, 0.5)), M.Cobblestone
 			elseif est(p, o.boiserie) then
@@ -411,7 +521,7 @@ end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PAPIER, MOQUETTE, DALLE, NEON = C(204, 184, 104), C(146, 126, 74), C(200, 192, 160), C(255, 248, 206)
-	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true }
+	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true, Moulure = true, Lambris = true, Medaillon = true, Poutre = true }
 	local d, plafonds, lustres = maison.dossier, {}, {}
 	LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 	for n, p in d:GetDescendants() do
@@ -421,19 +531,21 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 		if not p.Parent or p.Name == "Niveau" then
 			continue -- parti avec son tableau, ou déjà à sa couleur
 		elseif p:IsA("Texture") then
-			if p.Parent.Name == "PapierPeint" then
-				p.Color3 = PAPIER
+			if p.Name == "rayures" then -- ton sur ton, à peine visible : c'est la lampe qui les révèle
+				p.Color3, p.Transparency = C(214, 188, 98), 0.72
 			elseif p.Parent.Name == "Sol" then
 				p:Destroy()
 			end
 		elseif p:IsA("BasePart") then
 			local tapis = p.Name ~= "Sol" and (p.Material == M.Fabric or p.Material == M.Carpet) and p.Size.Y < 0.45 and p.Position.Y > 0.9 and p.Position.Y < 1.6
-			if (ENLEVES[p.Name] or tapis) and not p:FindFirstChildWhichIsA("ProximityPrompt", true) then
+			if (ENLEVES[p.Name] or tapis or p.Name == "Salon" and p.Material == M.Fabric) and not p:FindFirstChildWhichIsA("ProximityPrompt", true) then
 				p:Destroy()
-			elseif p.Name == "PapierPeint" or p.Name == "Mur" or p.Name == "Lambris" or p.Name == "Relief" then
+			elseif p.Name == "PapierPeint" or p.Name == "Mur" or p:FindFirstChild("rayures") then
 				p.Color, p.Material = PAPIER, p.Name == "PapierPeint" and p.Material or M.SmoothPlastic
-			elseif p.Name == "Plinthe" then
-				p.Color = C(158, 138, 78)
+			elseif p.Name == "Plinthe" or p.Name == "Cadre" then
+				p.Color = C(150, 128, 72)
+			elseif p.Name == "Porte" or p.Name == "Relief" then
+				p.Color, p.Material = p.Name == "Porte" and C(140, 118, 66) or C(158, 136, 80), M.SmoothPlastic
 			elseif p.Name == "Sol" then
 				p.Color, p.Material, p.Reflectance = MOQUETTE:Lerp(C(110, 96, 58), rng:NextNumber(0, 0.5)), M.Carpet, 0
 			elseif p.Name == "Plafond" then
@@ -472,6 +584,26 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 				end
 				break
 			end
+		end
+	end
+	local function rail(l, p, x, z) -- la grille du faux plafond : de longs rails d'un bout à l'autre, les murs les coupent
+		piece(V(l, 0.1, p), CFrame.new(x, 12.95, z), C(168, 158, 122), M.SmoothPlastic, "Rail")
+	end
+	for k = -9, 4 do
+		rail(83, 0.22, 0, k * 5.6 + 0.4)
+	end
+	for k = -7, 7 do
+		local x = k * 5.6
+		if x > -14 and x < -6.5 then -- la cage d'escalier reste ouverte
+			rail(0.22, 33, x, -39)
+			rail(0.22, 30, x, 13)
+		else
+			rail(0.22, 84, x, -14)
+		end
+	end
+	for _, a in d:GetChildren() do -- les appliques dont la lumière est montée au plafond
+		if a.Name == "Applique" and not a:FindFirstChildWhichIsA("Light", true) then
+			a:Destroy()
 		end
 	end
 	for _, m in maison.murs do -- des taches d'humidité, et du papier qui se décolle
@@ -1296,6 +1428,7 @@ return function(o)
 	P.depart = ZONE
 	function P.decharge(maison)
 		rendre()
+		LIEUX.interieur(maison, o.bloc)
 		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, route = CONFIG.Route, chauffeur = function(k)
 			return o.creerCorps("intrus", ({ "Brain", "Chaos", "Carry" })[k])
 		end })

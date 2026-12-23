@@ -24,20 +24,20 @@ s+=`
 local rng = Random.new(4)
 local mz = construireMaison(genererPlan(rng), rng)
 Partie.decharge(mz)
-for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" }, { "intrus", "Chaos" }, { "proprio" } } do
+for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" }, { "intrus", "Chaos" }, { "proprio", 1, "cerf" }, { "proprio", 1, "chevalier" }, { "proprio", 1, "creature" } } do
 	local perso = Instance.new("Model")
 	perso.Name, perso.Parent = "Essai" .. k, workspace
-	creerCorps(d[1], d[2]).Parent = perso
+	creerCorps(d[1], d[2], nil, nil, d[3]).Parent = perso
 end
 `;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 
 const A=(x,y=0,z=0)=>M.G.t.CFrame.Angles(x*Math.PI/180,y*Math.PI/180,z*Math.PI/180);
 const E=k=>M.workspace.FindFirstChild("Essai"+k).FindFirstChild("Corps",true);
-const sortie=(x,q)=>{const s=x.pr.Size,lu=x.ch.find(y=>/Light$/.test(y.c)&&y.c!=="SpotLight");return{n:x.pr.Name,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0}};
-// k : numéro du corps (1 à 4 ratons, 5 le cerf) ; ou : place des pieds et angle ; pose : angles des articulations ; tient : modèle tenu dans la main droite.
+const sortie=(x,q)=>{const s=x.pr.Size,lu=x.ch.find(y=>/Light$/.test(y.c)&&y.c!=="SpotLight");return{n:x.pr.Name,g:x.pr.Maille,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.ch.some(y=>y.c==="SpecialMesh")?"Ball":x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0}};
+// k : numéro du corps (1 à 4 ratons, 5 à 7 les chasseurs, sculptés avec SCULPTURES=1) ; ou : place des pieds et angle ; pose : angles des articulations ; tient : modèle tenu dans la main droite.
 function acteur(k,[x,y,z,angle],pose,tient){const m=E(k);for(const d of m.desc())if(d.c==="AnimationConstraint")d.pr.Transform=pose[d.pr.Name]?A(...pose[d.pr.Name]):new CF();
- const L=assembler(m),B=L.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([x,c])=>c.p.Y-(Math.abs(c.r[3])*x.pr.Size.X+Math.abs(c.r[4])*x.pr.Size.Y+Math.abs(c.r[5])*x.pr.Size.Z)/2),bas=Math.min(...B),rac=m.FindFirstChild("HumanoidRootPart").pr.CFrame;
+ const L=assembler(m),sol=L.filter(([x])=>/Foot$/.test(x.pr.Maille||"")),B=(sol.length?sol:L.filter(([x])=>/Foot$/.test(x.pr.Name))).map(([x,c])=>c.p.Y-(Math.abs(c.r[3])*x.pr.Size.X+Math.abs(c.r[4])*x.pr.Size.Y+Math.abs(c.r[5])*x.pr.Size.Z)/2),bas=Math.min(...B),rac=m.FindFirstChild("HumanoidRootPart").pr.CFrame;
  const place=new CF(new V(x,y,z)).mul(A(0,angle)).mul(new CF(new V(-rac.p.X,-bas,-rac.p.Z)));
  const l=L.filter(([x])=>(x.pr.Transparency??0)<.9).map(([x,c])=>sortie(x,place.mul(c)));
  if(tient){const h=corps(tient[0]),P=h.desc().filter(x=>x.pr.Size&&x.pr.CFrame),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const x of P){const c=x.pr.CFrame.p,s=x.pr.Size;[c.X,c.Y,c.Z].forEach((v,i)=>{lo[i]=Math.min(lo[i],v-[s.X,s.Y,s.Z][i]/2);hi[i]=Math.max(hi[i],v+[s.X,s.Y,s.Z][i]/2)})}

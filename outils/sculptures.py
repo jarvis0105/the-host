@@ -1,0 +1,14 @@
+# Les chasseurs sculptés dans les rendus : maille(« cerf/Head ») rend le maillage du membre, ramené à une boîte de côté 1 centrée sur 0 (axes de Blender), matière comprise.
+import bpy,os
+DOSSIER=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','modeles','monstres');vus={}
+def maille(nom):
+    modele,membre=nom.split('/')
+    if modele not in vus:
+        avant=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=os.path.join(DOSSIER,modele+'.glb'));vus[modele]={}
+        for o in set(bpy.data.objects)-avant:
+            if o.type=='MESH':
+                m=o.data;m.transform(o.matrix_world);c=[[f(v.co[i] for v in m.vertices) for i in range(3)] for f in (min,max)]
+                for v in m.vertices:v.co=[(v.co[i]-(c[0][i]+c[1][i])/2)/max(c[1][i]-c[0][i],1e-6) for i in range(3)]
+                vus[modele][o.name.split('.')[0]]=m;m.use_fake_user=True
+            bpy.data.objects.remove(o)
+    return vus[modele][membre]

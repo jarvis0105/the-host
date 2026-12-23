@@ -4,11 +4,12 @@ Code : `Hud.client.luau` (les écrans), `Interface.luau` (police, couleurs, dess
 Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni événement, ni attribut côté serveur.
 
 ## Règles communes
-- Police : Denk One partout pendant la manche. Tailles : 40 (temps), 32 (sac), 28 (alertes de jeu), 20 (noms, consigne), 17 (détails, touches).
-- Marge de 24 px. Plaques anthracite à liseré crème très léger, une par sujet. La même information n'apparaît jamais deux fois.
+- **Sobre, depuis l'étape 24** (demande du créateur : « peu d'HUD enfantin ») : du texte crème et des traits fins, posés sur les bords noirs de l'image. Ni plaque, ni portrait, ni dessin de personnage.
+- Police : Special Elite (machine à écrire) pendant la manche, Denk One dans les menus et à la décharge. Tailles : `GEANT, GROS, MOYEN, PETIT` en haut de `Hud.client.luau`.
+- Marge de 28 px. La même information n'apparaît jamais deux fois.
 - **Le centre reste libre.** La consigne se montre 8 s quand elle change, l'alerte 2,2 s quand le danger monte, puis elles s'effacent.
 - Crème = information. Jaune = objectif, recharge active, aide, touche. Ambre = il approche. Rouge = danger. Gris = éteint ou absent.
-- Capacités : une tuile par capacité, icône, nom dessous (tous à la même taille), touche posée sur le bord ; active = icône jaune ; en recharge, les secondes sur un disque sombre et une barre.
+- Capacités : nom, icône, touche dessous, sans tuile ; active = icône jaune ; en recharge, les secondes à la place de l'icône et un trait qui se remplit.
 - Une animation répond toujours à un changement et dure moins d'une seconde.
 
 ## Cerf : prédateur, silencieux
@@ -16,21 +17,21 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 |---|---|---|
 | Bas gauche | Radar : la ramure donne la **distance**, la couronne et le point rouge la **direction** | `Proximite`, `Bruit`, effets `bruit` et `leurre` |
 | Haut centre | Temps et butin perdu en rouge ; dessous, l'alerte brève | `Reste`, `Livres`, `Quota`, `Proximite` |
-| Haut gauche | Portrait et « Le cerf » (caché sur téléphone) | |
-| Haut droite | Une vignette par raton : rien s'il est libre, sinon un badge (secondes à terre, cage, croix) ; dessous, la consigne | `Statut`, `DeboutA` |
+| Haut gauche | Le nom du chasseur | |
+| Haut droite | Un nom par raton : seul s'il est libre, sinon suivi de son état (« à terre, 9 s », « en cage », « éliminé ») ; dessous, la consigne | `Statut`, `DeboutA` |
 | Bas centre | Cinq capacités ; leurs explications pendant le réveil seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
 | Dans la maison | Lueur ambre d'un raton au sac plein ou qui porte le gros lot, rouge d'un raton à terre ; rien s'il est discret ou caché | `Sac`, `SacMax`, `Porte`, `Statut`, `Allure`, `Cache` |
 | Réveil | Paupières qui s'ouvrent, petit compte à rebours | `Reveil` |
 
-## Ratons : cartoon, chaleureux
+## Ratons : les mêmes traits, sans dessin
 | Zone | Contenu | Lit |
 |---|---|---|
-| Haut gauche | Ma plaque (liseré jaune), puis une par copain : cœurs, « À terre, 9 s » ou « En cage » | `Classe`, `Vie`, `Statut`, `DeboutA` |
+| Haut gauche | Un nom par copain, et ses cœurs, « à terre, 9 s » ou « en cage » ; sur téléphone, mes cœurs au-dessus | `Classe`, `Vie`, `Statut`, `DeboutA` |
 | Haut centre | Temps et butin livré en jaune ; dessous, l'alerte brève et ses trois griffures | `Livres`, `Quota`, `Danger` |
 | Tout l'écran | Gauche, droite et haut ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Rien en bas, pas de dessin. | `Danger` |
 | Haut droite | Plan sur papier ; dessous, la consigne : au départ, sac plein, ou envoyée par le serveur. Jamais pour redire la flèche. L'aide des premières parties prend sa place 10 s, liseré jaune, sauf en cage. | positions, `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide ou si on porte le gros lot | position, `Porte` |
-| Bas centre | Souffle ; un mot sur le bruit seulement en courant, en étant discret ou en portant seul le gros lot ; quatre capacités | `Allure`, `Porte`, `Endurance`, `Recharge1` |
+| Bas centre | Mes cœurs, le souffle en un trait ; un mot sur le bruit seulement en courant, en étant discret ou en portant seul le gros lot ; quatre capacités | `Allure`, `Porte`, `Endurance`, `Recharge1` |
 | Bas droite | Le sac, sur une ligne : dessin, places, valeur. Le nom du gros lot reste au-dessus tant qu'on le porte. | `Sac`, `SacMax`, `Porte` |
 
 ## Téléphone
@@ -48,4 +49,4 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - Une fenêtre ouverte assombrit la place et cache le bandeau du haut. Au doigt, elle prend toute la hauteur.
 
 ## À ne pas changer
-Têtes de ratons expressives, ramure du radar, sac à la couronne, police, palette, séparation nette des deux rôles.
+Ramure du radar, polices, palette, centre libre, séparation nette des deux rôles.

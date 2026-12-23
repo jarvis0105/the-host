@@ -1,0 +1,51 @@
+# Envoie les chasseurs sculptés (modeles/monstres/*.glb) sur Roblox, à la main : onglet Actions → Envoyer les modèles 3D → Run workflow.
+# Chaque lancement crée de nouveaux modèles. À la fin, il affiche les lignes à recopier dans Modeles3D (Config.luau) ; ensuite seulement, republier la place.
+# CREATEUR est le compte Roblox qui possède le jeu : le jeu n'a le droit de charger que les modèles de ce compte. La clé ROBLOX_API_KEY doit venir de lui, avec l'accès « assets » en lecture et écriture.
+name: Envoyer les modèles 3D
+on:
+  workflow_dispatch:
+    inputs:
+      noms:
+        description: "noms séparés par des espaces (cerf, gueule, cerf_noel…), ou « tous »"
+        default: tous
+permissions:
+  contents: read
+concurrency: modeles
+jobs:
+  modeles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Envoyer à Roblox
+        env:
+          CLE: ${{ secrets.ROBLOX_API_KEY }}
+          CREATEUR: "12259133939"
+          NOMS: ${{ inputs.noms }}
+        run: |
+          [ -n "$CLE" ] || { echo "::error::Le secret ROBLOX_API_KEY manque."; exit 1; }
+          api() { curl -sS --fail-with-body --max-time 120 -H "x-api-key: $CLE" "$@"; }
+          [ "$NOMS" = tous ] && NOMS="cerf chevalier creature gueule cerf_cendre cerf_vert cerf_blanc cerf_noel cerf_hante cerf_demon"
+          rate=0
+          for n in $NOMS; do
+            [[ "$n" =~ ^[a-z_]+$ && -f "modeles/monstres/$n.glb" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
+            demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" '{assetType: "Model", displayName: ("Trash Bandits " + $n), description: "Chasseur du jeu", creationContext: {creator: {userId: $c}}}')
+            op=$(api "https://apis.roblox.com/assets/v1/assets" --form-string "request=$demande" \
+              --form "fileContent=@modeles/monstres/$n.glb;type=model/gltf-binary") || { echo "::error::$n, refus de Roblox : $op"; rate=1; continue; }
+            op=$(jq -er .path <<<"$op") || { rate=1; continue; }
+            id=""
+            for _ in $(seq 25); do
+              sleep 4
+              r=$(api "https://apis.roblox.com/assets/v1/$op") || continue
+              [ "$(jq -r '.done // false' <<<"$r")" = true ] || continue
+              id=$(jq -r '.response.assetId // empty' <<<"$r")
+              [ -n "$id" ] || echo "::error::$n : $(jq -c '.error // .status // .' <<<"$r")"
+              break
+            done
+            if [ -n "$id" ]; then
+              echo "$n = $id, -- modération : $(jq -r '.response.moderationResult.moderationState // "inconnue"' <<<"$r")" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::error::$n : pas de numéro reçu."; rate=1
+            fi
+          done
+          exit $rate

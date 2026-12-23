@@ -1,6 +1,8 @@
 # Aperçu fidèle d'une scène (après « node toiles.mjs ») : la lumière plate d'un ViewportFrame, sans ombres portées.
 # python scenes.py nom ex,ey,ez cx,cy,cz champ  ambiant(r,g,b) lumière(r,g,b) [largeur hauteur [direction de la lumière [roulis [sortie]]]]   (demande le module bpy)
-import bpy,json,sys,math,mathutils as mu
+import bpy,json,sys,os,math,mathutils as mu
+sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)));import sculptures
+KI=mu.Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)))
 n,e,c,fov,am,lu=sys.argv[1:7];W,H=map(int,sys.argv[7:9]) if len(sys.argv)>8 else (1280,760)
 v=lambda t:[float(x) for x in t.split(',')]
 bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;K=mu.Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
@@ -21,7 +23,19 @@ def mat(q,neon):
     if neon:E.inputs[0].default_value=(*q,1)
     else:l(r.outputs[1],E.inputs[0])
     l(E.outputs[0],o.inputs[0]);return m
+def peau(nom): # la sculpture sous la même lumière plate : seule sa couleur compte, comme dans un ViewportFrame
+    m=sculptures.maille(nom)
+    for t in m.materials:
+        if t.name in mats:continue
+        mats[t.name]=t;N=t.node_tree.nodes;l=t.node_tree.links.new;im=[x for x in N if x.type=='BSDF_PRINCIPLED'][0].inputs['Base Color'].links[0].from_node
+        g=N.new('ShaderNodeNewGeometry');d=N.new('ShaderNodeVectorMath');d.operation='DOT_PRODUCT';d.inputs[1].default_value=D;l(g.outputs['Normal'],d.inputs[0]);im.image.colorspace_settings.name='Non-Color'
+        r=N.new('ShaderNodeMapRange');r.data_type='FLOAT_VECTOR';l(d.outputs['Value'],r.inputs[6]);r.inputs[7].default_value=(0,0,0);r.inputs[8].default_value=(1,1,1);r.inputs[9].default_value=A;r.inputs[10].default_value=[a+b for a,b in zip(A,L)]
+        q=N.new('ShaderNodeMix');q.data_type='RGBA';q.blend_type='MULTIPLY';q.inputs[0].default_value=1;l(im.outputs[0],q.inputs[6]);l(r.outputs[1],q.inputs[7])
+        E=N.new('ShaderNodeEmission');l(q.outputs[2],E.inputs[0]);l(E.outputs[0],[x for x in N if x.type=='OUTPUT_MATERIAL'][0].inputs[0])
+    return m
 for i,o in enumerate(json.load(open(f'ecrans/S_{n}.json'))):
+    if o.get('g'):
+        x=bpy.data.objects.new(str(i),peau(o['g']));R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1))@KI;S.collection.objects.link(x);continue
     b=wed if o['w'] else {'Cylinder':cyl,'Ball':sph}.get(o['f'],cube);m=b.copy();m.materials.clear();m.materials.append(mat(o['c'],o['m']=='Neon'))
     x=bpy.data.objects.new(str(i),m);R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1));S.collection.objects.link(x)
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co

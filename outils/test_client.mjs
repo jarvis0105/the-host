@@ -29,7 +29,7 @@ const UI=M.modules?.Interface;let T0=100;M.G.t.os.clock=()=>T0;M.G.t.task.wait=d
 const cams=[],E=M.Inst.prototype.ecrit;M.Inst.prototype.ecrit=function(k,v){if(this.c==="Camera"&&k==="CFrame"&&this!==M.workspace.pr.CurrentCamera)cams.push([T0,v]);return E.call(this,k,v)};
 const txt=()=>g.ecran.desc().filter(x=>x.c==="TextLabel").map(x=>x.pr.Text);const vus=new Set(),W=M.G.t.task.wait;M.G.t.task.wait=d=>{for(const t of txt())vus.add(t);return W(d)};
 try{for(const cage of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;ev.ev.OnClientEvent.tirer("attrape",p,cage);const duree=T0-t,yeux=new V(0,6.5,-.78),pres=Math.min(...cams.map(([,q])=>Math.hypot(q.p.X-yeux.X,q.p.Y-yeux.Y,q.p.Z-yeux.Z)));
- if(!(duree>3.3&&duree<4.6&&pres<1.2&&pres>.4))throw Error("durée "+duree.toFixed(2)+" distance "+pres.toFixed(2));if(k===5)console.log("ok jumpscare",cage?"cage":"éliminé",duree.toFixed(2)+" s, yeux à",pres.toFixed(2))}
+ if(!(duree>4.5&&duree<5.8&& /* dont 1,25 s de noir et de silence après le cri */ pres<1.2&&pres>.4))throw Error("durée "+duree.toFixed(2)+" distance "+pres.toFixed(2));if(k===5)console.log("ok jumpscare",cage?"cage":"éliminé",duree.toFixed(2)+" s, yeux à",pres.toFixed(2))}
  if(!vus.has("CAPTURÉ")||!vus.has("ÉLIMINÉ"))throw Error("titres absents");
  for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["livres",3],["voulu",5],["butin","b"],["gains",40],["surnoms",M.tab(["Ana : Roi du butin ($90)","Bob : Touriste","C : Touriste","D : Touriste","E : Touriste"])]]))}
  if(!vus.has("Ana : Roi du butin ($90)")||!vus.has("E : Touriste"))throw Error("surnoms absents");

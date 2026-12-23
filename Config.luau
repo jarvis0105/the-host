@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "27 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "28 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -143,6 +143,21 @@ local CONFIG = {
 			capacites = { [2] = { nom = "Glissement", court = "Glisse", effet = "File droit sur un raton en vue" }, [5] = { nom = "Grésillement", court = "Néons", effet = "Les néons sautent, puis coup double", duree = 5 } },
 		},
 	},
+	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
+	Frayeurs = {
+		fond = { 9114353374, 0.55 }, -- un grondement presque inaudible : on ne le remarque que quand il s'arrête
+		loin = { { 9116638811, 0.5, 0.72 }, { 9116637317, 2.2, 0.8 }, { 9114039516, 2, 0.7 }, { 9114039101, 1.6, 0.62 }, { 9113988064, 1.5, 0.5 } }, -- rien à voir avec lui : ni ses pas, ni une latte
+		tous = { 24, 55 }, -- secondes entre deux bruits au loin
+		vu = { 9041752524, 0.75 }, -- il vient de te voir
+		souffle = { cerf = { 9113985466, 0.6, 0.85 }, chevalier = { 9113985451, 0.7, 0.62 }, creature = { 9113983944, 3.2, 0.7 } }, -- sa respiration, collée à lui
+		portee = 40, -- au-delà, on ne l'entend plus respirer
+		attente = { 9114039642, 1.5, 1, 1.5 }, -- le souffle qu'on aspire, dans le noir, avant le cri
+		cri = {
+			cerf = { { 9113985604, 1.5, 0.86 }, { 9125474518, 1.1, 0.8, 0.4 }, { 9041752524, 0.55 } },
+			chevalier = { { 9113985717, 1.6, 0.66 }, { 9116638811, 0.9, 1.2, 1 }, { 9041752524, 0.55 } },
+			creature = { { 9125474518, 1.5, 1.08, 0.4 }, { 9113980319, 1.7, 0.8, 0.2 }, { 9041752524, 0.55 } },
+		},
+	},
 	PiegesMax = 3,
 	PiegeDuree = 2.5,
 	CadenasForce = 4, -- secondes pour forcer un cadenas
@@ -254,6 +269,12 @@ local CONFIG = {
 		{ id = 0, stock = { ticket = 1 }, nom = "Être le chasseur", effet = "Tu es le chasseur à la prochaine partie" },
 		{ id = 0, stock = { boule = 2, fromage = 2 }, nom = "Panier du voleur", effet = "2 boules puantes et 2 fromages" },
 	},
+}
+-- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
+-- À 0, le corps en cubes reste. `gueule` : la dernière image du jumpscare. Les « cerf_… » sont les skins de la boutique.
+CONFIG.Modeles3D = {
+	cerf = 0, chevalier = 0, creature = 0, gueule = 0,
+	cerf_cendre = 0, cerf_vert = 0, cerf_blanc = 0, cerf_noel = 0, cerf_hante = 0, cerf_demon = 0,
 }
 -- La météo d'une partie : `tirage` entre 0 et 1.
 function CONFIG.meteo(lieu, tirage)

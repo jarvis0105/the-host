@@ -12,7 +12,9 @@ M.Inst.prototype.IsDescendantOf=function(x){for(let p=this;p;p=p.par)if(p===x)re
 M.CF.prototype.Lerp=function(o,k){if(k>=1)return o;if(k<=0)return this;const m=this.r.map((v,i)=>v+(o.r[i]-v)*k),c=j=>new M.V(m[j],m[j+3],m[j+6]);const X=c(0).Unit,z=X.Cross(c(1)).Unit,Y=z.Cross(X);return new M.CF(this.p.add(o.p.sub(this.p).mul(k)),[X.X,Y.X,z.X,X.Y,Y.Y,z.Y,X.Z,Y.Z,z.Z])};
 let t=1000;M.G.t.os.clock=()=>t;M.Inst.prototype.GetServerTimeNow=()=>t;
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};
+for(const x of M.RS.ch.filter(x=>x.pr.Name==="PortraitsPasChezMoi"))x.ecrit("Parent",undefined);
 mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
+if(process.env.VUE){const h=corps("Hache");h.pv=new M.CF(new M.V(0,-200,0));h.ecrit("Parent",mn.par)}
 const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 // le corps tel que le serveur le prépare au démarrage : cou, ramure, matières
 const modeles=mk("Folder","ModelesTest",M.workspace);for(const n of["CorpsChasseur","CorpsCarry"]){const x=corps(n);x.pr.Name=n;for(const d of x.desc())d.pr.Material??=M.G.t.Enum.Material.SmoothPlastic;x.ecrit("Parent",modeles)}
@@ -20,23 +22,26 @@ const pelage=()=>{const h=fs.readFileSync(M.D+"Hub.luau","utf8");return h.slice(
 {const src=fs.readFileSync(M.D+"Maison.server.luau","utf8"),cut=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
  M.charger("retouche",`local V, M, rgb = Vector3.new, Enum.Material, Color3.fromRGB
 local BLANC, MODELES = Color3.new(1, 1, 1), workspace.ModelesTest
-`+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+"\nlocal DEHORS = {}\n"+pelage()+"DEHORS.pelage = pelage\n"+cut("local function retoucher","\n-- Un corps sur mesure"))}
+`+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+"\nlocal DEHORS, Catalogue = {}, require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Catalogue\"))\n"+pelage()+"DEHORS.pelage = pelage\n"+cut("local function retoucher","\n-- Un corps sur mesure")+(process.env.SCULPTURES?`
+Catalogue.charger(require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).Modeles3D, 1)
+Catalogue.deguiser(MODELES.CorpsChasseur, "${process.env.QUI||"cerf"}", accrocher)`:""))} // SCULPTURES=1 QUI=chevalier : les mêmes gestes sur la sculpture
 const pret=n=>{const x=modeles.FindFirstChild(n).Clone();return x};
 const cerf=pret("CorpsChasseur");cerf.pr.Name="Corps";cerf.SetAttribute("Role","proprio");cerf.ecrit("Parent",mk("Folder","Deguisement",pe));
 M.hooks.joueurs=[g.joueur];g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","proprio");
 M.charger("Client.client.luau");const RS=M.game.GetService("RunService");
-const FORME=["Ball","Block","Cylinder"],sortie=(l,x,base)=>{const p=x.pr.CFrame,q=base?base.mul(p):p;l.push({n:x.pr.Name,s:[x.pr.Size.X,x.pr.Size.Y,x.pr.Size.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name!=="Block"&&x.pr.Shape?.Name||FORME[x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":"",tr:x.pr.Transparency||0,w:x.c==="WedgePart"?1:0})};
+const FORME=["Ball","Block","Cylinder"],sortie=(l,x,base)=>{const p=x.pr.CFrame,q=base?base.mul(p):p;l.push({n:x.pr.Name,g:x.pr.Maille,s:[x.pr.Size.X,x.pr.Size.Y,x.pr.Size.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name!=="Block"&&x.pr.Shape?.Name||FORME[x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":"",tr:x.pr.Transparency||0,w:x.c==="WedgePart"?1:0})};
 // Assemblage indépendant de celui du jeu : chaque membre depuis son parent.
 function assembler(m,ou){const L=new Map(),W=new Map(),fait=new Map();for(const d of m.desc()){if(d.c==="AnimationConstraint")L.set(d.pr.Attachment1.par,d);if(d.c==="WeldConstraint"&&d.pr.Part0&&d.pr.Part1)W.set(d.pr.Part1,[d.pr.Part0,d.pr.Part0.pr.CFrame.Inverse().mul(d.pr.Part1.pr.CFrame)])}
  const pl=x=>{if(fait.has(x))return fait.get(x);const l=L.get(x),w=W.get(x);const r=l?pl(l.pr.Attachment0.par).mul(l.pr.Attachment0.pr.CFrame).mul(l.pr.Transform).mul(l.pr.Attachment1.pr.CFrame.Inverse()):w?pl(w[0]).mul(w[1]):ou;fait.set(x,r);return r};
  return m.desc().filter(x=>/Part$/.test(x.c)&&x.pr.Size).map(x=>[x,pl(x)])}
 const pas=()=>{RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03);for(const d of cerf.desc())if(d.c==="AnimationConstraint")d.pr.Transform=new M.CF();(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(.03)};
-g.joueur.SetAttribute("Pose",undefined);pas();{const l=[];for(const[r,x0]of[[180,0],[215,8],[90,16]])for(const[x,c]of assembler(cerf,new M.CF(new M.V(x0,60,0)).mul(M.G.t.CFrame.Angles(0,(r-180)*Math.PI/180,0)))){const q=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=q}fs.writeFileSync("ramure.json",JSON.stringify(l));{const n=l.length/3,c=l.slice(0,n),av=p=>p.p[2]-p.s[2]/2,h=c.find(p=>p.n==="Fakehead"),y=c.filter(p=>p.n==="Eyes"&&av(p)<av(h));if(y.length!==2)throw Error("yeux du cerf visibles de face : "+y.length)}const y=l.filter(p=>p.n==="Bois").map(p=>p.p[1]);console.log("bois",y.length/3,"cou",l.filter(p=>p.n==="Cou").length/3,"haut",(Math.max(...y)-56.35).toFixed(1))}const ou=(x,z=0)=>new M.CF(new M.V(x,60,z));
+g.joueur.SetAttribute("Pose",undefined);pas();{const l=[];for(const[r,x0]of[[180,0],[215,8],[90,16]])for(const[x,c]of assembler(cerf,new M.CF(new M.V(x0,60,0)).mul(M.G.t.CFrame.Angles(0,(r-180)*Math.PI/180,0)))){const q=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=q}fs.writeFileSync("ramure.json",JSON.stringify(l));if(!process.env.SCULPTURES){const n=l.length/3,c=l.slice(0,n),av=p=>p.p[2]-p.s[2]/2,h=c.find(p=>p.n==="Fakehead"),y=c.filter(p=>p.n==="Eyes"&&av(p)<av(h));if(y.length!==2)throw Error("yeux du cerf visibles de face : "+y.length)}const y=l.filter(p=>p.n==="Bois").map(p=>p.p[1]);console.log("bois",y.length/3,"cou",l.filter(p=>p.n==="Cou").length/3,"haut",(Math.max(...y)-56.35).toFixed(1))}const ou=(x,z=0)=>new M.CF(new M.V(x,60,z));
 const pieds=l=>Math.min(...l.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y)),sol=pieds(assembler(cerf,ou(0)));
 const L=[["flair",.4],["eternue",.7],["eternue",.85],["charge",.5],["piege",.3],["cadenas",.75],["embuscade",.6],["mur",.4],["mur",1.2],["prise",.5],["victoire",1.2],["victoire",5.6],["boude",.7]];
 const listes=[[],[]];L.forEach(([n,q],k)=>{g.joueur.SetAttribute("PoseA",t-q);g.joueur.SetAttribute("Pose",n);pas();const cote=k<7?0:1,l=assembler(cerf,ou((k%7)*-5.6));for(const[x,c]of l){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(listes[cote],x);x.pr.CFrame=s}
  const e=pieds(l)-sol;console.log(n,q,"pieds",e.toFixed(2),Math.abs(e)>.25&&n!=="mur"?"<<< ECART":"")});
 for(const n of["flair","eternue","charge","piege","cadenas","embuscade","mur","prise"]){g.joueur.SetAttribute("PoseA",t-.3);g.joueur.SetAttribute("Pose",n);try{image(.033)}catch(e){console.log("ERREUR arme",n,e.message.slice(0,200));break}}
+if(process.env.VUE){g.joueur.SetAttribute("Pose",undefined);const cam=M.workspace.pr.CurrentCamera;cam.pr.CFrame=new M.CF(new M.V(0,0,0));for(let i=0;i<40;i++){t+=.033;image(.033)}const inv=cam.pr.CFrame.Inverse(),l=[];for(const x of cam.desc())if(x.pr.Size&&x.pr.CFrame&&(x.pr.Transparency??0)<1){const q=x.pr.CFrame;x.pr.CFrame=inv.mul(q);sortie(l,x);x.pr.CFrame=q}fs.writeFileSync("ecrans/S_vue.json",JSON.stringify(l));console.log("vue :",l.length,"pièces")} // VUE=1 : ce que le chasseur voit de ses mains, pour scenes.py
 listes.forEach((l,i)=>fs.writeFileSync(`gestes${i}.json`,JSON.stringify(l)));
 // La prise : on photographie la vignette à quatre instants.
 const raton=pret("CorpsCarry"),mou=raton.Clone(),ev=M.RS.ch.find(x=>x.pr.Name==="PasChezMoi").desc().find(x=>x.pr.Name==="Effet");

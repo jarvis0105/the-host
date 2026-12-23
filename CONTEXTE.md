@@ -1,6 +1,6 @@
 # Trash Bandits : contexte de reprise
 
-État au 22 décembre 2026. À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 23 décembre 2026. À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -31,7 +31,8 @@
 20. « Améliore le jeu sur tous les aspects », le 23 décembre 2026. Choix fait d'après les manques de l'audit, sans toucher au style ni au bot : aide des premières parties, contrats, carrière (rangs, succès, titres gagnés), surnoms de fin de partie ([images](apercus/carriere.jpg)). Fluidité : la lampe et le Cerveau relisaient les 4 000 enfants de la maison jusqu'à quinze fois par seconde ; ils passent par des étiquettes (`Butin`, `Piege`). Les récompenses de quête ne sont plus réduites par la difficulté Facile, l'annonce disait un autre montant.
 21. Grande liste du créateur, le 23 décembre 2026 : 12 skins, 14 chapeaux, bandanas, tenues, capes, jet pack, 13 traînées, 9 emotes, 4 compagnons, 7 véhicules de convoi, talents et outils ([garde-robe](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). **Choix fait à sa place, à lui de le confirmer :** il demandait des « stats » et des objets utiles sans dire comment les obtenir ; ils viennent avec les rangs et ne s'achètent jamais, parce que les pièces se vendent en Robux. Tout est dans `Catalogue.luau` (`carnet` décrit les pièces, `C.monter` les assemble), `P.vitesse` et `capacite` dans `Partie.luau`, `E.talent` dans `Economie.luau`, `DANSES.rebord` (s'agripper), `trainees` et `apprivoiser` dans `Client.client.luau`, `carrosser` dans `Hub.luau`. Boutique à douze rayons avec vignettes en 3D (`UI.objet`).
 22. « Un peu de réalisme, plus immersif », le 23 décembre 2026. Le style reste voxel : le réalisme vient de la lumière, du son et du corps. **Défaut trouvé au passage : depuis l'étape 14, chaque joueur cachait tout le dossier `Decor` en partie, donc la rue, les haies, le portail, le break et les murs invisibles** ; les ratons arrivaient sur un terrain vide. Seul `Decor.Hub` est caché désormais ([avant et après](apercus/rue.jpg)). Ajouté : météo, flaques, clair de lune aux fenêtres, poussière dans la lampe, buée, écho mesuré autour de la tête, pas selon le sol, pluie étouffée par le toit, ouïe sourde dans une cachette ou après un coup, œil qui s'habitue, lampe qui traîne derrière le regard, réception d'un saut, lustres et plafond ébranlés par le chasseur. Tout est dans « Immersion », à la fin de `Client.client.luau` (`sens` est la table partagée avec l'image) ; `Meteos` dans `Config.luau`.
-23. « Améliore le ressenti, les personnages, le gameplay, les interfaces, les zones », le 23 décembre 2026. *Zones* : le château a de vrais remparts, un donjon, une herse, des douves ; les Backrooms ne montrent plus la rue ni le jardin, tout est pris dans un seul niveau jaune ([images](apercus/exterieurs.jpg), `LIEUX.remparts` et `LIEUX.niveau` dans `Partie.luau` ; `retires` et `rendre` y rangent puis rendent le décor de la rue). *Gameplay* : le gros lot, un objet par lieu qu'on porte à deux ([images](apercus/gros-lots.jpg), `GROS` dans `Partie.luau`, `GrosLot` dans `Config.luau`). *Personnages* : clins d'œil, regard, sourcils, oreilles, queue, peur (`sens.vivre` dans `Client.client.luau`, pièces marquées `Vie` par `pelage` dans `Hub.luau`). *Ressenti* : le butin vole jusqu'au sac, la hache siffle quand elle te rate, le sac plein fait tanguer la vue. *Interfaces* : page JOUER refaite avec les lieux en miniature ([image](apercus/jouer.jpg)). C'est la dernière étape faite.
+23. « Améliore le ressenti, les personnages, le gameplay, les interfaces, les zones », le 23 décembre 2026. *Zones* : le château a de vrais remparts, un donjon, une herse, des douves ; les Backrooms ne montrent plus la rue ni le jardin, tout est pris dans un seul niveau jaune ([images](apercus/exterieurs.jpg), `LIEUX.remparts` et `LIEUX.niveau` dans `Partie.luau` ; `retires` et `rendre` y rangent puis rendent le décor de la rue). *Gameplay* : le gros lot, un objet par lieu qu'on porte à deux ([images](apercus/gros-lots.jpg), `GROS` dans `Partie.luau`, `GrosLot` dans `Config.luau`). *Personnages* : clins d'œil, regard, sourcils, oreilles, queue, peur (`sens.vivre` dans `Client.client.luau`, pièces marquées `Vie` par `pelage` dans `Hub.luau`). *Ressenti* : le butin vole jusqu'au sac, la hache siffle quand elle te rate, le sac plein fait tanguer la vue. *Interfaces* : page JOUER refaite avec les lieux en miniature ([image](apercus/jouer.jpg)).
+24. Demandes du créateur, le 23 décembre 2026, d'après deux vidéos et deux planches à lui : « le monstre est réaliste, moins cubique », « bruitages qui font réellement peur », « vignette un peu saturée », « peu d'HUD enfantin ». **Cette étape remplace deux règles de style : les chasseurs ne sont plus en cubes, et l'affichage en partie n'est plus en Denk One.** *Chasseurs* : cerf, Chevalier, Créature, six skins de cerf et une gueule, sculptés en maillages texturés d'après ses planches ([monstres](apercus/monstres.jpg), [skins](apercus/skins-cerf.jpg), `modeles/monstres`, `outils/sculpture`) ; `C.charger` et `sculpter` (`Catalogue.luau`) les montent sur les mêmes articulations que les cubes, donc gestes, hache et accessoires suivent. **Ils n'apparaissent qu'une fois envoyés sur Roblox et leurs numéros écrits dans `Modeles3D` (README) ; à 0, les cubes restent.** *Lieux* : papier rayé, lambris, damier, tapis, appliques, une ambiance par lieu ([couloirs](apercus/couloirs.jpg), [pièces](apercus/interieurs.jpg), `LIEUX` dans `Partie.luau`). *Image* : bords noirs, contraste chaud, lampe large, flou dans les virages rapides. *Affichage* : texte et traits fins, sans plaque ni personnage ([image](apercus/hud.jpg)). *Sons* : `UI.hanter` et `Frayeurs`. *Jumpscare* : `UI.jumpscare`, avec un vide avant et un silence total après (`UI.taire`). C'est la dernière étape faite.
 
 ## Audit
 
@@ -45,13 +46,15 @@
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
-Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 15, sauf la fluidité de l'étape 12, n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
+Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien depuis l'étape 7, sauf la fluidité de l'étape 12, n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
 - la marche des ratons, qui se faisait à quatre pattes ;
 - le cerf bot dans les portes, les escaliers et la cave : son chemin dépend de Roblox, le simulateur ne le teste pas ;
 - le départ des camionnettes, le col taillé dans la colline et le film de fin (cinq plans, réglés dans `fuite`, `Client.client.luau`) ;
 - les pas du cerf (rythme et volume), le roulis de la vue pendant une secousse, la force de l'éclair, et si le tonnerre s'entend ;
 - le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
 - les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
+
+De l'étape 24 : **l'envoi des modèles** d'abord (jamais essayé : rien ne garantit que Roblox garde le nom des pièces, sinon `C.charger` les refuse et les cubes restent), puis les plis aux articulations pendant la course, la taille du cerf sous les portes (9 studs avec la ramure), la place de la hache dans la main, la fluidité des trois chasseurs sur téléphone, la noirceur des bords sur un petit écran, et tous les sons de `Frayeurs`, choisis à la mesure et jamais écoutés en jeu.
 
 De l'étape 23 : **le gros lot à plusieurs** d'abord (le porter dans les portes et l'escalier de la terrasse, la gêne pour la vue quand on est seul, l'écart de 12 studs avec une mauvaise connexion), la fluidité du château, les visages vus de près, le dosage du sifflement de la hache.
 
@@ -80,14 +83,14 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 ### Risques, du plus grave au moins grave
 | # | Risque | Détail |
 |---|---|---|
-| 1 | **Fluidité** | Maison : environ 8 200 pièces et 81 lampes. Hub : environ 4 800 pièces et 25 lampes. À l'étape 12 : 6 300 et 78, 3 700 et 23, fluide chez le créateur ; l'étape 13 n'est pas mesurée. Depuis l'étape 22, la rue et le jardin s'affichent aussi en partie : environ 1 140 pièces et 11 lampes de plus. À l'étape 23, le plus lourd est le château : environ 9 040 pièces et 71 lampes, contre 8 910 et 67 avant (Backrooms : 6 980 et 83). |
+| 1 | **Fluidité** | Maison : environ 8 200 pièces et 81 lampes. Hub : environ 4 800 pièces et 25 lampes. À l'étape 12 : 6 300 et 78, 3 700 et 23, fluide chez le créateur ; l'étape 13 n'est pas mesurée. Depuis l'étape 22, la rue et le jardin s'affichent aussi en partie : environ 1 140 pièces et 11 lampes de plus. À l'étape 23, le plus lourd est le château : environ 9 040 pièces et 71 lampes, contre 8 910 et 67 avant (Backrooms : 6 980 et 83). À l'étape 24 : manoir 8 680 pièces, château 9 560 et 76 lampes, Backrooms 6 750 et 88. Chaque chasseur sculpté compte 13 000 à 15 000 triangles en 15 pièces, avec une texture de 2 048 pixels. |
 | 2 | **Le bot** | Réglé sur le preset de l'étape 19, jamais joué. Calculé en ligne droite, sans obstacle, repéré à 25 studs : sac vide, il touche après environ 190 studs (7 pièces) ; sac plein, 110 (4 pièces). Seul contre lui, un complice ouvre la cage une fois ; la deuxième capture finit la partie. S'il est trop dur : `poursuite` d'abord. Un raton au dernier rang, tous ses points en vitesse et en dos, haltère à la ceinture, reste rattrapé sac plein, mais de très peu (21,4 studs/s contre 21,6) ; avec un ou deux objets, il sème le bot. |
 | 3 | **Aide jamais vue par un débutant** | Dix phrases, au bon moment, une fois par compte (étape 20). À vérifier avec quelqu'un qui n'a jamais joué : comprend-il sans qu'on lui parle ? |
 | 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
 | 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs, ni la durée d'appui sur E, ni la portée des invites à 10 studs près. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 195 100 caractères sur 200 000. `Client.client.luau` : environ 194 100 ; `Hub.luau` : environ 193 800. `Catalogue.luau` : environ 137 100. `Partie.luau` : environ 117 600, c'est là qu'il reste de la place côté serveur. Sortir du code avant d'en ajouter. |
+| 8 | **Script presque plein** | `Maison.server.luau` : environ 195 400 caractères sur 200 000. `Client.client.luau` : environ 193 100 ; `Hub.luau` : environ 193 800. `Catalogue.luau` : environ 150 400. `Partie.luau` : environ 124 700, c'est là qu'il reste de la place côté serveur ; côté joueur, c'est `Interface.luau` (environ 76 500). Sortir du code avant d'en ajouter. |
 
 ## Décisions à respecter
 
@@ -100,10 +103,10 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 - Ne supprimer ni mécanique, ni sauvegarde, ni script qui marche.
 
 **Style**
-- Voxel / low-poly, pas de réalisme (décision du 23 décembre 2026). Comédie horreur sombre, ni pastel ni enfantine. Personnages cubiques, matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
+- Décor et ratons : voxel / low-poly. **Chasseurs : réalistes, d'après les planches du créateur** (décision du 23 décembre 2026, qui remplace « pas de réalisme » pour eux seuls ; il a refusé un essai en boules et en ovales). Comédie horreur sombre, ni pastel ni enfantine. Personnages cubiques, matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
 - Ratons nus par défaut. Depuis l'étape 21, tenues, capes et bandanas existent, demandés par le créateur ; aucun raton n'en porte sans l'avoir choisi. Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
-- Écrans épurés : anthracite, jaune pour agir, rouge pour le danger, une seule police (Denk One), icônes dessinées maison, aucun emoji.
+- Écrans épurés : anthracite, jaune pour agir, rouge pour le danger, Denk One dans les menus, Special Elite en partie, sans plaque ni personnage à l'écran, icônes dessinées maison, aucun emoji.
 
 **Honnêteté et droits**
 - Ne pas copier un jeu existant, ni utiliser une marque.
@@ -113,6 +116,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 
 ## Reste à faire
 1. **Vérifier la sauvegarde dans le jeu publié** : gagner des pièces, quitter, revenir. Il faut l'accès aux API (README). Avant tout achat en Robux.
+1. **Envoyer les modèles 3D** (README, « Chasseurs sculptés »), recopier les numéros, publier, puis regarder un chasseur marcher.
 1. **Ouvrir la place dans Roblox** et regarder la fluidité, la luminosité et le téléphone. Corriger ça avant toute nouveauté.
 2. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
 3. **Régler le cerf bot** (risque 2).
@@ -134,6 +138,10 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | `node test_hud.mjs`, `test_client.mjs`, `test_gestes.mjs` | Écrans de jeu, effets, gestes du cerf |
 | `node test_tenues.mjs` | Démarches, emotes, effets, traînées, compagnons |
 | `node test_vie.mjs` | Visages, queue, peur, gros lot porté seul puis à deux (`banc.mjs` : les vrais corps, commun aux deux tests) |
+| `node test_monstres.mjs` | Les chasseurs sculptés : pièces, taille, yeux, pieds, hache, et les cubes si un modèle manque |
+| `node test_frayeur.mjs` | Sons de peur : respiration, embuscade muette, silences |
+| `SCULPTURES=1 QUI=chevalier node test_gestes.mjs` | Les gestes sur un chasseur sculpté (`SCULPTURES=1` devant n'importe quel test : comme si les modèles étaient en ligne) |
+| `outils/sculpture` | Refaire un chasseur depuis les planches (voir `LISEZMOI.md` dans ce dossier) |
 | `node modeles.mjs` puis `python scenes.py m_<article> …` | Chaque compagnon et chaque véhicule, en image |
 | `VEHICULES="vehicule_neon vehicule_or" node test_film.mjs` | Le film de fin dans les véhicules des ratons |
 | `node costumes.mjs` puis `python scenes.py c_<article> …` | Chaque article porté, en image ; et les vignettes de la boutique et des lieux (`o_<article>`, `o_lieu_<lieu>`, caméra dans `ecrans/objets.txt`) |

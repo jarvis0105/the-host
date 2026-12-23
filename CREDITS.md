@@ -12,6 +12,12 @@ Tour des jeux et outils Roblox publiés sur GitHub, le 22 décembre 2026 : une c
 | Bruits en concurrence pour le cerf bot, pas étouffés par les murs | [MaxQiisagayassrigger/sounder](https://github.com/MaxQiisagayassrigger/sounder), idées | MIT |
 | Tonnerre : `rbxasset://sounds/HalloweenLightning.wav`, son livré avec Roblox | repéré dans [last-bus-home](https://github.com/MaxQiisagayassrigger/last-bus-home) | (Roblox) |
 | Pluie, vent de grenier, gouttes, lustre, souffle court, pas selon le sol, réception, hache qui siffle, butin pris | Compte ProSoundEffects du Creator Store de Roblox (« Courtesy of Pro Sound Effects »), libre d'usage dans Roblox | (Roblox) |
+| Grondement, respirations, bruits au loin, cris du jumpscare : `Frayeurs` dans `Config.luau` | Comptes ProSoundEffects et APMOfficial du Creator Store de Roblox, libres d'usage dans Roblox | (Roblox) |
+| Papier peint à rayures, damier, tapis à losanges : `LIEUX.MOTIFS` dans `Partie.luau`, copiés dans `outils/textures` pour les aperçus | Creator Store de Roblox : itapiie (131310841128645), 1og (10630078103), AXZY STUDIO, « GRID1 » (107560841612556) | (Roblox) |
+| Police Special Elite, pour l'affichage en partie | Police livrée avec Roblox | (Roblox) |
+| Les trois chasseurs, les skins du cerf et la gueule : `modeles/monstres` | Sculptés par nos scripts (`outils/sculpture`) d'après deux planches fournies par le créateur ([corps](maquettes/reference-monstres.webp), [têtes](maquettes/reference-tetes.webp)) | (à toi, si les planches le sont) |
+
+Les scripts de sculpture lisent les planches avec trois modèles libres, absents du jeu et du dépôt : [Depth Anything V2 Small](https://huggingface.co/onnx-community/depth-anything-v2-small) (Apache 2.0, le relief), [BiRefNet lite](https://huggingface.co/onnx-community/BiRefNet_lite-ONNX) (MIT, le détourage), [Real-ESRGAN general x4v3](https://huggingface.co/gagni/real-esrgan-general-x4v3-onnx) (BSD 3 clauses, l'agrandissement).
 
 ## Regardé et écarté
 | Dépôt | Pourquoi |
