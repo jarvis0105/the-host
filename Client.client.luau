@@ -957,9 +957,9 @@ local contexte = Instance.new("InputContext")
 contexte.Name = "PasChezMoi"
 contexte.Parent = ReplicatedStorage
 local tactiles = {}
--- Boutons au doigt : trois colonnes au-dessus du saut de Roblox (en bas à droite), tous de la même taille et du même style.
--- Le HUD y pose ses capacités, avec leur recharge.
-local function creerAction(nom, touches, dessin, x, y, visiblePour)
+-- Boutons au doigt : deux arcs autour du saut de Roblox, sous le pouce droit. L'action principale est la plus grosse.
+-- Le HUD y pose ses capacités, avec leur recharge. `arc` : 1 près du saut, 2 plus loin ; `angle` : 90 au-dessus, 180 à gauche.
+local function creerAction(nom, touches, dessin, arc, angle, visiblePour)
 	local a = Instance.new("InputAction")
 	a.Name = nom
 	for _, touche in touches do
@@ -968,29 +968,29 @@ local function creerAction(nom, touches, dessin, x, y, visiblePour)
 		lien.Parent = a
 	end
 	if dessin then
-		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.16, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(74, 74), Visible = false })
-		arrondir(b, 16, 1.5, UI.H.OS) -- les mêmes tuiles que sur ordinateur
+		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.16, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(nom == "Frapper" and 86 or 74, nom == "Frapper" and 86 or 74), Visible = false })
+		arrondir(b, 43, 1.5, UI.H.OS)
 		b.UIStroke.Transparency = 0.82
 		icone(b, "h_" .. dessin, 48, UDim2.fromScale(0.5, 0.5))
 		local lien = Instance.new("InputBinding")
 		lien.UIButton = b
 		lien.Parent = a
-		table.insert(tactiles, { b, visiblePour })
+		table.insert(tactiles, { b, visiblePour, arc, angle })
 	end
 	a.Parent = contexte
 	return a
 end
 local K = Enum.KeyCode
-local courir = creerAction("Courir", { K.LeftShift, K.ButtonL3 }, "courir", -140, -36, "intrus")
-local discret = creerAction("Discret", { K.LeftControl, K.C, K.ButtonB }, "discret", -224, -36, "intrus")
-local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", -108, -128, nil)
-local lampe = creerAction("Lampe", { K.F, K.DPadUp }, "lampe", -24, -128, nil)
+local courir = creerAction("Courir", { K.LeftShift, K.ButtonL3 }, "courir", 1, 183, "intrus")
+local discret = creerAction("Discret", { K.LeftControl, K.C, K.ButtonB }, "discret", 2, 189, "intrus")
+local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", 1, 135, nil)
+local lampe = creerAction("Lampe", { K.F, K.DPadUp }, "lampe", 1, 87, nil)
 local danser = creerAction("Danser", { K.B, K.DPadDown })
 -- Capacités : une pour le raton (G), cinq pour le cerf (1 à 5). Le HUD lit les mêmes touches.
-local boule = creerAction("Boule", { K.T, K.ButtonR1 }, "boule", -108, -212, "intrus")
-local fromage = creerAction("Fromage", { K.H, K.DPadRight }, "fromage", -192, -212, "intrus")
-local capacites = { creerAction("Pouvoir", { K.G, K.ButtonY }, "force", -192, -128, "intrus") }
-local PLACES_CERF = { { -140, -36 }, { -224, -36 }, { -192, -128 }, { -108, -212 }, { -192, -212 } }
+local boule = creerAction("Boule", { K.T, K.ButtonR1 }, "boule", 2, 137, "intrus")
+local fromage = creerAction("Fromage", { K.H, K.DPadRight }, "fromage", 2, 111, "intrus")
+local capacites = { creerAction("Pouvoir", { K.G, K.ButtonY }, "force", 2, 163, "intrus") }
+local PLACES_CERF = { { 2, 189 }, { 1, 183 }, { 2, 163 }, { 2, 137 }, { 2, 111 } } -- la charge près du pouce
 local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 for n, d in CONFIG.CapacitesCerf do
 	local a = creerAction("Cerf" .. n, { d.touche, d.bouton }, d.id, PLACES_CERF[n][1], PLACES_CERF[n][2], "proprio")
@@ -1003,13 +1003,22 @@ end
 local vuePrecedente = creerAction("VuePrecedente", { K.Q, K.DPadLeft })
 local vueSuivante = creerAction("VueSuivante", { K.E, K.DPadRight })
 
+-- Le saut de Roblox : son centre et son rayon en pixels, sur petit puis grand écran (tailles de son script TouchJump).
 local function majTactile()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local v, e = workspace.CurrentCamera.ViewportSize, jeu:FindFirstChildOfClass("UIScale").Scale
+	local petit = math.min(v.X, v.Y) <= 500
+	local sautX, sautY, rayon = (petit and 60 or 110) / e, (petit and 55 or 150) / e, (petit and 35 or 60) / e
+	for _, t in tactiles do
+		local loin, a = rayon + (t[3] == 1 and 55 or 139), math.rad(t[4])
+		t[1].Position = UDim2.new(1, math.cos(a) * loin - sautX, 1, -math.sin(a) * loin - sautY)
+	end
 	for _, t in tactiles do
 		t[1].Visible = tactile and enPartie() and (t[2] == nil or t[2] == role())
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majTactile)
 
 local function majAllure()
 	action:FireServer("allure", courir:GetState() and "sprint" or discret:GetState() and "discret" or "marche")

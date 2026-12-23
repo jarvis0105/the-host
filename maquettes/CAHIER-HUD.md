@@ -31,11 +31,12 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Haut droite | Plan sur papier ; dessous, la consigne : au départ, sac plein, ou envoyée par le serveur. Jamais pour redire la flèche. | positions, `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide | position |
 | Bas centre | Souffle ; un mot sur le bruit seulement en courant ou en étant discret ; quatre capacités | `Allure`, `Endurance`, `Recharge1` |
-| Bas droite | Le sac : dessin, places, valeur | `Sac`, `SacMax` |
+| Bas droite | Le sac, sur une ligne : dessin, places, valeur | `Sac`, `SacMax` |
 
 ## Téléphone
-- Boutons carrés arrondis, comme les tuiles, de 53 px au moins, trois colonnes à droite, au-dessus du saut de Roblox. Les capacités s'y posent avec leur recharge.
-- **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite, sac en bas. Trois écarts, à cause des pouces : le sac s'arrête avant les boutons, le radar du cerf monte en haut à gauche, la flèche de la camionnette disparaît (le plan suffit).
+- Boutons ronds de 53 px (62 px pour l'action principale), en deux arcs autour du **saut de Roblox**, qu'il ne faut jamais recouvrir. Réglages : `arc` et `angle` dans `creerAction`, `Client.client.luau`.
+- Recharge : un anneau de traits autour du bouton, les secondes au centre.
+- **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite. Trois écarts, à cause des pouces : le sac se range sous le plan, le radar du cerf sous son nom, la flèche de la camionnette disparaît (le plan suffit).
 
 ## À ne pas changer
 Têtes de ratons expressives, ramure du radar, sac à la couronne, police, palette, séparation nette des deux rôles.

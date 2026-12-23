@@ -83,7 +83,12 @@ local function montrerObjectif() -- huit secondes, le temps de le lire
 	objectifFin = os.clock() + 8
 	bond(objectif, 1.06)
 end
-local etape = mot(objectif, "", UDim2.fromOffset(212, 46), UDim2.fromOffset(12, 7), MOYEN)
+local etape -- le texte de la consigne
+local function tailleObjectif() -- une ligne si elle tient, sinon deux
+	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	objectif.Size = UDim2.fromOffset(tactile and 400 or 236, (tactile or #etape.Text < 34) and 40 or 60)
+end
+etape = mot(objectif, "", UDim2.fromOffset(212, 46), UDim2.fromOffset(12, 7), MOYEN)
 etape.TextWrapped = true
 local butins, livresVus = {}, 0
 local function majEtape()
@@ -101,6 +106,7 @@ local function majEtape()
 	end
 	if etape.Text ~= t then
 		etape.Text = t
+		tailleObjectif()
 		montrerObjectif()
 	end
 end
@@ -205,6 +211,14 @@ local function capacite(parent, nom, dessin, lettre, x, manette, bouton)
 	c.compte = mot(t, "", UDim2.fromOffset(34, 26), UDim2.fromScale(0.5, 0.5), 22, H.OS, CENTRE)
 	c.plein, c.barre = jauge(t, 46, 4, UDim2.new(0.5, 0, 0.5, 18), CENTRE, H.OS)
 	c.barre.Visible = false
+	-- Au doigt, la recharge fait le tour du bouton : vingt-quatre traits qui s'allument, comme la couronne du radar.
+	c.anneau, c.traits = groupe(t, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5)), {}
+	c.anneau.Visible = false
+	for k = 1, 24 do
+		local a = (k - 0.5) / 24 * 2 * math.pi
+		c.traits[k] = cadre(c.anneau, { AnchorPoint = CENTRE, Position = UDim2.new(0.5, math.sin(a) * 31, 0.5, -math.cos(a) * 31), Size = UDim2.fromOffset(4, 6), Rotation = math.deg(a), BackgroundColor3 = H.ETEINT })
+		arrondir(c.traits[k], 2, 0)
+	end
 	table.insert(toutes, c)
 	return c
 end
@@ -217,11 +231,17 @@ end
 -- fin : heure du serveur ; active : la barre jaune compte ce qu'il reste de l'effet, avant la recharge ; montree : son explication est à l'écran.
 local function majCapacite(c, fin, duree, active, montree)
 	local reste = (fin or 0) - workspace:GetServerTimeNow()
-	c.barre.Visible, c.disque.Visible = reste > 0, reste > 0
+	c.barre.Visible, c.anneau.Visible, c.disque.Visible = reste > 0 and not c.rond, reste > 0 and c.rond, reste > 0
 	c.compte.Text = reste > 0 and tostring(math.ceil(reste)) or ""
 	if reste > 0 then
-		c.plein.Size = UDim2.fromScale(math.clamp(active and reste / duree or 1 - reste / duree, 0, 1), 1)
+		local part = math.clamp(active and reste / duree or 1 - reste / duree, 0, 1)
+		c.plein.Size = UDim2.fromScale(part, 1)
 		c.plein.BackgroundColor3 = active and H.JAUNE or H.OS
+		if c.rond then
+			for k, x in c.traits do
+				x.BackgroundColor3 = k <= part * 24 and H.JAUNE or H.ETEINT
+			end
+		end
 	end
 	c.compte.TextColor3 = active and H.JAUNE or H.OS
 	teinter(c, (active or montree) and H.JAUNE or reste > 0 and H.ETEINT or H.OS)
@@ -377,11 +397,13 @@ au("Allure", function()
 end)
 
 -- Le sac : il gonfle avec le butin, qui dépasse du col. Le nom et le prix de l'objet passent au-dessus quand on le ramasse.
-local sac = plaque(raton, UDim2.fromOffset(176, 72), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1))
-local dessinSac = groupe(sac, UDim2.fromOffset(190, 200), UDim2.fromOffset(42, 68), Vector2.new(0.5, 1))
+local sac = plaque(raton, UDim2.fromOffset(190, 48), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1), 24)
+local echelleSac = Instance.new("UIScale")
+echelleSac.Parent = sac
+local dessinSac = groupe(sac, UDim2.fromOffset(190, 200), UDim2.fromOffset(34, 46), Vector2.new(0.5, 1))
 do
 	local e = Instance.new("UIScale")
-	e.Scale, e.Parent = 0.42, dessinSac
+	e.Scale, e.Parent = 0.32, dessinSac
 end
 local pivotSac = groupe(dessinSac, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 1), Vector2.new(0.5, 1))
 local tailleSac = Instance.new("UIScale")
@@ -395,8 +417,8 @@ for _, f in {
 	arrondir(p, 0, 0)
 	p.UICorner.CornerRadius = UDim.new(f[6], 0)
 end
-local sacCompte = mot(sac, "", UDim2.fromOffset(86, 34), UDim2.fromOffset(126, 24), 32, H.OS, CENTRE)
-local sacValeur = mot(sac, "", UDim2.fromOffset(86, 24), UDim2.fromOffset(126, 52), MOYEN, H.JAUNE, CENTRE)
+local sacCompte = mot(sac, "", UDim2.fromOffset(48, 30), UDim2.fromOffset(88, 24), 26, H.OS, CENTRE)
+local sacValeur = mot(sac, "", UDim2.fromOffset(62, 28), UDim2.fromOffset(148, 24), 22, H.JAUNE, CENTRE)
 local nomPris = mot(sac, "", UDim2.fromOffset(380, 24), UDim2.new(1, 0, 0, -30), MOYEN, H.OS, Vector2.new(1, 0))
 nomPris.TextXAlignment = Enum.TextXAlignment.Right
 local plein, sacVu = false, 0
@@ -468,11 +490,11 @@ local function repere(couleur, diametre)
 end
 
 -- Le retour : une flèche vers la camionnette et sa distance, seulement quand le sac a quelque chose à livrer.
-local retour = plaque(raton, UDim2.fromOffset(166, 50), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1), 25)
-arrondir(cadre(retour, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(36, 36), BackgroundColor3 = H.JAUNE }), 18, 0)
-local versRetour = icone(retour, "h_fleche", 24, UDim2.fromOffset(25, 25), nil, H.CHARBON)
-icone(retour, "h_camion", 32, UDim2.fromOffset(66, 25), nil, H.OS)
-local distance = gauche(mot(retour, "", UDim2.fromOffset(68, 24), UDim2.fromOffset(92, 13), MOYEN, H.JAUNE))
+local retour = plaque(raton, UDim2.fromOffset(226, 48), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1), 24)
+arrondir(cadre(retour, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = H.JAUNE }), 17, 0)
+local versRetour = icone(retour, "h_fleche", 23, UDim2.fromOffset(24, 24), nil, H.CHARBON)
+gauche(mot(retour, "Camionnette", UDim2.fromOffset(112, 24), UDim2.fromOffset(50, 12), MOYEN))
+local distance = gauche(mot(retour, "", UDim2.fromOffset(54, 24), UDim2.fromOffset(166, 12), MOYEN, H.JAUNE))
 
 -- Où se trouve `position` pour celui qui regarde : à droite, vers le bas de l'écran, distance.
 local function autour(h, position)
@@ -851,7 +873,7 @@ local function basculer()
 		if rond then -- au doigt : la même icône et la même recharge, dans le bouton rond
 			rond.Icone.Visible = false
 		end
-		c.cadre.Parent = rond or c.parent
+		c.cadre.Parent, c.rond = rond or c.parent, rond ~= nil and rond ~= false
 		c.cadre.Position = rond and UDim2.fromScale(0.5, 0.5) or c.place
 		c.cadre.Visible = if tactile then rond ~= nil and (c.parent == cerf) == (role == "proprio") else c ~= hache
 		local image = manette and UserInputService:GetImageForKeyCode(c.manette) or ""
@@ -859,26 +881,31 @@ local function basculer()
 		c.touche.Visible, c.fond.Visible = image == "", not rond
 		local y = rond and 0 or -16
 		c.image.Size = UDim2.fromOffset(rond and 46 or 38, rond and 46 or 38)
-		c.image.Position, c.compte.Position, c.barre.Position = UDim2.new(0.5, 0, 0.5, y), UDim2.new(0.5, 0, 0.5, y), UDim2.new(0.5, 0, 0.5, rond and 28 or 7)
+		c.image.Position, c.compte.Position, c.barre.Position = UDim2.new(0.5, 0, 0.5, y), UDim2.new(0.5, 0, 0.5, y), UDim2.new(0.5, 0, 0.5, 7)
 		c.disque.Position = c.compte.Position
 	end
 	-- Au doigt, le pouce gauche marche et le droit appuie : tout ce qui se lit monte ou se centre.
-	sens.AnchorPoint, sens.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(4, 0) or UDim2.new(0, MARGE - 8, 1, -MARGE)
-	soi.Visible = not tactile -- au doigt, les sens prennent ce coin
+	sens.AnchorPoint, sens.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(14, 56) or UDim2.new(0, MARGE - 8, 1, -MARGE)
+	soi.Position = tactile and UDim2.fromOffset(MARGE + 10, 10) or UDim2.fromOffset(MARGE - 6, MARGE - 6)
+	for k, m in machoires do -- les pièges restants : à droite de la tuile, ou sous le chiffre, dans l'anneau du bouton rond
+		local d = k - (CONFIG.PiegesMax + 1) / 2
+		m.Position = pouvoirs[3].rond and UDim2.new(0.5, d * 9, 0.5, 22) or UDim2.new(0.5, 30, 0.5, -15 + d * 11)
+	end
 	-- Une seule grille pour tous les écrans : l'équipe en haut à gauche, le temps au centre, le plan à droite, le sac en bas.
-	-- Au doigt, le sac s'arrête avant les boutons, et la consigne passe sous le temps.
+	-- Au doigt, les boutons prennent le bas à droite : le sac se range sous le plan, et la consigne passe sous le temps.
 	bande.Position = tactile and UDim2.fromOffset(MARGE + 10, 10) or UDim2.fromOffset(MARGE - 8, MARGE - 8)
 	aide.Position = UDim2.new(0.5, 0, 1, tactile and -40 or -132)
 	local e = plan:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
-	e.Parent, e.Scale = plan, 0.75
+	e.Parent, e.Scale = plan, tactile and 0.66 or 0.75
 	plan.Position = UDim2.new(1, -MARGE, 0, 12)
 	objectif.AnchorPoint = Vector2.new(tactile and 0.5 or 1, 0)
 	objectif.Position = tactile and UDim2.new(0.5, 0, 0, 93) or UDim2.new(1, -MARGE, 0, role == "proprio" and 84 or 158)
-	objectif.Size = UDim2.fromOffset(tactile and 400 or 236, tactile and 38 or 60)
+	tailleObjectif()
 	etape.Size = UDim2.new(1, -24, 1, -14)
 	montrerObjectif()
-	sac.AnchorPoint, sac.Position = Vector2.new(1, 1), tactile and UDim2.new(1, -312, 1, -8) or UDim2.new(1, -MARGE, 1, -MARGE)
-	marche.Position = tactile and UDim2.new(0.5, -70, 1, -22) or UDim2.new(0.5, 0, 1, -124)
+	sac.AnchorPoint, sac.Position, echelleSac.Scale = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE + 4, 0, 135) or UDim2.new(1, -MARGE, 1, -MARGE), tactile and 0.72 or 1
+	nomPris.AnchorPoint, nomPris.Position = Vector2.new(1, tactile and 0.5 or 0), tactile and UDim2.new(0, -12, 0.5, 0) or UDim2.new(1, 0, 0, -30)
+	marche.Position = tactile and UDim2.new(0.5, -40, 1, -22) or UDim2.new(0.5, 0, 1, -124)
 	majSac()
 end
 au("EnPartie", basculer)
