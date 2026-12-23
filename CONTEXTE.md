@@ -130,7 +130,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 
 ## Reste à faire
 1. **Vérifier la sauvegarde dans le jeu publié** : gagner des pièces, quitter, revenir. Il faut l'accès aux API (README). Avant tout achat en Robux.
-1. **Envoyer les modèles 3D** (README, « Chasseurs sculptés »), recopier les numéros, publier, puis regarder un chasseur marcher.
+1. **Regarder un chasseur marcher dans Roblox** : les dix modèles sont envoyés et approuvés, leurs numéros sont dans `Config.luau` (version 32.1). S'il reste en cubes, Roblox a renommé les pièces : lire l'avertissement dans la console (F9).
 1. **Ouvrir la place dans Roblox** et regarder la fluidité, la luminosité et le téléphone. Corriger ça avant toute nouveauté.
 2. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
 3. **Régler le cerf bot** (risque 2).

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "32 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "32.1 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -283,8 +283,8 @@ local CONFIG = {
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. `gueule` : la dernière image du jumpscare. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Modeles3D = {
-	cerf = 0, chevalier = 0, creature = 0, gueule = 0,
-	cerf_cendre = 0, cerf_vert = 0, cerf_blanc = 0, cerf_noel = 0, cerf_hante = 0, cerf_demon = 0,
+	cerf = 128302031553525, chevalier = 139757276947833, creature = 94739617628592, gueule = 125876120798486,
+	cerf_cendre = 122928729975869, cerf_vert = 111388980681786, cerf_blanc = 109696303143953, cerf_noel = 85277040920330, cerf_hante = 91145442732256, cerf_demon = 138698917024711,
 }
 -- La météo d'une partie : `tirage` entre 0 et 1.
 function CONFIG.meteo(lieu, tirage)

@@ -1,7 +1,8 @@
 # Bilan de la version 31, et ce que la version 32 en a fait
 
 **Fait dans la version 32** (23 décembre 2026) : nom proposé, 22 articles renommés, trois sacs, capes, prix des trois skins, meubles par lieu, façades du chalet et de l'abandonnée, voile de l'affichage, 13 traînées et effets en réserve, codes d'essai retirés, 25 images effacées, bonus entre amis.
-**Pas fait** : les modèles 3D sur Roblox (accord du créateur à donner), les emotes et traînées renommées mais pas réanimées, les taches des Backrooms qui s'arrêtent net au bord des panneaux, les quatre skins de cerf qui ne changent que de couleur, les mesures, le chasseur au hub. Le carnet de collection est retiré, à la demande du créateur.
+**Fait dans la 32.1** : les dix modèles 3D envoyés sur Roblox ; reste à vérifier en jeu qu'ils s'affichent.
+**Pas fait** : les emotes et traînées renommées mais pas réanimées, les taches des Backrooms qui s'arrêtent net au bord des panneaux, les quatre skins de cerf qui ne changent que de couleur, les mesures, le chasseur au hub. Le carnet de collection est retiré, à la demande du créateur.
 Les notes ci-dessous sont celles de la version 31 : elles se referont après une vraie partie à plusieurs.
 
 Fait le 23 décembre 2026 d'après le code, les tests et les images calculées. **Personne n'a encore joué cette version dans Roblox** : les notes sur le plaisir de jeu, la fluidité et les sons sont donc des estimations.
