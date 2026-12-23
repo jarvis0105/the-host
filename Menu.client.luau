@@ -8,7 +8,7 @@ local VoiceChatService = game:GetService("VoiceChatService")
 local UI = require(ReplicatedStorage:WaitForChild("Interface"))
 local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 local Catalogue = require(ReplicatedStorage:WaitForChild("Catalogue"))
-local C, cadre, texte, icone, arrondir, animer, bouton, gauche = UI.C, UI.cadre, UI.texte, UI.icone, UI.arrondir, UI.animer, UI.bouton, UI.gauche
+local C, cadre, texte, icone, arrondir, animer, bouton, gauche, lisere = UI.C, UI.cadre, UI.texte, UI.icone, UI.arrondir, UI.animer, UI.bouton, UI.gauche, UI.lisere
 
 local joueur = Players.LocalPlayer
 local tableau = ReplicatedStorage:WaitForChild("PartieEnCours")
@@ -30,14 +30,15 @@ local pied = cadre(accueil, { Size = UDim2.fromScale(1, 1), BackgroundTransparen
 local total = joueur.leaderstats:WaitForChild("Butin")
 local rafraichir, basculerPage
 
-local argent = UI.panneau(accueil, UDim2.fromOffset(190, 50), UDim2.new(1, -206, 0, 10))
+local argent = UI.panneau(accueil, UDim2.fromOffset(190, 50), UDim2.new(1, -210, 0, 14), nil, 25)
 icone(argent, "piece", 32, UDim2.fromOffset(28, 25))
 local argentTexte = texte(argent, "", UDim2.fromOffset(84, 34), UDim2.fromOffset(54, 9), 27, C.OS)
 bouton(argent, "", C.JAUNE, UDim2.fromOffset(36, 36), UDim2.new(1, -43, 0, 7), function()
 	basculerPage("robux")
 end, "plus")
 -- En haut à gauche : ton raton, ton nom, ton niveau.
-local identite = UI.panneau(pied, UDim2.fromOffset(312, 84), UDim2.fromOffset(20, 10))
+local identite = UI.panneau(pied, UDim2.fromOffset(322, 84), UDim2.fromOffset(20, 14), nil, 42)
+identite.UIStroke.Color, identite.UIStroke.Transparency = C.JAUNE, 0.45 -- la mienne, comme en partie
 local rond = cadre(identite, { Position = UDim2.fromOffset(8, 8), Size = UDim2.fromOffset(68, 68), BackgroundColor3 = C.CUIR, ClipsDescendants = true })
 arrondir(rond, 34, 2.5, C.JAUNE)
 local function majVisage()
@@ -71,8 +72,12 @@ majPieces()
 
 ---------------------------------------------------------------- Fenêtre unique : une page à la fois
 
+-- Une fenêtre ouverte assombrit la place : on ne lit qu'une chose à la fois.
+local ombre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.45, Visible = false })
 local fenetre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 24), Size = UDim2.fromOffset(880, 600), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.03, Visible = false, Active = true })
-arrondir(fenetre, 14, 0)
+lisere(fenetre, 18)
+local echelleFenetre = Instance.new("UIScale")
+echelleFenetre.Parent = fenetre
 UI.degrade(fenetre, C.FOND, C.NUIT)
 local dessinPage = icone(fenetre, "chariot", 40, UDim2.fromOffset(44, 35))
 local titrePage = gauche(texte(fenetre, "", UDim2.fromOffset(480, 42), UDim2.fromOffset(80, 14), 36, C.OS))
@@ -81,8 +86,9 @@ local generation = 0 -- une page remplacée n'écrit plus rien
 local function fermer()
 	ouverte = nil
 	generation += 1
-	fenetre.Visible, pied.Visible = false, true
-	argent.Parent, argent.Position = accueil, UDim2.new(1, -206, 0, 10)
+	fenetre.Visible, ombre.Visible, pied.Visible = false, false, true
+	joueur:SetAttribute("Fenetre", nil) -- lu par le HUD : son bandeau s'efface derrière une fenêtre
+	argent.Parent, argent.Position = accueil, UDim2.new(1, -210, 0, 14)
 	GuiService.SelectedObject = nil
 end
 local fermeture = bouton(fenetre, "", C.CUIR, UDim2.fromOffset(46, 42), UDim2.new(1, -58, 0, 12), fermer, "croix")
@@ -101,7 +107,8 @@ local function ouvrir(nom)
 	end
 	ouverte = nom
 	vider()
-	titrePage.Text, fenetre.Visible, pied.Visible = p[1], true, false
+	titrePage.Text, fenetre.Visible, ombre.Visible, pied.Visible = p[1], true, true, false
+	joueur:SetAttribute("Fenetre", true)
 	UI.dessiner(dessinPage, p[3])
 	if not joueur:GetAttribute("EnPartie") then -- une seule bourse à l'écran : elle suit la fenêtre
 		argent.Parent, argent.Position = fenetre, UDim2.new(1, -260, 0, 10)
@@ -143,12 +150,7 @@ local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos 
 -- Une ligne de choix : { valeur, mot }… ; `vote` envoie le choix au serveur.
 local function ligneChoix(p, y, nom, options, valeur, vote)
 	gauche(texte(p, nom, UDim2.fromOffset(150, 24), UDim2.fromOffset(4, y + 9), 22, C.JAUNE))
-	local l = (836 - 150 - (#options - 1) * 10) / #options
-	for k, d in options do
-		bouton(p, d[2], valeur == d[1] and C.JAUNE or C.CUIR, UDim2.fromOffset(l, 42), UDim2.fromOffset(150 + (k - 1) * (l + 10), y), function()
-			vote(d[1])
-		end)
-	end
+	UI.choix(p, options, valeur, UDim2.fromOffset(686, 44), UDim2.fromOffset(150, y - 1), vote)
 end
 local function ordonner(liste) -- { au hasard, puis les entrées de Config dans l'ordre }
 	local t = {}
@@ -188,7 +190,7 @@ pages.jouer = { "JOUER", function(p)
 	end, enFile and "croix" or "jouer")
 	petit(p, "Seul : contre un cerf bot. À plusieurs : le choix le plus demandé. Pièces : Facile x0,7, Cauchemar x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
-	arrondir(prive, 10, 0)
+	lisere(prive)
 	if tableau:GetAttribute("Prive") then
 		texte(prive, "Salon privé", UDim2.fromOffset(380, 24), UDim2.fromOffset(13, 6), 22, C.JAUNE)
 		texte(prive, tableau:GetAttribute("Code") or "······", UDim2.fromOffset(380, 46), UDim2.fromOffset(13, 30), 46, C.OS)
@@ -270,7 +272,7 @@ local function rayon(p, mien)
 	end
 	local vitrine = cadre(p, { Position = UDim2.fromOffset(174, 0), Size = UDim2.fromOffset(666, 511), BackgroundColor3 = C.BLANC, ClipsDescendants = true })
 	UI.degrade(vitrine, C.CUIR, C.NUIT)
-	arrondir(vitrine, 10, 0)
+	lisere(vitrine)
 	for _, d in { 440, 340, 240 } do -- la lueur derrière l'article
 		arrondir(cadre(vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(185, 250), Size = UDim2.fromOffset(d, d), BackgroundColor3 = UI.rgb(255, 176, 92), BackgroundTransparency = 0.93 }), d / 2, 0)
 	end
@@ -284,12 +286,7 @@ local function rayon(p, mien)
 		fiche:ClearAllChildren()
 		a.dessiner(article)
 		for _, v in vignettes:GetChildren() do
-			local trait = v:FindFirstChildOfClass("UIStroke")
-			if v.Name == tostring(rang) then
-				UI.choisir(v)
-			elseif trait then
-				trait:Destroy()
-			end
+			UI.choisir(v, v.Name ~= tostring(rang))
 		end
 		gauche(texte(fiche, a.nom, UDim2.fromOffset(268, 42), UDim2.fromOffset(0, 24), 34, C.OS))
 		if a.rarete then
@@ -423,7 +420,7 @@ pages.quetes = { "QUÊTES DU JOUR", function(p)
 	for k, q in i.quetes do
 		local fini = q.fait >= q.but
 		local f = cadre(p, { Position = UDim2.fromOffset(0, (k - 1) * 138), Size = UDim2.fromOffset(840, 124), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
-		arrondir(f, 12, 0)
+		lisere(f)
 		arrondir(cadre(f, { Position = UDim2.fromOffset(18, 18), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = C.CUIR }), 44, 0)
 		icone(f, q.icone, 58, UDim2.fromOffset(62, 62))
 		gauche(texte(f, q.texte, UDim2.fromOffset(500, 36), UDim2.fromOffset(126, 18), 27, C.OS))
@@ -450,11 +447,7 @@ local function regler(nom, valeur)
 end
 local function choix(p, y, nom, options, valeur, surChoix)
 	gauche(texte(p, nom, UDim2.fromOffset(300, 34), UDim2.fromOffset(4, y + 6), 28, C.OS))
-	for k, o in options do
-		bouton(p, o[2], o[1] == valeur and C.JAUNE or C.CUIR, UDim2.fromOffset(120, 46), UDim2.fromOffset(310 + (k - 1) * 130, y), function()
-			surChoix(o[1])
-		end)
-	end
+	UI.choix(p, options, valeur, UDim2.fromOffset(#options * 130, 48), UDim2.fromOffset(310, y - 1), surChoix)
 end
 local VOLUMES = { { 0, "Muet" }, { 0.35, "Bas" }, { 0.7, "Moyen" }, { 1, "Fort" } }
 pages.reglages = { "PARAMÈTRES", function(p)
@@ -660,7 +653,7 @@ local echelleMenu, neuf = Instance.new("UIScale"), nil
 echelleMenu.Parent = menu
 for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutique" }, { "Inventaire", "h_sacados", "inventaire" }, { "Quêtes", "h_quete", "quetes" }, { "Paramètres", "h_rouage", "reglages" } } do
 	local b = cadre(menu, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(0, (k - 1) * 62), Size = UDim2.fromOffset(230, 56), BackgroundColor3 = k == 1 and C.JAUNE or C.NUIT, BackgroundTransparency = k == 1 and 0 or 0.1 })
-	arrondir(b, 10, 0)
+	lisere(b)
 	icone(b, d[2], k == 1 and 42 or 36, UDim2.new(0, 34, 0.5, 0))
 	gauche(texte(b, d[1], UDim2.new(1, -78, 0.56, 0), UDim2.new(0, 68, 0.22, 0), k == 1 and 30 or 25, k == 1 and C.NUIT or C.OS)).UIStroke.Enabled = k > 1 -- l'action principale, en jaune comme partout
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
@@ -681,7 +674,7 @@ for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutiq
 	end
 end
 -- Le micro, à côté du nom. Point vert : on t'entend ; gris : coupé ou absent.
-local voixBouton = bouton(pied, "", C.CUIR, UDim2.fromOffset(46, 46), UDim2.fromOffset(342, 10), function()
+local voixBouton = bouton(pied, "", C.CUIR, UDim2.fromOffset(46, 46), UDim2.fromOffset(354, 14), function()
 	basculerPage("vocal")
 end, "micro")
 local voixPoint = cadre(voixBouton, { Position = UDim2.new(1, -12, 0, 0), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.ETEINT })
@@ -690,7 +683,7 @@ arrondir(voixPoint, 6, 0)
 -- En bas à gauche, le passe VIP : son seul avantage, écrit en clair. Caché quand on l'a.
 local vip = UI.panneau(pied, UDim2.fromOffset(352, 92), UDim2.new(0, 20, 1, -20), Vector2.new(0, 1))
 vip.BackgroundTransparency = 0.1
-arrondir(vip, 10, 2, C.JAUNE:Lerp(C.NUIT, 0.45))
+vip.UIStroke.Color, vip.UIStroke.Transparency = C.JAUNE, 0.45
 icone(vip, "couronne", 62, UDim2.fromOffset(48, 44))
 gauche(texte(vip, CONFIG.Passes.vip.nom, UDim2.fromOffset(160, 28), UDim2.fromOffset(94, 6), 25, C.JAUNE))
 gauche(texte(vip, CONFIG.Passes.vip.effet, UDim2.fromOffset(250, 20), UDim2.fromOffset(94, 34), 17, C.OS))
@@ -708,7 +701,7 @@ end)
 
 ---------------------------------------------------------------- Récompense du jour, sous l'argent
 
-local jour = UI.panneau(pied, UDim2.fromOffset(204, 66), UDim2.new(1, -220, 0, 70))
+local jour = UI.panneau(pied, UDim2.fromOffset(204, 66), UDim2.new(1, -224, 0, 74))
 icone(jour, "cadeau", 42, UDim2.fromOffset(34, 33))
 gauche(texte(jour, "Récompense du jour", UDim2.fromOffset(134, 22), UDim2.fromOffset(64, 9), 18, C.OS))
 local jourTemps = gauche(texte(jour, "", UDim2.fromOffset(134, 26), UDim2.fromOffset(64, 32), 23, C.JAUNE))
@@ -830,13 +823,20 @@ local function majTactile()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	menu.AnchorPoint, menu.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(20, 106) or UDim2.new(0, 20, 1, -130)
 	echelleMenu.Scale = tactile and 1.35 or 1 -- des lignes assez hautes pour le pouce
-	podium.AnchorPoint, podium.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -16, 0, 146) or UDim2.new(1, -20, 1, -20) -- le bouton de saut est en bas à droite
+	podium.AnchorPoint, podium.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -20, 0, 150) or UDim2.new(1, -20, 1, -20) -- le bouton de saut est en bas à droite
+	-- Au doigt, la fenêtre prend toute la hauteur : ses boutons grandissent d'autant.
+	local v, e = workspace.CurrentCamera.ViewportSize - GuiService:GetGuiInset(), hub:FindFirstChildOfClass("UIScale").Scale
+	echelleFenetre.Scale = tactile and math.max(1, math.min((v.Y - 12) / 600, (v.X - 24) / 880) / e) or 1
+	fenetre.Position = UDim2.new(0.5, 0, 0.5, 0)
 	vip.Visible = not tactile and not vipPossede
 	pauseBouton.Visible = tactile and joueur:GetAttribute("EnPartie") == true
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
+workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+	task.defer(majTactile) -- après l'échelle du hub
+end)
 local file = cadre(pied, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(420, 50), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.1, Visible = false })
-arrondir(file, 10, 0)
+lisere(file, 25)
 local fileTexte = gauche(texte(file, "", UDim2.fromOffset(290, 36), UDim2.fromOffset(14, 7), 26, C.JAUNE))
 bouton(file, "Quitter", C.CUIR, UDim2.fromOffset(100, 38), UDim2.fromOffset(312, 6), function()
 	action:FireServer("file", false)
@@ -894,7 +894,7 @@ local function mettrePause(oui)
 	gens:ClearAllChildren()
 	for k, j in Players:GetPlayers() do
 		local f = cadre(gens, { Position = UDim2.fromOffset(10, (k - 1) * 54), Size = UDim2.new(1, -20, 0, 48), BackgroundColor3 = C.CUIR, BackgroundTransparency = 0.55 })
-		arrondir(f, 7, 0)
+		arrondir(f, 12, 0)
 		icone(f, j:GetAttribute("Role") == "proprio" and "cerf" or "raton", 34, UDim2.fromOffset(28, 24))
 		gauche(petit(f, j.DisplayName, UDim2.fromOffset(210, 26), UDim2.fromOffset(56, 11), 19, C.OS))
 	end

@@ -79,6 +79,7 @@ local plaqueTemps = plaque(haut, UDim2.fromOffset(186, 76), UDim2.fromOffset(230
 local temps = mot(plaqueTemps, "5:00", UDim2.new(1, 0, 0, 44), UDim2.fromOffset(0, 3), 40)
 local rangeeButin = groupe(plaqueTemps, UDim2.fromOffset(180, 22), UDim2.new(0.5, 0, 0, 58))
 local objectif, objectifFin = plaque(commun, UDim2.fromOffset(236, 60), UDim2.new(), Vector2.new(1, 0)), 0
+objectif.Visible = false
 local function montrerObjectif() -- huit secondes, le temps de le lire
 	objectifFin = os.clock() + 8
 	bond(objectif, 1.06)
@@ -137,7 +138,7 @@ for _, a in { "Consigne", "Sac", "SacMax" } do
 end
 
 -- Hors manche : une ligne d'état, dans le style de la place.
-local statut = UI.panneau(commun, UDim2.fromOffset(400, 46), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
+local statut = UI.panneau(commun, UDim2.fromOffset(400, 46), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0), 23)
 local statutTexte = UI.texte(statut, "", UDim2.fromScale(0.94, 0.76), UDim2.fromScale(0.03, 0.12), 24)
 
 -- Une seule ligne d'alerte, sous l'étape : elle arrive avec un petit rebond et s'efface.
@@ -861,7 +862,7 @@ local function basculer()
 		majLueurs(nil)
 	end
 	nuit.Enabled = dedans
-	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans and not joueur:GetAttribute("Film")
+	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
 	livresVus = tableau:GetAttribute("Livres") or 0
 	majButins()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -911,6 +912,9 @@ end
 au("EnPartie", basculer)
 au("Role", basculer)
 au("Film", basculer)
+joueur:GetAttributeChangedSignal("Fenetre"):Connect(function() -- hors partie, le bandeau du haut laisse la place à la fenêtre ouverte
+	statut.Visible = not haut.Visible and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
+end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
 local function majStatut()
 	local d = tableau:GetAttribute("Depart")

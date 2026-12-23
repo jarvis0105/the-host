@@ -38,5 +38,10 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - Recharge : un anneau de traits autour du bouton, les secondes au centre.
 - **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite. Trois écarts, à cause des pouces : le sac se range sous le plan, le radar du cerf sous son nom, la flèche de la camionnette disparaît (le plan suffit).
 
+## Menus et hub
+- Les mêmes plaques et tuiles que le HUD, tirées de `Interface.luau` : `UI.panneau`, `UI.lisere`, `UI.bouton`, `UI.choix`. Ne pas refaire un style à part dans un menu.
+- Un seul bouton jaune plein par écran pour l'action principale ; dans un choix, l'option retenue est jaune.
+- Une fenêtre ouverte assombrit la place et cache le bandeau du haut. Au doigt, elle prend toute la hauteur.
+
 ## À ne pas changer
 Têtes de ratons expressives, ramure du radar, sac à la couronne, police, palette, séparation nette des deux rôles.

@@ -15,7 +15,7 @@ local function rgb(r, g, b)
 end
 -- Anthracite, sang, et l'orange des fenêtres. Le violet reste une petite touche.
 local C = {
-	NUIT = rgb(16, 15, 19), FOND = rgb(36, 33, 41), ETEINT = rgb(72, 67, 70), CUIR = rgb(50, 45, 58), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
+	NUIT = rgb(16, 15, 19), FOND = rgb(31, 29, 35), ETEINT = rgb(72, 67, 70), CUIR = rgb(46, 43, 51), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
@@ -95,16 +95,19 @@ function UI.arrondir(objet, rayon, epaisseur, couleur)
 	end
 end
 local arrondir = UI.arrondir
--- Le panneau de tout le jeu : une plaque charbon, sans liseré, comme les plaques du HUD.
-function UI.panneau(parent, taille, position, ancre)
-	local f = cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = NUIT, BackgroundTransparency = 0.16 })
-	arrondir(f, 10, 0)
-	return f
+-- La plaque de tout le jeu, HUD et menus : charbon, coins ronds, liseré crème à peine visible.
+function UI.lisere(objet, rayon)
+	arrondir(objet, rayon or 14, 1.5, UI.H.OS)
+	objet.UIStroke.Transparency = 0.82
+	return objet
 end
--- Ce qui est choisi (skin, classe) se voit à son contour jaune.
-function UI.choisir(objet)
-	local trait = Instance.new("UIStroke")
-	trait.Thickness, trait.Color, trait.ApplyStrokeMode, trait.Parent = 3, C.JAUNE, Enum.ApplyStrokeMode.Border, objet
+function UI.panneau(parent, taille, position, ancre, rayon)
+	return UI.lisere(cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.12 }), rayon)
+end
+-- Ce qui est choisi (skin, classe) se voit à son contour jaune ; `non` : l'inverse.
+function UI.choisir(objet, non)
+	local trait = objet.UIStroke
+	trait.Thickness, trait.Color, trait.Transparency = non and 1.5 or 3, non and UI.H.OS or C.JAUNE, non and 0.82 or 0
 end
 function UI.degrade(objet, haut, bas, angle)
 	local d = Instance.new("UIGradient")
@@ -336,23 +339,14 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	local h = taille.Y.Offset
 	local vif = couleur:Lerp(C.BLANC, 0.18)
 	local clair = couleur == JAUNE -- l'action principale : fond jaune, texte sombre
-	arrondir(b, 9, 0)
-	if h >= 24 then -- une tranche plus sombre en bas : on voit que ça s'enfonce
-		local tranche, plein, ombre = Instance.new("UIGradient"), C.BLANC, rgb(168, 160, 168)
-		local bord = 1 - math.clamp(h * 0.09, 3, 6) / h
-		tranche.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, plein), ColorSequenceKeypoint.new(bord, plein), ColorSequenceKeypoint.new(bord + 0.002, ombre), ColorSequenceKeypoint.new(1, ombre) })
-		tranche.Rotation, tranche.Parent = 90, b
-	end
+	UI.lisere(b, math.min(12, h / 2)) -- à plat, comme les tuiles du HUD
 	local e = Instance.new("UIScale")
 	e.Parent = b
-	local etiquette = texte(b, contenu, UDim2.new(0.9, 0, 0.7, -4), UDim2.new(0.05, 0, 0.15, 2), math.clamp(h * 0.46, 16, 34), clair and NUIT or OS)
+	local etiquette = texte(b, contenu, UDim2.new(0.9, 0, 0.7, 0), UDim2.new(0.05, 0, 0.15, 0), math.clamp(h * 0.46, 16, 34), clair and NUIT or OS)
 	etiquette.UIStroke.Enabled = not clair
 	if dessin then
-		if contenu ~= "" then -- pastille sombre derrière l'icône
-			arrondir(cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, h * 0.56, 0.5, -2), Size = UDim2.fromOffset(h * 0.78, h * 0.72), BackgroundColor3 = NUIT, BackgroundTransparency = clair and 0.12 or 0.5 }), 8, 0)
-		end
-		UI.icone(b, dessin, h * 0.62, UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.56, 0.5, -2))
-		etiquette.Size, etiquette.Position = UDim2.new(1, -h * 1.2, 0.7, -4), UDim2.new(0, h * 1.06, 0.15, 2)
+		UI.icone(b, dessin, h * 0.62, UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.56, 0.5, 0))
+		etiquette.Size, etiquette.Position = UDim2.new(1, -h * 1.2, 0.7, 0), UDim2.new(0, h * 1.06, 0.15, 0)
 	end
 	local function gros(oui)
 		UI.animer(e, 0.12, { Scale = oui and 1.05 or 1 })
@@ -379,6 +373,20 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	return b, etiquette
 end
 
+-- Un choix parmi plusieurs : une seule plaque, l'option retenue en jaune. options = { { valeur, mot }… }
+function UI.choix(parent, options, valeur, taille, position, surChoix)
+	local fond = UI.panneau(parent, taille, position)
+	fond.BackgroundColor3, fond.BackgroundTransparency = NUIT, 0.35
+	local l = (taille.X.Offset - 8) / #options
+	for k, o in options do
+		local pris = o[1] == valeur
+		local b = UI.bouton(fond, o[2], pris and JAUNE or CUIR, UDim2.fromOffset(l, taille.Y.Offset - 8), UDim2.fromOffset(4 + (k - 1) * l, 4), function()
+			surChoix(o[1])
+		end)
+		b.BackgroundTransparency, b.UIStroke.Enabled = pris and 0 or 1, false
+	end
+	return fond
+end
 -- Un vrai personnage du jeu dans un cadre (portrait du HUD, skins de la boutique ; sans distance : en pied). modele : « chasseur » ou « raton1, 2, 3, 5 ».
 UI.PORTRAIT = { Carry = "raton1", Sneak = "raton2", Brain = "raton3", Chaos = "raton5" }
 function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
