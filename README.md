@@ -40,6 +40,12 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 
 À la décharge : **M** ouvre le menu. En partie, **M** ouvre la pause (la partie continue) : paramètres et, pour les ratons, quitter la partie. Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 
+**Lieu et difficulté** : dans JOUER, chacun choisit ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
+
+**Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Seuls le créateur du jeu et les numéros de `Admins` (`Config.luau`) y ont droit, et le serveur le revérifie à chaque ordre ; dans Studio, tout le monde. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser. Si le jeu appartient à un groupe Roblox, il faut remplir `Admins`.
+
+**Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
+
 **Quêtes du jour** : trois par jour, les mêmes pour tous, payées toutes seules. La liste est `Quetes` dans `Config.luau` (texte, but, pièces) ; le serveur compte et paie dans `Economie.luau`. **Inventaire** : seulement ce qu'on possède, pour s'équiper ; l'établi de l'atelier l'ouvre aussi.
 
 Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 pièces, `POUBELLE` = 150). Un code par compte ; change-les avant de publier.
@@ -51,6 +57,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - À plusieurs, le cerf est parfois un bot (30 % des parties, si personne ne demande le rôle). Réglages : `BotCerf` dans `Config.luau`.
 - Le cerf bot monte en puissance avec le butin livré ou le temps : plus rapide, meilleure vue, il coupe la route, fouille les pièces voisines quand il perd quelqu'un et ouvre plus de cachettes. Un raton qui sprinte le sème toujours.
 - Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
+- **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
 - **Tiroirs** : jamais vides. Un marteau, un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
 - Les ratons gagnent en rapportant 3 à 6 objets selon leur nombre. Au dernier objet, l'alarme laisse 90 s.
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.

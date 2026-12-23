@@ -93,7 +93,7 @@ local function vider()
 		x:Destroy()
 	end
 end
-local EN_PARTIE = { reglages = true, vocal = true, credits = true }
+local EN_PARTIE = { admin = true, reglages = true, vocal = true, credits = true }
 local function ouvrir(nom)
 	local p = pages[nom]
 	if not p or joueur:GetAttribute("EnPartie") and not EN_PARTIE[nom] then
@@ -140,56 +140,76 @@ end
 ---------------------------------------------------------------- Jouer
 
 local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos = "megaphone" }
+-- Une ligne de choix : { valeur, mot }… ; `vote` envoie le choix au serveur.
+local function ligneChoix(p, y, nom, options, valeur, vote)
+	gauche(texte(p, nom, UDim2.fromOffset(150, 24), UDim2.fromOffset(4, y + 9), 22, C.JAUNE))
+	local l = (836 - 150 - (#options - 1) * 10) / #options
+	for k, d in options do
+		bouton(p, d[2], valeur == d[1] and C.JAUNE or C.CUIR, UDim2.fromOffset(l, 42), UDim2.fromOffset(150 + (k - 1) * (l + 10), y), function()
+			vote(d[1])
+		end)
+	end
+end
+local function ordonner(liste) -- { au hasard, puis les entrées de Config dans l'ordre }
+	local t = {}
+	for id, d in liste do
+		t[d.ordre] = { id, d.nom }
+	end
+	return t
+end
 pages.jouer = { "JOUER", function(p)
-	gauche(texte(p, "Ton raton", UDim2.fromOffset(300, 26), UDim2.fromOffset(4, 0), 24, C.JAUNE))
 	local choisie = joueur:GetAttribute("Classe")
 	for id, d in CONFIG.Classes do
-		local b = bouton(p, "", C.CUIR, UDim2.fromOffset(200, 236), UDim2.fromOffset((d.ordre - 1) * 212, 32), function()
+		local b = bouton(p, "", C.CUIR, UDim2.fromOffset(200, 212), UDim2.fromOffset((d.ordre - 1) * 212, 0), function()
 			action:FireServer("classe", id)
 		end)
 		if id == choisie then
 			UI.choisir(b)
 		end
-		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(180, 122), UDim2.fromOffset(10, 6), 6.4)
-		texte(b, d.titre, UDim2.new(0.92, 0, 0, 28), UDim2.new(0.04, 0, 0, 128), 26, C.OS)
-		petit(b, d.effet, UDim2.new(0.9, 0, 0, 72), UDim2.new(0.05, 0, 0, 158), 14, C.OS)
+		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(180, 104), UDim2.fromOffset(10, 4), 6.4)
+		texte(b, d.titre, UDim2.new(0.92, 0, 0, 26), UDim2.new(0.04, 0, 0, 110), 24, C.OS)
+		petit(b, d.effet, UDim2.new(0.9, 0, 0, 66), UDim2.new(0.05, 0, 0, 138), 14, C.OS)
 		icone(b, DESSIN_CLASSE[id], 32, UDim2.fromOffset(24, 24))
 	end
-	gauche(texte(p, "Ton rôle", UDim2.fromOffset(160, 26), UDim2.fromOffset(4, 284), 24, C.JAUNE))
-	local voulu = joueur:GetAttribute("Preference") or "auto"
-	for k, d in { { "auto", "Au hasard" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt cerf" } } do
-		bouton(p, d[2], voulu == d[1] and C.JAUNE or C.CUIR, UDim2.fromOffset(206, 46), UDim2.fromOffset(170 + (k - 1) * 218, 276), function()
-			action:FireServer("preference", d[1])
-		end)
-	end
+	ligneChoix(p, 226, "Ton rôle", { { "auto", "Au hasard" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt cerf" } }, joueur:GetAttribute("Preference") or "auto", function(v)
+		action:FireServer("preference", v)
+	end)
+	local lieux = ordonner(CONFIG.Lieux)
+	table.insert(lieux, 1, { false, "Au hasard" })
+	ligneChoix(p, 276, "Lieu", lieux, joueur:GetAttribute("Lieu") or false, function(v)
+		action:FireServer("vote", { "Lieu", v })
+	end)
+	ligneChoix(p, 326, "Difficulté", ordonner(CONFIG.Difficultes), joueur:GetAttribute("Difficulte") or "normal", function(v)
+		action:FireServer("vote", { "Difficulte", v })
+	end)
 	local enFile = joueur:GetAttribute("EnFile") == true
-	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 84), UDim2.fromOffset(4, 344), function()
+	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 74), UDim2.fromOffset(4, 384), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
-	petit(p, "1 cerf contre 1 à 4 ratons. Départ dès que deux joueurs sont prêts. Seul, tu affrontes un cerf joué par l'ordinateur.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 438), 15, C.OS)
-	local prive = cadre(p, { Position = UDim2.fromOffset(430, 344), Size = UDim2.fromOffset(406, 156), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
+	petit(p, "Seul, tu affrontes un cerf joué par l'ordinateur. À plusieurs, le choix le plus demandé l'emporte. Facile : pièces x0,7. Cauchemar : x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	arrondir(prive, 10, 0)
 	if tableau:GetAttribute("Prive") then
-		texte(prive, "Salon privé", UDim2.fromOffset(380, 28), UDim2.fromOffset(13, 8), 26, C.JAUNE)
-		texte(prive, tableau:GetAttribute("Code") or "······", UDim2.fromOffset(380, 58), UDim2.fromOffset(13, 36), 56, C.OS)
-		bouton(prive, "Retour au public", C.CUIR, UDim2.fromOffset(300, 44), UDim2.fromOffset(53, 102), function()
+		texte(prive, "Salon privé", UDim2.fromOffset(380, 24), UDim2.fromOffset(13, 6), 22, C.JAUNE)
+		texte(prive, tableau:GetAttribute("Code") or "······", UDim2.fromOffset(380, 46), UDim2.fromOffset(13, 30), 46, C.OS)
+		bouton(prive, "Retour au public", C.CUIR, UDim2.fromOffset(300, 40), UDim2.fromOffset(53, 80), function()
 			action:FireServer("quitterPrive")
 		end)
 		return
 	end
-	bouton(prive, "Créer un salon privé", C.CUIR, UDim2.fromOffset(382, 58), UDim2.fromOffset(12, 14), function()
+	bouton(prive, "Créer un salon privé", C.CUIR, UDim2.fromOffset(382, 48), UDim2.fromOffset(12, 10), function()
 		action:FireServer("creerPrive")
 	end, "cadenas")
-	local saisie = cadre(prive, { Classe = "TextBox", Position = UDim2.fromOffset(12, 88), Size = UDim2.fromOffset(190, 52), BackgroundColor3 = C.OS, Text = "", PlaceholderText = "Code", PlaceholderColor3 = C.LAITON, TextColor3 = C.NUIT, FontFace = UI.CORPS, TextSize = 28, ClearTextOnFocus = false })
+	local saisie = cadre(prive, { Classe = "TextBox", Position = UDim2.fromOffset(12, 68), Size = UDim2.fromOffset(190, 48), BackgroundColor3 = C.OS, Text = "", PlaceholderText = "Code", PlaceholderColor3 = C.LAITON, TextColor3 = C.NUIT, FontFace = UI.CORPS, TextSize = 28, ClearTextOnFocus = false })
 	arrondir(saisie, 8, 0)
 	saisie:GetPropertyChangedSignal("Text"):Connect(function()
 		saisie.Text = saisie.Text:upper():gsub("[^%w]", ""):sub(1, 6)
 	end)
-	bouton(prive, "Rejoindre", C.CUIR, UDim2.fromOffset(180, 52), UDim2.fromOffset(214, 88), function()
+	bouton(prive, "Rejoindre", C.CUIR, UDim2.fromOffset(180, 48), UDim2.fromOffset(214, 68), function()
 		action:FireServer("rejoindrePrive", saisie.Text)
 	end)
 end, "jouer" }
-for _, a in { "Classe", "Preference", "EnFile" } do
+for _, a in { "Classe", "Preference", "EnFile", "Lieu", "Difficulte" } do
 	joueur:GetAttributeChangedSignal(a):Connect(function()
 		rafraichir("jouer")
 	end)
@@ -451,6 +471,7 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		rafraichir("reglages")
 	end)
 	gauche(texte(p, "Touches", UDim2.fromOffset(300, 28), UDim2.fromOffset(4, 206), 26, C.JAUNE))
+	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(300, 20), UDim2.fromOffset(532, 210), 15, C.CREME).TextXAlignment = Enum.TextXAlignment.Right
 	local TOUCHES = {
 		"Raton", "Maj : courir    Ctrl / C : discret", "Clic : frapper ou lancer    E : agir", "G : capacité    T : boule puante    H : fromage", "F : lampe    B : emote",
 		"Cerf", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
@@ -460,14 +481,50 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		gauche(petit(p, t, UDim2.fromOffset(400, ligne == 0 and 26 or 22), UDim2.fromOffset(4 + colonne * 424, 244 + ligne * 32), ligne == 0 and 22 or 18, ligne == 0 and C.JAUNE or C.OS))
 	end
 	petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.", UDim2.fromOffset(830, 22), UDim2.fromOffset(4, 414), 16, C.OS)
-	for k, d in { { "Chat vocal", "vocal" }, { "Codes", "codes" }, { "Crédits", "credits" } } do
-		if d[2] ~= "codes" or not joueur:GetAttribute("EnPartie") then
+	for k, d in { { "Chat vocal", "vocal" }, { "Codes", "codes" }, { "Crédits", "credits" }, { "Admin", "admin" } } do
+		if (d[2] ~= "codes" or not joueur:GetAttribute("EnPartie")) and (d[2] ~= "admin" or joueur:GetAttribute("Admin")) then
 			bouton(p, d[1], C.CUIR, UDim2.fromOffset(190, 46), UDim2.fromOffset(4 + (k - 1) * 204, 452), function()
 				ouvrir(d[2])
 			end)
 		end
 	end
 end, "h_rouage" }
+
+---------------------------------------------------------------- Administration : visible du créateur seul, et vérifiée par le serveur à chaque ordre
+
+local cibleAdmin = joueur
+pages.admin = { "ADMIN", function(p)
+	if not joueur:GetAttribute("Admin") then
+		return
+	end
+	if not cibleAdmin.Parent then
+		cibleAdmin = joueur
+	end
+	local function bloc(titre, x, y, ordres)
+		gauche(texte(p, titre, UDim2.fromOffset(400, 26), UDim2.fromOffset(x, y), 24, C.JAUNE))
+		for k, d in ordres do
+			bouton(p, d[2], d[3] and C.JAUNE or C.CUIR, UDim2.fromOffset(200, 48), UDim2.fromOffset(x + (k - 1) % 2 * 208, y + 34 + (k - 1) // 2 * 56), function()
+				action:FireServer("admin", { d[1], cibleAdmin.UserId })
+			end)
+		end
+	end
+	bloc("La partie", 4, 0, { { "lancer", "Lancer maintenant" }, { "geler", "Geler le cerf bot" }, { "ratons", "Ratons gagnent" }, { "cerf", "Cerf gagne" } })
+	bloc("Toi", 4, 168, { { "dieu", "Invincible", joueur:GetAttribute("Dieu") }, { "butin", "Aller au butin" }, { "camion", "Aller au camion" } })
+	bloc("Joueur choisi", 4, 336, { { "pieces", "+1000 pièces" }, { "ticket", "Prochain cerf" }, { "expulser", "Expulser" } })
+	gauche(texte(p, "Joueurs", UDim2.fromOffset(300, 26), UDim2.fromOffset(436, 0), 24, C.JAUNE))
+	local liste = defilant(p, UDim2.fromOffset(404, 330), UDim2.fromOffset(430, 28), UDim2.new(1, -20, 0, 46))
+	for _, j in Players:GetPlayers() do
+		bouton(liste, j.DisplayName, j == cibleAdmin and C.JAUNE or C.CUIR, UDim2.fromOffset(380, 46), nil, function()
+			cibleAdmin = j
+			rafraichir("admin")
+		end)
+	end
+	petit(p, "Le lieu et la difficulté se choisissent dans JOUER : ton choix l'emporte sur les votes.", UDim2.fromOffset(400, 44), UDim2.fromOffset(436, 372), 15, C.CREME)
+	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(400, 20), UDim2.fromOffset(436, 424), 15, C.CREME)
+end, "h_rouage" }
+joueur:GetAttributeChangedSignal("Dieu"):Connect(function()
+	rafraichir("admin")
+end)
 
 ---------------------------------------------------------------- Chat vocal : celui de Roblox, de proximité. Rien n'est simulé.
 

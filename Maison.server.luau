@@ -1881,8 +1881,8 @@ local function construireMaison(plan, rng)
 			bloc(dossier, Vector3.new(0.25, 2.6, 0.25), s + Vector3.new(cx - longueur / 2 + b * 1.5, 1.5, profPorche - 0.6), BOISERIE, M.Wood, "Barreau")
 		end
 	end
-	local auvent = bloc(dossier, Vector3.new(T + 2, 0.6, profPorche + 2), Vector3.zero, COULEURS.toit, M.RoofShingles, "ToitPorche")
-	auvent.CFrame = CFrame.new(s + Vector3.new(0, HP + 3.6, profPorche / 2)) * CFrame.Angles(math.rad(12), 0, 0)
+	local auvent = bloc(dossier, Vector3.new(T + 2, 0.6, profPorche + 0.8), Vector3.zero, COULEURS.toit, M.RoofShingles, "ToitPorche")
+	auvent.CFrame = CFrame.new(s + Vector3.new(0, HP + 3.6, profPorche / 2 + 1)) * CFrame.Angles(math.rad(12), 0, 0)
 	auvent.CastShadow = true
 	for k = 1, 3 do
 		bloc(dossier, Vector3.new(P + 2, 0.6, 1.6), s + Vector3.new(0, -0.3 - k * 0.3 + 0.3, profPorche + k * 1.6 - 0.8), rgb(130, 92, 60), M.WoodPlanks, "Marche")
@@ -2301,7 +2301,7 @@ local function gagner(joueur, n, raison)
 			e.total.Value += n -- classement : ce qui a vraiment été volé
 		end
 		Economie.quete(joueur, raison, raison == "butin" and n or 1)
-		n = e.passes.vip and n * 2 or n
+		n = math.round(n * Partie.prime(joueur) * (e.passes.vip and 2 or 1))
 		e.pieces.Value += n
 		if manche then
 			manche.gains[joueur] = (manche.gains[joueur] or 0) + n
@@ -2394,13 +2394,9 @@ local function preparerTiroirs(maison, rng)
 	end
 end
 
----------------------------------------------------------------- Objets à lancer : un vase, une casserole, un canard qui couine
+---------------------------------------------------------------- Objets à lancer (dessinés dans Hub)
 
-local PROJECTILES = {
-	Vase = { son = "verre", casse = true, { V(1.2, 1.3, 1.3), V(0, 0, 0), rgb(70, 92, 120), M.Marble, Bo }, { V(0.7, 0.6, 0.6), V(0, 0.75, 0), rgb(70, 92, 120), M.Marble, Cy, DEBOUT }, { V(0.16, 0.95, 0.95), V(0, 1.1, 0), rgb(196, 176, 130), M.Marble, Cy, DEBOUT }, { V(0.14, 1.36, 1.36), V(0, 0.05, 0), rgb(196, 176, 130), M.Marble, Cy, DEBOUT }, { V(0.2, 0.8, 0.8), V(0, -0.65, 0), rgb(50, 66, 90), M.Marble, Cy, DEBOUT } },
-	Casserole = { son = "metal", { V(0.9, 1.5, 1.5), V(0, 0, 0), rgb(86, 84, 86), M.CorrodedMetal, Cy, DEBOUT }, { V(0.1, 1.3, 1.3), V(0, 0.45, 0), rgb(22, 20, 22), M.Metal, Cy, DEBOUT }, { V(1.5, 0.2, 0.3), V(1.4, 0.3, 0), rgb(52, 34, 28), M.Wood } },
-	Canard = { son = "couine", { V(1.5, 1, 1.1), V(0, 0, 0), rgb(196, 152, 40), M.SmoothPlastic, Bo }, { V(0.95, 0.95, 0.95), V(-0.5, 0.65, 0), rgb(196, 152, 40), M.SmoothPlastic, Bo }, { V(0.5, 0.2, 0.5), V(-1, 0.55, 0), rgb(176, 78, 28), M.SmoothPlastic }, { V(0.2, 0.24, 0.2), V(-0.82, 0.85, 0.3), rgb(16, 12, 12), M.Glass, Bo }, { V(0.2, 0.24, 0.2), V(-0.82, 0.85, -0.3), rgb(150, 20, 16), M.Neon, Bo } },
-}
+local PROJECTILES = DEHORS.PROJECTILES
 for nom, def in PROJECTILES do
 	local m = Instance.new("Model")
 	m.Name = nom
@@ -2430,7 +2426,7 @@ local function creerProjectile(nom, cf, maison)
 	m.Name = "Projectile"
 	m:PivotTo(cf)
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText, prompt.ActionText = nom, "Prendre"
+	prompt.ObjectText, prompt.ActionText = nom == "Reveil" and "Réveil" or nom, "Prendre"
 	prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 6.5, false
 	prompt.Parent = base
 	brancher(prompt, function(joueur)
@@ -2909,7 +2905,7 @@ do
 		mains = mains:Clone()
 		mains.Name, mains.Parent = "mains", d
 	end
-	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "LampeTorche", "Vase", "Casserole", "Canard" } do
+	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "LampeTorche", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
 		local m = MODELES:FindFirstChild(nom)
 		if m then
 			m:Clone().Parent = d
@@ -3076,6 +3072,14 @@ do
 			if e and type(d) == "table" and type(d[1]) == "string" and REGLAGES[d[1]] == type(d[2]) and (type(d[2]) ~= "string" or #d[2] < 12) and d[2] == d[2] then
 				e.reglages[d[1]] = d[2]
 			end
+		end,
+		vote = function(joueur, d) -- lieu ou difficulté, au hasard si la valeur est inconnue
+			if type(d) == "table" and (d[1] == "Lieu" or d[1] == "Difficulte") then
+				joueur:SetAttribute(d[1], type(d[2]) == "string" and CONFIG[d[1] .. "s"][d[2]] and d[2] or nil)
+			end
+		end,
+		admin = function(joueur, d)
+			Partie.admin(joueur, d)
 		end,
 		emote = function(joueur)
 			local e = etat[joueur]
@@ -3382,7 +3386,7 @@ function surTrou(joueur, trou)
 end
 
 local function attraper(joueur, copainDehors) -- copainDehors : force la mise en cage (test en solo)
-	if not (manche and (manche.intrus[joueur] == "actif" or manche.intrus[joueur] == "aterre")) or manche.finie then
+	if not (manche and (manche.intrus[joueur] == "actif" or manche.intrus[joueur] == "aterre")) or manche.finie or etat[joueur].dieu then
 		return
 	end
 	Partie.lacher(joueur)
@@ -3438,7 +3442,7 @@ end
 -- Vitesse du propriétaire selon le moment : endormi ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
 	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne
-	vitesse(manche.proprio, fige and 0 or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (type(manche.proprio) == "table" and Partie.elan or 1))
+	vitesse(manche.proprio, (fige or manche.gele) and 0 or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (type(manche.proprio) == "table" and Partie.elan or 1))
 end
 
 local function sonner(proprio, h, regle)
@@ -3543,9 +3547,18 @@ local function lancer(joueur, h, direction)
 			sonner(m.proprio, hp, regle)
 			gagner(joueur, CONFIG.Gains.Objet, "lancer")
 			effetClient:FireClient(joueur, "frappe", true)
-			alerte({ joueur }, nom == "Canard" and "COUIC ! En pleine tête" or "En pleine tête !", MOUSSE, 1.6)
+			alerte({ joueur }, def.touche or "En pleine tête !", MOUSSE, 1.6)
 		elseif m.proprio then
-			effetClient:FireClient(m.proprio, "leurre", base.Position)
+			for k = 0, def.sonne and 3 or 0 do -- le réveil sonne encore un moment : le meilleur des leurres
+				task.delay(k * 1.2, function()
+					if base.Parent and manche == m and not m.finie then
+						effetClient:FireClient(m.proprio, "leurre", base.Position)
+						if k > 0 then
+							jouerSon(def.son, base.Position, 1)
+						end
+					end
+				end)
+			end
 		end
 		if def.casse then
 			objet:Destroy()
@@ -3705,6 +3718,11 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 	frapper = frapper, surArmoire = surArmoire, actions = actions, rugir = function(ou)
 		jouerSon("rugit", ou, 2, 0.85, 400)
 	end,
+	teleporter = teleporter, lieu = function(id, maison)
+		DEHORS.lieu(id, { maison = maison, terrain = workspace.Terrain, bloc = bloc, lattes = lattes, mur = BARDAGE, boiserie = BOISERIE, oublier = function(p)
+			actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
+		end })
+	end,
 	convoi = DEHORS.convoi, creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
 })
 
@@ -3860,13 +3878,14 @@ local function jouerManche(joueurs, rng, maison)
 		dejaCage = {},
 		maison = maison,
 		essai = #joueurs == 0, -- le cerf seul en Studio : la manche dure quand même
-		fin = os.clock() + CONFIG.DureeManche,
 		prochaineFrappe = os.clock() + CONFIG.DelaiProprio,
 		reveil = os.clock() + CONFIG.DelaiProprio,
 		sonne = -math.huge, -- jusqu'à quand le cerf est sonné
 		repit = -math.huge, -- jusqu'à quand il ne peut plus l'être
 		pause = 0, -- laisse finir le dernier jumpscare avant le bilan
 	}
+	manche.lieu, manche.diff = Partie.lieu, Partie.diff
+	manche.fin = os.clock() + manche.diff.duree
 	tableau:SetAttribute("EnManche", true)
 	tableau:SetAttribute("Alarme", nil)
 
@@ -3929,34 +3948,24 @@ local function jouerManche(joueurs, rng, maison)
 			table.insert(lieux, centre(i) + V(rng:NextNumber(i == id(1, R) and 0 or -5, 5), 0, rng:NextNumber(-3, 5)))
 		end
 	end
-	local quota = CONFIG.Quotas[math.clamp(#joueurs, 1, #CONFIG.Quotas)]
+	local quota = CONFIG.Quotas[math.clamp(#joueurs, 1, #CONFIG.Quotas)] + manche.diff.quota
 	Partie.semer(lieux, quota, rng)
 	for _, j in joueurs do
 		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
-		effetClient:FireClient(j, "role", classe.titre, "Volez " .. quota .. " objets et chargez-les dans la camionnette.")
+		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Volez " .. quota .. " objets, chargez la camionnette.")
 	end
 	-- Un marteau oublié dans un coin, un second dans un tiroir.
 	poserMarteau(centre(pieces[rng:NextInteger(1, #pieces)]) + V(12, 0, 4.6), maison)
 	preparerTiroirs(maison, rng)
 
-	-- Des choses à lancer un peu partout, et ce qui reste des voleurs d'avant.
-	local noms = { "Vase", "Casserole", "Canard" }
+	-- Des choses à lancer un peu partout.
+	local noms = { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" }
+	rng:Shuffle(noms)
 	for i = 1, C * R do
 		local couloir = colRang(i) == 2
 		local p = centre(i) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
-		creerProjectile(noms[i % 3 + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
+		creerProjectile(noms[i % #noms + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
 	end
-	for k, lieu in { centre(2) + V(2, 0, -9), centre(rng:NextInteger(0, 3) * C + rng:NextInteger(0, 1) * 2 + 1) + V(3, 0, -4), V(16, CAVE, 14) } do
-		local corps = creerCorps("intrus", CLASSES[(k + #joueurs) % #CLASSES + 1])
-		if corps then
-			corpsMou(corps, CFrame.new(lieu + V(0, 5, 0)) * CFrame.Angles(math.rad(80), rng:NextNumber(0, 6), 0), maison.dossier, Vector3.zero)
-			eclabousser(lieu, maison.dossier, 1.3)
-			for n = 1, 4 do
-				eclabousser(lieu + V(n * 0.5, 0, 2 + n * 1.9), maison.dossier, 0.42 - n * 0.06) -- il a rampé
-			end
-		end
-	end
-
 	if type(proprio) == "table" then
 		for i = 1, C * R do -- sa ronde : toutes les pièces, le couloir, le jardin
 			table.insert(lieux, centre(i) + V(0, 3, 0))
@@ -4178,6 +4187,7 @@ local function accueillir(joueur)
 	etat[joueur] = e
 	joueur:SetAttribute("Classe", e.classe)
 	joueur:SetAttribute("Preference", e.preference)
+	joueur:SetAttribute("Admin", Partie.estAdmin(joueur) or nil)
 	Salon.accueillir(joueur)
 	-- La fiche arrive en tâche de fond : on peut se promener en l'attendant.
 	task.spawn(function()
@@ -4332,6 +4342,7 @@ local function preparerMaison()
 	local rng = Random.new()
 	local maison = construireMaison(genererPlan(rng), rng)
 	Partie.decharge(maison)
+	DEHORS.lieu("manoir", { terrain = workspace.Terrain })
 	return rng, maison
 end
 local rng, maison = preparerMaison()
@@ -4346,7 +4357,7 @@ while true do
 		continue
 	end
 	-- Si trop de monde sort pendant le compte à rebours, on annule. Équipe au complet : on n'attend plus.
-	local t = #joueurs == 1 and 8 or CONFIG.CompteARebours -- seul : on a déjà attendu
+	local t = tableau:GetAttribute("Presse") and 2 or #joueurs == 1 and 8 or CONFIG.CompteARebours -- seul : on a déjà attendu
 	while t > 0 and #joueurs >= besoin do
 		t = #joueurs == CONFIG.JoueursMax and math.min(t, 5) or t
 		place.compte.Text = string.format("DÉPART DANS %d  (%d/%d)", t, #joueurs, CONFIG.JoueursMax)
@@ -4357,6 +4368,7 @@ while true do
 		joueurs = Salon.file()
 	end
 	tableau:SetAttribute("Depart", nil)
+	tableau:SetAttribute("Presse", nil)
 	if #joueurs < besoin then
 		continue
 	end
@@ -4365,7 +4377,9 @@ while true do
 	for _, j in joueurs do
 		effetClient:FireClient(j, "fondu", CONFIG.DureeDepart)
 	end
-	task.wait(CONFIG.DureeDepart)
+	local noir = os.clock()
+	Partie.regler(joueurs, maison, rng) -- la maison change de lieu pendant que l'écran est noir
+	task.wait(math.max(0.1, CONFIG.DureeDepart - os.clock() + noir))
 	for k = #joueurs, 1, -1 do
 		if not (joueurs[k].Parent and racine(joueurs[k])) then
 			table.remove(joueurs, k)

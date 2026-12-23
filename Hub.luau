@@ -2083,4 +2083,208 @@ local function convoi(o)
 	end
 end
 
-return { place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi }
+---------------------------------------------------------------- Objets à lancer et lieux
+
+-- { son, casse, touche = message, pièces : { taille, position, couleur, matière, forme, rotation } }. La première pièce porte les collisions.
+-- Une boule de taille inégale devient un ovale (SpecialMesh).
+local PROJECTILES = {}
+do
+	local V, M, C = Vector3.new, Enum.Material, Color3.fromRGB
+	local Bo, Cy = Enum.PartType.Ball, Enum.PartType.Cylinder
+	local DEBOUT = CFrame.Angles(0, 0, math.rad(90))
+	local function tour(...) -- empile des disques { hauteur du milieu, épaisseur, diamètre, couleur, matière } : la silhouette d'un objet tourné
+		local t = {}
+		for _, d in { ... } do
+			table.insert(t, { V(d[2], d[3], d[3]), V(0, d[1], 0), d[4], d[5], Cy, DEBOUT })
+		end
+		return t
+	end
+	local BLEU, NUIT, OR = C(36, 74, 112), C(22, 44, 74), C(196, 152, 70)
+	-- Une vraie amphore : pied étroit, panse, épaule, col, lèvre dorée, deux anses.
+	local vase = tour(
+		{ 0.05, 0.5, 1.3, BLEU, M.Marble }, { -0.7, 0.12, 0.72, OR, M.Metal }, { -0.58, 0.16, 0.56, NUIT, M.Marble }, { -0.42, 0.2, 0.82, BLEU, M.Marble }, { -0.26, 0.16, 1.08, BLEU, M.Marble },
+		{ 0.34, 0.12, 1.2, OR, M.Metal }, { 0.45, 0.14, 1.04, BLEU, M.Marble }, { 0.58, 0.14, 0.76, BLEU, M.Marble }, { 0.8, 0.34, 0.46, NUIT, M.Marble }, { 1, 0.1, 0.66, OR, M.Metal }, { 1.03, 0.1, 0.48, C(12, 14, 20), M.Slate })
+	for _, s in { -1, 1 } do
+		table.insert(vase, { V(0.34, 0.1, 0.12), V(s * 0.4, 0.88, 0), OR, M.Metal, nil, CFrame.Angles(0, 0, s * -0.3) })
+		table.insert(vase, { V(0.1, 0.42, 0.12), V(s * 0.54, 0.66, 0), OR, M.Metal, nil, CFrame.Angles(0, 0, s * 0.12) })
+	end
+	for k = 0, 5 do -- une frise de losanges autour de la panse
+		local a = CFrame.Angles(0, k * math.pi / 3, 0)
+		table.insert(vase, { V(0.24, 0.24, 0.08), a * V(0, 0.06, -0.64), C(214, 196, 152), M.Marble, nil, a * CFrame.Angles(0, 0, math.pi / 4) })
+	end
+	vase.son, vase.casse = "verre", true
+	PROJECTILES.Vase = vase
+
+	local FONTE, CUIVRE, BOIS = C(48, 47, 50), C(176, 100, 60), C(74, 46, 32)
+	local poele = tour({ 0, 0.66, 1.42, CUIVRE, M.Metal }, { -0.36, 0.1, 1.3, FONTE, M.Metal }, { 0.36, 0.1, 1.54, C(206, 134, 88), M.Metal }, { 0.4, 0.06, 1.32, C(20, 18, 18), M.Slate }, { 0.34, 0.05, 1.3, C(150, 70, 34), M.SmoothPlastic })
+	for _, d in {
+		{ V(0.5, 0.16, 0.3), V(0.86, 0.22, 0), FONTE, M.Metal }, { V(1.1, 0.2, 0.26), V(1.56, 0.32, 0), BOIS, M.Wood, nil, CFrame.Angles(0, 0, 0.12) }, { V(0.14, 0.26, 0.32), V(2.1, 0.39, 0), FONTE, M.Metal, nil, CFrame.Angles(0, 0, 0.12) },
+		{ V(0.09, 0.09, 0.09), V(0.76, 0.24, 0.09), OR, M.Metal, Bo }, { V(0.09, 0.09, 0.09), V(0.76, 0.24, -0.09), OR, M.Metal, Bo }, { V(0.2, 0.14, 0.5), V(-0.78, 0.18, 0), FONTE, M.Metal },
+	} do
+		table.insert(poele, d)
+	end
+	poele.son = "metal"
+	PROJECTILES.Casserole = poele
+
+	-- Le canard de bain, en vieux caoutchouc : un œil de travers et un nœud papillon.
+	local JAUNE, OMBRE, BEC = C(222, 172, 44), C(186, 134, 30), C(196, 88, 30)
+	PROJECTILES.Canard = {
+		son = "couine", touche = "COUIC ! En pleine tête",
+		{ V(1.6, 0.95, 1.15), V(0.1, 0, 0), JAUNE, M.SmoothPlastic, Bo }, { V(1.3, 0.5, 0.95), V(0.1, -0.28, 0), OMBRE, M.SmoothPlastic, Bo },
+		{ V(0.7, 0.4, 0.5), V(0.82, 0.28, 0), JAUNE, M.SmoothPlastic, Bo, CFrame.Angles(0, 0, 0.75) }, { V(0.5, 0.6, 0.6), V(-0.4, 0.38, 0), JAUNE, M.SmoothPlastic, Bo }, { V(0.92, 0.9, 0.9), V(-0.5, 0.82, 0), JAUNE, M.SmoothPlastic, Bo },
+		{ V(0.9, 0.5, 0.2), V(0.18, 0.08, 0.54), OMBRE, M.SmoothPlastic, Bo, CFrame.Angles(0, 0, 0.25) }, { V(0.9, 0.5, 0.2), V(0.18, 0.08, -0.54), OMBRE, M.SmoothPlastic, Bo, CFrame.Angles(0, 0, 0.25) },
+		{ V(0.5, 0.14, 0.52), V(-1, 0.82, 0), BEC, M.SmoothPlastic, Bo, CFrame.Angles(0, 0, -0.12) }, { V(0.38, 0.12, 0.42), V(-0.94, 0.7, 0), C(150, 60, 22), M.SmoothPlastic, Bo, CFrame.Angles(0, 0, 0.16) },
+		{ V(0.16, 0.3, 0.3), V(-0.84, 1, 0.24), C(240, 234, 220), M.SmoothPlastic, Bo }, { V(0.16, 0.3, 0.3), V(-0.84, 1, -0.24), C(240, 234, 220), M.SmoothPlastic, Bo }, { V(0.1, 0.15, 0.15), V(-0.92, 1.02, 0.2), C(14, 12, 12), M.SmoothPlastic, Bo }, { V(0.1, 0.15, 0.15), V(-0.92, 0.94, -0.29), C(14, 12, 12), M.SmoothPlastic, Bo },
+		{ V(0.16, 0.3, 0.34), V(-0.72, 0.38, 0.2), C(142, 32, 34), M.Fabric, nil, CFrame.Angles(0.3, 0, 0.3) }, { V(0.16, 0.3, 0.34), V(-0.72, 0.38, -0.2), C(142, 32, 34), M.Fabric, nil, CFrame.Angles(-0.3, 0, 0.3) }, { V(0.2, 0.17, 0.17), V(-0.74, 0.38, 0), C(104, 20, 24), M.Fabric },
+	}
+
+	-- Le réveil : deux cloches, un marteau, des aiguilles à minuit moins cinq. Celui-là s'entend de loin.
+	local EMAIL, ACIER = C(120, 34, 34), C(176, 176, 182)
+	PROJECTILES.Reveil = {
+		son = "metal", sonne = true, touche = "DRRRING ! En pleine tête",
+		{ V(0.6, 1.36, 1.36), V(0, 0, 0), EMAIL, M.Metal, Cy, CFrame.Angles(0, math.pi / 2, 0) }, { V(0.1, 1.42, 1.42), V(0, 0, -0.3), ACIER, M.Metal, Cy, CFrame.Angles(0, math.pi / 2, 0) }, { V(0.1, 1.2, 1.2), V(0, 0, -0.33), C(236, 224, 190), M.SmoothPlastic, Cy, CFrame.Angles(0, math.pi / 2, 0) },
+		{ V(0.08, 0.5, 0.05), V(0, 0.22, -0.4), C(18, 16, 18), M.Metal }, { V(0.09, 0.36, 0.05), V(-0.1, 0.16, -0.41), C(18, 16, 18), M.Metal, nil, CFrame.Angles(0, 0, 0.52) }, { V(0.16, 0.16, 0.1), V(0, 0, -0.4), OR, M.Metal, Bo },
+		{ V(0.05, 0.16, 0.05), V(0, 0.48, -0.39), EMAIL }, { V(0.05, 0.16, 0.05), V(0, -0.48, -0.39), EMAIL }, { V(0.16, 0.05, 0.05), V(0.48, 0, -0.39), EMAIL }, { V(0.16, 0.05, 0.05), V(-0.48, 0, -0.39), EMAIL },
+		{ V(0.62, 0.44, 0.62), V(-0.42, 0.82, 0), ACIER, M.Metal, Bo, CFrame.Angles(0, 0, 0.45) }, { V(0.62, 0.44, 0.62), V(0.42, 0.82, 0), ACIER, M.Metal, Bo, CFrame.Angles(0, 0, -0.45) }, { V(0.07, 0.4, 0.07), V(0, 0.82, 0), C(60, 58, 62), M.Metal }, { V(0.24, 0.18, 0.18), V(0, 1.02, 0), OR, M.Metal },
+		{ V(0.16, 0.42, 0.16), V(-0.42, -0.72, 0), OR, M.Metal, nil, CFrame.Angles(0, 0, -0.5) }, { V(0.16, 0.42, 0.16), V(0.42, -0.72, 0), OR, M.Metal, nil, CFrame.Angles(0, 0, 0.5) },
+	}
+
+	-- La citrouille : huit côtes, une queue tordue, et un sourire qui n'est plus tout frais.
+	local citrouille = { son = "craquement", casse = true, { V(1.1, 1.05, 1.1), V(0, 0, 0), C(176, 84, 24), M.SmoothPlastic, Bo } }
+	for k = 0, 7 do
+		local a = CFrame.Angles(0, k * math.pi / 4, 0)
+		table.insert(citrouille, { V(0.62, 1.08, 0.7), a * V(0, 0, -0.42), k % 2 == 0 and C(204, 104, 32) or C(186, 90, 26), M.SmoothPlastic, Bo, a })
+	end
+	for _, d in {
+		{ V(0.24, 0.4, 0.22), V(0.04, 0.62, 0), C(74, 84, 44), M.Wood, nil, CFrame.Angles(0, 0, -0.25) }, { V(0.4, 0.05, 0.3), V(0.26, 0.54, 0.1), C(62, 88, 42), M.Grass, nil, CFrame.Angles(0, 0.4, -0.3) },
+		{ V(0.24, 0.24, 0.12), V(-0.27, 0.16, -0.72), C(28, 14, 8), M.SmoothPlastic, nil, CFrame.Angles(0, 0.35, math.pi / 4) }, { V(0.24, 0.24, 0.12), V(0.27, 0.16, -0.72), C(28, 14, 8), M.SmoothPlastic, nil, CFrame.Angles(0, -0.35, math.pi / 4) },
+		{ V(0.7, 0.14, 0.12), V(0, -0.18, -0.75), C(28, 14, 8), M.SmoothPlastic }, { V(0.14, 0.12, 0.14), V(-0.14, -0.14, -0.76), C(204, 104, 32), M.SmoothPlastic }, { V(0.14, 0.12, 0.14), V(0.16, -0.22, -0.76), C(204, 104, 32), M.SmoothPlastic },
+	} do
+		table.insert(citrouille, d)
+	end
+	PROJECTILES.Citrouille = citrouille
+end
+
+-- Les lieux : la même charpente, un autre endroit. Repeint la maison déjà construite, change le sol, l'air et ce qu'on y trouve.
+-- `o` : { maison, terrain, bloc, lattes, mur, boiserie, oublier } ; sans maison, on remet seulement le sol et l'air du manoir.
+local TERRE = {
+	manoir = { Grass = Color3.fromRGB(52, 62, 42), LeafyGrass = Color3.fromRGB(58, 58, 40), Ground = Color3.fromRGB(74, 62, 50), Mud = Color3.fromRGB(44, 36, 30) },
+	chalet = { Grass = Color3.fromRGB(196, 208, 226), LeafyGrass = Color3.fromRGB(182, 196, 218), Ground = Color3.fromRGB(156, 166, 186), Mud = Color3.fromRGB(116, 122, 138) },
+	abandonnee = { Grass = Color3.fromRGB(62, 64, 44), LeafyGrass = Color3.fromRGB(74, 66, 40), Ground = Color3.fromRGB(58, 50, 42), Mud = Color3.fromRGB(34, 32, 28) },
+}
+local function lieu(id, o)
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	for nom, couleur in TERRE[id] do
+		o.terrain:SetMaterialColor(M[nom], couleur)
+	end
+	local maison = o.maison
+	if id == "manoir" or not maison then
+		return
+	end
+	local rng, d = Random.new(), maison.dossier
+	local function piece(taille, cf, couleur, matiere, nom)
+		local p = o.bloc(d, taille, cf.Position, couleur, matiere, nom)
+		p.CFrame, p.CanCollide, p.CanQuery, p.CastShadow = cf, false, false, false
+		return p
+	end
+	local chalet = id == "chalet"
+	local RONDINS, PIN, NEIGE = C(98, 62, 40), C(158, 108, 68), C(222, 230, 242)
+	local function est(p, couleur) -- même couleur, à l'arrondi près
+		return (p.Color.R - couleur.R) ^ 2 + (p.Color.G - couleur.G) ^ 2 + (p.Color.B - couleur.B) ^ 2 < 1e-4
+	end
+	local n = 0
+	for _, p in d:GetDescendants() do
+		n += 1
+		if n % 1500 == 0 then
+			task.wait() -- pas tout dans la même image
+		end
+		if p:IsA("Texture") and p.Parent.Name == "PapierPeint" then
+			if chalet then
+				p.Color3 = p.Color3:Lerp(PIN, 0.7)
+			else
+				p.Color3 = p.Color3:Lerp(C(96, 100, 84), 0.62)
+			end
+		elseif p:IsA("BasePart") then
+			local dessus = p.Position.Y + p.Size.Y / 2
+			if est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then -- le bardage, les tours et les volets
+				p.Color = (chalet and RONDINS or C(94, 92, 84)):Lerp(Color3.new(), rng:NextNumber(0, 0.16))
+			elseif est(p, o.boiserie) then
+				p.Color = chalet and C(74, 46, 32) or C(142, 136, 120)
+			elseif p.Material == M.RoofShingles then
+				if chalet then
+					p.Color, p.Material = NEIGE, M.Snow
+				else
+					p.Color = C(56, 60, 48)
+				end
+			elseif p.Name == "PapierPeint" then
+				if chalet then
+					p.Color, p.Material = p.Color:Lerp(PIN, 0.75), M.WoodPlanks
+				else
+					p.Color = p.Color:Lerp(C(82, 86, 70), 0.62)
+				end
+			elseif p.Name == "Mur" and p.Material == M.SmoothPlastic then -- l'étage et le haut du grand salon
+				p.Color = chalet and p.Color:Lerp(PIN, 0.75) or p.Color:Lerp(C(82, 86, 70), 0.62)
+				p.Material = chalet and M.WoodPlanks or p.Material
+			elseif not chalet and p.Material == M.Neon and (p.Name == "Croisee" or p.Name == "Vitre" or p.Name == "VitreBow" or p.Name == "OeilDeBoeuf") then
+				if rng:NextNumber() < 0.85 then -- presque plus rien n'est allumé, et des planches barrent les vitres
+					p.Color, p.Material = C(20, 24, 28), M.Slate
+					local mince = p.Size.X < p.Size.Z
+					for k = 1, p.Name == "Croisee" and 2 or 0 do
+						local l = (mince and p.Size.Z or p.Size.X) + 0.8
+						piece(V(l, 0.6, p.Size[mince and "X" or "Z"] + 0.7), p.CFrame * CFrame.Angles(0, mince and math.pi / 2 or 0, 0) * CFrame.new(0, k * 1.5 - 2.2, 0) * CFrame.Angles(0, 0, rng:NextNumber(-0.35, 0.35)), C(96, 82, 68), M.WoodPlanks, "Planche")
+					end
+				end
+			elseif not chalet and (p.Name == "Rideau" or p.Name == "Salon" and p.Material == M.Fabric) then
+				p.Color = p.Color:Lerp(C(52, 48, 42), 0.7)
+			elseif chalet and (p.Name == "Palissade" or p.Name == "Soubassement") and p.Size.X * p.Size.Z > 1 then
+				piece(V(p.Size.X + 0.2, 0.35, p.Size.Z + 0.2), CFrame.new(p.Position.X, dessus + 0.1, p.Position.Z), NEIGE, M.Snow, "Neige")
+			end
+		end
+	end
+	if chalet then
+		-- Quatre rideaux de flocons autour de la maison, jamais dedans.
+		for _, r in { { 0, -78, 130, 34 }, { 0, 74, 130, 26 }, { -62, 0, 30, 120 }, { 62, 0, 30, 120 } } do
+			local nuage = piece(V(r[3], 1, r[4]), CFrame.new(r[1], 34, r[2]), NEIGE, nil, "Flocons")
+			nuage.Transparency = 1
+			local f = Instance.new("ParticleEmitter")
+			f.Size, f.Rate, f.EmissionDirection = NumberSequence.new(0.22), 70, Enum.NormalId.Bottom
+			f.Lifetime, f.Speed, f.SpreadAngle = NumberRange.new(7, 9), NumberRange.new(4, 5.5), Vector2.new(16, 16)
+			f.Color, f.LightInfluence, f.LightEmission = ColorSequence.new(NEIGE), 0.6, 0.25
+			f.Parent = nuage
+		end
+		return
+	end
+	-- Abandonnée : une lampe sur deux est morte, un tiers des portes sont tombées, le plancher grince partout.
+	for k = #maison.lampes, 1, -1 do
+		local l = maison.lampes[k]
+		if #maison.lampes > 8 and rng:NextNumber() < 0.5 then
+			l.lumiere.Enabled, l.part.Color, l.part.Material = false, C(52, 48, 44), M.SmoothPlastic
+			table.remove(maison.lampes, k)
+		end
+	end
+	for _, p in d:GetChildren() do
+		if p.Name == "Porte" and p.Position.Y > 0 and rng:NextNumber() < 0.34 then
+			piece(V(p.Size.X, 0.35, p.Size.Y), CFrame.new(p.Position.X, p.Position.Y - p.Size.Y / 2 + 0.24, p.Position.Z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), C(74, 56, 44), M.WoodPlanks, "PorteTombee")
+			o.oublier(p)
+			p:Destroy()
+		end
+	end
+	for _, m in maison.murs do -- { pied du mur, vers la pièce, le long de X, pièce } : lierre dehors, planches et toiles d'araignée dedans
+		local base, normale, long = m[1], m[2], m[3]
+		if typeof(m[4]) == "number" and rng:NextNumber() < 0.6 then
+			local x = rng:NextNumber(-9, 9)
+			local cf = CFrame.lookAlong(base + normale * 0.78 + (long and V(x, 0, 0) or V(0, 0, x)), normale)
+			for k = 1, 3 do -- le papier peint se décolle en lambeaux
+				piece(V(rng:NextNumber(0.7, 1.5), rng:NextNumber(1.6, 3.4), 0.06), cf * CFrame.new(k * 1.1 - 2, 9.4 - k * 0.5, -0.12) * CFrame.Angles(-0.12, 0, rng:NextNumber(-0.14, 0.14)), C(112, 106, 84), M.Fabric, "Lambeau")
+			end
+			for k = 1, 4 do
+				piece(V(rng:NextNumber(0.8, 2.2), 0.2, 0.5), cf * CFrame.new(rng:NextNumber(-3, 3), 0.12, -rng:NextNumber(0.6, 2.4)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), C(70, 56, 46), M.WoodPlanks, "Gravats")
+			end
+		end
+	end
+	for _, l in table.clone(maison.lattes) do
+		o.lattes(maison, l.X + rng:NextNumber(-1, 1), l.Y, l.Z - 9)
+	end
+end
+
+return { place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, lieu = lieu, PROJECTILES = PROJECTILES }

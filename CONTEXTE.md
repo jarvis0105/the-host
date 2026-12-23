@@ -18,7 +18,8 @@
 7. Après le premier essai du créateur dans Roblox, le 22 décembre 2026 : marche redressée, manoir à tours, serre et garage, camionnettes à la place de la décharge, cerf joué par l'ordinateur, tiroirs utiles, rugissements, feu et sol du hub ([images](apercus/convoi.jpg)).
 8. La fuite : un vrai film de fin de 11 s quand les ratons gagnent ([images](apercus/fuite.jpg)). Idée du trajet en véhicule vue dans *Gamble With Your Friends*, scène et plans à nous.
 9. Sensations, d'après un tour des jeux Roblox libres sur GitHub ([sources](CREDITS.md)) : pas du cerf calés sur ses pieds, étouffés par les murs, qui font trembler le sol de près ; gerbes aux coups et quand il finit dans le mur ; poussière de course ; souffle et tics de tête à l'arrêt ; mains à ressort ; orage au loin. Le cerf bot n'hésite plus à chaque bruit.
-10. Peur et défaite (23 décembre 2026) : jumpscare en trois temps (des yeux dans le noir, un silence, la gueule plein cadre), écrans « CAPTURÉ », « ÉLIMINÉ » et « DÉFAITE » refaits, cerf bot qui devient plus dangereux au fil de la partie. Icône, miniatures et textes de la page Roblox dans [publication](publication/PAGE.md), bouton « Publier sur Roblox » dans `.github/workflows/publier.yml`. C'est la dernière étape faite.
+10. Peur et défaite (23 décembre 2026) : jumpscare en trois temps (des yeux dans le noir, un silence, la gueule plein cadre), écrans « CAPTURÉ », « ÉLIMINÉ » et « DÉFAITE » refaits, cerf bot qui devient plus dangereux au fil de la partie. Icône, miniatures et textes de la page Roblox dans [publication](publication/PAGE.md), bouton « Publier sur Roblox » dans `.github/workflows/publier.yml`.
+11. Après une partie du créateur, le 23 décembre 2026 : plus de cadavres au départ, diadème et objets à lancer refaits, réveil (leurre) et citrouille, huit butins de plus tirés au sort ([images](apercus/objets.jpg)), trois difficultés, trois lieux ([images](apercus/lieux.jpg)), panneau admin, numéro de version dans Paramètres. Les lieux gardent la même charpente : `lieu`, à la fin de `Hub.luau`, repeint la maison pendant l'écran noir et en change les règles (traces plus longues dans la neige, lampes mortes, portes tombées, plus de lattes). C'est la dernière étape faite.
 
 ## Audit
 
@@ -32,7 +33,7 @@
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
-Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 10 n'a été vu dans Roblox** : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
+Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien des étapes 7 à 11 n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
 - la marche des ratons, qui se faisait à quatre pattes ;
 - le cerf bot dans les portes, les escaliers et la cave : son chemin dépend de Roblox, le simulateur ne le teste pas ;
 - le départ des camionnettes, le col taillé dans la colline et le film de fin (cinq plans, réglés dans `fuite`, `Client.client.luau`) ;
@@ -52,7 +53,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
 | 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 196 100 caractères sur 200 000, et 197 variables de premier niveau sur 200. Sortir du code avant d'en ajouter. |
+| 8 | **Script presque plein** | `Maison.server.luau` : environ 196 700 caractères sur 200 000, et 197 variables de premier niveau sur 200. Sortir du code avant d'en ajouter. |
 
 ## Décisions à respecter
 
@@ -99,6 +100,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | `node maison_run.mjs` | Construit la maison et le hub, et écrit les fichiers pour Blender |
 | `bash planche.sh accueil raton cerf-tel` | Images des écrans dans `outils/ecrans/` |
 | `bash rendre.sh ecrans/x.png decor.json 0,8,166 0,14,104 19 eevee vite terre` | Vue 3D du hub (après `maison_run.mjs`) |
+| `node lieux.mjs chalet`, `node vitrine.mjs` | Exporte la maison dans un lieu, ou tous les objets en rang, pour `affiche.py` |
 | `node toiles.mjs` puis `bash toiles.sh` | Les tableaux peints de la maison |
 | `bash vues.sh ecrans/x.png maison.json "0,8,166 0,14,104 19 vite terre" "…"` | Plusieurs vues 3D d'un coup, collées en une image |
 | `node ecrire_place.mjs` | Met les 12 scripts dans `PasChezMoi.rbxl`, **Studio fermé** |

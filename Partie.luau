@@ -29,8 +29,100 @@ return function(o)
 		{ "Trophée de bowling", 30, 1, { { V(1, 0.5, 1), V(0, -0.5, 0), NOIR }, { V(0.3, 0.7, 0.3), V(0, 0.1, 0), rgb(240, 184, 60), M.Metal }, { V(1, 1, 1), V(0, 0.9, 0), rgb(240, 184, 60), M.Metal, Bo } } },
 	}
 
+	-- Une forme ronde de taille inégale devient un ovale ; la sixième case est `true` (cylindre debout) ou une rotation.
+	do
+		local OR, OR_S, BOIS, CUIR = rgb(222, 166, 58), rgb(160, 108, 36), rgb(112, 62, 36), rgb(64, 40, 30)
+		local R = CFrame.Angles
+		local function ajouter(nom, valeur, taille, pieces)
+			table.insert(BUTINS, { nom, valeur, taille, pieces })
+			return pieces
+		end
+		local lingots = ajouter("Lingots d'or", 55, 2, {})
+		for k, p in { V(-0.62, -0.5, 0), V(0, -0.5, 0), V(0.62, -0.5, 0), V(-0.31, -0.14, 0), V(0.31, -0.14, 0), V(0, 0.22, 0) } do
+			table.insert(lingots, { V(0.56, 0.26, 1.5), p, k % 2 == 0 and OR or rgb(236, 184, 78), M.Metal })
+			table.insert(lingots, { V(0.42, 0.34, 1.36), p, rgb(246, 204, 104), M.Metal })
+		end
+		ajouter("Violon", 46, 2, {
+			{ V(0.3, 1.1, 1.1), V(0, -0.5, 0), rgb(150, 70, 30), M.Wood, Cy, R(0, math.pi / 2, 0) }, { V(0.3, 0.84, 0.84), V(0, 0.22, 0), rgb(150, 70, 30), M.Wood, Cy, R(0, math.pi / 2, 0) }, { V(0.6, 0.6, 0.28), V(0, -0.1, 0), rgb(134, 60, 26), M.Wood },
+			{ V(0.18, 1.5, 0.12), V(0, 0.9, -0.16), rgb(28, 20, 18), M.Wood }, { V(0.24, 0.34, 0.24), V(0, 1.72, -0.1), CUIR, M.Wood }, { V(0.5, 0.07, 0.07), V(0, 1.66, -0.1), CUIR, M.Wood }, { V(0.5, 0.07, 0.07), V(0, 1.8, -0.1), CUIR, M.Wood },
+			{ V(0.36, 0.12, 0.12), V(0, -0.34, -0.2), rgb(214, 176, 120), M.Wood }, { V(0.22, 0.4, 0.08), V(0, -0.74, -0.2), rgb(28, 20, 18), M.Wood }, { V(0.03, 2, 0.03), V(-0.05, 0.5, -0.25), rgb(214, 210, 196), M.Metal }, { V(0.03, 2, 0.03), V(0.05, 0.5, -0.25), rgb(214, 210, 196), M.Metal },
+			{ V(0.06, 2.5, 0.06), V(0.78, 0.3, -0.1), CUIR, M.Wood, nil, R(0, 0, 0.18) }, { V(0.03, 2.3, 0.05), V(0.68, 0.28, -0.1), rgb(226, 220, 204), M.Fabric, nil, R(0, 0, 0.18) },
+		})
+		local oeuf = ajouter("Œuf de tsar", 58, 1, {
+			{ V(1.1, 1.5, 1.1), V(0, 0.35, 0), rgb(24, 88, 74), M.Glass, Bo }, { V(0.1, 1.13, 1.13), V(0, 0.35, 0), OR, M.Metal, Cy, true }, { V(0.07, 0.98, 0.98), V(0, 0.72, 0), OR, M.Metal, Cy, true }, { V(0.07, 0.98, 0.98), V(0, -0.02, 0), OR, M.Metal, Cy, true },
+			{ V(0.26, 0.3, 0.26), V(0, 1.16, 0), ROUGE, M.Glass, Bo }, { V(0.14, 0.7, 0.7), V(0, -0.46, 0), OR, M.Metal, Cy, true },
+		})
+		for k = 0, 5 do
+			local a = R(0, k * math.pi / 3, 0)
+			table.insert(oeuf, { V(0.16, 0.16, 0.1), a * V(0, 0.35, -0.56), rgb(236, 232, 222), M.Glass, nil, a * R(0, 0, math.pi / 4) })
+			if k % 2 == 0 then
+				table.insert(oeuf, { V(0.1, 0.5, 0.12), a * V(0, -0.72, -0.34), OR_S, M.Metal, nil, a * R(0.35, 0, 0) })
+			end
+		end
+		local chandelier = ajouter("Chandelier d'argent", 34, 1, {
+			{ V(0.14, 1, 1), V(0, -0.85, 0), rgb(168, 170, 178), M.Metal, Cy, true }, { V(0.16, 0.6, 0.6), V(0, -0.72, 0), rgb(196, 198, 206), M.Metal, Cy, true }, { V(1.3, 0.16, 0.16), V(0, 0, 0), rgb(168, 170, 178), M.Metal, Cy, true }, { V(0.34, 0.26, 0.34), V(0, 0, 0), rgb(206, 208, 214), M.Metal, Bo },
+			{ V(1.7, 0.12, 0.12), V(0, 0.36, 0), rgb(168, 170, 178), M.Metal },
+		})
+		for k = -1, 1 do
+			local y = k == 0 and 0.72 or 0.5
+			table.insert(chandelier, { V(0.12, 0.42, 0.42), V(k * 0.8, y, 0), rgb(206, 208, 214), M.Metal, Cy, true })
+			table.insert(chandelier, { V(0.6, 0.2, 0.2), V(k * 0.8, y + 0.34, 0), rgb(232, 222, 196), M.SmoothPlastic, Cy, true })
+			table.insert(chandelier, { V(0.12, 0.24, 0.12), V(k * 0.8, y + 0.74, 0), rgb(255, 176, 80), M.Neon, Bo })
+		end
+		ajouter("Nain de jardin", 20, 1, {
+			{ V(1, 1, 0.9), V(0, -0.3, 0), rgb(44, 70, 104), M.SmoothPlastic, Bo }, { V(1.02, 0.14, 0.92), V(0, -0.4, 0), CUIR, M.SmoothPlastic }, { V(0.2, 0.2, 0.08), V(0, -0.4, -0.48), OR, M.Metal }, { V(0.68, 0.64, 0.64), V(0, 0.4, 0), rgb(206, 150, 118), M.SmoothPlastic, Bo },
+			{ V(0.62, 0.8, 0.36), V(0, 0.08, -0.28), rgb(226, 222, 212), M.Fabric, Bo }, { V(0.2, 0.18, 0.2), V(0, 0.42, -0.36), rgb(190, 104, 84), M.SmoothPlastic, Bo }, { V(0.09, 0.1, 0.06), V(-0.15, 0.54, -0.29), NOIR, nil, Bo }, { V(0.09, 0.1, 0.06), V(0.15, 0.54, -0.29), NOIR, nil, Bo },
+			{ V(0.24, 0.78, 0.78), V(0, 0.68, 0), rgb(150, 34, 34), M.Fabric, Cy, true }, { V(0.34, 0.56, 0.56), V(0, 0.92, 0), rgb(150, 34, 34), M.Fabric, Cy, true }, { V(0.36, 0.34, 0.34), V(0.05, 1.2, 0), rgb(150, 34, 34), M.Fabric, Cy, R(0, 0, math.rad(82)) }, { V(0.3, 0.16, 0.16), V(0.14, 1.46, 0), rgb(150, 34, 34), M.Fabric, Cy, R(0, 0, math.rad(66)) },
+			{ V(0.36, 0.24, 0.6), V(-0.26, -0.82, -0.08), rgb(48, 34, 28), M.SmoothPlastic, Bo }, { V(0.36, 0.24, 0.6), V(0.26, -0.82, -0.08), rgb(48, 34, 28), M.SmoothPlastic, Bo },
+		})
+		ajouter("Appareil photo", 32, 1, {
+			{ V(1.6, 0.86, 0.6), V(0, 0, 0), rgb(34, 32, 34), M.Leather }, { V(1.62, 0.2, 0.62), V(0, 0.52, 0), rgb(176, 178, 184), M.Metal }, { V(0.5, 0.26, 0.5), V(0, 0.72, 0), rgb(176, 178, 184), M.Metal }, { V(0.36, 0.76, 0.76), V(0, -0.02, -0.44), rgb(176, 178, 184), M.Metal, Cy, R(0, math.pi / 2, 0) },
+			{ V(0.24, 0.62, 0.62), V(0, -0.02, -0.66), NOIR, M.Metal, Cy, R(0, math.pi / 2, 0) }, { V(0.06, 0.46, 0.46), V(0, -0.02, -0.78), rgb(70, 96, 140), M.Glass, Cy, R(0, math.pi / 2, 0) }, { V(0.12, 0.24, 0.24), V(0.56, 0.68, 0), rgb(120, 122, 128), M.Metal, Cy, true }, { V(0.1, 0.18, 0.18), V(-0.56, 0.66, 0), ROUGE, M.SmoothPlastic, Cy, true },
+			{ V(0.1, 0.7, 0.14), V(-0.9, 0.34, 0), CUIR, M.Leather, nil, R(0, 0, 0.3) }, { V(0.1, 0.7, 0.14), V(0.9, 0.34, 0), CUIR, M.Leather, nil, R(0, 0, -0.3) },
+		})
+		ajouter("Jambon entier", 22, 1, {
+			{ V(1.5, 1.05, 1), V(-0.15, 0, 0), rgb(150, 66, 52), M.SmoothPlastic, Bo, R(0, 0, -0.2) }, { V(1.1, 0.7, 0.66), V(0.5, 0.18, 0), rgb(168, 82, 62), M.SmoothPlastic, Bo, R(0, 0, 0.35) }, { V(0.7, 0.2, 0.2), V(1.02, 0.42, 0), rgb(232, 222, 200), M.SmoothPlastic, Cy, R(0, 0, 0.45) }, { V(0.26, 0.24, 0.24), V(1.32, 0.66, 0.08), rgb(232, 222, 200), nil, Bo }, { V(0.26, 0.24, 0.24), V(1.38, 0.5, -0.08), rgb(232, 222, 200), nil, Bo },
+			{ V(0.12, 0.76, 0.76), V(-0.82, -0.14, 0), rgb(232, 186, 170), M.SmoothPlastic, Cy, R(0, 0, -0.2) }, { V(0.14, 0.46, 0.46), V(-0.84, -0.14, 0), rgb(190, 88, 76), M.SmoothPlastic, Cy, R(0, 0, -0.2) }, { V(0.06, 1.08, 1.03), V(-0.1, 0, 0), rgb(222, 206, 170), M.Fabric, Cy, R(0, 0, 0.1) }, { V(0.06, 0.96, 0.92), V(0.24, 0.08, 0), rgb(222, 206, 170), M.Fabric, Cy, R(0, 0, 0.2) },
+		})
+		ajouter("Poisson qui chante", 24, 1, {
+			{ V(2.3, 1.2, 0.2), V(0, 0, 0.12), BOIS, M.Wood }, { V(2.1, 1, 0.08), V(0, 0, 0), rgb(140, 84, 50), M.Wood }, { V(1.4, 0.62, 0.42), V(-0.08, 0.04, -0.18), rgb(78, 104, 84), M.SmoothPlastic, Bo }, { V(1.1, 0.34, 0.4), V(-0.1, -0.1, -0.22), rgb(196, 186, 150), M.SmoothPlastic, Bo },
+			{ V(0.4, 0.44, 0.1), V(0.72, 0.18, -0.16), rgb(58, 80, 66), nil, nil, R(0, 0, 0.7) }, { V(0.4, 0.44, 0.1), V(0.72, -0.1, -0.16), rgb(58, 80, 66), nil, nil, R(0, 0, -0.7) }, { V(0.6, 0.3, 0.08), V(-0.05, 0.38, -0.16), rgb(58, 80, 66), nil, nil, R(0, 0, 0.2) },
+			{ V(0.17, 0.17, 0.1), V(-0.5, 0.14, -0.37), rgb(236, 226, 190), nil, Bo }, { V(0.09, 0.09, 0.08), V(-0.52, 0.14, -0.42), NOIR, nil, Bo }, { V(0.24, 0.08, 0.2), V(-0.74, -0.04, -0.22), rgb(120, 40, 40), nil, Bo }, { V(0.26, 0.14, 0.05), V(0.7, -0.44, -0.06), OR, M.Metal },
+		})
+	end
+
 	-- La pièce maîtresse, une par manche : elle remplit un sac à elle seule et compte double.
-	local DIADEME = { "Diadème maudit", 120, 3, { { V(0.7, 2, 2), V(0, 0, 0), rgb(240, 184, 60), M.Metal, Cy, true }, { V(0.4, 1.1, 0.4), V(0, 0.8, -0.8), rgb(240, 184, 60), M.Metal }, { V(0.4, 0.8, 0.4), V(-0.8, 0.6, -0.3), rgb(240, 184, 60), M.Metal }, { V(0.4, 0.8, 0.4), V(0.8, 0.6, -0.3), rgb(240, 184, 60), M.Metal }, { V(0.6, 0.6, 0.6), V(0, 1.6, -0.8), ROUGE, M.Neon, Bo } } }
+	-- Un diadème ouvert derrière, haut devant : bandeau d'or noirci, fleurons, perles, et deux bois de cerf autour d'un rubis.
+	local DIADEME = { "Diadème maudit", 120, 3, {} }
+	do
+		local OR, SOMBRE, OS = rgb(232, 178, 66), rgb(122, 80, 28), rgb(238, 230, 212)
+		local pieces, R = DIADEME[4], CFrame.Angles
+		local function poser(taille, cf, couleur, matiere, forme)
+			table.insert(pieces, { taille, cf.Position, couleur, matiere, forme, cf.Rotation })
+		end
+		for k = -5, 5 do
+			local cf = R(0, k * 0.42, 0) * CFrame.new(0, 0, -1) -- le bandeau fait les trois quarts du tour
+			local h = 0.95 - math.abs(k) * 0.13 -- plus haut devant
+			poser(V(0.46, 0.34, 0.12), cf * CFrame.new(0, -0.5, 0), OR, M.Metal)
+			poser(V(0.47, 0.07, 0.18), cf * CFrame.new(0, -0.34, 0), SOMBRE, M.Metal)
+			poser(V(0.47, 0.07, 0.18), cf * CFrame.new(0, -0.66, 0), SOMBRE, M.Metal)
+			if k ~= 0 then
+				poser(V(0.09, h, 0.09), cf * CFrame.new(0, -0.32 + h / 2, 0), OR, M.Metal)
+				poser(V(0.2, 0.2, 0.08), cf * CFrame.new(0, -0.36 + h * 0.62, 0) * R(0, 0, math.pi / 4), OR, M.Metal)
+				poser(V(0.17, 0.17, 0.17), cf * CFrame.new(0, -0.26 + h, 0), OS, M.SmoothPlastic, Bo)
+			end
+			poser(V(0.15, 0.15, 0.08), cf * CFrame.new(0, -0.5, -0.07) * R(0, 0, math.pi / 4), k % 2 == 0 and rgb(170, 18, 34) or OS, M.Glass)
+		end
+		local devant = CFrame.new(0, 0, -1.02)
+		poser(V(0.62, 0.62, 0.1), devant * CFrame.new(0, 0.12, 0) * R(0, 0, math.pi / 4), OR, M.Metal)
+		poser(V(0.44, 0.44, 0.16), devant * CFrame.new(0, 0.12, -0.04) * R(0, 0, math.pi / 4), SOMBRE, M.Metal)
+		poser(V(0.32, 0.4, 0.26), devant * CFrame.new(0, 0.12, -0.12), ROUGE, M.Neon, Bo)
+		for _, s in { -1, 1 } do -- { x, y, longueur, angle }
+			for _, d in { { 0.24, 0.72, 0.6, 0.42 }, { 0.44, 1.14, 0.46, 0.12 }, { 0.36, 1.46, 0.34, -0.35 }, { 0.5, 0.84, 0.36, 1.05 }, { 0.62, 1.24, 0.3, 0.8 } } do
+				poser(V(0.1, d[3], 0.1), devant * CFrame.new(s * d[1], d[2], 0) * R(0, 0, -s * d[4]), OR, M.Metal)
+			end
+		end
+	end
 
 	local function hauteurSol(p)
 		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or p.Z < -57 and 0 or 1
@@ -87,7 +179,11 @@ return function(o)
 		objet:SetAttribute("Places", def[3])
 		objet:SetAttribute("Compte", def == DIADEME and 2 or 1)
 		for _, d in def[4] do
-			local p = o.creerPart({ Name = "Morceau", Size = d[1], CFrame = objet.CFrame * CFrame.new(d[2]) * (d[6] and DEBOUT or CFrame.identity), Color = d[3], Material = d[4] or M.SmoothPlastic, Shape = d[5], Anchored = false, CanCollide = false, Massless = true }, objet)
+			local ovale = d[5] == Bo and not (d[1].X == d[1].Y and d[1].Y == d[1].Z)
+			local p = o.creerPart({ Name = "Morceau", Size = d[1], CFrame = objet.CFrame * CFrame.new(d[2]) * (d[6] == true and DEBOUT or d[6] or CFrame.identity), Color = d[3], Material = d[4] or M.SmoothPlastic, Shape = not ovale and d[5] or nil, Anchored = false, CanCollide = false, Massless = true }, objet)
+			if ovale then
+				Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+			end
 			local w = Instance.new("WeldConstraint")
 			w.Part0, w.Part1, w.Parent = objet, p, p
 		end
@@ -134,15 +230,17 @@ return function(o)
 		return objet
 	end
 
-	-- Au moins quatre objets de plus que demandé : le cerf ne peut pas tous les garder.
+	-- Six objets de plus que demandé, tirés au sort : le cerf ne peut pas tous les garder.
 	function P.semer(lieux, quota, rng)
 		local m = o.manche()
 		m.butins, m.pieges, m.traces, m.livres, m.quota, m.argent = {}, {}, {}, 0, quota, 0
 		tableau:SetAttribute("Quota", quota)
 		tableau:SetAttribute("Livres", 0)
 		tableau:SetAttribute("Argent", 0)
-		for k = 1, math.min(quota + 4, #lieux) do
-			table.insert(m.butins, creerButin(k == 1 and DIADEME or BUTINS[(k - 2) % #BUTINS + 1], table.remove(lieux, rng:NextInteger(1, #lieux))))
+		local melange = table.clone(BUTINS)
+		rng:Shuffle(melange)
+		for k = 1, math.min(quota + 6, #lieux) do
+			table.insert(m.butins, creerButin(k == 1 and DIADEME or melange[(k - 2) % #melange + 1], table.remove(lieux, rng:NextInteger(1, #lieux))))
 		end
 	end
 
@@ -165,6 +263,120 @@ return function(o)
 		end
 		if joueur.Parent then
 			majSac(joueur)
+		end
+	end
+
+	---------------------------------------------------------------- Choix de la partie : lieu et difficulté
+
+	-- Chacun vote dans JOUER ; le plus demandé gagne, le hasard départage. L'administrateur présent dans la partie décide.
+	local function voter(joueurs, cle, options, rng)
+		local voix, meilleurs, haut = {}, {}, 0
+		for _, j in joueurs do
+			local v = j:GetAttribute(cle)
+			if options[v] then
+				voix[v] = (voix[v] or 0) + (P.estAdmin(j) and 100 or 1)
+				haut = math.max(haut, voix[v])
+			end
+		end
+		for id in options do
+			if (voix[id] or 0) == haut then
+				table.insert(meilleurs, id)
+			end
+		end
+		table.sort(meilleurs)
+		return meilleurs[rng:NextInteger(1, #meilleurs)], haut > 0
+	end
+	P.lieu, P.diff = "manoir", CONFIG.Difficultes.normal
+	function P.regler(joueurs, maison, rng)
+		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
+		diff = choisie and diff or "normal"
+		P.diff = CONFIG.Difficultes[diff]
+		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
+			maison.lieu = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
+			o.lieu(maison.lieu, maison)
+		end
+		P.lieu = maison.lieu
+	end
+	function P.prime(joueur) -- les pièces suivent la difficulté, pour les ratons seulement
+		local m = o.manche()
+		return m and m.diff and m.intrus[joueur] and m.diff.gains or 1
+	end
+
+	---------------------------------------------------------------- Administration : le créateur du jeu et la liste Config.Admins, vérifiés ici à chaque ordre
+
+	function P.estAdmin(joueur)
+		return type(joueur) ~= "table" and (game:GetService("RunService"):IsStudio() or game.CreatorType == Enum.CreatorType.User and joueur.UserId == game.CreatorId or table.find(CONFIG.Admins, joueur.UserId) ~= nil)
+	end
+	local ADMIN = {}
+	function ADMIN.lancer(joueur)
+		if not o.manche() then
+			tableau:SetAttribute("Presse", true)
+			joueur:SetAttribute("EnFile", true)
+			return "Départ dans un instant"
+		end
+	end
+	function ADMIN.ratons(_, m)
+		if m then
+			m.victoire = true
+			return "Victoire des ratons"
+		end
+	end
+	function ADMIN.cerf(_, m)
+		if m then
+			m.fin = os.clock()
+			return "Victoire du cerf"
+		end
+	end
+	function ADMIN.dieu(joueur)
+		local e = etat[joueur]
+		e.dieu = not e.dieu or nil
+		joueur:SetAttribute("Dieu", e.dieu)
+		return e.dieu and "Invincible" or "De nouveau mortel"
+	end
+	function ADMIN.geler(_, m)
+		if m and type(m.proprio) == "table" then
+			m.gele = not m.gele
+			o.vitesseProprio()
+			return m.gele and "Cerf bot gelé" or "Cerf bot libéré"
+		end
+	end
+	function ADMIN.pieces(_, _, cible)
+		if etat[cible] then
+			etat[cible].pieces.Value += 1000
+			return "1000 pièces pour " .. cible.DisplayName
+		end
+	end
+	function ADMIN.ticket(_, _, cible)
+		if etat[cible] then
+			etat[cible].stock.ticket = (etat[cible].stock.ticket or 0) + 1
+			return cible.DisplayName .. " sera le cerf"
+		end
+	end
+	function ADMIN.expulser(joueur, _, cible)
+		if cible ~= joueur then
+			cible:Kick("Expulsé par le créateur du jeu.")
+			return cible.DisplayName .. " est expulsé"
+		end
+	end
+	function ADMIN.camion(joueur, m)
+		if m and m.intrus[joueur] == "actif" then
+			o.teleporter(joueur, CFrame.new(CONFIG.Decharge + V(0, 3, 0)))
+			return "À la camionnette"
+		end
+	end
+	function ADMIN.butin(joueur, m)
+		for _, b in m and m.intrus[joueur] == "actif" and m.butins or {} do
+			if b.Parent == m.maison.dossier then
+				o.teleporter(joueur, CFrame.new(b.Position + V(0, 3, 2)))
+				return b:GetAttribute("Nom")
+			end
+		end
+	end
+	function P.admin(joueur, d)
+		local ordre = P.estAdmin(joueur) and type(d) == "table" and type(d[1]) == "string" and ADMIN[d[1]]
+		if ordre then
+			local cible = type(d[2]) == "number" and game:GetService("Players"):GetPlayerByUserId(d[2]) or joueur
+			o.alerte({ joueur }, ordre(joueur, o.manche(), cible) or "Impossible maintenant", rgb(255, 190, 60), 2)
 		end
 	end
 
@@ -342,7 +554,7 @@ return function(o)
 
 	function P.degats(joueur, n, origine)
 		local m, e, h = o.manche(), etat[joueur], racine(joueur)
-		if not (m and e and h) or m.finie or m.intrus[joueur] ~= "actif" or os.clock() < (e.invulnerable or 0) then
+		if not (m and e and h) or m.finie or e.dieu or m.intrus[joueur] ~= "actif" or os.clock() < (e.invulnerable or 0) then
 			return false
 		end
 		e.vie = math.max(e.vie - n, 0)
@@ -645,13 +857,15 @@ return function(o)
 	function P.piloter(bot, m, lieux)
 		local R, palier = { patience = CONFIG.BotCerf.patience }, -1
 		local function doser() -- plus la partie avance, plus il est dangereux
-			local c = math.clamp(math.max(m.livres / m.quota, 1 - (m.fin - os.clock()) / CONFIG.DureeManche), 0, 1)
+			local d = m.diff
+			local c = math.clamp(math.max(m.livres / m.quota, 1 - (m.fin - os.clock()) / d.duree), 0, 1)
+			c = d.cerf[1] + (d.cerf[2] - d.cerf[1]) * c
 			if math.abs(c - palier) > 0.05 then
 				palier = c
 				for nom, b in CONFIG.BotCerf.crescendo do
 					R[nom] = b[1] + (b[2] - b[1]) * c
 				end
-				P.elan = R.vitesse
+				P.elan = R.vitesse + d.vitesse
 				o.vitesseProprio()
 			end
 		end
@@ -1024,7 +1238,7 @@ return function(o)
 		local tracer = t > prochaineTrace
 		if tracer then
 			prochaineTrace = t + 0.6
-			while m.traces[1] and t - m.traces[1][2] > 14 do
+			while m.traces[1] and t - m.traces[1][2] > CONFIG.Lieux[m.lieu].traces do
 				table.remove(m.traces, 1)
 			end
 		end

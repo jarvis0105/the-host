@@ -310,4 +310,38 @@ jouerManche({ A }, r3, mz3)
 assert(avantLivre and tableau:GetAttribute("Livres") == tableau:GetAttribute("Quota") and os.clock() - avantLivre >= CONFIG.Route.film, "le convoi est parti avant le bilan")
 print("3. depart du convoi : bon")
 
+---- 4. Lieux, votes, difficulté et administration
+for id in CONFIG.Lieux do
+	brancherPas(nil)
+	local r4, mz4 = maisonNeuve()
+	A:SetAttribute("Lieu", id) A:SetAttribute("Difficulte", "cauchemar")
+	Partie.regler({ A }, mz4, r4)
+	assert(mz4.lieu == id and Partie.diff == CONFIG.Difficultes.cauchemar, "vote " .. id)
+	n = 0
+	local vu
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		if n == 3 then
+			assert(manche.quota == CONFIG.Quotas[1] + 1 and #mz4.lampes >= 8, "quota et lampes")
+			for _, x in mz4.dossier:GetDescendants() do assert(x.Name ~= "Ragdoll" and not x:FindFirstChildOfClass("Humanoid"), "aucun corps au depart") end
+			Partie.admin(A, { "dieu" }) assert(etat[A].dieu and not Partie.degats(A, 4), "invincible")
+			Partie.admin(A, { "dieu" }) assert(not etat[A].dieu, "mortel")
+			Partie.admin(A, { "butin" }) Partie.admin(A, { "camion" }) Partie.admin(A, { "geler" }) assert(manche.gele, "bot gele")
+			local avant = etat[A].pieces.Value
+			Partie.admin(A, { "pieces", 999999 }) assert(etat[A].pieces.Value == avant + 1000, "pieces")
+			Partie.admin(A, { "nimporte" }) Partie.admin(A, 3)
+		elseif n == 6 then
+			vu = true
+			Partie.admin(A, { "ratons" })
+		end
+	end)
+	jouerManche({ A }, r4, mz4)
+	assert(vu and not manche, "fin par l'admin")
+	print("4. lieu " .. id .. " : bon")
+end
+Partie.estAdmin = function() return false end
+etat[A].dieu = nil Partie.admin(A, { "dieu" })
+assert(not etat[A].dieu, "un joueur normal ne commande rien")
+
 print("TOUT BON : manches")

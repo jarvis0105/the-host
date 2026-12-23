@@ -43,7 +43,7 @@ return function(o)
 		return file
 	end
 	function S.besoin()
-		local assez = EN_STUDIO or premierA and os.clock() - premierA > CONFIG.BotCerf.attenteSeul -- personne d'autre : le cerf sera un bot
+		local assez = EN_STUDIO or o.tableau:GetAttribute("Presse") or premierA and os.clock() - premierA > CONFIG.BotCerf.attenteSeul -- personne d'autre : le cerf sera un bot
 		return assez and 1 or CONFIG.JoueursMin
 	end
 

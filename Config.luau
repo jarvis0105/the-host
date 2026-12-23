@@ -1,6 +1,19 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 return {
-	DureeManche = 300,
+	Version = "11 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Admins = {}, -- UserId en plus du créateur du jeu, par exemple { 123456 }
+	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
+	Difficultes = {
+		facile = { ordre = 1, nom = "Facile", duree = 360, cerf = { 0, 0.5 }, vitesse = -0.04, quota = 0, gains = 0.7 },
+		normal = { ordre = 2, nom = "Normal", duree = 300, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
+		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 270, cerf = { 0.5, 1 }, vitesse = 0.03, quota = 1, gains = 1.5 },
+	},
+	-- traces : secondes pendant lesquelles le cerf peut les suivre.
+	Lieux = {
+		manoir = { ordre = 1, nom = "Le manoir", traces = 14 },
+		chalet = { ordre = 2, nom = "Le chalet", traces = 26 },
+		abandonnee = { ordre = 3, nom = "L'abandonnée", traces = 14 },
+	},
 	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
 	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
 	VitesseHub = 16,
