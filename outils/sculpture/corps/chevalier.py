@@ -96,7 +96,7 @@ j=lambda x,y,z:([x,y,z],[-x,y,z])
 JOINTS={'taille':[0,-.10,0],'cou':[0,1.72,0]}
 for n,p in(('epaule',(.90,1.36,.02)),('coude',(1.13,.30,.07)),('poignet',(1.20,-.70,-.02)),('hanche',(.30,-.66,0)),('genou',(.42,-1.92,-.02)),('cheville',(.46,-3.22,.04))):JOINTS[n+'D'],JOINTS[n+'G']=j(*p)
 def peindre(mat,P,N,cour,occ,nom,sk):
-    n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=.38+.62*occ;us=lisse(cour,.10,.62);cr=lisse(-cour,.15,.9);rug=np.full(n,.8,'f4');met=np.zeros(n,'f4');un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0)
+    n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=.26+.74*occ;us=lisse(cour,.10,.62);cr=lisse(-cour,.15,.9);rug=np.full(n,.8,'f4');met=np.zeros(n,'f4');un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0)
     if mat in('acier','laiton'):
         c1=un(rv(66,60,62) if mat=='acier' else rv(120,104,88))*(1+.16*b1+.08*b2)[:,None];ray=lisse(crete(P,2.2,(1,.35,1),6),.86,.99);c1=melange(c1,un(rv(176,164,154)),np.clip(us*1.15+ray*.35,0,1)*.85)
         sg=lisse(bruit(P,1.0,3,dec=4),.5,1.4);c1=melange(c1,un(rv(76,14,14)),sg*(1-us)*.62);rg=np.zeros(n,'f4')
@@ -108,7 +108,7 @@ def peindre(mat,P,N,cour,occ,nom,sk):
         elif nom=='LowerTorso':rg=lisse(P[:,1],-.52,-.46)
         elif nom=='Head':rg=lisse(abs(P[:,0]),.05,.035)*(P[:,1]>2.3)
         if mat=='acier' and nom!='Arme':rg=np.clip(rg,0,1)*(1-us*.45)*lisse(bruit(P,1.6,3,dec=8),-2.2,-1.4);c1=melange(c1,un(rv(146,14,18))*(1+.18*b1+.12*b2)[:,None],rg*.96)  # les bandes laquées, usées aux arêtes
-        met[:]=.30+.25*us-.25*sg;rug[:]=.50+.12*b1*.4+.2*sg
+        met[:]=.40+.32*us-.30*sg;rug[:]=.42+.07*b1+.32*sg-.10*us
     elif mat=='lame':
         w=abs(P[:,1]-C0[1]);c1=un(rv(64,60,66))*(1+.14*bruit(P,3,3,(1,1,.2)))[:,None];c1=melange(c1,un(rv(190,182,178)),np.clip(us+lisse(w,.13,.21),0,1)*.75);c1=melange(c1,un(rv(120,10,12)),lisse(w,.05,.035)*(P[:,2]<C0[2]-.8)*(P[:,2]>C0[2]-3.1)*.9);sg=lisse(bruit(P,1.2,3,(1,1,.4),8),.35,1.)*lisse(-P[:,2],1.2,2.6);c1=melange(c1,un(rv(86,8,8)),sg*.85);met[:]=.35*(1-sg);rug[:]=.36
     elif mat=='noir':c1=un(rv(34,30,33))*(1+.2*b1)[:,None];c1=melange(c1,un(rv(70,60,58)),us*.35);rug[:]=.9

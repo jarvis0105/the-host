@@ -51,13 +51,74 @@ local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng) : le château 
 
 -- L'intérieur, commun à tous les lieux : papier rayé au-dessus d'un lambris crème à panneaux, plafonds clairs, damier de l'entrée au salon,
 -- tapis à médaillons. Chaque lieu le repeint ensuite à sa façon. Les motifs sont des formes simples, blanches, teintées ici.
-LIEUX.MOTIFS = { rayures = "rbxassetid://131310841128645", damier = "rbxassetid://10630078103", losanges = "rbxassetid://107560841612556" }
+LIEUX.MOTIFS = { rayures = "rbxassetid://131310841128645", damier = "rbxassetid://10630078103", losanges = "rbxassetid://107560841612556",
+	papier = "rbxassetid://7155674549", coulure = "rbxassetid://6217156141", ruissellement = "rbxassetid://11697065002", fuite = "rbxassetid://4571977428", moisi = "rbxassetid://12969181851",
+	relief = "rbxassetid://135270505646625", crepi = "rbxassetid://110632403556197", treillis = "rbxassetid://96947613328020", humide = "rbxassetid://17612497253", fissure = "rbxassetid://12969168784", lezarde = "rbxassetid://7785978998", bords = "rbxassetid://5319504754", usure = "rbxassetid://134556364798367", ombre = "rbxassetid://137565666411683" }
 LIEUX.PEINTS = { Plinthe = true, Lambris = true, Cadre = true, Moulure = true }
 function LIEUX.motif(p, face, nom, couleur, u, v, transparence)
 	local x = Instance.new("Texture")
 	x.Name, x.Texture, x.Face, x.Color3 = nom, LIEUX.MOTIFS[nom], face, couleur
 	x.StudsPerTileU, x.StudsPerTileV, x.Transparency = u, v, transparence
 	x.Parent = p
+	return x
+end
+-- La patine : ce que les années laissent. L'ombre s'amasse au pied des murs et dans les coins, l'eau coule du plafond, le sol s'use au milieu. Aucune pièce de plus, seulement des images posées sur les faces.
+-- { ombre du pied des murs, bords des sols et plafonds, usure du sol, couleur de l'usure, part des murs salis, leur transparence, ce qui les salit }. Plus c'est grand, moins ça se voit.
+LIEUX.PATINE = {
+	manoir = { 0.42, 0.1, 0.86, Color3.fromRGB(40, 24, 16), 0.4, 0.62, { "coulure", "moisi" } },
+	chalet = { 0.5, 0.2, 0.86, Color3.fromRGB(52, 32, 20), 0.3, 0.72, { "coulure", "moisi" } },
+	abandonnee = { 0.34, 0, 0.6, Color3.fromRGB(38, 34, 26), 0.95, 0.12, { "coulure", "fissure", "moisi", "fuite", "lezarde" } },
+	chateau = { 0.34, 0, 0.74, Color3.fromRGB(24, 24, 28), 0.8, 0.34, { "ruissellement", "fissure", "coulure", "lezarde" } },
+	backrooms = { 0.5, 0, 0.5, Color3.fromRGB(58, 42, 20), 0.72, 0.24, { "coulure", "humide", "moisi", "ruissellement", "fuite" } },
+}
+LIEUX.MURS = { PapierPeint = true, Mur = true, Pilier = true, Niveau = true }
+function LIEUX.patine(maison, id)
+	local ombre, bords, usure, terne, part, sale, salissures = table.unpack(LIEUX.PATINE[id])
+	local rng, F, BLANC = Random.new(), Enum.NormalId, Color3.new(1, 1, 1)
+	for n, p in maison.dossier:GetDescendants() do
+		if n % 1500 == 0 then
+			task.wait()
+		end
+		if not p:IsA("BasePart") or p:IsA("MeshPart") or p.Transparency > 0.1 then
+			continue
+		end
+		local s, q = p.Size, p.Position
+		if p.Name == "Sol" and s.X * s.Z > 100 or p.Name == "Niveau" and s.Y < 0.5 and s.X * s.Z > 300 then
+			local t = LIEUX.motif(p, F.Top, "usure", terne, 23, 23, usure)
+			t.OffsetStudsU, t.ZIndex = rng:NextNumber(0, 23), 3
+			if p.Name == "Sol" then -- une seule image pour la pièce : le sombre tombe pile dans ses coins
+				LIEUX.motif(p, F.Top, "bords", BLANC:Lerp(terne, 0.6), s.X, s.Z, bords).ZIndex = 4
+			end
+		elseif p.Name == "Plafond" and s.X * s.Z > 60 then
+			if p.Material == Enum.Material.Plaster and id ~= "backrooms" then
+				LIEUX.motif(p, F.Bottom, "crepi", p.Color:Lerp(BLANC, 0.1), 9, 13, 0)
+			end
+			LIEUX.motif(p, F.Bottom, "bords", BLANC:Lerp(terne, 0.6), 28, math.min(s.Z, 28), math.max(bords, 0.15)).ZIndex = 3
+		elseif LIEUX.MURS[p.Name] and s.Y > 7 and math.max(s.X, s.Z) > 2 and math.min(s.X, s.Z) < 3 then
+			local enX = s.X > s.Z
+			local long, faces = math.max(s.X, s.Z), {}
+			if p.Name == "PapierPeint" then -- une feuille collée : une seule face se voit, celle qui porte déjà le motif
+				local t = p:FindFirstChildWhichIsA("Texture")
+				faces[1] = t and t.Face or nil
+			end
+			for _, e in faces[1] and {} or { 1, -1 } do -- un mur : ses deux côtés, sauf celui qui donne dehors
+				local bord = enX and q.Z + e * 2 or q.X + e * 2
+				if p.Name == "Pilier" or math.abs(bord) < (p.Name == "Niveau" and 98 or enX and 56 or 42) then
+					table.insert(faces, enX and (e > 0 and F.Back or F.Front) or not enX and (e > 0 and F.Right or F.Left))
+				end
+			end
+			for _, face in faces do
+				LIEUX.motif(p, face, "ombre", BLANC, long, s.Y, ombre).ZIndex = 4
+				if rng:NextNumber() < part then -- les traces partent du haut : l'image fait toute la hauteur du mur
+					local nom = salissures[rng:NextInteger(1, #salissures)]
+					local brise = nom == "fissure" or nom == "lezarde"
+					local t = LIEUX.motif(p, face, nom, BLANC, brise and math.max(long, 11) or rng:NextNumber(9, 15), s.Y, math.min(sale + (brise and 0.2 or rng:NextNumber(0, 0.2)), 0.9))
+					t.ZIndex = 3
+					t.OffsetStudsU = brise and 0 or rng:NextNumber(0, 9)
+				end
+			end
+		end
+	end
 end
 function LIEUX.interieur(maison, bloc)
 	local C, V, M, BLANC = Color3.fromRGB, Vector3.new, Enum.Material, Color3.new(1, 1, 1)
@@ -183,7 +244,8 @@ local function decorer(id, o)
 			if p.Name == "rayures" and chalet then -- du lambris de pin jusqu'au plafond
 				p:Destroy()
 			elseif p.Name == "rayures" then -- un papier fané
-				p.Color3, p.Transparency = p.Color3:Lerp(C(96, 100, 84), 0.62), 0.6
+				p.Texture, p.StudsPerTileU, p.StudsPerTileV = LIEUX.MOTIFS.relief, 4.6, 7.6
+				p.Color3, p.Transparency = p.Color3:Lerp(C(96, 100, 84), 0.7), 0.1
 			elseif p.Name == "damier" then
 				p.Color3 = chalet and C(176, 128, 82) or C(134, 126, 102)
 			end
@@ -301,27 +363,35 @@ end
 -- Le manoir : du bois sombre et chaud, du fer, du cuir, un carrelage ciré où la lumière traîne. Rien n'est ajouté : tout est dans les matières.
 function LIEUX.manoir(maison, _, est, o, rng)
 	local C, M = Color3.fromRGB, Enum.Material
-	local BOIS, FONCE, PLAFOND, ROUGE = C(112, 66, 42), C(60, 35, 25), C(54, 35, 27), C(108, 20, 25)
+	local BOIS, FONCE, PLAFOND, ROUGE = C(112, 60, 42), C(66, 30, 25), C(54, 35, 27), C(108, 20, 25)
 	local FONCES = { Rambarde = true, Barreau = true, Poutre = true, Poteau = true, Marche = true, Limon = true }
 	for n, p in maison.dossier:GetDescendants() do
 		if n % 1500 == 0 then
 			task.wait()
 		end
 		if p:IsA("Texture") then
-			if p.Name == "rayures" or p.Name == "damier" then
+			if p.Name == "rayures" and p.Parent.Name == "PapierPeint" then -- un papier gaufré, vieil or, au-dessus du lambris
+				p.Name, p.Texture, p.Color3 = "relief", LIEUX.MOTIFS.relief, C(168, 138, 88)
+				p.StudsPerTileU, p.StudsPerTileV, p.Transparency = 4.6, 7.6, 0
+			elseif p.Name == "rayures" or p.Name == "damier" then
 				p:Destroy()
 			elseif p.Parent.Name == "Sol" then
 				p.Color3 = p.Color3:Lerp(C(96, 54, 36), 0.7)
 			elseif p.Name == "losanges" then
-				p.Color3, p.Transparency = C(206, 120, 72), 0.42
+				p.Texture, p.Color3, p.Transparency = LIEUX.MOTIFS.treillis, C(186, 150, 140), 0
+				p.StudsPerTileU, p.StudsPerTileV = 5, 5
 			end
 		elseif p:IsA("BasePart") then
 			local q = p.Position
 			local dedans = math.abs(q.X) < 42.6 and math.abs(q.Z) < 56.6 and q.Y < 24.5
-			if p.Name == "PapierPeint" or p.Name == "Mur" or p.Name == "Salon" and p:FindFirstChild("rayures") then
+			if p.Name == "Medaillon" then
+				p:Destroy() -- le tapis a maintenant son propre dessin
+			elseif p.Name == "PapierPeint" then
+				p.Color, p.Material = C(150, 122, 78), M.SmoothPlastic
+			elseif p.Name == "Mur" or p.Name == "Salon" and p:FindFirstChild("rayures") then
 				p.Color, p.Material = BOIS:Lerp(FONCE, rng:NextNumber(0, 0.28)), M.WoodPlanks
 			elseif LIEUX.PEINTS[p.Name] and p.Material == M.SmoothPlastic then
-				p.Color, p.Material = p.Name == "Moulure" and C(84, 48, 32) or FONCE, M.Wood
+				p.Color, p.Material = p.Name == "Moulure" and C(92, 42, 33) or FONCE, M.Wood
 			elseif p.Name == "Plafond" or p.Name == "PlafondEtage" or p.Material == M.Plaster and p.Size.X > 50 then
 				p.Color, p.Material = PLAFOND, M.WoodPlanks
 			elseif p.Material == M.Marble and p.Name == "Sol" then
@@ -593,7 +663,7 @@ function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
-	local PAPIER, MOQUETTE, DALLE, NEON = C(192, 166, 84), C(126, 98, 52), C(164, 146, 100), C(255, 236, 160)
+	local PAPIER, MOQUETTE, DALLE, NEON = C(194, 172, 112), C(102, 86, 58), C(152, 144, 118), C(255, 242, 202)
 	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true, Moulure = true, Lambris = true, Medaillon = true, Poutre = true }
 	local d, plafonds, lustres = maison.dossier, {}, {}
 	LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
@@ -604,9 +674,9 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 		if not p.Parent or p.Name == "Niveau" then
 			continue -- parti avec son tableau, ou déjà à sa couleur
 		elseif p:IsA("Texture") then
-			if p.Name == "rayures" then -- ton sur ton, et par-dessus une fleur passée, répétée jusqu'au vertige
-				p.Color3, p.Transparency, p.StudsPerTileU, p.StudsPerTileV = C(150, 122, 48), 0.72, 12, 12
-				LIEUX.motif(p.Parent, p.Face, "losanges", C(112, 84, 30), 4.4, 5.6, 0.89)
+			if p.Name == "rayures" then -- le même motif en creux, répété jusqu'au vertige
+				p.Name, p.Texture = "papier", LIEUX.MOTIFS.papier
+				p.Color3, p.Transparency, p.StudsPerTileU, p.StudsPerTileV = PAPIER, 0, 5, 5
 			elseif p.Parent.Name == "Sol" then
 				p:Destroy()
 			end
@@ -614,14 +684,14 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			local tapis = p.Name ~= "Sol" and (p.Material == M.Fabric or p.Material == M.Carpet) and p.Size.Y < 0.45 and p.Position.Y > 0.9 and p.Position.Y < 1.6
 			if (ENLEVES[p.Name] or tapis or p.Name == "Salon" and p.Material == M.Fabric) and not p:FindFirstChildWhichIsA("ProximityPrompt", true) then
 				p:Destroy()
-			elseif p.Name == "PapierPeint" or p.Name == "Mur" or p:FindFirstChild("rayures") then
+			elseif p.Name == "PapierPeint" or p.Name == "Mur" or (p:FindFirstChild("rayures") or p:FindFirstChild("papier")) then
 				p.Color, p.Material = PAPIER, p.Name == "PapierPeint" and p.Material or M.SmoothPlastic
 			elseif p.Name == "Plinthe" or p.Name == "Cadre" then
-				p.Color = C(150, 128, 72)
+				p.Color = C(146, 130, 90)
 			elseif p.Name == "Porte" or p.Name == "Relief" then
-				p.Color, p.Material = p.Name == "Porte" and C(140, 118, 66) or C(158, 136, 80), M.SmoothPlastic
+				p.Color, p.Material = p.Name == "Porte" and C(134, 118, 78) or C(150, 134, 92), M.SmoothPlastic
 			elseif p.Name == "Sol" then
-				p.Color, p.Material, p.Reflectance = MOQUETTE:Lerp(C(110, 96, 58), rng:NextNumber(0, 0.5)), M.Carpet, 0
+				p.Color, p.Material, p.Reflectance = MOQUETTE:Lerp(C(110, 96, 58), rng:NextNumber(0, 0.5)), M.Carpet, 0.04 -- trempée : un reste de néon y traîne
 			elseif p.Name == "Plafond" then
 				p.Color, p.Material = DALLE, M.Plaster
 				table.insert(plafonds, p)
@@ -632,7 +702,7 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			elseif p.Name == "Croisee" or est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then
 				p.Color = C(172, 154, 86)
 			elseif est(p, o.boiserie) then
-				p.Color = C(190, 172, 100)
+				p.Color = C(172, 158, 108)
 			elseif p.Material == M.RoofShingles then
 				p.Color = C(122, 108, 62)
 			elseif p.Parent.Name == "Canape" or p.Parent.Name == "Fauteuil" then -- du cuir brun, fatigué
@@ -702,6 +772,11 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			table.insert(maison.lampes, { part = dalle, lumiere = pres.lumiere, teinte = NEON })
 		end
 	end
+	for k, l in maison.lampes do -- un tube sur sept est en fin de vie, toujours les mêmes : le client les fait grésiller (UI.ambiance)
+		if k % 7 == 3 and l.part.Name == "Neon" then
+			l.part:AddTag("NeonFatigue")
+		end
+	end
 	-- Contre les murs : des piliers sans raison, des classeurs gris, des cadres où l'on ne voit plus rien.
 	local gene, compte = LIEUX.passages(d), { 0, 0, 0 }
 	local MAX, LARGE = { 10, 9, 9 }, { 3, 2.4, 3.4 }
@@ -716,9 +791,9 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 					local pilier = piece(V(2.6, 12.4, 1.8), cf * CFrame.new(0, 6.4, 0), PAPIER, M.SmoothPlastic, "Pilier")
 					pilier.CanCollide = true
 					for _, f in { Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right } do
-						LIEUX.motif(pilier, f, "losanges", C(112, 84, 30), 4.4, 5.6, 0.89)
+						LIEUX.motif(pilier, f, "papier", PAPIER, 6, 6, 0)
 					end
-					piece(V(2.9, 1.2, 2.1), cf * CFrame.new(0, 0.8, 0), C(150, 128, 72), M.Wood, "Pilier")
+					piece(V(2.9, 1.2, 2.1), cf * CFrame.new(0, 0.8, 0), C(146, 130, 90), M.Wood, "Pilier")
 				elseif quoi == 2 then
 					local GRIS = C(92, 94, 90)
 					piece(V(2, 5.4, 1.9), cf * CFrame.new(0, 2.9, 0), GRIS, M.Metal, "Classeur").CanCollide = true
@@ -735,13 +810,10 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			end
 		end
 	end
-	for _, m in maison.murs do -- des taches d'humidité, et du papier qui se décolle
+	for _, m in maison.murs do -- du papier qui se décolle
 		local x = rng:NextNumber(-8, 8)
 		if typeof(m[4]) == "number" and rng:NextNumber() < 0.7 and not gene(m[1] + (m[3] and V(x, 0, 0) or V(0, 0, x))) then
 			local cf = CFrame.lookAlong(m[1] + m[2] * 0.79 + (m[3] and V(x, 0, 0) or V(0, 0, x)), m[2])
-			for k = 1, 3 do
-				piece(V(rng:NextNumber(0.8, 2), rng:NextNumber(0.6, 2.2), 0.03), cf * CFrame.new(k * 0.8 - 1.6, 0.8 + k * 0.4, -0.02 - k * 0.004), PAPIER:Lerp(C(96, 78, 40), 0.35 + k * 0.08), M.SmoothPlastic, "Humidite")
-			end
 			piece(V(0.9, 2.6, 0.06), cf * CFrame.new(1.6, 10, -0.2) * CFrame.Angles(-0.2, 0, 0.1), PAPIER:Lerp(C(255, 255, 255), 0.12), M.Fabric, "Lambeau")
 		end
 	end
@@ -751,7 +823,7 @@ end
 function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 	local C, M = Color3.fromRGB, Enum.Material
 	local B = chantier(o)
-	local PLINTHE, HAUT = C(158, 138, 78), 25
+	local PLINTHE, HAUT = C(146, 130, 90), 25
 	B.raser({ Croisee = true, Tour = true, Toit = true, Rive = true, OeilDeBoeuf = true, Volet = true, BowWindow = true, VitreBow = true, Croisillon = true, ToitBow = true, ToitPorche = true, Chaise = true, Pot = true, Fleurs = true, PlancheEntree = true, Palissade = true, Soubassement = true }, function(p, bas)
 		return bas > 24.2 or p.Position.Z > 56.6 and (p.Name == "Manoir" or p.Name == "Poteau" or p.Name == "Rambarde" or p.Name == "Barreau" or p.Name == "Vitre") or p.Name == "Manoir" and p.Color.R < 0.4 and math.abs(p.Position.X) > 42.2 and p.Position.Y > 11 and p.Size.Z > 50
 	end)
@@ -763,16 +835,11 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 			q.Parent = nil
 		end
 	end
-	local motif = maison.dossier:FindFirstChild("PapierPeint", true)
-	motif = motif and motif:FindFirstChildOfClass("Texture")
 	local function mur(l, p, x, z, y, h) -- du papier peint jusqu'au plafond, une plinthe au pied
 		local q = B.bloc(l, h or HAUT, p, x, y or 0, z, PAPIER, M.SmoothPlastic, nil, "Niveau")
 		q.CastShadow = false
-		if motif then
-			for _, face in l > p and { Enum.NormalId.Front, Enum.NormalId.Back } or { Enum.NormalId.Left, Enum.NormalId.Right } do
-				local t = motif:Clone()
-				t.Face, t.Color3, t.Parent = face, PAPIER, q
-			end
+		for _, face in l > p and { Enum.NormalId.Front, Enum.NormalId.Back } or { Enum.NormalId.Left, Enum.NormalId.Right } do
+			LIEUX.motif(q, face, "papier", PAPIER, 6, 6, 0)
 		end
 		if not y then
 			B.decor(l + 0.3, 1.1, p + 0.3, x, 0.3, z, PLINTHE, M.Wood, nil, "Niveau")
@@ -1723,6 +1790,9 @@ return function(o)
 				end
 				return corps
 			end })
+		if maison then
+			LIEUX.patine(maison, id)
+		end
 	end
 	function P.regler(joueurs, maison, rng)
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)

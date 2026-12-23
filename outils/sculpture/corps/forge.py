@@ -120,6 +120,18 @@ class Nappe:
         F=np.concatenate([np.stack([a,b,c],-1).reshape(-1,3),np.stack([a,c,d],-1).reshape(-1,3)]);n=len(V);return np.concatenate([V,V+[0,0,.012]]).astype('f4'),np.concatenate([F,F[:,::-1]+n])
     def d(s,P):
         MATS.setdefault(s.mat,len(MATS));return np.zeros(len(P),'f4'),np.full(len(P),MATS[s.mat],'i2')
+def micro(mat,P,nom=''):
+    """le grain de la matière, trop fin pour la maille : une hauteur ajoutée au relief peint (et qui l'assombrit dans ses creux)"""
+    tete=nom=='Head';b=bruit
+    if mat=='peau':return .0030*b(P,13,2)-.0045*lisse(crete(P,6,(1,.55,1),11),.80,.98)+.0050*lisse(crete(P,1.5,(1,.7,1),3),.84,.97)+.004*b(P,3.5,2,(1,.35,1),4)
+    if mat=='poil':return .0085*b(P,3.2,2,(3,3,.35) if tete else (3,.35,3),2)+.004*b(P,7,1,(2,2,.4) if tete else (2,.4,2),5)
+    if mat=='chemise':return .0022*b(P,15,1)+.0085*b(P,1.5,2,(1.5,.55,1.5),6)-.004*lisse(crete(P,1.1,(1,.5,1),8),.85,.98)
+    if mat in('jean','linge','etoffe','cape','noir'):return .0024*np.sin((P[:,0]+P[:,1]*.9+P[:,2])*260)*.6+.0075*b(P,1.8,2,(1,1.7,1),6)+.0016*b(P,14,1)
+    if mat in('acier','laiton','lame','fer','boucle'):return .0042*b(P,2.6,2,(1,1,1),3)-.0048*lisse(crete(P,3.2,(1,.18,1),6),.90,.99)-.004*lisse(crete(P,2.4,(.25,1,1),9),.92,.99)-.0045*lisse(b(P,9,1,dec=7),1.3,2.2)
+    if mat in('cuir','sangle','botte','ceinture','gant','semelle'):return -.0055*lisse(crete(P,4.5,(1,1,1),5),.72,.97)+.0026*b(P,12,2)
+    if mat in('bois','corne'):return .0075*b(P,2.6,2,(2.4,.28,2.4) if not tete else (2,.4,2),4)+.0025*b(P,11,1)
+    if mat in('main','truffe'):return .0030*b(P,12,2)-.0040*lisse(crete(P,5,(1,.6,1),11),.78,.98)
+    return .0015*b(P,10,1)
 MATS={'':0}
 
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)

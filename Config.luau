@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "30 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "31 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -35,6 +35,15 @@ local CONFIG = {
 		manoir = { { "pluie", 0.55 }, { "brume", 0.2 } }, chalet = { { "neige", 1 } }, abandonnee = { { "brume", 0.45 }, { "pluie", 0.4 } },
 		chateau = { { "pluie", 0.6 }, { "brume", 0.25 } }, backrooms = {},
 	},
+	-- La lumière de chaque lieu, en partie : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
+	Ambiances = {
+		manoir = { ambiante = Color3.fromRGB(66, 51, 42), contraste = 0.1, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
+		chalet = { ambiante = Color3.fromRGB(70, 60, 54), contraste = 0.09, saturation = -0.06, teinte = Color3.fromRGB(250, 248, 246) },
+		abandonnee = { ambiante = Color3.fromRGB(58, 56, 52), contraste = 0.12, saturation = -0.2, teinte = Color3.fromRGB(244, 250, 240) },
+		chateau = { ambiante = Color3.fromRGB(57, 54, 67), contraste = 0.12, saturation = -0.1, teinte = Color3.fromRGB(246, 246, 255) },
+		backrooms = { ambiante = Color3.fromRGB(94, 87, 64), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 18, 120, Color3.fromRGB(116, 101, 60) } },
+	},
+	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
 	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
 	VitesseHub = 16,

@@ -44,6 +44,83 @@ workspace.DescendantAdded:Connect(ranger)
 for _, d in workspace:GetDescendants() do
 	ranger(d)
 end
+-- L'image d'une partie : la lumière du lieu, sa brume, un grain de pellicule, et les néons en fin de vie. `lieu` est nil à la décharge.
+local Lighting = game:GetService("Lighting")
+local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
+local NOIR, hasard = rgb(24, 24, 32), Random.new()
+local etalonnage, grain, voile, enCours, anime
+function UI.penombre(lieu, noir) -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
+	return noir and NOIR or (CONFIG.Ambiances[lieu or ""] or CONFIG.Ambiances.manoir).ambiante
+end
+local function grener() -- quinze images par seconde suffisent : le grain saute, il ne glisse pas
+	anime = true
+	while enCours do
+		grain.Visible = UI.details
+		if UI.secousses then
+			grain.Position = UDim2.fromOffset(-hasard:NextInteger(0, 419), -hasard:NextInteger(0, 419))
+		end
+		task.wait(1 / 15)
+	end
+	anime = false
+end
+function UI.faiblir(tubes, forces, t) -- jamais un signal : ce sont toujours les mêmes tubes, chasseur ou pas
+	for k, p in tubes do
+		local l = p:FindFirstChildWhichIsA("Light")
+		forces[p] = forces[p] or l and l.Brightness
+		local allume = not UI.secousses or math.noise(t * 0.9, k * 7.3) > -0.12 and math.noise(t * 11, k * 3.1) > -0.32
+		p.LocalTransparencyModifier = allume and 0 or 0.75
+		if l and forces[p] then
+			l.Brightness = allume and forces[p] or forces[p] * 0.12
+		end
+	end
+end
+local function gresiller()
+	local tubes = game:GetService("CollectionService"):GetTagged("NeonFatigue")
+	local forces = {}
+	while enCours == "backrooms" do
+		UI.faiblir(tubes, forces, os.clock())
+		task.wait(0.07)
+	end
+	for p, force in forces do
+		local l = p.Parent and p:FindFirstChildWhichIsA("Light")
+		if l then
+			l.Brightness = force
+		end
+	end
+end
+function UI.ambiance(lieu, noir)
+	local a = lieu and (CONFIG.Ambiances[lieu] or CONFIG.Ambiances.manoir)
+	if not etalonnage then
+		etalonnage = Instance.new("ColorCorrectionEffect")
+		etalonnage.Name, etalonnage.Parent = "Lieu", Lighting
+		local gui = Instance.new("ScreenGui")
+		gui.Name, gui.IgnoreGuiInset, gui.DisplayOrder, gui.ResetOnSpawn = "Grain", true, -6, false
+		grain = Instance.new("ImageLabel")
+		grain.BackgroundTransparency, grain.Image, grain.ImageTransparency = 1, "rbxassetid://122228596629378", CONFIG.GrainImage
+		grain.ScaleType, grain.TileSize, grain.Size = Enum.ScaleType.Tile, UDim2.fromOffset(420, 420), UDim2.new(1, 420, 1, 420) -- la taille de l'image : réduite, le grain se lisse et disparaît
+		grain.Parent, gui.Parent = gui, ecran
+		voile = Lighting:FindFirstChildOfClass("Atmosphere")
+	end
+	etalonnage.Enabled, grain.Visible = a ~= nil, a ~= nil and UI.details
+	if a then
+		etalonnage.Contrast, etalonnage.Saturation, etalonnage.TintColor = a.contraste, a.saturation, a.teinte
+	end
+	local b = a and a.brume
+	if voile then -- Roblox n'affiche pas les deux brouillards à la fois
+		voile.Parent = not b and Lighting or nil
+	end
+	Lighting.FogStart, Lighting.FogEnd = b and b[1] or 0, b and b[2] or 100000
+	Lighting.FogColor = b and (noir and NOIR:Lerp(Color3.new(), 0.6) or b[3]) or Color3.new()
+	if enCours ~= lieu then
+		enCours = lieu
+		if lieu and not anime then
+			task.spawn(grener)
+		end
+		if lieu == "backrooms" then
+			task.spawn(gresiller)
+		end
+	end
+end
 -- Le silence total, d'un coup : les bruits brefs s'arrêtent net, tout le reste se tait `duree` secondes ; la musique, elle, revient en douceur.
 function UI.taire(duree)
 	for _, s in script:GetChildren() do

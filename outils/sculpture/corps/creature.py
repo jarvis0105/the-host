@@ -2,7 +2,7 @@ from forge import *
 import forge
 MATS=forge.MATS;I=MATS
 for m in('peau','gueule','dent','orbite','ongle','linge','langue'):MATS.setdefault(m,len(MATS))
-YEUX=[[.135,2.552,-.322],[-.135,2.552,-.322]];COUL=(1,1,1);RAY=.066
+YEUX=[[.135,2.552,-.322],[-.135,2.552,-.322]];COUL=(1,1,1);RAY=.047
 def paire(f):
     g=lambda P:f(np.concatenate([abs(P[:,:1]),P[:,1:]],1));b=f.b;m=max(abs(b[0][0]),abs(b[1][0]));g.b=(np.array([-m,b[0][1],b[0][2]]),np.array([m,b[1][1],b[1][2]]));return g
 p_='peau'
@@ -59,10 +59,10 @@ JOINTS={'taille':[0,.50,0],'cou':[0,1.90,.05]}
 for n,p in(('epaule',(.76,1.68,.02)),('coude',(1.05,.32,.10)),('poignet',(1.22,-1.28,-.06)),('hanche',(.27,.08,0)),('genou',(.42,-1.50,-.04)),('cheville',(.50,-3.20,.06))):JOINTS[n+'D'],JOINTS[n+'G']=list(p),[-p[0],p[1],p[2]]
 d_=lambda P:np.hypot(P[:,0]/.125,(P[:,1]-BO[1])/.23)
 def peindre(mat,P,N,cour,occ,nom,sk):
-    n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=.36+.64*occ;us=lisse(cour,.15,1.0);cr=lisse(-cour,.42,1.4);rug=np.full(n,.6,'f4');met=np.zeros(n,'f4');un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0)
+    n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=.24+.76*occ;us=lisse(cour,.15,1.0);cr=lisse(-cour,.30,1.2);rug=np.full(n,.6,'f4');met=np.zeros(n,'f4');un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0)
     if mat==p_:
-        c1=un(rv(222,216,212))*(1+.06*b1+.05*b2)[:,None];c1=melange(c1,un(rv(170,160,162)),lisse(bruit(P,1.4,3,dec=2),.0,2.2)*.35);v=lisse(crete(P,1.5,(1,.7,1),3),.84,.97);c1=melange(c1,un(rv(104,86,100)),v*.45)
-        ta=lisse(bruit(P,5.5,2,dec=6),1.5,2.1);c1=melange(c1,un(rv(84,58,52)),ta*.22);c1=melange(c1,un(rv(236,230,226)),us*.55);c1=melange(c1,un(rv(92,62,60)),cr*.75)
+        c1=un(rv(222,216,212))*(1+.06*b1+.05*b2)[:,None];c1=melange(c1,un(rv(170,160,162)),lisse(bruit(P,1.4,3,dec=2),.0,2.2)*.35);v=lisse(crete(P,1.5,(1,.7,1),3),.84,.97);c1=melange(c1,un(rv(86,66,92)),v*.6);c1=melange(c1,un(rv(150,96,92)),lisse(bruit(P,.9,3,dec=9),.5,1.9)*.45);c1=melange(c1,un(rv(150,146,120)),lisse(bruit(P,1.1,3,dec=12),.7,2.)*.4)
+        ta=lisse(bruit(P,3.2,3,dec=6),1.7,2.6);c1=melange(c1,un(rv(110,70,62)),ta*.30);rug-=.16*lisse(bruit(P,1.2,2,dec=4),.0,1.6);c1=melange(c1,un(rv(236,230,226)),us*.55);c1=melange(c1,un(rv(92,62,60)),cr*.75)
         if nom=='RightHand':c1=melange(c1,un(rv(128,72,66)),lisse(P[:,1],-1.75,-2.7)*.6)
         if nom=='Head':
             d=np.hypot(abs(P[:,0])/.155,(P[:,1]-BO[1])/.265);b=lisse(d,1.12,.90)*(P[:,2]<-.2);c1=melange(c1,un(rv(118,40,38)),b*.75);e=np.exp(-((abs(P[:,0])-.135)**2+(P[:,1]-2.55)**2)/.011)*(P[:,2]<-.1);c1=melange(c1,un(rv(66,40,42)),np.clip(e*1.15,0,1)*.85);sg=lisse(bruit(P,1.6,2,(1.3,.35,1.3),5),.1,.9)*lisse(P[:,1],2.02,1.86)*(P[:,2]<-.1);c1=melange(c1,un(rv(80,10,10)),sg*.8)

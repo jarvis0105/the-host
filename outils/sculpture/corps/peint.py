@@ -31,12 +31,17 @@ def releve(i):
         occ=np.clip(1-o/1.7,0,1)
     elif p.rel is not None:
         h=.006;b=p.rel;g=np.stack([(b(Q+np.eye(3,dtype='f4')[j]*h)-b(Q-np.eye(3,dtype='f4')[j]*h))/(2*h) for j in range(3)],1);g-=Nn*(g*Nn).sum(1)[:,None];G=Nn-g;G/=np.linalg.norm(G,axis=1)[:,None]
-    m=par(lambda Y:p.d(Y)[1],Q);T_=Tg[:,:3];s_=Tg[:,3];T_=T_-Nn*(T_*Nn).sum(1)[:,None];T_/=np.linalg.norm(T_,axis=1)[:,None]+1e-9;B_=np.cross(Nn,T_)*s_[:,None]
-    nt=np.stack([(G*T_).sum(1),(G*B_).sum(1),(G*Nn).sum(1)],1);return dict(I=I,P=Q,N=G,m=m,cour=cour,occ=occ,nt=nt,nom=p.nom,mats=dict(forge.MATS))
+    m=par(lambda Y:p.d(Y)[1],Q);inv={v:k for k,v in forge.MATS.items()};mi=np.zeros(len(P),'f4');gm=np.zeros((len(P),3),'f4');e_=.0035
+    for u in np.unique(m):
+        q=np.where(m==u)[0];X=Q[q];F=lambda Y:par(lambda Z:forge.micro(inv[u],Z,p.nom),Y).astype('f4');mi[q]=F(X)
+        for j in range(3):D=np.zeros(3,'f4');D[j]=e_;gm[q,j]=(F(X+D)-F(X-D))/(2*e_)
+    gm-=G*(gm*G).sum(1)[:,None];l=np.linalg.norm(gm,axis=1);gm*=(np.minimum(l,1.1)/(l+1e-9))[:,None];G=G-gm;G/=np.linalg.norm(G,axis=1)[:,None]+1e-9
+    T_=Tg[:,:3];s_=Tg[:,3];T_=T_-Nn*(T_*Nn).sum(1)[:,None];T_/=np.linalg.norm(T_,axis=1)[:,None]+1e-9;B_=np.cross(Nn,T_)*s_[:,None]
+    nt=np.stack([(G*T_).sum(1),(G*B_).sum(1),(G*Nn).sum(1)],1);return dict(I=I,P=Q,N=G,m=m,cour=cour,occ=occ,nt=nt,mi=mi,nom=p.nom,mats=dict(forge.MATS))
 def pose(img,I,v):img.reshape(C*C,-1)[I]=v
 if __name__=='__main__':
     t0=time.time();K=len(M.PIECES);fich=n+'_r%d.pkl'%C
-    if SK and os.path.exists(fich):R=pickle.load(open(fich,'rb'))
+    if (SK or os.environ.get('VITE')) and os.path.exists(fich):R=pickle.load(open(fich,'rb'))
     else:
         with Pool(4) as p:R=p.map(releve,range(K),chunksize=1)
         pickle.dump(R,open(fich,'wb'))
@@ -48,7 +53,7 @@ if __name__=='__main__':
         for r in R:
             inv={v:k for k,v in r['mats'].items()};c=np.zeros((len(r['I']),3),'f4');mr=np.zeros((len(r['I']),2),'f4');mr[:,0]=.8
             for m in np.unique(r['m']):
-                q=r['m']==m;a,b,d=M.peindre(inv[m],r['P'][q],r['N'][q],r['cour'][q],r['occ'][q],r['nom'],sk);c[q]=a;mr[q,0]=b;mr[q,1]=d
+                q=r['m']==m;a,b,d=M.peindre(inv[m],r['P'][q],r['N'][q],r['cour'][q],r['occ'][q],r['nom'],sk);h_=r['mi'][q];h_=np.clip((h_-h_.mean())/(h_.std()+1e-6),-2.2,2.2);c[q]=a*(1+.085*h_)[:,None];mr[q,0]=np.clip(b-.05*h_,.18,1);mr[q,1]=d
             pose(T,r['I'],c);pose(Nn,r['I'],r['nt']*.5+.5);pose(MR,r['I'],mr)
         o=n if not sk else sk;s=lambda a,f:Image.fromarray((np.clip(a[i[0],i[1]],0,1)*255).astype('uint8')).save(f)
         s(T,o+'_tex.png')

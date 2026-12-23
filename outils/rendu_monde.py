@@ -38,16 +38,16 @@ import os
 IMAGES={};D0=globals().get('D') or os.path.dirname(os.path.abspath(sys.argv[0] if not globals().get('__file__') else __file__))
 FACES={'Front':((0,0,-1),(-1,0,0),(0,1,0)),'Back':((0,0,1),(1,0,0),(0,1,0)),'Left':((-1,0,0),(0,0,1),(0,1,0)),'Right':((1,0,0),(0,0,-1),(0,1,0)),'Top':((0,1,0),(1,0,0),(0,0,-1)),'Bottom':((0,-1,0),(1,0,0),(0,0,1))}
 def motif(p,t,ou):
-    face,num,c,tu,tv,tr=t;f=D0+'/textures/'+num+'.png'
+    face,num,c,tu,tv,tr,dec,zi=(*t,0,1)[:8];f=D0+'/textures/'+num+'.png'
     if VITE or not ee or not os.path.exists(f) or p['f']!='Block' or p['w']:return
     k=(num,tuple(round(v,2) for v in c),round(tr,2))
     if k not in IMAGES:
         q=IMAGES[k]=bpy.data.materials.new('t');q.use_nodes=True;N=q.node_tree.nodes;Lk=q.node_tree.links.new;b=N['Principled BSDF'];b.inputs['Roughness'].default_value=.6 if p['n']=='Sol' else .85
         i=N.new('ShaderNodeTexImage');i.image=bpy.data.images.load(f,check_existing=True);x=N.new('ShaderNodeMix');x.data_type='RGBA';x.blend_type='MULTIPLY';x.inputs[0].default_value=1;x.inputs[7].default_value=(*[v**2.2 for v in c],1)
         Lk(i.outputs[0],x.inputs[6]);Lk(x.outputs[2],b.inputs['Base Color']);a=N.new('ShaderNodeMath');a.operation='MULTIPLY';a.inputs[1].default_value=1-tr;Lk(i.outputs[1],a.inputs[0]);Lk(a.outputs[0],b.inputs['Alpha'])
-    n,u,v=[mu.Vector(q) for q in FACES[face]];z=mu.Vector(p['s']);d=lambda a:abs(a.dot(z));o=n*(d(n)/2+.012);U,W=d(u),d(v)
+    n,u,v=[mu.Vector(q) for q in FACES[face]];z=mu.Vector(p['s']);d=lambda a:abs(a.dot(z));o=n*(d(n)/2+.012+.004*(zi-1));U,W=d(u),d(v)
     me=bpy.data.meshes.new('t');me.from_pydata([o-u*U/2-v*W/2,o+u*U/2-v*W/2,o+u*U/2+v*W/2,o-u*U/2+v*W/2],[],[(0,1,2,3)]);uv=me.uv_layers.new()
-    for g,(a,b) in zip(uv.data,((0,-W/tv),(U/tu,-W/tv),(U/tu,0),(0,0))):g.uv=(a,b)
+    for g,(a,b) in zip(uv.data,((dec/tu,-W/tv),((U+dec)/tu,-W/tv),((U+dec)/tu,0),(dec/tu,0))):g.uv=(a,b)
     me.materials.append(IMAGES[k]);ob=bpy.data.objects.new('t',me);S.collection.objects.link(ob);ob.matrix_world=ou;ob.visible_shadow=False
 L=mu.Vector(eval('('+e+')'));cache={}
 P=[p for f in fs.split(',') for p in json.load(open(f,encoding='utf-8'))]

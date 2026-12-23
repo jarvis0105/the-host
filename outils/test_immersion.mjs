@@ -42,6 +42,15 @@ j.SetAttribute("TorcheEteinte",true);for(let i=0;i<3;i++){T0+=.016;image(.016)}t
 {interface_.set("details",false);jouer("manoir","pluie");aller(0,4,80);const d1=em("Averse")||em("Eclaboussures");aller(3,5,2);
  dit("détails coupés : rien ne se dessine, la pluie s'entend",!d1&&!em("Poussieres")&&rais()===0&&!ws.FindFirstChild("Flaques"));interface_.set("details",true)}
 jouer("chalet","neige");dit("chalet : chaussée enneigée, haies blanches",rue.pr.Material===E.Material.Snow&&haie.pr.Color.G>.6&&!ws.FindFirstChild("Flaques"));aller(0,4,80);dit("neige dehors",em("Averse")&&!em("Eclaboussures"));
-jouer("backrooms","clair");aller(3,5,2);dit("Backrooms : ni ciel ni lune",!em("Averse")&&echo()==="CarpettedHallway");
-j.SetAttribute("EnPartie",undefined);dit("retour au hub : tout est rendu",hub.par===decor&&rue.pr.Material===E.Material.Asphalt&&rue.pr.Color.eq(c0[0])&&haie.pr.Color.eq(c0[1])&&rue.pr.Reflectance===0&&!em("Averse")&&!em("Poussieres")&&rais()===0&&echo()==="NoReverb"&&L.pr.ExposureCompensation===0&&at.pr.Density===.34&&at.pr.Haze===1.7);
+const neon=new M.Inst("Part");neon.pr.Name="NeonTest";const tube=new M.Inst("PointLight");tube.pr.Name="PointLight";tube.pr.Brightness=2;tube.ecrit("Parent",neon);neon.ecrit("Parent",ws);neon.AddTag("NeonFatigue");
+jouer("backrooms","clair");aller(3,5,2);const grain=g.ecran?.desc?.().find(x=>x.pr.Name==="Grain")||M.game.desc().find(x=>x.pr.Name==="Grain"),img=grain?.ch.find(x=>x.c==="ImageLabel"),lieu=L.FindFirstChild("Lieu");
+const bruit0=M.G.t.math.noise;M.G.t.math.noise=(a,b=0)=>Math.sin(a*3+b*5)*.5; // le simulateur rend toujours 0,1
+M.charger("Neons",`local UI = require(game:GetService("ReplicatedStorage").Interface)
+local p = workspace:FindFirstChild("NeonTest") local forces, eteint, clair = {}, 0, 0
+for k = 1, 2000 do UI.faiblir({ p }, forces, k * 0.07) if p.PointLight.Brightness < 1 then eteint += 1 else clair += 1 end end
+UI.secousses = false UI.faiblir({ p }, forces, 3) local doux = p.PointLight.Brightness UI.secousses = true
+p:SetAttribute("Eteint", eteint / 2000) p:SetAttribute("Doux", doux)`,M.scr);M.G.t.math.noise=bruit0;
+{const e=neon.GetAttribute("Eteint");dit("Backrooms : brume, grain, un néon qui faiblit",L.pr.FogEnd===120&&!at.par&&img?.pr.Visible===true&&lieu?.pr.Enabled===true&&e>.1&&e<.6&&neon.GetAttribute("Doux")===2,"éteint",e)}
+dit("Backrooms : ni ciel ni lune",!em("Averse")&&echo()==="CarpettedHallway");
+j.SetAttribute("EnPartie",undefined);dit("retour au hub : tout est rendu",hub.par===decor&&rue.pr.Material===E.Material.Asphalt&&rue.pr.Color.eq(c0[0])&&haie.pr.Color.eq(c0[1])&&rue.pr.Reflectance===0&&!em("Averse")&&!em("Poussieres")&&rais()===0&&echo()==="NoReverb"&&L.pr.ExposureCompensation===0&&at.par===L&&L.pr.FogEnd===100000&&img.pr.Visible===false&&lieu.pr.Enabled===false&&at.pr.Density===.34&&at.pr.Haze===1.7);
 console.log(ko?"ECHEC":"TOUT BON : immersion");process.exit(ko);

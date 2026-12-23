@@ -3029,10 +3029,12 @@ local profondeur = Instance.new("DepthOfFieldEffect") -- la place seulement : la
 profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, profondeur.NearIntensity, profondeur.Parent = 24, 38, 0.16, 0, Lighting
 local exterieur = { [workspace:WaitForChild("Decor"):WaitForChild("Hub")] = workspace.Decor, [workspace:WaitForChild("ZonesDepart")] = workspace }
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
-local function penombre() -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
+local function penombre() -- et toute la lumière du lieu avec (UI.ambiance)
 	local m = workspace:FindFirstChild("Maison")
 	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
-	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or lieu == "backrooms" and rgb(126, 116, 80) or lieu == "chateau" and rgb(70, 66, 80) or lieu == "manoir" and rgb(74, 57, 46) or rgb(84, 72, 64)
+	local noir = m and m:GetAttribute("Noir")
+	UI.ambiance(enPartie() and (lieu or "manoir") or nil, noir)
+	return UI.penombre(lieu, noir)
 end
 workspace.ChildAdded:Connect(function(m)
 	if m.Name == "Maison" then
@@ -3056,7 +3058,8 @@ local function basculer()
 	hanter()
 	profondeur.Enabled = not dedans
 	Lighting.Brightness = dedans and 0 or soleil
-	Lighting.Ambient = dedans and penombre() or ambiance
+	local fond = penombre()
+	Lighting.Ambient = dedans and fond or ambiance
 	animer(vent, 2, { Volume = dedans and sens.vent or 0 })
 	if not dedans then
 		for _, h in scene:GetChildren() do

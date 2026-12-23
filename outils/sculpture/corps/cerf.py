@@ -130,7 +130,7 @@ SKINS={'cerf_cendre':dict(chemise=(rv(58,66,92),rv(20,20,28),rv(150,160,180)),po
  'cerf_demon':dict(chemise=(rv(150,52,16),rv(18,12,12),rv(230,120,40)),poil=(rv(44,32,32),rv(16,11,12)),bois=(rv(34,24,24),rv(170,60,24)),peau=rv(52,36,34),jean=rv(30,28,34))}
 YEUX_SKIN={'cerf_hante':(.7,1,.85),'cerf_blanc':(.75,.4,1),'cerf_demon':(1,.12,.02)}
 def peindre(mat,P,N,cour,occ,nom,sk):
-    p={**PAL,**SKINS.get(sk,{})};n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=(.42+.58*occ);us=lisse(cour,.25,1.1);cr=lisse(-cour,.15,.9);rug=np.full(n,.85,'f4');met=np.zeros(n,'f4')
+    p={**PAL,**SKINS.get(sk,{})};n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=(.40+.60*occ)*1.12;us=lisse(cour,.25,1.1);cr=lisse(-cour,.15,.9);rug=np.full(n,.85,'f4');met=np.zeros(n,'f4')
     un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0);sale=lisse(b1,.5,2.)
     if mat=='chemise':
         a,b,c=p['chemise']

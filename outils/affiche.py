@@ -24,6 +24,19 @@ if C.get('ambiante'): # la pénombre de Roblox (Lighting.Ambient) : la même par
             q=b.inputs['Base Color'];e=b.inputs['Emission Color'];b.inputs['Emission Strength'].default_value=C['ambiante']
             if q.is_linked:m.node_tree.links.new(q.links[0].from_socket,e)
             else:e.default_value=q.default_value
+if C.get('brume'): # Lighting.FogStart, FogEnd, FogColor : la couleur gagne en ligne droite avec la distance
+    d0,d1,cb=C['brume']
+    for m in bpy.data.materials:
+        b=m.use_nodes and m.node_tree.nodes.get('Principled BSDF')
+        if not b:continue
+        N=m.node_tree.nodes;Lk=m.node_tree.links.new;cd=N.new('ShaderNodeCameraData');r=N.new('ShaderNodeMapRange');r.inputs[1].default_value=d0;r.inputs[2].default_value=d1;Lk(cd.outputs['View Distance'],r.inputs[0])
+        f_=b.inputs['Emission Strength'].default_value
+        def vers(q,fin,k=1):
+            x=N.new('ShaderNodeMix');x.data_type='RGBA';Lk(r.outputs[0],x.inputs[0]);y=N.new('ShaderNodeVectorMath');y.operation='SCALE';y.inputs[3].default_value=k
+            if q.is_linked:Lk(q.links[0].from_socket,y.inputs[0])
+            else:y.inputs[0].default_value=q.default_value[:3]
+            Lk(y.outputs[0],x.inputs[6]);x.inputs[7].default_value=(*fin,1);Lk(x.outputs[2],q)
+        vers(b.inputs['Base Color'],(0,0,0));vers(b.inputs['Emission Color'],cb,f_);b.inputs['Emission Strength'].default_value=1
 for o in S.objects:
     if o.type=='LIGHT' and o.name.startswith('l'):o.data.energy*=C.get('lustres',1)
 cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));S.collection.objects.link(cam);S.camera=cam;cam.data.lens=C.get('focale',24);cam.data.clip_end=2000
