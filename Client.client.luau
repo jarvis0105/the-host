@@ -12,6 +12,7 @@ local Debris = game:GetService("Debris")
 
 local joueur = Players.LocalPlayer
 local camera = workspace.CurrentCamera
+joueur.AutoJumpEnabled = false -- sur téléphone, Roblox faisait sauter tout seul devant chaque meuble
 local canal = ReplicatedStorage:WaitForChild("PasChezMoi")
 local action, infos, effet = canal:WaitForChild("Action"), canal:WaitForChild("Infos"), canal:WaitForChild("Effet")
 local ecran = joueur:WaitForChild("PlayerGui")
@@ -1150,15 +1151,15 @@ local function demarche(c, cerf, t, discret)
 	local pas, course = math.clamp(v / 9, 0, 1), math.clamp((v - 15) / 6, 0, 1)
 	local s, k = math.sin(c.phase or 0), math.cos(c.phase or 0)
 	local souffle = respirer(t * (cerf and 0.21 or 0.33))
-	local amplitude = (cerf and 27 or 30 + course * 12) * pas
+	local amplitude = (cerf and 27 or 34 + course * 12) * pas
 	local plie = discret and 24 or cerf and 7 or 10 -- pattes de bête, jamais tout à fait tendues
 	local penche = cerf and 11 + course * 5 or discret and 24 or 7 + course * 9
 	local peur = c.peur or 0 -- le chasseur est tout près : il se tasse, ramène les pattes et tremble
-	plie, penche = plie + peur * 7, penche + peur * 7
+	plie, penche = plie + peur * 7 + (c.recu or 0) * 26, penche + peur * 7 + (c.recu or 0) * 14 -- `recu` : il vient de retomber
 	local p, bas = {}, 0
 	for nom, sens in { Left = 1, Right = -1 } do
 		local hanche = plie + s * sens * amplitude
-		local genou = 2 * plie + math.max(k * sens, 0) * (cerf and 30 or 46) * pas
+		local genou = 2 * plie + math.max(k * sens, 0) * (cerf and 30 or 50 + course * 16) * pas
 		p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(hanche), A(-genou), A(genou - hanche)
 		bas = math.max(bas, c.l1 * math.cos(math.rad(hanche)) + c.l2 * math.cos(math.rad(hanche - genou)))
 		local bras = -s * sens * (cerf and 20 or 24 + course * 16) * pas
@@ -1193,6 +1194,10 @@ local function demarche(c, cerf, t, discret)
 			p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(62 + peine * sens, 0, 10 * sens), A(20 - peine)
 		end
 	end
+	if math.abs(c.biais or 0) > 1 then -- de côté : le bassin suit les pas, le buste reste face au regard
+		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
+	end
+	if (c.air or 0) > 0.01 then UI.saut(p, c, t) end
 	return p
 end
 local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
@@ -1344,6 +1349,19 @@ do
 			secousse = math.max(secousse, 0.5 * (1 - ecart.Magnitude / 32))
 		end
 	end
+	function DANSES.voler(double, c, vy, dt) -- vraiment en l'air ? un escalier descendu vite ne compte pas
+		local vole = false
+		if math.abs(vy) > 7 or c.vole then
+			filtrePas.FilterDescendantsInstances = { double, c.racine.Parent }
+			vole = workspace:Raycast(c.racine.Position, Vector3.new(0, -(c.cerf and 6.4 or 4.4), 0), filtrePas) == nil
+		end
+		if c.vole and not vole then
+			c.recu = 1
+		end
+		c.vole, c.vy = vole, (c.vy or 0) + (vy - (c.vy or 0)) * math.min(dt * 14, 1)
+		c.air = math.clamp((c.air or 0) + (vole and dt * 9 or -dt * 11), 0, 1)
+		c.recu = math.max((c.recu or 0) - dt * 4.5, 0)
+	end
 	local prochain = 0
 	RunService.Heartbeat:Connect(function(dt)
 		if os.clock() > prochain then -- nouveaux corps : quatre fois par seconde suffit
@@ -1383,7 +1401,17 @@ do
 			c.v = (c.v or v) + (v - (c.v or v)) * math.min(dt * 10, 1)
 			v = c.v
 			local avant = math.floor(c.phase / math.pi - 0.5)
-			c.phase += dt * (v > 0.6 and 3.4 + v * (c.cerf and 0.42 or 0.62) or 0)
+			-- Le pas suit le sol : une foulée longue comme les jambes, à l'envers en reculant, arrêtée en l'air.
+			if c.racine and not c.racine.Anchored then
+				local vit, cf = c.racine.AssemblyLinearVelocity, c.racine.CFrame
+				local devant, cote = vit:Dot(cf.LookVector), vit:Dot(cf.RightVector)
+				c.recule = v > 1 and devant < -math.max(math.abs(cote), 1)
+				local biais = v > 2 and math.clamp(-math.deg(math.atan2(cote, math.max(math.abs(devant), 0.1))) * (c.recule and -1 or 1), -55, 55) or 0
+				c.biais = (c.biais or 0) + (biais - (c.biais or 0)) * math.min(dt * 9, 1)
+				DANSES.voler(double, c, vit.Y, dt)
+			end
+			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.cerf and 1.05 or 1.2)
+			c.phase += dt * (v > 0.6 and (c.air or 0) < 0.5 and math.clamp(v / foulee * math.pi * 2, 3, 17) or 0) * (c.recule and -1 or 1)
 			if math.floor(c.phase / math.pi - 0.5) ~= avant then -- la jambe est au bout de sa course avant
 				poserPied(double, c, v)
 			end

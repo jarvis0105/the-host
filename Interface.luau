@@ -1325,4 +1325,25 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 	cam.FieldOfView, cam.CFrame = 62, CFrame.lookAt(vise - Vector3.zAxis * taille * 6.4, vise)
 	return vue
 end
+local function A(x, y, z) -- des angles en degrés, comme dans Client
+	return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+end
+function UI.saut(p, c, t) -- en l'air : il monte ramassé, les bras lancés, puis retombe les pattes tendues vers le sol
+	local m = math.clamp((c.vy or 0) / 30, -1, 1)
+	local haut, bas = math.max(m, 0), math.max(-m, 0)
+	local bat = math.sin(t * 15) * 9 * bas
+	local q = {
+		Root = CFrame.identity, Waist = A(-12 - haut * 10 + bas * 6), Neck = A(12 + haut * 6 - bas * 10),
+		LeftHip = A(34 + haut * 28 - bas * 8), LeftKnee = A(-58 - haut * 26 + bas * 24), LeftAnkle = A(-12 + bas * 18),
+		RightHip = A(14 + haut * 18 + bas * 4), RightKnee = A(-52 - haut * 22 + bas * 28), RightAnkle = A(-22 + bas * 24),
+		LeftShoulder = A(48 + haut * 46 - bas * 10 + bat, 0, -16 - bas * 58), LeftElbow = A(46 - haut * 18 - bas * 22),
+	}
+	if not c.cerf then -- le chasseur, lui, garde sa hache en main
+		q.RightShoulder, q.RightElbow = A(48 + haut * 46 - bas * 10 - bat, 0, 16 + bas * 58), A(46 - haut * 18 - bas * 22)
+	end
+	for nom, angle in q do
+		p[nom] = (p[nom] or CFrame.identity):Lerp(angle, c.air)
+	end
+end
+
 return UI

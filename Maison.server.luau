@@ -3054,6 +3054,10 @@ do
 		vote = function(joueur, d) -- lieu ou difficulté, au hasard si la valeur est inconnue
 			if type(d) == "table" and (d[1] == "Lieu" or d[1] == "Difficulte") then
 				joueur:SetAttribute(d[1], type(d[2]) == "string" and CONFIG[d[1] .. "s"][d[2]] and d[2] or nil)
+				local choix = d[1] == "Lieu" and CONFIG.Lieux[joueur:GetAttribute("Lieu")]
+				if choix then
+					alerte({ joueur }, "Lieu demandé : " .. choix.nom, nil, 2)
+				end
 			end
 		end,
 		admin = function(joueur, d)

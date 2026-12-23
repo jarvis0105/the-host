@@ -3285,7 +3285,21 @@ return function(o)
 		doser()
 		allure("marche", CONFIG.BotCerf.ronde)
 		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
-		local chemin = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
+		-- Un chemin à pied d'abord ; en sautant seulement s'il n'y en a pas d'autre.
+		local chemin, bond = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false }), PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
+		for _, chute in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll } do
+			humain:SetStateEnabled(chute, false)
+		end
+		local gond, pivot = Instance.new("AlignOrientation"), Instance.new("Attachment") -- quand il se tourne sur place, il pivote au lieu de sauter d'un angle à l'autre
+		pivot.Parent = h
+		gond.Mode, gond.Attachment0, gond.MaxTorque, gond.Responsiveness, gond.Enabled = Enum.OrientationAlignmentMode.OneAttachment, pivot, math.huge, 30, false
+		gond.Parent = h
+		local function tourner(cf) -- rien : il regarde où il marche
+			humain.AutoRotate, gond.Enabled = cf == nil, cf ~= nil
+			if cf then
+				gond.CFrame = cf.Rotation
+			end
+		end
 		local portes = {}
 		for _, p in m.maison.dossier:GetChildren() do
 			if p.Name == "Porte" and p:FindFirstChildOfClass("ProximityPrompt") then
@@ -3334,21 +3348,36 @@ return function(o)
 		end
 
 		local points, rang, but, calculeA = {}, 1, nil, 0
-		local bloqueA, bloqueP = os.clock(), h.Position
+		local bloqueA, bloqueP, suivi = os.clock(), h.Position, 0
 		local function aller(p) -- renvoie vrai quand il y est, faux s'il n'y a pas de chemin
 			local t = os.clock()
 			p = V(math.clamp(p.X, -62, 62), p.Y, math.max(p.Z, LIMITE + 4))
+			if t > suivi + 0.35 then -- il s'était arrêté exprès : il n'est pas coincé
+				bloqueA, bloqueP = t, h.Position
+			end
+			suivi = t
 			if (h.Position - p).Magnitude < 5 then
 				return true
 			end
-			if not but or (p - but).Magnitude > 4 or t > calculeA + 5 then
+			if not but or (p - but).Magnitude > 4 and t > calculeA + 0.4 or t > calculeA + 5 then
 				but, calculeA = p, t
-				local ok = pcall(chemin.ComputeAsync, chemin, h.Position, p)
-				if not ok or chemin.Status ~= Enum.PathStatus.Success then
+				local trouve
+				for _, essai in { chemin, bond } do
+					local ok = pcall(essai.ComputeAsync, essai, h.Position, p)
+					if ok and essai.Status == Enum.PathStatus.Success then
+						trouve = essai
+						break
+					end
+				end
+				if not trouve then
 					points = {}
 					return false
 				end
-				points, rang = chemin:GetWaypoints(), 2
+				points, rang = trouve:GetWaypoints(), 2
+				-- Pendant le calcul, il a avancé : on saute les points déjà derrière lui, sinon il fait demi-tour.
+				while points[rang + 1] and (points[rang + 1].Position - h.Position).Magnitude <= (points[rang + 1].Position - points[rang].Position).Magnitude do
+					rang += 1
+				end
 			end
 			while points[rang] and ((points[rang].Position - h.Position) * V(1, 0, 1)).Magnitude < 2.4 do
 				rang += 1
@@ -3364,7 +3393,7 @@ return function(o)
 				bloqueA, bloqueP = t, h.Position
 			elseif t > bloqueA + 1.2 and humain.WalkSpeed > 0 then -- coincé contre un meuble : il saute et recalcule ; s'il insiste, on le pose au point suivant
 				humain.Jump, but = true, nil
-				if t > bloqueA + 4 then
+				if t > bloqueA + 5 then
 					bot.Character:PivotTo(CFrame.new(w.Position + V(0, 4, 0)) * h.CFrame.Rotation)
 					bloqueA = t
 				end
@@ -3418,7 +3447,20 @@ return function(o)
 			return choix[1], choix[2]
 		end
 
+		local function libre(vers, perso) -- la place de passer, à hauteur de meuble et sur toute sa largeur
+			local filtre = RaycastParams.new()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, perso }, true
+			local d = (vers - h.Position) * V(1, 0, 1)
+			local cote = d.Magnitude > 1 and d.Unit:Cross(Vector3.yAxis) * 1.3 or Vector3.zero
+			for _, e in { cote, -cote } do
+				if workspace:Raycast(h.Position + e - V(0, 1.6, 0), d, filtre) then
+					return false
+				end
+			end
+			return true
+		end
 		local function agir(t)
+			tourner(nil)
 			-- 1. Un raton à terre : il va le ramasser. Même délai qu'un joueur, le temps qu'un copain arrive.
 			local gisant, loin = nil, 70
 			for j, s in m.intrus do
@@ -3468,11 +3510,12 @@ return function(o)
 				if t < pause then
 					humain:MoveTo(h.Position)
 				elseif d < CONFIG.PorteeFrappe * 0.8 or cible.Y > h.Position.Y and ((cible - h.Position) * V(1, 0, 1)).Magnitude < 5.5 and d < 11 then -- perché sur un meuble : la hache monte
-					h.CFrame = CFrame.lookAt(h.Position, V(cible.X, h.Position.Y, cible.Z))
+					tourner(CFrame.lookAt(h.Position, V(cible.X, h.Position.Y, cible.Z)))
 					humain:MoveTo(cible)
 					o.frapper(bot)
 				else
-					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 then
+					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 and libre(cible, vu.Character) then
+						devant = libre(devant, vu.Character) and devant or cible
 						humain:MoveTo(devant) -- en ligne droite : rien ne le gêne
 						local sens = (devant - h.Position) * V(1, 0, 1)
 						if d > 13 and math.random() < R.charge and (not G.couloir or degage(h.Position + sens.Unit * G.couloir, vu.Character)) and t > (etat[bot].recharges[2] or 0) then
@@ -3490,7 +3533,7 @@ return function(o)
 			if t < pause then
 				humain:MoveTo(h.Position)
 				if balaie then -- il jette un œil : d'un côté, puis de l'autre
-					h.CFrame = CFrame.new(h.Position) * balaie * CFrame.Angles(0, math.sin((pause - t) / 1.4 * math.pi * 2) * 1.1, 0)
+					tourner(balaie * CFrame.Angles(0, math.sin((pause - t) / 1.4 * math.pi * 2) * 1.1, 0))
 				end
 				return
 			end

@@ -22,6 +22,8 @@ M.Inst.prototype.GetPivot=function(){const h=hrp(this);return h?h.pr.CFrame:gp.c
 M.Inst.prototype.PivotTo=function(cf){const h=hrp(this);if(h)h.pr.CFrame=cf;else pt.call(this,cf)};
 // Le cerf bot : un chemin tout droit, et des pieds qui avancent quand le scénario le demande (marcherBot).
 M.Inst.prototype.CreatePath=function(){const c=new M.Inst("Path");c.pr.Status=M.G.t.Enum.PathStatus.Success;c.pr.ComputeAsync=(...l)=>{c.l=l.filter(x=>x instanceof M.V)};c.GetWaypoints=()=>M.tab(c.l.map(p=>new M.T([["Position",p],["Action",M.G.t.Enum.PathWaypointAction.Walk]])));return c};
+// Le pivot du bot tourne tout de suite ce qu'il tient.
+const ec0=M.Inst.prototype.ecrit;M.Inst.prototype.ecrit=function(k,v){ec0.call(this,k,v);if(this.c==="AlignOrientation"&&k==="CFrame"){const q=this.pr.Attachment0?.par;if(q)q.pr.CFrame=new M.CF(q.pr.CFrame.p,v.r)}};
 M.Inst.prototype.MoveTo=function(p){this.pr.Vers=p};
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);
 const tot=new M.Inst("Player");tot.ecrit("Name","Eve");tot.ecrit("DisplayName","Eve");tot.ecrit("UserId",9);M.hooks.joueurs=[tot];

@@ -83,8 +83,8 @@ local rangeeButin = groupe(haut, UDim2.fromOffset(180, 22), UDim2.new(0.5, 0, 0,
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
 local filet = cadre(objectif, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0), Size = UDim2.new(0, 2, 1, 0), BackgroundColor3 = H.OS, BackgroundTransparency = 0.3 })
-local function montrerObjectif() -- huit secondes, le temps de le lire
-	objectifFin = os.clock() + 8
+local function montrerObjectif() -- huit secondes pour le chasseur ; pour un raton, elle reste
+	objectifFin = estCerf() and os.clock() + 8 or math.huge
 	bond(objectif, 1.06)
 end
 local etape -- le texte de la consigne
@@ -111,8 +111,8 @@ local function majEtape()
 		for _, b in (joueur:GetAttribute("Sac") or ""):split("|") do
 			pris += tonumber(b:split(":")[2]) or 0
 		end
-		-- La flèche et le plan montrent déjà la camionnette : pas de phrase pour le redire.
-		t = pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : tu brilles ! File à la camionnette" or pris + livres == 0 and "Fouille la maison et remplis ton sac" or ""
+		-- Toujours une phrase : à l'essai, la flèche seule ne suffisait pas à comprendre quoi faire.
+		t = pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : tu brilles ! File à la camionnette" or pris > 0 and "Porte ton butin aux camionnettes, derrière la maison" or "Cherche ce qui brille en or sous ta lampe"
 	end
 	if etape.Text ~= t then
 		etape.Text = t

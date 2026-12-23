@@ -13,7 +13,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  // raton
  M.hooks.joueurs=[j,...joueurs];joueurs.forEach(o=>{o.SetAttribute("Statut","actif");o.SetAttribute("Vie",4)});
  for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Quota",4);T("Livres",0);T("Reste",200);pas();
- veut("Hud","3:20");veut("Hud","Fouille la maison");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();veut("HudRaton","3/5");veut("HudRaton","$68");veut("Hud","Fouille la maison",false);veut("Hud","amionnette",false);
+ veut("Hud","3:20");veut("Hud","Cherche ce qui brille");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();veut("HudRaton","3/5");veut("HudRaton","$68");veut("Hud","Cherche ce qui brille",false);veut("Hud","Porte ton butin aux camionnettes");
  A("Sac","Diadème maudit:3:120|Télé:2:40");pas();veut("HudRaton","5/5");veut("Hud","Sac plein");A("Sac","");T("Livres",2);ev.tirer("livre",160);pas();veut("HudRaton","vide");
  // l'aide : la touche de l'appareil, dix secondes, et la consigne de la cage passe avant
  for(const id of M.charger("Config.luau")[0].get("Aides").m.keys()){ev.tirer("aide",id);pas();const l=textes(ecran("Hud")).join(" ");if(/[{}]/.test(l))throw Error("touche non remplacée : "+l)}
