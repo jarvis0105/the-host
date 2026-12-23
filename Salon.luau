@@ -89,6 +89,12 @@ return function(o)
 		end)
 	end
 
+	function S.fermer() -- la partie part : on n'envoie plus personne ici attendre cinq minutes
+		if attente and not prive then
+			task.spawn(pcall, attente.RemoveAsync, attente, game.JobId)
+		end
+	end
+
 	---------------------------------------------------------------- Privé
 
 	local codes = not EN_STUDIO and MemoryStoreService:GetHashMap("TrashBandits_Codes") or nil

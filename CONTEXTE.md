@@ -24,7 +24,8 @@
 13. Demandes du créateur, le 23 décembre 2026, après avoir confirmé que le jeu est fluide chez lui : 38 objets 3D de plus et toutes les pièces garnies, étage compris ([images](apercus/pieces.jpg), `KIT` et `garnir` dans `Hub.luau`), pelage en mèches des ratons et du cerf ([images](apercus/pelage.jpg), `pelage`), place du hub habitée ([image](apercus/place.jpg)), lumière plus claire et moins d'ombres, lampe qui révèle le butin, portes fermées au départ, complice au lieu de la serrure forcée, HUD du raton aéré sur téléphone. 
 14. Demande du créateur, le 23 décembre 2026 : on entre par la porte d'entrée. Les ratons arrivent dans la rue, devant le portail ; le cerf dort au fond ; les camionnettes restent derrière. Haies, buis taillés, break du cerf, massifs, grille ([images](apercus/dehors.jpg), `rue` dans `Hub.luau`).
 15. Demandes du créateur, le 23 décembre 2026, d'après une maquette HTML à lui : plus de bois sur les bords de l'écran, HUD compact au centre libre ([cahier](maquettes/CAHIER-HUD.md), [images](apercus/hud.jpg)), caméra qui panique quand le cerf est là (`panique` dans `Client.client.luau`), lueur d'un raton au sac plein ou à terre pour le cerf (`majLueurs` dans `Hud.client.luau`, `PorteeLueur` dans `Config.luau` ; le cerf bot n'en profite pas). Puis, sur son retour : une seule grille pour ordinateur et téléphone, pas de phrase qui redit la flèche, statuts en badges, alerte « COUCOU ! », bords rouges plus doux et rien en bas. Puis, d'après une planche à lui : boutons du téléphone en arc autour du saut, recharge en anneau, sac sur une ligne. Puis les menus et le hub dans le même style ([images](apercus/menus.jpg)) : plaques à liseré (`UI.lisere`), boutons à plat, choix groupés (`UI.choix`), place assombrie derrière une fenêtre, fenêtres en pleine hauteur sur téléphone. Puis, d'après une seconde planche à lui : boutons couleur bois, planche de titre, ruban de chantier sur la page Admin, et de vraies scènes 3D sur les écrans de victoire, de défaite et de capture (`UI.SCENES` et `poser` dans `Interface.luau`). Puis, sur son choix : HUD en ardoise sans bois, bois brûlé hors partie, boutique neutre avec pastilles de rareté ; jumpscare à gueule ouverte qui avale la caméra ([images](apercus/jumpscare.jpg), `UI.gueule`).
-16. Demandes du créateur, le 23 décembre 2026 : boutique passée de 37 à 65 articles ([images](apercus/costumes.jpg)). Skins (carton, gilet d'éboueur, doré, radioactif à la place du toxique, Rodolf, bûcheron hanté), accessoires des deux camps, quatre sacs à motif, quatre démarches et deux emotes faites maison, quatre effets, titres, Pack Collectionneur. Tout est décrit dans `Catalogue.luau` (`costume`, `motif`) et posé par `C.costumer` et `C.poserSac`, les mêmes pour le corps en jeu et la boutique ; les mouvements sont `DANSES.allures` et `DANSES.effets` dans `Client.client.luau`. C'est la dernière étape faite.
+16. Demandes du créateur, le 23 décembre 2026 : boutique passée de 37 à 65 articles ([images](apercus/costumes.jpg)). Skins (carton, gilet d'éboueur, doré, radioactif à la place du toxique, Rodolf, bûcheron hanté), accessoires des deux camps, quatre sacs à motif, quatre démarches et deux emotes faites maison, quatre effets, titres, Pack Collectionneur. Tout est décrit dans `Catalogue.luau` (`costume`, `motif`) et posé par `C.costumer` et `C.poserSac`, les mêmes pour le corps en jeu et la boutique ; les mouvements sont `DANSES.allures` et `DANSES.effets` dans `Client.client.luau`.
+17. Audit du code, le 23 décembre 2026, demandé par le créateur. Corrigé : **la sauvegarde ne se chargeait jamais** depuis le premier commit (`magasin and nil or {}` vaut toujours `{}` en Luau), donc ni pièces gardées ni achat en Robux validé ; un passe payé était oublié si Roblox ne répondait pas à l'arrivée ; une erreur en partie bloquait le serveur (`DEHORS.tenter`) ; le Flair ignorait les traces plus longues du chalet ; un joueur seul pouvait être envoyé vers un serveur déjà en partie ; une emote pouvait trahir un raton caché. C'est la dernière étape faite.
 
 ## Audit
 
@@ -32,7 +33,7 @@
 - **Boucle complète :** vol, transport, dépôt, mise à terre, capture, cage, sauvetage, résultats. Une manche dure 5 minutes.
 - **Jouable seul :** après 18 s d'attente, la partie part avec un cerf joué par l'ordinateur.
 - **Le serveur décide de tout :** butin, coups, captures, gains, achats, quêtes.
-- **Sauvegarde :** un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
+- **Sauvegarde :** réparée à l'étape 17, jamais essayée dans Roblox. Un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
 - **Achats :** rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche.
 - **Contenu :** 5 capacités pour le cerf, 4 classes de ratons, 65 articles, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
@@ -67,8 +68,8 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
 | 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
-| 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 196 000 caractères sur 200 000, et presque 200 variables de premier niveau sur 200. `Hub.luau` : environ 199 000, plein. Sortir du code avant d'en ajouter. |
+| 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs, ni la durée d'appui sur E, ni la portée des invites à 10 studs près. |
+| 8 | **Script presque plein** | `Maison.server.luau` : environ 197 500 caractères sur 200 000, et presque 200 variables de premier niveau sur 200. `Hub.luau` : environ 199 000, plein. Sortir du code avant d'en ajouter. |
 
 ## Décisions à respecter
 
@@ -92,6 +93,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 - Le seul avantage du VIP est « Pièces gagnées x2, pour toujours ».
 
 ## Reste à faire
+1. **Vérifier la sauvegarde dans le jeu publié** : gagner des pièces, quitter, revenir. Il faut l'accès aux API (README). Avant tout achat en Robux.
 1. **Ouvrir la place dans Roblox** et regarder la fluidité, la luminosité et le téléphone. Corriger ça avant toute nouveauté.
 2. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
 3. **Régler le cerf bot** (risque 2) et ajouter une aide de première partie.

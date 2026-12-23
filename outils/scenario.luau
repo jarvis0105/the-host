@@ -381,4 +381,16 @@ jouerManche({ A }, r5, mz5)
 assert(etapes == 3 and coups > CONFIG.DelaiComplice - 1 and coups < CONFIG.DelaiComplice + 5 and not manche, "seconde chance : etape " .. etapes .. ", ouvert apres " .. coups .. " s")
 print("5. seconde chance en solo : bon")
 
+-- 6. Une erreur en pleine partie : le serveur ne reste pas bloqué
+local r6 = Random.new(6)
+local mz6 = construireMaison(genererPlan(r6), r6)
+Partie.regler({ A }, mz6, r6)
+local vraiTic = Partie.tic
+Partie.tic = function() error("panne simulée") end
+brancherPas(nil)
+DEHORS.tenter({ A }, r6, mz6)
+Partie.tic = vraiTic
+assert(not manche and tableau:GetAttribute("EnManche") == nil and A:GetAttribute("EnPartie") ~= true and A:GetAttribute("Role") == nil, "apres une erreur, retour a la place")
+print("6. reprise après une erreur : bon")
+
 print("TOUT BON : manches")

@@ -11,7 +11,7 @@ ${cfg}
 end)().Quetes
 local j = { UserId = 7, Parent = true }
 local dits, vetu, paye = {}, 0, 0
-local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, possede = {}, equipe = {}, stock = {}, passes = {}, recus = {}, reglages = {}, codes = {} }
+local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {} }
 local E = Fabrique({ CONFIG = { Quetes = Quetes, Packs = {}, Passes = {}, Classes = {}, CadeauQuotidien = {} }, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, gagner = function(_, n, raison) paye += n assert(raison == "quete") end, afficherClassement = function() end })
 local function code(c) e.prochainCode = nil E.code(j, c) end
 code("raton") assert(e.pieces.Value == 100 and e.codes.RATON, "accepte")
@@ -33,6 +33,21 @@ if q.but > 1 then E.quete(j, q.raisons[1], q.but - 1) assert(E.infos(j).quetes[1
 E.quete(j, q.raisons[1], 5) assert(E.infos(j).quetes[1].fait == q.but and paye == q.pieces, "payee")
 E.quete(j, q.raisons[1], q.but) assert(paye == q.pieces, "pas deux fois")
 e.quetes.jour -= 1 assert(E.infos(j).quetes[1].fait == 0, "nouveau jour")
+-- Roblox ne répond pas pour le passe : l'article porté n'est ni mis ni oublié, puis il revient
+do
+	local disque = { joueur_8 = { pieces = 5, equipe = { pelage = "pelage_galaxie", tete = "couronne" }, possede = {} } }
+	local muet, h, boucle = true, { UserId = 8, Parent = true }, nil
+	game:GetService("DataStoreService").GetDataStore = function() return { UpdateAsync = function(_, k, f) local n = f(disque[k]) if n then disque[k] = n end end } end
+	game:GetService("MarketplaceService").UserOwnsGamePassAsync = function() if muet then error("panne") end return true end
+	local p = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, etape = 0 }
+	local F = Fabrique({ CONFIG = { Quetes = Quetes, Packs = {}, Passes = { fourrures = { id = 9 } }, Classes = {}, CadeauQuotidien = { base = 1, parJour = 1, joursMax = 7 } }, etat = { [h] = p }, rgb = Color3.fromRGB, alerte = function() end, flux = function() end, etape = function() end, rhabiller = function() end, racine = function() end, gagner = function() end, afficherClassement = function() end, effetClient = { FireClient = function() end } })
+	F.charger(h) assert(p.chargeOk and p.equipe.pelage == nil and p.equipe.tete == nil and p.passesDoute, "en doute")
+	F.partir(h) assert(disque.joueur_8.equipe.pelage == "pelage_galaxie" and disque.joueur_8.equipe.tete == nil, "pas oublié")
+	assert(disque.joueur_8.pieces == 6 and disque.joueur_8.verrou == nil, "pieces ecrites, verrou rendu")
+	muet = false p.equipe, p.passes = {}, {} disque.joueur_8.verrou = nil
+	F.charger(h) assert(p.passes.fourrures and p.equipe.pelage == "pelage_galaxie", "revenu")
+	assert(p.pieces.Value == 12 and disque.joueur_8.verrou, "pieces relues, verrou pris") -- 6 déjà là + 6 du disque, un seul cadeau par jour
+end
 print("TOUT BON : codes, achats et quêtes")
 `;
 try{M.charger("test",t,M.scr)}catch(e){console.log("ECHEC",e.message.slice(0,300))}

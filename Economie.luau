@@ -33,8 +33,12 @@ return function(o)
 		for id in e.possede do
 			table.insert(possede, id)
 		end
+		local equipe = table.clone(e.equipe)
+		for slot, id in e.attente or {} do -- Roblox n'a pas répondu pour ce passe : on ne l'oublie pas
+			equipe[slot] = equipe[slot] or id
+		end
 		return {
-			pieces = e.pieces.Value, total = e.total.Value, possede = possede, equipe = e.equipe, stock = e.stock,
+			pieces = e.pieces.Value, total = e.total.Value, possede = possede, equipe = equipe, stock = e.stock,
 			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes,
 		}
 	end
@@ -50,10 +54,20 @@ return function(o)
 
 	local function verifierPasses(joueur)
 		local e = etat[joueur]
+		if not e then
+			return
+		end
+		e.passesDoute, e.attente = nil, e.attente or {}
 		for nom, passe in CONFIG.Passes do
 			if passe.id ~= 0 and e and not e.passes[nom] then
 				local ok, oui = pcall(MarketplaceService.UserOwnsGamePassAsync, MarketplaceService, joueur.UserId, passe.id)
 				e.passes[nom] = ok and oui or nil
+				e.passesDoute = e.passesDoute or not ok
+			end
+		end
+		for slot, id in e.attente do -- un article de passe dont Roblox n'avait pas encore confirmé l'achat
+			if e.passes[ARTICLES[id].passe] then
+				e.equipe[slot], e.attente[slot] = e.equipe[slot] or id, nil
 			end
 		end
 	end
@@ -76,12 +90,18 @@ return function(o)
 
 	function E.charger(joueur)
 		local e = etat[joueur]
-		local res = magasin and nil or {}
+		local res = nil
+		if not magasin then -- pas « magasin and nil or {} » : en Luau, ça vaut toujours {}
+			res = {}
+		end
 		-- Un autre serveur peut encore tenir la fiche (téléportation, plantage) : on réessaie jusqu'à la fin de son bail.
 		local limite = os.clock() + Sauvegarde.BAIL + 20
 		while not res and joueur.Parent and os.clock() < limite do
 			res = Sauvegarde.prendre(magasin, cle(joueur), serveur, joueur.UserId)
-			if not res then
+			if not res and game:GetService("RunService"):IsStudio() then -- accès aux API coupé dans Studio : on joue sans fiche. Rien ne sera écrit, le verrou n'est pas à nous.
+				o.alerte({ joueur }, "Studio : sauvegarde coupée, rien ne sera gardé", o.rgb(255, 196, 90), 5)
+				res = {}
+			elseif not res then
 				task.wait(4)
 			end
 		end
@@ -121,6 +141,8 @@ return function(o)
 			local a = ARTICLES[id]
 			if a and a.slot == slot and aLeDroit(e, a) then -- on ne fait confiance qu'aux articles possédés
 				e.equipe[slot] = id
+			elseif a and a.slot == slot and a.passe and e.passesDoute then
+				e.attente[slot] = id
 			end
 		end
 		e.chargeOk = true
@@ -133,6 +155,15 @@ return function(o)
 			task.wait(60)
 			for _, joueur in Players:GetPlayers() do
 				task.spawn(ecrire, joueur, false)
+				local e = etat[joueur]
+				if e and e.chargeOk and e.passesDoute then -- Roblox n'avait pas répondu : un acheteur ne doit pas perdre son passe pour la soirée
+					task.spawn(function()
+						verifierPasses(joueur)
+						if not e.passesDoute and etat[joueur] == e then
+							o.rhabiller(joueur)
+						end
+					end)
+				end
 				task.wait(1)
 			end
 		end
@@ -187,7 +218,7 @@ return function(o)
 				e.stock[id] = (e.stock[id] or 0) + 1
 			end
 		elseif aLeDroit(e, a) then
-			e.equipe[a.slot] = e.equipe[a.slot] ~= id and id or nil
+			e.equipe[a.slot], e.attente[a.slot] = e.equipe[a.slot] ~= id and id or nil, nil
 			o.rhabiller(joueur)
 		elseif a.passe then
 			E.passe(joueur, a.passe)

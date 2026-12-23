@@ -616,7 +616,7 @@ return function(o)
 		o.jouerSon("renifle", h.Position, 1)
 		local points = {}
 		for _, t in m.traces do
-			if os.clock() - t[2] < 14 then
+			if os.clock() - t[2] < CONFIG.Lieux[m.lieu].traces then
 				table.insert(points, t[1])
 			end
 		end

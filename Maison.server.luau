@@ -3093,6 +3093,9 @@ do
 		end,
 		emote = function(joueur)
 			local e = etat[joueur]
+			if joueur:GetAttribute("Cache") or joueur:GetAttribute("Ombre") then
+				return -- des larmes qui jaillissent d'une armoire le trahiraient
+			end
 			local a = e and Catalogue.ParId[(e.essai or e.equipe).emote or ""]
 			joueur:SetAttribute("Emote", a and (a.geste or a.anim) or 507771019)
 			joueur:SetAttribute("EmoteBoucle", not a or a.boucle == true)
@@ -4185,7 +4188,7 @@ local function accueillir(joueur)
 	local total = Instance.new("IntValue")
 	total.Name = "Butin"
 	total.Parent = stats
-	local e = { pieces = pieces, total = total, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, recus = {}, reglages = {}, codes = {}, etape = 0, endurance = 100, prochainBruit = 0, classe = CLASSES[math.random(#CLASSES)], preference = "auto" }
+	local e = { pieces = pieces, total = total, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, etape = 0, endurance = 100, prochainBruit = 0, classe = CLASSES[math.random(#CLASSES)], preference = "auto" }
 	etat[joueur] = e
 	joueur:SetAttribute("Classe", e.classe)
 	joueur:SetAttribute("Preference", e.preference)
@@ -4347,6 +4350,38 @@ local function preparerMaison()
 	DEHORS.lieu("manoir", { terrain = workspace.Terrain })
 	return rng, maison
 end
+function DEHORS.tenter(joueurs, rng, maison) -- dans une fonction à part : ce script a presque ses 200 variables
+	Salon.fermer()
+	local ok, err = pcall(jouerManche, joueurs, rng, maison)
+	if not ok then -- une erreur ne doit pas laisser le serveur sans partie : tout le monde rentre, et on recommence
+		warn("Manche interrompue : " .. tostring(err))
+		local bot = manche and type(manche.proprio) == "table" and manche.proprio
+		if manche then
+			manche.finie = true
+		end
+		manche = nil
+		tableau:SetAttribute("EnManche", nil)
+		tableau:SetAttribute("Alarme", nil)
+		maison.dossier:Destroy()
+		table.clear(actions)
+		if bot then
+			Partie.retirerBot(bot)
+		end
+		for _, j in tousLesJoueurs() do
+			if j:GetAttribute("EnPartie") and racine(j) then
+				pcall(sortirArmoire, j)
+				pcall(Partie.ranger, j)
+				racine(j).Anchored = false
+				j:SetAttribute("Danse", nil)
+				j:SetAttribute("Cache", nil)
+				placer(j, LOBBY)
+				deshabiller(j)
+				vitesse(j, CONFIG.VitesseHub)
+			end
+		end
+		alerte(tousLesJoueurs(), "Un souci a coupé la partie. On repart !", nil, 4)
+	end
+end
 local rng, maison = preparerMaison()
 
 while true do
@@ -4393,7 +4428,7 @@ while true do
 		end
 		continue
 	end
-	jouerManche(joueurs, rng, maison)
+	DEHORS.tenter(joueurs, rng, maison)
 	rng, maison = preparerMaison()
 	task.wait(3)
 end
