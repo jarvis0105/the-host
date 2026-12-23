@@ -26,7 +26,8 @@
 15. Demandes du créateur, le 23 décembre 2026, d'après une maquette HTML à lui : plus de bois sur les bords de l'écran, HUD compact au centre libre ([cahier](maquettes/CAHIER-HUD.md), [images](apercus/hud.jpg)), caméra qui panique quand le cerf est là (`panique` dans `Client.client.luau`), lueur d'un raton au sac plein ou à terre pour le cerf (`majLueurs` dans `Hud.client.luau`, `PorteeLueur` dans `Config.luau` ; le cerf bot n'en profite pas). Puis, sur son retour : une seule grille pour ordinateur et téléphone, pas de phrase qui redit la flèche, statuts en badges, alerte « COUCOU ! », bords rouges plus doux et rien en bas. Puis, d'après une planche à lui : boutons du téléphone en arc autour du saut, recharge en anneau, sac sur une ligne. Puis les menus et le hub dans le même style ([images](apercus/menus.jpg)) : plaques à liseré (`UI.lisere`), boutons à plat, choix groupés (`UI.choix`), place assombrie derrière une fenêtre, fenêtres en pleine hauteur sur téléphone. Puis, d'après une seconde planche à lui : boutons couleur bois, planche de titre, ruban de chantier sur la page Admin, et de vraies scènes 3D sur les écrans de victoire, de défaite et de capture (`UI.SCENES` et `poser` dans `Interface.luau`). Puis, sur son choix : HUD en ardoise sans bois, bois brûlé hors partie, boutique neutre avec pastilles de rareté ; jumpscare à gueule ouverte qui avale la caméra ([images](apercus/jumpscare.jpg), `UI.gueule`).
 16. Demandes du créateur, le 23 décembre 2026 : boutique passée de 37 à 65 articles ([images](apercus/costumes.jpg)). Skins (carton, gilet d'éboueur, doré, radioactif à la place du toxique, Rodolf, bûcheron hanté), accessoires des deux camps, quatre sacs à motif, quatre démarches et deux emotes faites maison, quatre effets, titres, Pack Collectionneur. Tout est décrit dans `Catalogue.luau` (`costume`, `motif`) et posé par `C.costumer` et `C.poserSac`, les mêmes pour le corps en jeu et la boutique ; les mouvements sont `DANSES.allures` et `DANSES.effets` dans `Client.client.luau`.
 17. Audit du code, le 23 décembre 2026, demandé par le créateur. Corrigé : **la sauvegarde ne se chargeait jamais** depuis le premier commit (`magasin and nil or {}` vaut toujours `{}` en Luau), donc ni pièces gardées ni achat en Robux validé ; un passe payé était oublié si Roblox ne répondait pas à l'arrivée ; une erreur en partie bloquait le serveur (`DEHORS.tenter`) ; le Flair ignorait les traces plus longues du chalet ; un joueur seul pouvait être envoyé vers un serveur déjà en partie ; une emote pouvait trahir un raton caché.
-18. Demandes du créateur, le 23 décembre 2026, d'après ses planches : costumes et sacs recalés, scotch retiré, « Bûcheron vert » ajouté ; deux lieux, le château hanté et les Backrooms, avec leurs chasseurs, le Chevalier et la Créature ([costumes](apercus/costumes.jpg), [plans](apercus/chateau-backrooms.jpg)). `Chasseurs` dans `Config.luau`, `C.deguiser` dans `Catalogue.luau`, `LIEUX` et les capacités dans `Partie.luau` (le décor des lieux y est passé, `Hub.luau` était plein). C'est la dernière étape faite.
+18. Demandes du créateur, le 23 décembre 2026, d'après ses planches : costumes et sacs recalés, scotch retiré, « Bûcheron vert » ajouté ; deux lieux, le château hanté et les Backrooms, avec leurs chasseurs, le Chevalier et la Créature ([costumes](apercus/costumes.jpg), [plans](apercus/chateau-backrooms.jpg)). `Chasseurs` dans `Config.luau`, `C.deguiser` dans `Catalogue.luau`, `LIEUX` et les capacités dans `Partie.luau` (le décor des lieux y est passé, `Hub.luau` était plein).
+19. Preset du bot, donné par le créateur le 23 décembre 2026 : « dur mais pas impossible ». Un seul réglage pour les trois chasseurs, en parts des vitesses d'un raton (`BotCerf`, `gardiens` dans `Config.luau`) ; la vitesse ne monte plus pendant la partie, seuls la vue, la mémoire et l'insistance s'affinent. Le bot seulement : un joueur chasseur garde ses vitesses. Le même jour, essai d'un style réaliste, abandonné par le créateur : **on reste en voxel / low-poly**. C'est la dernière étape faite.
 
 ## Audit
 
@@ -48,6 +49,8 @@ Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarr
 - le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
 - les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
 
+De l'étape 19 : le bot en vrai (vitesse, cône de vue, recherche, virages du Chevalier) ; Roblox calcule son chemin, le simulateur non.
+
 De l'étape 18 : la charge en ligne droite (`LinearVelocity`) et ses arrêts contre les murs, la Créature sous les portes, la pose de statue du Chevalier à côté des vraies armures, la lumière des deux lieux, le rythme des néons.
 
 De l'étape 16 : les démarches et les emotes en mouvement, les costumes sur les quatre classes, le sac acheté du Costaud, les titres au-dessus des têtes.
@@ -66,13 +69,13 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | # | Risque | Détail |
 |---|---|---|
 | 1 | **Fluidité** | Maison : environ 8 200 pièces et 81 lampes. Hub : environ 4 800 pièces et 25 lampes. À l'étape 12 : 6 300 et 78, 3 700 et 23, fluide chez le créateur ; l'étape 13 n'est pas mesurée. |
-| 2 | **Le cerf bot** | Trop fort ou trop bête, on ne le sait pas encore ; il a été renforcé à l'étape 10 (`crescendo` : une valeur au début, une à la fin). Seul contre lui, un complice ouvre la cage une fois ; la deuxième capture finit la partie. Réglages : `BotCerf` dans `Config.luau`. |
+| 2 | **Le bot** | Réglé sur le preset de l'étape 19, jamais joué. Calculé en ligne droite, sans obstacle, repéré à 25 studs : sac vide, il touche après environ 190 studs (7 pièces) ; sac plein, 110 (4 pièces). Seul contre lui, un complice ouvre la cage une fois ; la deuxième capture finit la partie. S'il est trop dur : `poursuite` d'abord. |
 | 3 | **Pas de tutoriel** | Une phrase au début, les capacités du cerf expliquées pendant son réveil, un panneau de règles au hub. |
 | 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
 | 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs, ni la durée d'appui sur E, ni la portée des invites à 10 studs près. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 197 700 caractères sur 200 000, et presque 200 variables de premier niveau sur 200. `Hub.luau` : environ 192 500. Sortir du code avant d'en ajouter. |
+| 8 | **Script presque plein** | `Maison.server.luau` : environ 197 900 caractères sur 200 000, et presque 200 variables de premier niveau sur 200. `Hub.luau` : environ 192 500. Sortir du code avant d'en ajouter. |
 
 ## Décisions à respecter
 
@@ -85,7 +88,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 - Ne supprimer ni mécanique, ni sauvegarde, ni script qui marche.
 
 **Style**
-- Comédie horreur sombre, ni pastel ni enfantine. Personnages cubiques, matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
+- Voxel / low-poly, pas de réalisme (décision du 23 décembre 2026). Comédie horreur sombre, ni pastel ni enfantine. Personnages cubiques, matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
 - Ratons sans vêtements, sauf le gilet d'éboueur, choisi par le créateur. Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
 - Écrans épurés : anthracite, jaune pour agir, rouge pour le danger, une seule police (Denk One), icônes dessinées maison, aucun emoji.

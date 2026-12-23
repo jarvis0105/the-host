@@ -1,12 +1,13 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "22 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "23 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
+	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
 	Difficultes = {
-		facile = { ordre = 1, nom = "Facile", duree = 360, cerf = { 0, 0.5 }, vitesse = -0.04, quota = 0, gains = 0.7 },
+		facile = { ordre = 1, nom = "Facile", duree = 360, cerf = { 0, 0.5 }, vitesse = -0.08, quota = 0, gains = 0.7 },
 		normal = { ordre = 2, nom = "Normal", duree = 300, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
-		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 270, cerf = { 0.5, 1 }, vitesse = 0.03, quota = 1, gains = 1.5 },
+		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 270, cerf = { 0.5, 1 }, vitesse = 0.02, quota = 1, gains = 1.5 },
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
@@ -24,7 +25,7 @@ local CONFIG = {
 	PorteeFrappe = 8,
 	RechargeFrappe = 0.9,
 	ElanFrappe = 0.15, -- la hache part d'abord en arrière : les dégâts tombent quand elle arrive
-	PorteeBruit = { sprint = 60, porte = 42, latte = 34, tiroir = 26 }, -- distance à laquelle le propriétaire repère le bruit
+	PorteeBruit = { sprint = 60, marche = 14, porte = 42, latte = 34, tiroir = 26 }, -- distance à laquelle le propriétaire repère le bruit
 	Colonnes = 3,
 	Rangees = 4,
 	TailleCase = 28,
@@ -53,18 +54,29 @@ local CONFIG = {
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
 		attenteSeul = 18, -- secondes à attendre un autre joueur avant de lancer une partie seul
-		-- Il monte en puissance : { au début, à la fin }, selon le butin livré ou le temps passé (le plus avancé des deux).
+		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
+		ronde = 0.85, -- de la marche : on peut l'observer et se faufiler
+		enquete = 1, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
+		poursuite = 0.98, -- du sprint : le sac vide on le sème à peine, le sac plein il gagne du terrain
+		-- Il s'affine pendant la partie : { au début, à la fin }, selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		crescendo = {
-			vitesse = { 0.94, 1.04 }, -- par rapport à un joueur ; à 1.04, un raton qui sprinte le sème encore
-			vue = { 50, 64 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
-			reaction = { 0.4, 0.15 }, -- temps avant de réagir
-			repit = { 1.5, 1 }, -- pause après un coup réussi
-			fouille = { 0.55, 0.9 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
-			ruse = { 0, 0.3 }, -- chance d'approcher un bruit en Embuscade (coup double : jamais au début)
-			charge = { 0.05, 0.1 }, -- chance de charger, dix fois par seconde, quand la voie est libre
+			cone = { 70, 80 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 50, 58 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
+			memoire = { 5, 7 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			reaction = { 0.4, 0.2 }, -- temps avant de réagir
+			repit = { 1.5, 1.2 }, -- pause après un coup réussi
+			fouille = { 0.25, 0.45 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			ruse = { 0, 0.2 }, -- chance d'approcher un bruit en Embuscade (coup double : jamais au début)
+			charge = { 0.04, 0.08 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
-		traque = 12, -- secondes à fouiller les pièces voisines après avoir perdu quelqu'un
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
+		-- Ce que chaque gardien y change. charge : { durée, part du sprint d'un raton } ; virage : sa vitesse quand il tourne ;
+		-- couloir : il ne charge que si la voie est libre sur cette longueur ; neons : distance où les lampes sautent à son passage.
+		gardiens = {
+			cerf = { charge = { 1.2, 1.04 } },
+			chevalier = { charge = { 2.6, 1.08 }, virage = 0.85 },
+			creature = { charge = { 2, 1.04 }, couloir = 36, neons = 24 },
+		},
 	},
 	Invulnerable = 2.5, -- après un coup
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
@@ -78,17 +90,17 @@ local CONFIG = {
 		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence, puis coup double" },
 	},
 	-- Les chasseurs : même force, même vitesse, mêmes touches. Deux capacités changent de forme ; `court` tient sous le bouton.
-	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? }. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
+	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? } ; jouée par l'ordinateur, elle est dans BotCerf.gardiens. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
 	Chasseurs = {
-		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.4 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {} },
+		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.5 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {} },
 		chevalier = {
 			nom = "Le Chevalier", un = "un chevalier très susceptible", accueil = "On touche à ton argenterie. L'honneur du gîte est en jeu.", victoire = "Le Chevalier a sauvé l'argenterie !",
-			charge = { 1.7, 44, 1.8, true }, sons = { "metal", "grince" }, cri = { "metal", 0.5 },
+			charge = { 1.7, 44, 1.5, true }, sons = { "metal", "grince" }, cri = { "metal", 0.5 },
 			capacites = { [2] = { nom = "Charge de garde", court = "Garde", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Fausse statue", court = "Statue", effet = "Figé comme une armure, puis coup double. 5 pour en sortir", duree = 10 } },
 		},
 		creature = {
 			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
-			charge = { 0.7, 64, 1.1, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
+			charge = { 0.7, 64, 1.5, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
 			capacites = { [2] = { nom = "Glissement", court = "Glisse", effet = "File droit sur un raton en vue" }, [5] = { nom = "Grésillement", court = "Néons", effet = "Les néons sautent, puis coup double", duree = 5 } },
 		},
 	},

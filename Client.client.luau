@@ -868,7 +868,7 @@ do
 		if corps:GetAttribute("Chasseur") == "chevalier" then -- l'armure cliquette dans le vide
 			if not c.ferraille then
 				c.ferraille = c.sonPas:Clone()
-				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.Parent = "rbxassetid://9125719520", 0.3, c.racine
+				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9125719520", 0.6, 160, c.racine
 			end
 			c.ferraille.PlaybackSpeed = 1.15 + math.random() * 0.3
 			c.ferraille:Play()

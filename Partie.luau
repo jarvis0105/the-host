@@ -948,16 +948,21 @@ return function(o)
 		end
 		return vise
 	end
-	local function gresiller(h, m, duree) -- les lampes sautent autour de lui, lentement : pas de clignotement dangereux pour les épileptiques
+	-- Les lampes sautent autour de lui, une fois toutes les 0,4 s au plus : pas de clignotement dangereux pour les épileptiques.
+	local function clignoter(h, m, touchees, rayon, allumees)
+		for _, l in m.maison.lampes do
+			local pres = (l.part.Position - h.Position).Magnitude < rayon
+			if pres or touchees[l] then
+				touchees[l] = pres or nil
+				l.lumiere.Enabled = not m.maison.courantCoupe and (not pres or math.random() < allumees)
+			end
+		end
+	end
+	local function gresiller(h, m, duree)
 		task.spawn(function()
 			local fin, touchees = os.clock() + duree, {}
 			while os.clock() < fin and o.manche() == m and not m.finie do
-				for _, l in m.maison.lampes do
-					if (l.part.Position - h.Position).Magnitude < 38 then
-						touchees[l] = true
-						l.lumiere.Enabled = not m.maison.courantCoupe and math.random() < 0.4
-					end
-				end
+				clignoter(h, m, touchees, 38, 0.4)
 				task.wait(0.4)
 			end
 			for l in touchees do
@@ -968,6 +973,10 @@ return function(o)
 	function CERF.charge(joueur, h, _, m)
 		local qui, id = chasseur()
 		local duree, allure, assomme, droit = table.unpack(qui.charge)
+		if type(joueur) == "table" then -- l'ordinateur poursuit déjà vite : sa charge gagne peu de terrain, mais elle fait deux cœurs et finit parfois dans un mur
+			local c = CONFIG.BotCerf.gardiens[id].charge
+			duree, allure = c[1], c[2] * CONFIG.VitesseIntrus.sprint
+		end
 		o.jouerSon(id == "cerf" and "grogne" or id == "chevalier" and "metal" or "coupure", h.Position, 1)
 		P.pose(joueur, "charge")
 		o.effetClient:FireAllClients("charge", joueur.Character, duree)
@@ -993,7 +1002,7 @@ return function(o)
 			o.vitesse(joueur, allure)
 			while os.clock() < fin and o.manche() == m and not m.finie and os.clock() > m.sonne do
 				local v = (h.AssemblyLinearVelocity * V(1, 0, 1)).Magnitude
-				lance = lance or v > 32
+				lance = lance or v > allure * 0.7
 				if lance and v < 7 then
 					if elan then
 						elan:Destroy()
@@ -1281,7 +1290,19 @@ return function(o)
 	-- `lieux` : où il fait sa ronde.
 	function P.piloter(bot, m, lieux)
 		local R, palier = { patience = CONFIG.BotCerf.patience }, -1
-		local function doser() -- plus la partie avance, plus il est dangereux
+		local G = CONFIG.BotCerf.gardiens[select(2, chasseur())]
+		local cap, lourd = nil, 0 -- sa direction, et jusqu'à quand un virage le ralentit
+		local function allure(genre, part)
+			local v = CONFIG.VitesseIntrus[genre] * part * (os.clock() < lourd and G.virage or 1)
+			if math.abs(v - (P.elan or 0)) > 0.05 then
+				P.elan = v
+				o.vitesseProprio()
+			end
+		end
+		local function poursuivre()
+			allure("sprint", CONFIG.BotCerf.poursuite + m.diff.vitesse)
+		end
+		local function doser() -- plus la partie avance, mieux il voit et plus il insiste
 			local d = m.diff
 			local c = math.clamp(math.max(m.livres / m.quota, 1 - (m.fin - os.clock()) / d.duree), 0, 1)
 			c = d.cerf[1] + (d.cerf[2] - d.cerf[1]) * c
@@ -1290,11 +1311,10 @@ return function(o)
 				for nom, b in CONFIG.BotCerf.crescendo do
 					R[nom] = b[1] + (b[2] - b[1]) * c
 				end
-				P.elan = R.vitesse + d.vitesse
-				o.vitesseProprio()
 			end
 		end
 		doser()
+		allure("marche", CONFIG.BotCerf.ronde)
 		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
 		local chemin = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
 		local portes = {}
@@ -1307,6 +1327,7 @@ return function(o)
 		end
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge = nil, nil, nil, 0
+		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
 		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
 		bot.entendre = function(nom, a)
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
@@ -1329,13 +1350,13 @@ return function(o)
 			return workspace:Raycast(yeux, vers - yeux, filtre) == nil
 		end
 		local function regarder()
-			local meilleur, distance = nil, math.huge
+			local meilleur, distance, bord = nil, math.huge, math.cos(math.rad(R.cone / 2))
 			for j, s in m.intrus do
 				local hj, e = racine(j), etat[j]
 				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > LIMITE + 1 then
 					local d = hj.Position - h.Position
 					local portee = j:GetAttribute("Allure") == "discret" and CONFIG.PorteeDiscret or R.vue
-					if d.Magnitude < math.min(portee, distance) and (d.Magnitude < 8 or d.Unit:Dot(h.CFrame.LookVector) > 0.25) and degage(hj.Position, j.Character) then
+					if d.Magnitude < math.min(portee, distance) and d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord) and degage(hj.Position, j.Character) then
 						meilleur, distance = j, d.Magnitude
 					end
 				end
@@ -1439,6 +1460,7 @@ return function(o)
 				end
 			end
 			if gisant then
+				allure("marche", CONFIG.BotCerf.enquete) -- sans courir : le temps qu'un copain le relève
 				local prompt = gisant:FindFirstChildOfClass("ProximityPrompt")
 				if loin > 6 then
 					capture = nil
@@ -1466,7 +1488,11 @@ return function(o)
 						o.rugir(h.Position)
 					end
 				end
-				proie, vueA, piste, cachette, ronde = vu, t, nil, nil, nil
+				proie, vueA, piste, cachette, ronde, balaie = vu, t, nil, nil, nil, nil
+				poursuivre()
+				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de jouer les armures
+					P.pouvoir(bot, 5)
+				end
 				local cible = racine(vu).Position
 				fuite, traque = racine(vu).AssemblyLinearVelocity * V(1, 0, 1), nil
 				local devant = cible + fuite * math.min(d / 40, 0.5) -- il coupe la route au lieu de courir derrière
@@ -1479,9 +1505,10 @@ return function(o)
 				else
 					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 then
 						humain:MoveTo(devant) -- en ligne droite : rien ne le gêne
-						if d > 13 and math.random() < R.charge and t > (etat[bot].recharges[2] or 0) then
+						local sens = (devant - h.Position) * V(1, 0, 1)
+						if d > 13 and math.random() < R.charge and (not G.couloir or degage(h.Position + sens.Unit * G.couloir, vu.Character)) and t > (etat[bot].recharges[2] or 0) then
 							P.pouvoir(bot, 2)
-							charge = t + chasseur().charge[1] + 0.05 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
+							charge = t + G.charge[1] + 0.05 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
 							humain:MoveTo(h.Position + (devant - h.Position).Unit * 60)
 						end
 					else
@@ -1493,11 +1520,20 @@ return function(o)
 			end
 			if t < pause then
 				humain:MoveTo(h.Position)
+				if balaie then -- il jette un œil : d'un côté, puis de l'autre
+					h.CFrame = CFrame.new(h.Position) * balaie * CFrame.Angles(0, math.sin((pause - t) / 1.4 * math.pi * 2) * 1.1, 0)
+				end
 				return
 			end
+			balaie = nil
 
 			-- 3. Il l'a perdu, ou il a entendu quelque chose : il va voir, et ouvre parfois une cachette tout près.
 			if piste and t > piste[2] then
+				if proie then
+					poursuivre() -- jusqu'à l'endroit où il l'a vu pour la dernière fois
+				else
+					allure("marche", CONFIG.BotCerf.enquete)
+				end
 				local reste = (piste[1] - h.Position).Magnitude
 				if not proie and t > ruse and reste > 14 and reste < 45 then -- il a entendu sans être vu : parfois, il se tait et vient quand même
 					ruse = t + 10
@@ -1508,8 +1544,12 @@ return function(o)
 					return
 				end
 				local poursuivait = proie ~= nil and t < vueA + 14
-				piste, proie, pause = nil, nil, t + (poursuivait and 0.3 or 0.7)
-				traque = poursuivait and { fin = t + CONFIG.BotCerf.traque, voisines(fuite) } or nil
+				piste, proie, pause, balaie = nil, nil, t + (poursuivait and 1.4 or 1), h.CFrame.Rotation
+				allure("marche", CONFIG.BotCerf.enquete)
+				if poursuivait then
+					o.jouerSon(chasseur().sons[1], h.Position, 1)
+				end
+				traque = poursuivait and { fin = math.max(vueA + R.memoire, t + 2.5), voisines(fuite) } or nil -- à toi de retenir ton souffle
 				if not fouiller(t, poursuivait and R.fouille or R.fouille / 2) and not poursuivait then
 					capacite(1, 0.5)
 				end
@@ -1549,6 +1589,7 @@ return function(o)
 				return
 			end
 
+			allure("marche", CONFIG.BotCerf.ronde)
 			-- 4. Sa ronde : souvent vers ce qu'il reste à voler, parfois vers les cages.
 			if not ronde then
 				local restes, enCage = {}, false
@@ -1574,8 +1615,20 @@ return function(o)
 			end
 		end
 
+		local lampes, saut = {}, 0
 		while o.manche() == m and not m.finie and not m.victoire and h.Parent do -- victoire : il est dans le film
 			local t = os.clock()
+			if G.neons and t > saut and t > m.reveil then
+				saut = t + 0.4
+				clignoter(h, m, lampes, G.neons, 0.65)
+			end
+			local v = h.AssemblyLinearVelocity * V(1, 0, 1)
+			if G.virage and v.Magnitude > 4 then
+				if cap and v.Unit:Dot(cap) < 0.95 then
+					lourd = t + 0.5
+				end
+				cap = v.Unit
+			end
 			if t < m.reveil or t < m.sonne then
 				bloqueA = t
 			elseif t > charge then

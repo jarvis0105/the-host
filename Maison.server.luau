@@ -3224,6 +3224,9 @@ local function majCourse(joueur, e, h)
 			jouerSon("couine", h.Position, 0.35) -- il panique
 		end
 		bruit(joueur, CONFIG.PorteeBruit.sprint)
+	elseif v.Magnitude > 10 and os.clock() > e.prochainBruit and type(manche.proprio) == "table" then -- la marche : seul le bot l'entend, de tout près
+		e.prochainBruit = os.clock() + 1
+		bruit(joueur, CONFIG.PorteeBruit.marche)
 	end
 end
 
@@ -3493,7 +3496,7 @@ end
 -- Vitesse du propriétaire selon le moment : endormi ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
 	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or Partie.statue(manche.proprio)
-	vitesse(manche.proprio, (fige or manche.gele) and 0 or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (type(manche.proprio) == "table" and Partie.elan or 1))
+	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and Partie.elan or CONFIG.VitesseProprio + (manche.alarme and 2 or 0))
 end
 
 local function sonner(proprio, h, regle)

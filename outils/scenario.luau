@@ -220,10 +220,11 @@ local piloter = Partie.piloter
 function Partie.piloter() end -- le scénario le lance lui-même, au premier plan
 local r2, mz2 = maisonNeuve()
 n = 0
-local pilote, bot, loinAvant, essai = false, nil, nil, nil
+local pilote, bot, loinAvant, essai, regarde = false, nil, nil, nil, nil
 brancherPas(function()
 	n += 1
 	if not manche or manche.finie then return end
+	if regarde then return regarde() end
 	if essai then -- il voit un raton filer vers la droite, le perd, et doit fouiller la pièce de droite, pas celle de gauche
 		essai.n += 1
 		avancerBot(bot)
@@ -235,6 +236,7 @@ brancherPas(function()
 		end
 	elseif pilote then
 		avancerBot(bot)
+		fin.pointe = math.max(fin.pointe or 0, Partie.elan)
 		if not fin.arrive and (racine(bot).Position - racine(A).Position).Magnitude < 20 then
 			fin.arrive = os.clock() - fin.debut
 		end
@@ -267,7 +269,8 @@ brancherPas(function()
 		assert(fin.arrive < 4.5, "le bot hésite à chaque bruit : " .. fin.arrive .. " s")
 		assert(manche.dejaCage[A] and manche.intrus[A] == "cage", "capture par le bot : " .. manche.intrus[A])
 		viderCage(A) -- la suite se joue libre
-		assert(Partie.elan < 0.97, "il démarre doucement : " .. Partie.elan)
+		local marche, sprint, B = CONFIG.VitesseIntrus.marche, CONFIG.VitesseIntrus.sprint, CONFIG.BotCerf
+		assert(fin.pointe and math.abs(fin.pointe - sprint * B.poursuite) < 0.1 and fin.pointe < sprint, "il poursuit à 98 % du sprint : " .. tostring(fin.pointe))
 		local c, livres = centre(1), manche.livres
 		manche.butins, manche.intrus[A], manche.livres = {}, "actif", manche.quota
 		etat[A].cache, etat[A].invulnerable = nil, os.clock() + 99
@@ -277,7 +280,27 @@ brancherPas(function()
 		essai = { n = 0, but = c + V(48, 3, 0) }
 		piloter(bot, manche, { c + V(-14, 3, 0), essai.but })
 		assert(essai.n > 6 and essai.n <= 200, "il abandonne au lieu de fouiller la pièce d'à côté")
-		assert(Partie.elan > 1.03 and bot.Character.Humanoid.WalkSpeed > 18, "il ne monte pas en puissance : " .. Partie.elan)
+		assert(Partie.elan <= marche + 0.01, "il fouille au pas : " .. Partie.elan)
+		-- Ce qu'il voit : devant lui, pas dans son dos, pas du coin de l'œil. Un raton immobile, tout près, au début de la partie.
+		local function voit(degres, loin)
+			manche.livres, manche.fin, manche.finie = 0, os.clock() + 300, nil
+			teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0)))
+			teleporter(A, CFrame.new(c + V(0, 3, 0)) * CFrame.new(V(math.cos(math.rad(degres)), 0, math.sin(math.rad(degres))) * loin))
+			racine(A).AssemblyLinearVelocity = Vector3.zero
+			Partie.elan = 0
+			local pas, vu = 0, false
+			local avant = regarde
+			regarde = function()
+				pas += 1
+				vu = vu or Partie.elan > marche + 1
+				manche.finie = pas > 2 or nil
+			end
+			piloter(bot, manche, { c + V(40, 3, 0) })
+			regarde, manche.finie = avant, nil
+			return vu
+		end
+		assert(voit(0, 20) and voit(30, 20), "il voit devant lui")
+		assert(not voit(180, 5) and not voit(90, 6) and not voit(50, 20), "rien dans le dos ni sur les côtés")
 		print("   perdu de vue, retrouve la bonne pièce en " .. essai.n / 10 .. " s")
 		racine(A).AssemblyLinearVelocity = Vector3.zero
 		manche.intrus[A], manche.livres, essai = "attrape", livres, nil
@@ -428,7 +451,52 @@ for lieu, qui in { chateau = "Le Chevalier", backrooms = "La Créature" } do
 end
 A:SetAttribute("Lieu", nil) D:SetAttribute("Lieu", nil)
 
--- 6. Une erreur en pleine partie : le serveur ne reste pas bloqué
+---- 8. L'ordinateur en Chevalier et en Créature : il poursuit, vire plus ou moins large, charge à sa façon, et les néons sautent
+for lieu, qui in { chateau = "chevalier", backrooms = "creature" } do
+	brancherPas(nil)
+	A:SetAttribute("Lieu", lieu) A:SetAttribute("Difficulte", "normal")
+	local r8, mz8 = maisonNeuve()
+	Partie.regler({ A }, mz8, r8)
+	local n, suivi, bas, haut, noires, bot8 = 0, nil, math.huge, 0, 0, nil
+	local G, sprint = CONFIG.BotCerf.gardiens[qui], CONFIG.VitesseIntrus.sprint * CONFIG.BotCerf.poursuite
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		if suivi then
+			suivi += 1
+			avancerBot(bot8)
+			teleporter(A, CFrame.lookAt(racine(bot8).Position, racine(bot8).Position + racine(bot8).CFrame.LookVector) * CFrame.new(suivi % 12 < 6 and 6 or -6, 0, -12)) -- toujours devant lui, en zigzag
+			racine(A).AssemblyLinearVelocity = V(10, 0, 0)
+			bas, haut = suivi > 12 and math.min(bas, Partie.elan) or bas, math.max(haut, Partie.elan)
+			for _, l in mz8.lampes do noires += l.lumiere.Enabled == false and 1 or 0 end
+			if suivi > 60 then manche.finie = true end
+		elseif n == 3 then
+			bot8 = manche.proprio
+			assert(type(bot8) == "table" and bot8.DisplayName == CONFIG.Chasseurs[qui].nom, "le bot est " .. qui)
+			manche.reveil, etat[A].invulnerable = os.clock() - 1, os.clock() + 99
+			teleporter(bot8, CFrame.lookAt(centre(1) + V(0, 3, 0), centre(1) + V(10, 3, 0)))
+			teleporter(A, CFrame.new(centre(1) + V(12, 3, 0)))
+			suivi = 0
+			local chances = CONFIG.BotCerf.crescendo.charge
+			CONFIG.BotCerf.crescendo.charge = { 0, 0 }
+			piloter(bot8, manche, { centre(1) + V(40, 3, 0) })
+			CONFIG.BotCerf.crescendo.charge, suivi, manche.finie = chances, nil, nil
+			assert(math.abs(haut - sprint) < 0.1, "poursuite : " .. haut)
+			assert(G.virage and math.abs(bas - sprint * G.virage) < 0.1 or not G.virage and math.abs(bas - haut) < 0.1, "virage : " .. bas .. " / " .. haut)
+			assert((noires > 0) == (G.neons ~= nil), "néons : " .. noires)
+			-- sa charge
+			etat[bot8].recharges = {}
+			Partie.pouvoir(bot8, 2)
+			assert(etat[bot8].recharges[2] > 0 and racine(bot8):FindFirstChildOfClass("Attachment"), "charge en ligne droite")
+			manche.finie = true
+		end
+	end)
+	jouerManche({ A }, r8, mz8)
+	print("8. l'ordinateur en " .. qui .. " : bon")
+end
+A:SetAttribute("Lieu", nil)
+
+---- 6. Une erreur en pleine partie : le serveur ne reste pas bloqué
 local r6 = Random.new(6)
 local mz6 = construireMaison(genererPlan(r6), r6)
 Partie.regler({ A }, mz6, r6)
