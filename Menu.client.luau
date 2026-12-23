@@ -944,7 +944,7 @@ task.spawn(function()
 		end
 	end
 end)
-local flammes, lueur, dalles = {}, nil, {}
+local flammes, lueur, dalles, bougies = {}, nil, {}, {}
 task.spawn(function()
 	while true do
 		task.wait(0.1)
@@ -964,6 +964,14 @@ task.spawn(function()
 				end
 			end
 			lueur = place:FindFirstChild("LueurFeu", true)
+			for _, l in place:GetDescendants() do -- les lustres et le feu du hall
+				if l.Name == "LueurBougie" then
+					table.insert(bougies, { l, l.Brightness })
+				end
+			end
+		end
+		for k, q in bougies do
+			q[1].Brightness = q[2] * (1 + math.noise(t * 2.6, k * 5.3) * 0.3)
 		end
 		for k, f in flammes do
 			local h = 1 + math.noise(t * 2.2, (k + 3) // 4 * 7.3) * 0.7

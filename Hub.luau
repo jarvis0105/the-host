@@ -203,7 +203,7 @@ local function place(o)
 		{ -33, 2, -37.4, 4, ORANGE_C, A }, { 33, 2, -37.4, -5, VIOLET_C, A }, { -52, 2, -30, 60, GRIS_C, A }, { 53, 2, -28, -62, BLEU_C, A },
 		{ -52.4, 3, -8, 88, ROUILLE, A }, { -52, 2, 24, 92, GRIS_C, A }, { 52.6, 2, 30, -92, BLEU_C, A }, { 52.4, 3, 4, -93, GRIS_C, A }, { -52.4, 1, -31, 84, VERT_C, A },
 		-- À gauche, puis à droite : la face nervurée regarde la cour
-		{ -52, 0, -24, 90, GRIS_C, A }, { -52, 0, -5.4, 90, ROUGE_C, A }, { -52, 0, 13.2, 90, VERT_C, A }, { -52, 0, 31.8, 90, BLEU_C, A },
+		{ -52, 0, -30, 90, GRIS_C, A }, { -52, 0, -12.2, 90, ROUGE_C, A }, { -52, 0, 13.2, 90, VERT_C, A }, { -52, 0, 31.8, 90, BLEU_C, A },
 		{ -52, 1, -13, 92, ORANGE_C, A }, { -51.6, 1, 8, 88, BLEU_C, A }, { -52, 2, -5, 95, VIOLET_C, A }, { -52, 1, 33, 90, ROUGE_C, A },
 		{ 52, 0, -24, -90, VERT_C, A }, { 52, 0, -5.4, -90, BLEU_C, A }, { 52, 0, 13.2, -90, ROUGE_C, A }, { 52, 0, 31.8, -90, GRIS_C, A },
 		{ 51.6, 1, -16, -88, GRIS_C, A }, { 52, 1, 5, -92, VIOLET_C, A }, { 52, 1, 27, -90, ORANGE_C, A }, { 52, 2, 10, -86, ROUGE_C, A },
@@ -284,7 +284,7 @@ local function place(o)
 	end
 	tas(-39, 34, 5, 20)
 	tas(46, 24, 4.4, 14)
-	tas(-45.6, 2, 4, 14)
+	tas(46, -5, 2.6, 14)
 	tas(12, 40, 3.6, 10)
 	-- Le camion de la bande : c'est lui qui part en expédition. L'avant regarde -Z.
 	do
@@ -1115,12 +1115,12 @@ local function place(o)
 	end
 	for k = 0, 7 do
 		local c = k % 2 == 0 and -1 or 1
-		sapin(c * rng:NextNumber(64, 72), -34 + (k // 2) * 22, rng:NextNumber(32, 44), rgb(30, 40, 56))
+		sapin(c * rng:NextNumber(64, 72) - (c < 0 and 74 or 0), -34 + (k // 2) * 22, rng:NextNumber(32, 44), rgb(30, 40, 56))
 	end
 	for k = 0, 3 do
 		sapin(-42 + k * 28, 92 + rng:NextNumber(0, 6), rng:NextNumber(28, 40), rgb(30, 40, 54))
 	end
-	for _, p in { { -62, -14 }, { 62, 16 }, { -61, 32 }, { 14, 94 } } do
+	for _, p in { { -64, -30 }, { 62, 16 }, { -64, 34 }, { 14, 94 } } do
 		o.arbre(HUB + V(p[1], 0, p[2]), 1.8)
 	end
 	-- La vraie lune est éteinte dans le ciel (script Maison), pour garder celle-ci à cette place.
@@ -1330,6 +1330,8 @@ local function place(o)
 		epave(ici(24, 0, 55, 68), rgb(84, 92, 74), true, false)
 	end
 
+	o.sapin = sapin
+	o.hall(d, o)
 	d.Parent = o.decor
 	return { cercle = cercle, compte = compte, classement = classement }
 end

@@ -12,7 +12,7 @@ local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config
 local LUMINOSITE = 1.6
 local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" }
 local HUB = CONFIG.Hub
-local LOBBY = CFrame.new(HUB + Vector3.new(0, 4, 21)) -- face au feu et au portail
+local LOBBY = CFrame.new(HUB + Vector3.new(-79, 4, 8.5)) * CFrame.Angles(0, -0.8, 0) -- dans le hall, entre l'escalier et la sortie
 local C, R, T = CONFIG.Colonnes, CONFIG.Rangees, CONFIG.TailleCase
 local H, P, HP = CONFIG.HauteurMur, CONFIG.LargeurPorte, CONFIG.HauteurPorte
 
@@ -2142,7 +2142,7 @@ musique:Play()
 
 local apparition = workspace:FindFirstChildOfClass("SpawnLocation")
 if apparition then
-	apparition.CFrame = CFrame.new(LOBBY.Position - Vector3.new(0, 3.4, 0))
+	apparition.CFrame = LOBBY - Vector3.new(0, 3.4, 0)
 	apparition.Transparency = 1
 	apparition.Duration = 0 -- pas de bouclier Roblox : son nuage de points cachait tout à l'arrivée
 	apparition.CanCollide = false
@@ -4313,7 +4313,7 @@ end
 
 ---------------------------------------------------------------- Place : la décharge (module Hub) et la file (module Salon)
 
-place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, jouerSon = jouerSon })
+place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, hall = Partie.hall, jouerSon = jouerSon })
 
 ---------------------------------------------------------------- Boucle des manches
 

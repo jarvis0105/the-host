@@ -608,6 +608,19 @@ local function feutre() -- le chapeau mou des voleurs de cinéma : calotte pinc�
 	p(T, V(0.12, 0.9, 0.3), V(1.18, 1.84, -0.1), rgb(226, 62, 54), nil, V(20, 0, -10)) p(T, V(0.13, 0.5, 0.16), V(1.2, 1.94, -0.06), rgb(255, 160, 90), nil, V(20, 0, -10)) -- une plume
 	return l
 end
+local function explorateur() -- feutre à large bord, délavé et taché, la calotte creusée, une corde pour ruban
+	local l, p, d, disque = coiffe()
+	local CUIR, CLAIR, OMBRE, CORDE = rgb(98, 66, 42), rgb(126, 90, 58), rgb(62, 42, 30), rgb(168, 134, 88)
+	disque(3.3, 0.14, 1.12, CUIR, M.Fabric) disque(2.7, 0.13, 1.21, CLAIR, M.Fabric)
+	d(T, V(0.16, 0.14, 1.9), V(1.62, 1.26, 0), CUIR, M.Fabric, V(0, 0, 38)) p(T, V(1.7, 0.12, 0.5), V(0, 1.03, -1.6), CUIR, M.Fabric, V(-18, 0, 0)) p(T, V(1.7, 0.12, 0.4), V(0, 1.03, 1.58), CUIR, M.Fabric, V(18, 0, 0))
+	disque(2.24, 0.2, 1.36, OMBRE, M.Leather) disque(2.3, 0.08, 1.4, CORDE, M.Fabric) disque(2.12, 0.6, 1.72, CUIR, M.Fabric)
+	d(T, V(0.72, 0.36, 1.7), V(0.52, 2.12, 0.04), CUIR, M.Fabric, V(0, 0, 10)) p(T, V(0.44, 0.22, 1.5), V(0, 2.04, 0.04), OMBRE, M.Fabric) p(T, V(1.3, 0.3, 0.3), V(0, 1.98, -0.86), CLAIR, M.Fabric, V(-20, 0, 0))
+	-- L'usure : une pièce cousue, des taches, un accroc sur le bord.
+	p(T, V(0.5, 0.36, 0.05), V(-0.56, 1.76, -1), CLAIR, M.Fabric, V(-4, 26, 8)) p(T, V(0.05, 0.3, 0.07), V(-0.56, 1.76, -1.02), CORDE, M.Fabric, V(-4, 26, 8))
+	p(T, V(0.44, 0.03, 0.3), V(0.84, 1.285, -0.84), OMBRE, M.Fabric, V(0, 34, 0)) p(T, V(0.34, 0.03, 0.5), V(-1.12, 1.285, 0.4), OMBRE, M.Fabric, V(0, -20, 0)) p(T, V(0.24, 0.16, 0.16), V(1.2, 1.1, -1.12), rgb(20, 16, 16), nil, V(0, 45, 0))
+	d(T, V(0.07, 0.9, 0.07), V(1.04, 0.62, -0.5), OMBRE, M.Leather, V(0, 0, 6)) -- la jugulaire, défaite
+	return l
+end
 local function casse() -- bonnet noir roulé, et la lampe des cambrioleurs
 	local l, p, d, disque = coiffe()
 	local NOIR, ROULE = rgb(36, 36, 44), rgb(56, 56, 66)
@@ -797,6 +810,21 @@ local function patron() -- costume croisé, cravate rouge, chaîne en or
 	p(B, V(0.4, 0.14, 0.06), V(0.78, 0.18, -0.73), rgb(150, 84, 220), M.Fabric) p(B, V(0.2, 0.2, 0.06), V(0.72, 0.28, -0.73), rgb(150, 84, 220), M.Fabric, COIN) p(B, V(0.7, 0.06, 0.05), V(-0.66, -0.34, -0.74), OR, M.Metal, V(0, 0, 14))
 	d("UpperArm", V(1.29, 1.24, 1.25), V(0, 0, 0), NOIR, M.Fabric) d("LowerArm", V(1.34, 0.7, 1.34), V(0, 0.18, 0), NOIR, M.Fabric) d("LowerArm", V(1.36, 0.16, 1.36), V(0, -0.24, 0), CHEMISE, M.Fabric) p("LeftLowerArm", V(1.4, 0.14, 1.4), V(0, -0.38, 0), OR, M.Metal)
 	p(BAS, V(2.46, 0.4, 1.32), V(0, 0, 0), rgb(24, 22, 28), M.Leather) p(BAS, V(0.44, 0.34, 0.1), V(0, 0, -0.68), OR, M.Metal) d("UpperLeg", V(1.17, 0.96, 1.15), V(0, 0, 0), NOIR, M.Fabric) d("LowerLeg", V(1.17, 0.9, 1.15), V(0, 0, 0), NOIR, M.Fabric)
+	return l
+end
+local function baroudeur() -- veste sombre aux manches roulées, sangles, ceinture à poches, pantalon rapiécé, bottes
+	local l, p, d = carnet()
+	local VESTE, OMBRE, CHEMISE, CUIR, TOILE, LAITON = rgb(50, 48, 42), rgb(34, 33, 31), rgb(94, 80, 62), rgb(74, 48, 32), rgb(44, 42, 44), rgb(150, 118, 62)
+	p(B, V(2.44, 1.64, 1.38), V(0, 0, 0), VESTE, M.Fabric) p(B, V(0.62, 1.4, 0.05), V(0, 0.1, -0.7), CHEMISE, M.Fabric) p(B, V(0.05, 1.3, 0.07), V(0, 0.1, -0.71), OMBRE, M.Fabric)
+	d(B, V(0.3, 0.9, 0.09), V(0.42, 0.36, -0.73), OMBRE, M.Fabric, V(0, 0, -16)) p(B, V(1.96, 0.3, 1.56), V(0, 0.8, 0), OMBRE, M.Fabric)
+	d(B, V(0.6, 0.44, 0.12), V(0.78, 0.02, -0.73), VESTE, M.Fabric) d(B, V(0.64, 0.14, 0.15), V(0.78, 0.22, -0.74), OMBRE, M.Fabric) d(B, V(0.1, 0.1, 0.06), V(0.78, 0.18, -0.82), LAITON, M.Metal)
+	d(B, V(0.24, 1.68, 0.1), V(0.98, 0.02, -0.8), CUIR, M.Leather) d(B, V(0.26, 0.16, 0.06), V(0.98, 0.5, -0.87), LAITON, M.Metal) p(B, V(0.5, 0.4, 0.05), V(-0.5, -0.42, 0.7), CHEMISE, M.Fabric, V(0, 0, 8)) -- les bretelles du sac, une pièce au dos
+	p(BAS, V(2.52, 0.34, 1.42), V(0, 0.1, 0), CUIR, M.Leather) p(BAS, V(0.44, 0.38, 0.1), V(0, 0.1, -0.73), LAITON, M.Metal) p(BAS, V(0.24, 0.2, 0.12), V(0, 0.1, -0.74), OMBRE, M.Leather)
+	d(BAS, V(0.5, 0.5, 0.3), V(0.84, 0, -0.8), CUIR, M.Leather) d(BAS, V(0.54, 0.16, 0.34), V(0.84, 0.2, -0.8), OMBRE, M.Leather)
+	d("UpperArm", V(1.3, 1.24, 1.26), V(0, 0, 0), VESTE, M.Fabric) d("UpperArm", V(1.38, 0.26, 1.34), V(0, -0.52, 0), CHEMISE, M.Fabric) p("LeftUpperArm", V(0.05, 0.44, 0.5), V(-0.67, 0.12, 0), CHEMISE, M.Fabric, V(10, 0, 0))
+	d("LowerArm", V(1.38, 0.24, 1.38), V(0, -0.3, 0), CUIR, M.Leather) d("UpperLeg", V(1.18, 0.98, 1.16), V(0, 0, 0), TOILE, M.Fabric) d("LowerLeg", V(1.18, 0.6, 1.16), V(0, 0.2, 0), TOILE, M.Fabric)
+	p("RightUpperLeg", V(0.62, 0.44, 0.06), V(0.04, -0.12, -0.58), CHEMISE, M.Fabric, V(0, 0, 6)) p("LeftLowerLeg", V(0.5, 0.36, 0.06), V(0, 0.26, -0.58), OMBRE, M.Fabric, V(0, 0, -8)) p("LeftUpperLeg", V(0.14, 0.5, 0.6), V(-0.64, 0, 0), OMBRE, M.Fabric)
+	d("LowerLeg", V(1.28, 0.62, 1.26), V(0, -0.3, 0), CUIR, M.Leather) d("LowerLeg", V(1.32, 0.12, 1.3), V(0, -0.02, 0), OMBRE, M.Leather) d("LowerLeg", V(1.32, 0.09, 1.3), V(0, -0.36, 0), OMBRE, M.Leather)
 	return l
 end
 local function drap(p, d, couleur, sombre, bord) -- une cape : large en bas, fendue pour la queue
@@ -1174,6 +1202,25 @@ local function jute() -- un ballot rond, serré par une corde, avec deux bretell
 	end
 	return l
 end
+local function paquetage() -- le vieux sac de survie : toile et cuir, couverture roulée dessus, corde, gourde et casserole
+	local TOILE, CUIR, LAITON, LAINE, CORDE = rgb(78, 74, 50), rgb(92, 58, 36), rgb(160, 126, 66), rgb(104, 40, 38), rgb(172, 140, 94)
+	local ROULE = V(0, 0, 0)
+	local l = {
+		{ V(1.2, 0.5, 1.04), V(0, 0.46, 0.02), TOILE:Lerp(rgb(20, 20, 18), 0.25), M.Fabric }, { V(1.08, 0.12, 0.94), V(0, 0.72, 0), CUIR, M.Leather }, { V(0.84, 0.5, 0.26), V(0, -0.28, 0.6), TOILE, M.Fabric }, { V(0.9, 0.17, 0.3), V(0, 0, 0.6), CUIR, M.Leather },
+		{ V(1.62, 0.44, 0.44), V(0, 1, -0.06), LAINE, M.Fabric, Cy, ROULE }, { V(1.64, 0.2, 0.2), V(0, 1, -0.06), rgb(58, 22, 24), M.Fabric, Cy, ROULE }, { V(0.1, 1.24, 0.04), V(0.52, 0, 0.53), CUIR, M.Leather }, { V(0.1, 1.24, 0.04), V(-0.52, 0, 0.53), CUIR, M.Leather },
+		{ V(0.12, 0.6, 0.6), V(0.66, 0.02, 0.1), CORDE, M.Fabric, Cy, ROULE }, { V(0.16, 0.34, 0.34), V(0.66, 0.02, 0.1), TOILE, M.Fabric, Cy, ROULE }, { V(0.12, 0.3, 0.12), V(0.7, 0.24, 0.1), CORDE, M.Fabric },
+		{ V(0.22, 0.56, 0.56), V(-0.68, -0.14, 0.1), rgb(70, 78, 72), M.Metal, Cy, ROULE }, { V(0.24, 0.14, 0.58), V(-0.68, -0.14, 0.1), CUIR, M.Leather }, { V(0.16, 0.16, 0.16), V(-0.68, 0.22, 0.1), LAITON, M.Metal },
+		{ V(0.1, 0.5, 0.5), V(0.1, -0.62, 0.62), rgb(58, 60, 66), M.Metal, Cy, V(0, 90, 0) }, { V(0.08, 0.36, 0.05), V(0.1, -0.3, 0.76), rgb(58, 60, 66), M.Metal }, { V(0.3, 0.22, 0.03), V(-0.2, 0.42, 0.55), rgb(126, 108, 70), M.Fabric, nil, V(0, 0, 8) },
+	}
+	for _, s in { -1, 1 } do
+		table.insert(l, { V(0.12, 0.52, 0.52), V(s * 0.46, 1, -0.06), CUIR, M.Leather, Cy, ROULE }) -- les sangles de la couverture
+		table.insert(l, { V(0.12, 0.4, 0.05), V(s * 0.24, 0.06, 0.76), CUIR, M.Leather })
+		table.insert(l, { V(0.18, 0.14, 0.05), V(s * 0.24, -0.1, 0.78), LAITON, M.Metal })
+		table.insert(l, { V(0.13, 0.1, 0.05), V(s * 0.52, 0.2, 0.56), LAITON, M.Metal })
+		table.insert(l, { V(0.13, 1.1, 0.2), V(s * 0.6, 0.06, -0.38), CUIR, M.Leather, nil, V(0, 0, s * 5) })
+	end
+	return l
+end
 local function caisse() -- un casier à bouteilles bleu, vide et ajouré
 	local BORD, FOND = rgb(52, 124, 216), rgb(16, 42, 86)
 	local l = { { V(1.02, 0.02, 0.92), V(0, 0.605, 0), FOND } }
@@ -1278,6 +1325,7 @@ C.Articles = {
 	{ id = "chapeau_haut", onglet = "chapeaux", nom = "Haut-de-forme", prix = 150, slot = "tete", partout = true, costume = hautdeforme, effet = "Sur ta tête, partout" },
 	{ id = "couronne", onglet = "chapeaux", nom = "Couronne", prix = 800, slot = "tete", partout = true, costume = couronne, effet = "Roi des poubelles" },
 	{ id = "tete_voleur", onglet = "chapeaux", nom = "Chapeau de voleur", prix = 200, slot = "tete", costume = feutre, effet = "En feutre mou, comme au cinéma" },
+	{ id = "tete_explorateur", onglet = "chapeaux", nom = "Chapeau d'explorateur", prix = 400, slot = "tete", costume = explorateur, effet = "Il a vu plus de greniers que toi" },
 	{ id = "tete_casse", onglet = "chapeaux", nom = "Bonnet de cambriolage", prix = 180, slot = "tete", costume = casse, effet = "Avec une lampe frontale… éteinte" },
 	{ id = "tete_casquette", onglet = "chapeaux", nom = "Casquette de rue", prix = 150, slot = "tete", costume = casquette, effet = "L'autocollant est resté dessus" },
 	{ id = "tete_marmite", onglet = "chapeaux", nom = "Pot de cuisine", prix = 160, slot = "tete", costume = marmite, effet = "La louche est comprise" },
@@ -1298,6 +1346,7 @@ C.Articles = {
 	{ id = "cou_bleu", onglet = "accessoires", nom = "Bandana bleu", prix = 100, slot = "cou", costume = bandana(rgb(44, 96, 200), rgb(28, 66, 150)), effet = "Noué autour du cou" },
 	{ id = "tenue_prison", onglet = "accessoires", nom = "Pyjama de prison", prix = 350, slot = "tenue", rase = true, costume = rayures, effet = "Boulet compris, il ne ralentit pas" },
 	{ id = "tenue_boss", onglet = "accessoires", nom = "Costume du patron", prix = 750, slot = "tenue", rase = true, costume = patron, effet = "Cravate rouge, chaîne en or" },
+	{ id = "tenue_explorateur", onglet = "accessoires", nom = "Tenue de baroudeur", prix = 650, slot = "tenue", rase = true, costume = baroudeur, effet = "Raccommodée quatre fois" },
 	{ id = "tenue_noel", onglet = "accessoires", nom = "Tenue du Père Noël", prix = 700, slot = "tenue", rase = true, costume = manteau, effet = "Il entre aussi par la cheminée" },
 	{ id = "dos_heros", onglet = "accessoires", nom = "Cape de héros", prix = 500, slot = "dos", costume = heros, effet = "Se porte par-dessus une tenue" },
 	{ id = "dos_roi", onglet = "accessoires", nom = "Cape royale", prix = 900, slot = "dos", costume = royale, effet = "Velours pourpre et hermine" },
@@ -1309,6 +1358,7 @@ C.Articles = {
 	{ id = "poele", onglet = "accessoires", nom = "Poêle en fonte", prix = 300, slot = "arme", effet = "Remplace la hache du cerf" },
 
 	{ id = "sac_jute", onglet = "sacs", nom = "Butin de ferme", prix = 180, slot = "sac", couleur = rgb(190, 158, 108), motif = jute, effet = "Toile de jute et bretelles de cuir" },
+	{ id = "sac_explorateur", onglet = "sacs", nom = "Sac de survie", prix = 380, slot = "sac", couleur = rgb(78, 74, 50), motif = paquetage, effet = "Gourde vide, couverture râpée" },
 	{ id = "sac_caisse", onglet = "sacs", nom = "Casier à bouteilles", prix = 250, slot = "sac", couleur = rgb(38, 102, 192), matiere = M.SmoothPlastic, motif = caisse, effet = "Emprunté à la supérette" },
 	{ id = "sac_raye", onglet = "sacs", nom = "Sac rayé", prix = 220, slot = "sac", couleur = rgb(226, 222, 212), motif = raye, effet = "Rayé, comme dans les films" },
 	{ id = "sac_fleurs", onglet = "sacs", nom = "Cartable fleuri", prix = 420, slot = "sac", couleur = rgb(44, 104, 142), motif = fleurs, effet = "Quelqu'un le cherche encore" },

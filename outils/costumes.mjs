@@ -24,6 +24,10 @@ local cerf = a.slot == "cerf" or a.slot == "coiffe"
 local m = G:FindFirstChild(cerf and "chasseur" or a.slot == "sac" and "raton2" or "${process.argv[2]||"raton1"}"):Clone() marquer(m, cerf) m.Name = "S_c_" .. a.id
 if a.slot == "sac" then C.poserSac(m, a, 1.7, poser) else C.costumer(m, a, poser) end
 m:PivotTo(CFrame.new()) m.Parent = workspace end end
+for _, r in { "raton1", "raton2", "raton3" } do -- la panoplie de l'explorateur, sur chaque classe
+local m = G:FindFirstChild(r):Clone() marquer(m, false) m.Name = "S_c_explorateur_" .. r
+C.costumer(m, C.ParId.tenue_explorateur, poser) C.costumer(m, C.ParId.tete_explorateur, poser) C.poserSac(m, C.ParId.sac_explorateur, r == "raton1" and 2.2 or 1.5, poser)
+m:PivotTo(CFrame.new()) m.Parent = workspace end
 for id in C.Chasseurs do -- les chasseurs des autres lieux
 local m = G.chasseur:Clone() m.Name = "S_c_" .. id
 C.deguiser(m, id, poserDans) m:PivotTo(CFrame.new()) m.Parent = workspace end`,M.scr);

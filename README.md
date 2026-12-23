@@ -52,14 +52,16 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 
 Les skins de cerf ne se voient que sur le cerf.
 
-**Chasseurs sculptés** ([images](apercus/monstres.jpg), [skins](apercus/skins-cerf.jpg)) : de vrais maillages texturés, faits d'après les planches du créateur, dans `modeles/monstres/`. **Tant qu'ils ne sont pas envoyés sur Roblox, le jeu montre les chasseurs en cubes.** Pour les activer :
+**Chasseurs sculptés** ([images](apercus/monstres.jpg), [skins](apercus/skins-cerf.jpg), fiches du [cerf](apercus/fiche-cerf.jpg), du [Chevalier](apercus/fiche-chevalier.jpg) et de la [Créature](apercus/fiche-creature.jpg)) : de vrais maillages texturés, faits d'après les planches du créateur, dans `modeles/monstres/`. **Tant qu'ils ne sont pas envoyés sur Roblox, le jeu montre les chasseurs en cubes.** Pour les activer :
 1. Onglet Actions → **Envoyer les modèles 3D** → Run workflow. La clé `ROBLOX_API_KEY` doit venir du compte qui possède le jeu, avec l'accès « assets » en lecture et écriture.
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
 **Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser.
 
-**Arrière-cour** : derrière l'arrivée du hub, sous le néon. Le musée du casse montre du vrai butin, sa valeur et sa place dans le sac ; la piste s'allume sous les pas ; le mirador se grimpe palier par palier, avec une cloche en haut.
+**Hall** ([images](apercus/hall.jpg)) : on arrive dans un vieux manoir, à l'ouest de la décharge. Grand escalier et galerie, lustres de bougies, bannières des trois chasseurs ; la porte de garage donne sur la forêt et un vieux pickup rouge, le passage « La décharge » mène aux stands. Tout est dans `P.hall` et `P.pickup` (`Partie.luau`) ; l'arrivée est `LOBBY` (`Maison.server.luau`).
+
+**Arrière-cour** : au fond de la décharge, sous le néon. Le musée du casse montre du vrai butin, sa valeur et sa place dans le sac ; la piste s'allume sous les pas ; le mirador se grimpe palier par palier, avec une cloche en haut.
 
 **Lampe (F)** : elle éclaire loin et entoure ce que son faisceau touche, le butin en or, les pièges à loup en rouge, jamais à travers un mur. Le cerf la voit.
 
@@ -77,7 +79,7 @@ Les skins de cerf ne se voient que sur le cerf.
 - *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), poids du butin (-12 %). Réglages : `Talents`.
 - *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers le plus beau butin que le sac peut prendre), balle de baseball (rang 3, lancers plus forts), haltère (rang 4, butin 30 % plus léger), sacoche (rang 5, une place de plus).
 
-**Boutique** : 131 articles, douze rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
+**Boutique** : 134 articles, douze rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Véhicules* : celui de chaque raton prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur raton se cache ou marche discrètement.
 - *Traînées et effets* : à la décharge seulement, ils trahiraient les ratons.

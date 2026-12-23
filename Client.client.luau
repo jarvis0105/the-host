@@ -465,13 +465,13 @@ DANSES.allures = {
 		local tic = math.clamp(math.sin(t * 1.4) * 9, -1, 1) * (1 - pas)
 		local spasme = t % 3.7 < 0.16 and math.sin(t * 90) * 5 or 0
 		local function jambe(sens)
-			return { 24 + sec * sens * 26, 42 + math.max(k * sens, 0) * 34 * pas, nil, -sens * 5 }
+			return { 29 + sec * sens * 26, 52 + math.max(k * sens, 0) * 30 * pas, nil, -sens * 5 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, sec * 9, k * 4 * pas))
 		local buste = 34 + c.souffle * 3
 		p.Waist, p.Neck = A(-buste, -sec * 12, tic * 4 + spasme), A(buste - 6, c.guette + sec * 6, -tic * 13 + c.casse - spasme * 2)
-		p.LeftShoulder, p.LeftElbow = A(48 - sec * 24 + c.souffle * 3, 0, -8 - tic * 2), A(14 + math.max(-sec, 0) * 24 + spasme)
-		p.RightShoulder, p.RightElbow = A(48 + sec * 24 + c.souffle * 3, 0, 8 - tic * 2), A(14 + math.max(sec, 0) * 24 - spasme)
+		p.LeftShoulder, p.LeftElbow = A(44 - sec * 24 + c.souffle * 3, 0, -8 - tic * 2), A(6 + math.max(-sec, 0) * 30 + spasme)
+		p.RightShoulder, p.RightElbow = A(44 + sec * 24 + c.souffle * 3, 0, 8 - tic * 2), A(6 + math.max(sec, 0) * 30 - spasme)
 	end,
 	boite = function(p, c, s, k, pas, t) -- la patte gauche ne plie plus : il la jette de côté, puis tombe dessus
 		local appui, jete = math.max(-k, 0) * pas, math.max(k, 0) * pas

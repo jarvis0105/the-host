@@ -2,7 +2,7 @@ from forge import *
 import forge
 MATS=forge.MATS;I=MATS
 for m in('acier','noir','corne','cuir','drap','etoffe','lame','gant','laiton'):MATS.setdefault(m,len(MATS))
-YEUX=[[.135,2.225,-.315],[-.135,2.225,-.315]];COUL=(1,.03,.02);RAY=.042
+YEUX=[[.135,2.225,-.315],[-.135,2.225,-.315]];COUL=(1,.03,.02);RAY=.050
 def paire(f):
     g=lambda P:f(np.concatenate([abs(P[:,:1]),P[:,1:]],1));b=f.b;m=max(abs(b[0][0]),abs(b[1][0]));g.b=(np.array([-m,b[0][1],b[0][2]]),np.array([m,b[1][1],b[1][2]]));return g
 # --- le heaume : une arête au milieu, des fentes en colère, une bouche fendue
@@ -84,9 +84,9 @@ def rp(P,m):r=np.zeros(len(P),'f4');q=m==I['acier'];p=P[q];r[q]=.003*bruit(p,2.4
 # --- l'épée : dans l'axe du poing, le plat sur le côté
 C0=PO+V3(-.105,-.34,0)
 def lame(P):
-    q=P-C0;t=-q[:,2]-.30;w=np.interp(t,[0,2.35,2.95],[.135,.105,.0]);e=.034*np.clip(1-abs(q[:,1])/np.maximum(w,.01),0,1)+.004;e=e-.012*(abs(q[:,1])<.028)*(t<1.9);return np.maximum.reduce([abs(q[:,1])-w,abs(q[:,0])-e,t-2.95,-t-.02])*.75
-lame.b=(C0+V3(-.06,-.16,-3.28),C0+V3(.06,.16,-.26))
-arme=[('lame',lame,0),('acier',chaine([C0+V3(0,.42,-.34),C0+V3(0,.22,-.28),C0+V3(0,0,-.27),C0+V3(0,-.22,-.28),C0+V3(0,-.42,-.34)],[.052,.040,.055,.040,.052]),0),('sangle',cap(C0+V3(0,0,-.25),C0+V3(0,0,.34),.050,.046),0),('acier',ell(C0+V3(0,0,.40),(.075,.085,.075)),.01)]
+    q=P-C0;t=-q[:,2]-.34;w=np.interp(t,[0,.12,.45,.6,3.1,3.75],[.27,.25,.17,.225,.19,.0])*(1+.035*np.sign(np.sin(t*23))*lisse(bruit(P,1.4,2),.5,.9));e=.055*np.clip(1-abs(q[:,1])/np.maximum(w,.01),0,1)+.004;e=e-.022*(abs(q[:,1])<.045)*(t>.55)*(t<2.7);return np.maximum.reduce([abs(q[:,1])-w,abs(q[:,0])-e,t-3.75,-t-.02])*.75
+lame.b=(C0+V3(-.08,-.32,-4.14),C0+V3(.08,.32,-.28))
+arme=[('lame',lame,0),('acier',chaine([C0+V3(0,.66,-.52),C0+V3(0,.48,-.36),C0+V3(0,.22,-.29),C0+V3(0,0,-.28),C0+V3(0,-.22,-.29),C0+V3(0,-.48,-.36),C0+V3(0,-.66,-.52)],[.012,.066,.062,.095,.062,.066,.012]),0),('sangle',cap(C0+V3(0,0,-.25),C0+V3(0,0,.66),.054,.050),0),('acier',ell(C0+V3(0,0,.74),(.085,.125,.10)),.01)]
 def rw(P,m):r=np.zeros(len(P),'f4');q=m==I['sangle'];r[q]=.007*np.sin(P[q,2]*95+P[q,1]*25);q=m==I['lame'];r[q]=.0012*bruit(P[q],4,2);return r
 PIECES=[Piece('Head',tete,2700,.021,rt),Piece('UpperTorso',torse,2300,.028,rc),Nappe('UpperTorso',cape,16,36,'etoffe',rdr,'cape'),Piece('LowerTorso',bas,1500,.026,rb),
  Nappe('LowerTorso',ret(pan(.50,5,2.35,.10,-1)),12,16,'etoffe',rdr,'pan'),Piece('RightUpperArm',haut,1500,.022,ra,miroir='LeftUpperArm'),Piece('RightLowerArm',avant,620,.02,rv_,miroir='LeftLowerArm'),
@@ -99,9 +99,18 @@ def peindre(mat,P,N,cour,occ,nom,sk):
     n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=.38+.62*occ;us=lisse(cour,.10,.62);cr=lisse(-cour,.15,.9);rug=np.full(n,.8,'f4');met=np.zeros(n,'f4');un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0)
     if mat in('acier','laiton'):
         c1=un(rv(66,60,62) if mat=='acier' else rv(120,104,88))*(1+.16*b1+.08*b2)[:,None];ray=lisse(crete(P,2.2,(1,.35,1),6),.86,.99);c1=melange(c1,un(rv(176,164,154)),np.clip(us*1.15+ray*.35,0,1)*.85)
-        sg=lisse(bruit(P,1.0,3,dec=4),.5,1.4);c1=melange(c1,un(rv(76,14,14)),sg*(1-us)*.62);met[:]=.30+.25*us-.25*sg;rug[:]=.50+.12*b1*.4+.2*sg
+        sg=lisse(bruit(P,1.0,3,dec=4),.5,1.4);c1=melange(c1,un(rv(76,14,14)),sg*(1-us)*.62);rg=np.zeros(n,'f4')
+        if nom=='UpperTorso':rg=lisse(abs(V_(P,1.21,.62)),.075,.06)+lisse(P[:,1],1.60,1.66)
+        elif nom=='RightUpperArm':rg=lisse(np.sin(P[:,1]*21+.6),.55,.75)
+        elif nom=='RightLowerArm':rg=lisse(abs(P[:,1]+.12),.13,.10)
+        elif nom=='RightLowerLeg':rg=lisse(abs(P[:,1]+2.66),.16,.13)
+        elif nom=='RightUpperLeg':rg=lisse(abs(P[:,1]+1.28),.13,.10)
+        elif nom=='LowerTorso':rg=lisse(P[:,1],-.52,-.46)
+        elif nom=='Head':rg=lisse(abs(P[:,0]),.05,.035)*(P[:,1]>2.3)
+        if mat=='acier' and nom!='Arme':rg=np.clip(rg,0,1)*(1-us*.45)*lisse(bruit(P,1.6,3,dec=8),-2.2,-1.4);c1=melange(c1,un(rv(146,14,18))*(1+.18*b1+.12*b2)[:,None],rg*.96)  # les bandes laquées, usées aux arêtes
+        met[:]=.30+.25*us-.25*sg;rug[:]=.50+.12*b1*.4+.2*sg
     elif mat=='lame':
-        w=abs(P[:,1]-C0[1]);c1=un(rv(176,170,164))*(1+.10*bruit(P,3,3,(1,1,.2)))[:,None];c1=melange(c1,un(rv(205,200,194)),np.clip(us+lisse(w,.075,.12),0,1)*.7);sg=lisse(bruit(P,1.2,3,(1,1,.4),8),.35,1.)*lisse(-P[:,2],1.2,2.6);c1=melange(c1,un(rv(86,8,8)),sg*.85);met[:]=.35*(1-sg);rug[:]=.36
+        w=abs(P[:,1]-C0[1]);c1=un(rv(64,60,66))*(1+.14*bruit(P,3,3,(1,1,.2)))[:,None];c1=melange(c1,un(rv(190,182,178)),np.clip(us+lisse(w,.13,.21),0,1)*.75);c1=melange(c1,un(rv(120,10,12)),lisse(w,.05,.035)*(P[:,2]<C0[2]-.8)*(P[:,2]>C0[2]-3.1)*.9);sg=lisse(bruit(P,1.2,3,(1,1,.4),8),.35,1.)*lisse(-P[:,2],1.2,2.6);c1=melange(c1,un(rv(86,8,8)),sg*.85);met[:]=.35*(1-sg);rug[:]=.36
     elif mat=='noir':c1=un(rv(34,30,33))*(1+.2*b1)[:,None];c1=melange(c1,un(rv(70,60,58)),us*.35);rug[:]=.9
     elif mat=='gant':c1=un(rv(50,43,43))*(1+.2*b1)[:,None];c1=melange(c1,un(rv(110,96,88)),us*.55);rug[:]=.6
     elif mat=='cuir':
@@ -109,5 +118,5 @@ def peindre(mat,P,N,cour,occ,nom,sk):
     elif mat=='sangle':c1=un(rv(92,34,26))*(1+.2*b1)[:,None];c1=melange(c1,un(rv(170,104,78)),us*.6);rug[:]=.55
     elif mat=='corne':t=lisse(P[:,1],2.55,3.1) if nom=='Head' else lisse(P[:,1],1.68,1.95);c1=melange(un(rv(44,34,32)),un(rv(176,150,124)),np.clip(t*.8+us*.4+.12*b2,0,1));rug[:]=.45
     else:
-        c1=un(rv(112,12,16))*(1+.16*b1+.10*bruit(P,7,1)*.6)[:,None];c1=c1*(1-.45*lisse(plis(P,1.4,(1.5,.3,1.5)),.1,-.4))[:,None];b_=lisse(P[:,1],-1.2,-3.0);c1=melange(c1,un(rv(30,8,10)),np.clip(b_*.7+.2*b1*b_,0,1));rug[:]=.95
+        c1=un(rv(58,6,10))*(1+.16*b1+.10*bruit(P,7,1)*.6)[:,None];c1=c1*(1-.45*lisse(plis(P,1.4,(1.5,.3,1.5)),.1,-.4))[:,None];b_=lisse(P[:,1],-1.2,-3.0);c1=melange(c1,un(rv(30,8,10)),np.clip(b_*.7+.2*b1*b_,0,1));rug[:]=.95
     c1=c1*(1-.45*cr)[:,None];return fin(c1,o),np.clip(rug,.2,1),np.clip(met,0,1)
