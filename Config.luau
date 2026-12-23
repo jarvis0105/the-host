@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 return {
-	Version = "14 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "15 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	Difficultes = {

@@ -8,7 +8,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - Marge de 24 px. Plaques anthracite à liseré crème très léger, une par sujet. La même information n'apparaît jamais deux fois.
 - **Le centre reste libre.** La consigne se montre 8 s quand elle change, l'alerte 2,2 s quand le danger monte, puis elles s'effacent.
 - Crème = information. Jaune = objectif, recharge active, aide, touche. Ambre = il approche. Rouge = danger. Gris = éteint ou absent.
-- Capacités : une tuile par capacité, icône, nom dessous, touche posée sur le bord ; active = icône jaune ; en recharge, les secondes et une barre.
+- Capacités : une tuile par capacité, icône, nom dessous (tous à la même taille), touche posée sur le bord ; active = icône jaune ; en recharge, les secondes sur un disque sombre et une barre.
 - Une animation répond toujours à un changement et dure moins d'une seconde.
 
 ## Cerf : prédateur, silencieux
@@ -17,7 +17,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Bas gauche | Radar : la ramure donne la **distance**, la couronne et le point rouge la **direction** | `Proximite`, `Bruit`, effets `bruit` et `leurre` |
 | Haut centre | Temps et butin perdu en rouge ; dessous, l'alerte brève | `Reste`, `Livres`, `Quota`, `Proximite` |
 | Haut gauche | Portrait et « Le cerf » (caché sur téléphone) | |
-| Haut droite | Une vignette par raton : libre, secondes à terre, en cage, éliminé ; dessous, la consigne | `Statut`, `DeboutA` |
+| Haut droite | Une vignette par raton : rien s'il est libre, sinon un badge (secondes à terre, cage, croix) ; dessous, la consigne | `Statut`, `DeboutA` |
 | Bas centre | Cinq capacités ; leurs explications pendant le réveil seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
 | Dans la maison | Lueur ambre d'un raton au sac plein, rouge d'un raton à terre ; rien s'il est discret ou caché | `Sac`, `SacMax`, `Statut`, `Allure`, `Cache` |
 | Réveil | Paupières qui s'ouvrent, petit compte à rebours | `Reveil` |
@@ -27,15 +27,15 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 |---|---|---|
 | Haut gauche | Ma plaque (liseré jaune), puis une par copain : cœurs, « À terre, 9 s » ou « En cage » | `Classe`, `Vie`, `Statut`, `DeboutA` |
 | Haut centre | Temps et butin livré en jaune ; dessous, l'alerte brève et ses trois griffures | `Livres`, `Quota`, `Danger` |
-| Tout l'écran | Bords ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Pas de dessin sur les bords. | `Danger` |
-| Haut droite | Plan sur papier ; dessous, la consigne | positions, `Sac`, `Consigne` |
+| Tout l'écran | Gauche, droite et haut ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Rien en bas, pas de dessin. | `Danger` |
+| Haut droite | Plan sur papier ; dessous, la consigne : au départ, sac plein, ou envoyée par le serveur. Jamais pour redire la flèche. | positions, `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide | position |
 | Bas centre | Souffle ; un mot sur le bruit seulement en courant ou en étant discret ; quatre capacités | `Allure`, `Endurance`, `Recharge1` |
 | Bas droite | Le sac : dessin, places, valeur | `Sac`, `SacMax` |
 
 ## Téléphone
-- Boutons ronds de 53 px au moins, trois colonnes à droite, au-dessus du saut de Roblox. Les capacités s'y posent avec leur recharge.
-- Radar en haut à gauche, plan en haut à droite, sac au centre : rien à lire sous les pouces.
+- Boutons carrés arrondis, comme les tuiles, de 53 px au moins, trois colonnes à droite, au-dessus du saut de Roblox. Les capacités s'y posent avec leur recharge.
+- **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite, sac en bas. Trois écarts, à cause des pouces : le sac s'arrête avant les boutons, le radar du cerf monte en haut à gauche, la flèche de la camionnette disparaît (le plan suffit).
 
 ## À ne pas changer
 Têtes de ratons expressives, ramure du radar, sac à la couronne, police, palette, séparation nette des deux rôles.

@@ -393,9 +393,9 @@ local ancienRegard = camera.CFrame
 -- Le cerf approche : les bords de l'écran virent à l'ambre, puis au rouge, au rythme du cœur. Quand il est là, un éclair rouge et la caméra panique.
 local menace = ecranGui("Danger", -3, true)
 local rouges = {}
-for k, angle in { 0, 180, 90, -90 } do
+for k, angle in { 0, 180, 90 } do -- gauche, droite, haut : le bas reste net, c'est là qu'on voit le sol et les commandes
 	local couche = k <= 2
-	rouges[k] = UI.voile(menace, { AnchorPoint = Vector2.new(k == 2 and 1 or 0, k == 4 and 1 or 0), Position = UDim2.fromScale(k == 2 and 1 or 0, k == 4 and 1 or 0), Size = UDim2.fromScale(couche and 0.3 or 1, couche and 1 or 0.3), BackgroundTransparency = 1 }, angle, { { 0, 0.1 }, { 0.5, 0.75 }, { 1, 1 } })
+	rouges[k] = UI.voile(menace, { AnchorPoint = Vector2.new(k == 2 and 1 or 0, 0), Position = UDim2.fromScale(k == 2 and 1 or 0, 0), Size = UDim2.fromScale(couche and 0.2 or 1, couche and 1 or 0.14), BackgroundTransparency = 1 }, angle, { { 0, 0.2 }, { 0.5, 0.75 }, { 1, 1 } })
 end
 -- `reglage` : la force des saccades (0 = aucune). `ecart` : ce qu'on a ajouté à la caméra, rendu avant que Roblox ne la relise, sinon la visée dériverait.
 local panique = { reglage = 1, force = 0, suite = 0, but = Vector3.zero, angle = Vector3.zero, ecart = CFrame.identity, depuis = -math.huge }
@@ -506,7 +506,7 @@ local function image(dt)
 		local eclair = UI.secousses and math.max(1 - (os.clock() - panique.depuis) / 0.6, 0) or 0
 		for _, v in rouges do
 			v.BackgroundColor3 = peur > 0.5 and rgb(165, 12, 12) or rgb(176, 88, 14)
-			v.BackgroundTransparency = 1 - math.min(peur * (peur > 0.5 and 0.8 or 0.7) + eclair * 0.4 + (UI.secousses and battement * 0.4 or 0), 1)
+			v.BackgroundTransparency = 1 - math.min(peur * 0.65 + eclair * 0.35 + (UI.secousses and battement * 0.25 or 0), 1)
 		end
 		if peur > 0.5 and os.clock() > prochainRale then -- il est sur nous : un râle, pas plus d'un toutes les quatorze secondes
 			prochainRale = os.clock() + 14
@@ -968,8 +968,9 @@ local function creerAction(nom, touches, dessin, x, y, visiblePour)
 		lien.Parent = a
 	end
 	if dessin then
-		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.3, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(74, 74), Visible = false })
-		arrondir(b, 37, 0)
+		local b = cadre(jeu, { Classe = "TextButton", Name = nom, Text = "", BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.16, AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, x, 1, y), Size = UDim2.fromOffset(74, 74), Visible = false })
+		arrondir(b, 16, 1.5, UI.H.OS) -- les mêmes tuiles que sur ordinateur
+		b.UIStroke.Transparency = 0.82
 		icone(b, "h_" .. dessin, 48, UDim2.fromScale(0.5, 0.5))
 		local lien = Instance.new("InputBinding")
 		lien.UIButton = b
