@@ -197,7 +197,7 @@ pages.jouer = { "JOUER", function(p)
 	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(410, 74), UDim2.fromOffset(4, 384), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
-	petit(p, "Au château, c'est le Chevalier qui chasse ; aux Backrooms, la Créature ; ailleurs, le cerf. Pièces : Facile x0,7, Cauchemar x1,5.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	petit(p, "Au château, c'est le Chevalier qui chasse ; aux Backrooms, la Créature ; ailleurs, le cerf. Pièces : Facile x0,7, Cauchemar x1,5. Un contrat tiré au sort peut changer une règle.", UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	lisere(prive)
 	if tableau:GetAttribute("Prive") then
@@ -383,7 +383,7 @@ local function rayon(p, mien)
 			continue
 		end
 		local equipe = a.slot and i.equipe[a.slot] == a.id
-		local prix = equipe and "Équipé" or possede and "Équiper" or a.passe and CONFIG.Passes[a.passe].nom or "Acheter"
+		local prix = equipe and "Équipé" or possede and "Équiper" or a.passe and CONFIG.Passes[a.passe].nom or a.rang and "Rang " .. a.rang or "Acheter"
 		local dessin = a.dessin or a.id == "ticket" and "cerf" or ICONE_ID[a.id] or ICONE_SLOT[a.slot] or a.id
 		local function dessiner(f, y)
 			local cerf = a.slot == "cerf" or a.slot == "arme" or a.slot == "coiffe"
@@ -433,27 +433,75 @@ end, "h_sacados" }
 
 ---------------------------------------------------------------- Quêtes du jour
 
-pages.quetes = { "QUÊTES DU JOUR", function(p)
+local carriere = false -- l'onglet ouvert : quêtes du jour, ou carrière
+local function avancement(f, y, large, part, fini)
+	local barre = cadre(f, { Position = UDim2.fromOffset(126, y), Size = UDim2.fromOffset(large, 18), BackgroundColor3 = C.ETEINT })
+	arrondir(barre, 9, 0)
+	arrondir(cadre(barre, { Size = UDim2.fromScale(math.clamp(part, 0, 1), 1), BackgroundColor3 = fini and C.MOUSSE or C.JAUNE }), 9, 0)
+	return barre
+end
+local function pageCarriere(p, moi)
+	local rang, suite = CONFIG.Rangs[moi.rang], CONFIG.Rangs[moi.rang + 1]
+	local f = cadre(p, { Position = UDim2.fromOffset(0, 58), Size = UDim2.fromOffset(840, 104), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
+	lisere(f)
+	arrondir(cadre(f, { Position = UDim2.fromOffset(20, 10), Size = UDim2.fromOffset(84, 84), BackgroundColor3 = C.JAUNE }), 42, 0)
+	texte(f, tostring(moi.rang), UDim2.fromOffset(84, 60), UDim2.fromOffset(20, 22), 52, C.NUIT).UIStroke.Enabled = false
+	gauche(texte(f, rang.nom, UDim2.fromOffset(400, 40), UDim2.fromOffset(126, 12), 34, C.JAUNE))
+	avancement(f, 66, 400, suite and (moi.points - rang.points) / (suite.points - rang.points) or 1)
+	gauche(petit(f, suite and "Encore " .. suite.points - moi.points .. " de réputation" or "Dernier rang. Respect.", UDim2.fromOffset(280, 24), UDim2.fromOffset(546, 62), 18, C.CREME))
+	if suite then
+		gauche(petit(f, "Ensuite : " .. suite.nom, UDim2.fromOffset(280, 24), UDim2.fromOffset(546, 14), 19, C.OS))
+		icone(f, "piece", 20, UDim2.fromOffset(556, 50))
+		gauche(texte(f, "+" .. suite.pieces .. (suite.points >= 1000 and (moi.rang + 1) % 2 == 1 and " et un titre" or ""), UDim2.fromOffset(240, 22), UDim2.fromOffset(572, 39), 19, C.JAUNE))
+	end
+	for k, s in CONFIG.Succes do
+		local fait, palier = moi.succes[k], 1
+		while palier < 3 and fait >= s.paliers[palier] do
+			palier += 1
+		end
+		local but = s.paliers[palier]
+		local fini = fait >= but
+		local g = cadre(p, { Position = UDim2.fromOffset((k - 1) % 2 * 424, 172 + (k - 1) // 2 * 85), Size = UDim2.fromOffset(416, 77), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
+		lisere(g)
+		icone(g, s.icone, 42, UDim2.fromOffset(38, 38))
+		gauche(texte(g, s.nom, UDim2.fromOffset(200, 24), UDim2.fromOffset(74, 6), 21, C.OS))
+		gauche(petit(g, s.texte:format(but), UDim2.fromOffset(250, 20), UDim2.fromOffset(74, 30), 15, C.CREME))
+		for n = 1, 3 do -- trois pastilles : les paliers gagnés
+			arrondir(cadre(g, { Position = UDim2.fromOffset(340 + n * 18, 12), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = fait >= s.paliers[n] and C.JAUNE or C.ETEINT }), 6, 0)
+		end
+		local barre = cadre(g, { Position = UDim2.fromOffset(74, 57), Size = UDim2.fromOffset(230, 9), BackgroundColor3 = C.ETEINT })
+		arrondir(barre, 5, 0)
+		arrondir(cadre(barre, { Size = UDim2.fromScale(math.min(fait / but, 1), 1), BackgroundColor3 = fini and C.MOUSSE or C.JAUNE }), 5, 0)
+		texte(g, fini and "Terminé" or math.min(fait, but) .. " / " .. but .. "   +" .. CONFIG.PiecesSucces[palier], UDim2.fromOffset(104, 22), UDim2.fromOffset(308, 49), 16, fini and C.MOUSSE or C.JAUNE)
+	end
+end
+pages.quetes = { "QUÊTES", function(p)
 	local i = demander()
 	if not i then
 		return
 	end
+	UI.choix(p, { { false, "Du jour" }, { true, "Carrière" } }, carriere, UDim2.fromOffset(420, 46), UDim2.fromOffset(0, 0), function(v)
+		carriere = v
+		rafraichir("quetes")
+	end)
+	if carriere then
+		pageCarriere(p, i.carriere)
+		return
+	end
 	for k, q in i.quetes do
 		local fini = q.fait >= q.but
-		local f = cadre(p, { Position = UDim2.fromOffset(0, (k - 1) * 138), Size = UDim2.fromOffset(840, 124), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
+		local f = cadre(p, { Position = UDim2.fromOffset(0, 58 + (k - 1) * 134), Size = UDim2.fromOffset(840, 124), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
 		lisere(f)
 		arrondir(cadre(f, { Position = UDim2.fromOffset(18, 18), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = C.CUIR }), 44, 0)
 		icone(f, q.icone, 58, UDim2.fromOffset(62, 62))
 		gauche(texte(f, q.texte, UDim2.fromOffset(500, 36), UDim2.fromOffset(126, 18), 27, C.OS))
-		local barre = cadre(f, { Position = UDim2.fromOffset(126, 74), Size = UDim2.fromOffset(400, 18), BackgroundColor3 = C.ETEINT })
-		arrondir(barre, 9, 0)
-		arrondir(cadre(barre, { Size = UDim2.fromScale(q.fait / q.but, 1), BackgroundColor3 = fini and C.MOUSSE or C.JAUNE }), 9, 0)
+		avancement(f, 74, 400, q.fait / q.but, fini)
 		gauche(texte(f, q.fait .. " / " .. q.but, UDim2.fromOffset(110, 28), UDim2.fromOffset(540, 69), 22, C.CREME))
 		icone(f, fini and "coche" or "piece", 40, UDim2.fromOffset(690, 62))
 		gauche(texte(f, fini and "Payée" or "+" .. q.pieces, UDim2.fromOffset(110, 44), UDim2.fromOffset(720, 40), 34, fini and C.MOUSSE or C.JAUNE))
 	end
 	local reste = 86400 - os.time() % 86400
-	petit(p, (i.charge and "" or "Ta fiche se charge encore. ") .. "Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans " .. reste // 3600 .. " h " .. reste // 60 % 60 .. ".", UDim2.fromOffset(830, 26), UDim2.fromOffset(4, 424), 18, C.CREME)
+	petit(p, (i.charge and "" or "Ta fiche se charge encore. ") .. "Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans " .. reste // 3600 .. " h " .. reste // 60 % 60 .. ".", UDim2.fromOffset(830, 26), UDim2.fromOffset(4, 468), 18, C.CREME)
 end, "h_quete" }
 
 ---------------------------------------------------------------- Réglages
@@ -734,7 +782,7 @@ task.spawn(function()
 			end
 		end
 		for _, j in Players:GetPlayers() do
-			local titre = j:GetAttribute("Titre")
+			local titre = j:GetAttribute("Titre") or j:GetAttribute("Rang") -- sans titre choisi, son rang
 			local tete = titre and j:GetAttribute("EnPartie") ~= true and j.Character and j.Character:FindFirstChild("Head")
 			local p = plaques[j]
 			if tete and not p then
@@ -747,7 +795,7 @@ task.spawn(function()
 			end
 			if p then
 				p[1].Enabled, p[1].Adornee = tete ~= nil and tete ~= false, tete or nil
-				p[2].Text = titre or ""
+				p[2].Text, p[2].TextColor3 = titre or "", j:GetAttribute("Titre") and C.JAUNE or C.OS
 			end
 		end
 	end
@@ -973,6 +1021,13 @@ abandon, abandonTexte = bouton(centre, "Quitter la partie", C.CUIR, UDim2.fromOf
 	end
 end, "croix")
 texte(centre, "La partie continue pendant la pause", UDim2.fromOffset(400, 24), UDim2.fromOffset(170, 470), 18, C.CREME)
+local contrat = texte(centre, "", UDim2.fromOffset(560, 24), UDim2.fromOffset(90, 500), 20, C.JAUNE)
+local function majContrat()
+	local c = CONFIG.Contrats[tableau:GetAttribute("Contrat") or ""]
+	contrat.Text = c and "Contrat : " .. (c.prix and c.nom or c.effet) or ""
+end
+tableau:GetAttributeChangedSignal("Contrat"):Connect(majContrat)
+majContrat()
 pauseBouton = bouton(hub, "", C.CUIR, UDim2.fromOffset(52, 52), UDim2.fromOffset(292, 8), function()
 	mettrePause(not pause.Visible)
 end, "reglages")

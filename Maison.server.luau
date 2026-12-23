@@ -2313,7 +2313,7 @@ local function gagner(joueur, n, raison)
 			e.total.Value += n -- classement : ce qui a vraiment été volé
 		end
 		Economie.quete(joueur, raison, raison == "butin" and n or 1)
-		n = math.round(n * Partie.prime(joueur) * (e.passes.vip and 2 or 1))
+		n = math.round(n * Partie.prime(joueur, raison) * (e.passes.vip and 2 or 1))
 		e.pieces.Value += n
 		if manche then
 			manche.gains[joueur] = (manche.gains[joueur] or 0) + n
@@ -3191,7 +3191,7 @@ function bruit(joueur, portee)
 	if classe == "Chaos" and portee == CONFIG.PorteeBruit.tiroir then
 		return -- il a l'habitude de fouiller
 	end
-	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1)
+	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
 	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
 		effetClient:FireClient(manche.proprio, "bruit", joueur.Character)
 		manche.proprio:SetAttribute("Bruit", os.clock())
@@ -3774,7 +3774,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 		jouerSon(cri[1], ou, 2, cri[2], 400)
 	end,
 	teleporter = teleporter, lattes = lattes, BARDAGE = BARDAGE, BOISERIE = BOISERIE,
-	convoi = DEHORS.convoi, creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
+	convoi = DEHORS.convoi, creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, couperCourant = couperCourant, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
 })
 
 -- Scènes de fin, loin sous la carte (module Hub) : la tanière des ratons, avec le cerf en cage, et le salon du chasseur.
@@ -4059,7 +4059,7 @@ local function jouerManche(joueurs, rng, maison)
 
 	local bilans, gagnants, perdants = {}, {}, {}
 	local livres, voulu, argent = manche.livres, manche.quota, manche.argent
-	local participants = {}
+	local participants, surnoms = {}, nil
 	for _, j in joueurs do
 		if manche.intrus[j] ~= "parti" then -- qui a quitté reste tranquille à la décharge
 			table.insert(participants, j)
@@ -4071,6 +4071,7 @@ local function jouerManche(joueurs, rng, maison)
 	for _, j in participants do
 		Economie.quete(j, "manche", 1)
 	end
+	surnoms = Partie.surnoms(participants)
 	for _, j in participants do
 		if j.Parent then
 			sortirArmoire(j)
@@ -4083,7 +4084,7 @@ local function jouerManche(joueurs, rng, maison)
 				camp = intrusGagnent and "raton" or "cerf",
 				livres = livres, voulu = voulu,
 				butin = "Butin volé : " .. livres .. " / " .. voulu .. " objets, $" .. argent,
-				gains = manche.gains[j] or 0,
+				gains = manche.gains[j] or 0, surnoms = surnoms,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
 			if gagne then
@@ -4196,7 +4197,7 @@ local function accueillir(joueur)
 	local total = Instance.new("IntValue")
 	total.Name = "Butin"
 	total.Parent = stats
-	local e = { pieces = pieces, total = total, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, etape = 0, endurance = 100, prochainBruit = 0, classe = CLASSES[math.random(#CLASSES)], preference = "auto" }
+	local e = { pieces = pieces, total = total, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, faits = {}, nuit = {}, etape = 0, endurance = 100, prochainBruit = 0, classe = CLASSES[math.random(#CLASSES)], preference = "auto" }
 	etat[joueur] = e
 	joueur:SetAttribute("Classe", e.classe)
 	joueur:SetAttribute("Preference", e.preference)

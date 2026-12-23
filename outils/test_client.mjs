@@ -31,7 +31,8 @@ const txt=()=>g.ecran.desc().filter(x=>x.c==="TextLabel").map(x=>x.pr.Text);cons
 try{for(const cage of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;ev.ev.OnClientEvent.tirer("attrape",p,cage);const duree=T0-t,yeux=new V(0,6.5,-.78),pres=Math.min(...cams.map(([,q])=>Math.hypot(q.p.X-yeux.X,q.p.Y-yeux.Y,q.p.Z-yeux.Z)));
  if(!(duree>3.3&&duree<4.6&&pres<1.2&&pres>.4))throw Error("durée "+duree.toFixed(2)+" distance "+pres.toFixed(2));if(k===5)console.log("ok jumpscare",cage?"cage":"éliminé",duree.toFixed(2)+" s, yeux à",pres.toFixed(2))}
  if(!vus.has("CAPTURÉ")||!vus.has("ÉLIMINÉ"))throw Error("titres absents");
- for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["livres",3],["voulu",5],["butin","b"],["gains",40]]))}
+ for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["livres",3],["voulu",5],["butin","b"],["gains",40],["surnoms",M.tab(["Ana : Roi du butin ($90)","Bob : Touriste","C : Touriste","D : Touriste","E : Touriste"])]]))}
+ if(!vus.has("Ana : Roi du butin ($90)")||!vus.has("E : Touriste"))throw Error("surnoms absents");
  if(!vus.has("Il manquait 2 objets"))throw Error("objets manquants non dits");console.log("ok défaite")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
 
 // La caméra panique quand le cerf est là, se calme quand il s'éloigne, et ne bouge pas avec « Doux ».

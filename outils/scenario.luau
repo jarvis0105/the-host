@@ -33,7 +33,20 @@ assert(etat[A] and etat[B], "fiches")
 local function ici(j) return racine(j).Position end
 local function marcher(j, p) racine(j).CFrame = CFrame.new(p) end -- comme le ferait le client
 local function maisonNeuve() local r = Random.new(4) local mz = construireMaison(genererPlan(r), r) Partie.decharge(mz) return r, mz end
-local fin = {}
+local fin, n = {}, 0
+local piloter = Partie.piloter
+function Partie.piloter() end -- le scénario le lance lui-même, au premier plan
+local function avancerBot(bot) -- ce que ferait la physique en un dixième de seconde
+	local h, humain = racine(bot), bot.Character.Humanoid
+	local but = humain.Vers or h.Position
+	local d = (but - h.Position) * V(1, 0, 1)
+	local pas = math.min(d.Magnitude, (humain.WalkSpeed or 0) * 0.1)
+	h.AssemblyLinearVelocity = d.Magnitude > 0.1 and d.Unit * pas * 10 or Vector3.zero
+	if d.Magnitude > 0.1 then
+		h.CFrame = CFrame.lookAt(h.Position + d.Unit * pas, h.Position + d.Unit * (pas + 1))
+	end
+end
+CONFIG.ChanceContrat = 0 -- la partie 9 les essaie un par un
 
 ---- 1. Capture, puis réinitialisation du personnage
 etat[D].preference = "cerf"
@@ -206,18 +219,6 @@ assert(D:GetAttribute("Reveil") == nil and D:GetAttribute("EmbuscadeFin") == nil
 print("1. capture, triche et cerf : bon")
 
 ---- 2. Seul contre le cerf joué par l'ordinateur : il entend, il vient, il frappe, il capture ; puis tout est rangé
-local function avancerBot(bot) -- ce que ferait la physique en un dixième de seconde
-	local h, humain = racine(bot), bot.Character.Humanoid
-	local but = humain.Vers or h.Position
-	local d = (but - h.Position) * V(1, 0, 1)
-	local pas = math.min(d.Magnitude, (humain.WalkSpeed or 0) * 0.1)
-	h.AssemblyLinearVelocity = d.Magnitude > 0.1 and d.Unit * pas * 10 or Vector3.zero
-	if d.Magnitude > 0.1 then
-		h.CFrame = CFrame.lookAt(h.Position + d.Unit * pas, h.Position + d.Unit * (pas + 1))
-	end
-end
-local piloter = Partie.piloter
-function Partie.piloter() end -- le scénario le lance lui-même, au premier plan
 local r2, mz2 = maisonNeuve()
 n = 0
 local pilote, bot, loinAvant, essai, regarde = false, nil, nil, nil, nil
@@ -343,7 +344,7 @@ for id in CONFIG.Lieux do
 	local r4, mz4 = maisonNeuve()
 	A:SetAttribute("Lieu", id) A:SetAttribute("Difficulte", "cauchemar")
 	Partie.regler({ A }, mz4, r4)
-	assert(mz4.lieu == id and Partie.diff == CONFIG.Difficultes.cauchemar, "vote " .. id)
+	assert(mz4.lieu == id and Partie.diff.nom == "Cauchemar", "vote " .. id)
 	n = 0
 	local vu
 	brancherPas(function()
@@ -495,6 +496,96 @@ for lieu, qui in { chateau = "chevalier", backrooms = "creature" } do
 	print("8. l'ordinateur en " .. qui .. " : bon")
 end
 A:SetAttribute("Lieu", nil)
+
+---- 9. Les contrats : chacun change vraiment sa règle, et rien d'autre ; l'aide ne sort qu'une fois ; les surnoms suivent ce qui s'est passé
+do
+	local tous, chance = CONFIG.Contrats, CONFIG.ChanceContrat
+	CONFIG.ChanceContrat = 1
+	A:SetAttribute("Lieu", "manoir") A:SetAttribute("Difficulte", "normal")
+	etat[A].total.Value = 0 etat[A].faits = {}
+	local r0, mz0 = maisonNeuve()
+	Partie.regler({ A }, mz0, r0)
+	assert(Partie.contrat.nom == nil and Partie.diff.gains == 1, "pas de contrat pour un débutant")
+	mz0.dossier:Destroy()
+	etat[A].faits.manche, etat[A].chargeOk, etat[A].aides = 3, true, {}
+	local evenement, envois = effetClient.evenement, {}
+	local avant = effetClient.FireClient
+	effetClient.FireClient = function(self, j, nom, ...)
+		if j == A and (nom == "aide" or nom == "alerte") then table.insert(envois, { nom, ... }) end
+		return avant(self, j, nom, ...)
+	end
+	local function recu(nom, debut)
+		local k = 0
+		for _, e in envois do k += e[1] == nom and e[2]:find(debut, 1, true) == 1 and 1 or 0 end
+		return k
+	end
+	for id, c in tous do
+		brancherPas(nil)
+		CONFIG.Contrats = { [id] = c }
+		table.clear(envois)
+		local r9, mz9 = maisonNeuve()
+		Partie.regler({ A }, mz9, r9)
+		assert(Partie.contrat == c, "contrat " .. id)
+		local n, coupures, noir, debut = 0, 0, false, nil
+		brancherPas(function()
+			n += 1
+			if not manche or manche.finie then return end
+			debut = debut or os.clock()
+			manche.gele = true vitesseProprio()
+			if n == 3 then
+				assert(manche.quota == CONFIG.Quotas[1] + (c.quota or 0), id .. " : quota " .. manche.quota)
+				assert(#manche.butins == manche.quota + (c.choix or 6), id .. " : objets " .. #manche.butins)
+				assert(math.abs(manche.fin - manche.debut - 300 - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
+				assert(math.abs(Partie.prime(A) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
+				if c.prix then
+					local b = manche.butins[2]
+					assert(b:GetAttribute("Valeur") % c.prix == 0 and b.ProximityPrompt.ActionText:find("commande", 1, true) and manche.commande == b:GetAttribute("Nom"), "commande")
+				end
+				-- deux objets en main, un coup : combien tombent ?
+				etat[A].invulnerable = 0
+				teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
+				local pris = 0
+				for _, b in manche.butins do
+					if pris < 2 and b:GetAttribute("Places") == 1 then
+						actions[b.ProximityPrompt](A)
+						pris += 1
+					end
+				end
+				assert(#etat[A].sac == 2, "deux objets")
+				Partie.degats(A, 1)
+				assert(#etat[A].sac == 2 - (c.chute or 1), id .. " : il en reste " .. #etat[A].sac)
+				-- livraison : combien de cœurs ?
+				etat[A].vie = 1
+				if #etat[A].sac == 0 then
+					for _, b in manche.butins do
+						if #etat[A].sac == 0 and b.Parent and b:GetAttribute("Places") == 1 then b.ProximityPrompt.Enabled = true actions[b.ProximityPrompt](A) end
+					end
+				end
+				etat[A].entrave = 0
+				teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
+			elseif n == 6 then
+				assert(etat[A].vie == 1 + (c.soin or 1), id .. " : coeurs " .. etat[A].vie)
+			end
+			local eteint = mz9.courantCoupe
+			coupures += eteint and not noir and 1 or 0
+			noir = eteint
+			if os.clock() > debut + (c.coupures and 95 or 22) then manche.fin = os.clock() end
+		end)
+		jouerManche({ A }, r9, mz9)
+		assert(recu("alerte", c.nom .. ". ") == 1, id .. " : annoncé " .. recu("alerte", c.nom .. ". ") .. " fois")
+		assert(c.coupures and coupures >= 2 or not c.coupures and coupures == 0, id .. " : coupures " .. coupures)
+		print("9. contrat " .. id .. " : bon")
+	end
+	for id in etat[A].aides do assert(CONFIG.Aides[id], "aide inconnue " .. id) end
+	assert(etat[A].aides.touche and etat[A].aides.butin, "les situations rencontrées ont été expliquées")
+	-- les surnoms : le meilleur, un seul chacun
+	etat[A].nuit, etat[B].nuit, etat[D].nuit = { butin = 90, relever = 1, tiroir = 5 }, { butin = 200, recu = 4 }, {}
+	local l = table.concat(Partie.surnoms({ A, B, D }), "|")
+	assert(l == A.DisplayName .. " : Ange gardien (1 sauvetage)|Bob : Roi du butin ($200)|Dan : Touriste", l)
+	effetClient.FireClient, CONFIG.Contrats, CONFIG.ChanceContrat = avant, tous, chance
+	etat[A].chargeOk = false
+	print("9. aide et surnoms : bon")
+end
 
 ---- 6. Une erreur en pleine partie : le serveur ne reste pas bloqué
 local r6 = Random.new(6)

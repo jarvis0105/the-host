@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "23 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "24 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -8,6 +8,19 @@ local CONFIG = {
 		facile = { ordre = 1, nom = "Facile", duree = 360, cerf = { 0, 0.5 }, vitesse = -0.08, quota = 0, gains = 0.7 },
 		normal = { ordre = 2, nom = "Normal", duree = 300, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
 		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 270, cerf = { 0.5, 1 }, vitesse = 0.02, quota = 1, gains = 1.5 },
+	},
+	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
+	-- duree et quota s'ajoutent, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
+	-- coupures : secondes entre deux pannes ; chute : objets perdus par coup ; choix : objets en plus du quota (6 d'habitude) ; soin : cœurs par livraison.
+	ChanceContrat = 0.7,
+	Contrats = {
+		commande = { nom = "Commande spéciale", effet = "%s : payé triple", prix = 3 },
+		express = { nom = "Livraison express", effet = "Une minute de moins, ratons payés x1,5", duree = -60, gains = 1.5 },
+		panne = { nom = "Quartier en panne", effet = "Le courant saute souvent, ratons payés x1,25", coupures = { 26, 40 }, gains = 1.25 },
+		oreilles = { nom = "Oreilles fines", effet = "On entend les ratons de plus loin, ratons payés x1,3", ouie = 1.35, gains = 1.3 },
+		perces = { nom = "Sacs percés", effet = "Un coup fait tomber deux objets, ratons payés x1,25", chute = 2, gains = 1.25 },
+		videe = { nom = "Maison vidée", effet = "Un objet de moins à livrer, mais bien moins de choix", quota = -1, choix = 2 },
+		cassecroute = { nom = "Casse-croûte", effet = "Chaque livraison rend deux cœurs, ratons payés x0,8", soin = 2, gains = 0.8 },
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
@@ -137,6 +150,57 @@ local CONFIG = {
 		{ id = "gagner", texte = "Gagne une partie", raisons = { "victoire" }, but = 1, pieces = 50, icone = "couronne" },
 		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 ratons", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
 	},
+	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
+	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
+	Aides = {
+		butin = "Le butin brille en or sous ta lampe ({lampe}). Pour le voler, {tenir}.",
+		sac = "Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.",
+		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit.",
+		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
+		touche = "Un coup coûte un cœur et fait tomber du butin. Une livraison rend un cœur.",
+		souffle = "À bout de souffle ! Marche un instant, il revient vite.",
+		copain = "Un copain est à terre. Va près de lui et {tenir} pour le relever.",
+		lancer = "Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.",
+		cadran = "Un point rouge sur ton cadran, à gauche : un bruit vient de là.",
+		cachette = "Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.",
+	},
+	Touches = { -- { clavier, manette, téléphone }
+		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
+	},
+	-- La carrière. Rangs : la réputation, c'est le butin volé en tout, plus ce que rapporte chaque action (Reputation) ; `pieces` est versé en y arrivant.
+	Reputation = { victoire = 50, attrape = 40, relever = 25, liberation = 25 },
+	Rangs = {
+		{ points = 0, nom = "Fouille-poubelles", pieces = 0 },
+		{ points = 300, nom = "Chapardeur", pieces = 100 },
+		{ points = 1000, nom = "Monte-en-l'air", pieces = 200 },
+		{ points = 2500, nom = "Cambrioleur", pieces = 300 },
+		{ points = 5000, nom = "Perceur de coffres", pieces = 500 },
+		{ points = 10000, nom = "Cerveau du casse", pieces = 800 },
+		{ points = 20000, nom = "Légende des poubelles", pieces = 1500 },
+	},
+	-- Succès : trois paliers chacun, payés tout seuls. `raisons` : ce que le serveur compte, comme pour les quêtes.
+	PiecesSucces = { 50, 150, 400 },
+	Succes = {
+		{ nom = "Déménageur", texte = "Livre %d objets", raisons = { "objet" }, paliers = { 10, 50, 200 }, icone = "sac" },
+		{ nom = "Bande gagnante", texte = "Gagne %d parties", raisons = { "victoire" }, paliers = { 3, 15, 50 }, icone = "couronne" },
+		{ nom = "Ange gardien", texte = "Relève ou libère %d copains", raisons = { "relever", "liberation" }, paliers = { 5, 20, 75 }, icone = "raton" },
+		{ nom = "Batterie de cuisine", texte = "Touche le chasseur %d fois", raisons = { "coup", "lancer" }, paliers = { 5, 30, 100 }, icone = "casserole" },
+		{ nom = "Curieux", texte = "Fouille %d tiroirs", raisons = { "tiroir" }, paliers = { 20, 100, 300 }, icone = "piece" },
+		{ nom = "Gardien", texte = "Chasseur : attrape %d ratons", raisons = { "attrape" }, paliers = { 5, 25, 80 }, icone = "cerf" },
+		{ nom = "Tour du quartier", texte = "Lieux où tu as gagné : %d", raisons = { "lieu" }, paliers = { 1, 3, 5 }, icone = "ticket" },
+		{ nom = "Même pas peur", texte = "Gagne %d parties en Cauchemar", raisons = { "cauchemar" }, paliers = { 2, 8, 25 }, icone = "boule" },
+	},
+	-- Le surnom de fin de partie : un par joueur, au meilleur de chaque ligne, dans l'ordre. `mot` : l'unité, écrite avec le compte.
+	Surnoms = {
+		{ nom = "Ange gardien", raisons = { "relever", "liberation" }, min = 1, mot = "sauvetage" },
+		{ nom = "Roi du butin", raisons = { "butin" }, min = 60, mot = "$" },
+		{ nom = "Gardien féroce", raisons = { "attrape" }, min = 1, mot = "capture" },
+		{ nom = "Main lourde", raisons = { "coup", "lancer" }, min = 2, mot = "coup" },
+		{ nom = "Aimant à hache", raisons = { "recu" }, min = 2, mot = "coup" },
+		{ nom = "Vide-tiroirs", raisons = { "tiroir" }, min = 2, mot = "tiroir" },
+		{ nom = "Petites mains", raisons = { "butin" }, min = 1, mot = "$" },
+	},
+	SurnomDefaut = "Touriste",
 	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
 	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
 	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 11.7 },

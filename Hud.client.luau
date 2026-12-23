@@ -85,16 +85,21 @@ local function montrerObjectif() -- huit secondes, le temps de le lire
 	bond(objectif, 1.06)
 end
 local etape -- le texte de la consigne
+local conseil, conseilFin = nil, 0 -- l'aide des premières parties, écrite à la place de la consigne
 local function tailleObjectif() -- une ligne si elle tient, sinon deux
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	objectif.Size = UDim2.fromOffset(tactile and 400 or 236, (tactile or #etape.Text < 34) and 40 or 60)
+	objectif.Size = conseil and UDim2.fromOffset(tactile and 430 or 290, tactile and 62 or 88) or UDim2.fromOffset(tactile and 400 or 236, (tactile or #etape.Text < 34) and 40 or 60)
+	objectif.UIStroke.Color, objectif.UIStroke.Transparency = conseil and H.JAUNE or H.OS, conseil and 0.35 or 0.82
 end
 etape = mot(objectif, "", UDim2.fromOffset(212, 46), UDim2.fromOffset(12, 7), MOYEN)
 etape.TextWrapped = true
 local butins, livresVus = {}, 0
 local function majEtape()
 	local livres, quota = tableau:GetAttribute("Livres") or 0, tableau:GetAttribute("Quota") or 0
-	local t = joueur:GetAttribute("Consigne")
+	if joueur:GetAttribute("Consigne") then -- en cage : la consigne passe avant l'aide
+		conseil = nil
+	end
+	local t = conseil or joueur:GetAttribute("Consigne")
 	if not t and estCerf() then
 		t = quota > 0 and quota - livres == 1 and "Un objet de plus et ils gagnent" or "Protège ton butin"
 	elseif not t then
@@ -163,6 +168,16 @@ function EFFETS.alerte(contenu, couleur, duree)
 			alerte.Visible = false
 		end
 	end
+end
+
+function EFFETS.aide(id) -- {touche} devient celle de l'appareil en main
+	local prefere = UserInputService.PreferredInput
+	local n = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
+	conseil, conseilFin = CONFIG.Aides[id]:gsub("{(%w+)}", function(nom)
+		return CONFIG.Touches[nom][n]
+	end), os.clock() + 10
+	majEtape()
+	objectifFin = conseilFin
 end
 
 -- La pastille d'alerte, la même pour les deux rôles : elle dit que ça empire, deux secondes, puis laisse l'écran libre.
@@ -969,6 +984,10 @@ RunService.Heartbeat:Connect(function()
 		p.cadre.Visible = os.clock() < p.fin
 		alarme = alarme or p.cadre.Visible
 	end
+	if conseil and os.clock() > conseilFin then
+		conseil = nil
+		majEtape()
+	end
 	-- Au doigt, la consigne et l'alerte partagent la même place : l'alerte passe devant.
 	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin and not (alarme and objectif.AnchorPoint.X == 0.5)
 	if raton.Enabled and h then
@@ -998,9 +1017,8 @@ RunService.Heartbeat:Connect(function()
 			compteTerre.Text = "Debout dans " .. debout(joueur) .. " s"
 		end
 		if joueur:GetAttribute("Classe") == "Brain" then
-			local maison = workspace:FindFirstChild("Maison")
-			for _, o in maison and maison:GetChildren() or {} do
-				if o.Name == "Butin" and (o.Position - h.Position).Magnitude < 38 then
+			for _, o in game:GetService("CollectionService"):GetTagged("Butin") do -- pas les milliers d'enfants de la maison, quinze fois par seconde
+				if (o.Position - h.Position).Magnitude < 38 then
 					montrerPrix(o, 1)
 				end
 			end

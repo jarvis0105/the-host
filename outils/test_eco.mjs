@@ -1,18 +1,23 @@
 import*as M from"./monde.mjs";import fs from"fs";
 let s=fs.readFileSync(M.D+"Economie.luau","utf8");const cfg=fs.readFileSync(M.D+"Config.luau","utf8");
 // chaque quête compte une action que le serveur envoie vraiment
-const srv=["Maison.server.luau","Partie.luau"].map(f=>fs.readFileSync(M.D+f,"utf8")).join("\n");for(const[,r]of cfg.matchAll(/raisons = \{([^}]*)\}/g))for(const[,q]of r.matchAll(/"(\w+)"/g))if(!new RegExp(`(gagner|quete)\\(.*"${q}"`).test(srv))throw Error("quête impossible : "+q);
+const srv=["Maison.server.luau","Partie.luau","Economie.luau"].map(f=>fs.readFileSync(M.D+f,"utf8")).join("\n");for(const[,r]of cfg.matchAll(/raisons = \{([^}]*)\}/g))for(const[,q]of r.matchAll(/"(\w+)"/g))if(q!=="recu"&&!new RegExp(`(gagner|quete|compter)\\(.*"${q}"`).test(srv))throw Error("quête impossible : "+q);
 const t=`
 local Fabrique = (function()
 ${s}
 end)()
 local Quetes = (function()
 ${cfg}
-end)().Quetes
-local j = { UserId = 7, Parent = true }
+end)()
+local Regles = Quetes
+Quetes = Regles.Quetes
+Regles.Packs, Regles.Passes = {}, {}
+local function pose(j, k, v) j[k] = v end
+local j = { UserId = 7, Parent = true, SetAttribute = pose }
 local dits, vetu, paye = {}, 0, 0
-local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {} }
-local E = Fabrique({ CONFIG = { Quetes = Quetes, Packs = {}, Passes = {}, Classes = {}, CadeauQuotidien = {} }, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, gagner = function(_, n, raison) paye += n assert(raison == "quete") end, afficherClassement = function() end })
+local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, faits = {}, nuit = {} }
+local succes, primes = 0, 0
+local E = Fabrique({ CONFIG = Regles, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, gagner = function(_, n, raison) if raison == "succes" then succes += n elseif raison == "rang" then primes += n else paye += n assert(raison == "quete") end end, afficherClassement = function() end })
 local function code(c) e.prochainCode = nil E.code(j, c) end
 code("raton") assert(e.pieces.Value == 100 and e.codes.RATON, "accepte")
 code("RATON") assert(e.pieces.Value == 100, "pas deux fois")
@@ -36,18 +41,39 @@ e.quetes.jour -= 1 assert(E.infos(j).quetes[1].fait == 0, "nouveau jour")
 -- Roblox ne répond pas pour le passe : l'article porté n'est ni mis ni oublié, puis il revient
 do
 	local disque = { joueur_8 = { pieces = 5, equipe = { pelage = "pelage_galaxie", tete = "couronne" }, possede = {} } }
-	local muet, h, boucle = true, { UserId = 8, Parent = true }, nil
+	local muet, h, boucle = true, { UserId = 8, Parent = true, SetAttribute = pose }, nil
 	game:GetService("DataStoreService").GetDataStore = function() return { UpdateAsync = function(_, k, f) local n = f(disque[k]) if n then disque[k] = n end end } end
 	game:GetService("MarketplaceService").UserOwnsGamePassAsync = function() if muet then error("panne") end return true end
 	local p = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, etape = 0 }
-	local F = Fabrique({ CONFIG = { Quetes = Quetes, Packs = {}, Passes = { fourrures = { id = 9 } }, Classes = {}, CadeauQuotidien = { base = 1, parJour = 1, joursMax = 7 } }, etat = { [h] = p }, rgb = Color3.fromRGB, alerte = function() end, flux = function() end, etape = function() end, rhabiller = function() end, racine = function() end, gagner = function() end, afficherClassement = function() end, effetClient = { FireClient = function() end } })
+	local F = Fabrique({ CONFIG = { Quetes = Quetes, Reputation = Regles.Reputation, Rangs = Regles.Rangs, Succes = Regles.Succes, PiecesSucces = Regles.PiecesSucces, Packs = {}, Passes = { fourrures = { id = 9 } }, Classes = {}, CadeauQuotidien = { base = 1, parJour = 1, joursMax = 7 } }, etat = { [h] = p }, rgb = Color3.fromRGB, alerte = function() end, flux = function() end, etape = function() end, rhabiller = function() end, racine = function() end, gagner = function() end, afficherClassement = function() end, effetClient = { FireClient = function() end } })
 	F.charger(h) assert(p.chargeOk and p.equipe.pelage == nil and p.equipe.tete == nil and p.passesDoute, "en doute")
-	F.partir(h) assert(disque.joueur_8.equipe.pelage == "pelage_galaxie" and disque.joueur_8.equipe.tete == nil, "pas oublié")
+	p.faits.objet, p.aides.butin = 4, true F.partir(h) assert(disque.joueur_8.faits.objet == 4 and disque.joueur_8.aides.butin and disque.joueur_8.equipe.pelage == "pelage_galaxie" and disque.joueur_8.equipe.tete == nil, "pas oublié")
 	assert(disque.joueur_8.pieces == 6 and disque.joueur_8.verrou == nil, "pieces ecrites, verrou rendu")
 	muet = false p.equipe, p.passes = {}, {} disque.joueur_8.verrou = nil
-	F.charger(h) assert(p.passes.fourrures and p.equipe.pelage == "pelage_galaxie", "revenu")
+	F.charger(h) assert(p.faits.objet == 4 and p.aides.butin and p.rang == 1 and p.passes.fourrures and p.equipe.pelage == "pelage_galaxie", "revenu")
 	assert(p.pieces.Value == 12 and disque.joueur_8.verrou, "pieces relues, verrou pris") -- 6 déjà là + 6 du disque, un seul cadeau par jour
 end
-print("TOUT BON : codes, achats et quêtes")
+-- La carrière : comptée, payée une fois par palier, gardée dans la fiche ; un rang donne son titre, qu'on ne peut pas acheter
+do
+	e.faits, e.nuit, e.total.Value, e.rang, succes, primes = {}, {}, 0, nil, 0, 0
+	E.rang(j, true) assert(e.rang == 1 and j.Rang == Regles.Rangs[1].nom and primes == 0, "premier rang")
+	e.pieces.Value = 99999 E.article(j, "titre_rang3") assert(not e.possede.titre_rang3 and e.pieces.Value == 99999, "un titre de rang ne s'achète pas")
+	E.quete(j, "objet", 9) assert(succes == 0, "pas encore")
+	E.quete(j, "objet", 2) assert(succes == 50, "premier palier : " .. succes)
+	E.quete(j, "objet", 1) assert(succes == 50, "une seule fois")
+	E.quete(j, "objet", 200) assert(succes == 600, "deux paliers d'un coup : " .. succes)
+	assert(E.infos(j).carriere.succes[1] == 212 and e.nuit.objet == 212, "compteurs")
+	e.total.Value = 1100 E.quete(j, "butin", 100)
+	assert(e.rang == 3 and primes == 300 and e.possede.titre_rang3 and not e.possede.titre_rang5 and E.infos(j).carriere.promu, "deux rangs d'un coup : " .. primes)
+	E.article(j, "titre_rang3") assert(e.equipe.titre == "titre_rang3", "porté")
+	E.quete(j, "attrape", 1) assert(primes == 300 and E.infos(j).carriere.points == 1140, "réputation du chasseur")
+	local partie = game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
+	if not partie then partie = Instance.new("Configuration") partie.Name = "PartieEnCours" partie.Parent = game:GetService("ReplicatedStorage") end
+	partie:SetAttribute("Lieu", "chalet") partie:SetAttribute("Diff", "cauchemar")
+	E.quete(j, "victoire", 1) E.quete(j, "victoire", 1)
+	assert(e.faits.lieu == 1 and e.faits.cauchemar == 2 and e.faits.victoire == 2, "lieux et cauchemar")
+	e.chargeOk = false E.quete(j, "objet", 5) assert(e.faits.objet == 212 and e.nuit.objet == 217, "rien dans la fiche avant qu'elle arrive") e.chargeOk = true
+end
+print("TOUT BON : codes, achats, quêtes et carrière")
 `;
 try{M.charger("test",t,M.scr)}catch(e){console.log("ECHEC",e.message.slice(0,300))}

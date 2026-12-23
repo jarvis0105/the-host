@@ -28,7 +28,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Haut gauche | Ma plaque (liseré jaune), puis une par copain : cœurs, « À terre, 9 s » ou « En cage » | `Classe`, `Vie`, `Statut`, `DeboutA` |
 | Haut centre | Temps et butin livré en jaune ; dessous, l'alerte brève et ses trois griffures | `Livres`, `Quota`, `Danger` |
 | Tout l'écran | Gauche, droite et haut ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Rien en bas, pas de dessin. | `Danger` |
-| Haut droite | Plan sur papier ; dessous, la consigne : au départ, sac plein, ou envoyée par le serveur. Jamais pour redire la flèche. | positions, `Sac`, `Consigne` |
+| Haut droite | Plan sur papier ; dessous, la consigne : au départ, sac plein, ou envoyée par le serveur. Jamais pour redire la flèche. L'aide des premières parties prend sa place 10 s, liseré jaune, sauf en cage. | positions, `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide | position |
 | Bas centre | Souffle ; un mot sur le bruit seulement en courant ou en étant discret ; quatre capacités | `Allure`, `Endurance`, `Recharge1` |
 | Bas droite | Le sac, sur une ligne : dessin, places, valeur | `Sac`, `SacMax` |

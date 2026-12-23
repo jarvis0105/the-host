@@ -405,7 +405,7 @@ end
 
 C.Onglets = { { "skins", "Skins" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "emotes", "Emotes" }, { "effets", "Effets, titres" }, { "animations", "Animations" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
 
--- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces.
+-- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 C.Articles = {
 	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 250, slot = "pelage", couleur = rgb(44, 40, 66), effet = "Pelage de ton raton" },
 	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 250, slot = "pelage", couleur = rgb(204, 142, 62), effet = "Pelage de ton raton" },
@@ -464,6 +464,11 @@ C.Articles = {
 	{ id = "titre_butin", onglet = "effets", nom = "Maître du butin", passe = "collection", slot = "titre", dessin = "sac", effet = "Titre : à la décharge et en fin de partie" },
 	{ id = "titre_cauchemar", onglet = "effets", nom = "Cauchemar des bois", passe = "collection", slot = "titre", dessin = "cerf", effet = "Titre : à la décharge et en fin de partie" },
 
+	-- Gagnés en jouant : le rang les donne (Rangs, dans Config). Ni pièces ni Robux.
+	{ id = "titre_rang3", onglet = "effets", nom = "Monte-en-l'air", rang = 3, slot = "titre", dessin = "couronne", effet = "Titre offert au rang Monte-en-l'air" },
+	{ id = "titre_rang5", onglet = "effets", nom = "Perceur de coffres", rang = 5, slot = "titre", dessin = "couronne", effet = "Titre offert au rang Perceur de coffres" },
+	{ id = "titre_rang7", onglet = "effets", nom = "Légende des poubelles", rang = 7, slot = "titre", dessin = "couronne", effet = "Titre offert au rang Légende des poubelles" },
+
 	-- Mouvements seulement : la vitesse ne change pas. { repos, marche, course } du catalogue officiel Roblox.
 	{ id = "allure_pointe", onglet = "animations", nom = "Pointe des pattes", prix = 300, slot = "demarche", allure = "pointe", effet = "Faux furtif : même vitesse, même bruit" },
 	{ id = "allure_lourd", onglet = "animations", nom = "Dandinement lourd", prix = 300, slot = "demarche", allure = "lourd", effet = "Même vitesse, l'air plus fatigué" },
@@ -485,7 +490,7 @@ C.Articles = {
 -- Rareté : seulement l'allure et le prix, jamais un avantage. Les consommables n'en ont pas.
 C.Raretes = { { "COMMUN", rgb(150, 146, 156) }, { "RARE", rgb(74, 140, 214) }, { "ÉPIQUE", rgb(160, 84, 255) }, { "LÉGENDAIRE", rgb(255, 184, 74) } }
 function C.rarete(a)
-	return not a.conso and C.Raretes[(a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
+	return not a.conso and C.Raretes[a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
 end
 C.Essai = { pelage = true, tete = true, visage = true, effet = true, demarche = true, emote = true, tenue = true, sac = true } -- ce qui se voit sur la place
 -- Teint un corps et lui met son costume. accrocher(corps, { membre }, propriétés, décalage, dossier) : celui du serveur soude, celui des portraits pose.

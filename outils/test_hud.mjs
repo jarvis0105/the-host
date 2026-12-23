@@ -16,6 +16,10 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Quota",4);T("Livres",0);T("Reste",200);pas();
  veut("Hud","3:20");veut("Hud","Fouille la maison");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();veut("HudRaton","3/5");veut("HudRaton","$68");veut("Hud","Fouille la maison",false);veut("Hud","amionnette",false);
  A("Sac","Diadème maudit:3:120|Télé:2:40");pas();veut("HudRaton","5/5");veut("Hud","Sac plein");A("Sac","");T("Livres",2);ev.tirer("livre",160);pas();veut("HudRaton","vide");
+ // l'aide : la touche de l'appareil, dix secondes, et la consigne de la cage passe avant
+ for(const id of M.charger("Config.luau")[0].get("Aides").m.keys()){ev.tirer("aide",id);pas();const l=textes(ecran("Hud")).join(" ");if(/[{}]/.test(l))throw Error("touche non remplacée : "+l)}
+ ev.tirer("aide","proche");pas();veut("Hud",{KeyboardAndMouse:"(Ctrl)",Gamepad:"(B)",Touch:"(bouton des pas)"}[mode]);A("Consigne","En cage !");pas();veut("Hud","En cage !");A("Consigne",undefined);
+ ev.tirer("aide","sac");pas();veut("Hud","Livre en plusieurs");t+=11;pas();veut("Hud","Livre en plusieurs",false);
  for(const a of["sprint","discret","marche"]){A("Allure",a);pas()}for(const d of[.9,.6,.2,1]){A("Danger",d);pas();if(d===.2)veut("HudRaton","COUCOU !")}pas();veut("HudRaton","COUCOU !",false);
  joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudRaton","À terre, 9 s");veut("HudRaton","En cage");veut("HudRaton","Éliminé");
  joueurs[0].SetAttribute("Statut","actif");pas();veut("HudRaton","9 s",false);A("Statut","aterre");A("DeboutA",n()+7);A("Vie",1);pas();veut("HudRaton","Debout dans");A("Statut","actif");pas();veut("HudRaton","Debout dans",false);ev.tirer("entendu");

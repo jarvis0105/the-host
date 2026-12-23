@@ -464,6 +464,7 @@ return function(o)
 			w.Part0, w.Part1, w.Parent = objet, p, p
 		end
 		o.lumiere(objet, def == DIADEME and 16 or 8, def == DIADEME and 2 or 1.2, rgb(255, 196, 96))
+		objet:AddTag("Butin") -- le client le retrouve sans parcourir les milliers de pièces de la maison
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText, prompt.ActionText = def[1], def[1] .. "  $" .. def[2] .. (def == DIADEME and "  (compte double)" or "")
 		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.5, 7, false
@@ -506,17 +507,25 @@ return function(o)
 		return objet
 	end
 
-	-- Six objets de plus que demandé, tirés au sort : le cerf ne peut pas tous les garder.
+	-- Six objets de plus que demandé (sauf contrat), tirés au sort : le cerf ne peut pas tous les garder.
 	function P.semer(lieux, quota, rng)
 		local m = o.manche()
 		m.butins, m.pieges, m.traces, m.livres, m.quota, m.argent = {}, {}, {}, 0, quota, 0
+		m.contrat, m.debut = P.contrat, os.clock()
 		tableau:SetAttribute("Quota", quota)
 		tableau:SetAttribute("Livres", 0)
 		tableau:SetAttribute("Argent", 0)
 		local melange = table.clone(BUTINS)
 		rng:Shuffle(melange)
-		for k = 1, math.min(quota + 6, #lieux) do
+		for k = 1, math.min(quota + (m.contrat.choix or 6), #lieux) do
 			table.insert(m.butins, creerButin(k == 1 and DIADEME or melange[(k - 2) % #melange + 1], table.remove(lieux, rng:NextInteger(1, #lieux))))
+		end
+		if m.contrat.prix then -- jamais le diadème : il vaut déjà double
+			local objet = m.butins[2]
+			local valeur = objet:GetAttribute("Valeur") * m.contrat.prix
+			objet:SetAttribute("Valeur", valeur)
+			objet.ProximityPrompt.ActionText = objet:GetAttribute("Nom") .. "  $" .. valeur .. "  (commande)"
+			m.commande = objet:GetAttribute("Nom")
 		end
 	end
 
@@ -575,7 +584,7 @@ return function(o)
 		table.sort(meilleurs)
 		return meilleurs[rng:NextInteger(1, #meilleurs)], haut > 0
 	end
-	P.lieu, P.diff = "manoir", CONFIG.Difficultes.normal
+	P.lieu, P.diff, P.contrat = "manoir", CONFIG.Difficultes.normal, {}
 	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne
 		return CONFIG.chasseur(P.lieu)
 	end
@@ -603,7 +612,25 @@ return function(o)
 	function P.regler(joueurs, maison, rng)
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
 		diff = choisie and diff or "normal"
-		P.diff = CONFIG.Difficultes[diff]
+		local id, c = nil, {}
+		local novice = false -- la première partie se joue sans règle en plus
+		for _, j in joueurs do
+			local e = etat[j]
+			novice = novice or e.total.Value == 0 and (e.faits.manche or 0) == 0
+		end
+		if not novice and rng:NextNumber() < CONFIG.ChanceContrat then
+			local noms = {}
+			for nom in CONFIG.Contrats do
+				table.insert(noms, nom)
+			end
+			table.sort(noms)
+			id = noms[rng:NextInteger(1, #noms)]
+			c = CONFIG.Contrats[id]
+		end
+		local base = CONFIG.Difficultes[diff]
+		P.contrat, P.diff = c, setmetatable({ duree = base.duree + (c.duree or 0), quota = base.quota + (c.quota or 0), gains = base.gains * (c.gains or 1), ouie = c.ouie }, { __index = base })
+		tableau:SetAttribute("Contrat", id)
+		tableau:SetAttribute("Diff", diff)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
 			maison.lieu = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
@@ -611,9 +638,9 @@ return function(o)
 		end
 		P.lieu = maison.lieu
 	end
-	function P.prime(joueur) -- les pièces suivent la difficulté, pour les ratons seulement
+	function P.prime(joueur, raison) -- les pièces suivent la difficulté et le contrat, pour les ratons seulement ; une récompense annoncée se paie telle quelle
 		local m = o.manche()
-		return m and m.diff and m.intrus[joueur] and m.diff.gains or 1
+		return raison ~= "quete" and raison ~= "succes" and raison ~= "rang" and m and m.diff and m.intrus[joueur] and m.diff.gains or 1
 	end
 
 	---------------------------------------------------------------- Administration : les noms de Config.Admins et personne d'autre, vérifiés ici à chaque ordre
@@ -749,7 +776,7 @@ return function(o)
 			total = math.floor(total * 1.25)
 			o.alerte({ joueur }, "Travail d'équipe : +25 % !", VERT, 2)
 		end
-		e.endurance, e.vie = 100, math.min(e.vie + 1, CONFIG.Vies)
+		e.endurance, e.vie = 100, math.min(e.vie + (m.contrat.soin or 1), CONFIG.Vies)
 		joueur:SetAttribute("Vie", e.vie)
 		m.argent += total
 		tableau:SetAttribute("Livres", m.livres)
@@ -879,6 +906,7 @@ return function(o)
 		e.vie = math.max(e.vie - n, 0)
 		e.invulnerable = os.clock() + CONFIG.Invulnerable
 		joueur:SetAttribute("Vie", e.vie)
+		e.nuit.recu = (e.nuit.recu or 0) + 1
 		o.effetClient:FireClient(joueur, "touche")
 		o.jouerSon("bonk", h.Position, 1)
 		o.jouerSon("couine", h.Position, 0.8)
@@ -891,7 +919,9 @@ return function(o)
 			return true
 		end
 		-- Culbute : le corps roule une seconde, un objet tombe du sac, puis il détale.
-		P.lacher(joueur, true)
+		for _ = 1, m.contrat.chute or 1 do
+			P.lacher(joueur, true)
+		end
 		e.entrave, e.elan = os.clock() + 0.6, os.clock() + 3
 		local corps = o.corpsDe(joueur)
 		if corps then
@@ -1063,6 +1093,7 @@ return function(o)
 				o.gagner(autre, 5, "piege")
 			end
 		end)
+		base:AddTag("Piege")
 		table.insert(m.pieges, base)
 		o.jouerSon("metal", sol, 0.6)
 		P.pose(joueur, "piege")
@@ -1695,7 +1726,7 @@ return function(o)
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v = {}, {}, 0, 0, 0, 0, nil
-		e.vie, e.poursuite = CONFIG.Vies, 0
+		e.vie, e.poursuite, e.nuit = CONFIG.Vies, 0, {}
 		joueur:SetAttribute("Vie", raton and e.vie or nil)
 		joueur:SetAttribute("Statut", raton and "actif" or nil)
 		joueur:SetAttribute("Embuscade", nil)
@@ -1704,6 +1735,87 @@ return function(o)
 			joueur:SetAttribute("Recharge" .. n, nil)
 		end
 		majSac(joueur)
+	end
+
+	-- L'aide des premières parties : une phrase quand la situation arrive, une seule fois par compte, jamais deux d'affilée. Les plus urgentes d'abord.
+	local function aider(joueur, id, quand)
+		local e, t = etat[joueur], os.clock()
+		if quand and not e.aides[id] and t > (e.prochaineAide or 0) then
+			e.aides[id], e.prochaineAide = true, t + 11
+			o.effetClient:FireClient(joueur, "aide", id)
+		end
+	end
+	function P.conseiller(j, m, s, d) -- d : distance au chasseur
+		local e, t = etat[j], os.clock()
+		if type(j) == "table" or not (e and e.chargeOk and e.aides) or t < m.debut + 6 then
+			return
+		elseif s == "chasseur" then
+			aider(j, "cadran", t > m.reveil + 10)
+			aider(j, "cachette", t > m.reveil + 45)
+		elseif s == "actif" and not e.cache then
+			local aTerre = false
+			for _, x in m.intrus do
+				aTerre = aTerre or x == "aterre"
+			end
+			aider(j, "poursuite", t < (e.poursuite or 0))
+			aider(j, "proche", d < 40 and t > m.reveil and j:GetAttribute("Allure") ~= "discret")
+			aider(j, "copain", aTerre)
+			aider(j, "touche", e.vie < CONFIG.Vies)
+			aider(j, "souffle", e.endurance < 5)
+			aider(j, "lancer", j:GetAttribute("Projectile") ~= nil)
+			aider(j, "sac", #e.sac > 0)
+			aider(j, "butin", t > m.debut + 9 and #e.sac == 0)
+		end
+	end
+
+	-- Les surnoms de fin de partie : le meilleur de chaque ligne de Surnoms, un seul par joueur.
+	function P.surnoms(joueurs)
+		local liste, pris = {}, {}
+		for _, s in CONFIG.Surnoms do
+			local meilleur, record = nil, s.min - 1
+			for _, j in joueurs do
+				local n = 0
+				for _, r in s.raisons do
+					n += etat[j] and etat[j].nuit[r] or 0
+				end
+				if not pris[j] and n > record then
+					meilleur, record = j, n
+				end
+			end
+			if meilleur then
+				pris[meilleur] = true
+				table.insert(liste, meilleur.DisplayName .. " : " .. s.nom .. " (" .. (s.mot == "$" and "$" .. record or record .. " " .. s.mot .. (record > 1 and "s" or "")) .. ")")
+			end
+		end
+		for _, j in joueurs do
+			if not pris[j] then
+				table.insert(liste, j.DisplayName .. " : " .. CONFIG.SurnomDefaut)
+			end
+		end
+		return liste
+	end
+
+	-- Le contrat de la partie : annoncé quand l'arrivée est passée, puis ses pannes de courant.
+	local function contrat(m, t)
+		local c = m.contrat
+		if c.nom and not m.annonce and t > m.debut + 5.5 then
+			m.annonce = true
+			local tous = m.proprio and type(m.proprio) ~= "table" and { m.proprio } or {}
+			for j in m.intrus do
+				table.insert(tous, j)
+			end
+			o.alerte(tous, c.nom .. ". " .. (m.commande and c.effet:format(m.commande) or c.effet), rgb(255, 190, 60), 5)
+		end
+		if c.coupures and t > m.reveil + 6 then
+			if m.noir and t > m.noir then
+				m.noir = nil
+				o.couperCourant(m.maison, false)
+			elseif t > (m.panne or 0) and not m.noir and not m.maison.courantCoupe then -- pas pendant une coupure du chasseur
+				m.noir, m.panne = t + CONFIG.DureeCoupure, t + CONFIG.DureeCoupure + math.random(c.coupures[1], c.coupures[2])
+				o.couperCourant(m.maison, true)
+				o.jouerSon("coupure", nil, 0.7)
+			end
+		end
 	end
 
 	-- Dix fois par seconde.
@@ -1756,6 +1868,7 @@ return function(o)
 						e.poursuite, m.poursuite = t + 3, t + 3
 					end
 				end
+				P.conseiller(j, m, s, hp and (h.Position - hp.Position).Magnitude or math.huge)
 				if tracer and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") ~= "discret" and h.Position.Z > LIMITE then
 					table.insert(m.traces, { V(h.Position.X, hauteurSol(h.Position) + 0.08, h.Position.Z), t })
 				end
@@ -1778,6 +1891,10 @@ return function(o)
 					livrer(j, e, m)
 				end
 			end
+		end
+		contrat(m, t)
+		if m.proprio then
+			P.conseiller(m.proprio, m, "chasseur", 0)
 		end
 		tableau:SetAttribute("Libres", libres)
 		if m.proprio and m.proprio.Parent then

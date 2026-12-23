@@ -2383,6 +2383,15 @@ function EFFETS.bilan(d)
 	if perdu and d.camp == "cerf" and manque > 0 then -- si près du but : c'est ce qui donne envie de rejouer
 		texte(bilan, manque == 1 and "Il ne manquait qu'un objet !" or "Il manquait " .. manque .. " objets", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
 	end
+	if d.surnoms then -- ce que chacun a fait de sa nuit, en deux colonnes ; sa propre ligne en jaune
+		local seul, rangs = #d.surnoms == 1, math.ceil(#d.surnoms / 2)
+		local fond = UI.panneau(bilan, UDim2.fromOffset(560, 12 + rangs * 25), UDim2.fromOffset(220 + x, 584))
+		fond.ZIndex = 2
+		for k, mots in d.surnoms do
+			local moi = mots:sub(1, #joueur.DisplayName + 3) == joueur.DisplayName .. " : "
+			texte(fond, mots, UDim2.fromOffset(seul and 540 or 264, 21), UDim2.fromOffset(10 + (k - 1) % 2 * 276, 8 + (k - 1) // 2 * 25), 18, moi and JAUNE or OS)
+		end
+	end
 	local titres = {} -- ceux qui portent un titre signent la partie
 	for _, j in d.camp and Players:GetPlayers() or {} do
 		if j:GetAttribute("Titre") then
@@ -2390,7 +2399,7 @@ function EFFETS.bilan(d)
 		end
 	end
 	if titres[1] then
-		texte(bilan, table.concat(titres, "     "), UDim2.fromOffset(700, 24), UDim2.fromOffset(150 + x, 580), 20, JAUNE).ZIndex = 2
+		texte(bilan, table.concat(titres, "     "), UDim2.fromOffset(700, 18), UDim2.fromOffset(150 + x, 598 + math.ceil(#(d.surnoms or {}) / 2) * 25), 17, JAUNE).ZIndex = 2
 	end
 	local plaque = UI.panneau(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320 + x, 292))
 	icone(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))
@@ -2421,14 +2430,27 @@ function EFFETS.bilan(d)
 			prochain = a
 		end
 	end
+	-- Après une partie, deux jauges côte à côte : le rang, puis l'article. Un cadeau n'a que l'article, au centre.
+	local function jauge(gauche, large, mots, part, couleur)
+		texte(bilan, mots, UDim2.fromOffset(large, 24), UDim2.fromOffset(gauche + x, 424), 20, couleur or OS).ZIndex = 2
+		local fond = cadre(bilan, { Position = UDim2.fromOffset(gauche + x, 456), Size = UDim2.fromOffset(large, 10), BackgroundColor3 = ETEINT, ZIndex = 2 })
+		arrondir(fond, 5, 0)
+		local plein = cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = JAUNE, ZIndex = 2 })
+		arrondir(plein, 7, 0)
+		animer(plein, 0.6, { Size = UDim2.fromScale(math.clamp(part, 0, 1), 1) })
+	end
+	if d.camp and i.carriere.promu then
+		son(SONS.pieces, 0.7)
+	end
+	local r, suite = CONFIG.Rangs[i.carriere.rang], CONFIG.Rangs[i.carriere.rang + 1]
+	if d.camp then
+		local reste = suite and suite.points - i.carriere.points
+		jauge(prochain and 250 or 320, prochain and 240 or 360, i.carriere.promu and "Nouveau rang : " .. r.nom .. " !" or suite and suite.nom .. " : encore " .. reste or r.nom,
+			suite and (i.carriere.points - r.points) / (suite.points - r.points) or 1, i.carriere.promu and JAUNE)
+	end
 	if prochain then
 		local pieces = joueur.leaderstats["Pièces"].Value
-		local fond = cadre(bilan, { Position = UDim2.fromOffset(320 + x, 456), Size = UDim2.fromOffset(360, 10), BackgroundColor3 = ETEINT })
-		arrondir(fond, 5, 0)
-		local plein = cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = JAUNE })
-		arrondir(plein, 7, 0)
-		animer(plein, 0.6, { Size = UDim2.fromScale(math.min(pieces / prochain.prix, 1), 1) })
-		texte(bilan, pieces >= prochain.prix and prochain.nom .. " : tu peux l'acheter !" or prochain.nom .. " : " .. pieces .. " / " .. prochain.prix, UDim2.fromOffset(600, 24), UDim2.fromOffset(200 + x, 424), 21, OS)
+		jauge(d.camp and 510 or 320, d.camp and 240 or 360, pieces >= prochain.prix and prochain.nom .. " : à ta portée !" or prochain.nom .. " : " .. pieces .. " / " .. prochain.prix, pieces / prochain.prix)
 	end
 	if not d.vip and i.passes.vip.dispo and d.gains > 0 then
 		texte(bilan, "Avec le VIP : +" .. d.gains * 2, UDim2.fromOffset(600, 24), UDim2.fromOffset(200 + x, 474), 20, UI.C.CREME)
@@ -2500,8 +2522,11 @@ task.spawn(function()
 			local oeil, regard = camera.CFrame.Position, camera.CFrame.LookVector
 			local filtre = RaycastParams.new()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character }, true
-			for _, p in maison:GetChildren() do
-				if n < #contours and (p.Name == "Butin" or p.Name == "Piege") and p:IsA("BasePart") then
+			local etiquettes = game:GetService("CollectionService")
+			local cibles = etiquettes:GetTagged("Butin")
+			table.move(etiquettes:GetTagged("Piege"), 1, CONFIG.PiegesMax, #cibles + 1, cibles)
+			for _, p in cibles do -- des étiquettes, pas les milliers d'enfants de la maison sept fois par seconde
+				if n < #contours then
 					local d = p.Position - oeil
 					if d.Magnitude < 42 and d.Unit:Dot(regard) > 0.9 then
 						local mur = workspace:Raycast(oeil, d, filtre)

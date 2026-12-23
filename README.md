@@ -60,6 +60,14 @@ Les skins de cerf ne se voient que sur le cerf.
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
+**Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de moins, courant qui saute, chasseur à l'oreille fine, sacs percés, maison vidée, livraisons qui soignent mieux). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs fait sa première partie. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
+
+**Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
+
+**Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes à la décharge, sauf si on porte un titre. Rien de tout ça ne rend plus fort. Réglages : `Rangs`, `Reputation`, `Succes`.
+
+**Surnoms** : l'écran de fin dit ce que chacun a fait (« Aimant à hache », « Ange gardien »…). Liste : `Surnoms`.
+
 **Quêtes du jour** : trois par jour, les mêmes pour tous, payées toutes seules. La liste est `Quetes` dans `Config.luau` (texte, but, pièces) ; le serveur compte et paie dans `Economie.luau`. **Inventaire** : seulement ce qu'on possède, pour s'équiper ; l'établi de l'atelier l'ouvre aussi.
 
 Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 pièces, `POUBELLE` = 150). Un code par compte ; change-les avant de publier.

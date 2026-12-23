@@ -39,7 +39,7 @@ return function(o)
 		end
 		return {
 			pieces = e.pieces.Value, total = e.total.Value, possede = possede, equipe = equipe, stock = e.stock,
-			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes,
+			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes, faits = e.faits, aides = e.aides,
 		}
 	end
 	local function ecrire(joueur, liberer)
@@ -145,7 +145,9 @@ return function(o)
 				e.attente[slot] = id
 			end
 		end
+		e.faits, e.aides = type(res.faits) == "table" and res.faits or {}, type(res.aides) == "table" and res.aides or {}
 		e.chargeOk = true
+		E.rang(joueur, true)
 		cadeauDuJour(joueur, e)
 	end
 
@@ -222,6 +224,8 @@ return function(o)
 			o.rhabiller(joueur)
 		elseif a.passe then
 			E.passe(joueur, a.passe)
+		elseif a.rang then
+			o.alerte({ joueur }, "Offert au rang " .. CONFIG.Rangs[a.rang].nom .. " : vole encore un peu", nil, 2.5)
 		elseif payer() then
 			e.possede[id] = true
 			e.equipe[a.slot] = id
@@ -245,10 +249,83 @@ return function(o)
 		end
 		return liste
 	end
+
+	-- La carrière : tout ce que le serveur voit passer s'ajoute dans `faits`, pour de bon ; `nuit` repart de zéro à chaque partie (surnoms).
+	local function somme(faits, raisons)
+		local n = 0
+		for _, r in raisons do
+			n += faits[r] or 0
+		end
+		return n
+	end
+	local function reputation(e)
+		local points, k = e.total.Value, 1
+		for raison, valeur in CONFIG.Reputation do
+			points += (e.faits[raison] or 0) * valeur
+		end
+		while CONFIG.Rangs[k + 1] and points >= CONFIG.Rangs[k + 1].points do
+			k += 1
+		end
+		return k, points
+	end
+	function E.rang(joueur, arrive) -- arrive : la fiche vient d'être lue, on ne paie pas des rangs déjà gagnés
+		local e = etat[joueur]
+		local k = reputation(e)
+		local avant = arrive and 0 or e.rang or 0
+		if k <= avant then
+			return
+		end
+		e.rang = k
+		joueur:SetAttribute("Rang", CONFIG.Rangs[k].nom)
+		for id, a in ARTICLES do
+			e.possede[id] = e.possede[id] or a.rang ~= nil and a.rang <= k or nil
+		end
+		if not arrive then
+			e.nuit.promu = true
+			local prime = 0
+			for i = avant + 1, k do
+				prime += CONFIG.Rangs[i].pieces
+			end
+			o.gagner(joueur, prime, "rang")
+			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " !", OR, 4)
+		end
+	end
+	local function compter(joueur, e, raison, n)
+		e.faits[raison] = (e.faits[raison] or 0) + n
+		for _, s in CONFIG.Succes do
+			if table.find(s.raisons, raison) then
+				local total = somme(e.faits, s.raisons)
+				for k, but in s.paliers do
+					if total >= but and total - n < but then
+						o.gagner(joueur, CONFIG.PiecesSucces[k], "succes")
+						o.alerte({ joueur }, "Succès : " .. s.nom .. " " .. ("I"):rep(k) .. " (+$" .. CONFIG.PiecesSucces[k] * (e.passes.vip and 2 or 1) .. ")", OR, 4)
+					end
+				end
+			end
+		end
+		E.rang(joueur)
+	end
+
 	function E.quete(joueur, raison, n)
 		local e = etat[joueur]
+		if e then
+			e.nuit = e.nuit or {}
+			e.nuit[raison] = (e.nuit[raison] or 0) + n
+		end
 		if not (e and e.chargeOk) then -- pas avant la fiche : elle remplacerait ce qu'on vient de compter
 			return
+		end
+		compter(joueur, e, raison, n)
+		if raison == "victoire" then
+			local partie = game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
+			local lieu = partie and partie:GetAttribute("Lieu")
+			if lieu and not e.faits["gagne_" .. lieu] then
+				e.faits["gagne_" .. lieu] = 1
+				compter(joueur, e, "lieu", 1)
+			end
+			if partie and partie:GetAttribute("Diff") == "cauchemar" then
+				compter(joueur, e, "cauchemar", 1)
+			end
 		end
 		for _, q in quetesDuJour(e) do
 			local faits = e.quetes.faits
@@ -393,7 +470,12 @@ return function(o)
 		for k, q in quetesDuJour(e) do
 			quetes[k] = { texte = q.texte, icone = q.icone, but = q.but, pieces = q.pieces, fait = e.quetes.faits[q.id] or 0 }
 		end
-		return { quetes = quetes, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
+		local k, points = reputation(e)
+		local carriere = { rang = k, points = points, promu = e.nuit ~= nil and e.nuit.promu == true, succes = {} }
+		for i, s in CONFIG.Succes do
+			carriere.succes[i] = somme(e.faits, s.raisons)
+		end
+		return { carriere = carriere, quetes = quetes, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
 	end
 
 	---------------------------------------------------------------- Classement mondial (même magasin que l'onglet « Global » de Roblox)
