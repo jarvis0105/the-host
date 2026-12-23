@@ -1,5 +1,5 @@
 # Aperçu fidèle d'une scène (après « node toiles.mjs ») : la lumière plate d'un ViewportFrame, sans ombres portées.
-# python scenes.py nom ex,ey,ez cx,cy,cz champ  ambiant(r,g,b) lumière(r,g,b) [largeur hauteur]   (demande le module bpy)
+# python scenes.py nom ex,ey,ez cx,cy,cz champ  ambiant(r,g,b) lumière(r,g,b) [largeur hauteur [direction de la lumière [roulis [sortie]]]]   (demande le module bpy)
 import bpy,json,sys,math,mathutils as mu
 n,e,c,fov,am,lu=sys.argv[1:7];W,H=map(int,sys.argv[7:9]) if len(sys.argv)>8 else (1280,760)
 v=lambda t:[float(x) for x in t.split(',')]
@@ -9,7 +9,7 @@ def prim(f,**k):
 cube=prim(bpy.ops.mesh.primitive_cube_add,size=1);cyl=prim(bpy.ops.mesh.primitive_cylinder_add,radius=.5,depth=1,vertices=32,rotation=(0,math.pi/2,0));sph=prim(bpy.ops.mesh.primitive_uv_sphere_add,radius=.5,segments=28,ring_count=16)
 for p in [*cyl.polygons,*sph.polygons]:p.use_smooth=len(p.vertices)<5
 wed=bpy.data.meshes.new('w');wed.from_pydata([(-.5,-.5,-.5),(.5,-.5,-.5),(-.5,-.5,.5),(.5,-.5,.5),(-.5,.5,.5),(.5,.5,.5)],[],[(0,1,3,2),(2,3,5,4),(0,4,5,1),(0,2,4),(1,5,3)])
-D=-mu.Vector((-.45,-.7,-.8)).normalized();D=(K.to_3x3()@D);A=[x/255 for x in v(am)];L=[x/255 for x in v(lu)];mats={}
+D=-mu.Vector(v(sys.argv[9]) if len(sys.argv)>9 else (-.45,-.7,-.8)).normalized();D=(K.to_3x3()@D);A=[x/255 for x in v(am)];L=[x/255 for x in v(lu)];mats={}
 def mat(q,neon):
     k=(tuple(round(x,3) for x in q),neon)
     if k in mats:return mats[k]
@@ -25,5 +25,5 @@ for i,o in enumerate(json.load(open(f'ecrans/S_{n}.json'))):
     b=wed if o['w'] else {'Cylinder':cyl,'Ball':sph}.get(o['f'],cube);m=b.copy();m.materials.clear();m.materials.append(mat(o['c'],o['m']=='Neon'))
     x=bpy.data.objects.new(str(i),m);R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1));S.collection.objects.link(x)
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
-E,T=(K@mu.Vector((*v(e),1))).to_3d(),(K@mu.Vector((*v(c),1))).to_3d();co.location=E;co.rotation_euler=(T-E).to_track_quat('-Z','Y').to_euler();cam.sensor_fit='VERTICAL';cam.angle=math.radians(float(fov))
-S.render.engine='CYCLES';S.cycles.samples=16;S.cycles.max_bounces=0;S.cycles.use_denoising=False;S.view_settings.view_transform='Raw';S.render.film_transparent=True;S.render.resolution_x=W;S.render.resolution_y=H;S.render.filepath=__import__('os').path.abspath(f'ecrans/S_{n}.png');S.render.image_settings.color_mode='RGBA';bpy.ops.render.render(write_still=True)
+E,T=(K@mu.Vector((*v(e),1))).to_3d(),(K@mu.Vector((*v(c),1))).to_3d();co.location=E;co.rotation_euler=(T-E).to_track_quat('-Z','Y').to_euler();co.rotation_euler.rotate_axis('Z',math.radians(float(sys.argv[10]) if len(sys.argv)>10 else 0));cam.sensor_fit='VERTICAL';cam.angle=math.radians(float(fov))
+S.render.engine='CYCLES';S.cycles.samples=16;S.cycles.max_bounces=0;S.cycles.use_denoising=False;S.view_settings.view_transform='Raw';S.render.film_transparent=True;S.render.resolution_x=W;S.render.resolution_y=H;S.render.filepath=__import__('os').path.abspath(f'ecrans/{sys.argv[11] if len(sys.argv)>11 else chr(83)+chr(95)+n}.png');S.render.image_settings.color_mode='RGBA';bpy.ops.render.render(write_still=True)

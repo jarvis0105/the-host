@@ -280,10 +280,12 @@ local function rayon(p, mien)
 		table.insert(fiches, { nom = nom, detail = detail, prix = prix, etat = etat, surClic = surClic, dessiner = dessiner, vignette = vignette, rarete = rarete, essayer = essayer, cout = cout })
 	end
 	local vitrine = cadre(p, { Position = UDim2.fromOffset(174, 0), Size = UDim2.fromOffset(666, 511), BackgroundColor3 = C.BLANC, ClipsDescendants = true })
-	UI.degrade(vitrine, C.CUIR, C.NUIT)
+	UI.degrade(vitrine, C.FOND, C.NUIT)
 	lisere(vitrine)
-	for _, d in { 440, 340, 240 } do -- la lueur derrière l'article
-		arrondir(cadre(vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(185, 250), Size = UDim2.fromOffset(d, d), BackgroundColor3 = UI.rgb(255, 176, 92), BackgroundTransparency = 0.93 }), d / 2, 0)
+	local lueurs = {}
+	for k, d in { 440, 340, 240 } do -- la lueur derrière l'article, de la couleur de sa rareté
+		lueurs[k] = cadre(vitrine, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(185, 250), Size = UDim2.fromOffset(d, d), BackgroundColor3 = UI.rgb(255, 176, 92), BackgroundTransparency = 0.93 })
+		arrondir(lueurs[k], d / 2, 0)
 	end
 	local article = cadre(vitrine, { Size = UDim2.fromOffset(370, 511), BackgroundTransparency = 1 })
 	local fiche = cadre(vitrine, { Position = UDim2.fromOffset(382, 0), Size = UDim2.fromOffset(268, 511), BackgroundTransparency = 1 })
@@ -294,13 +296,16 @@ local function rayon(p, mien)
 		article:ClearAllChildren()
 		fiche:ClearAllChildren()
 		a.dessiner(article)
+		for _, l in lueurs do
+			l.BackgroundColor3 = a.rarete and a.rarete[2] or C.JAUNE
+		end
 		for _, v in vignettes:GetChildren() do
 			UI.choisir(v, v.Name ~= tostring(rang))
 		end
 		gauche(texte(fiche, a.nom, UDim2.fromOffset(268, 42), UDim2.fromOffset(0, 24), 34, C.OS))
 		if a.rarete then
 			local r = cadre(fiche, { Position = UDim2.fromOffset(0, 72), Size = UDim2.fromOffset(112, 28), BackgroundColor3 = a.rarete[2]:Lerp(C.NUIT, 0.25) })
-			arrondir(r, 7, 0)
+			arrondir(r, 14, 0)
 			texte(r, a.rarete[1], UDim2.fromScale(0.9, 0.76), UDim2.fromScale(0.05, 0.12), 17, C.OS)
 		end
 		if type(a.detail) == "table" then -- ce que donne un passe, coché
@@ -328,6 +333,9 @@ local function rayon(p, mien)
 			end)
 			v.Name = tostring(k)
 			icone(v, a.vignette[1], 34, UDim2.fromScale(0.5, 0.5), nil, a.vignette[2])
+			if a.rarete then -- une pastille de rareté dans le coin
+				arrondir(cadre(v, { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = a.rarete[2] }), 4, 0)
+			end
 			if a.etat == "equipe" or a.etat == "possede" then
 				icone(v, "coche", 16, UDim2.new(1, -8, 1, -8))
 			end

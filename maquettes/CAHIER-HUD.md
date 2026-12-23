@@ -41,7 +41,9 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 ## Menus et hub
 - Les mêmes plaques et tuiles que le HUD, tirées de `Interface.luau` : `UI.panneau`, `UI.lisere`, `UI.bouton`, `UI.choix`. Ne pas refaire un style à part dans un menu.
 - Un seul bouton jaune plein par écran pour l'action principale ; dans un choix, l'option retenue est jaune.
-- Boutons secondaires couleur bois (`C.CUIR`) cernés d'ambre, titre de fenêtre sur une planche. Le ruban jaune et noir est réservé à la page Admin.
+- Pas de bois dans le HUD : ardoise (`UI.H.CHARBON`), ambre pour le butin et la camionnette, rouge et orange pour le cerf. Le bois se fond dans la maison.
+- Boutique : fond neutre, la couleur vient de la rareté.
+- Boutons secondaires couleur bois brûlé (`C.CUIR`) cernés d'ambre, titre de fenêtre sur une planche. Le ruban jaune et noir est réservé à la page Admin.
 - Victoire, défaite, capture : une scène 3D fixe d'un côté, le texte de l'autre.
 - Une fenêtre ouverte assombrit la place et cache le bandeau du haut. Au doigt, elle prend toute la hauteur.
 

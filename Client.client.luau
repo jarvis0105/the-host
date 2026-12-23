@@ -2037,19 +2037,7 @@ function EFFETS.attrape(proprio, enCage)
 			end
 		end
 		double:PivotTo(CFrame.new())
-		-- Les deux bras se tendent vers toi, tout le bras pivote autour de l'épaule.
-		for _, cote in { "Left", "Right" } do
-			local haut = double:FindFirstChild(cote .. "UpperArm")
-			local s = cote == "Left" and -1 or 1
-			if haut then
-				local epaule = CFrame.new(haut.Position + Vector3.new(-s * haut.Size.X * 0.3, haut.Size.Y * 0.35, 0))
-				local rotation = epaule * CFrame.Angles(math.rad(78), 0, math.rad(-s * 24)) * epaule:Inverse()
-				for _, nom in { "UpperArm", "LowerArm", "Hand" } do
-					local m = double:FindFirstChild(cote .. nom)
-					m.CFrame = rotation * m.CFrame
-				end
-			end
-		end
+		UI.gueule(double)
 		double.Parent = monde
 		local tete = double.Head
 		local taille = tete.Size.Y
@@ -2099,7 +2087,8 @@ function EFFETS.attrape(proprio, enCage)
 			local force = doux and 0 or 5.5 * (1 - t * 0.6)
 			local tordu = doux and 0 or ({ 0, -13, 9, -20, 6 })[math.min(math.floor(t / 0.19) + 1, 5)] * cote
 			cam.FieldOfView = 62 + (doux and 6 or 26) * a
-			cam.CFrame = CFrame.lookAt(vise + Vector3.new(0, -taille * 0.25, -recul), vise)
+			local cible = vise - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
+			cam.CFrame = CFrame.lookAt(cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -recul), cible)
 				* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
 			vue.ImageColor3 = not doux and t > 0.5 and t < 0.6 and rgb(255, 40, 30) or BLANC -- un seul éclair rouge : pas de clignotement rapide, dangereux pour les épileptiques
 			task.wait()

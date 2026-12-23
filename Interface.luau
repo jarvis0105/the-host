@@ -15,13 +15,13 @@ local function rgb(r, g, b)
 end
 -- Anthracite, sang, et l'orange des fenêtres. Le violet reste une petite touche.
 local C = {
-	NUIT = rgb(16, 15, 19), FOND = rgb(31, 29, 35), ETEINT = rgb(72, 67, 70), CUIR = rgb(66, 47, 35), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
+	NUIT = rgb(13, 15, 20), FOND = rgb(27, 30, 38), ETEINT = rgb(72, 67, 70), CUIR = rgb(47, 34, 27), LAITON = rgb(92, 84, 90), JAUNE = rgb(255, 181, 46), CREME = rgb(206, 196, 180),
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
 UI.HUD = Font.fromEnum(Enum.Font.DenkOne) -- une seule police dans tout le jeu
 UI.TITRE, UI.CORPS = UI.HUD, UI.HUD
-UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(20, 19, 23), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24) }
+UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 local NUIT, ETEINT, CUIR, JAUNE, OS, SANG, ROUILLE, MOUSSE = C.NUIT, C.ETEINT, C.CUIR, C.JAUNE, C.OS, C.SANG, C.ROUILLE, C.MOUSSE
 
@@ -352,7 +352,7 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	local h = taille.Y.Offset
 	local vif = couleur:Lerp(C.BLANC, 0.18)
 	local clair = couleur == JAUNE -- l'action principale : fond jaune, texte sombre
-	UI.lisere(b, math.min(12, h / 2)) -- à plat, comme les tuiles du HUD ; du bois, cerné d'ambre
+	UI.lisere(b, math.min(12, h / 2)) -- à plat, comme les tuiles du HUD ; du bois brûlé, cerné d'ambre
 	if couleur == CUIR then
 		b.UIStroke.Color, b.UIStroke.Transparency = UI.H.CARTON, 0.6
 	end
@@ -675,6 +675,47 @@ local function poser(m, p)
 			if nom and p[nom] then
 				local pivot = base * CFrame.new(tours[nom])
 				q.CFrame = pivot * p[nom] * pivot:Inverse() * q.CFrame
+			end
+		end
+	end
+end
+-- Le cerf du jumpscare : bras tendus vers toi, gueule grande ouverte, crocs, langue, et le noir au fond.
+function UI.gueule(m)
+	poser(m, { BrasG = CFrame.Angles(math.rad(78), 0, math.rad(24)), BrasD = CFrame.Angles(math.rad(78), 0, math.rad(-24)) })
+	local tete, museau, machoire = m:FindFirstChild("Head"), m:FindFirstChild("Muzzle", true), m:FindFirstChild("Jaw", true)
+	if not (tete and museau and machoire) then
+		return
+	end
+	local base = tete.CFrame * CFrame.new(0, 0.3, -0.5) -- la charnière
+	local haut, bas = base * CFrame.Angles(math.rad(3), 0, 0), base * CFrame.Angles(math.rad(-40), 0, 0)
+	local function bloc(l, h, p, cf, couleur)
+		local q = Instance.new("Part")
+		q.Size, q.CFrame, q.Color, q.Anchored, q.Material, q.Parent = Vector3.new(l, h, p), cf, couleur, true, Enum.Material.SmoothPlastic, m
+	end
+	museau.Size, museau.CFrame = Vector3.new(0.8, 0.34, 1.16), haut * CFrame.new(0, 0.19, -0.5)
+	machoire.Size, machoire.CFrame = Vector3.new(0.78, 0.26, 1.24), bas * CFrame.new(0, -0.17, -0.55)
+	local nez = m:FindFirstChild("Nose", true)
+	if nez then
+		nez.Size, nez.CFrame, nez.Color = Vector3.new(0.4, 0.2, 0.12), haut * CFrame.new(0, 0.25, -1.08), rgb(20, 14, 16)
+	end
+	local CROC, CHAIR, NOIR = rgb(236, 224, 190), rgb(74, 10, 18), rgb(6, 2, 4)
+	bloc(0.9, 1.1, 0.12, base * CFrame.new(0, -0.3, -0.18), NOIR) -- la gorge
+	bloc(0.74, 0.06, 1.16, haut * CFrame.new(0, 0, -0.55), CHAIR)
+	bloc(0.68, 0.06, 1.1, bas * CFrame.new(0, -0.02, -0.55), CHAIR)
+	bloc(0.34, 0.1, 0.86, bas * CFrame.new(0, 0.05, -0.5) * CFrame.Angles(math.rad(7), 0, 0), rgb(196, 42, 52)) -- la langue
+	for _, rangee in { { haut, -1, 0.35 }, { bas, 1, 0.31 } } do
+		local cf, sens, large = rangee[1], rangee[2], rangee[3]
+		local function croc(x, z, long, gros)
+			bloc(gros, long * 0.62, gros, cf * CFrame.new(x, sens * long * 0.3, z) * CFrame.Angles(0, math.rad(45), 0), CROC)
+			bloc(gros * 0.55, long * 0.5, gros * 0.55, cf * CFrame.new(x, sens * long * 0.75, z) * CFrame.Angles(0, math.rad(45), 0), CROC)
+		end
+		for k = -3, 3 do -- devant ; les deux du bord sont les longs
+			local long = math.abs(k) == 3
+			croc(k * large * 0.31, -1.02, long and 0.46 or 0.17 + k % 2 * 0.07, long and 0.11 or 0.075)
+		end
+		for k = 0, 3 do -- sur les côtés
+			for _, s in { -1, 1 } do
+				croc(s * large, -0.82 + k * 0.19, 0.22 - k * 0.03, 0.08)
 			end
 		end
 	end
