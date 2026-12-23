@@ -2900,7 +2900,7 @@ function EFFETS.bilan(d)
 	end
 	local prochain
 	for _, a in Catalogue.Articles do
-		if a.prix and not a.conso and not i.possede[a.id] and (not prochain or a.prix < prochain.prix) then
+		if a.prix and not a.conso and not a.reserve and not i.possede[a.id] and (not prochain or a.prix < prochain.prix) then
 			prochain = a
 		end
 	end

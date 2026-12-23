@@ -21,7 +21,7 @@ local GEANT, GROS, MOYEN, PETIT, MARGE = 40, 25, 18, 15, 28
 
 local function mot(parent, contenu, taille, position, corps, couleur, ancre)
 	local t = UI.texte(parent, contenu, taille, position, corps, couleur or H.OS, UI.HUD)
-	t.AnchorPoint, t.UIStroke.Thickness = ancre or Vector2.zero, math.clamp(corps / 20, 1, 1.8)
+	t.AnchorPoint, t.UIStroke.Thickness = ancre or Vector2.zero, math.clamp(corps / 14, 1.2, 2.2)
 	return t
 end
 local function groupe(parent, taille, position, ancre)
@@ -293,6 +293,8 @@ end
 
 local raton = ecranHud("HudRaton")
 local vies = groupe(raton, UDim2.fromOffset(CONFIG.Vies * 20, 18), UDim2.new(), CENTRE)
+-- Une ombre fondue sous les cœurs et les noms : ils restent lisibles devant une lampe, sans plaque.
+UI.voile(vies, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 14), ZIndex = 0 }, 0, { { 0, 1 }, { 0.3, 0.42 }, { 0.7, 0.42 }, { 1, 1 } })
 local coeurs = {}
 for k = 1, CONFIG.Vies do
 	coeurs[k] = icone(vies, "h_coeur", 16, UDim2.fromOffset(k * 20 - 10, 9))
@@ -317,6 +319,7 @@ local copains = {}
 for k = 1, CONFIG.JoueursMax - 2 do
 	local g = groupe(bande, UDim2.fromOffset(300, 24), UDim2.fromOffset(0, (k - 1) * 26), Vector2.zero)
 	g.Visible = false
+	UI.voile(g, { Position = UDim2.fromOffset(-14, -1), Size = UDim2.fromOffset(280, 26), ZIndex = 0 }, 0, { { 0, 1 }, { 0.08, 0.42 }, { 0.55, 0.5 }, { 1, 1 } })
 	local c = { cadre = g, nom = gauche(mot(g, "", UDim2.fromOffset(112, 20), UDim2.fromOffset(0, 2), MOYEN)), etat = gauche(mot(g, "", UDim2.fromOffset(160, 20), UDim2.fromOffset(120, 2), PETIT)), coeurs = {} }
 	c.nom.TextTransparency = 0.15
 	for n = 1, CONFIG.Vies do

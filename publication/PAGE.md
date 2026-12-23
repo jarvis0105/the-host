@@ -2,7 +2,9 @@
 
 Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblox**. Dès qu'une partie a été jouée, les compléter par de vraies captures.
 
-**Titre :** Trash Bandits [HORREUR]
+**Titre :** Don't Wake the Deer [HORREUR]
+
+`miniature-1.jpg` et `video.mp4` portent encore l'ancien nom : mettre `miniature-1-sans-titre.jpg`, et garder la vidéo pour plus tard.
 
 **Phrase d'accroche :** Volez tout. Sans un bruit.
 
@@ -36,13 +38,13 @@ Premier jeu, encore en test : dis-nous ce qui cloche !
 ```
 4 ratons. 1 manoir. 1 cerf avec une hache.
 Volez tout, chargez la camionnette et filez avant qu'il vous attrape… ou soyez le cerf.
-Trash Bandits, horreur et fous rires sur Roblox. Tu joues quel camp ?
+Don't Wake the Deer, horreur et fous rires sur Roblox. Tu joues quel camp ?
 ```
 
 | Fichier | Où le mettre (Creator Hub, page du jeu) |
 |---|---|
 | `icone.png` | Icône |
-| `miniature-1.jpg` (ou `-1-sans-titre`), `-2`, `-3` | Miniatures, dans cet ordre |
-| `video.mp4` | Vidéo |
+| `miniature-1-sans-titre.jpg`, `-2`, `-3` | Miniatures, dans cet ordre |
+| `video.mp4` | Vidéo (ancien nom, à refaire) |
 
 Refaire les images : `node maison_run.mjs`, `node affiche.mjs`, puis `python affiche.py` (dans `outils/`).

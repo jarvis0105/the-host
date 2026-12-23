@@ -16,6 +16,7 @@ M.G.t.joueurs=(...l)=>{M.hooks.joueurs=l};
 M.G.t.tirer=(e,...a)=>e.tirer(...a);
 const lit0=M.Inst.prototype.lit;M.Inst.prototype.lit=function(k,l){if(k==='Value'&&this.c==='IntValue'&&this.pr.Value===undefined)return 0;if(k==='Anchored'&&this.pr.Anchored===undefined)return false;if(k==='AssemblyLinearVelocity'&&!this.pr[k])return new M.V(0,0,0);return lit0.call(this,k,l)};
 M.Inst.prototype.SetNetworkOwner=()=>{};
+let liens=[];M.G.t.amis=(...l)=>{liens=l};M.Inst.prototype.IsFriendsWithAsync=function(id){return liens.includes(this.pr.UserId)&&liens.includes(id)};
 const gp=M.Inst.prototype.GetPivot,pt=M.Inst.prototype.PivotTo,hrp=x=>x.c==="Model"&&x.ch.find(y=>y.pr.Name==="HumanoidRootPart");
 M.Inst.prototype.GetPivot=function(){const h=hrp(this);return h?h.pr.CFrame:gp.call(this)};
 M.Inst.prototype.PivotTo=function(cf){const h=hrp(this);if(h)h.pr.CFrame=cf;else pt.call(this,cf)};

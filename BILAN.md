@@ -1,4 +1,8 @@
-# Trash Bandits : bilan de la version 31
+# Bilan de la version 31, et ce que la version 32 en a fait
+
+**Fait dans la version 32** (23 décembre 2026) : nom proposé, 22 articles renommés, trois sacs, capes, prix des trois skins, meubles par lieu, façades du chalet et de l'abandonnée, voile de l'affichage, 13 traînées et effets en réserve, codes d'essai retirés, 25 images effacées, bonus entre amis.
+**Pas fait** : les modèles 3D sur Roblox (accord du créateur à donner), les emotes et traînées renommées mais pas réanimées, les taches des Backrooms qui s'arrêtent net au bord des panneaux, les quatre skins de cerf qui ne changent que de couleur, les mesures, le chasseur au hub. Le carnet de collection est retiré, à la demande du créateur.
+Les notes ci-dessous sont celles de la version 31 : elles se referont après une vraie partie à plusieurs.
 
 Fait le 23 décembre 2026 d'après le code, les tests et les images calculées. **Personne n'a encore joué cette version dans Roblox** : les notes sur le plaisir de jeu, la fluidité et les sons sont donc des estimations.
 
@@ -33,22 +37,20 @@ La note ne monte plus en ajoutant du contenu, mais en jouant à plusieurs et en 
 ## À supprimer, ou à cacher au lancement
 1. **La moitié des traînées et effets** (27 en tout, visibles seulement à la décharge). En garder une dizaine, sortir les autres plus tard : ça fera des nouveautés.
 2. **Les codes cadeaux d'essai** `RATON` et `POUBELLE`, connus de tous ceux qui lisent ce dépôt.
-3. **25 vieilles images** du dossier `apercus`, citées nulle part. Rien n'a été effacé sans accord.
+3. **25 vieilles images** du dossier `apercus`, citées nulle part.
 
 Aucune règle de jeu à retirer avant d'avoir vu de vraies parties.
 
 ## À ajouter
 1. **Les dix modèles 3D sur Roblox** : l'amélioration la plus visible, et le travail est déjà fait.
-2. **Un carnet de collection** : la liste de tout ce qu'on a volé, avec les trous à combler. Une bonne raison de revenir.
-3. **Un bonus entre amis** : jouer avec un ami rapporte un peu plus. C'est ce qui fait venir de nouveaux joueurs.
-4. **Des mesures** : où les débutants meurent, combien finissent leur première partie.
-5. **Un chasseur au hub**, derrière la porte du garage, qui rôde au loin.
+2. **Un bonus entre amis** : jouer avec un ami rapporte un peu plus. C'est ce qui fait venir de nouveaux joueurs.
+3. **Des mesures** : où les débutants meurent, combien finissent leur première partie.
+4. **Un chasseur au hub**, derrière la porte du garage, qui rôde au loin.
 
 ## Dans quel ordre
 1. Envoyer les modèles, publier, jouer seul dix minutes : le cerf apparaît, le jeu est fluide sur téléphone, les pièces sont gardées après avoir quitté.
 2. Jouer à trois ou quatre, sans rien expliquer, et noter ce qui bloque.
-3. Changer le nom et les 22 articles.
-4. Ensuite seulement, le carnet de collection.
+3. Corriger ce qui a bloqué, avant tout ajout.
 
 ## Images
 [Chasseurs](apercus/chasseurs.jpg) · [Skins de cerf](apercus/skins-cerf.jpg) · [Skins de ratons](apercus/ratons-skins.jpg) · [Chapeaux](apercus/ratons-chapeaux.jpg) · [Tenues et sacs](apercus/ratons-accessoires.jpg) · [Véhicules](apercus/vehicules.jpg) · [Extérieurs](apercus/exterieurs.jpg) · [Intérieurs](apercus/interieurs.jpg) · [Hall](apercus/hall.jpg) · [Interface](apercus/interface.jpg) · [En partie](apercus/hud.jpg)

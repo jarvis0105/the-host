@@ -45,6 +45,7 @@ E.article(joueur, "pelage_galaxie") assert(e.equipe.pelage == nil, "sans le pass
 E.article(joueur, "n'importe quoi")
 -- Codes : une seule fois par compte, jamais avec une fiche pas chargée.
 local function code(c) e.prochainCode = nil E.code(joueur, c) end
+E.CODES.RATON, E.CODES.POUBELLE = 100, 150
 code("raton") assert(e.pieces.Value == 100 and e.codes.RATON, "code accepté, sans tenir compte des majuscules")
 code("RATON") assert(e.pieces.Value == 100, "pas deux fois")
 code("FAUX") assert(e.pieces.Value == 100, "inconnu")

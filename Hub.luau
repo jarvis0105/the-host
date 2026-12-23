@@ -313,7 +313,7 @@ local function place(o)
 		phare.Range, phare.Brightness, phare.Angle, phare.Color, phare.Face = 26, 1.6, 60, rgb(255, 214, 150), Enum.NormalId.Front
 		phare.Parent = sansCorps(b(V(0.3, 0.3, 0.3), cf * CFrame.new(0, 3, -8.4), NOIR))
 		neon(V(0.9, 0.6, 0.9), cf * CFrame.new(0, 8.4, -5.4), rgb(255, 140, 40))
-		local flanc = o.panneau(d, V(7.4, 2.6, 0.1), Vector3.zero, VERT:Lerp(NOIR, 0.5), "TRASH BANDITS", 70)
+		local flanc = o.panneau(d, V(7.4, 2.6, 0.1), Vector3.zero, VERT:Lerp(NOIR, 0.5), "DON'T WAKE\nTHE DEER", 62)
 		flanc.FontFace, flanc.TextColor3 = OSWALD, OR
 		flanc.Parent.Parent.CFrame = cf * CFrame.new(-3.62, 6.4, 1.2) * CFrame.Angles(0, math.rad(-90), 0)
 		for k = 0, 2 do
@@ -748,7 +748,12 @@ local function place(o)
 		B = { { 0.75, 3.5, 1.5, 7 }, { 2.5, 6.3, 3.4, 1.4 }, { 2.5, 3.5, 3.4, 1.3 }, { 2.5, 0.7, 3.4, 1.4 }, { 4, 4.9, 1.5, 2.2 }, { 4.2, 2.1, 1.5, 2.4 } },
 		N = { { 0.75, 3.5, 1.5, 7 }, { 4.25, 3.5, 1.5, 7 }, { 2.5, 3.5, 1.5, 6.9, 27 } },
 		D = { { 0.75, 3.5, 1.5, 7 }, { 2.3, 6.3, 3, 1.4 }, { 2.3, 0.7, 3, 1.4 }, { 4.2, 3.5, 1.5, 4.9 } },
-		I = { { 0.75, 3.5, 1.5, 7 } },
+		O = { { 0.75, 3.5, 1.5, 5.6 }, { 4.25, 3.5, 1.5, 5.6 }, { 2.5, 6.3, 3.6, 1.4 }, { 2.5, 0.7, 3.6, 1.4 } },
+		W = { { 0.8, 3.5, 1.4, 7, 7 }, { 5.4, 3.5, 1.4, 7, -7 }, { 2.3, 2.4, 1.3, 4.8, -16 }, { 3.9, 2.4, 1.3, 4.8, 16 } },
+		K = { { 0.75, 3.5, 1.5, 7 }, { 3, 5.1, 1.5, 4.4, -42 }, { 3, 1.9, 1.5, 4.4, 42 } },
+		E = { { 0.75, 3.5, 1.5, 7 }, { 2.7, 6.3, 3.6, 1.4 }, { 2.4, 3.5, 3, 1.3 }, { 2.7, 0.7, 3.6, 1.4 } },
+		["'"] = { { 0.6, 6, 1.2, 2.2, -10 } },
+		[" "] = {},
 	}
 	local function motEnRelief(base, mot, x, y, echelle, face, tranche)
 		local avance = 0
@@ -761,11 +766,11 @@ local function place(o)
 				b(V(t[3] * echelle + 0.24, t[4] * echelle + 0.24, 0.55), cf * CFrame.new(0.1, -0.1, 0.55), tranche, M.Metal)
 				b(V(t[3] * echelle, t[4] * echelle, 0.3), cf * CFrame.new(0, 0, 0.95 + n * 0.012), face, M.Neon).CastShadow = false
 			end
-			avance += lettre == "I" and 2.4 or 5.9
+			avance += lettre == "'" and 1.9 or lettre == " " and 2.6 or lettre == "W" and 7.1 or 5.9
 		end
 	end
-	motEnRelief(HAUT, "TRASH", -13, 0.9, 0.9, rgb(255, 34, 34), rgb(70, 8, 12))
-	motEnRelief(HAUT, "BANDITS", -16, -6.6, 0.86, rgb(255, 34, 34), rgb(70, 8, 12))
+	motEnRelief(HAUT, "DON'T WAKE", -16.6, 1.6, 0.64, rgb(255, 34, 34), rgb(70, 8, 12))
+	motEnRelief(HAUT, "THE DEER", -16.4, -6.4, 0.76, rgb(255, 34, 34), rgb(70, 8, 12))
 	for k, c in { { -11.4, -7.6, 1.6 }, { -2.6, -7.9, 2.4 }, { 8.6, -7.7, 1.9 }, { 13.2, -7.5, 1.2 } } do -- la peinture a coulé
 		sansCorps(neon(V(0.3 + k % 2 * 0.12, c[3], 0.24), HAUT * CFrame.new(c[1], c[2] - c[3] / 2 + 0.9, 0.9), rgb(214, 24, 26)))
 	end

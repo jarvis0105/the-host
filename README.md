@@ -1,4 +1,6 @@
-# Trash Bandits
+# Don't Wake the Deer
+
+*Ancien nom : Trash Bandits, abandonné parce qu'un autre jeu Roblox le porte déjà. Le dépôt, le fichier de la place et les magasins de sauvegarde gardent les anciens noms.*
 
 Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à quatre ratons voleurs**, joués par de vraies personnes ; seul, on affronte un cerf joué par l'ordinateur. Les ratons entrent par la porte d'entrée, vident la maison et chargent le butin dans les camionnettes garées derrière. Le cerf les écoute, les met à terre et les capture.
 
@@ -57,6 +59,8 @@ Les skins de cerf ne se voient que sur le cerf.
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
+**Un décor par lieu** ([dehors](apercus/exterieurs.jpg), [dedans](apercus/interieurs.jpg)) : même plan partout, mais le château, le chalet, l'abandonnée et les Backrooms remplacent 8 à 9 types de meubles par les leurs (`LIEUX.MEUBLES`), à la même place et dans la même boîte de collision, donc les cachettes et le chemin du bot ne changent pas. Le chalet a un grand toit de neige et un balcon à la place des tours (`LIEUX.chaletDehors`) ; l'abandonnée a une tour écroulée et un toit crevé (`LIEUX.ruine`). Tout est dans `Partie.luau`.
+
 **Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser.
 
 **Hall** ([images](apercus/hall.jpg)) : on arrive dans un vieux manoir, à l'ouest de la décharge. Grand escalier et galerie, lustres de bougies, bannières des trois chasseurs ; la porte de garage donne sur la forêt et un vieux pickup rouge, le passage « La décharge » mène aux stands. Tout est dans `P.hall` et `P.pickup` (`Partie.luau`) ; l'arrivée est `LOBBY` (`Maison.server.luau`).
@@ -79,7 +83,7 @@ Les skins de cerf ne se voient que sur le cerf.
 - *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), poids du butin (-12 %). Réglages : `Talents`.
 - *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers le plus beau butin que le sac peut prendre), balle de baseball (rang 3, lancers plus forts), haltère (rang 4, butin 30 % plus léger), sacoche (rang 5, une place de plus).
 
-**Boutique** : 134 articles, douze rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
+**Boutique** : 134 articles, dont 13 traînées et effets gardés en réserve (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), douze rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Véhicules* : celui de chaque raton prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur raton se cache ou marche discrètement.
 - *Traînées et effets* : à la décharge seulement, ils trahiraient les ratons.
@@ -88,7 +92,9 @@ Les skins de cerf ne se voient que sur le cerf.
 
 **Quêtes du jour** : trois par jour, les mêmes pour tous, payées toutes seules. La liste est `Quetes` dans `Config.luau` (texte, but, pièces) ; le serveur compte et paie dans `Economie.luau`. **Inventaire** : seulement ce qu'on possède, pour s'équiper ; l'établi de l'atelier l'ouvre aussi.
 
-Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 pièces, `POUBELLE` = 150). Un code par compte ; change-les avant de publier.
+Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la page « Codes » reste cachée tant qu'elle l'est. Pour en ouvrir un : `CODES = { NOM = 100 }` (100 pièces, une fois par compte). Le dépôt se lit : ne l'y écris qu'au moment de le donner.
+
+**Bonus entre amis** : dans la même partie qu'un ami Roblox, chacun des deux gagne 20 % de pièces en plus sur le butin et les actions, pas sur les quêtes, les succès ni les rangs. Réglage : `BonusAmi` dans `Config.luau`.
 
  **V** sert à parler si tu as choisi « Touche V ».
 

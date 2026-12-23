@@ -760,7 +760,7 @@ local function bois() -- le serre-tête du réveillon : des bois en peluche et d
 end
 
 -- Les tenues. Celles du dos (cape, jet pack) passent sous le sac de butin.
-local function bandana(couleur, sombre)
+local function bandana(couleur, sombre) -- un torchon de cuisine, à carreaux
 	return function()
 		local l, p, d = carnet()
 		local BLANC = rgb(246, 240, 230)
@@ -768,8 +768,9 @@ local function bandana(couleur, sombre)
 		for k = 0, 4 do
 			p(B, V(1.9 - k * 0.4, 0.22, 0.12), V(0, 0.68 - k * 0.2, -0.78 + k * 0.012), k % 2 == 0 and couleur or sombre, M.Fabric)
 		end
-		for k, q in { { -0.56, 0.68 }, { 0, 0.7 }, { 0.56, 0.68 }, { -0.28, 0.46 }, { 0.28, 0.46 }, { 0, 0.24 } } do
-			p(B, V(0.05, 0.13, 0.13), V(q[1], q[2], -0.85), BLANC, nil, FACE, Cy)
+		for k = 0, 2 do -- la trame : des bandes claires, en long et en travers
+			p(B, V(1.7 - k * 0.72, 0.07, 0.04), V(0, 0.66 - k * 0.24, -0.86), BLANC, M.Fabric)
+			d(B, V(0.07, 0.62 - k * 0.2, 0.04), V(0.1 + k * 0.28, 0.46 + k * 0.1, -0.87), BLANC, M.Fabric)
 		end
 		p(B, V(0.34, 0.3, 0.26), V(0.86, 0.86, 0.66), sombre, M.Fabric, V(0, 0, 20)) p(B, V(0.2, 0.62, 0.12), V(1.1, 0.56, 0.74), couleur, M.Fabric, V(0, 0, 24)) p(B, V(0.2, 0.5, 0.12), V(0.84, 0.52, 0.76), couleur, M.Fabric, V(0, 0, -8))
 		return l
@@ -835,24 +836,33 @@ local function drap(p, d, couleur, sombre, bord) -- une cape : large en bas, fen
 	end
 	d(B, V(1.2, 0.22, 0.16), V(0.9, -2.24, 1.08), bord, M.Fabric, V(-12, 0, 5))
 end
-local function heros() -- un masque de raton sur la poitrine, pour l'emblème
+local function heros() -- le rideau du salon, avec sa tringle et ses anneaux
 	local l, p, d = carnet()
-	local ROUGE, JAUNE, NOIR = rgb(218, 36, 44), rgb(255, 212, 56), rgb(28, 26, 32)
-	drap(p, d, ROUGE, rgb(170, 20, 32), JAUNE)
-	d(B, V(0.5, 0.26, 1.3), V(0.9, 0.84, 0), ROUGE, M.Fabric) d(B, V(0.9, 0.2, 0.12), V(0.46, 0.7, -0.68), ROUGE, M.Fabric, V(0, 0, 18)) p(B, V(0.12, 0.3, 0.3), V(0, 0.6, -0.76), JAUNE, M.Metal, FACE, Cy)
-	p(B, V(0.08, 1, 1), V(0, -0.1, -0.7), JAUNE, nil, FACE, Cy) p(B, V(0.76, 0.28, 0.06), V(0, -0.06, -0.76), NOIR) d(B, V(0.2, 0.24, 0.06), V(0.26, 0.2, -0.76), NOIR, nil, V(0, 0, -14)) d(B, V(0.17, 0.12, 0.05), V(0.2, -0.06, -0.8), rgb(255, 255, 255)) p(B, V(0.2, 0.14, 0.06), V(0, -0.3, -0.76), NOIR)
+	local VELOURS, PLI, FRANGE = rgb(122, 26, 34), rgb(82, 14, 24), rgb(204, 156, 70)
+	drap(p, d, VELOURS, PLI, FRANGE)
+	p(B, V(3.1, 0.14, 0.14), V(0, 0.98, 0.78), rgb(150, 110, 52), M.Metal, nil, Cy) d(B, V(0.24, 0.26, 0.26), V(1.6, 0.98, 0.78), rgb(176, 132, 62), M.Metal, nil, Bo)
+	for k = -3, 3 do -- les anneaux, puis les glands de la frange
+		p(B, V(0.08, 0.3, 0.3), V(k * 0.36, 0.92, 0.78), rgb(196, 150, 72), M.Metal, nil, Cy)
+		p(B, V(0.12, 0.26, 0.1), V(k * 0.42, -2.36, 1.2), FRANGE, M.Fabric)
+	end
+	d(B, V(0.5, 0.26, 1.3), V(0.9, 0.84, 0), VELOURS, M.Fabric) p(B, V(2, 0.12, 0.12), V(0, 0.62, -0.76), FRANGE, M.Fabric) d(B, V(0.12, 0.6, 0.12), V(0.14, 0.32, -0.78), FRANGE, M.Fabric, V(0, 0, 10)) -- noué par l'embrasse
 	return l
 end
-local function royale() -- velours pourpre et hermine
+local function royale() -- le tapis du couloir, avec ses losanges et ses franges
 	local l, p, d = carnet()
-	local POURPRE, HERMINE, NOIR = rgb(118, 26, 96), rgb(248, 244, 236), rgb(26, 24, 28)
-	drap(p, d, POURPRE, rgb(88, 14, 72), HERMINE)
-	p(B, V(2.7, 0.42, 1.8), V(0, 0.82, 0.02), HERMINE, M.Carpet) d("UpperArm", V(1.36, 0.36, 1.34), V(-0.04, 0.52, 0), HERMINE, M.Carpet) d(B, V(0.42, 0.7, 0.16), V(0.72, 0.44, -0.72), HERMINE, M.Carpet, V(0, 0, -10))
-	for k = 0, 6 do -- les mouchetures
-		local x = -1.08 + k * 0.36
-		p(B, V(0.09, 0.18, 0.06), V(x, 0.8 + k % 2 * 0.08, -0.9), NOIR) p(B, V(0.09, 0.18, 0.06), V(x, 0.8 + k % 2 * 0.08, 0.94), NOIR) p(B, V(0.09, 0.16, 0.06), V(x * 1.5, -2.24, 1.18), NOIR)
+	local ROUGE, BORD, ECRU = rgb(116, 30, 30), rgb(44, 34, 46), rgb(214, 190, 142)
+	drap(p, d, ROUGE, BORD, ECRU)
+	d(B, V(0.6, 0.28, 1.4), V(0.86, 0.84, 0), ROUGE, M.Carpet) p(B, V(2.4, 0.3, 0.14), V(0, 0.62, -0.74), ROUGE, M.Carpet) p(B, V(2.4, 0.08, 0.16), V(0, 0.52, -0.74), ECRU, M.Carpet)
+	d(B, V(0.14, 0.5, 0.1), V(0.3, 0.6, -0.84), rgb(150, 150, 158), M.Metal, V(0, 0, 16)) -- tenu par une pince à linge
+	for k = 0, 2 do -- trois médaillons, de la nuque aux chevilles
+		local y, z, penche = 0.24 - k * 0.98, 0.76 + k * 0.13, -4 - k * 4
+		for n, q in { { 0.72, ECRU }, { 0.56, BORD }, { 0.3, ECRU } } do
+			p(B, V(q[1], q[1], 0.05), V(0, y, z + n * 0.02), q[2], M.Carpet, V(penche, 0, 45))
+		end
 	end
-	p(B, V(1.1, 0.12, 0.1), V(0, 0.42, -0.84), OR, M.Metal) d(B, V(0.12, 0.36, 0.36), V(0.6, 0.42, -0.86), OR, M.Metal, FACE, Cy) d(B, V(0.14, 0.18, 0.18), V(0.6, 0.42, -0.88), rgb(214, 40, 60), M.Glass, FACE, Cy)
+	for k = -4, 4 do
+		p(B, V(0.1, 0.3, 0.06), V(k * 0.38, -2.44, 1.2), ECRU, M.Fabric, V(-12, 0, k * 2))
+	end
 	return l
 end
 local function fusee() -- deux extincteurs, du scotch et beaucoup d'espoir. « Dorsal » : caché quand il porte du butin
@@ -863,7 +873,7 @@ local function fusee() -- deux extincteurs, du scotch et beaucoup d'espoir. « D
 	end
 	q(V(1.7, 0.82, 0.82), V(0.6, 0.46, 1.12), ROUGE, M.Metal, PLAT, Cy) q(V(0.3, 0.6, 0.6), V(0.6, 1.44, 1.12), FER, M.Metal, PLAT, Cy) q(V(0.34, 0.34, 0.34), V(0.6, 1.7, 1.12), rgb(250, 206, 60), nil, nil, Bo)
 	q(V(0.16, 0.86, 0.86), V(0.6, 0.9, 1.12), FER, M.Metal, PLAT, Cy) q(V(0.2, 0.88, 0.88), V(0.6, 0.1, 1.12), rgb(120, 122, 130), M.Metal, PLAT, Cy) q(V(0.34, 0.56, 0.56), V(0.6, -0.54, 1.12), rgb(70, 72, 80), M.Metal, PLAT, Cy) q(V(0.2, 0.74, 0.74), V(0.6, -0.76, 1.12), rgb(90, 92, 100), M.Metal, PLAT, Cy)
-	q(V(0.42, 0.42, 0.42), V(0.6, -1, 1.12), rgb(255, 150, 40), M.Neon, V(0, 45, 0)) q(V(0.24, 0.6, 0.24), V(0.6, -1.3, 1.12), rgb(255, 224, 90), M.Neon, V(0, 45, 0)) q(V(0.7, 0.8, 0.1), V(1.2, -0.2, 1.12), FER, M.Metal, V(0, 0, 24)) q(V(0.5, 0.9, 0.3), V(0.1, 0.1, 0.8), FER, M.Metal)
+	q(V(0.5, 0.62, 0.04), V(0.6, 0.5, 1.55), rgb(240, 234, 220)) q(V(0.4, 0.12, 0.05), V(0.6, 0.62, 1.56), ROUGE) q(V(0.14, 1.1, 0.14), V(1.06, 0.5, 1.2), rgb(26, 26, 30), nil, V(0, 0, 8)) q(V(0.7, 0.8, 0.1), V(1.2, -0.2, 1.12), FER, M.Metal, V(0, 0, 24)) q(V(0.5, 0.9, 0.3), V(0.1, 0.1, 0.8), FER, M.Metal)
 	d(B, V(0.22, 1.66, 0.08), V(0.7, 0, -0.68), SANGLE, M.Leather) d(B, V(0.22, 0.1, 1.4), V(0.7, 0.84, 0), SANGLE, M.Leather) p(B, V(1.3, 0.18, 0.08), V(0, 0.1, -0.7), SANGLE, M.Leather) p(B, V(0.34, 0.3, 0.1), V(0, 0.1, -0.72), rgb(250, 206, 60), M.Metal)
 	return l
 end
@@ -1264,6 +1274,46 @@ local function raye() -- un sac à dos à rayures, les flancs noirs, une boucle 
 	end
 	return l
 end
+local function poubelle() -- un vrai sac-poubelle : plein de bosses, noué, percé d'un côté
+	local NOIR, REFLET, LIEN = rgb(34, 30, 42), rgb(66, 62, 78), rgb(206, 56, 48)
+	local l = {
+		{ V(1.24, 0.7, 1.1), V(0, -0.2, 0.02), NOIR }, { V(0.9, 0.24, 0.8), V(0, 0.68, 0), NOIR }, { V(0.5, 0.2, 0.46), V(0, 0.86, 0), NOIR }, { V(0.56, 0.1, 0.52), V(0, 0.96, 0), LIEN },
+		{ V(0.2, 0.44, 0.34), V(-0.2, 1.16, 0), NOIR, nil, nil, V(0, 20, 28) }, { V(0.2, 0.44, 0.34), V(0.2, 1.16, 0), NOIR, nil, nil, V(0, -20, -28) }, -- les deux oreilles du nœud
+		{ V(0.44, 0.5, 0.2), V(-0.28, -0.1, 0.54), NOIR, nil, nil, V(8, 0, 12) }, { V(0.5, 0.4, 0.2), V(0.3, 0.2, 0.5), NOIR, nil, nil, V(-10, 0, -14) }, { V(0.5, 0.3, 0.2), V(0.16, -0.46, 0.52), NOIR, nil, nil, V(12, 0, 6) },
+		{ V(0.05, 0.5, 0.03), V(-0.36, 0.14, 0.62), REFLET, nil, nil, V(0, 0, 14) }, { V(0.05, 0.34, 0.03), V(0.36, 0.3, 0.61), REFLET, nil, nil, V(0, 0, -18) }, { V(0.05, 0.3, 0.03), V(0.02, -0.3, 0.63), REFLET, nil, nil, V(0, 0, 40) },
+		{ V(0.1, 0.34, 0.3), V(0.6, -0.16, 0.16), rgb(228, 196, 70), nil, nil, V(0, 0, 24) }, { V(0.1, 0.4, 0.12), V(0.7, -0.34, 0.06), rgb(240, 214, 96), nil, nil, V(16, 0, 34) }, { V(0.1, 0.4, 0.12), V(0.7, -0.34, 0.28), rgb(240, 214, 96), nil, nil, V(-16, 0, 34) }, -- une peau de banane dépasse
+		{ V(0.1, 0.34, 0.3), V(-0.62, 0.1, -0.1), rgb(196, 190, 180), M.Metal },
+	}
+	return l
+end
+local function velours() -- la bourse violette : godets de velours, cordon doré, une grosse pièce brodée
+	local VIOLET, SOMBRE, CORDON = rgb(112, 48, 176), rgb(74, 28, 124), rgb(226, 176, 76)
+	local l = {
+		{ V(1.26, 0.74, 1.14), V(0, -0.18, 0), VIOLET, M.Fabric }, { V(0.92, 0.22, 0.82), V(0, 0.66, 0), VIOLET, M.Fabric }, { V(0.62, 0.12, 0.6), V(0, 0.82, 0), CORDON, M.Fabric }, { V(0.96, 0.26, 0.88), V(0, 1, 0), VIOLET, M.Fabric }, { V(0.7, 0.04, 0.62), V(0, 1.13, 0), SOMBRE, M.Fabric },
+		{ V(0.05, 0.62, 0.62), V(0, -0.12, 0.6), CORDON, M.Metal, Cy, V(0, 90, 0) }, { V(0.05, 0.46, 0.46), V(0, -0.12, 0.63), rgb(180, 130, 46), M.Metal, Cy, V(0, 90, 0) }, { V(0.1, 0.26, 0.03), V(0, -0.12, 0.66), CORDON, M.Metal },
+		{ V(0.09, 0.6, 0.09), V(-0.3, 0.52, 0.5), CORDON, M.Fabric, nil, V(0, 0, 14) }, { V(0.09, 0.5, 0.09), V(0.34, 0.56, 0.5), CORDON, M.Fabric, nil, V(0, 0, -18) }, { V(0.2, 0.24, 0.2), V(-0.38, 0.16, 0.6), CORDON, M.Fabric }, { V(0.2, 0.24, 0.2), V(0.44, 0.26, 0.56), CORDON, M.Fabric },
+	}
+	for k = -2, 2 do -- les godets
+		table.insert(l, { V(0.07, 1, 0.04), V(k * 0.24, 0.04, 0.545), SOMBRE, M.Fabric, nil, V(0, 0, k * 3) })
+		table.insert(l, { V(0.1, 0.3, 0.92), V(k * 0.2, 1, 0), SOMBRE, M.Fabric })
+	end
+	return l
+end
+local function lingots() -- la caisse de la banque : tôle dorée, coins rivetés, roue de coffre et trois lingots de trop
+	local OR_, OMBRE, FER = rgb(240, 184, 60), rgb(158, 104, 28), rgb(74, 66, 62)
+	local l = {
+		{ V(1.24, 0.16, 1.14), V(0, 0.6, 0), OMBRE, M.Metal }, { V(1.24, 0.16, 1.14), V(0, -0.56, 0), OMBRE, M.Metal }, { V(0.92, 0.84, 0.06), V(0, 0.02, 0.53), rgb(214, 156, 46), M.Metal },
+		{ V(0.1, 0.56, 0.56), V(0, 0.02, 0.6), FER, M.Metal, Cy, V(0, 90, 0) }, { V(0.7, 0.08, 0.06), V(0, 0.02, 0.68), OR_, M.Metal }, { V(0.08, 0.7, 0.06), V(0, 0.02, 0.68), OR_, M.Metal }, { V(0.1, 0.2, 0.2), V(0, 0.02, 0.7), OMBRE, M.Metal, Cy, V(0, 90, 0) },
+		{ V(0.62, 0.2, 0.28), V(-0.24, 0.76, 0.18), OR_, M.Metal, nil, V(0, 8, 0) }, { V(0.62, 0.2, 0.28), V(0.26, 0.76, -0.16), OR_, M.Metal, nil, V(0, -12, 0) }, { V(0.62, 0.2, 0.28), V(0, 0.95, 0.02), rgb(255, 208, 92), M.Metal, nil, V(0, 24, 4) },
+	}
+	for _, s in { -1, 1 } do
+		table.insert(l, { V(0.13, 1.1, 0.2), V(s * 0.6, 0.06, -0.38), rgb(92, 58, 36), M.Leather, nil, V(0, 0, s * 4) })
+		for _, y in { -0.56, 0.6 } do
+			table.insert(l, { V(0.16, 0.16, 0.12), V(s * 0.52, y, 0.58), FER, M.Metal })
+		end
+	end
+	return l
+end
 local function fleurs() -- un sac à dos bleu semé de fleurs, sangles violettes, poche à boucle
 	local BLEU, VIOLET, CUIR, FEUILLE = rgb(44, 104, 142), rgb(112, 60, 150), rgb(132, 74, 44), rgb(76, 150, 74)
 	local l = {
@@ -1295,10 +1345,11 @@ end
 C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "trainees", "Traînées" }, { "effets", "Effets, titres" }, { "emotes", "Emotes" }, { "animations", "Démarches" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
 
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
+-- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
 C.Articles = {
-	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 250, slot = "pelage", couleur = rgb(44, 40, 66), effet = "Pelage de ton raton" },
-	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 250, slot = "pelage", couleur = rgb(204, 142, 62), effet = "Pelage de ton raton" },
-	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 400, slot = "pelage", couleur = rgb(232, 120, 176), effet = "Pelage de ton raton" },
+	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(44, 40, 66), effet = "Pelage de ton raton" },
+	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), effet = "Pelage de ton raton" },
+	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 100, slot = "pelage", couleur = rgb(232, 120, 176), effet = "Pelage de ton raton" },
 	{ id = "pelage_toxique", onglet = "skins", nom = "Raton radioactif", prix = 900, slot = "pelage", couleur = rgb(84, 214, 26), clair = 0.16, ventre = rgb(122, 240, 44), nuit = rgb(18, 66, 14), costume = radioactif, effet = "Il brille à la décharge, pas en partie" }, -- l'ancien « Raton toxique » : même identifiant, ceux qui l'ont le gardent
 	{ id = "pelage_or", onglet = "skins", nom = "Raton doré", prix = 3000, slot = "pelage", couleur = rgb(238, 178, 52), matiere = M.Metal, clair = 0.18, ventre = rgb(250, 208, 96), nuit = rgb(172, 112, 28), costume = medaille, effet = "Pour ceux qui ont tout volé" },
 	{ id = "tenue_eboueur", onglet = "accessoires", nom = "Gilet d'éboueur", prix = 300, slot = "tenue", plat = true, costume = gilet, dessin = "gilet", effet = "Se porte par-dessus ton pelage" },
@@ -1342,15 +1393,15 @@ C.Articles = {
 	{ id = "casserole", onglet = "chapeaux", nom = "Casque passoire", prix = 120, slot = "tete", costume = passoire, effet = "Protection symbolique" },
 	{ id = "couvercle", onglet = "chapeaux", nom = "Couvercle", passe = "collection", slot = "tete", costume = couvercle, dessin = "couvercle", effet = "Avec le Pack Collectionneur" },
 	{ id = "lunettes", onglet = "accessoires", nom = "Lunettes noires", prix = 100, slot = "visage", costume = lunettes, effet = "Sur ton nez, partout" },
-	{ id = "cou_rouge", onglet = "accessoires", nom = "Bandana rouge", prix = 100, slot = "cou", costume = bandana(rgb(206, 34, 42), rgb(158, 20, 30)), effet = "Noué autour du cou" },
-	{ id = "cou_bleu", onglet = "accessoires", nom = "Bandana bleu", prix = 100, slot = "cou", costume = bandana(rgb(44, 96, 200), rgb(28, 66, 150)), effet = "Noué autour du cou" },
+	{ id = "cou_rouge", onglet = "accessoires", nom = "Torchon rouge", prix = 100, slot = "cou", costume = bandana(rgb(206, 34, 42), rgb(158, 20, 30)), effet = "Pris sur la porte du four, noué au cou" },
+	{ id = "cou_bleu", onglet = "accessoires", nom = "Torchon bleu", prix = 100, slot = "cou", costume = bandana(rgb(44, 96, 200), rgb(28, 66, 150)), effet = "Il sent encore la vaisselle" },
 	{ id = "tenue_prison", onglet = "accessoires", nom = "Pyjama de prison", prix = 350, slot = "tenue", rase = true, costume = rayures, effet = "Boulet compris, il ne ralentit pas" },
 	{ id = "tenue_boss", onglet = "accessoires", nom = "Costume du patron", prix = 750, slot = "tenue", rase = true, costume = patron, effet = "Cravate rouge, chaîne en or" },
 	{ id = "tenue_explorateur", onglet = "accessoires", nom = "Tenue de baroudeur", prix = 650, slot = "tenue", rase = true, costume = baroudeur, effet = "Raccommodée quatre fois" },
 	{ id = "tenue_noel", onglet = "accessoires", nom = "Tenue du Père Noël", prix = 700, slot = "tenue", rase = true, costume = manteau, effet = "Il entre aussi par la cheminée" },
-	{ id = "dos_heros", onglet = "accessoires", nom = "Cape de héros", prix = 500, slot = "dos", costume = heros, effet = "Se porte par-dessus une tenue" },
-	{ id = "dos_roi", onglet = "accessoires", nom = "Cape royale", prix = 900, slot = "dos", costume = royale, effet = "Velours pourpre et hermine" },
-	{ id = "dos_fusee", onglet = "accessoires", nom = "Jet pack", prix = 1000, slot = "dos", costume = fusee, effet = "Ne décolle pas. Caché quand ton sac est plein." },
+	{ id = "dos_heros", onglet = "accessoires", nom = "Rideau du salon", prix = 500, slot = "dos", cape = true, costume = heros, effet = "Décroché avec sa tringle" },
+	{ id = "dos_roi", onglet = "accessoires", nom = "Tapis volant", prix = 900, slot = "dos", cape = true, costume = royale, effet = "Volé, pas volant : tenu par deux pinces" },
+	{ id = "dos_fusee", onglet = "accessoires", nom = "Extincteurs jumeaux", prix = 1000, slot = "dos", costume = fusee, effet = "En cas de feu aux fesses. Cachés quand ton sac est plein." },
 	{ id = "bonnet", onglet = "chapeaux", nom = "Bonnet trop bas", prix = 130, slot = "tete", costume = bonnet, dessin = "bonnet", effet = "Cambrioleur mal réveillé" },
 	{ id = "chapeau_fete", onglet = "chapeaux", nom = "Chapeau de fête", prix = 90, slot = "tete", costume = fete, dessin = "cone", effet = "Bon anniversaire. Cours." },
 	{ id = "bois_guirlande", onglet = "accessoires", nom = "Guirlande abîmée", prix = 250, slot = "coiffe", costume = guirlande, dessin = "ampoule", effet = "Dans les bois du cerf" },
@@ -1362,9 +1413,9 @@ C.Articles = {
 	{ id = "sac_caisse", onglet = "sacs", nom = "Casier à bouteilles", prix = 250, slot = "sac", couleur = rgb(38, 102, 192), matiere = M.SmoothPlastic, motif = caisse, effet = "Emprunté à la supérette" },
 	{ id = "sac_raye", onglet = "sacs", nom = "Sac rayé", prix = 220, slot = "sac", couleur = rgb(226, 222, 212), motif = raye, effet = "Rayé, comme dans les films" },
 	{ id = "sac_fleurs", onglet = "sacs", nom = "Cartable fleuri", prix = 420, slot = "sac", couleur = rgb(44, 104, 142), motif = fleurs, effet = "Quelqu'un le cherche encore" },
-	{ id = "sac_poubelle", onglet = "sacs", nom = "Sac-poubelle", prix = 80, slot = "sac", couleur = rgb(34, 30, 42), effet = "Couleur de ton sac de butin" },
-	{ id = "sac_violet", onglet = "sacs", nom = "Sac violet", prix = 200, slot = "sac", couleur = rgb(140, 60, 220), effet = "Couleur de ton sac de butin" },
-	{ id = "sac_or", onglet = "sacs", nom = "Sac doré", prix = 500, slot = "sac", couleur = rgb(240, 184, 60), matiere = Enum.Material.Metal, effet = "Discrétion zéro" },
+	{ id = "sac_poubelle", onglet = "sacs", nom = "Sac-poubelle", prix = 80, slot = "sac", couleur = rgb(34, 30, 42), motif = poubelle, effet = "Noué deux fois, percé une fois" },
+	{ id = "sac_violet", onglet = "sacs", nom = "Sac violet", prix = 200, slot = "sac", couleur = rgb(140, 60, 220), motif = velours, effet = "Une bourse de velours, taille raton" },
+	{ id = "sac_or", onglet = "sacs", nom = "Sac doré", prix = 500, slot = "sac", couleur = rgb(240, 184, 60), matiere = Enum.Material.Metal, motif = lingots, effet = "Discrétion zéro" },
 
 	{ id = "emote_salut", onglet = "emotes", nom = "Coucou", prix = 80, slot = "emote", anim = 507770239, effet = "Touche B" },
 	{ id = "emote_rire", onglet = "emotes", nom = "Fou rire", prix = 120, slot = "emote", anim = 507770818, effet = "Touche B" },
@@ -1372,55 +1423,55 @@ C.Articles = {
 	{ id = "emote_montre", onglet = "emotes", nom = "C'est lui !", prix = 100, slot = "emote", anim = 507770453, effet = "Touche B" },
 	{ id = "emote_triste", onglet = "emotes", nom = "Gros chagrin", prix = 200, slot = "emote", geste = "triste", effet = "Touche B : de vraies larmes" },
 	{ id = "emote_tremousse", onglet = "emotes", nom = "Trémoussement", prix = 300, slot = "emote", geste = "tremousse", effet = "Touche B" },
-	{ id = "emote_encourager", onglet = "emotes", nom = "Encourager", prix = 150, slot = "emote", geste = "encourager", effet = "Touche B : allez, allez !" },
-	{ id = "emote_groove", onglet = "emotes", nom = "Groove", prix = 250, slot = "emote", geste = "groove", effet = "Touche B" },
+	{ id = "emote_encourager", onglet = "emotes", nom = "Allez, les poubelles !", prix = 150, slot = "emote", geste = "encourager", effet = "Touche B : allez, allez !" },
+	{ id = "emote_groove", onglet = "emotes", nom = "Pas du voleur", prix = 250, slot = "emote", geste = "groove", effet = "Touche B" },
 	{ id = "emote_shuffle", onglet = "emotes", nom = "Shuffle", prix = 300, slot = "emote", geste = "shuffle", effet = "Touche B : il court sur place, vite" },
-	{ id = "emote_robot", onglet = "emotes", nom = "Robot", prix = 300, slot = "emote", geste = "robot", effet = "Touche B : bip" },
+	{ id = "emote_robot", onglet = "emotes", nom = "Grille-pain possédé", prix = 300, slot = "emote", geste = "robot", effet = "Touche B : bip" },
 	{ id = "emote_reverence", onglet = "emotes", nom = "Révérence royale", prix = 350, slot = "emote", geste = "reverence", effet = "Touche B : mes hommages" },
-	{ id = "emote_tornade", onglet = "emotes", nom = "Tornade", prix = 400, slot = "emote", geste = "tornade", effet = "Touche B : les déchets suivent" },
-	{ id = "emote_salto", onglet = "emotes", nom = "Salto arrière", prix = 450, slot = "emote", geste = "salto", effet = "Touche B : et il retombe dessus" },
+	{ id = "emote_tornade", onglet = "emotes", nom = "Cyclone d'ordures", prix = 400, slot = "emote", geste = "tornade", effet = "Touche B : les déchets suivent" },
+	{ id = "emote_salto", onglet = "emotes", nom = "Cabriole de gouttière", prix = 450, slot = "emote", geste = "salto", effet = "Touche B : et il retombe dessus" },
 	{ id = "emote_guitare", onglet = "emotes", nom = "Solo de poêle", prix = 600, slot = "emote", geste = "guitare", effet = "Touche B : une guitare de récup'" },
-	{ id = "emote_levitation", onglet = "emotes", nom = "Lévitation", prix = 800, slot = "emote", geste = "levitation", effet = "Touche B : il médite au-dessus du sol" },
+	{ id = "emote_levitation", onglet = "emotes", nom = "Sieste flottante", prix = 800, slot = "emote", geste = "levitation", effet = "Touche B : il médite au-dessus du sol" },
 	{ id = "emote_danse2", onglet = "emotes", nom = "Danse du bac", prix = 250, slot = "emote", anim = 507776043, boucle = true, effet = "Touche B" },
 	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, effet = "Touche B" },
 
 	-- Visibles à la décharge et sur le podium, jamais pendant la partie : ils trahiraient les ratons.
 	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "À la décharge" },
-	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "À la décharge" },
+	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "À la décharge", reserve = true },
 	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "À la décharge" },
 	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), effet = "À la décharge" },
 
 	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", effet = "À la décharge" },
-	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "À la décharge" },
-	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "À la décharge" },
-	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge" },
+	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "À la décharge", reserve = true },
+	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "À la décharge", reserve = true },
+	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
 	-- Traînées : semées derrière soi, à la décharge seulement (en partie, elles mèneraient le chasseur droit au raton).
-	{ id = "trainee_poussiere", onglet = "trainees", dessin = "nuage", nom = "Poussière", prix = 100, slot = "trainee", couleur = rgb(196, 176, 148), anime = "poussiere", effet = "Pour les départs en trombe" },
-	{ id = "trainee_slime", onglet = "trainees", dessin = "boule", nom = "Slime", prix = 200, slot = "trainee", couleur = rgb(120, 220, 60), anime = "slime", effet = "Ça colle un peu" },
+	{ id = "trainee_poussiere", onglet = "trainees", dessin = "nuage", nom = "Plâtre du plafond", prix = 100, slot = "trainee", couleur = rgb(196, 176, 148), anime = "poussiere", effet = "Pour les départs en trombe", reserve = true },
+	{ id = "trainee_slime", onglet = "trainees", dessin = "boule", nom = "Gelée oubliée", prix = 200, slot = "trainee", couleur = rgb(120, 220, 60), anime = "slime", effet = "Ça colle un peu", reserve = true },
 	{ id = "trainee_argent", onglet = "trainees", dessin = "liasse", nom = "Comète d'argent", prix = 450, slot = "trainee", couleur = rgb(214, 222, 240), anime = "argent", effet = "Elle suit chaque foulée" },
-	{ id = "trainee_etoile", onglet = "trainees", dessin = "etoile", nom = "Étoiles", prix = 300, slot = "trainee", couleur = rgb(255, 214, 84), anime = "etoile", effet = "Une par enjambée" },
-	{ id = "trainee_arc", onglet = "trainees", dessin = "arc", nom = "Arc-en-ciel", prix = 800, slot = "trainee", couleur = rgb(255, 120, 160), anime = "arc", effet = "Les six couleurs, bien rangées" },
-	{ id = "trainee_feu", onglet = "trainees", dessin = "flamme", nom = "Feu", prix = 500, slot = "trainee", couleur = rgb(255, 118, 30), anime = "feu", effet = "Ne brûle pas la pelouse" },
-	{ id = "trainee_confetti", onglet = "trainees", dessin = "confetti", nom = "Confettis", prix = 250, slot = "trainee", couleur = rgb(244, 98, 120), anime = "confetti", effet = "La fête, tout le temps" },
-	{ id = "trainee_comete", onglet = "trainees", dessin = "comete", nom = "Comète", prix = 600, slot = "trainee", couleur = rgb(96, 170, 255), anime = "comete", effet = "Une longue queue bleue" },
+	{ id = "trainee_etoile", onglet = "trainees", dessin = "etoile", nom = "Étoiles de sapin", prix = 300, slot = "trainee", couleur = rgb(255, 214, 84), anime = "etoile", effet = "Une par enjambée", reserve = true },
+	{ id = "trainee_arc", onglet = "trainees", dessin = "arc", nom = "Pots de peinture", prix = 800, slot = "trainee", couleur = rgb(255, 120, 160), anime = "arc", effet = "Les six couleurs, bien rangées", reserve = true },
+	{ id = "trainee_feu", onglet = "trainees", dessin = "flamme", nom = "Boîte d'allumettes", prix = 500, slot = "trainee", couleur = rgb(255, 118, 30), anime = "feu", effet = "Ne brûle pas la pelouse", reserve = true },
+	{ id = "trainee_confetti", onglet = "trainees", dessin = "confetti", nom = "Factures déchirées", prix = 250, slot = "trainee", couleur = rgb(244, 98, 120), anime = "confetti", effet = "La fête, tout le temps", reserve = true },
+	{ id = "trainee_comete", onglet = "trainees", dessin = "comete", nom = "Phare cassé", prix = 600, slot = "trainee", couleur = rgb(96, 170, 255), anime = "comete", effet = "Une longue queue bleue", reserve = true },
 	{ id = "trainee_eclair", onglet = "trainees", dessin = "eclair", nom = "Éclair néon", prix = 700, slot = "trainee", couleur = rgb(80, 240, 255), anime = "eclair", effet = "Un zigzag qui grésille" },
-	{ id = "trainee_coeur", onglet = "trainees", dessin = "coeur", nom = "Cœurs", prix = 300, slot = "trainee", couleur = rgb(255, 84, 120), anime = "coeur", effet = "Ils montent en se balançant" },
-	{ id = "trainee_aurore", onglet = "trainees", dessin = "aurore", nom = "Aurore", prix = 900, slot = "trainee", couleur = rgb(96, 240, 176), anime = "aurore", effet = "Un rideau de lumière ondule derrière toi" },
+	{ id = "trainee_coeur", onglet = "trainees", dessin = "coeur", nom = "Cœurs", prix = 300, slot = "trainee", couleur = rgb(255, 84, 120), anime = "coeur", effet = "Ils montent en se balançant", reserve = true },
+	{ id = "trainee_aurore", onglet = "trainees", dessin = "aurore", nom = "Aurore", prix = 900, slot = "trainee", couleur = rgb(96, 240, 176), anime = "aurore", effet = "Un rideau de lumière ondule derrière toi", reserve = true },
 	{ id = "trainee_bulle", onglet = "trainees", dessin = "bulle", nom = "Bulles", prix = 220, slot = "trainee", couleur = rgb(170, 220, 255), anime = "bulle", effet = "Une odeur de lessive" },
 	{ id = "trainee_neige", onglet = "trainees", dessin = "flocon", nom = "Neige", prix = 350, slot = "trainee", couleur = rgb(236, 246, 255), anime = "neige", effet = "Il neige, mais seulement sur toi" },
 	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache ou marche discrètement.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
 	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
-	{ id = "compagnon_herisson", onglet = "compagnons", nom = "Hérisson", prix = 700, slot = "compagnon", animal = herisson, effet = "Tout reste accroché à ses piquants" },
+	{ id = "compagnon_herisson", onglet = "compagnons", nom = "Pelote à épingles", prix = 700, slot = "compagnon", animal = herisson, effet = "Tout reste accroché à ses piquants" },
 	{ id = "compagnon_tortue", onglet = "compagnons", nom = "Tortue", prix = 900, slot = "compagnon", animal = tortue, effet = "Sa carapace vient d'une poubelle" },
 	-- Véhicules : celui de chaque raton prend une place du convoi, pour tout le monde. Même coffre, même vitesse.
-	{ id = "vehicule_glace", onglet = "vehicules", nom = "Camion de glaces", prix = 900, slot = "vehicule", vehicule = glacier, mots = "GLACES\nTIÈDES", couleur = rgb(222, 104, 132), effet = "Garé dans le convoi, il part avec ton butin" },
-	{ id = "vehicule_beignet", onglet = "vehicules", nom = "Camion de beignets", prix = 900, slot = "vehicule", vehicule = beignetier, mots = "BEIGNETS\nD'HIER", couleur = rgb(236, 112, 164), effet = "Quelqu'un a déjà croqué l'enseigne" },
+	{ id = "vehicule_glace", onglet = "vehicules", nom = "Glaces tièdes", prix = 900, slot = "vehicule", vehicule = glacier, mots = "GLACES\nTIÈDES", couleur = rgb(222, 104, 132), effet = "Garé dans le convoi, il part avec ton butin" },
+	{ id = "vehicule_beignet", onglet = "vehicules", nom = "Beignets d'hier", prix = 900, slot = "vehicule", vehicule = beignetier, mots = "BEIGNETS\nD'HIER", couleur = rgb(236, 112, 164), effet = "Quelqu'un a déjà croqué l'enseigne" },
 	{ id = "vehicule_traineau", onglet = "vehicules", nom = "Traîneau", prix = 1500, slot = "vehicule", vehicule = traineau, decouvert = true, couleur = rgb(186, 28, 36), effet = "Le renne de bois n'est pas d'accord" },
 	{ id = "vehicule_requin", onglet = "vehicules", nom = "Camion requin", prix = 1800, slot = "vehicule", vehicule = requin, couleur = rgb(92, 116, 138), effet = "Il mord la poussière, puis la route" },
 	{ id = "vehicule_raton", onglet = "vehicules", nom = "Raton-mobile", prix = 2200, slot = "vehicule", vehicule = ratonMobile, couleur = rgb(128, 120, 140), effet = "Entièrement recouverte de poils" },
-	{ id = "vehicule_neon", onglet = "vehicules", nom = "Bolide néon", prix = 2800, slot = "vehicule", vehicule = bolide, decouvert = true, couleur = rgb(60, 236, 255), effet = "Pas plus rapide. Mais regarde-le." },
+	{ id = "vehicule_neon", onglet = "vehicules", nom = "Enseigne sur roues", prix = 2800, slot = "vehicule", vehicule = bolide, decouvert = true, couleur = rgb(60, 236, 255), effet = "Pas plus rapide. Mais regarde-le." },
 	{ id = "vehicule_or", onglet = "vehicules", nom = "Camion en or", prix = 5000, slot = "vehicule", vehicule = camionOr, couleur = rgb(248, 196, 66), effet = "Discret, comme toujours" },
 	{ id = "titre_butin", onglet = "effets", nom = "Maître du butin", passe = "collection", slot = "titre", dessin = "sac", effet = "Titre : à la décharge et en fin de partie" },
 	{ id = "titre_cauchemar", onglet = "effets", nom = "Cauchemar des bois", passe = "collection", slot = "titre", dessin = "cerf", effet = "Titre : à la décharge et en fin de partie" },
@@ -1642,6 +1693,8 @@ function C.costumer(corps, a, accrocher, enJeu)
 		local lien = p:IsA("BasePart") and p:FindFirstChildOfClass("WeldConstraint")
 		if lien and (a.rase and p.Name == "Meche" or (a.rase or a.plat) and p.Name == "Ventre") and lien.Part0.Name ~= "Head" then
 			p:Destroy() -- le vêtement couvre les mèches et le ventre
+		elseif a.cape and p.Name == "Ballot" then
+			p:Destroy() -- le Costaud choisit : sa cape, et un sac seulement quand il porte du butin
 		elseif p.Name == "Ventre" then
 			avance = 0.2 -- un ventre rond : ce qui se porte devant avance d'autant
 		elseif a.slot == "dos" and p:IsA("BasePart") and p.Color == rgb(135, 89, 51) then
@@ -1672,10 +1725,13 @@ function C.costumer(corps, a, accrocher, enJeu)
 end
 -- Un sac de butin sur le dos, de côté `t` : la poche, puis son motif.
 function C.poserSac(corps, a, t, accrocher, dossier)
-	local dos = corps.UpperTorso.Size.Z / 2 + t / 2
+	local cape = corps:GetAttribute("Cape") -- sur une cape, le sac se porte bas et plus petit : on voit les deux
+	t *= cape and 0.62 or 1
+	local bas = cape and -0.95 or 0
+	local dos = corps.UpperTorso.Size.Z / 2 + t / 2 + (cape and 0.3 or 0)
 	local function mettre(nom, taille, place, couleur, matiere, forme, r)
 		r = r or Vector3.zero
-		return accrocher(corps, { B }, { Name = nom, Size = taille * t, Color = couleur, Material = matiere or M.SmoothPlastic, Shape = forme or Enum.PartType.Block }, CFrame.new(place * t + V(0, 0, dos)) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z)), dossier)
+		return accrocher(corps, { B }, { Name = nom, Size = taille * t, Color = couleur, Material = matiere or M.SmoothPlastic, Shape = forme or Enum.PartType.Block }, CFrame.new(place * t + V(0, bas, dos)) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z)), dossier)
 	end
 	mettre("Poche", V(1.1, 1.2, 1), Vector3.zero, a and a.couleur or rgb(156, 104, 58), a and a.matiere or M.Fabric)
 	for _, q in a and a.motif and a.motif() or {} do
@@ -1684,6 +1740,7 @@ function C.poserSac(corps, a, t, accrocher, dossier)
 end
 -- Tout ce qu'un joueur a équipé, sur le corps de son rôle.
 function C.vetir(corps, role, equipe, accrocher, enJeu)
+	corps:SetAttribute("Cape", C.ParId[equipe.dos or ""] and C.ParId[equipe.dos].cape)
 	corps:SetAttribute("Coiffe", equipe.tete) -- un vrai chapeau remplace le casque du gilet
 	if corps:GetAttribute("Chasseur") then
 		return -- l'armure et la créature n'ont ni bois ni chemise : les skins du cerf restent au vestiaire

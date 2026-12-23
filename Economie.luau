@@ -11,10 +11,10 @@ return function(o)
 	local CONFIG, etat, ARTICLES = o.CONFIG, o.etat, Catalogue.ParId
 	local STOCK_MAX, RECUS_MAX = 3, 60
 	-- Codes cadeaux : { CODE = pièces }. Ici et pas dans Config, que les joueurs pourraient lire. Un code par compte.
-	local CODES = { RATON = 100, POUBELLE = 150 }
+	local CODES = {} -- { MOTDEPASSE = 100 } : en majuscules, un code par compte. Vide : la page Codes disparaît des paramètres
 	local VERT, OR = o.rgb(92, 220, 96), o.rgb(255, 196, 90)
 	local Achat, serveur = Enum.AnalyticsEconomyTransactionType, game.JobId ~= "" and game.JobId or "studio"
-	local E = {}
+	local E = { CODES = CODES }
 
 	local okMagasin, magasin = pcall(DataStoreService.GetDataStore, DataStoreService, "PasChezMoi_v1") -- ancien nom du jeu : ne pas le changer, les fiches y sont
 	local okRang, rang = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, "TrashBandits_Butin")
@@ -90,6 +90,7 @@ return function(o)
 
 	function E.charger(joueur)
 		local e = etat[joueur]
+		joueur:SetAttribute("Codes", next(CODES) ~= nil or nil)
 		local res = nil
 		if not magasin then -- pas « magasin and nil or {} » : en Luau, ça vaut toujours {}
 			res = {}
@@ -219,7 +220,9 @@ return function(o)
 			o.etape(joueur, 4, "Premier achat boutique")
 			return true
 		end
-		if a.conso then
+		if a.reserve and not aLeDroit(e, a) then
+			return -- pas encore sorti : un vrai client ne le montre pas
+		elseif a.conso then
 			if (e.stock[id] or 0) >= STOCK_MAX then
 				o.alerte({ joueur }, "Tes poches sont pleines : " .. STOCK_MAX .. " au maximum", nil, 2)
 			elseif payer() then

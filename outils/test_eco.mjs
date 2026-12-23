@@ -19,6 +19,7 @@ local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, poss
 local succes, primes = 0, 0
 local E = Fabrique({ CONFIG = Regles, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, gagner = function(_, n, raison) if raison == "succes" then succes += n elseif raison == "rang" then primes += n else paye += n assert(raison == "quete") end end, afficherClassement = function() end })
 local function code(c) e.prochainCode = nil E.code(j, c) end
+E.CODES.RATON, E.CODES.POUBELLE = 100, 150
 code("raton") assert(e.pieces.Value == 100 and e.codes.RATON, "accepte")
 code("RATON") assert(e.pieces.Value == 100, "pas deux fois")
 code("FAUX") assert(e.pieces.Value == 100, "inconnu")

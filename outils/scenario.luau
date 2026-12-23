@@ -393,6 +393,22 @@ A.Name, A.DisplayName = "Ana", "antoninbretaud" -- le nom affiché se choisit : 
 etat[A].dieu = nil Partie.admin(A, { "dieu" })
 assert(not etat[A].dieu, "un joueur normal ne commande rien")
 
+do -- Le bonus entre amis : pour les deux amis, pas pour le troisième, jamais sur une quête
+	brancherPas(nil)
+	local ra, mza = maisonNeuve()
+	for _, j in { A, B, D } do j:SetAttribute("Difficulte", "normal") end
+	amis(A.UserId, B.UserId)
+	Partie.regler({ A, B, D }, mza, ra)
+	assert(A:GetAttribute("Ami") and B:GetAttribute("Ami") and not D:GetAttribute("Ami"), "qui est ami")
+	manche = { intrus = {}, diff = { gains = 1 }, gains = {} }
+	assert(math.abs(Partie.prime(A, "butin") - 1 - CONFIG.BonusAmi) < 1e-6 and Partie.prime(D, "butin") == 1 and Partie.prime(A, "quete") == 1, "prime entre amis")
+	manche = nil
+	amis()
+	Partie.regler({ A, B, D }, mza, ra)
+	assert(not A:GetAttribute("Ami") and Partie.prime(A, "butin") == 1, "plus d'ami, plus de bonus")
+	print("4. bonus entre amis : bon")
+end
+
 ---- 5. Seul : la première capture mène en cage, un complice ouvre ; la seconde finit la partie
 brancherPas(nil)
 local r5, mz5 = maisonNeuve()
@@ -693,9 +709,33 @@ do
 	for _, lieu in { "manoir", "backrooms", "chateau", "chalet", "abandonnee" } do
 		for _, j in { A, B, D } do j:SetAttribute("Lieu", lieu) end
 		local r, mz = maisonNeuve()
-		assert(decorPresent("Haie"), "le décor de la rue est revenu avant " .. lieu)
+		assert(decorPresent("Haie") and decorPresent("Lierre"), "le décor de la rue est revenu avant " .. lieu)
+		local avant, bains = {}, 0 -- la place de chaque meuble : son remplaçant ne doit pas déborder dans le passage (2,4 : une flaque ou une planche au sol)
+		for _, m in mz.dossier:GetChildren() do
+			if m:IsA("Model") then local t = m:GetExtentsSize() avant[m.Name] = math.max(avant[m.Name] or 0, t.X, t.Z) end
+		end
+		for _, a in mz.armoires do if a.ProximityPrompt.ObjectText == "Baignoire" then bains += 1 end end
+		local cachettes = #mz.armoires
+		assert(bains > 0, "une baignoire au départ")
 		Partie.regler({ A, B, D }, mz, r)
 		assert(mz.lieu == lieu, "lieu voulu")
+		local changes, noms_bain = {}, { manoir = "Baignoire", abandonnee = "Baignoire", chateau = "Auge de pierre", chalet = "Baquet", backrooms = "Bacs à linge" }
+		for _, m in mz.dossier:GetChildren() do
+			local suffixe = "_" .. lieu -- le simulateur ne connaît pas les motifs de `match`
+			local ancien = m:IsA("Model") and m.Name:sub(-#suffixe) == suffixe and m.Name:sub(1, #m.Name - #suffixe)
+			if ancien then
+				changes[ancien] = true
+				local t = m:GetExtentsSize()
+				assert(math.max(t.X, t.Z) < avant[ancien] + 2.4, m.Name .. " déborde : " .. t.X .. " " .. t.Z .. " au lieu de " .. avant[ancien])
+				for _, p in m:GetChildren() do assert(not p.CanCollide and p.Anchored, m.Name .. " : la boîte d'origine suffit") end
+			end
+		end
+		local n_changes = 0
+		for _ in changes do n_changes += 1 end
+		assert(lieu == "manoir" and n_changes == 0 or n_changes >= 8, lieu .. " : " .. n_changes .. " meubles à lui")
+		local bains_apres = 0
+		for _, a in mz.armoires do if a.ProximityPrompt.ObjectText == noms_bain[lieu] then bains_apres += 1 end end
+		assert(#mz.armoires == cachettes and bains_apres == bains, "les cachettes restent, sous leur nom")
 		local bati = 0
 		for _, x in mz.dossier:GetDescendants() do
 			if x.Name == "Rempart" or x.Name == "Niveau" then
@@ -708,8 +748,9 @@ do
 				end
 			end
 		end
-		assert((bati > 100) == (lieu == "chateau" or lieu == "backrooms"), lieu .. " : " .. bati .. " pièces dehors")
+		assert((bati > 100) == (lieu ~= "manoir"), lieu .. " : " .. bati .. " pièces dehors")
 		assert(decorPresent("Haie") == (lieu ~= "backrooms"), "haies retirées dans les Backrooms seulement")
+		assert(decorPresent("Lierre") == (lieu ~= "backrooms" and lieu ~= "chalet"), "le lierre des tours")
 		local n, vu = 0, false
 		brancherPas(function()
 			n += 1

@@ -29,7 +29,7 @@ jobs:
           rate=0
           for n in $NOMS; do
             [[ "$n" =~ ^[a-z_]+$ && -f "modeles/monstres/$n.glb" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
-            demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" '{assetType: "Model", displayName: ("Trash Bandits " + $n), description: "Chasseur du jeu", creationContext: {creator: {userId: $c}}}')
+            demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" '{assetType: "Model", displayName: ("Dont Wake the Deer " + $n), description: "Chasseur du jeu", creationContext: {creator: {userId: $c}}}')
             op=$(api "https://apis.roblox.com/assets/v1/assets" --form-string "request=$demande" \
               --form "fileContent=@modeles/monstres/$n.glb;type=model/gltf-binary") || { echo "::error::$n, refus de Roblox : $op"; rate=1; continue; }
             op=$(jq -er .path <<<"$op") || { rate=1; continue; }
