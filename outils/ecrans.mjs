@@ -28,7 +28,7 @@ local Lighting = game:GetService("Lighting")
 local ecranGui, adapterA, cadre, arrondir, rgb = UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.rgb
 local SONS, son = { grogne = 1 }, function() end
 `+x("-- Le cerf approche : les bords","local function image(dt)")+"local peur, battement, temps = 1 - "+j.GetAttribute("Danger")+", 0.2, 0\n"+x("	menace.Enabled = peur > 0","	camera.FieldOfView -= battement"))}
-if(/^(victoire|defaite|capture)$/.test(role)){M.G.t.task.delay=(d,f,...l)=>f(...l);at({EnPartie:quoi==="capture",Role:"intrus"});M.hooks.maxAttentes=quoi==="capture"?.5:60;const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
+if(/^(victoire|defaite|capture)$/.test(role)){M.G.t.task.delay=(d,f,...l)=>f(...l);at({EnPartie:quoi==="capture",Role:"intrus"});M.hooks.maxAttentes=quoi==="capture"?1:60;const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
  M.charger("scene",`local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UI, joueur = require(ReplicatedStorage:WaitForChild("Interface")), game:GetService("Players").LocalPlayer
 local Catalogue, CONFIG = require(ReplicatedStorage:WaitForChild("Catalogue")), require(ReplicatedStorage:WaitForChild("Config"))

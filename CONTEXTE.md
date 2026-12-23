@@ -39,6 +39,8 @@
 
 ## Audit
 
+Notes et avis du 23 décembre 2026 (à modifier, à supprimer, à ajouter) : [BILAN.md](BILAN.md).
+
 ### Ce qui est solide
 - **Boucle complète :** vol, transport, dépôt, mise à terre, capture, cage, sauvetage, résultats. Une manche dure 5 minutes.
 - **Jouable seul :** après 18 s d'attente, la partie part avec un cerf joué par l'ordinateur.
