@@ -994,6 +994,26 @@ function C.fourgon(couleur) -- celui d'origine
 		local l, p, d = carnet()
 		chassis(p, d, couleur, rgb(150, 150, 156)) cabine(p, d, couleur) caisse(p, d, couleur, ouvert)
 		d(K, V(0.36, 0.5, 11.4), V(3.18, 3, 0), rgb(226, 170, 60), M.Metal)
+		-- Un vrai vieux fourgon : capot en pente, calandre, passages de roue, rouille, et une galerie mal ficelée.
+		local GRIS, ROUILLE, OMBRE = rgb(118, 116, 116), rgb(106, 58, 36), couleur:Lerp(NUIT, 0.25)
+		p(K, V(5.9, 0.9, 1.5), V(0, 4.15, -5.05), couleur, M.Metal, V(-24, 0, 0)) p(K, V(5.6, 0.16, 1.2), V(0, 4.62, -5.15), OMBRE, M.Metal, V(-24, 0, 0))
+		for k = 0, 3 do
+			p(K, V(3.2, 0.14, 0.18), V(0, 2.3 + k * 0.32, -5.9), GRIS, M.Metal)
+		end
+		d(K, V(1.3, 1.1, 0.12), V(2.4, 2.6, -5.84), GRIS, M.Metal) d(K, V(0.7, 0.26, 0.2), V(2.4, 1.94, -5.9), rgb(222, 132, 44), M.Neon)
+		p(K, V(1.7, 0.6, 0.1), V(0, 1.62, -6.24), rgb(222, 214, 190)) p(K, V(1.7, 0.6, 0.1), V(0, 1.62, 6.28), rgb(222, 214, 190))
+		for _, z in { -3.6, 3.4 } do -- ailes et moyeux
+			d(K, V(0.4, 0.34, 3.3), V(3.3, 2.78, z), OMBRE, M.Metal) d(K, V(0.4, 0.34, 1), V(3.3, 2.4, z - 1.72), OMBRE, M.Metal, V(-52, 0, 0)) d(K, V(0.4, 0.34, 1), V(3.3, 2.4, z + 1.72), OMBRE, M.Metal, V(52, 0, 0))
+			d(K, V(1.08, 0.5, 0.5), V(2.96, 1.3, z), ROUILLE, M.CorrodedMetal, nil, Cy)
+		end
+		d(K, V(0.5, 0.16, 0.16), V(3.45, 4.5, -4.4), NUIT, M.Metal) d(K, V(0.16, 1.1, 0.6), V(3.78, 4.9, -4.4), NUIT, M.Metal) d(K, V(0.14, 0.18, 0.6), V(3.26, 4, -2.5), GRIS, M.Metal)
+		p(K, V(0.08, 1, 1.7), V(3.33, 2.4, -0.4), ROUILLE, M.CorrodedMetal) p(K, V(0.08, 0.7, 2.2), V(-3.33, 2.25, 1), ROUILLE, M.CorrodedMetal) p(K, V(0.08, 0.5, 0.9), V(-3.33, 6.6, 4.8), ROUILLE, M.CorrodedMetal)
+		d(K, V(0.16, 0.5, 7), V(3, 7.6, 1.9), NUIT, M.Metal) -- la galerie
+		for k = 0, 3 do
+			p(K, V(6.1, 0.14, 0.14), V(0, 7.75, -1.2 + k * 2.1), NUIT, M.Metal)
+		end
+		p(K, V(3.6, 0.9, 5), V(-0.9, 8.3, 1.6), rgb(166, 158, 142), M.Fabric, V(0, 4, 0)) p(K, V(3.7, 0.24, 0.3), V(-0.9, 8.76, 0.4), rgb(126, 62, 54), M.Fabric, V(0, 4, 0)) p(K, V(3.7, 0.24, 0.3), V(-0.9, 8.76, 2.8), rgb(126, 62, 54), M.Fabric, V(0, 4, 0)) -- un matelas
+		p(K, V(1.5, 1.3, 1.6), V(1.9, 8.5, 0), rgb(150, 108, 66), M.WoodPlanks, V(0, 14, 0)) p(K, V(0.3, 2.4, 0.3), V(1.9, 8.3, 3.2), rgb(120, 76, 44), M.Wood, V(80, 0, 0)) p(K, V(1.2, 0.2, 1.2), V(1.9, 8.8, 3.4), rgb(120, 76, 44), M.Wood, V(80, 0, 0))
 		return l
 	end
 end
@@ -1408,6 +1428,34 @@ function C.raton(corps, accrocher)
 	if not crane then
 		return function() end
 	end
+	-- Des bras et des jambes de bête, pas des caissons : plus fins vers le bout, les épaules rentrées contre le buste.
+	local rentre = corps.UpperTorso.Size.X * 0.06
+	local FIN = { UpperArm = V(0.84, 1, 0.86), LowerArm = V(0.72, 1, 0.76), Hand = V(0.8, 1, 0.86), LowerLeg = V(0.8, 1, 0.84), Foot = V(0.92, 1, 1.12) }
+	for cote, sens in { Left = 1, Right = -1 } do
+		for nom, e in FIN do
+			local p = corps:FindFirstChild(cote .. nom)
+			if p then
+				p.Size *= e
+				if nom:find("Arm") or nom == "Hand" then
+					local pas = Vector3.new(sens * rentre, 0, 0)
+					for _, q in corps.Details:GetChildren() do -- ce qu'il tient suit la patte
+						local lien = q:FindFirstChildOfClass("WeldConstraint")
+						if lien and lien.Part0 == p then
+							lien:Destroy()
+							q.CFrame += pas
+							local w = Instance.new("WeldConstraint")
+							w.Part0, w.Part1, w.Parent = p, q, q
+						end
+					end
+					p.CFrame += pas
+				end
+			end
+		end
+		local attache = corps.UpperTorso:FindFirstChild(cote .. "ShoulderRigAttachment")
+		if attache then
+			attache.CFrame += Vector3.new(sens * rentre, 0, 0)
+		end
+	end
 	local gris = (crane.Color.R + crane.Color.G + crane.Color.B) / 3 -- un vrai gris de raton ; le mauve d'origine tournait au rose sous les lampes
 	local poil, avant = Color3.new(gris, gris * 0.98, gris * 0.99), crane.Color
 	for _, p in corps:GetDescendants() do
@@ -1468,6 +1516,28 @@ function C.raton(corps, accrocher)
 	poser(B, "Ventre", V(buste.X * 0.56, buste.Y * 0.54, 0.44), CFrame.new(0, -buste.Y * 0.16, -buste.Z / 2), BLANC)
 	poser(B, "Ventre", V(buste.X * 1.07, buste.Y * 0.56, buste.Z * 1.05), CFrame.new(0, -buste.Y * 0.2, 0.01))
 	poser(B, "Ventre", V(buste.X * 0.4, buste.Y * 0.3, 0.2), CFrame.new(0, buste.Y * 0.4, -buste.Z / 2 - 0.02), BLANC) -- le jabot
+	poser(B, "Epaule", V(buste.X * 0.7, 0.26, buste.Z * 0.86), CFrame.new(0, buste.Y / 2 + 0.06, 0.02)) -- la nuque descend vers les épaules
+	poser(B, "Epaule", V(buste.X * 0.46, 0.3, buste.Z * 0.7), CFrame.new(0, buste.Y / 2 + 0.24, 0.04))
+	poser("LowerTorso", "Ventre", V(bassin.X * 1.05, bassin.Y * 1.5, bassin.Z * 1.08), CFrame.new(0, bassin.Y * 0.1, 0.01))
+	if corps.Name == "CorpsCarry" then -- le ballot du Costaud : de la toile qui pèse et qui plisse, fermée par une corde
+		for _, p in corps.Details:GetChildren() do
+			local lien = p:FindFirstChildOfClass("WeldConstraint")
+			if lien and lien.Part0 == corps.UpperTorso and (corps.UpperTorso.CFrame:PointToObjectSpace(p.Position)).Z > buste.Z / 2 then
+				p:Destroy()
+			end
+		end
+		local toile, corde, fond = rgb(135, 89, 51), rgb(196, 164, 112), buste.Z / 2
+		for k, q in { { -1.12, 0.34, 1.7, 1.25 }, { -0.72, 0.56, 2.25, 1.75 }, { -0.12, 0.72, 2.4, 1.9 }, { 0.46, 0.5, 2.15, 1.66 }, { 0.86, 0.36, 1.7, 1.3 }, { 1.12, 0.24, 1.15, 0.9 }, { 1.52, 0.3, 1.2, 0.95 }, { 1.72, 0.18, 0.86, 0.66 } } do
+			poser(B, "Ballot", V(q[3], q[2], q[4]), CFrame.new(0, q[1], fond + q[4] / 2 + 0.02) * CFrame.Angles(0, math.rad(k % 3 - 1) * 3, 0), k % 2 == 0 and toile or toile:Lerp(NOIR, 0.13), M.Fabric)
+		end
+		poser(B, "Ballot", V(0.98, 0.2, 0.78), CFrame.new(0, 1.3, fond + 0.45), corde, M.Fabric)
+		poser(B, "Ballot", V(0.12, 0.62, 0.1), CFrame.new(0.22, 1.02, fond + 0.94) * CFrame.Angles(-0.3, 0, 0.25), corde, M.Fabric)
+		poser(B, "Ballot", V(0.12, 0.5, 0.1), CFrame.new(-0.16, 1.05, fond + 0.94) * CFrame.Angles(-0.3, 0, -0.3), corde, M.Fabric)
+		poser(B, "Ballot", V(0.72, 0.62, 0.06), CFrame.new(-0.52, -0.2, fond + 1.94) * CFrame.Angles(0, 0, 0.12), rgb(112, 62, 58), M.Fabric) -- une pièce recousue
+		for k = -1, 1 do
+			poser(B, "Ballot", V(0.05, 0.16, 0.05), CFrame.new(-0.52 + k * 0.24, 0.12, fond + 1.96) * CFrame.Angles(0, 0, 0.12), corde, M.Fabric)
+		end
+	end
 	for _, cote in { "Left", "Right" } do
 		local main, pied = corps:FindFirstChild(cote .. "Hand"), corps:FindFirstChild(cote .. "Foot")
 		for k = -1, 1 do
@@ -1481,7 +1551,7 @@ function C.raton(corps, accrocher)
 		end
 	end
 	return function()
-		local GONFLE = { 1, 1.22, 1.42, 1.5, 1.42, 1.2, 1.05 }
+		local GONFLE = { 1.05, 1.34, 1.6, 1.72, 1.62, 1.36, 1.1 }
 		for _, p in corps.Details:GetChildren() do
 			local vie = p:GetAttribute("Vie")
 			local k = vie and tonumber(vie:sub(6))
@@ -1763,12 +1833,12 @@ C.Chasseurs = {
 -- Les chasseurs sculptés (modeles/monstres/*.glb), envoyés une fois sur Roblox : leurs numéros sont Modeles3D, dans Config. Sans eux, les corps en cubes restent.
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
-	cerf = { Waist = V(0, 0.123, 0), Neck = V(-0.037, 1.86, 0), Left = { V(-0.9, 1.404, 0), V(-1.25, 0.422, 0), V(-1.387, -0.415, 0), V(-0.537, -0.815, 0), V(-0.8, -2.034, 0), V(-1.1, -3.273, 0) }, Right = { V(0.575, 1.404, 0), V(0.787, 0.448, 0), V(1.075, -0.403, 0), V(0.412, -0.815, 0), V(0.475, -1.953, 0), V(0.588, -3.265, 0) },
-		yeux = { V(0.232, 2.323, -0.401), V(-0.248, 2.327, -0.337) }, rayon = 0.04, couleur = rgb(255, 56, 8) },
-	chevalier = { Waist = V(0, 0.182, 0), Neck = V(0.172, 1.791, 0), Left = { V(-0.793, 1.475, 0), V(-1.138, 0.337, 0), V(-1.138, -0.537, 0), V(-0.471, -0.479, 0), V(-0.655, -1.962, 0), V(-0.851, -3.251, 0) }, Right = { V(0.632, 1.475, 0), V(0.828, 0.337, 0), V(1.011, -0.525, 0), V(0.391, -0.479, 0), V(0.586, -1.904, 0), V(0.425, -3.266, 0) },
-		yeux = { V(0.123, 2.191, -0.362), V(-0.131, 2.191, -0.332) }, rayon = 0.035, couleur = rgb(255, 13, 5) },
-	creature = { Waist = V(0, 0.117, 0), Neck = V(0, 1.84, 0), Left = { V(-0.571, 1.332, 0), V(-0.887, 0.258, 0), V(-1.034, -0.702, 0), V(-0.435, -0.374, 0), V(-0.514, -1.713, 0), V(-0.503, -3.16, 0) }, Right = { V(0.638, 1.332, 0), V(0.898, 0.258, 0), V(1.119, -0.702, 0), V(0.424, -0.374, 0), V(0.525, -1.713, 0), V(0.537, -3.16, 0) },
-		yeux = { V(0.139, 2.261, -0.314), V(-0.141, 2.265, -0.308) }, rayon = 0.03, couleur = rgb(255, 255, 255) },
+	cerf = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
+		yeux = { V(0.222, 2.475, -0.445), V(-0.222, 2.475, -0.445) }, rayon = 0.05, couleur = rgb(255, 26, 10) },
+	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
+		yeux = { V(0.135, 2.225, -0.315), V(-0.135, 2.225, -0.315) }, rayon = 0.042, couleur = rgb(255, 13, 5) },
+	creature = { Waist = V(0, 0.5, 0), Neck = V(0, 1.9, 0.05), Left = { V(-0.76, 1.68, 0.02), V(-1.05, 0.32, 0.1), V(-1.22, -1.28, -0.06), V(-0.27, 0.08, 0), V(-0.42, -1.5, -0.04), V(-0.5, -3.2, 0.06) }, Right = { V(0.76, 1.68, 0.02), V(1.05, 0.32, 0.1), V(1.22, -1.28, -0.06), V(0.27, 0.08, 0), V(0.42, -1.5, -0.04), V(0.5, -3.2, 0.06) },
+		yeux = { V(0.135, 2.552, -0.322), V(-0.135, 2.552, -0.322) }, rayon = 0.066, couleur = rgb(255, 255, 255) },
 }
 local MEMBRES = { "Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle" }
 local STATURE, SOL = 1.2, -3.64 -- agrandis depuis les pieds, pour dominer les ratons d'une tête et demie
@@ -1846,6 +1916,10 @@ local function sculpter(corps, id, pieces, accrocher)
 		end
 	end
 	for _, q in pieces do
+		if q[1] == "Arme" then -- posée plus tard, à la place de la hache en cubes
+			corps:SetAttribute("Arme", CFrame.new(-centre[corps.RightHand]) * q[3])
+			continue
+		end
 		local membre, p = corps:FindFirstChild(q[1]), q[2]:Clone()
 		p.CFrame = racine.CFrame * q[3]
 		local w = Instance.new("WeldConstraint")
@@ -1859,7 +1933,6 @@ local function sculpter(corps, id, pieces, accrocher)
 	for _, y in d.yeux do
 		accrocher(corps, { T }, { Name = "Eyes", Size = Vector3.one * d.rayon * 2 * STATURE, Color = d.couleur, Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(y) - tete), "Details")
 	end
-	corps:SetAttribute("Sculpte", true)
 	return grandir(d.yeux[1]).Y - tete.Y
 end
 function C.deguiser(corps, id, accrocher, skin)
@@ -1869,6 +1942,7 @@ function C.deguiser(corps, id, accrocher, skin)
 	if pieces then
 		corps:SetAttribute("Chasseur", d and id)
 		corps:SetAttribute("Visage", sculpter(corps, id, pieces, accrocher))
+		corps:SetAttribute("Sculpte", C.Sculptures[id == "cerf" and skin or id] and id == "cerf" and skin or id)
 		for _, p in corps.Details:GetChildren() do
 			if p.Name == "Eyes" then
 				p.Color = C.ParId[skin] and C.ParId[skin].yeux or p.Color
@@ -1898,6 +1972,26 @@ function C.deguiser(corps, id, accrocher, skin)
 		if p and q[8] == "Eyes" then
 			local lueur = Instance.new("PointLight")
 			lueur.Range, lueur.Brightness, lueur.Color, lueur.Parent = 5, 0.4, q[4], p
+		end
+	end
+end
+-- L'arme sculptée d'un chasseur remplace les cubes de `hache`, dans le même modèle : ce qui cache la hache les cache ensemble. La Créature n'a que ses griffes.
+function C.armer(corps, hache)
+	local place, nom = corps:GetAttribute("Arme"), corps:GetAttribute("Sculpte")
+	if not (nom and hache) then
+		return
+	end
+	for _, p in hache:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Transparency = 1
+		end
+	end
+	for _, q in place and C.Sculptures[nom] or {} do
+		if q[1] == "Arme" then
+			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
+			p.CFrame = corps.RightHand.CFrame * place
+			w.Part0, w.Part1, w.Parent = corps.RightHand, p, p
+			p.Parent = hache
 		end
 	end
 end

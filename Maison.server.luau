@@ -2544,7 +2544,7 @@ local function decorer(perso, role, equipe, enJeu)
 			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.25, 2.2, 2.2), Color = rgb(34, 32, 34), Material = M.CorrodedMetal, Shape = Cy }, prise * CFrame.new(0, 0, -1.6) * CFrame.Angles(0, 0, math.rad(90)))
 			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.3, 0.3, 1.4), Color = COULEURS.bois, Material = M.Wood }, prise)
 		else
-			accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05) -- le tranchant vers le bas
+			Catalogue.armer(perso, accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05)) -- le tranchant vers le bas
 		end
 	else
 		accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -perso.LeftHand.Size.Y * 0.3, -0.5), 0.8)

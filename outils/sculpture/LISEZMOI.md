@@ -1,16 +1,30 @@
 # Sculpter les chasseurs
 
-Ces scripts transforment les deux planches du créateur (`maquettes/reference-monstres.webp`, `maquettes/reference-tetes.webp`) en maillages texturés. Ils ne servent qu'à refaire ou retoucher un modèle : le jeu utilise déjà les fichiers de `modeles/monstres`.
+Deux méthodes, dans deux dossiers. Elles ne servent qu'à refaire ou retoucher un modèle : le jeu utilise déjà les fichiers de `modeles/monstres`.
+
+## Les corps : `corps/`
+Depuis la version 29, le cerf, le Chevalier et la Créature sont sculptés en volumes (`forge.py`), d'après `maquettes/reference-v29.webp`. Une description par monstre : `cerf.py` (et ses six skins), `chevalier.py`, `creature.py`. Il faut Python avec `bpy`, `numpy`, `scipy`, `scikit-image` et `pillow`.
+
+| Commande | Effet |
+|---|---|
+| `python monte.py cerf` | Maillage de chaque membre, allégé |
+| `python peint.py cerf 2048` puis `python peint.py cerf 2048 cerf_vert` | La texture ; avec un nom de skin, seulement sa couleur |
+| `python sort.py cerf` ou `python sort.py cerf cerf_vert` | Écrit `.glb` et `.json` |
+| `python photo.py cerf vue.jpg 420 560 10 "0,0.5,9,50"` | Photographie (angle, hauteur visée, distance, focale) |
+
+`gros_plans.py` agrandit les visages de la planche, dont la peinture se sert (`gp_cerf.png`, `gp_creature.png`, à refaire avant de peindre). La pièce `Arme` (hache, épée) remplace les cubes de la hache dans le jeu. Si une articulation bouge, recopier `joints` et `yeux` du `.json` dans `STATURES` (`Catalogue.luau`).
+
+## La gueule du jumpscare : les autres scripts
+Ceux-là partent du dessin (`maquettes/reference-monstres.webp`, `maquettes/reference-tetes.webp`), et ne servent plus que pour `gueule`.
 
 **Préparer un dossier de travail**, hors du dépôt (environ 400 Mo) : ces scripts, les deux planches renommées `corps.webp` et `tetes.webp`, et les trois modèles libres cités dans `CREDITS.md`, renommés `dav2s.onnx`, `biref.onnx` et `esr.onnx`. Il faut Python avec `bpy`, `onnxruntime`, `numpy`, `scipy`, `scikit-image` et `pillow`.
 
 | Ordre | Commande | Effet |
 |---|---|---|
 | 1 | `decoupe.py`, `redresse.py`, `agrandir.py`, `prep.py` | Découpent les planches, détourent, mesurent le relief, agrandissent |
-| 2 | `ecrit.py cerf` | Sculpte (`cerf.py`, `chevalier.py`, `creature.py`, `gueule.py`, sur la base de `sculpt.py`) et peint la texture |
-| 3 | `skins.py` | Repeint la texture du cerf pour les six skins |
-| 4 | `blend.py cerf` | Monte et allège les pièces dans Blender, écrit `cerf.glb` et `cerf.json` |
-| 5 | `photo.py cerf vue.jpg 420 520 16 "0,1.2,3.4,40,0"` | Photographie (angle, hauteur visée, distance, focale, hauteur de l'œil) |
+| 2 | `ecrit.py gueule` | Sculpte (`gueule.py`, sur la base de `sculpt.py`) et peint la texture |
+| 3 | `blend.py gueule` | Monte et allège les pièces dans Blender, écrit `gueule.glb` et `gueule.json` |
+| 4 | `photo.py gueule vue.jpg 420 520 16 "0,1.2,3.4,40,0"` | Photographie (angle, hauteur visée, distance, focale, hauteur de l'œil) |
 
 Copier ensuite le `.glb` et le `.json` dans `modeles/monstres`, lancer `node test_monstres.mjs`, puis renvoyer le modèle sur Roblox.
 

@@ -2,7 +2,7 @@
 import fs from "fs";
 const M=await import("./monde.mjs");let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
 M.modeles();const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);
-try{M.charger("Maison",s,M.scr)}catch(e){console.log("maison",e.message)}
+try{M.charger("Maison",s,M.scr)}catch(e){console.log("maison",e.stack)}
 await import("./gui.mjs");
 M.charger("Costumes",`local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 local G = game:GetService("ReplicatedStorage").PortraitsPasChezMoi

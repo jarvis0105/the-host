@@ -202,8 +202,22 @@ local function modele(nom, gauche)
 		end
 		copie.Parent = camera
 	end
-	if nom == "arme" and membres then -- un chasseur sculpté voit ses propres mains sur le manche
+	if nom == "arme" and membres then -- un chasseur sculpté voit ses propres mains, et son arme à lui
 		function MAINS.ganter(double)
+			local paume = CFrame.new(0, 0.7, 0.45) * CFrame.Angles(math.rad(38), math.rad(12), 0) * CFrame.Angles(math.rad(90), 0, 0)
+			for k = #parts, 3, -1 do
+				parts[k][1]:Destroy()
+				parts[k] = nil
+			end
+			local place = double:GetAttribute("Arme")
+			local lame = double:FindFirstChild("Hache", true)
+			lame = place and lame and lame:FindFirstChild("Sculpture")
+			if lame then
+				lame = lame:Clone()
+				lame:ClearAllChildren()
+				lame.Anchored, lame.CastShadow, lame.LocalTransparencyModifier, lame.Parent = true, false, 0, camera
+				ajouter(lame, paume * CFrame.new(-(double:GetAttribute("Paume") or Vector3.zero)) * place)
+			end
 			for _, q in double.Details:GetChildren() do
 				local k = ({ RightLowerArm = 1, RightHand = 2 })[q:GetAttribute("Membre") or ""]
 				if k then
@@ -420,6 +434,44 @@ DANSES.allures = {
 		p.Waist, p.Neck = A(0, -sec * 5, tic * 3), A(0, sec * 9 + tic * 26, -tic * 5)
 		p.LeftShoulder, p.RightShoulder = A(-sec * 6, 0, 13), A(sec * 6, 0, -13)
 		p.LeftElbow, p.RightElbow = A(0), A(0)
+	end,
+	-- Les chasseurs. `c.souffle` : -1 à 1 ; `c.guette` : vers où il regarde. Le corps tombe d'un coup sur le pied qui se pose.
+	cerf = function(p, c, s, k, pas, t) -- penché, la tête en avant, les épaules qui roulent
+		local course, choc = math.clamp((c.v - 15) / 6, 0, 1), math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas
+		local function jambe(sens)
+			local h = 13 + s * sens * (30 + course * 8) * pas
+			return { h, 20 + math.max(k * sens, 0) * (44 + course * 18) * pas, nil, -sens * 3 }
+		end
+		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
+		local buste = 20 + course * 12 + choc * 5 + c.souffle * 3
+		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2, c.guette + s * 7 * pas, c.casse)
+		p.LeftShoulder, p.LeftElbow = A(20 - s * 32 * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A(24 + math.max(-s, 0) * 26 * pas)
+		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
+		p.RightWrist = A(-30, -38, 0) -- le fer vers le bas, la lame de biais : on la voit de face
+	end,
+	chevalier = function(p, c, s, k, pas, t) -- droit, lourd, d'un bloc : tout le poids du fer sur chaque pas
+		local choc = math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 4 * pas
+		local function jambe(sens)
+			return { 5 + s * sens * 25 * pas, 9 + math.max(k * sens, 0) * 34 * pas, nil, -sens * 3 }
+		end
+		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 5 * pas, k * 4 * pas), -choc * 0.14)
+		p.Waist, p.Neck = A(-6 - choc * 6 - c.souffle * 2, -s * 9 * pas, -k * 3 * pas), A(1 + choc * 6 + c.souffle, c.guette * 0.8 + s * 4 * pas, 0)
+		p.LeftShoulder, p.LeftElbow = A(4 - s * 17 * pas, 0, -13 - c.souffle * 2), A(20)
+		p.RightShoulder, p.RightElbow = A(2 + s * 7 * pas, 0, 14 + c.souffle * 2), A(6 + pas * 8) -- l'épée basse, pointe devant
+		p.RightWrist = A(-26, -34, 0)
+	end,
+	creature = function(p, c, s, k, pas, t) -- cassée en deux, les mains au ras du sol, par à-coups
+		local sec = (math.clamp(s * 2.6, -1, 1) * 0.6 + s * 0.4) * pas
+		local tic = math.clamp(math.sin(t * 1.4) * 9, -1, 1) * (1 - pas)
+		local spasme = t % 3.7 < 0.16 and math.sin(t * 90) * 5 or 0
+		local function jambe(sens)
+			return { 24 + sec * sens * 26, 42 + math.max(k * sens, 0) * 34 * pas, nil, -sens * 5 }
+		end
+		jambes(p, c, { jambe(1), jambe(-1) }, A(0, sec * 9, k * 4 * pas))
+		local buste = 34 + c.souffle * 3
+		p.Waist, p.Neck = A(-buste, -sec * 12, tic * 4 + spasme), A(buste - 6, c.guette + sec * 6, -tic * 13 + c.casse - spasme * 2)
+		p.LeftShoulder, p.LeftElbow = A(48 - sec * 24 + c.souffle * 3, 0, -8 - tic * 2), A(14 + math.max(-sec, 0) * 24 + spasme)
+		p.RightShoulder, p.RightElbow = A(48 + sec * 24 + c.souffle * 3, 0, 8 - tic * 2), A(14 + math.max(sec, 0) * 24 - spasme)
 	end,
 	boite = function(p, c, s, k, pas, t) -- la patte gauche ne plie plus : il la jette de côté, puis tombe dessus
 		local appui, jete = math.max(-k, 0) * pas, math.max(k, 0) * pas
@@ -1130,6 +1182,7 @@ local function demarche(c, cerf, t, discret)
 	local casse = cerf and pas < 0.1 and tic < 0.4 and math.sin(tic / 0.4 * math.pi) * 17 or 0
 	p.Waist = A(-penche - souffle * 1.2, -s * 9 * pas, -k * 2 * pas + appui)
 	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas, casse - appui)
+	c.souffle, c.guette, c.casse, c.v = souffle, guette, casse, v
 	if c.genre and not discret then -- à pas de loup, tout le monde se ressemble : on doit pouvoir lire qui se cache
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
 	end
@@ -1186,7 +1239,7 @@ do
 		if j == joueur and double:GetAttribute("Sculpte") and MAINS.ganter then
 			MAINS.ganter(double)
 		end
-		corpsAnimes[double] = { genre = achetee and achetee.allure or double:GetAttribute("Chasseur") == "creature" and "pantin" or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then
@@ -2979,7 +3032,7 @@ local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
 local function penombre() -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
 	local m = workspace:FindFirstChild("Maison")
 	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
-	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or lieu == "backrooms" and rgb(126, 116, 80) or lieu == "chateau" and rgb(76, 72, 84) or rgb(84, 72, 64)
+	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or lieu == "backrooms" and rgb(126, 116, 80) or lieu == "chateau" and rgb(70, 66, 80) or lieu == "manoir" and rgb(74, 57, 46) or rgb(84, 72, 64)
 end
 workspace.ChildAdded:Connect(function(m)
 	if m.Name == "Maison" then

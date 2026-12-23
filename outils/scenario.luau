@@ -323,13 +323,19 @@ local function fourgons()
 	for _, x in mz3.dossier:GetChildren() do if x.Name == "Fourgon" then table.insert(l, x) end end
 	return l
 end
-local normal = #fourgons()[1]:GetChildren()
+local avantF = fourgons()
+local nus = { #avantF[1]:GetChildren(), #avantF[2]:GetChildren(), #avantF[3]:GetChildren() }
 brancherPas(function()
 	n += 1
 	if not manche or manche.finie then return end
 	if n == 2 then
 		local f = fourgons()
-		assert(#f == 3 and #f[1]:GetChildren() > normal + 20 and #f[2]:GetChildren() < normal + 5, "le requin est garé au milieu, les autres n'ont pas bougé")
+		assert(#f == 3 and #f[2]:GetChildren() == nus[2] and #f[3]:GetChildren() == nus[3], "les autres véhicules n'ont pas bougé")
+		for _, q in Catalogue.ParId.vehicule_requin.vehicule(true) do -- pièce par pièce : c'est bien le requin, au milieu
+			local vu = false
+			for _, p in f[1]:GetChildren() do vu = vu or p:IsA("BasePart") and (p.Size - q[2]).Magnitude < 0.01 end
+			assert(vu, "le requin est garé au milieu")
+		end
 		assert(f[1]:FindFirstChild("Corps"), "le chauffeur est resté au volant")
 	elseif n == 3 then
 		manche.reveil = os.clock() + 999

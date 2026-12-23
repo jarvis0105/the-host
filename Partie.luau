@@ -131,13 +131,32 @@ function LIEUX.interieur(maison, bloc)
 		end
 	end
 end
+-- Fluidité : une pièce plus petite qu'une assiette ne projette pas d'ombre utile, et rien de fixe n'a besoin de surveiller les contacts.
+function LIEUX.alleger(d)
+	for n, p in d:GetDescendants() do
+		if n % 1500 == 0 then
+			task.wait()
+		end
+		if p:IsA("BasePart") then
+			local s = p.Size
+			local petit = math.min(s.X, s.Y, s.Z)
+			local moyen = s.X + s.Y + s.Z - petit - math.max(s.X, s.Y, s.Z)
+			if p.CastShadow and moyen * math.max(s.X, s.Y, s.Z) < 2.5 then
+				p.CastShadow = false
+			end
+			if p.Anchored and not p.CanCollide then
+				p.CanTouch = false
+			end
+		end
+	end
+end
 local function decorer(id, o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	for nom, couleur in TERRE[id] do
 		o.terrain:SetMaterialColor(M[nom], couleur)
 	end
 	local maison = o.maison
-	if id == "manoir" or not maison then
+	if not maison then
 		return
 	end
 	local rng, d = Random.new(), maison.dossier
@@ -262,9 +281,70 @@ local function decorer(id, o)
 	end
 end
 
+-- Rend gene(pied) : vrai si un passage s'ouvre à moins de 7 studs.
+function LIEUX.passages(d)
+	local portes = {}
+	for _, p in d:GetDescendants() do
+		if p:IsA("BasePart") and (p.Name == "Porte" or p.Name == "Mur" and p.Size.Y < 5) then -- un battant, ou le linteau d'un passage ouvert
+			table.insert(portes, p.Position)
+		end
+	end
+	return function(pied)
+		for _, q in portes do
+			if math.abs(q.Y - pied.Y) < 12 and ((q - pied) * Vector3.new(1, 0, 1)).Magnitude < 7 then
+				return true
+			end
+		end
+		return false
+	end
+end
+-- Le manoir : du bois sombre et chaud, du fer, du cuir, un carrelage ciré où la lumière traîne. Rien n'est ajouté : tout est dans les matières.
+function LIEUX.manoir(maison, _, est, o, rng)
+	local C, M = Color3.fromRGB, Enum.Material
+	local BOIS, FONCE, PLAFOND, ROUGE = C(112, 66, 42), C(60, 35, 25), C(54, 35, 27), C(108, 20, 25)
+	local FONCES = { Rambarde = true, Barreau = true, Poutre = true, Poteau = true, Marche = true, Limon = true }
+	for n, p in maison.dossier:GetDescendants() do
+		if n % 1500 == 0 then
+			task.wait()
+		end
+		if p:IsA("Texture") then
+			if p.Name == "rayures" or p.Name == "damier" then
+				p:Destroy()
+			elseif p.Parent.Name == "Sol" then
+				p.Color3 = p.Color3:Lerp(C(96, 54, 36), 0.7)
+			elseif p.Name == "losanges" then
+				p.Color3, p.Transparency = C(206, 120, 72), 0.42
+			end
+		elseif p:IsA("BasePart") then
+			local q = p.Position
+			local dedans = math.abs(q.X) < 42.6 and math.abs(q.Z) < 56.6 and q.Y < 24.5
+			if p.Name == "PapierPeint" or p.Name == "Mur" or p.Name == "Salon" and p:FindFirstChild("rayures") then
+				p.Color, p.Material = BOIS:Lerp(FONCE, rng:NextNumber(0, 0.28)), M.WoodPlanks
+			elseif LIEUX.PEINTS[p.Name] and p.Material == M.SmoothPlastic then
+				p.Color, p.Material = p.Name == "Moulure" and C(84, 48, 32) or FONCE, M.Wood
+			elseif p.Name == "Plafond" or p.Name == "PlafondEtage" or p.Material == M.Plaster and p.Size.X > 50 then
+				p.Color, p.Material = PLAFOND, M.WoodPlanks
+			elseif p.Material == M.Marble and p.Name == "Sol" then
+				p.Color, p.Material, p.Reflectance = C(98, 54, 36), M.CeramicTiles, 0.12
+			elseif p.Name == "Sol" then
+				p.Color, p.Reflectance = p.Color:Lerp(C(86, 48, 32), 0.75), 0.05
+			elseif p.Name == "Tableau" and (est(p, C(150, 112, 52)) or est(p, C(168, 124, 48))) then -- les cadres : du noyer, seule la plaque reste en laiton
+				p.Color, p.Material = C(78, 46, 30), M.Wood
+			elseif p.Material == M.Carpet and p.Size.Y < 0.2 and p.Name ~= "Medaillon" and p.Color.G < 0.5 then
+				p.Color = ROUGE:Lerp(C(58, 12, 18), p.Position.Y % 0.1 * 6)
+			elseif dedans and (FONCES[p.Name] or est(p, o.boiserie)) then
+				p.Color, p.Material = FONCE:Lerp(BOIS, rng:NextNumber(0.1, 0.35)), M.Wood
+			end
+		end
+	end
+	for _, l in maison.lampes do -- des bougies, pas des ampoules
+		l.teinte = C(255, 196, 124)
+		l.part.Color, l.lumiere.Color = C(255, 214, 156), C(255, 172, 96)
+	end
+end
 function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannières… et des armures vides. Presque toutes.
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
-	local PIERRE, SOMBRE, VITRAUX = C(136, 133, 140), C(84, 80, 88), { C(132, 34, 44), C(44, 62, 132), C(168, 118, 44), C(52, 104, 72) }
+	local PIERRE, SOMBRE, VITRAUX = C(112, 108, 114), C(66, 62, 70), { C(132, 34, 44), C(44, 62, 132), C(168, 118, 44), C(52, 104, 72) }
 	local d = maison.dossier
 	local B = LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 	for n, p in d:GetDescendants() do
@@ -275,7 +355,7 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 			continue
 		elseif p:IsA("Texture") then
 			if p.Name == "damier" then -- marbre noir et ivoire
-				p.Color3 = C(188, 178, 156)
+				p.Color3 = C(138, 126, 108)
 			elseif p.Name == "rayures" or p.Parent and p.Parent.Name == "Sol" then
 				p:Destroy()
 			end
@@ -304,6 +384,12 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 				p.Color = VITRAUX[rng:NextInteger(1, #VITRAUX)]
 			elseif p.Name == "Rideau" then
 				p.Color = C(84, 22, 30)
+			elseif p.Name == "Tableau" and (est(p, C(150, 112, 52)) or est(p, C(168, 124, 48))) then -- des cadres de fer, plus de dorure
+				p.Color, p.Material = C(54, 48, 46), M.CorrodedMetal
+			elseif (p.Material == M.Wood or p.Material == M.WoodPlanks) and p.Color.R > 0.3 then -- tout le bois noircit
+				p.Color = p.Color:Lerp(C(44, 29, 24), 0.55)
+			elseif p.Material == M.Carpet and p.Size.Y < 0.2 and p.Name ~= "Medaillon" then
+				p.Color = p.Color:Lerp(C(74, 12, 20), 0.6)
 			end
 		end
 	end
@@ -313,20 +399,7 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 		l.part.Color, l.lumiere.Color = l.teinte, l.teinte
 	end
 	-- Le long des murs : une armure là où il y a la place, une bannière entre deux. Rien ne dit laquelle respire.
-	local armures, portes = 0, {}
-	for _, p in d:GetDescendants() do
-		if p:IsA("BasePart") and (p.Name == "Porte" or p.Name == "Mur" and p.Size.Y < 5) then -- un battant, ou le linteau d'un passage ouvert
-			table.insert(portes, p.Position)
-		end
-	end
-	local function gene(pied) -- jamais devant un passage
-		for _, q in portes do
-			if math.abs(q.Y - pied.Y) < 12 and ((q - pied) * V(1, 0, 1)).Magnitude < 7 then
-				return true
-			end
-		end
-		return false
-	end
+	local armures, gene = 0, LIEUX.passages(d)
 	for k, m in table.clone(maison.murs) do
 		local base, normale, long = m[1], m[2], m[3]
 		if typeof(m[4]) == "number" then
@@ -520,7 +593,7 @@ function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
-	local PAPIER, MOQUETTE, DALLE, NEON = C(204, 184, 104), C(146, 126, 74), C(200, 192, 160), C(255, 248, 206)
+	local PAPIER, MOQUETTE, DALLE, NEON = C(192, 166, 84), C(126, 98, 52), C(164, 146, 100), C(255, 236, 160)
 	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true, Moulure = true, Lambris = true, Medaillon = true, Poutre = true }
 	local d, plafonds, lustres = maison.dossier, {}, {}
 	LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
@@ -531,8 +604,9 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 		if not p.Parent or p.Name == "Niveau" then
 			continue -- parti avec son tableau, ou déjà à sa couleur
 		elseif p:IsA("Texture") then
-			if p.Name == "rayures" then -- ton sur ton, à peine visible : c'est la lampe qui les révèle
-				p.Color3, p.Transparency = C(214, 188, 98), 0.72
+			if p.Name == "rayures" then -- ton sur ton, et par-dessus une fleur passée, répétée jusqu'au vertige
+				p.Color3, p.Transparency, p.StudsPerTileU, p.StudsPerTileV = C(150, 122, 48), 0.72, 12, 12
+				LIEUX.motif(p.Parent, p.Face, "losanges", C(112, 84, 30), 4.4, 5.6, 0.89)
 			elseif p.Parent.Name == "Sol" then
 				p:Destroy()
 			end
@@ -561,6 +635,8 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 				p.Color = C(190, 172, 100)
 			elseif p.Material == M.RoofShingles then
 				p.Color = C(122, 108, 62)
+			elseif p.Parent.Name == "Canape" or p.Parent.Name == "Fauteuil" then -- du cuir brun, fatigué
+				p.Color, p.Material = C(66, 42, 30):Lerp(C(38, 25, 20), rng:NextNumber(0, 0.5)), M.Leather
 			elseif p.Material ~= M.Neon and p.Material ~= M.Glass then -- les meubles déteignent
 				p.Color = p.Color:Lerp(C(158, 140, 88), (p.Name == "Poutre" or p.Material == M.Wood or p.Material == M.WoodPlanks) and 0.66 or 0.42)
 			end
@@ -606,9 +682,62 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			a:Destroy()
 		end
 	end
+	local axe = {} -- le couloir : une file de dalles jusqu'au bout, branchées sur les lampes déjà là
+	for _, l in maison.lampes do
+		if math.abs(l.part.Position.X) < 5 and l.part.Position.Y > 11 and l.part.Position.Y < 14 then
+			table.insert(axe, l)
+		end
+	end
+	for z = 24, -52, -9 do
+		local pres, loin = nil, 1e3
+		for _, l in axe do
+			local e = math.abs(l.part.Position.Z - z)
+			if e < loin then
+				pres, loin = l, e
+			end
+		end
+		if pres and loin > 5 then
+			local dalle = piece(V(5, 0.2, 2.4), CFrame.new(pres.part.Position.X, 12.8, z), NEON, M.Neon, "Neon")
+			piece(V(5.3, 0.16, 2.7), dalle.CFrame * CFrame.new(0, 0.05, 0), C(150, 144, 120), M.Metal, "Neon")
+			table.insert(maison.lampes, { part = dalle, lumiere = pres.lumiere, teinte = NEON })
+		end
+	end
+	-- Contre les murs : des piliers sans raison, des classeurs gris, des cadres où l'on ne voit plus rien.
+	local gene, compte = LIEUX.passages(d), { 0, 0, 0 }
+	local MAX, LARGE = { 10, 9, 9 }, { 3, 2.4, 3.4 }
+	for k, m in table.clone(maison.murs) do
+		local quoi = k % 3 + 1
+		for _, x in typeof(m[4]) == "number" and compte[quoi] < MAX[quoi] and { 8, -8, 5, -5 } or {} do
+			local pied = m[1] + m[2] * 1.6 + (m[3] and V(x, 0, 0) or V(0, 0, x))
+			if not gene(pied) and maison.libre(pied + V(0, 5, 0), m[3] and V(LARGE[quoi], 8, 1.4) or V(1.4, 8, LARGE[quoi])) then
+				compte[quoi] += 1
+				local cf = CFrame.lookAlong(pied, m[2])
+				if quoi == 1 then
+					local pilier = piece(V(2.6, 12.4, 1.8), cf * CFrame.new(0, 6.4, 0), PAPIER, M.SmoothPlastic, "Pilier")
+					pilier.CanCollide = true
+					for _, f in { Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right } do
+						LIEUX.motif(pilier, f, "losanges", C(112, 84, 30), 4.4, 5.6, 0.89)
+					end
+					piece(V(2.9, 1.2, 2.1), cf * CFrame.new(0, 0.8, 0), C(150, 128, 72), M.Wood, "Pilier")
+				elseif quoi == 2 then
+					local GRIS = C(92, 94, 90)
+					piece(V(2, 5.4, 1.9), cf * CFrame.new(0, 2.9, 0), GRIS, M.Metal, "Classeur").CanCollide = true
+					for t = 0, 3 do
+						piece(V(1.8, 1.16, 0.1), cf * CFrame.new(0, 0.95 + t * 1.28, -0.98), GRIS:Lerp(C(40, 40, 38), 0.18), M.Metal, "Classeur")
+						piece(V(0.6, 0.12, 0.14), cf * CFrame.new(0, 1.2 + t * 1.28, -1.08), C(170, 168, 158), M.Metal, "Classeur")
+					end
+				else
+					local mur = cf * CFrame.new(0, 7, 0.78) * CFrame.Angles(0, 0, rng:NextNumber(-0.06, 0.06))
+					piece(V(3, 4, 0.2), mur, C(62, 40, 28), M.Wood, "CadreVide")
+					piece(V(2.3, 3.3, 0.12), mur * CFrame.new(0, 0, -0.09), C(24, 21, 18), M.Fabric, "CadreVide")
+				end
+				break
+			end
+		end
+	end
 	for _, m in maison.murs do -- des taches d'humidité, et du papier qui se décolle
-		if typeof(m[4]) == "number" and rng:NextNumber() < 0.7 then
-			local x = rng:NextNumber(-8, 8)
+		local x = rng:NextNumber(-8, 8)
+		if typeof(m[4]) == "number" and rng:NextNumber() < 0.7 and not gene(m[1] + (m[3] and V(x, 0, 0) or V(0, 0, x))) then
 			local cf = CFrame.lookAlong(m[1] + m[2] * 0.79 + (m[3] and V(x, 0, 0) or V(0, 0, x)), m[2])
 			for k = 1, 3 do
 				piece(V(rng:NextNumber(0.8, 2), rng:NextNumber(0.6, 2.2), 0.03), cf * CFrame.new(k * 0.8 - 1.6, 0.8 + k * 0.4, -0.02 - k * 0.004), PAPIER:Lerp(C(96, 78, 40), 0.35 + k * 0.08), M.SmoothPlastic, "Humidite")
@@ -674,7 +803,7 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 		mur(c[1], c[2], c[3], c[4])
 	end
 	for _, c in { { -22, 90 }, { 22, 76 }, { 34, 74 }, { -36, 90 } } do
-		mur(2.2, 2.2, c[1], c[2])
+		mur(3.6, 3.6, c[1], c[2])
 	end
 	-- Les néons, au cordeau. Un sur six est mort. Quelques-uns éclairent vraiment et sautent avec les autres.
 	local n = 0
@@ -1329,6 +1458,7 @@ return function(o)
 			maison.lieu = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
 			P.decorer(maison.lieu, maison)
+			LIEUX.alleger(maison.dossier)
 			tableau:SetAttribute("Meteo", CONFIG.meteo(P.lieu, math.random()))
 		end
 		P.lieu = maison.lieu
