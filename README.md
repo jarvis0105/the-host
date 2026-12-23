@@ -46,6 +46,10 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 
 **Arrière-cour** : derrière l'arrivée du hub, sous le néon. Le musée du casse montre du vrai butin, sa valeur et sa place dans le sac ; la piste s'allume sous les pas ; le mirador se grimpe palier par palier, avec une cloche en haut.
 
+**Lampe (F)** : elle éclaire loin et entoure ce que son faisceau touche, le butin en or, les pièges à loup en rouge, jamais à travers un mur. Le cerf la voit.
+
+**Portes** : toutes fermées au départ. Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
+
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
 **Quêtes du jour** : trois par jour, les mêmes pour tous, payées toutes seules. La liste est `Quetes` dans `Config.luau` (texte, but, pièces) ; le serveur compte et paie dans `Economie.luau`. **Inventaire** : seulement ce qu'on possède, pour s'équiper ; l'établi de l'atelier l'ouvre aussi.
@@ -65,7 +69,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison rend un cœur et tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
-- Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, on force la serrure en six coups). Deuxième : éliminé.
+- Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.

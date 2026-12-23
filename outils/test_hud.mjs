@@ -16,8 +16,8 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  veut("Hud","3:20");veut("Hud","Fouille la maison");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();veut("HudRaton","3/5");veut("HudRaton","$68");veut("Hud","Rapporte ton sac");
  A("Sac","Diadème maudit:3:120|Télé:2:40");pas();veut("HudRaton","5/5");veut("Hud","Sac plein");A("Sac","");T("Livres",2);ev.tirer("livre",160);pas();veut("HudRaton","vide");
  for(const a of["sprint","discret","marche"]){A("Allure",a);pas()}for(const d of[.9,.6,.2,1]){A("Danger",d);pas()}veut("HudRaton","Cours !",false);
- joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudRaton","s pour l'aider");veut("HudRaton","En cage");veut("HudRaton","Éliminé");
- joueurs[0].SetAttribute("Statut","actif");pas();veut("HudRaton","s pour l'aider",false);A("Statut","aterre");A("DeboutA",n()+7);A("Vie",1);pas();veut("HudRaton","Debout dans");A("Statut","actif");pas();veut("HudRaton","Debout dans",false);ev.tirer("entendu");
+ joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudRaton","9 s");veut("HudRaton","En cage");veut("HudRaton","Éliminé");
+ joueurs[0].SetAttribute("Statut","actif");pas();veut("HudRaton","9 s",false);A("Statut","aterre");A("DeboutA",n()+7);A("Vie",1);pas();veut("HudRaton","Debout dans");A("Statut","actif");pas();veut("HudRaton","Debout dans",false);ev.tirer("entendu");
  for(const[k,v]of[["Marteau",true],["Projectile",true],["Marteau",undefined],["Projectile",undefined],["Recharge1",n()+5]]){A(k,v);pas()}
  // fin, place, puis cerf
  A("EnPartie",false);for(const k of["Vie","Sac","SacMax","Statut","Recharge1","Classe"])A(k,undefined);pas();T("Livres",0);

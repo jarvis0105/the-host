@@ -16,10 +16,11 @@ mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folde
 const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 // le corps tel que le serveur le prépare au démarrage : cou, ramure, matières
 const modeles=mk("Folder","ModelesTest",M.workspace);for(const n of["CorpsChasseur","CorpsCarry"]){const x=corps(n);x.pr.Name=n;for(const d of x.desc())d.pr.Material??=M.G.t.Enum.Material.SmoothPlastic;x.ecrit("Parent",modeles)}
+const pelage=()=>{const h=fs.readFileSync(M.D+"Hub.luau","utf8");return h.slice(h.indexOf("local function pelage("),h.indexOf("-- L'étage, pièce par pièce"))};
 {const src=fs.readFileSync(M.D+"Maison.server.luau","utf8"),cut=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
  M.charger("retouche",`local V, M, rgb = Vector3.new, Enum.Material, Color3.fromRGB
 local BLANC, MODELES = Color3.new(1, 1, 1), workspace.ModelesTest
-`+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+cut("local function retoucher","\n-- Un corps sur mesure"))}
+`+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+"\nlocal DEHORS = {}\n"+pelage()+"DEHORS.pelage = pelage\n"+cut("local function retoucher","\n-- Un corps sur mesure"))}
 const pret=n=>{const x=modeles.FindFirstChild(n).Clone();return x};
 const cerf=pret("CorpsChasseur");cerf.pr.Name="Corps";cerf.SetAttribute("Role","proprio");cerf.ecrit("Parent",mk("Folder","Deguisement",pe));
 M.hooks.joueurs=[g.joueur];g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","proprio");

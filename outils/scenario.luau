@@ -242,7 +242,7 @@ brancherPas(function()
 		if manche.intrus[A] ~= "actif" and not fin.frappe then
 			fin.frappe = os.clock()
 		end
-		if manche.intrus[A] == "attrape" or os.clock() > fin.debut + 90 then
+		if manche.dejaCage[A] or os.clock() > fin.debut + 90 then
 			manche.finie = true -- piloter rend la main
 		end
 	elseif n == 3 then
@@ -265,7 +265,8 @@ brancherPas(function()
 		pilote, manche.finie = false, nil
 		assert(fin.frappe, "le bot n'a jamais touche le raton")
 		assert(fin.arrive < 4.5, "le bot hésite à chaque bruit : " .. fin.arrive .. " s")
-		assert(manche.intrus[A] == "attrape", "capture par le bot : " .. manche.intrus[A])
+		assert(manche.dejaCage[A] and manche.intrus[A] == "cage", "capture par le bot : " .. manche.intrus[A])
+		viderCage(A) -- la suite se joue libre
 		assert(Partie.elan < 0.97, "il démarre doucement : " .. Partie.elan)
 		local c, livres = centre(1), manche.livres
 		manche.butins, manche.intrus[A], manche.livres = {}, "actif", manche.quota
@@ -347,7 +348,7 @@ A.Name, A.DisplayName = "Ana", "antoninbretaud" -- le nom affiché se choisit : 
 etat[A].dieu = nil Partie.admin(A, { "dieu" })
 assert(not etat[A].dieu, "un joueur normal ne commande rien")
 
----- 5. Seul : la première capture mène en cage, on force la serrure ; la seconde finit la partie
+---- 5. Seul : la première capture mène en cage, un complice ouvre ; la seconde finit la partie
 brancherPas(nil)
 local r5, mz5 = maisonNeuve()
 Partie.regler({ A }, mz5, r5)
@@ -363,12 +364,13 @@ brancherPas(function()
 		local cage
 		for _, c in mz5.cages do cage = c.occupant == A and c or cage end
 		if cage and cage.prompt.Enabled then
-			assert(cage.prompt.ActionText == "Forcer la serrure", "consigne")
-			coups += 1
-			surCage(A, cage)
+			assert(cage.prompt.ActionText == "Libérer", "consigne")
+			surCage(A, cage) -- seul et sans crochet, secouer la porte ne sert à rien
+			assert(manche.intrus[A] == "cage", "seul : on ne s'ouvre pas soi-meme")
+			coups = coups == 0 and os.clock() or coups
 		end
 	elseif etapes == 1 and manche.intrus[A] == "actif" then
-		etapes, fuite = 2, os.clock()
+		etapes, fuite, coups = 2, os.clock(), os.clock() - coups
 	elseif etapes == 2 and os.clock() > fuite + 4 then
 		etapes = 3
 		attraper(A)
@@ -376,7 +378,7 @@ brancherPas(function()
 	end
 end)
 jouerManche({ A }, r5, mz5)
-assert(etapes == 3 and coups == CONFIG.CoupsSerrure and not manche, "seconde chance : etape " .. etapes .. ", " .. coups .. " coups")
+assert(etapes == 3 and coups > CONFIG.DelaiComplice - 1 and coups < CONFIG.DelaiComplice + 5 and not manche, "seconde chance : etape " .. etapes .. ", ouvert apres " .. coups .. " s")
 print("5. seconde chance en solo : bon")
 
 print("TOUT BON : manches")

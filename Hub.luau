@@ -884,10 +884,10 @@ local function place(o)
 	local classement = affiche(tableau, 15, 13, "TOP VOLEURS", 58)
 	couronne(tableau * CFrame.new(0, 17, 0.2), 1)
 	ouvrePage(classement.Parent.Parent, "CLASSEMENT", "classement")
-	local quetes = affiche(lieu("quetes", -146), 11, 8, "QUÊTES DU JOUR\n\nTrois missions,\ntrois récompenses", 70)
+	local quetes = affiche(lieu("quetes", -146), 11, 8, "QUÊTES DU JOUR\n\nTrois missions,\ntrois récompenses\n", 56)
 	for k = -1, 1 do -- avis de recherche punaisés sous le panneau
-		b(V(2.2, 1.6, 0.1), lieu("quetes", -146) * CFrame.new(k * 3, 3.4, 0.35) * CFrame.Angles(0, 0, math.rad(k * 5)), rgb(206, 186, 146), M.Cardboard)
-		b(V(0.3, 0.3, 0.16), lieu("quetes", -146) * CFrame.new(k * 3, 4, 0.45), ROUGE, M.Metal)
+		b(V(2.2, 1.6, 0.1), lieu("quetes", -146) * CFrame.new(k * 3, 3.1, 0.35) * CFrame.Angles(0, 0, math.rad(k * 5)), rgb(206, 186, 146), M.Cardboard)
+		b(V(0.3, 0.3, 0.16), lieu("quetes", -146) * CFrame.new(k * 3, 3.7, 0.45), ROUGE, M.Metal)
 	end
 	ouvrePage(quetes.Parent.Parent, "QUÊTES", "quetes")
 	affiche(ici(-20, 0, -30.6, 8), 9.4, 8, "LE CASSE EN 4 TEMPS\n\n1. Entrez par-derrière\n2. Remplissez vos sacs\n3. Rapportez tout ici\n4. Évitez le cerf", 48)
@@ -911,6 +911,159 @@ local function place(o)
 	guirlande(V(22, 11.8, -7), V(25, 12, 13), 3)
 	guirlande(V(-25, 12, 11), V(-36, 10.6, 9), 2)
 	guirlande(V(25, 12, 13), V(39, 15, 9), 2)
+	for k, q in { { V(-21, 12.4, -9), V(25, 12, 13) }, { V(22, 11.8, -8), V(-25, 12, 11) } } do -- elles se croisent au-dessus de la place
+		guirlande(q[1], q[2], 1.6 + k * 0.5)
+	end
+
+	---------------------------------------------------------------- La place : ce qui la rend habitée
+
+	local ACIER = rgb(150, 148, 156)
+	-- Le chariot à restes : un vieux frigo sur roues, son auvent rayé, sa plaque chaude. Un décor, rien à acheter.
+	do
+		local cf = ici(13.4, 0.2, 28.6, 14) -- l'avant regarde la place
+		local CREME, RAYE = rgb(214, 198, 164), rgb(150, 44, 38)
+		b(V(9, 0.4, 4.6), cf * CFrame.new(0, 1.5, 0), POUTRE, M.WoodPlanks)
+		b(V(8.6, 2.6, 4), cf * CFrame.new(0, 3, 0), rgb(74, 108, 104), M.Metal)
+		b(V(8.7, 0.24, 0.12), cf * CFrame.new(0, 2.1, -2.02), CREME, M.Metal)
+		b(V(8.7, 0.24, 0.12), cf * CFrame.new(0, 3.9, -2.02), CREME, M.Metal)
+		b(V(9.6, 0.3, 5.2), cf * CFrame.new(0, 4.4, -0.2), BOIS[2], M.Wood)
+		for _, x in { -3.2, 3.2 } do
+			for _, z in { -2.2, 2.2 } do
+				b(V(0.5, 2.4, 2.4), cf * CFrame.new(x, 1.2, z) * CFrame.Angles(0, math.rad(90), 0), NOIR, M.Rubber, Cy)
+				b(V(0.56, 1.1, 1.1), cf * CFrame.new(x, 1.2, z) * CFrame.Angles(0, math.rad(90), 0), ACIER, M.Metal, Cy)
+			end
+		end
+		for _, x in { -4.5, 4.5 } do
+			b(V(0.3, 5.6, 0.3), cf * CFrame.new(x, 7, 1.9), FER, M.Metal)
+			b(V(0.3, 4.6, 0.3), cf * CFrame.new(x, 6.6, -2.1), FER, M.Metal)
+		end
+		for k = 0, 7 do
+			b(V(1.3, 0.18, 6.2), cf * CFrame.new(-4.55 + k * 1.3, 9.3, -0.5) * CFrame.Angles(math.rad(-10), 0, 0), k % 2 == 0 and CREME or RAYE, M.Fabric)
+			b(V(1.28, 0.9, 0.14), cf * CFrame.new(-4.55 + k * 1.3, 8.4, -3.55), k % 2 == 0 and CREME or RAYE, M.Fabric)
+		end
+		b(V(2.8, 0.24, 2.2), cf * CFrame.new(-2.6, 4.66, -0.4), NOIR, M.Metal) -- la plaque : trois brochettes, une poêle
+		for k = 0, 2 do
+			b(V(0.1, 0.1, 2.2), cf * CFrame.new(-3.4 + k * 0.6, 4.94, -0.5), BOIS[3], M.Wood)
+			for q = 0, 2 do
+				b(V(0.42, 0.36, 0.42), cf * CFrame.new(-3.4 + k * 0.6, 4.98, -1.1 + q * 0.5) * CFrame.Angles(0, k + q, 0), ({ rgb(150, 74, 40), rgb(96, 112, 54), rgb(190, 132, 52) })[(k + q) % 3 + 1], M.Slate)
+			end
+		end
+		b(V(0.24, 1.3, 1.3), cf * CFrame.new(-1.7, 4.9, -0.3) * DEBOUT, FER, M.Metal, Cy)
+		b(V(1.4, 1.5, 1.5), cf * CFrame.new(0.4, 5.2, 0.4) * DEBOUT, ACIER, M.Metal, Cy) -- la marmite, sa louche
+		b(V(0.1, 1.2, 1.2), cf * CFrame.new(0.4, 5.92, 0.4) * DEBOUT, rgb(134, 96, 44), M.Mud, Cy)
+		b(V(0.14, 1.8, 0.14), cf * CFrame.new(0.7, 6.5, 0.5) * CFrame.Angles(0, 0, -0.4), ACIER, M.Metal)
+		for k = 0, 3 do -- bocaux et conserves cabossées
+			b(V(0.9, 0.66, 0.66), cf * CFrame.new(1.9 + k * 0.76, 5, 1.2) * DEBOUT, ({ rgb(130, 48, 40), rgb(180, 150, 70), rgb(84, 108, 74), rgb(150, 148, 142) })[k + 1], k == 1 and M.Glass or M.Metal, Cy)
+		end
+		b(V(1.6, 0.16, 1.2), cf * CFrame.new(2.6, 4.66, -1.4) * CFrame.Angles(0, 0.3, 0), rgb(176, 130, 76), M.Cardboard)
+		b(V(1, 0.5, 0.5), cf * CFrame.new(2.6, 4.98, -1.4) * CFrame.Angles(0, 0.3, 0), rgb(190, 132, 70), M.Slate) -- un sandwich, déjà mordu
+		b(V(0.34, 0.56, 0.56), cf * CFrame.new(3.1, 5.02, -1.5) * CFrame.Angles(0, 0.8, 0), rgb(108, 128, 60), M.Fabric)
+		local ardoise = o.panneau(d, V(3.4, 3.4, 0.2), Vector3.zero, rgb(32, 36, 38), "MIDI\nles restes\n\nSOIR\nles restes\ndu midi", 60)
+		ardoise.FontFace, ardoise.TextColor3 = OSWALD, CREME
+		ardoise.Parent.Parent.CFrame = cf * CFrame.new(-6.6, 2.4, -1.2) * CFrame.Angles(math.rad(8), math.rad(160), 0)
+		b(V(3.8, 0.3, 0.5), cf * CFrame.new(-6.6, 0.6, -1.1) * CFrame.Angles(0, math.rad(-20), 0), BOIS[2], M.Wood)
+		o.lumiere(neon(V(1.2, 0.5, 0.5), cf * CFrame.new(0, 8.5, -0.4), CHAUD), 24, 1.6, CHAUD)
+		b(V(5, 1.4, 2.6), cf * CFrame.new(0.4, 0.7, 4), BOIS[1], M.WoodPlanks) -- une palette, pour dépasser du comptoir
+		statue("intrus", "Chaos", cf * CFrame.new(0.4, 1.4, 4), 1.05)
+	end
+
+	-- Le salon des tricheurs : une bobine de chantier, des pneus à coussin, une partie de cartes en cours.
+	do
+		local cf = ici(17.4, 0.2, 11.4, 20)
+		for _, y in { 0.2, 2.6 } do
+			b(V(0.4, 5, 5), cf * CFrame.new(0, y, 0) * DEBOUT, BOIS[3], M.WoodPlanks, Cy)
+		end
+		b(V(2.4, 2.4, 2.4), cf * CFrame.new(0, 1.4, 0) * DEBOUT, BOIS[2], M.WoodPlanks, Cy)
+		for k = 0, 2 do
+			local a = k * 2.1 + 0.5
+			local s = cf * CFrame.new(math.cos(a) * 4.5, 0, math.sin(a) * 4.5) * CFrame.Angles(0, -a, 0)
+			for q = 0, 1 do
+				b(V(0.8, 2.8, 2.8), s * CFrame.new(q * 0.12, 0.4 + q * 0.8, 0) * DEBOUT, rgb(30, 29, 34), M.Rubber, Cy)
+			end
+			b(V(0.5, 2.3, 2.3), s * CFrame.new(0, 1.8, 0) * DEBOUT, ({ ROUGE, rgb(74, 96, 88), rgb(170, 124, 52) })[k + 1], M.Fabric, Cy)
+			for q = -1, 1 do -- sa main de cartes, posée face cachée
+				b(V(0.5, 0.05, 0.74), cf * CFrame.new(math.cos(a) * 1.7, 2.84 + q * 0.02, math.sin(a) * 1.7) * CFrame.Angles(0, -a + math.pi / 2 + q * 0.3, 0) * CFrame.new(q * 0.3, 0, 0), k == 1 and rgb(212, 206, 190) or rgb(134, 40, 40), M.Fabric)
+			end
+			for q = 0, k do -- les mises : des capsules
+				b(V(0.12, 0.4, 0.4), cf * CFrame.new(math.cos(a + 0.5) * 1.1, 2.86 + q * 0.12, math.sin(a + 0.5) * 1.1) * DEBOUT, OR, M.Metal, Cy)
+			end
+		end
+		b(V(0.9, 0.6, 0.6), cf * CFrame.new(0, 3.2, 0) * DEBOUT, FER, M.Metal, Cy) -- la lanterne
+		o.lumiere(neon(V(0.5, 0.6, 0.5), cf * CFrame.new(0, 3.9, 0), CHAUD), 14, 1.1, CHAUD)
+		b(V(0.2, 0.9, 0.9), cf * CFrame.new(0, 4.3, 0) * DEBOUT, FER, M.Metal, Cy)
+	end
+
+	-- Le caddie, renversé avec son butin de poubelle.
+	do
+		local cf = ici(-15.4, 1.9, 7.4, 34) * CFrame.Angles(0, 0, math.rad(82))
+		for k = 0, 5 do
+			for _, s in { -1, 1 } do
+				b(V(0.1, 2.4, 0.1), cf * CFrame.new(s * 1.3, 0.2, -1.9 + k * 0.76), ACIER, M.Metal)
+			end
+			b(V(2.6, 0.1, 0.1), cf * CFrame.new(0, -1, -1.9 + k * 0.76), ACIER, M.Metal)
+		end
+		for _, y in { -0.6, 0.2, 1.4 } do
+			for _, s in { -1, 1 } do
+				b(V(0.12, 0.12, 4), cf * CFrame.new(s * 1.3, y, 0), ACIER, M.Metal)
+				b(V(2.6, 0.12, 0.12), cf * CFrame.new(0, y, s * 1.95), ACIER, M.Metal)
+			end
+		end
+		b(V(2.8, 0.34, 0.34), cf * CFrame.new(0, 1.8, 2.3), ROUGE, M.Rubber)
+		for _, x in { -1, 1 } do
+			for _, z in { -1.5, 1.5 } do
+				b(V(0.24, 0.8, 0.8), cf * CFrame.new(x, -1.9, z), NOIR, M.Rubber, Cy)
+			end
+		end
+		for k, q in { { -3, 0.7, 1.4, rgb(150, 74, 60) }, { -4.4, 0.5, 0, rgb(168, 138, 100) }, { -3.6, 0.6, -1.8, rgb(84, 104, 96) }, { -5.4, 0.4, 1.6, rgb(190, 150, 70) } } do
+			b(V(1.5 - k * 0.14, q[2] * 1.7, 1.1), ici(-15.4 + q[1], q[2] * 0.85 + 0.25, 7.4 + q[3], k * 37), q[4], k % 2 == 0 and M.Cardboard or M.Metal)
+		end
+	end
+
+	-- Deux panneaux de route volés : le passage de cerfs a reçu quatre coups de griffes.
+	for k, q in { { -8.6, 31, 20, 6 }, { -13.6, 15.6, 18, -9 } } do
+		local cf = ici(q[1], 0, q[2], q[3]) * CFrame.Angles(0, 0, math.rad(q[4]))
+		b(V(0.34, 8, 0.34), cf * CFrame.new(0, 4, 0), FER, M.CorrodedMetal)
+		b(V(1.5, 1.4, 1.4), cf * CFrame.new(0, 0.5, 0) * DEBOUT, rgb(108, 104, 110), M.Concrete, Cy)
+		local face = cf * CFrame.new(0, 8, 0.24) * CFrame.Angles(0, 0, math.rad(45))
+		b(V(3.6, 3.6, 0.14), face, NOIR, M.Metal)
+		b(V(3.2, 3.2, 0.16), face * CFrame.new(0, 0, 0.03), rgb(214, 160, 44), M.Metal)
+		local dessin = cf * CFrame.new(0, 7.8, 0.4)
+		if k == 1 then -- la silhouette d'un cerf qui saute
+			for _, t in { { 1.5, 0.6, 0, 0, 14 }, { 0.36, 1, 0.75, 0.5, -24 }, { 0.7, 0.34, 1, 0.95, -6 }, { 0.16, 1, -0.7, -0.6, 26 }, { 0.16, 1, 0.7, -0.45, 44 }, { 0.12, 0.8, 0.7, 1.4, 20 }, { 0.12, 0.7, 1, 1.4, -14 }, { 0.12, 0.4, 0.5, 1.6, 70 } } do
+				b(V(t[1], t[2], 0.08), dessin * CFrame.new(t[3] - 0.2, t[4] - 0.2, 0) * CFrame.Angles(0, 0, math.rad(t[5])), NOIR, M.Metal)
+			end
+			for g = 0, 3 do
+				b(V(0.13, 2.8, 0.06), dessin * CFrame.new(-0.9 + g * 0.5, 0.3, 0.05) * CFrame.Angles(0, 0, math.rad(-24)), rgb(90, 74, 66), M.CorrodedMetal)
+			end
+		else -- et l'autre prévient : ratons
+			for _, t in { { 1.7, 1.1, 0, 0, 0 }, { 0.5, 0.5, -0.6, 0.7, 45 }, { 0.5, 0.5, 0.6, 0.7, 45 } } do
+				b(V(t[1], t[2], 0.08), dessin * CFrame.new(t[3], t[4], 0) * CFrame.Angles(0, 0, math.rad(t[5])), NOIR, M.Metal)
+			end
+			for _, s in { -1, 1 } do
+				b(V(0.36, 0.3, 0.06), dessin * CFrame.new(s * 0.42, 0.1, 0.06) * CFrame.Angles(0, 0, math.rad(s * 14)), rgb(214, 160, 44), M.Metal)
+			end
+		end
+	end
+
+	-- Linge qui sèche d'un conteneur à l'autre, et une vapeur qui monte des égouts.
+	for k = 0, 8 do
+		local t = (k + 0.5) / 9
+		local p = HUB + V(-48, 17, 20):Lerp(V(48, 25.4, 2), 0.1 + t * 0.3) - V(0, math.sin((0.1 + t * 0.3) * math.pi) * 4.6 + 1.6, 0)
+		sansCorps(b(V(1.8 - k % 3 * 0.4, 2.2 + k % 2 * 0.9, 0.12), CFrame.new(p) * CFrame.Angles(0, 0.18, math.rad(k % 3 * 4 - 4)), ({ ROUGE, rgb(196, 188, 170), rgb(66, 88, 112), rgb(170, 124, 52) })[k % 4 + 1], M.Fabric))
+	end
+	for _, q in { { -17, 21 }, { 26, -2 } } do
+		local v = Instance.new("ParticleEmitter")
+		v.Texture, v.Rate, v.Lifetime, v.Speed = "rbxasset://textures/particles/smoke_main.dds", 4, NumberRange.new(3, 5), NumberRange.new(1.5, 2.5)
+		v.Size, v.Transparency = NumberSequence.new(1.5, 5), NumberSequence.new(0.86, 1)
+		v.Color, v.LightInfluence, v.SpreadAngle = ColorSequence.new(rgb(190, 186, 200)), 0.6, Vector2.new(12, 12)
+		v.Parent = sansCorps(b(V(2, 0.1, 2), ici(q[1], 0.3, q[2]), NOIR))
+		v.Parent.Transparency = 1
+	end
+	for k, q in { { -4, 13, 24 }, { 24, 15, 2 }, { 4, 14, 34 } } do -- trop d'ombre au sol : trois nappes de clair de lune, sans ombre portée
+		local nappe = sansCorps(b(V(0.2, 0.2, 0.2), ici(q[1], q[2], q[3]), NOIR))
+		nappe.Transparency = 1
+		o.lumiere(nappe, 34, 0.7, k == 2 and CHAUD or rgb(150, 160, 220))
+	end
 	for _, l in { { V(-48, 25, -20), V(48, 25, -26) }, { V(-48, 17, 20), V(48, 25.4, 2) }, { V(-48, 26, -2), V(24, 34, -33) } } do -- câbles électriques : trois fils noirs dans le ciel
 		for k = 0, 5 do
 			local function point(t)
@@ -1256,6 +1409,8 @@ local function meubles(rgb, dossier)
 		b(1.5, 0.16, 1.5, 0, y + 0.86, 0, CREME, M.Fabric)
 	end
 
+	-- On passe à travers : tapis, jouets par terre, objets au mur à hauteur de tête.
+	local PASSE = { EtagereBain = true, Pharmacie = true, EtagereLessive = true, HachesCroisees = true, PoissonMural = true, Raquettes = true, HorlogeMurale = true, PorteManteau = true, Barometre = true, PorteAssiettes = true, RailHerbes = true, CarteMurale = true, Fusils = true, Dessins = true, TapisPeau = true, CubesTrain = true }
 	local KIT, ACCROCHES = {}, { Applique = true, Lustre = true, GrandLustre = true }
 	-- Salon
 	function KIT.Canape()
@@ -1735,6 +1890,633 @@ local function meubles(rgb, dossier)
 		end
 	end
 
+	---------------------------------------------------------------- Ce qui habille les pièces. Au mur : le dos à l'arrière, y = 0 en bas de l'objet.
+
+	local TOLE, KRAFT, OS2, BLEU, OCRE = rgb(150, 152, 156), rgb(176, 130, 76), rgb(206, 190, 158), rgb(66, 88, 112), rgb(190, 132, 52)
+	local function manche(l, e, x, y, z, rx, rz, couleur, matiere) -- un bâton rond, penché
+		return piece(V(l, e, e), CFrame.new(x, y, z) * rad(rx or 0, 0, 90 + (rz or 0)), couleur, matiere, Cy)
+	end
+	local function boule(d, x, y, z, couleur, matiere)
+		return piece(V(d, d, d), CFrame.new(x, y, z), couleur, matiere, Bo)
+	end
+	local function flacon(x, y, z, h, d, couleur)
+		rond(d, h, x, y, z, couleur, M.Glass)
+		rond(d * 0.45, h * 0.3, x, y + h, z, couleur, M.Glass)
+		rond(d * 0.55, 0.12, x, y + h * 1.3, z, CLAIR, M.Wood)
+	end
+	local function rouleau(x, y, z, couleur) -- serviette roulée, vue par le bout
+		disque(0.62, 1.1, x, y, z, couleur, M.Fabric)
+		disque(0.34, 1.14, x, y, z, couleur:Lerp(NOIR, 0.25), M.Fabric)
+	end
+	function KIT.EtagereBain()
+		for k = 0, 1 do
+			b(3.8, 0.2, 1.2, 0, 0.5 + k * 1.7, 0, BOIS, M.Wood)
+			deux(function(s)
+				b(0.14, 0.7, 0.14, s * 1.5, -0.2 + k * 1.7, -0.5, LAITON, M.Metal)
+				b(0.14, 0.14, 1, s * 1.5, 0.36 + k * 1.7, 0, LAITON, M.Metal)
+			end)
+		end
+		for k, c in { CREME, ROUGE, CREME } do
+			rouleau(-1.4 + (k - 1) * 0.66, 1.02, 0, c)
+		end
+		rouleau(-1.07, 1.56, 0, rgb(96, 128, 124))
+		flacon(0.9, 0.7, 0.1, 0.8, 0.5, VERT_S)
+		flacon(1.45, 0.7, -0.1, 0.55, 0.42, CUIR)
+		flacon(-1.3, 2.4, 0, 1, 0.55, rgb(120, 74, 40))
+		flacon(-0.6, 2.4, 0.1, 0.6, 0.6, rgb(96, 128, 124))
+		b(0.8, 0.34, 0.5, 0.2, 2.4, 0.1, CREME)
+		rond(0.8, 0.7, 1.2, 2.4, 0, BLANC, M.Marble)
+		for k = 0, 2 do
+			manche(0.9, 0.1, 1.1 + k * 0.12, 3.3, 0, k * 12 - 12, k * 14 - 14, CLAIR, M.Wood)
+		end
+	end
+	function KIT.PanierLinge()
+		rond(2.1, 2, 0, 0.1, 0, rgb(150, 108, 66), M.WoodPlanks)
+		for k = 0, 2 do
+			rond(2.24, 0.2, 0, 0.1 + k * 0.9, 0, rgb(116, 80, 50), M.Wood)
+		end
+		boule(1.5, -0.2, 2.1, 0.1, CREME, M.Fabric)
+		boule(1.1, 0.5, 2.2, -0.3, ROUGE, M.Fabric)
+		b(0.9, 1.4, 0.16, 0.3, 1.2, 1.1, BLEU, M.Fabric, rad(-8, 0, 6))
+		b(0.5, 1.7, 0.14, -0.7, 0.9, 1.02, CREME, M.Fabric, rad(-6, -24, -4))
+		b(1.2, 0.1, 0.5, 1.4, 0, 1.2, ROUGE, M.Fabric, rad(0, 30)) -- une chaussette par terre
+	end
+	function KIT.ChauffeEau()
+		for k = 0, 2 do
+			b(0.24, 0.9, 0.24, math.cos(k * 2.1) * 0.8, 0, math.sin(k * 2.1) * 0.8, FER, M.Metal)
+		end
+		rond(2.2, 5, 0, 0.8, 0, rgb(162, 94, 58), M.Metal)
+		boule(2.16, 0, 5.8, 0, rgb(162, 94, 58), M.Metal)
+		for _, y in { 1, 3.2, 5.5 } do
+			rond(2.32, 0.24, 0, y, 0, LAITON, M.Metal)
+		end
+		disque(0.9, 0.2, 0, 4.4, 1.12, LAITON, M.Metal)
+		disque(0.7, 0.2, 0, 4.4, 1.16, CREME)
+		piece(V(0.08, 0.36, 0.06), CFrame.new(0.08, 4.5, 1.28) * rad(0, 0, -35), ROUGE)
+		disque(0.8, 0.14, 0.5, 2.2, 1.3, ROUGE, M.Metal)
+		b(0.16, 0.16, 0.6, 0.5, 2.12, 1, FER, M.Metal)
+		rond(0.4, 5, 0, 6.6, 0, rgb(162, 94, 58), M.Metal) -- le tuyau file au plafond
+		rond(0.3, 5.6, 1.3, 0.2, -0.5, rgb(140, 80, 52), M.Metal)
+	end
+	function KIT.Pharmacie()
+		b(2.6, 3, 0.8, 0, 0, 0, BOIS, M.Wood)
+		b(2.2, 2.6, 0.1, 0, 0.2, 0.4, SOMBRE, M.Wood)
+		b(2.9, 0.24, 1, 0, 3, 0.05, SOMBRE, M.Wood)
+		b(2.1, 0.12, 0.6, 0, 1.4, 0.4, CLAIR, M.Wood)
+		flacon(-0.6, 1.52, 0.5, 0.6, 0.4, VERT_S)
+		flacon(0, 1.52, 0.5, 0.4, 0.44, rgb(120, 74, 40))
+		flacon(-0.3, 0.26, 0.5, 0.7, 0.5, BLEU)
+		local porte = CFrame.new(1.3, 1.5, 0.45) * rad(0, 58) -- entrouverte
+		piece(V(2.4, 2.8, 0.16), porte * CFrame.new(-1.2, 0, 0), BOIS, M.Wood)
+		piece(V(1.9, 2.3, 0.1), porte * CFrame.new(-1.2, 0, 0.06), rgb(150, 170, 178), M.Glass)
+	end
+	function KIT.EtagereLessive()
+		for k = 0, 1 do
+			b(5, 0.2, 1.3, 0, k * 1.8, 0, CLAIR, M.WoodPlanks)
+			deux(function(s)
+				b(0.16, 0.6, 1.1, s * 2.1, k * 1.8 - 0.55, -0.05, FER, M.Metal)
+			end)
+		end
+		for k, q in { { -2, 1.1, 1.2, ROUGE }, { -1, 0.8, 1.4, BLEU }, { 0.1, 1, 1, OCRE }, { 1.1, 0.7, 1.3, CREME }, { 2, 0.8, 0.9, VERT } } do
+			b(q[2], q[3], 0.8, q[1], 0.2, 0, q[4], M.Cardboard, rad(0, k * 9 - 24))
+			b(q[2] * 0.7, q[3] * 0.4, 0.05, q[1], 0.45, 0.45, CREME)
+		end
+		for k = 0, 3 do
+			rond(0.8, 0.9, -1.9 + k * 1.05, 2, 0, k % 2 == 0 and rgb(120, 150, 150) or CREME, M.Glass)
+			rond(0.86, 0.2, -1.9 + k * 1.05, 2.9, 0, FER, M.Metal)
+		end
+		b(1.1, 0.7, 0.9, 2, 2, 0, KRAFT, M.Cardboard)
+	end
+	function KIT.TableRepasser()
+		b(4.4, 0.24, 1.4, 0.3, 3, 0, CREME, M.Fabric)
+		piece(V(0.24, 1.4, 1.4), CFrame.new(-1.9, 3.12, 0) * rad(0, 0, 0), CREME, M.Fabric, Cy).CFrame = CFrame.new(-1.9, 3.12, 0) * rad(0, 0, 90)
+		deux(function(s)
+			piece(V(0.16, 4.2, 0.16), CFrame.new(0.2, 1.5, s * 0.4) * rad(0, 0, s * 44), TOLE, M.Metal)
+			b(0.2, 0.16, 1.5, s * 1.55 + 0.2, 0, 0, TOLE, M.Metal)
+		end)
+		b(1.1, 0.24, 0.6, 1.3, 3.24, 0, FER, M.Metal, rad(0, 14)) -- le fer
+		b(0.9, 0.34, 0.5, 1.36, 3.48, 0, ROUGE, nil, rad(0, 14))
+		b(0.8, 0.14, 0.2, 1.36, 4, 0, NOIR, nil, rad(0, 14))
+		b(1.7, 0.2, 1.1, -0.7, 3.24, 0, rgb(96, 116, 128), M.Fabric, rad(0, -8))
+		b(1.2, 1.2, 0.1, -0.9, 2, 0.74, rgb(96, 116, 128), M.Fabric)
+	end
+	function KIT.BaquetLinge()
+		pieds(1.2, 0.8, 1.5, 0.3, BOIS)
+		b(3, 0.24, 2.2, 0, 1.4, 0, BOIS, M.WoodPlanks)
+		rond(2.3, 1.5, 0, 1.64, 0, TOLE, M.Metal)
+		rond(2.44, 0.16, 0, 3, 0, rgb(176, 178, 180), M.Metal)
+		rond(2.1, 0.1, 0, 3.02, 0, rgb(120, 158, 168), M.Glass)
+		for k = 0, 7 do
+			boule(0.4 + k % 3 * 0.18, math.cos(k * 1.9) * 0.7, 3.14, math.sin(k * 2.3) * 0.7, BLANC)
+		end
+		b(1.3, 2.4, 0.16, 0.2, 2, -0.6, CLAIR, M.Wood, rad(-16)) -- la planche à laver
+		for k = 0, 3 do
+			b(1, 0.1, 0.12, 0.2, 3.1 + k * 0.28, -0.6 - k * 0.08, TOLE, M.Metal, rad(-16))
+		end
+	end
+	function KIT.BalaiSeau()
+		rond(1.4, 1.3, 0.3, 0, 0.3, TOLE, M.Metal)
+		rond(1.52, 0.14, 0.3, 1.26, 0.3, FER, M.Metal)
+		rond(1.24, 0.06, 0.3, 1.24, 0.3, rgb(74, 92, 98), M.Glass)
+		manche(5.4, 0.16, 0.1, 3, -0.2, -12, 6, CLAIR, M.Wood)
+		for k = -2, 2 do
+			piece(V(0.16, 1, 0.16), CFrame.new(0.3 + k * 0.16, 0.9, 0.36) * rad(k * 6, 0, k * 9), CREME, M.Fabric)
+		end
+		manche(5, 0.16, -1, 3.3, -0.3, -9, -5, CUIR, M.Wood)
+		b(1.2, 0.3, 0.4, -0.75, 0.9, 0.1, SOMBRE, M.Wood)
+		b(1.3, 0.8, 0.44, -0.75, 0.1, 0.1, OCRE, M.Fabric)
+	end
+	function KIT.HachesCroisees()
+		disque(2.3, 0.3, 0, 1.7, 0, SOMBRE, M.Wood)
+		disque(1.9, 0.36, 0, 1.7, 0.04, ROUGE, M.Wood)
+		disque(0.7, 0.44, 0, 1.7, 0.08, LAITON, M.Metal)
+		deux(function(s)
+			local cf = CFrame.new(0, 1.7, 0.3 + s * 0.07) * rad(0, 0, s * 42)
+			piece(V(0.2, 4, 0.2), cf, CLAIR, M.Wood)
+			piece(V(1.1, 0.9, 0.12), cf * CFrame.new(s * 0.4, 1.6, 0), TOLE, M.Metal)
+			piece(V(0.2, 1.2, 0.08), cf * CFrame.new(s * 1, 1.6, 0), rgb(206, 208, 210), M.Metal)
+		end)
+	end
+	function KIT.PoissonMural()
+		b(4, 1.9, 0.24, 0, 0, 0, SOMBRE, M.Wood)
+		b(3.7, 1.6, 0.3, 0, 0.15, 0.02, CLAIR, M.Wood)
+		for k, q in { { -1, 0.6 }, { -0.5, 0.9 }, { 0.1, 1.05 }, { 0.7, 0.9 }, { 1.15, 0.6 } } do
+			piece(V(0.7, q[2], 0.42), CFrame.new(q[1], 0.98, 0.34), k % 2 == 0 and rgb(70, 104, 92) or rgb(84, 118, 100), M.SmoothPlastic)
+			b(0.7, q[2] * 0.3, 0.44, q[1], 0.98 - q[2] / 2, 0.35, OS2)
+		end
+		piece(V(0.7, 0.7, 0.16), CFrame.new(-1.5, 1, 0.34) * rad(0, 0, 45), rgb(56, 84, 76))
+		piece(V(0.7, 0.4, 0.12), CFrame.new(0.1, 1.6, 0.34) * rad(0, 0, -14), rgb(56, 84, 76))
+		boule(0.26, 1.2, 1.12, 0.56, BLANC)
+		boule(0.15, 1.22, 1.12, 0.66, NOIR)
+		b(0.4, 0.12, 0.3, 1.5, 0.76, 0.36, NOIR)
+	end
+	function KIT.Raquettes()
+		deux(function(s)
+			local cf = CFrame.new(0, 2.2, s * 0.08) * rad(0, 0, s * 28)
+			for k = 0, 7 do
+				local a = k * math.pi / 4
+				piece(V(0.18, 1.15, 0.14), cf * CFrame.new(math.cos(a) * 0.85, 0.6 + math.sin(a) * 1.3, 0) * rad(0, 0, math.deg(math.atan2(math.cos(a) * 1.3, -math.sin(a) * 0.85)) - 90), CLAIR, M.Wood)
+			end
+			for k = -2, 2 do
+				piece(V(1.4 - math.abs(k) * 0.24, 0.07, 0.06), cf * CFrame.new(0, 0.6 + k * 0.42, 0), OS2, M.Fabric)
+			end
+			piece(V(0.07, 2.4, 0.06), cf * CFrame.new(0, 0.6, 0), OS2, M.Fabric)
+			piece(V(0.2, 1.4, 0.16), cf * CFrame.new(0, -1.3, 0), CLAIR, M.Wood)
+		end)
+	end
+	function KIT.HorlogeMurale()
+		b(1.6, 3, 0.7, 0, 0, 0, BOIS, M.Wood)
+		b(2, 0.3, 0.9, 0, 3, 0.05, SOMBRE, M.Wood)
+		b(1, 0.4, 0.8, 0, 3.3, 0, SOMBRE, M.Wood)
+		disque(1.3, 0.12, 0, 2.2, 0.38, LAITON, M.Metal)
+		disque(1.1, 0.12, 0, 2.2, 0.43, CREME)
+		piece(V(0.07, 0.42, 0.05), CFrame.new(0, 2.36, 0.52), NOIR)
+		piece(V(0.07, 0.32, 0.05), CFrame.new(0.13, 2.13, 0.52) * rad(0, 0, 60), NOIR)
+		b(1, 1.2, 0.1, 0, 0.2, 0.33, NOIR, M.Glass)
+		b(0.07, 1, 0.06, 0.1, 0.4, 0.42, LAITON, M.Metal, rad(0, 0, 8))
+		disque(0.42, 0.1, 0.2, 0.42, 0.43, LAITON, M.Metal)
+		b(1.2, 0.26, 0.6, 0, -0.26, 0, SOMBRE, M.Wood)
+	end
+	function KIT.PorteManteau()
+		b(5, 0.7, 0.24, 0, 3, 0, BOIS, M.Wood)
+		b(5.2, 0.2, 0.9, 0, 3.7, 0.3, SOMBRE, M.Wood)
+		for k = -2, 2 do
+			b(0.16, 0.16, 0.6, k * 1.05, 3.1, 0.35, LAITON, M.Metal)
+			boule(0.24, k * 1.05, 3.2, 0.66, LAITON, M.Metal)
+		end
+		b(1.8, 2.8, 0.5, -1.5, 0.3, 0.45, ROUGE, M.Fabric) -- le manteau à carreaux
+		for k = 0, 2 do
+			b(1.84, 0.22, 0.54, -1.5, 0.7 + k * 0.85, 0.45, NOIR, M.Fabric)
+		end
+		deux(function(s)
+			b(0.5, 2.2, 0.44, -1.5 + s * 1.05, 0.6, 0.42, rgb(116, 24, 28), M.Fabric, rad(0, 0, s * 5))
+		end)
+		b(0.1, 2.6, 0.06, -1.5, 0.4, 0.72, NOIR)
+		b(0.5, 2.3, 0.16, 1.05, 0.9, 0.5, OCRE, M.Fabric, rad(0, 0, 3))
+		b(0.5, 1.5, 0.16, 1.3, 1.6, 0.62, rgb(160, 106, 40), M.Fabric, rad(0, 0, -6))
+		rond(1.3, 0.14, 2.1, 3.2, 0.7, CUIR, M.Fabric)
+		rond(0.8, 0.6, 2.1, 3.3, 0.7, CUIR, M.Fabric)
+		b(1.1, 0.5, 0.9, 0.3, 3.9, 0.3, KRAFT, M.Cardboard)
+	end
+	function KIT.Barometre()
+		b(1.2, 3.2, 0.24, 0, 0, 0, SOMBRE, M.Wood)
+		disque(1.7, 0.3, 0, 1, 0.1, LAITON, M.Metal)
+		disque(1.4, 0.3, 0, 1, 0.15, CREME)
+		piece(V(0.08, 0.6, 0.05), CFrame.new(0.12, 1.14, 0.33) * rad(0, 0, -36), NOIR)
+		disque(0.2, 0.3, 0, 1, 0.22, LAITON, M.Metal)
+		b(0.36, 1, 0.14, 0, 2.05, 0.16, CREME)
+		b(0.1, 0.7, 0.1, 0, 2.15, 0.22, ROUGE)
+	end
+	function KIT.PorteAssiettes()
+		b(5, 3.2, 0.16, 0, 0, -0.4, SOMBRE, M.Wood)
+		deux(function(s)
+			b(0.24, 3.4, 1, s * 2.5, 0, 0, BOIS, M.Wood)
+		end)
+		for k = 0, 2 do
+			b(5, 0.2, 1, 0, k * 1.6, 0, BOIS, M.Wood)
+			if k < 2 then
+				b(4.8, 0.12, 0.1, 0, k * 1.6 + 0.5, 0.42, CLAIR, M.Wood)
+			end
+		end
+		for k = 0, 3 do
+			local c = ({ CREME, BLEU, CREME, rgb(150, 66, 50) })[k + 1]
+			piece(V(0.12, 1.2, 1.2), CFrame.new(-1.75 + k * 1.16, 0.82, -0.08) * rad(-10) * rad(0, 90), c, M.Marble, Cy)
+			piece(V(0.12, 0.7, 0.7), CFrame.new(-1.75 + k * 1.16, 0.82, -0.02) * rad(-10) * rad(0, 90), c:Lerp(BLANC, 0.4), M.Marble, Cy)
+		end
+		for k = 0, 4 do
+			rond(0.56, 0.6, -1.8 + k * 0.9, 1.8, 0, ({ ROUGE, CREME, VERT_S, OCRE, BLEU })[k + 1])
+			b(0.1, 0.34, 0.3, -1.47 + k * 0.9, 1.94, 0, CREME)
+		end
+		rond(1, 0.5, -1.3, 3.4, 0, BLANC, M.Marble)
+		rond(0.7, 1, 1.4, 3.4, 0, rgb(162, 94, 58), M.Metal)
+	end
+	function KIT.RailHerbes()
+		b(4.4, 0.24, 0.3, 0, 2.7, 0, SOMBRE, M.Wood)
+		for k = -2, 2 do
+			b(0.08, 0.4, 0.08, k * 0.9, 2.3, 0.2, FER, M.Metal)
+			if k % 2 == 0 then -- un bouquet la tête en bas
+				for q = -1, 1 do
+					piece(V(0.34, 1.3, 0.24), CFrame.new(k * 0.9 + q * 0.2, 1.7, 0.2) * rad(0, 0, q * 14), q == 0 and VERT or VERT_S)
+				end
+				b(0.34, 0.16, 0.3, k * 0.9, 2.2, 0.2, CREME, M.Fabric)
+			elseif k < 0 then -- la tresse d'ail
+				for q = 0, 3 do
+					boule(0.46, k * 0.9 + (q % 2 - 0.5) * 0.24, 2.1 - q * 0.34, 0.24, BLANC)
+				end
+			else
+				b(0.12, 1.3, 0.1, k * 0.9, 1, 0.2, rgb(162, 94, 58), M.Metal)
+				boule(0.7, k * 0.9, 0.9, 0.24, rgb(162, 94, 58), M.Metal)
+			end
+		end
+	end
+	function KIT.CaissePommes()
+		b(2.8, 0.2, 1.9, 0, 0, 0, CLAIR, M.WoodPlanks)
+		for k = 0, 1 do
+			deux(function(s)
+				b(2.8, 0.5, 0.16, 0, 0.2 + k * 0.62, s * 0.9, CLAIR, M.WoodPlanks)
+				b(0.16, 0.5, 1.9, s * 1.35, 0.2 + k * 0.62, 0, CLAIR, M.WoodPlanks)
+			end)
+		end
+		b(2.5, 0.9, 1.6, 0, 0.2, 0, SOMBRE)
+		for k = 0, 8 do
+			boule(0.7, -0.9 + k % 4 * 0.6, 1.2 + k // 7 * 0.4, -0.5 + k // 4 * 0.5, k % 3 == 0 and VERT or k % 3 == 1 and ROUGE or rgb(176, 60, 40))
+		end
+	end
+	function KIT.CarteMurale()
+		b(4.4, 3.2, 0.2, 0, 0, 0, SOMBRE, M.Wood)
+		b(4, 2.8, 0.2, 0, 0.2, 0.04, OS2)
+		for k, q in { { -0.9, 1.9, 1.4, 0.7, 12 }, { 0.8, 1.2, 1.5, 0.9, -20 }, { -0.8, 0.8, 1, 0.5, 30 } } do
+			b(q[3], q[4], 0.05, q[1], q[2], 0.15 + k * 0.01, k == 2 and rgb(120, 134, 92) or rgb(150, 142, 100), nil, rad(0, 0, q[5]))
+		end
+		local avant
+		for _, q in { V(-1.2, 2.2, 0.3), V(0.2, 1.7, 0.3), V(1.3, 2.3, 0.3), V(0.9, 0.9, 0.3), V(-0.9, 0.9, 0.3) } do
+			boule(0.2, q.X, q.Y, q.Z, ROUGE)
+			if avant then
+				piece(V(0.05, 0.05, (q - avant).Magnitude), CFrame.lookAt((q + avant) / 2, q), ROUGE)
+			end
+			avant = q
+		end
+	end
+	function KIT.Classeur()
+		b(2.2, 5.4, 2, 0, 0, 0, rgb(84, 98, 88), M.Metal)
+		for k = 0, 3 do
+			local z = k == 2 and 1.2 or 0.1
+			b(1.9, 1.15, k == 2 and 2 or 2, 0, 0.18 + k * 1.3, z, rgb(104, 120, 106), M.Metal)
+			b(0.8, 0.14, 0.14, 0, 0.6 + k * 1.3, z + 1.05, LAITON, M.Metal)
+			b(0.7, 0.3, 0.06, 0, 0.92 + k * 1.3, z + 1.02, CREME)
+		end
+		for k = 0, 4 do
+			b(1.6, 0.5, 0.1, 0, 3.7 + k % 2 * 0.12, 1.3 + k * 0.17, k % 2 == 0 and KRAFT or CREME, M.Cardboard, rad(-8))
+		end
+		livres(1.2, -0.3, 5.4, 0, 1.1, 0.8, 5)
+	end
+	function KIT.Globe()
+		for k = 0, 2 do
+			local a = k * math.pi * 2 / 3
+			piece(V(0.24, 2, 0.24), CFrame.new(math.cos(a) * 0.7, 0.9, math.sin(a) * 0.7) * CFrame.Angles(0, -a, 0) * rad(0, 0, -14), SOMBRE, M.Wood)
+		end
+		rond(2.5, 0.2, 0, 1.9, 0, BOIS, M.Wood)
+		boule(2.2, 0, 2.5, 0, rgb(70, 106, 118))
+		for k, q in { { 20, 20, 1.1 }, { 100, -10, 0.9 }, { 200, 25, 1.2 }, { 290, -25, 0.8 }, { 340, 50, 0.7 } } do -- les continents, collés sur la sphère
+			piece(V(q[3], q[3] * 0.8, 0.2), CFrame.new(0, 2.5, 0) * rad(0, q[1]) * rad(q[2]) * CFrame.new(0, 0, 1.02) * rad(0, 0, k * 24), rgb(150, 142, 92))
+		end
+		piece(V(0.14, 2.7, 0.14), CFrame.new(0, 2.5, 0) * rad(0, 0, 22), LAITON, M.Metal)
+	end
+	function KIT.Buffet()
+		b(6, 0.4, 2, 0, 0, 0, SOMBRE, M.Wood)
+		b(5.8, 2.4, 1.9, 0, 0.4, 0, BOIS, M.Wood)
+		b(6.1, 0.24, 2.1, 0, 2.8, 0, SOMBRE, M.Wood)
+		for k = -1, 1 do
+			b(1.7, 1.3, 0.14, k * 1.85, 0.6, 0.95, CLAIR, M.Wood)
+			b(1.7, 0.6, 0.14, k * 1.85, 2.05, 0.95, CLAIR, M.Wood)
+			boule(0.22, k * 1.85, 2.35, 1.08, LAITON, M.Metal)
+			boule(0.22, k * 1.85 + 0.6, 1.3, 1.08, LAITON, M.Metal)
+		end
+		b(5.6, 3, 0.2, 0, 3.04, -0.8, SOMBRE, M.Wood)
+		deux(function(s)
+			b(0.26, 3, 1.3, s * 2.7, 3.04, -0.3, BOIS, M.Wood)
+		end)
+		for k = 0, 1 do
+			b(5.3, 0.16, 1.2, 0, 4.3 + k * 1.5, -0.3, BOIS, M.Wood)
+		end
+		for k = 0, 3 do
+			piece(V(0.12, 1, 1), CFrame.new(-1.8 + k * 1.2, 4.98, -0.5) * rad(-10) * rad(0, 90), k % 2 == 0 and CREME or BLEU, M.Marble, Cy)
+			rond(0.6, 0.5, -1.8 + k * 1.2, 3.04, -0.2, k % 2 == 0 and rgb(162, 94, 58) or CREME, k % 2 == 0 and M.Metal or M.Marble)
+		end
+		b(6.1, 0.3, 1.6, 0, 6, -0.25, SOMBRE, M.Wood)
+		flamme(-2.2, 3.04, 0.5, 0.8)
+		flamme(2.2, 3.04, 0.5, 1.1)
+	end
+	function KIT.Desserte()
+		deux(function(s)
+			b(0.16, 3.2, 0.16, s * 1.5, 0.3, 0.7, LAITON, M.Metal)
+			b(0.16, 3.2, 0.16, s * 1.5, 0.3, -0.7, LAITON, M.Metal)
+			disque(0.5, 0.2, s * 1.5, 0.26, 0.7, NOIR)
+			disque(0.5, 0.2, s * 1.5, 0.26, -0.7, NOIR)
+			b(0.16, 0.16, 1.5, s * 1.7, 3.4, 0, LAITON, M.Metal)
+		end)
+		for k = 0, 1 do
+			b(3.3, 0.16, 1.7, 0, 0.8 + k * 1.7, 0, SOMBRE, M.Wood)
+			b(3.4, 0.24, 0.1, 0, 0.9 + k * 1.7, 0.85, LAITON, M.Metal)
+		end
+		flacon(-1.1, 2.66, -0.2, 1.1, 0.5, VERT_S)
+		flacon(-0.5, 2.66, 0.2, 0.9, 0.6, rgb(120, 60, 32))
+		flacon(0.1, 2.66, -0.3, 1.3, 0.44, CUIR)
+		for k = 0, 2 do
+			rond(0.36, 0.5, 0.7 + k % 2 * 0.5, 2.66, -0.4 + k * 0.4, rgb(170, 190, 190), M.Glass)
+		end
+		flacon(-0.9, 0.96, 0, 1, 0.5, ROUGE)
+		b(1.1, 0.7, 0.9, 0.5, 0.96, 0, TOLE, M.Metal)
+	end
+	function KIT.Valises()
+		for k, q in { { 3.4, 1.1, CUIR, 0 }, { 2.9, 0.9, rgb(72, 84, 66), 9 }, { 2.3, 0.8, rgb(150, 104, 58), -12 } } do
+			local y = ({ 0, 1.1, 2 })[k]
+			b(q[1], q[2], 2, 0, y, 0, q[3], M.Leather, rad(0, q[4]))
+			b(q[1] + 0.06, 0.1, 2.06, 0, y + q[2] * 0.55, 0, NOIR, M.Leather, rad(0, q[4]))
+			deux(function(s)
+				piece(V(0.24, q[2] + 0.04, 2.1), CFrame.new(0, y + q[2] / 2, 0) * rad(0, q[4]) * CFrame.new(s * q[1] * 0.3, 0, 0), SOMBRE, M.Leather)
+				piece(V(0.3, 0.26, 0.1), CFrame.new(0, y + q[2] * 0.6, 0) * rad(0, q[4]) * CFrame.new(s * q[1] * 0.3, 0, 1.06), LAITON, M.Metal)
+			end)
+		end
+		rond(1.1, 0.12, 0.2, 2.8, 0, OCRE, M.Fabric)
+		rond(0.7, 0.5, 0.2, 2.9, 0, OCRE, M.Fabric)
+	end
+	function KIT.OursServeur() -- un ourson empaillé qui tient un plateau et le regrette
+		local POIL, CLAIRE = rgb(98, 64, 44), rgb(154, 112, 78)
+		rond(2.8, 0.4, 0, 0, 0, SOMBRE, M.Wood)
+		deux(function(s)
+			b(0.95, 1.5, 1.1, s * 0.62, 0.4, 0, POIL, M.Carpet)
+			b(1, 0.4, 1.4, s * 0.62, 0.4, 0.2, POIL:Lerp(NOIR, 0.3), M.Carpet)
+			piece(V(0.75, 1.8, 0.75), CFrame.new(s * 1.35, 3.2, 0.5) * rad(-52, 0, s * -8), POIL, M.Carpet)
+			b(0.6, 0.6, 0.3, s * 0.62, 6, 0, POIL, M.Carpet)
+			b(0.34, 0.34, 0.1, s * 0.62, 6.1, 0.16, CLAIRE, M.Carpet)
+			boule(0.42, s * 0.36, 5.5, 0.72, BLANC)
+			boule(0.2, s * 0.32, 5.46, 0.9, NOIR)
+			b(0.5, 0.12, 0.1, s * 0.38, 5.82, 0.76, NOIR, nil, rad(0, 0, s * -18))
+		end)
+		b(2.3, 2.5, 1.6, 0, 1.8, 0, POIL, M.Carpet)
+		b(1.5, 1.8, 0.16, 0, 2, 0.78, CLAIRE, M.Carpet)
+		b(1.8, 1.6, 1.5, 0, 4.4, 0, POIL, M.Carpet)
+		b(0.9, 0.7, 0.6, 0, 4.6, 0.9, CLAIRE, M.Carpet)
+		b(0.4, 0.26, 0.2, 0, 5.05, 1.16, NOIR)
+		b(0.5, 0.1, 0.1, 0, 4.72, 1.2, NOIR)
+		b(0.9, 0.4, 0.2, 0, 4.1, 0.84, ROUGE, M.Fabric) -- nœud papillon
+		rond(2.6, 0.12, 0, 3.2, 1.7, TOLE, M.Metal)
+		flacon(-0.5, 3.32, 1.7, 0.9, 0.5, VERT_S)
+		rond(0.4, 0.5, 0.4, 3.32, 1.9, rgb(170, 190, 190), M.Glass)
+	end
+	function KIT.TapisPeau()
+		local POIL = rgb(110, 74, 50)
+		b(4, 0.16, 5.4, 0, 0, 0, POIL, M.Carpet)
+		b(3.2, 0.2, 4.4, 0, 0, 0, POIL:Lerp(BLANC, 0.12), M.Carpet)
+		deux(function(s)
+			b(2, 0.14, 1.2, s * 2.3, 0, 2, POIL, M.Carpet, rad(0, s * -32))
+			b(2, 0.14, 1.2, s * 2.3, 0, -2, POIL, M.Carpet, rad(0, s * 28))
+			b(0.5, 0.5, 0.3, s * 0.6, 0.8, 3.1, POIL, M.Carpet)
+			boule(0.24, s * 0.4, 0.8, 4.1, LUEUR, M.Neon)
+			b(0.14, 0.24, 0.14, s * 0.3, 0.02, 4.9, BLANC)
+		end)
+		b(1.7, 0.9, 1.6, 0, 0, 3.4, POIL, M.Carpet)
+		b(0.9, 0.5, 0.8, 0, 0.1, 4.5, POIL:Lerp(BLANC, 0.2), M.Carpet)
+		b(0.4, 0.2, 0.16, 0, 0.5, 4.9, NOIR)
+	end
+	function KIT.PoeleBois()
+		for k = 0, 3 do
+			b(0.3, 0.8, 0.3, k % 2 * 2 - 1, 0, k // 2 * 1.6 - 0.8, NOIR, M.Metal)
+		end
+		b(2.9, 3, 2.3, 0, 0.7, 0, rgb(48, 47, 52), M.Metal)
+		b(3.3, 0.3, 2.7, 0, 3.7, 0, NOIR, M.Metal)
+		b(3.1, 0.24, 2.5, 0, 0.6, 0, NOIR, M.Metal)
+		b(2, 1.7, 0.16, 0, 1.4, 1.16, FER, M.Metal)
+		b(1.5, 1.1, 0.12, 0, 1.7, 1.22, rgb(255, 132, 48), M.Neon, nil, "Braise")
+		for k = -1, 1 do
+			b(0.12, 1.2, 0.14, k * 0.46, 1.66, 1.26, NOIR, M.Metal)
+		end
+		b(0.16, 0.6, 0.2, 0.9, 2, 1.34, LAITON, M.Metal)
+		rond(0.9, 7, 0, 4, -0.5, rgb(48, 47, 52), M.Metal)
+		rond(1.1, 0.24, 0, 6.4, -0.5, NOIR, M.Metal)
+		rond(1, 0.8, 0.8, 4, 0.5, rgb(162, 94, 58), M.Metal) -- la bouilloire
+		b(0.6, 0.16, 0.2, 1.4, 4.4, 0.7, rgb(162, 94, 58), M.Metal, rad(0, -20, 24))
+	end
+	function KIT.Buches()
+		deux(function(s)
+			b(0.2, 3.4, 1.5, s * 1.9, 0, 0, NOIR, M.Metal)
+		end)
+		b(4, 0.2, 1.5, 0, 0.2, 0, NOIR, M.Metal)
+		for r = 0, 3 do
+			for k = 0, 4 - r % 2 do
+				disque(0.7, 1.5, -1.42 + k * 0.71 + r % 2 * 0.35, 0.76 + r * 0.62, 0, CUIR:Lerp(SOMBRE, (k + r) % 3 * 0.3), M.Wood)
+				disque(0.52, 1.56, -1.42 + k * 0.71 + r % 2 * 0.35, 0.76 + r * 0.62, 0, rgb(196, 150, 96), M.Wood)
+			end
+		end
+	end
+	function KIT.Fusils()
+		b(4.6, 0.3, 0.3, 0, 0.3, 0, SOMBRE, M.Wood)
+		b(4.6, 0.3, 0.3, 0, 1.8, 0, SOMBRE, M.Wood)
+		deux(function(s)
+			b(0.4, 2.4, 0.24, s * 1.7, 0, -0.05, BOIS, M.Wood)
+			b(0.3, 0.2, 0.6, s * 1.4, 0.55, 0.3, LAITON, M.Metal)
+			b(0.3, 0.2, 0.6, s * 1.4, 1.65, 0.3, LAITON, M.Metal)
+		end)
+		for k = 0, 1 do
+			local y = 0.95 + k * 1.1
+			piece(V(3, 0.16, 0.16), CFrame.new(-0.7, y + 0.06, 0.42), FER, M.Metal, Cy)
+			piece(V(3, 0.16, 0.16), CFrame.new(-0.7, y + 0.06, 0.58), FER, M.Metal, Cy)
+			b(1.5, 0.3, 0.3, 0.7, y - 0.2, 0.5, CUIR, M.Wood)
+			b(1.3, 0.5, 0.26, 1.85, y - 0.4, 0.5, CUIR, M.Wood, rad(0, 0, -10))
+		end
+	end
+	function KIT.MeubleDrap() -- un fauteuil sous un drap : dans le noir, on dirait quelqu'un
+		local DRAP = rgb(196, 192, 184)
+		b(3.8, 2.2, 3.4, 0, 0.2, 0, DRAP, M.Fabric)
+		b(3.6, 2.6, 1.3, 0, 2, -1.1, DRAP, M.Fabric)
+		b(3, 0.5, 1.1, 0, 4.5, -1.1, DRAP, M.Fabric)
+		deux(function(s)
+			b(0.9, 1.1, 3.2, s * 1.6, 2.1, 0, DRAP, M.Fabric)
+			b(0.5, 2.4, 0.5, s * 1.85, 0, 1.65, DRAP:Lerp(NOIR, 0.08), M.Fabric, rad(0, 45))
+		end)
+		for k = 0, 6 do -- les plis
+			b(0.44, 1.7 + k % 3 * 0.4, 0.3, -1.7 + k * 0.56, 0, 1.72, DRAP:Lerp(NOIR, k % 2 * 0.12), M.Fabric, rad(-4, k * 11))
+		end
+		b(4.2, 0.1, 3.9, 0, 0, 0.1, DRAP:Lerp(NOIR, 0.1), M.Fabric, rad(0, 4))
+	end
+	function KIT.Velo()
+		for _, x in { -1.7, 1.7 } do
+			for k = 0, 9 do
+				local a = k * math.pi / 5
+				piece(V(0.72, 0.16, 0.18), CFrame.new(x + math.cos(a) * 1.05, 1.15 + math.sin(a) * 1.05, 0) * CFrame.Angles(0, 0, a + math.pi / 2), NOIR)
+			end
+			for k = 0, 2 do
+				piece(V(0.05, 2.1, 0.05), CFrame.new(x, 1.15, 0) * rad(0, 0, k * 60), TOLE, M.Metal)
+			end
+			disque(0.26, 0.3, x, 1.15, 0, TOLE, M.Metal)
+		end
+		local function tube(p, q, e, c)
+			piece(V(e, e, (q - p).Magnitude + 0.06), CFrame.lookAt((p + q) / 2, q), c or VERT_S, M.Metal)
+		end
+		tube(V(-1.7, 1.15, 0), V(-0.8, 2.6, 0), 0.14)
+		tube(V(-1.7, 1.15, 0), V(-0.2, 1, 0), 0.14)
+		tube(V(-0.2, 1, 0), V(-0.9, 3, 0), 0.18)
+		tube(V(-0.8, 2.6, 0), V(1.1, 2.8, 0), 0.18)
+		tube(V(-0.2, 1, 0), V(1.15, 2.5, 0), 0.18)
+		tube(V(1, 3.4, 0), V(1.7, 1.15, 0), 0.16)
+		b(1, 0.26, 0.5, -0.95, 3, 0, CUIR, M.Leather)
+		b(0.16, 0.16, 1.7, 0.95, 3.4, 0, TOLE, M.Metal)
+		b(1.1, 0.8, 1.2, 1.7, 2.9, 0, rgb(150, 108, 66), M.WoodPlanks)
+	end
+	function KIT.EchelleBiblio()
+		deux(function(s)
+			piece(V(0.24, 9, 0.3), CFrame.new(s * 0.9, 4.4, 0) * rad(-10), CLAIR, M.Wood)
+			disque(0.5, 0.2, s * 0.9, 0.2, 0.86, NOIR)
+		end)
+		for k = 0, 6 do
+			b(1.8, 0.16, 0.44, 0, 1 + k * 1.15, 0.6 - k * 0.2, BOIS, M.Wood)
+		end
+	end
+	function KIT.Pupitre()
+		rond(1.8, 0.3, 0, 0, 0, SOMBRE, M.Wood)
+		rond(0.5, 3, 0, 0.3, 0, BOIS, M.Wood)
+		piece(V(2.6, 0.2, 1.9), CFrame.new(0, 3.6, 0) * rad(26), BOIS, M.Wood)
+		piece(V(2.6, 0.24, 0.2), CFrame.new(0, 3.24, 0.9) * rad(26), SOMBRE, M.Wood)
+		deux(function(s)
+			piece(V(1.1, 0.24, 1.4), CFrame.new(s * 0.56, 3.8, 0) * rad(26) * rad(0, 0, s * 7), CREME)
+			for k = 0, 3 do
+				piece(V(0.8, 0.03, 0.06), CFrame.new(s * 0.56, 3.93, 0) * rad(26) * rad(0, 0, s * 7) * CFrame.new(0, 0.01, -0.45 + k * 0.26), SOMBRE)
+			end
+		end)
+		piece(V(0.14, 0.06, 1.7), CFrame.new(0.05, 3.94, 0.1) * rad(26), ROUGE, M.Fabric)
+		flamme(1.15, 4.1, -0.6, 0.7)
+	end
+	function KIT.Telescope()
+		for k = 0, 2 do
+			local a = k * math.pi * 2 / 3
+			piece(V(0.2, 3.7, 0.2), CFrame.new(math.cos(a) * 0.75, 1.75, math.sin(a) * 0.75) * CFrame.Angles(0, -a, 0) * rad(0, 0, 22), CLAIR, M.Wood)
+		end
+		rond(0.6, 0.5, 0, 3.4, 0, LAITON, M.Metal)
+		for k, q in { { 1.6, 0.9, 1.3 }, { 1.5, 0.7, -0.1 }, { 1.1, 0.5, -1.2 } } do
+			piece(V(q[1], q[2], q[2]), CFrame.new(0, 4.2, 0) * rad(-24) * CFrame.new(0, 0, q[3]) * rad(0, 90), k == 2 and CUIR or LAITON, k == 2 and M.Leather or M.Metal, Cy)
+		end
+		piece(V(0.16, 1, 1), CFrame.new(0, 4.2, 0) * rad(-24) * CFrame.new(0, 0, 2.05) * rad(0, 90), rgb(150, 178, 190), M.Glass, Cy)
+	end
+	function KIT.ChevalBascule()
+		local ROBE = rgb(170, 146, 118)
+		deux(function(s)
+			for k = -2, 2 do
+				piece(V(0.24, 0.24, 1.1), CFrame.new(s * 0.7, 0.16 + k * k * 0.1, k * 0.95) * rad(k * -13), ROUGE, M.Wood)
+			end
+			b(0.36, 1.7, 0.4, s * 0.55, 0.3, 1.1, ROBE, M.Wood, rad(-14))
+			b(0.36, 1.7, 0.4, s * 0.55, 0.3, -1.1, ROBE, M.Wood, rad(14))
+			boule(0.24, s * 0.42, 3.9, 1.9, LUEUR, M.Neon) -- un œil qui luit un peu trop
+			b(0.2, 0.44, 0.2, s * 0.26, 4.3, 1.5, ROBE, M.Wood)
+		end)
+		b(1.2, 1.1, 2.9, 0, 1.8, 0, ROBE, M.Wood)
+		b(1.3, 0.24, 1.1, 0, 2.86, -0.1, ROUGE, M.Leather)
+		b(0.8, 1.7, 0.8, 0, 2.4, 1.4, ROBE, M.Wood, rad(24))
+		b(0.76, 0.76, 1.5, 0, 3.5, 2, ROBE, M.Wood, rad(16))
+		b(0.8, 0.2, 0.3, 0, 3.6, 2.4, SOMBRE, M.Leather, rad(16))
+		for k = 0, 3 do
+			b(0.24, 0.7, 0.4, 0, 2.9 + k * 0.4, 0.8 + k * 0.17, SOMBRE, M.Fabric, rad(30))
+		end
+		b(0.24, 1.5, 0.3, 0, 1.3, -1.6, SOMBRE, M.Fabric, rad(18))
+	end
+	function KIT.MaisonPoupee() -- le manoir en petit ; deux fenêtres allumées
+		b(4, 0.3, 2.6, 0, 0, 0, SOMBRE, M.Wood)
+		b(3.4, 2.5, 2, 0, 0.3, 0, rgb(54, 92, 102), M.WoodPlanks)
+		b(1.1, 3.3, 2.2, -1, 0.3, 0.1, rgb(54, 92, 102), M.WoodPlanks)
+		deux(function(s)
+			piece(V(2.2, 0.2, 2.4), CFrame.new(0.4 + s * 0.8, 3.3, 0) * rad(0, 0, s * -38), rgb(40, 40, 48), M.Wood)
+			piece(V(1, 0.18, 2.4), CFrame.new(-1 + s * 0.34, 4, 0.1) * rad(0, 0, s * -52), rgb(40, 40, 48), M.Wood)
+		end)
+		for k = 0, 5 do
+			local x, y = -1 + k % 3 * 1.1, 0.9 + k // 3 * 1.1
+			local z = k % 3 == 0 and 1.22 or 1.02
+			b(0.6, 0.7, 0.06, x, y, z, CREME, M.Wood)
+			b(0.44, 0.54, 0.06, x, y + 0.08, z + 0.03, (k == 1 or k == 3) and LUEUR or NOIR, (k == 1 or k == 3) and M.Neon or nil)
+		end
+		b(0.5, 0.3, 0.06, 0.1, 0.3, 1.04, ROUGE, M.Wood)
+		b(0.4, 1, 0.4, 1.3, 3, -0.4, CUIR, M.Brick)
+	end
+	function KIT.CoffreJouets()
+		b(3.4, 1.7, 2, 0, 0, 0, rgb(124, 44, 40), M.WoodPlanks)
+		b(3.5, 0.24, 2.1, 0, 0.3, 0, OCRE, M.Wood)
+		b(3.1, 0.2, 1.7, 0, 1.6, 0, NOIR)
+		piece(V(3.4, 0.24, 2), CFrame.new(0, 2.5, -1.3) * rad(72), rgb(124, 44, 40), M.WoodPlanks)
+		boule(1.2, -0.8, 1.9, 0, rgb(60, 104, 120))
+		b(1.22, 0.24, 1.22, -0.8, 1.8, 0, CREME, nil, rad(0, 45)).Size = V(0.9, 0.24, 0.9)
+		b(0.7, 0.7, 0.7, 0.4, 1.7, 0.2, OCRE, M.Wood, rad(0, 20, 12))
+		b(0.7, 1, 0.5, 1.1, 1.6, -0.2, rgb(150, 116, 84), M.Carpet) -- un ours en peluche dépasse
+		boule(0.8, 1.1, 2.9, -0.2, rgb(150, 116, 84), M.Carpet)
+		deux(function(s)
+			boule(0.3, 1.1 + s * 0.32, 3.24, -0.2, rgb(150, 116, 84), M.Carpet)
+			boule(0.12, 1.1 + s * 0.16, 2.98, 0.18, NOIR)
+		end)
+	end
+	function KIT.CubesTrain()
+		for k, q in { { -1.6, 0, ROUGE }, { -0.8, 0.2, VERT }, { -1.2, 0, OCRE, 0.75 }, { 0.1, 1.2, BLEU } } do
+			b(0.75, 0.75, 0.75, q[1], q[4] or 0, q[2], q[3], M.Wood, rad(0, k * 23))
+		end
+		for k = 0, 2 do -- la locomotive et ses deux wagons
+			local x = 0.6 + k * 1.15
+			b(1, 0.5, 0.7, x, 0.24, -0.7, k == 0 and ROUGE or k == 1 and CLAIR or VERT_S, M.Wood)
+			deux(function(s)
+				disque(0.36, 0.86, x + s * 0.3, 0.2, -0.7, NOIR)
+			end)
+		end
+		rond(0.3, 0.5, 0.36, 0.74, -0.7, NOIR)
+		b(0.44, 0.5, 0.66, 0.84, 0.74, -0.7, SOMBRE, M.Wood)
+		boule(0.8, -0.3, 0.4, -1.2, OCRE)
+	end
+	function KIT.Dessins() -- quatre dessins d'enfant : un raton, le cerf, la maison, la lune
+		for k, q in { { -1.4, 1.5, -6 }, { 0.2, 1.7, 4 }, { -0.9, 0, 5 }, { 1.2, 0.1, -9 } } do
+			local cf = CFrame.new(q[1], q[2] + 0.7, 0) * rad(0, 0, q[3])
+			piece(V(1.4, 1.4, 0.05), cf, CREME)
+			local function trait(l, h, x, y, c, a)
+				piece(V(l, h, 0.05), cf * CFrame.new(x, y, 0.04) * rad(0, 0, a or 0), c)
+			end
+			if k == 1 then
+				trait(0.8, 0.6, 0, -0.1, rgb(120, 118, 124))
+				trait(0.24, 0.24, -0.3, 0.3, rgb(120, 118, 124), 45)
+				trait(0.24, 0.24, 0.3, 0.3, rgb(120, 118, 124), 45)
+			elseif k == 2 then
+				trait(0.5, 0.8, 0, -0.2, rgb(98, 58, 40))
+				trait(0.08, 0.5, -0.3, 0.4, rgb(98, 58, 40), 28)
+				trait(0.08, 0.5, 0.3, 0.4, rgb(98, 58, 40), -28)
+			elseif k == 3 then
+				trait(0.8, 0.6, 0, -0.2, BLEU)
+				trait(0.6, 0.6, 0, 0.12, ROUGE, 45)
+			else
+				trait(1.2, 1.2, 0, 0, rgb(44, 52, 84))
+			end
+			piece(V(0.16, 0.16, 0.12), cf * CFrame.new(k == 2 and 0.06 or 0, 0.6, 0.05), ROUGE)
+			if k == 2 then
+				trait(0.1, 0.1, -0.1, 0.06, ROUGE)
+				trait(0.1, 0.1, 0.12, 0.06, ROUGE)
+			elseif k == 4 then
+				piece(V(0.06, 0.6, 0.6), cf * CFrame.new(0.1, 0.1, 0.07) * rad(0, 90), OCRE, nil, Cy)
+			end
+		end
+	end
+
 	for nom, dessiner in KIT do
 		local ancien = dossier:FindFirstChild(nom)
 		if ancien then
@@ -1742,10 +2524,143 @@ local function meubles(rgb, dossier)
 		end
 		modele = Instance.new("Model")
 		modele.Name = nom
+		modele:SetAttribute("Passe", PASSE[nom])
 		dessiner()
 		local cf = modele:GetBoundingBox()
 		modele.WorldPivot = ACCROCHES[nom] and CFrame.identity or CFrame.new(cf.X, 0, cf.Z) -- au sol, au milieu : le dos touche bien le mur
 		modele.Parent = dossier
+	end
+end
+
+-- Le pelage : des rangs de mèches fines, de longueurs inégales, la pointe un peu décollée. `accrocher` les soude au membre.
+local function pelage(corps, cerf, accrocher)
+	local V, M, BLANC, NOIR = Vector3.new, Enum.Material, Color3.new(1, 1, 1), Color3.new()
+	local FACES = { avant = 180, arriere = 0, gauche = -90, droite = 90 }
+	-- Un rang sur une face ; `h` : hauteur dans le membre, de -0.5 (bas) à 0.5 (haut) ; `large` : largeur d'une mèche.
+	local function rang(nom, face, h, large, couleur, matiere, teinte)
+		local membre = corps:FindFirstChild(nom)
+		if not membre then
+			return
+		end
+		local t, cote = membre.Size, face == "gauche" or face == "droite"
+		local l, fond = cote and t.Z or t.X, cote and t.X or t.Z
+		local n = math.max(2, math.round(l / large))
+		for k = 1, n do
+			local e = l / n
+			local ton = (k * 3 + math.round((h + 0.5) * 10)) % 3 -- trois tons mêlés, toujours les mêmes
+			local c, clair = couleur or membre.Color, membre:GetAttribute("Pelage")
+			c = ton == 1 and c:Lerp(BLANC, 0.09) or ton == 2 and c:Lerp(NOIR, 0.12) or c
+			local long = 0.24 + (k * 5 + math.round((h + 0.5) * 7)) % 4 * 0.07
+			local p = accrocher(corps, { nom }, { Name = "Meche", Size = V(e * 1.12, long, 0.1), Color = c, Material = matiere or M.Carpet, CastShadow = false },
+				CFrame.Angles(0, math.rad(FACES[face]), 0) * CFrame.new(-l / 2 + e * (k - 0.5), h * t.Y, fond / 2) * CFrame.Angles(math.rad(-9 - ton * 3), 0, math.rad((k % 3 - 1) * 5)) * CFrame.new(0, -long / 2, 0.01 + ton * 0.02), "Details")
+			if p and (teinte or clair and not couleur) then
+				p:SetAttribute("Pelage", ton == 1 and 1 - (1 - (clair or 0)) * 0.91 or ton == 2 and math.max(0, (clair or 0) - 0.1) or clair or 0)
+			end
+		end
+	end
+	local TOUR = { "avant", "arriere", "gauche", "droite" }
+	local function tour(nom, h, large, couleur, matiere)
+		for _, f in TOUR do
+			rang(nom, f, h, large, couleur, matiere)
+		end
+	end
+	if not cerf then
+		for _, cote in { "Left", "Right" } do
+			local dehors = cote == "Left" and "gauche" or "droite"
+			tour(cote .. "UpperArm", -0.14, 0.24)
+			for _, h in { 0.42, 0.08 } do
+				rang(cote .. "UpperArm", dehors, h, 0.3)
+				rang(cote .. "UpperArm", "arriere", h, 0.3)
+			end
+			for _, f in { "arriere", dehors } do -- pattes noires : juste assez de relief pour accrocher la lumière
+				rang(cote .. "LowerLeg", f, 0.3, 0.3)
+			end
+		end
+		for _, h in { 0.46, 0.14, -0.18 } do
+			rang("UpperTorso", "arriere", h, 0.32)
+		end
+		rang("UpperTorso", "arriere", -0.42, 0.28)
+		rang("UpperTorso", "avant", -0.44, 0.25)
+		for _, h in { 0.4, 0.1, -0.22 } do
+			rang("Head", "arriere", h, 0.32, corps.UpperTorso.Color:Lerp(NOIR, 0.1), nil, true)
+		end
+		return
+	end
+	local POIL, TOILE = Color3.fromRGB(92, 58, 42), Color3.fromRGB(40, 38, 46)
+	local function poser(nom, taille, cf, couleur, matiere, attribut)
+		local p = accrocher(corps, { nom }, { Name = "Meche", Size = taille, Color = couleur, Material = matiere, CastShadow = false }, cf, "Details")
+		if p and attribut then
+			p:SetAttribute("Pelage", attribut)
+		end
+	end
+	local torse = corps:FindFirstChild("UpperTorso")
+	local t = torse.Size
+	for etage = 0, 1 do -- le col hirsute déborde sur la chemise, devant, derrière et sur les épaules
+		for k = 0, 15 do
+			local a = k * math.pi / 8 + etage * 0.26
+			local e, ton = 0.44, (k + etage) % 3
+			poser("UpperTorso", V(e, 0.62 + (k * 5 + etage) % 4 * 0.13, 0.2), CFrame.new(math.sin(a) * t.X * (0.4 - etage * 0.05), t.Y / 2 - 0.08 + etage * 0.26, math.cos(a) * (t.Z / 2 + 0.06 - etage * 0.08)) * CFrame.Angles(0, a, 0) * CFrame.Angles(math.rad(-20), 0, math.rad((k % 3 - 1) * 9)) * CFrame.new(0, -0.2, 0),
+				ton == 1 and POIL:Lerp(BLANC, 0.1) or ton == 2 and POIL:Lerp(NOIR, 0.18) or POIL, M.Carpet, ton == 1 and 0.1 or 0)
+		end
+	end
+	for _, cote in { "Left", "Right" } do
+		local s = cote == "Left" and -1 or 1
+		tour(cote .. "LowerArm", -0.36, 0.26, POIL) -- le poil sort des manches
+		tour(cote .. "LowerLeg", -0.2, 0.28, TOILE, M.Fabric) -- bas de pantalon effiloché
+		local jambe = corps:FindFirstChild(cote .. "UpperLeg")
+		if jambe then -- une pièce cousue à chaque cuisse, de travers
+			local j = jambe.Size
+			local cf = CFrame.new(s * 0.08, -j.Y * 0.12, -j.Z / 2 - 0.04) * CFrame.Angles(0, 0, math.rad(s * 9))
+			poser(cote .. "UpperLeg", V(j.X * 0.56, j.X * 0.6, 0.08), cf, s == 1 and Color3.fromRGB(98, 74, 50) or Color3.fromRGB(64, 66, 84), M.Fabric)
+			for k = 0, 3 do
+				local a = k * math.pi / 2
+				poser(cote .. "UpperLeg", V(0.07, 0.24, 0.06), cf * CFrame.new(math.cos(a) * j.X * 0.27, math.sin(a) * j.X * 0.29, -0.04) * CFrame.Angles(0, 0, a + math.pi / 2), Color3.fromRGB(206, 190, 158), M.Fabric)
+			end
+		end
+		for k, q in { { 1.15, 1.72, 0.34, 0.7 }, { 1.62, 2.1, 0.36, 1 }, { 2.35, 2.35, 0.2, 0.6 } } do -- la mousse pend de la ramure
+			poser("Head", V(0.16, q[4], 0.12), CFrame.new(s * q[1], q[2] - q[4] / 2 + 0.1, q[3]) * CFrame.Angles(0, k, math.rad(s * k * 3)), k == 2 and Color3.fromRGB(78, 92, 60) or Color3.fromRGB(58, 72, 50), M.Grass)
+		end
+	end
+	for _, f in { "avant", "arriere" } do
+		rang("Head", f == "arriere" and f or "arriere", f == "avant" and 0 or 0.3, 0.3, POIL)
+	end
+end
+
+-- L'étage, pièce par pièce. `o` : { meubler(liste), applique(base, normale, portée), bloc, rgb, y }.
+local function garnir(o)
+	local V, M, y = Vector3.new, Enum.Material, o.y
+	local function salle(x, z, liste) -- { modèle, x, hauteur, z, angle }, depuis le centre de la pièce
+		local l = {}
+		for _, d in liste do
+			table.insert(l, { d[1], V(x + d[2], y + d[3], z + d[4]), d[5] or 0 })
+		end
+		o.meubler(l)
+		for _, dz in { -8.6, 8.6 } do -- poutres apparentes, comme en bas
+			o.bloc(V(27, 0.7, 0.9), V(x, y + 10.5, z + dz), o.rgb(74, 52, 39), M.Wood, "Poutre").CastShadow = false
+		end
+	end
+	salle(-19, -42, { -- salle des trophées
+		{ "Fauteuil", 5, 0, -2.4, 200 }, { "OursServeur", -11.2, 0, -10.4, 50 }, { "HachesCroisees", -13.1, 5.4, -3.4, 90 }, { "Buches", 7.4, 0, -12.4 }, { "Fusils", 9.6, 6, -13.1 },
+		{ "PoissonMural", 13.1, 5.2, -8.4, -90 }, { "Raquettes", 13.1, 4.6, 8.4, -90 }, { "TapisPeau", 0, 0.12, -4.6, 0 }, { "HorlogeMurale", -8.4, 5.4, -13 },
+	})
+	salle(19, -42, { -- chambre du chasseur
+		{ "PorteManteau", -13, 4.2, 7.6, 90 }, { "Fusils", 6, 6.6, -13.1 }, { "PoeleBois", 11.6, 0, 11.4, -135 }, { "Buches", 12.4, 0, 5.8, -90 }, { "TapisPeau", -3, 0.05, 2.4, 25 }, { "Malle", 6, 0, 0.2 },
+		{ "HachesCroisees", -8.6, 5.2, 13.1, 180 }, { "Raquettes", 13.1, 5, 0.4, -90 }, { "Barometre", -5.4, 5.2, -13.1 },
+	})
+	salle(19, -14, { -- débarras : ce qu'on ne jette pas
+		{ "MeubleDrap", 6.4, 0, -11.2 }, { "MeubleDrap", -11.2, 0, 6.2, 90 }, { "Velo", 12.6, 0, 1.4, -90 }, { "Valises", -11.6, 0, -6.6, 80 }, { "ChevalBascule", 6.4, 0, 5.4, 205 }, { "Globe", 6, 0, 11.6 },
+		{ "Raquettes", 7.6, 4.8, 13.1, 180 }, { "HorlogeMurale", -7.6, 5.2, -13 }, { "EtagereLessive", -13, 5, -8.6, 90 },
+	})
+	salle(19, 14, { -- bibliothèque
+		{ "Bibliotheque", 12.3, 0, 7.4, -90 }, { "Bibliotheque", 12.3, 0, 1.2, -90 }, { "EchelleBiblio", 3.8, 0, 9.6, 180 }, { "Globe", 4.4, 0, -11.6 }, { "Pupitre", -11.4, 0, 6.4, 90 }, { "Telescope", -5.4, 0, 6.2, 150 },
+		{ "Barometre", -13.1, 5.2, -6, 90 }, { "CarteMurale", -8, 5.4, -13.1 }, { "LampePied", 11.8, 0, -11.6 }, { "Gueridon", 4.4, 0, -6.2 },
+	})
+	salle(-19, 14, { -- chambre d'enfant abandonnée
+		{ "MaisonPoupee", 5.4, 0, -12.2 }, { "CoffreJouets", 11, 0, -11.8 }, { "ChevalBascule", 9.4, 0, -6, -50 }, { "CubesTrain", 1, 0.2, 3.4, 20 }, { "Dessins", 5.4, 5.2, -13.2 }, { "Dessins", -3, 5, 13.2, 180 },
+		{ "Valises", -11.4, 0, 1.4, 90 }, { "HorlogeMurale", 10.6, 5.2, -13 },
+	})
+	for _, a in { { -25.4, -55, 1 }, { -10, -28.5, -1 }, { 12, -28.5, -1 }, { 28, -27.5, 1 }, { 28, 0.5, 1 }, { -28, 0.5, 1 } } do -- seules les abat-jour luisent : pas de lumière de plus à calculer
+		o.applique(V(a[1], y + 6.4, a[2]), V(0, 0, a[3]))
 	end
 end
 
@@ -2581,4 +3496,4 @@ local function fetes(o)
 end
 
 
-return { fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, lieu = lieu, PROJECTILES = PROJECTILES }
+return { garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, lieu = lieu, PROJECTILES = PROJECTILES }

@@ -230,8 +230,9 @@ local raton = ecranHud("HudRaton")
 local bande = groupe(raton, UDim2.fromOffset(380, 330), UDim2.fromOffset(MARGE - 8, MARGE - 8), Vector2.zero)
 plaque(bande, UDim2.fromOffset(262, 76), UDim2.fromOffset(2, 2), Vector2.zero, 38)
 local function tete(parent, taille, position) -- sur son disque sombre : elle se lit sur tous les murs
-	arrondir(cadre(parent, { AnchorPoint = CENTRE, Position = position, Size = UDim2.fromOffset(taille * 1.12, taille * 1.12), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.16 }), taille, 0)
-	return icone(parent, "h_libre", taille, position)
+	local disque = cadre(parent, { AnchorPoint = CENTRE, Position = position, Size = UDim2.fromOffset(taille * 1.12, taille * 1.12), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.16 })
+	arrondir(disque, taille, 0)
+	return icone(parent, "h_libre", taille, position), disque
 end
 local maTete = tete(bande, 68, UDim2.fromOffset(40, 40))
 local nomClasse = gauche(mot(bande, "", UDim2.fromOffset(220, 32), UDim2.fromOffset(86, 4), GROS))
@@ -267,6 +268,7 @@ for k = 1, CONFIG.JoueursMax - 2 do
 	for n = 1, CONFIG.Vies do
 		c.coeurs[n] = icone(g, "h_coeur", 15, UDim2.fromOffset(43 + n * 18, 35))
 	end
+	c.disque = g:FindFirstChildWhichIsA("Frame")
 	copains[k] = c
 end
 local function majBande()
@@ -301,7 +303,8 @@ local function majBande()
 				x.Visible = debouts
 			end
 		end
-		c.etat.Text = debouts and "" or s == "aterre" and "À terre : " .. debout(j) .. " s pour l'aider" or s == "cage" and "En cage : à libérer" or s == "attrape" and "Éliminé" or "Parti"
+		local court = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+		c.etat.Text = debouts and "" or court and (s == "aterre" and debout(j) .. " s" or s == "cage" and "En cage" or s == "attrape" and "Éliminé" or "Parti") or s == "aterre" and "À terre : " .. debout(j) .. " s pour l'aider" or s == "cage" and "En cage : à libérer" or s == "attrape" and "Éliminé" or "Parti"
 		c.etat.TextColor3 = s == "aterre" and H.JAUNE or s == "cage" and H.OS or H.CENDRE
 	end
 	for n = k + 1, #copains do
@@ -792,6 +795,21 @@ local function basculer()
 	-- Au doigt, le pouce gauche marche et le droit appuie : tout ce qui se lit monte ou se centre.
 	sens.AnchorPoint, sens.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(4, 0) or UDim2.new(0, MARGE - 8, 1, -MARGE)
 	soi.Visible = not tactile -- au doigt, les sens prennent ce coin
+	-- Les copains : en colonne au clavier ; au doigt, en rang sous ma plaque, bien espacés, loin du pouce.
+	bande.Position = tactile and UDim2.fromOffset(MARGE + 10, 10) or UDim2.fromOffset(MARGE - 8, MARGE - 8)
+	for k, c in copains do
+		c.cadre.Position = tactile and UDim2.fromOffset(4 + (k - 1) * 90, 94) or UDim2.fromOffset(10, 42 + k * 50)
+		c.tete.Position = UDim2.fromOffset(tactile and 40 or 23, 23)
+		c.disque.Position = c.tete.Position
+		c.nom.Position, c.nom.Size = tactile and UDim2.fromOffset(0, 47) or UDim2.fromOffset(52, 1), UDim2.fromOffset(tactile and 80 or 200, tactile and 18 or 22)
+		c.etat.Position, c.etat.Size = tactile and UDim2.fromOffset(0, 65) or UDim2.fromOffset(52, 24), UDim2.fromOffset(tactile and 80 or 230, tactile and 17 or 20)
+		for _, t in { c.nom, c.etat } do
+			t.TextXAlignment = tactile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
+		end
+		for n, x in c.coeurs do
+			x.Position = tactile and UDim2.fromOffset(40 + (n - (CONFIG.Vies + 1) / 2) * 16, 73) or UDim2.fromOffset(43 + n * 18, 35)
+		end
+	end
 	aide.Position = UDim2.new(0.5, 0, 1, tactile and -40 or -162)
 	local e = plan:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent, e.Scale = plan, tactile and 0.75 or 1

@@ -103,12 +103,14 @@ local support = piece(Vector3.one * 0.2, PAPIER, nil, nil, camera)
 support.Transparency = 1
 local torche = Instance.new("SpotLight")
 torche.Face = Enum.NormalId.Front
-torche.Range = 45
-torche.Angle = 50
-torche.Brightness = 2.4
+torche.Range = 60
+torche.Angle = 58
+torche.Brightness = 4.5
 torche.Color = rgb(255, 236, 200)
 torche.Shadows = true
 torche.Parent = support
+local halo = Instance.new("SpotLight") -- le bord doux du faisceau : on voit aussi où l'on met les pieds
+halo.Face, halo.Range, halo.Angle, halo.Brightness, halo.Color, halo.Shadows, halo.Parent = Enum.NormalId.Front, 30, 120, 0.9, torche.Color, false, support
 
 -- Chaque modèle tenu en main : { taille, couleur, décalage, matériau, forme }. L'avant est -Z.
 local TOURNE = CFrame.Angles(0, math.rad(90), 0)
@@ -416,6 +418,7 @@ local function image(dt)
 	local dedans = enPartie() and not joueur:GetAttribute("Film")
 	support.CFrame = cf * CFrame.new(0.4, -0.3, 0)
 	torche.Enabled = dedans and joueur:GetAttribute("TorcheEteinte") ~= true
+	halo.Enabled = torche.Enabled
 
 	local perso = joueur.Character
 	local humanoide = perso and perso:FindFirstChildOfClass("Humanoid")
@@ -2123,7 +2126,7 @@ function EFFETS.attrape(proprio, enCage)
 	local etiquette = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(330, 272), Size = UDim2.fromOffset(520, 92), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.1, ZIndex = 7 })
 	arrondir(etiquette, 12, 0)
 	texte(etiquette, enCage and "En cage à la cave" or "Le cerf t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
-	texte(etiquette, enCage and "Un copain peut t'ouvrir. Seul, force la serrure" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
+	texte(etiquette, enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
 	task.wait(1.9)
 	rouge:Destroy()
 	mots:Destroy()
@@ -2266,9 +2269,44 @@ task.spawn(function()
 			return a[2] < b[2]
 		end)
 		for k, p in proches do
-			p[1].Shadows = enPartie() and k <= (UserInputService.PreferredInput == Enum.PreferredInput.Touch and 2 or 5) -- la pièce et ses quatre voisines ; deux sur téléphone
+			p[1].Shadows = enPartie() and k <= (UserInputService.PreferredInput == Enum.PreferredInput.Touch and 0 or 2) -- la pièce et sa voisine ; aucune sur téléphone
 		end
 		task.wait(0.5)
+	end
+end)
+-- La lampe sert à chercher : ce que le faisceau touche se révèle, le butin en or, les pièges à loup en rouge. Jamais à travers un mur.
+task.spawn(function()
+	local contours = {}
+	for k = 1, 4 do -- peu et réutilisés : un contour coûte cher sur téléphone
+		local h = Instance.new("Highlight")
+		h.Name, h.FillTransparency, h.OutlineTransparency, h.DepthMode, h.Enabled, h.Parent = "Faisceau", 0.82, 0.1, Enum.HighlightDepthMode.Occluded, false, script
+		contours[k] = h
+	end
+	while true do
+		task.wait(0.15)
+		local n = 0
+		local maison = torche.Enabled and role() == "intrus" and workspace:FindFirstChild("Maison")
+		if maison then
+			local oeil, regard = camera.CFrame.Position, camera.CFrame.LookVector
+			local filtre = RaycastParams.new()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character }, true
+			for _, p in maison:GetChildren() do
+				if n < #contours and (p.Name == "Butin" or p.Name == "Piege") and p:IsA("BasePart") then
+					local d = p.Position - oeil
+					if d.Magnitude < 42 and d.Unit:Dot(regard) > 0.9 then
+						local mur = workspace:Raycast(oeil, d, filtre)
+						if not mur or (mur.Position - p.Position).Magnitude < 3.5 then
+							n += 1
+							local c = p.Name == "Butin" and JAUNE or ROUGE
+							contours[n].Adornee, contours[n].FillColor, contours[n].OutlineColor, contours[n].Enabled = p, c, c, true
+						end
+					end
+				end
+			end
+		end
+		for k = n + 1, #contours do
+			contours[k].Enabled, contours[k].Adornee = false, nil
+		end
 	end
 end)
 -- FPS : dans la maison, on ne voit pas dehors ; la place et la rue sont retirées de l'affichage (chez soi seulement).
@@ -2276,7 +2314,19 @@ local profondeur = Instance.new("DepthOfFieldEffect") -- la place seulement : la
 profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, profondeur.NearIntensity, profondeur.Parent = 24, 38, 0.16, 0, Lighting
 local exterieur = { workspace:WaitForChild("Decor"), workspace:WaitForChild("ZonesDepart") }
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
-local PENOMBRE = rgb(36, 32, 32)
+local function penombre() -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
+	local m = workspace:FindFirstChild("Maison")
+	return m and m:GetAttribute("Noir") and rgb(24, 24, 32) or rgb(98, 84, 72)
+end
+workspace.ChildAdded:Connect(function(m)
+	if m.Name == "Maison" then
+		m:GetAttributeChangedSignal("Noir"):Connect(function()
+			if enPartie() then
+				animer(Lighting, 0.4, { Ambient = penombre() })
+			end
+		end)
+	end
+end)
 local function basculer()
 	local dedans = enPartie()
 	viseur.Visible, vignette.Visible = dedans, dedans
@@ -2285,7 +2335,7 @@ local function basculer()
 	end
 	profondeur.Enabled = not dedans
 	Lighting.Brightness = dedans and 0 or soleil
-	Lighting.Ambient = dedans and PENOMBRE or ambiance
+	Lighting.Ambient = dedans and penombre() or ambiance
 	animer(vent, 2, { Volume = dedans and 0.35 or 0 })
 	if not dedans then
 		for _, h in scene:GetChildren() do
@@ -2298,7 +2348,7 @@ local function basculer()
 		cible = nil
 		regarder(nil)
 	end
-	animer(filtre, 0.8, dedans and { TintColor = rgb(222, 224, 236), Contrast = 0.1, Saturation = -0.25 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
+	animer(filtre, 0.8, dedans and { TintColor = rgb(255, 248, 238), Contrast = 0.04, Saturation = 0.04 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
 	majMusique()
 	majTactile()
 end
@@ -2326,11 +2376,11 @@ do
 	tonnerre.SoundGroup, tonnerre.Parent = UI.effets, script
 	local function lueur(force, duree)
 		local dedans = enPartie()
-		local fond = dedans and PENOMBRE or ambiance
+		local fond = dedans and penombre() or ambiance
 		Lighting.Ambient = fond:Lerp(rgb(150, 165, 215), force)
 		animer(Lighting, duree, { Ambient = fond })
 		task.delay(duree + 0.05, function() -- entre-temps, on a pu entrer dans la maison ou en sortir
-			Lighting.Ambient = enPartie() and PENOMBRE or ambiance
+			Lighting.Ambient = enPartie() and penombre() or ambiance
 		end)
 		for _, v in dedans and workspace:FindFirstChild("Maison") and workspace.Maison:GetDescendants() or {} do
 			if v.Name == "Vitre" and v:IsA("BasePart") then

@@ -979,11 +979,19 @@ return function(o)
 				P.pouvoir(bot, n)
 			end
 		end
-		local function ouvrir()
+		local function ouvrir() -- seulement les portes sur son chemin : passer à côté d'une porte ne l'ouvre pas
+			local but2 = points[rang + 1] or points[rang]
+			local sens = but2 and (but2.Position - h.Position) * V(1, 0, 1) or h.CFrame.LookVector * V(1, 0, 1)
+			if sens.Magnitude < 0.5 then
+				return
+			end
+			sens = sens.Unit
 			for _, porte in portes do
 				local prompt = porte:FindFirstChildOfClass("ProximityPrompt")
 				local d = porte.Position - h.Position
-				if prompt and prompt.ActionText == "Ouvrir" and d.Magnitude < 6.5 and h.AssemblyLinearVelocity.Magnitude > 4 and d.Unit:Dot(h.CFrame.LookVector) > 0.4 and o.actions[prompt] then
+				local avant = d:Dot(sens)
+				local cote = ((d - sens * avant) * V(1, 0, 1)).Magnitude
+				if prompt and prompt.ActionText == "Ouvrir" and math.abs(d.Y) < 5 and avant > 0 and avant < 6 and cote < 3 and h.AssemblyLinearVelocity.Magnitude > 4 and o.actions[prompt] then
 					o.actions[prompt](bot)
 				end
 			end
