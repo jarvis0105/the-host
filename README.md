@@ -88,7 +88,7 @@ Codes cadeaux : la liste `CODES` est en haut de `Economie.luau` (`RATON` = 100 p
 
 ## Achats en Robux
 Crée-les dans le Creator Hub → Monétisation, puis recopie leurs numéros dans `Config` :
-- **Game Passes** (achetés une fois) : `Passes.vip`, `Passes.fourrures`.
+- **Game Passes** (achetés une fois) : `Passes.vip`, `Passes.fourrures` (Garde-robe), `Passes.collection` (Pack Collectionneur : deux titres et un couvercle, sans effet en jeu).
 - **Developer Products** (rachetables) : les cinq lignes de `Packs`.
 
 Un numéro à 0 affiche « Bientôt » et ne vend rien. Rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche. Les objets utiles s'achètent aussi en pièces ; les skins n'avantagent personne. Le VIP double les pièces, pas la force.

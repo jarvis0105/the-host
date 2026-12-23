@@ -327,12 +327,14 @@ local function rayon(p, mien)
 		end
 	end
 	local function ranger() -- toutes les vignettes, puis l'article en cours
+		local rangee = math.max(5, math.ceil(#fiches / 2)) -- deux rangs, plus serrés quand le rayon est plein
+		local large = 272 / rangee
 		for k, a in fiches do
-			local v = bouton(vignettes, "", C.CUIR, UDim2.fromOffset(49, 52), UDim2.fromOffset((k - 1) % 5 * 54.5, (k - 1) // 5 * 60), function()
+			local v = bouton(vignettes, "", C.CUIR, UDim2.fromOffset(large - 5, 52), UDim2.fromOffset((k - 1) % rangee * large, (k - 1) // rangee * 60), function()
 				montrer(k)
 			end)
 			v.Name = tostring(k)
-			icone(v, a.vignette[1], 34, UDim2.fromScale(0.5, 0.5), nil, a.vignette[2])
+			icone(v, a.vignette[1], math.min(34, large - 11), UDim2.fromScale(0.5, 0.5), nil, a.vignette[2])
 			if a.rarete then -- une pastille de rareté dans le coin
 				arrondir(cadre(v, { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = a.rarete[2] }), 4, 0)
 			end
@@ -359,8 +361,8 @@ local function rayon(p, mien)
 				if vip then
 					UI.portrait(f, "raton1", UDim2.fromOffset(370, 400), UDim2.fromOffset(0, 111), 7)
 				end
-				icone(f, vip and "couronne" or "chapeau", vip and 150 or 200, UDim2.fromOffset(185, vip and 105 or 250)).Rotation = vip and -6 or 0
-			end, { vip and "couronne" or "chapeau" })
+				icone(f, vip and "couronne" or nom == "collection" and "h_trophee" or "chapeau", vip and 150 or 200, UDim2.fromOffset(185, vip and 105 or 250)).Rotation = vip and -6 or 0
+			end, { vip and "couronne" or nom == "collection" and "h_trophee" or "chapeau" })
 		end
 		for k, d in i.packs do
 			carte(d.nom, d.effet or d.pieces .. " pièces", d.dispo and "Voir le prix" or "Bientôt", not d.dispo and "indisponible", function()
@@ -381,12 +383,14 @@ local function rayon(p, mien)
 			continue
 		end
 		local equipe = a.slot and i.equipe[a.slot] == a.id
-		local prix = equipe and "Équipé" or possede and "Équiper" or a.passe and "Garde-robe" or "Acheter"
-		local dessin = a.id == "ticket" and "cerf" or ICONE_ID[a.id] or ICONE_SLOT[a.slot] or a.id
+		local prix = equipe and "Équipé" or possede and "Équiper" or a.passe and CONFIG.Passes[a.passe].nom or "Acheter"
+		local dessin = a.dessin or a.id == "ticket" and "cerf" or ICONE_ID[a.id] or ICONE_SLOT[a.slot] or a.id
 		local function dessiner(f, y)
-			local cerf = a.slot == "cerf" or a.slot == "arme"
+			local cerf = a.slot == "cerf" or a.slot == "arme" or a.slot == "coiffe"
 			local taille, position = y and UDim2.new(1, -12, 0, 190) or UDim2.fromOffset(370, 470), y and UDim2.fromOffset(6, y) or UDim2.fromOffset(0, 20)
-			if cerf or a.slot == "pelage" then
+			if a.slot == "sac" then
+				UI.portrait(f, "raton2", taille, position, nil, a, true)
+			elseif cerf or a.slot == "pelage" or a.costume then
 				UI.portrait(f, a.slot == "arme" and a.id or cerf and "chasseur" or UI.PORTRAIT[joueur:GetAttribute("Classe") or "Carry"], taille, position, nil, a.slot ~= "arme" and a, true)
 			elseif a.slot == "tete" or a.slot == "visage" then
 				UI.portrait(f, a.id, taille, position, 6, nil, true)
@@ -715,6 +719,38 @@ icone(podium, "h_trophee", 52, UDim2.fromOffset(74, 38))
 texte(podium, "Classement", UDim2.fromOffset(132, 26), UDim2.fromOffset(8, 70), 21, C.OS)
 cadre(podium, { Classe = "TextButton", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }).Activated:Connect(function()
 	basculerPage("classement")
+end)
+
+---------------------------------------------------------------- Les titres : au-dessus des têtes, à la décharge seulement
+
+task.spawn(function()
+	local plaques = {} -- [joueur] = { plaque, texte }
+	while true do
+		task.wait(0.5)
+		for j, p in plaques do
+			if not j.Parent then
+				p[1]:Destroy()
+				plaques[j] = nil
+			end
+		end
+		for _, j in Players:GetPlayers() do
+			local titre = j:GetAttribute("Titre")
+			local tete = titre and j:GetAttribute("EnPartie") ~= true and j.Character and j.Character:FindFirstChild("Head")
+			local p = plaques[j]
+			if tete and not p then
+				local g = Instance.new("BillboardGui")
+				g.Size, g.StudsOffset, g.MaxDistance, g.ResetOnSpawn, g.Parent = UDim2.fromOffset(190, 30), Vector3.new(0, 4.2, 0), 60, false, joueur.PlayerGui
+				local fond = UI.panneau(g, UDim2.fromOffset(186, 26), UDim2.fromOffset(2, 2), nil, 13)
+				fond.UIStroke.Color, fond.UIStroke.Transparency = C.JAUNE, 0.45
+				p = { g, texte(fond, "", UDim2.fromOffset(166, 20), UDim2.fromOffset(10, 3), 17, C.JAUNE) }
+				plaques[j] = p
+			end
+			if p then
+				p[1].Enabled, p[1].Adornee = tete ~= nil and tete ~= false, tete or nil
+				p[2].Text = titre or ""
+			end
+		end
+	end
 end)
 
 ---------------------------------------------------------------- Récompense du jour, sous l'argent

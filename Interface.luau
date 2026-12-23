@@ -6,6 +6,7 @@ local TweenService = game:GetService("TweenService")
 local SoundService = game:GetService("SoundService")
 local Debris = game:GetService("Debris")
 local joueur = Players.LocalPlayer
+local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 local camera = workspace.CurrentCamera
 local ecran = joueur:WaitForChild("PlayerGui")
 local UI = {}
@@ -165,6 +166,14 @@ local ICONES = {
 	megaphone = { rot = -15, { 24, 52, 28, 30, OS, 0.2 }, { 50, 52, 30, 48, SANG, 0.1 }, { 72, 52, 18, 76, SANG, 0.2 }, { 34, 76, 13, 28, GRIS, 0.2, 12 }, { 92, 34, 14, 6, JAUNE, 0.5, -30 }, { 94, 52, 14, 6, JAUNE, 0.5 }, { 92, 70, 14, 6, JAUNE, 0.5, 30 } },
 	danse = { { 66, 30, 9, 62, OS, 0.3 }, { 80, 12, 34, 13, OS, 0.3, 14 }, { 50, 66, 38, 30, JAUNE, 0.5, -18 }, { 22, 26, 13, 13, JAUNE }, { 24, 50, 8, 8, SANG } },
 	etincelles = { { 44, 48, 12, 70, JAUNE, 0.5 }, { 44, 48, 70, 12, JAUNE, 0.5 }, { 44, 48, 26, 26, OS, 0.2, 45 }, { 82, 20, 8, 28, JAUNE, 0.5 }, { 82, 20, 28, 8, JAUNE, 0.5 }, { 80, 80, 7, 22, SANG, 0.5 }, { 80, 80, 22, 7, SANG, 0.5 } },
+	couvercle = { { 50, 26, 26, 14, ETEINT, 0.4 }, { 50, 44, 58, 26, GRIS_CLAIR, 0.5 }, { 50, 60, 90, 18, GRIS, 0.5 } },
+	carton = { { 24, 24, 40, 9, rgb(134, 96, 58), 0, -24 }, { 78, 26, 40, 9, rgb(134, 96, 58), 0, 24 }, { 50, 60, 78, 62, rgb(178, 134, 86), 0.06 }, { 50, 56, 56, 18, NUIT, 0.1 }, { 38, 56, 9, 11, OS }, { 62, 56, 9, 11, OS } },
+	gilet = { { 50, 52, 66, 76, rgb(204, 190, 56), 0.12 }, { 50, 20, 24, 22, NUIT, 0.5 }, { 50, 58, 66, 9, GRIS_CLAIR, 0 }, { 50, 76, 66, 9, GRIS_CLAIR, 0 }, { 50, 60, 4, 60, NUIT, 0 } },
+	bonnet = { { 50, 16, 22, 22, OS }, { 50, 46, 66, 50, rgb(76, 98, 124), 0.5 }, { 50, 60, 66, 24, rgb(76, 98, 124), 0 }, { 50, 76, 80, 20, rgb(112, 136, 162), 0.3 } },
+	cone = { { 50, 14, 16, 16, JAUNE }, { 50, 34, 20, 18, SANG, 0.1 }, { 50, 52, 38, 18, JAUNE, 0.1 }, { 50, 70, 56, 18, rgb(70, 170, 214), 0.1 }, { 50, 86, 74, 14, SANG, 0.1 } },
+	scotch = { { 44, 50, 70, 70, GRIS_CLAIR }, { 44, 50, 34, 34, NUIT }, { 78, 80, 40, 14, GRIS_CLAIR, 0 } },
+	ampoule = { { 50, 20, 24, 22, rgb(58, 92, 62), 0.15 }, { 50, 58, 50, 60, JAUNE }, { 42, 48, 10, 18, OS, 0.5, 20 } },
+	noel = { { 80, 50, 22, 22, OS }, { 62, 30, 42, 22, SANG, 0.4, 28 }, { 44, 48, 56, 46, SANG, 0.35 }, { 44, 78, 78, 20, OS, 0.4 } },
 	chapeau = { { 50, 42, 50, 56, ETEINT, 0.1 }, { 50, 58, 50, 13, JAUNE, 0 }, { 50, 72, 92, 14, ETEINT } },
 	casserole = { { 88, 48, 32, 10, NUIT, 0.4 }, { 44, 52, 66, 50, GRIS_CLAIR, 0.45 }, { 44, 70, 78, 12, GRIS, 0.4 }, { 30, 46, 8, 8, NUIT }, { 44, 42, 8, 8, NUIT }, { 58, 46, 8, 8, NUIT } },
 	lunettes = { { 50, 42, 92, 10, GRIS, 0.3 }, { 27, 54, 40, 34, NUIT, 0.3 }, { 73, 54, 40, 34, NUIT, 0.3 }, { 19, 48, 12, 6, OS, 0.5, -30 }, { 65, 48, 12, 6, OS, 0.5, -30 } },
@@ -414,17 +423,19 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 			return
 		end
 		local m = source:Clone()
-		for _, p in skin and m:GetDescendants() or {} do
-			if p:IsA("BasePart") then
-				local pelage, chemise = p:GetAttribute("Pelage"), skin.chemise and p:GetAttribute("Chemise")
-				if pelage then
-					p.Color = skin.couleur:Lerp(C.BLANC, pelage)
-				elseif chemise then
-					p.Color = skin.chemise:Lerp(Color3.new(), chemise)
-				end
+		local function coller(corps, noms, props, decalage)
+			local q = Instance.new("Part")
+			for nom, valeur in props do
+				q[nom] = valeur
 			end
+			q.Anchored, q.CFrame, q.Parent = true, corps[noms[1]].CFrame * decalage, corps
 		end
-		m:PivotTo(CFrame.Angles(0, math.rad(-22), 0))
+		if skin and skin.slot == "sac" then
+			Catalogue.poserSac(m, skin, 1.7, coller)
+		elseif skin then
+			Catalogue.costumer(m, skin, coller)
+		end
+		m:PivotTo(CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or -22), 0)) -- un sac se regarde de dos
 		m.Parent = vue
 		local vise
 		if distance then

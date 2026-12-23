@@ -338,6 +338,140 @@ local DANSES = {
 		return flechir({ Waist = A(-4, 0, b * 10), Neck = A(12), LeftShoulder = A(16, 0, -(148 + b * 14)), LeftElbow = A(6), RightShoulder = A(-18, 0, 48), RightElbow = A(92) }, c, 8 + 18 * b, A(0, tour))
 	end,
 }
+-- Emotes à nous (Catalogue : geste = …), jouées jusqu'au premier pas.
+function DANSES.triste(t, c) -- les poings dans les yeux, un sanglot par seconde
+	local s = math.max(0, math.sin(t * 6.3)) ^ 2
+	local f = math.sin(t * 9) * 7
+	return flechir({ Waist = A(-14 - s * 9), Neck = A(-16 + s * 10, 0, math.sin(t * 1.3) * 7), LeftShoulder = A(84 + f, 0, 34), RightShoulder = A(84 - f, 0, -34), LeftElbow = A(74), RightElbow = A(74) }, c, 12 + s * 14)
+end
+function DANSES.tremousse(t, c) -- tout le corps s'ébroue comme un chien mouillé, les bras en ailes de pingouin
+	local s, b = math.sin(t * 15), math.abs(math.sin(t * 7.5))
+	return flechir({ Waist = A(-4, -s * 24, s * 9), Neck = A(8, s * 20, -s * 10), LeftShoulder = A(0, 0, -34 - b * 34), RightShoulder = A(0, 0, 34 + b * 34), LeftElbow = A(18), RightElbow = A(18) }, c, 14 + 12 * b, A(0, s * 20, -s * 7))
+end
+-- Démarches achetées : elles changent les angles, jamais la vitesse. `s` et `k` : où en est le pas ; `pas` : 0 à l'arrêt, 1 en marche.
+local function jambes(p, c, angles, bassin, saut) -- { hanche, genou, cheville, écart } à gauche puis à droite ; le corps se cale sur la jambe la plus longue
+	local bas = 0
+	for n, nom in { "Left", "Right" } do
+		local q = angles[n]
+		p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(q[1], 0, q[4] or 0), A(-q[2]), A(q[3] or q[2] - q[1])
+		bas = math.max(bas, c.l1 * math.cos(math.rad(q[1])) + c.l2 * math.cos(math.rad(q[1] - q[2])))
+	end
+	p.Root = CFrame.new(0, bas - c.l1 - c.l2 + (saut or 0), 0) * bassin
+end
+DANSES.allures = {
+	pointe = function(p, c, s, k, pas, t) -- dressé sur les orteils, penché en avant, les genoux jusqu'au menton
+		local function jambe(sens)
+			local leve = math.max(k * sens, 0) * pas
+			local h = 6 + s * sens * 16 * pas + leve * 46
+			return { h, 10 + leve * 86, 10 + leve * 86 - h - 38 }
+		end
+		jambes(p, c, { jambe(1), jambe(-1) }, A(0, 0, k * 3 * pas), 0.22 + math.abs(k) * 0.08 * pas)
+		p.Waist, p.Neck = A(-24 - math.abs(s) * 5 * pas, -s * 7 * pas), A(20, math.sin(t * 1.1) * 16 * (1 - pas * 0.6))
+		p.LeftShoulder, p.RightShoulder = A(74 + s * 10 * pas, 0, -8), A(74 - s * 10 * pas, 0, 8)
+		p.LeftElbow, p.RightElbow = A(82 + math.sin(t * 6) * 5), A(82 - math.sin(t * 6) * 5)
+	end,
+	lourd = function(p, c, s, k, pas, t) -- écrasé sous une armoire que personne ne voit
+		local b = k * pas + math.sin(t * 1.6) * 0.3 * (1 - pas)
+		local function jambe(sens)
+			return { 22 + s * sens * 18 * pas, 40 + math.max(k * sens, 0) * 26 * pas, nil, -sens * 7 }
+		end
+		jambes(p, c, { jambe(1), jambe(-1) }, CFrame.new(b * 0.22, 0, 0) * A(0, s * 6 * pas, -b * 9))
+		p.Waist, p.Neck = A(-24, -s * 6 * pas, -b * 13), A(12, 0, b * 14)
+		p.LeftShoulder, p.RightShoulder = A(138 + b * 5, 0, -16), A(138 - b * 5, 0, 16)
+		p.LeftElbow, p.RightElbow = A(62), A(62)
+	end,
+	pantin = function(p, c, s, k, pas, t) -- des pas secs : l'angle claque d'un bout à l'autre
+		local sec = math.clamp(s * 3.2, -1, 1) * pas
+		local tic = math.clamp(math.sin(t * 1.4) * 9, -1, 1) * (1 - pas)
+		jambes(p, c, { { sec * 17, 0 }, { -sec * 17, 0 } }, A(0, sec * 7, math.clamp(k * 3, -1, 1) * 5 * pas))
+		p.Waist, p.Neck = A(0, -sec * 5, tic * 3), A(0, sec * 9 + tic * 26, -tic * 5)
+		p.LeftShoulder, p.RightShoulder = A(-sec * 6, 0, 13), A(sec * 6, 0, -13)
+		p.LeftElbow, p.RightElbow = A(0), A(0)
+	end,
+	boite = function(p, c, s, k, pas, t) -- la patte gauche ne plie plus : il la jette de côté, puis tombe dessus
+		local appui, jete = math.max(-k, 0) * pas, math.max(k, 0) * pas
+		jambes(p, c, { { s * 20 * pas, 2, nil, -4 - jete * 20 }, { 16 - s * 32 * pas, 30 + appui * 44 } }, A(0, 0, 5 + appui * 12 - jete * 6), jete * 0.16)
+		p.Waist, p.Neck = A(-12 - appui * 12, 0, -4 - appui * 8), A(10 + appui * 6, 0, appui * 6)
+		p.LeftShoulder, p.LeftElbow = A(14 + s * 6 * pas, 0, 6), A(8) -- une main sur la cuisse, l'autre fait balancier
+		p.RightShoulder, p.RightElbow = A(18 + appui * 30, 0, 22 + appui * 44), A(46 - appui * 24)
+	end,
+}
+-- Effets portés à la décharge, faits de petites pièces : { nombre, matière, mouvement(pièce, rang, corps, temps, c) }. Le serveur n'en demande jamais pendant une partie.
+local MIETTES = { rgb(214, 160, 92), rgb(176, 118, 62), rgb(236, 196, 132), rgb(206, 92, 78), rgb(94, 158, 178) }
+DANSES.effets = {
+	miettes = { 18, "SmoothPlastic", function(p, k, corps, t)
+		local u, a = (t * 0.32 + k * 0.618) % 1, k * 2.4 + t * 0.3
+		local r = 1 + k % 4 * 0.35
+		p.Size = Vector3.new(0.24, 0.07 + k % 3 * 0.06, 0.18) * math.min(1, (1 - u) * 6, u * 10 + 0.1)
+		p.Color = MIETTES[k % 5 + 1]
+		p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * r + math.sin(t * 3 + k) * 0.15, 3 - u * 5.2, math.cos(a) * r)) * CFrame.Angles(t * 3 + k, k, t * 2)
+	end },
+	statique = { 12, "Neon", function(p, k, corps, t) -- quatre éclairs de trois brisures, redessinés huit fois par seconde
+		local arc, bout = (k - 1) // 3, (k - 1) % 3
+		local cran = math.floor(t * 8)
+		local n = (cran * 7 + arc * 13) % 23
+		p.Transparency = n % 3 == 0 and 0 or 1
+		if p.Transparency == 0 then
+			local function point(i)
+				local a = n * 0.9 + arc * 1.7 + i * 0.32
+				local r = 1.55 + (n * (i + 3) * 5 % 7) * 0.07
+				return corps.UpperTorso.Position + Vector3.new(math.sin(a) * r, -1.2 + (n + arc * 5) % 9 * 0.4 + i * 0.3 + (i % 2) * 0.28, math.cos(a) * r)
+			end
+			local de, vers = point(bout), point(bout + 1)
+			p.Color = rgb(150, 220, 255)
+			p.Size = Vector3.new(0.07, 0.07, (vers - de).Magnitude + 0.04)
+			p.CFrame = CFrame.lookAt((de + vers) / 2, vers)
+		end
+	end },
+	vertige = { 20, "SmoothPlastic", function(p, k, corps, t) -- quatre étoiles à cinq branches tournent au-dessus de la tête
+		local etoile, branche = (k - 1) // 5, (k - 1) % 5
+		local a = t * 2.4 + etoile * math.pi / 2
+		local centre = CFrame.new(corps.Head.Position + Vector3.new(math.sin(a) * 1.5, 2.1 + math.sin(a * 2) * 0.18, math.cos(a) * 1.5)) * CFrame.Angles(0, a, math.sin(t * 3 + etoile) * 0.4)
+		p.Size, p.Color = Vector3.new(0.17, 0.36, 0.1), rgb(255, 208, 74)
+		p.CFrame = centre * CFrame.Angles(0, 0, branche * math.pi * 0.4) * CFrame.new(0, 0.16, 0)
+	end },
+}
+function DANSES.porterEffet(corps, c, t)
+	local nom = c.joueur and c.joueur:GetAttribute("EffetAnime")
+	if nom ~= c.effet then
+		c.effet = nom
+		if c.eclats then
+			c.eclats:Destroy()
+			c.eclats = nil
+		end
+		local e = DANSES.effets[nom or ""]
+		if e then
+			c.eclats, c.pieces = Instance.new("Folder"), {}
+			c.eclats.Name, c.eclats.Parent = "Effet", workspace
+			for k = 1, e[1] do
+				c.pieces[k] = piece(Vector3.one * 0.1, BLANC, Enum.Material[e[2]], nil, c.eclats)
+			end
+		end
+	end
+	if c.eclats and corps:FindFirstChild("UpperTorso") and corps:FindFirstChild("Head") then
+		for k, p in c.pieces do
+			DANSES.effets[nom][3](p, k, corps, t)
+		end
+	end
+end
+-- Les larmes du chagrin : elles jaillissent des yeux en cloche. `c.pleurs` : le dossier des gouttes, détruit avec l'emote.
+function DANSES.pleurer(corps, c, t)
+	local tete = corps:FindFirstChild("Head")
+	if not c.pleurs then
+		c.pleurs = Instance.new("Folder")
+		c.pleurs.Name, c.pleurs.Parent = "Pleurs", workspace
+		for k = 1, 12 do
+			local g = piece(Vector3.one * (0.16 + k % 3 * 0.05), rgb(150, 212, 255), Enum.Material.Glass, BOULE, c.pleurs)
+			g.Transparency = 0.1
+		end
+	end
+	for k, g in tete and c.pleurs:GetChildren() or {} do
+		local u, s = (t * 1.3 + k / 12) % 1 * 0.8, k % 2 * 2 - 1
+		local d = tete.CFrame * Vector3.new(s * 0.45, c.cerf and 0.8 or 0.42, -1)
+		local v = tete.CFrame.RightVector * s * (1.6 + k % 3 * 0.7) + tete.CFrame.LookVector * 0.9
+		g.Position = d + v * u + Vector3.new(0, 3.4 * u - 11 * u * u, 0)
+	end
+end
 local function danseBande(n, t, c)
 	local u = t * 2 % 64
 	if u % 16 >= 12 then -- le refrain : tous ensemble, on saute, les poings en l'air
@@ -595,6 +729,9 @@ local function demarche(c, cerf, t, discret)
 	local casse = cerf and pas < 0.1 and tic < 0.4 and math.sin(tic / 0.4 * math.pi) * 17 or 0
 	p.Waist = A(-penche - souffle * 1.2, -s * 9 * pas, -k * 2 * pas + appui)
 	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas, casse - appui)
+	if c.genre and not discret then -- à pas de loup, tout le monde se ressemble : on doit pouvoir lire qui se cache
+		DANSES.allures[c.genre](p, c, s, k, pas, t)
+	end
 	return p
 end
 local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
@@ -624,7 +761,7 @@ do
 		local cerf = double:GetAttribute("Role") == "proprio"
 		local pistes = {}
 		local achetee = j and not cerf and Catalogue.ParId[j:GetAttribute("Demarche") or ""]
-		if achetee then
+		if achetee and achetee.anims then
 			pistes.repos, pistes.marche, pistes.course = charger(animateur, achetee.anims[1], true), charger(animateur, achetee.anims[2], true), charger(animateur, achetee.anims[3], true)
 		end
 		local articulations = {}
@@ -638,7 +775,7 @@ do
 		if hanche and genou and cheville then
 			l1, l2 = (hanche.Attachment1.Position - genou.Attachment0.Position).Magnitude, (genou.Attachment1.Position - cheville.Attachment0.Position).Magnitude
 		end
-		corpsAnimes[double] = { articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { genre = achetee and achetee.allure, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then
@@ -678,6 +815,9 @@ do
 			end
 			if JEUX[corps] then
 				poser(c, JEUX[corps](maintenant, c))
+			end
+			if c.mime then
+				poser(c, DANSES[c.mime](maintenant - c.mimeA, c))
 			end
 			local coupDepuis = maintenant - (c.coup or -9)
 			if coupDepuis < 0.45 then
@@ -749,6 +889,11 @@ do
 		for double, c in corpsAnimes do
 			if not double:IsDescendantOf(workspace) then
 				corpsAnimes[double] = nil
+				for _, reste in { c.pleurs or false, c.eclats or false } do
+					if reste then
+						reste:Destroy()
+					end
+				end
 				continue
 			end
 			local v = c.racine and not c.racine.Anchored and Vector2.new(c.racine.AssemblyLinearVelocity.X, c.racine.AssemblyLinearVelocity.Z).Magnitude or double:GetAttribute("Vitesse") or 0
@@ -781,12 +926,35 @@ do
 				c.depart = depart
 				if c.emote and c.emote.IsPlaying then
 					c.emote:Stop(0.2)
+				elseif c.mime then
+					c.mime = nil
+				elseif DANSES[c.joueur:GetAttribute("Emote")] then
+					c.mime, c.mimeA = c.joueur:GetAttribute("Emote"), os.clock()
 				else
 					c.emote = charger(c.animateur, c.joueur:GetAttribute("Emote"), c.joueur:GetAttribute("EmoteBoucle") == true, Enum.AnimationPriority.Action)
 					c.emote:Play(0.2)
 				end
-			elseif v > 2 and c.emote and c.emote.IsPlaying then
-				c.emote:Stop(0.2)
+			elseif v > 2 then
+				c.mime = nil
+				if c.emote and c.emote.IsPlaying then
+					c.emote:Stop(0.2)
+				end
+			end
+			DANSES.porterEffet(double, c, os.clock())
+			if c.mime then
+				c.mimait = true
+				if c.mime == "triste" then
+					DANSES.pleurer(double, c, os.clock() - c.mimeA)
+				end
+			elseif c.mimait then -- on rend chaque articulation, et les larmes sèchent
+				c.mimait = nil
+				for _, l in c.articulations do
+					l.Transform = CFrame.identity
+				end
+				if c.pleurs then
+					c.pleurs:Destroy()
+					c.pleurs = nil
+				end
 			end
 			-- Les statues de la place saluent, rient ou montrent du doigt, chacune à son rythme.
 			if not c.joueur and double:HasTag("Statue") and not JEUX[double] and not double:GetAttribute("Danse") and double:GetAttribute("Role") == "intrus" and os.clock() > (c.prochainSalut or 0) then
@@ -2198,6 +2366,15 @@ function EFFETS.bilan(d)
 	local manque = (d.voulu or 0) - (d.livres or 0)
 	if perdu and d.camp == "cerf" and manque > 0 then -- si près du but : c'est ce qui donne envie de rejouer
 		texte(bilan, manque == 1 and "Il ne manquait qu'un objet !" or "Il manquait " .. manque .. " objets", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
+	end
+	local titres = {} -- ceux qui portent un titre signent la partie
+	for _, j in d.camp and Players:GetPlayers() or {} do
+		if j:GetAttribute("Titre") then
+			table.insert(titres, j.DisplayName .. ", " .. j:GetAttribute("Titre"))
+		end
+	end
+	if titres[1] then
+		texte(bilan, table.concat(titres, "     "), UDim2.fromOffset(700, 24), UDim2.fromOffset(150 + x, 580), 20, JAUNE).ZIndex = 2
 	end
 	local plaque = UI.panneau(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320 + x, 292))
 	icone(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 return {
-	Version = "19 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "20 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	Difficultes = {
@@ -120,7 +120,8 @@ return {
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
-		fourrures = { id = 0, nom = "Garde-robe", effet = "Raton galaxie et Cerf des braises" },
+		fourrures = { id = 0, nom = "Garde-robe", effet = "Raton galaxie, Cerf des braises et Poussière d'étoiles" },
+		collection = { id = 0, nom = "Pack Collectionneur", effet = "Titre Maître du butin, titre Cauchemar des bois et Couvercle de poubelle" },
 	},
 	-- Developer Products (Creator Hub > Monétisation > Produits) ; id 0 = pas encore créé.
 	Packs = {

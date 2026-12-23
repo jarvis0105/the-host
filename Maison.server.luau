@@ -2528,24 +2528,14 @@ end
 -- Arme, lampe et skin : posés sur un corps sur mesure (joueur, statue ou portrait).
 local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 local BLANC = Color3.new(1, 1, 1)
-local function decorer(perso, role, equipe)
+local function decorer(perso, role, equipe, enJeu)
 	local dossier = Instance.new("Folder")
 	dossier.Name = "Accessoires"
 	dossier.Parent = perso
 	local function poser(membre, props, decalage)
 		return accrocher(perso, membre, props, decalage, "Accessoires")
 	end
-	local skin = Catalogue.ParId[equipe[role == "proprio" and "cerf" or "pelage"] or ""]
-	for _, p in skin and perso:GetDescendants() or {} do
-		if p:IsA("BasePart") then
-			local pelage, chemise = p:GetAttribute("Pelage"), skin.chemise and p:GetAttribute("Chemise")
-			if pelage then
-				p.Color = skin.couleur:Lerp(BLANC, pelage)
-			elseif chemise then
-				p.Color = skin.chemise:Lerp(Color3.new(), chemise)
-			end
-		end
-	end
+	Catalogue.vetir(perso, role, equipe, accrocher, enJeu)
 	if role == "proprio" then
 		if equipe.arme == "poele" then
 			local prise = CFrame.new(0, -0.2, -0.6)
@@ -2650,7 +2640,7 @@ for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos", "CorpsCh
 end
 
 -- Un corps sur mesure prêt à porter. Le script client joue ses animations.
-local function creerCorps(role, numero, equipe)
+local function creerCorps(role, numero, equipe, enJeu)
 	local source = MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
 	if not source then
 		warn("Corps introuvable : " .. role .. " " .. tostring(numero))
@@ -2659,7 +2649,7 @@ local function creerCorps(role, numero, equipe)
 	local corps = source:Clone()
 	corps.Name = "Corps"
 	corps:SetAttribute("Role", role)
-	decorer(corps, role, equipe or {})
+	decorer(corps, role, equipe or {}, enJeu)
 	return corps
 end
 
@@ -2817,17 +2807,24 @@ local function porterCosmetiques(joueur, perso, equipe)
 	if not joueur then
 		return
 	end
-	local sac = Catalogue.ParId[equipe.sac or ""]
-	joueur:SetAttribute("CouleurSac", sac and sac.couleur or nil)
-	joueur:SetAttribute("MatiereSac", sac and sac.matiere or nil)
+	joueur:SetAttribute("SacChoisi", equipe.sac)
+	if joueur:GetAttribute("EnPartie") ~= true and equipe.sac and perso:FindFirstChild("UpperTorso") then -- à la décharge, on montre son sac
+		Catalogue.poserSac(perso, Catalogue.ParId[equipe.sac], joueur:GetAttribute("Classe") == "Carry" and 2.2 or 1.5, accrocher, "Cosmetiques")
+	end
 	joueur:SetAttribute("Demarche", equipe.demarche)
+	joueur:SetAttribute("Titre", equipe.titre and Catalogue.ParId[equipe.titre].nom)
 	local trainee = Catalogue.ParId[equipe.effet or ""]
-	if trainee and joueur:GetAttribute("EnPartie") ~= true and perso:FindFirstChild("UpperTorso") then
+	local calme = joueur:GetAttribute("EnPartie") ~= true
+	joueur:SetAttribute("EffetAnime", calme and trainee and trainee.anime or nil)
+	if trainee and not trainee.anime and joueur:GetAttribute("EnPartie") ~= true and perso:FindFirstChild("UpperTorso") then
 		local pe = Instance.new("ParticleEmitter")
 		pe.Name, pe.Color, pe.LightEmission = "Trainee", ColorSequence.new(trainee.couleur), trainee.lumineux and 1 or 0
 		pe.Size = NumberSequence.new(trainee.lumineux and 0.3 or 0.2)
 		pe.Rate, pe.Lifetime, pe.Speed, pe.SpreadAngle = 14, NumberRange.new(0.8, 1.6), NumberRange.new(1, 3), Vector2.new(180, 180)
-		pe.Acceleration = V(0, trainee.id == "effet_billets" and -4 or 2, 0)
+		if trainee.fumee then
+			pe.Texture, pe.Size, pe.Transparency = "rbxasset://textures/particles/smoke_main.dds", NumberSequence.new(0.5), NumberSequence.new(0.55)
+		end
+		pe.Acceleration = V(0, trainee.fumee and -1 or trainee.id == "effet_billets" and -4 or 2, 0)
 		pe.Parent = perso.UpperTorso
 	end
 end
@@ -2848,7 +2845,7 @@ local function changerTenue(joueur, voulue)
 	end
 	voiler(perso, false)
 	perso:ScaleTo(voulue and voulue[1] == "proprio" and 1.25 or 1) -- il est GRAND
-	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe))
+	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil)
 	if corps then
 		local dossier = Instance.new("Folder")
 		dossier.Name = "Deguisement"
@@ -3097,7 +3094,7 @@ do
 		emote = function(joueur)
 			local e = etat[joueur]
 			local a = e and Catalogue.ParId[(e.essai or e.equipe).emote or ""]
-			joueur:SetAttribute("Emote", a and a.anim or 507771019)
+			joueur:SetAttribute("Emote", a and (a.geste or a.anim) or 507771019)
 			joueur:SetAttribute("EmoteBoucle", not a or a.boucle == true)
 			joueur:SetAttribute("EmoteDepart", os.clock())
 		end,
@@ -3756,7 +3753,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 	manche = function()
 		return manche
 	end,
-	racine = racine, vitesse = vitesse, corpsDe = corpsDe, creerPart = creerPart, bloc = bloc, panneau = panneau, lumiere = lumiere, centre = centre,
+	racine = racine, vitesse = vitesse, corpsDe = corpsDe, creerPart = creerPart, accrocher = accrocher, bloc = bloc, panneau = panneau, lumiere = lumiere, centre = centre,
 	eclat = eclat, eclabousser = eclabousser, jouerSon = jouerSon, brancher = brancher, effetClient = effetClient, alerte = alerte, bruit = bruit, gagner = gagner, quete = function(...)
 		Economie.quete(...)
 	end,

@@ -23,7 +23,8 @@
 12. Demandes du créateur, le 23 décembre 2026 : fête de fin refaite (le cerf pleure en cage, sans sa hache, les ratons dansent : `fetes` dans `Hub.luau`, `DANSES` et `larmes` dans `Client.client.luau`), arrière-cour au hub (musée du casse, piste, mirador), parties plus longues (quotas de 4 à 8, seconde chance en solo), panneau admin réservé à deux noms, boutons, menu du hub, boutique et écran de victoire repris ([images](apercus/arriere-cour.jpg), [fête](apercus/victoire.jpg)).
 13. Demandes du créateur, le 23 décembre 2026, après avoir confirmé que le jeu est fluide chez lui : 38 objets 3D de plus et toutes les pièces garnies, étage compris ([images](apercus/pieces.jpg), `KIT` et `garnir` dans `Hub.luau`), pelage en mèches des ratons et du cerf ([images](apercus/pelage.jpg), `pelage`), place du hub habitée ([image](apercus/place.jpg)), lumière plus claire et moins d'ombres, lampe qui révèle le butin, portes fermées au départ, complice au lieu de la serrure forcée, HUD du raton aéré sur téléphone. 
 14. Demande du créateur, le 23 décembre 2026 : on entre par la porte d'entrée. Les ratons arrivent dans la rue, devant le portail ; le cerf dort au fond ; les camionnettes restent derrière. Haies, buis taillés, break du cerf, massifs, grille ([images](apercus/dehors.jpg), `rue` dans `Hub.luau`).
-15. Demandes du créateur, le 23 décembre 2026, d'après une maquette HTML à lui : plus de bois sur les bords de l'écran, HUD compact au centre libre ([cahier](maquettes/CAHIER-HUD.md), [images](apercus/hud.jpg)), caméra qui panique quand le cerf est là (`panique` dans `Client.client.luau`), lueur d'un raton au sac plein ou à terre pour le cerf (`majLueurs` dans `Hud.client.luau`, `PorteeLueur` dans `Config.luau` ; le cerf bot n'en profite pas). Puis, sur son retour : une seule grille pour ordinateur et téléphone, pas de phrase qui redit la flèche, statuts en badges, alerte « COUCOU ! », bords rouges plus doux et rien en bas. Puis, d'après une planche à lui : boutons du téléphone en arc autour du saut, recharge en anneau, sac sur une ligne. Puis les menus et le hub dans le même style ([images](apercus/menus.jpg)) : plaques à liseré (`UI.lisere`), boutons à plat, choix groupés (`UI.choix`), place assombrie derrière une fenêtre, fenêtres en pleine hauteur sur téléphone. Puis, d'après une seconde planche à lui : boutons couleur bois, planche de titre, ruban de chantier sur la page Admin, et de vraies scènes 3D sur les écrans de victoire, de défaite et de capture (`UI.SCENES` et `poser` dans `Interface.luau`). Puis, sur son choix : HUD en ardoise sans bois, bois brûlé hors partie, boutique neutre avec pastilles de rareté ; jumpscare à gueule ouverte qui avale la caméra ([images](apercus/jumpscare.jpg), `UI.gueule`). C'est la dernière étape faite.
+15. Demandes du créateur, le 23 décembre 2026, d'après une maquette HTML à lui : plus de bois sur les bords de l'écran, HUD compact au centre libre ([cahier](maquettes/CAHIER-HUD.md), [images](apercus/hud.jpg)), caméra qui panique quand le cerf est là (`panique` dans `Client.client.luau`), lueur d'un raton au sac plein ou à terre pour le cerf (`majLueurs` dans `Hud.client.luau`, `PorteeLueur` dans `Config.luau` ; le cerf bot n'en profite pas). Puis, sur son retour : une seule grille pour ordinateur et téléphone, pas de phrase qui redit la flèche, statuts en badges, alerte « COUCOU ! », bords rouges plus doux et rien en bas. Puis, d'après une planche à lui : boutons du téléphone en arc autour du saut, recharge en anneau, sac sur une ligne. Puis les menus et le hub dans le même style ([images](apercus/menus.jpg)) : plaques à liseré (`UI.lisere`), boutons à plat, choix groupés (`UI.choix`), place assombrie derrière une fenêtre, fenêtres en pleine hauteur sur téléphone. Puis, d'après une seconde planche à lui : boutons couleur bois, planche de titre, ruban de chantier sur la page Admin, et de vraies scènes 3D sur les écrans de victoire, de défaite et de capture (`UI.SCENES` et `poser` dans `Interface.luau`). Puis, sur son choix : HUD en ardoise sans bois, bois brûlé hors partie, boutique neutre avec pastilles de rareté ; jumpscare à gueule ouverte qui avale la caméra ([images](apercus/jumpscare.jpg), `UI.gueule`).
+16. Demandes du créateur, le 23 décembre 2026 : boutique passée de 37 à 65 articles ([images](apercus/costumes.jpg)). Skins (carton, gilet d'éboueur, doré, radioactif à la place du toxique, Rodolf, bûcheron hanté), accessoires des deux camps, quatre sacs à motif, quatre démarches et deux emotes faites maison, quatre effets, titres, Pack Collectionneur. Tout est décrit dans `Catalogue.luau` (`costume`, `motif`) et posé par `C.costumer` et `C.poserSac`, les mêmes pour le corps en jeu et la boutique ; les mouvements sont `DANSES.allures` et `DANSES.effets` dans `Client.client.luau`. C'est la dernière étape faite.
 
 ## Audit
 
@@ -33,7 +34,7 @@
 - **Le serveur décide de tout :** butin, coups, captures, gains, achats, quêtes.
 - **Sauvegarde :** un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
 - **Achats :** rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche.
-- **Contenu :** 5 capacités pour le cerf, 4 classes de ratons, 37 articles, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
+- **Contenu :** 5 capacités pour le cerf, 4 classes de ratons, 65 articles, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
@@ -44,6 +45,8 @@ Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarr
 - les pas du cerf (rythme et volume), le roulis de la vue pendant une secousse, la force de l'éclair, et si le tonnerre s'entend ;
 - le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
 - les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
+
+De l'étape 16 : les démarches et les emotes en mouvement, les costumes sur les quatre classes, le sac acheté du Costaud, les titres au-dessus des têtes.
 
 De l'étape 15 : la force des saccades (et que la visée ne dérive pas), la lueur à travers les murs, la lisibilité des tuiles, les poses des personnages dans les trois scènes de fin, et surtout la place des boutons du téléphone autour du vrai bouton de saut (calculée d'après les tailles de Roblox).
 
@@ -79,7 +82,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 
 **Style**
 - Comédie horreur sombre, ni pastel ni enfantine. Personnages cubiques, matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
-- Ratons sans vêtements. Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
+- Ratons sans vêtements, sauf le gilet d'éboueur, choisi par le créateur. Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
 - Écrans épurés : anthracite, jaune pour agir, rouge pour le danger, une seule police (Denk One), icônes dessinées maison, aucun emoji.
 
@@ -92,7 +95,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 1. **Ouvrir la place dans Roblox** et regarder la fluidité, la luminosité et le téléphone. Corriger ça avant toute nouveauté.
 2. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
 3. **Régler le cerf bot** (risque 2) et ajouter une aide de première partie.
-4. **Créer les 2 passes et les 5 produits** dans le Creator Hub, puis recopier leurs numéros dans `Config.luau`. À 0, le jeu affiche « Bientôt ».
+4. **Créer les 3 passes et les 5 produits** dans le Creator Hub, puis recopier leurs numéros dans `Config.luau`. À 0, le jeu affiche « Bientôt ».
 5. **Changer les codes cadeaux** en haut de `Economie.luau`, puis publier (étapes dans le README).
 6. Ensuite seulement : des succès, puis le suivi du retour des joueurs après 1 et 7 jours.
 
@@ -107,6 +110,8 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 | `node test_manche.mjs` | Joue des manches simulées |
 | `node test_eco.mjs` | Codes, achats, quêtes |
 | `node test_hud.mjs`, `test_client.mjs`, `test_gestes.mjs` | Écrans de jeu, effets, gestes du cerf |
+| `node test_tenues.mjs` | Démarches, emotes et effets : pieds au sol, arrêt au premier pas |
+| `node costumes.mjs` puis `python scenes.py c_<article> …` | Chaque article porté, en image |
 | `node test_orage.mjs` | L'éclair, le tonnerre, et la lumière rendue après |
 | `node test_film.mjs` puis `bash film.sh ecrans/f.png "0 3 5 8"` | Joue le film de fin sur les vrais corps, puis en rend les images clés (0 à 8) |
 | `node test_fete.mjs` | Joue la fête de fin sur les vrais corps |

@@ -4,6 +4,7 @@
 return function(o)
 	local CONFIG, etat, racine, rgb = o.CONFIG, o.etat, o.racine, o.rgb
 	local V, M = Vector3.new, Enum.Material
+	local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 	local Bo, Cy = Enum.PartType.Ball, Enum.PartType.Cylinder
 	local VIOLET, ROUGE, VERT, NOIR = rgb(168, 92, 255), rgb(224, 24, 44), rgb(92, 220, 96), rgb(22, 18, 28)
 	local DEBOUT = CFrame.Angles(0, 0, math.rad(90))
@@ -161,13 +162,10 @@ return function(o)
 			ancien:Destroy()
 		end
 		local n = places(e)
-		if n > 0 and joueur:GetAttribute("Classe") ~= "Carry" then
-			local t = 0.9 + n * 0.32
-			local sac = o.creerPart({ Name = "SacButin", Size = V(t * 1.1, t * 1.2, t), Color = joueur:GetAttribute("CouleurSac") or rgb(156, 104, 58), Material = joueur:GetAttribute("MatiereSac") or M.Fabric, CanCollide = false, CanQuery = false, CanTouch = false, Anchored = false, Massless = true }, nil)
-			sac.CFrame = dos.CFrame * CFrame.new(0, 0, dos.Size.Z / 2 + t / 2)
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1, w.Parent = dos, sac, sac
-			sac.Parent = corps
+		local article = Catalogue.ParId[joueur:GetAttribute("SacChoisi") or ""]
+		local costaud = joueur:GetAttribute("Classe") == "Carry" -- il a déjà le sien : un sac acheté passe par-dessus
+		if n > 0 and (article or not costaud) then
+			Catalogue.poserSac(corps, article, costaud and 2.2 + n * 0.12 or 0.9 + n * 0.32, o.accrocher, "SacButin")
 		end
 	end
 
