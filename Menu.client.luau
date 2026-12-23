@@ -19,7 +19,7 @@ local pieces = joueur:WaitForChild("leaderstats"):WaitForChild("Pièces")
 local hub = UI.ecran("Hub", 5)
 UI.adapter(hub)
 local pages, ouverte = {}, nil -- [nom] = { titre, construire(corps) }
-local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = true, vocal = "ouvert" }
+local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = true, tuto = false, vocal = "ouvert" }
 
 ---------------------------------------------------------------- Accueil : argent et niveau, en haut à droite
 
@@ -107,7 +107,7 @@ local function vider()
 		x:Destroy()
 	end
 end
-local EN_PARTIE = { admin = true, reglages = true, vocal = true, credits = true }
+local EN_PARTIE = { tuto = true, admin = true, reglages = true, vocal = true, credits = true }
 local function ouvrir(nom)
 	local p = pages[nom]
 	if not p or joueur:GetAttribute("EnPartie") and not EN_PARTIE[nom] then
@@ -627,14 +627,68 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		gauche(petit(p, t, UDim2.fromOffset(400, ligne == 0 and 26 or 22), UDim2.fromOffset(4 + colonne * 424, 244 + ligne * 32), ligne == 0 and 22 or 18, ligne == 0 and C.JAUNE or C.OS))
 	end
 	petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.", UDim2.fromOffset(830, 22), UDim2.fromOffset(4, 414), 16, C.OS)
-	for k, d in { { "Chat vocal", "vocal" }, { "Codes", "codes" }, { "Crédits", "credits" }, { "Admin", "admin" } } do
+	for k, d in { { "Comment jouer", "tuto" }, { "Chat vocal", "vocal" }, { "Crédits", "credits" }, { "Admin", "admin" }, { "Codes", "codes" } } do
 		if (d[2] ~= "codes" or joueur:GetAttribute("Codes") and not joueur:GetAttribute("EnPartie")) and (d[2] ~= "admin" or joueur:GetAttribute("Admin")) then
-			bouton(p, d[1], C.CUIR, UDim2.fromOffset(190, 46), UDim2.fromOffset(4 + (k - 1) * 204, 452), function()
+			bouton(p, d[1], C.CUIR, UDim2.fromOffset(160, 46), UDim2.fromOffset(4 + (k - 1) * 168, 452), function()
 				ouvrir(d[2])
 			end)
 		end
 	end
 end, "h_rouage" }
+
+---------------------------------------------------------------- Comment jouer : cinq pages, ouvertes toutes seules à la première visite
+
+local leconA = 1
+pages.tuto = { "COMMENT JOUER", function(p)
+	if not reglages.tuto then
+		regler("tuto", true)
+		leconA = 1
+	end
+	local lecon, prefere = CONFIG.Tuto[leconA], UserInputService.PreferredInput
+	local appareil = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
+	local scene = UI.panneau(p, UDim2.fromOffset(290, 408), UDim2.fromOffset(4, 6))
+	if lecon[2] == "vehicule" then
+		icone(scene, "h_camion", 210, UDim2.fromOffset(145, 204))
+	else
+		UI.portrait(scene, lecon[2], UDim2.fromOffset(280, 396), UDim2.fromOffset(5, 6))
+	end
+	gauche(texte(p, lecon[1], UDim2.fromOffset(520, 48), UDim2.fromOffset(316, 4), 40, C.JAUNE))
+	for k = 1, 3 do
+		local d = lecon[k + 2]
+		local ligne = UI.panneau(p, UDim2.fromOffset(520, 108), UDim2.fromOffset(316, 66 + (k - 1) * 120))
+		icone(ligne, d[1], 60, UDim2.fromOffset(52, 54))
+		gauche(petit(ligne, d[2]:gsub("{(%w+)}", function(nom)
+			return CONFIG.Touches[nom][appareil]
+		end), UDim2.fromOffset(400, 88), UDim2.fromOffset(104, 10), 24, C.OS))
+	end
+	for k = 1, #CONFIG.Tuto do -- où on en est
+		arrondir(cadre(p, { Position = UDim2.fromOffset(94 + (k - 1) * 24, 442), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = k == leconA and C.JAUNE or C.ETEINT }), 7, 0)
+	end
+	local fin, enPartie = leconA == #CONFIG.Tuto, joueur:GetAttribute("EnPartie")
+	local function aller(vers)
+		leconA = vers
+		ouvrir("tuto")
+	end
+	bouton(p, fin and (enPartie and "Compris" or "Jouer") or "Suivant", C.JAUNE, UDim2.fromOffset(200, 58), UDim2.fromOffset(636, 428), function()
+		if not fin then
+			aller(leconA + 1)
+		else
+			leconA = 1
+			if enPartie then
+				fermer()
+			else
+				ouvrir("jouer")
+			end
+		end
+	end)
+	bouton(p, leconA > 1 and "Retour" or "Passer", C.CUIR, UDim2.fromOffset(150, 58), UDim2.fromOffset(472, 428), function()
+		if leconA > 1 then
+			aller(leconA - 1)
+		else
+			fermer()
+		end
+	end)
+end, "h_patte" }
 
 ---------------------------------------------------------------- Administration : visible des administrateurs (Config.Admins), et vérifiée par le serveur à chaque ordre
 
@@ -1184,6 +1238,9 @@ local function reprendre()
 	appliquer()
 	majMicro()
 	majTactile()
+	if not reglages.tuto and not joueur:GetAttribute("EnPartie") and not ouverte then -- première visite
+		ouvrir("tuto")
+	end
 end
 joueur:GetAttributeChangedSignal("FicheChargee"):Connect(reprendre)
 if joueur:GetAttribute("FicheChargee") then

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "32.3 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "32.4 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -217,8 +217,16 @@ local CONFIG = {
 		cadran = "Un point rouge sur ton cadran, à gauche : un bruit vient de là.",
 		cachette = "Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.",
 	},
+	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
+	Tuto = {
+		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entrez dans la maison et volez assez d'objets avant la fin du temps." }, { "oeil", "Un chasseur dort au fond. Il se réveille quelques secondes après votre arrivée." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
+		{ "1. Trouve le butin", "raton3", { "lampe", "Allume ta lampe ({lampe}) : ce qui se vole brille en or." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
+		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison te rend un cœur." } },
+		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
+		{ "4. Reste en vie", "raton2", { "h_coeur", "Chaque coup te coûte un cœur. À zéro, tu tombes à terre." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
+	},
 	Touches = { -- { clavier, manette, téléphone }
-		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
+		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
 	},
 	-- La carrière. Rangs : la réputation, c'est le butin volé en tout, plus ce que rapporte chaque action (Reputation) ; `pieces` est versé en y arrivant.
 	Reputation = { victoire = 50, attrape = 40, relever = 25, liberation = 25 },

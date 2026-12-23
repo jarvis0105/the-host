@@ -12,4 +12,8 @@ sol=undefined;vol(40);const monte=pli("LeftShoulder"),h1=pli("LeftHip");tic(.02)
 vol(0);pose(3);vol(-40);dire(Math.abs(lien("LeftShoulder").r[3])>.5||Math.abs(lien("LeftShoulder").r[1])>.5,"en chute, il écarte les bras");pose(4);
 sol={};vit(0);tic(.03);tic(.03);tic(.03);tic(.03);const g1=pli("LeftKnee");pose(5);for(let i=0;i<40;i++)tic();dire(Math.abs(g1)>Math.abs(pli("LeftKnee"))+12,"il amortit : genou "+g1.toFixed(0)+" puis "+pli("LeftKnee").toFixed(0));dire(Math.abs(pieds(assembler(m,O))-debout)<.05,"il se remet debout");
 hr.pr.AssemblyLinearVelocity=new V(14,-9,0);for(let i=0;i<40;i++)tic();dire(Math.abs(lien("Root").r[2])>.4,"de côté, le bassin suit ; l'escalier n'est pas un saut");pose(6);
+// Roblox écrase le personnage à la réception : le corps remonte d'autant, puis redescend.
+vit(0);sol={};for(let i=0;i<40;i++)tic();m.SetAttribute("Bas",2.6);const base=m.FindFirstChild("HumanoidRootPart"),plancher=base.pr.CFrame.p.Y-2.6,haut=()=>pieds(assembler(m,O))-debout;
+sol={Position:new V(0,plancher+.6,0)};tic();tic();dire(Math.abs(haut()-.6)<.08,"écrasé de 0,60 : les pattes remontent de "+haut().toFixed(2));
+sol={Position:new V(0,plancher,0)};for(let i=0;i<40;i++)tic();dire(Math.abs(haut())<.05,"puis plus rien");
 fs.writeFileSync("ecrans/S_saut.json",JSON.stringify(images));fin();

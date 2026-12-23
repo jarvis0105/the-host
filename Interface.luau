@@ -1346,4 +1346,26 @@ function UI.saut(p, c, t) -- en l'air : il monte ramassé, les bras lancés, pui
 	end
 end
 
+-- Le corps et le sol. `c.air` : en l'air, vraiment (un escalier descendu vite ne compte pas) ; `c.recu` : il vient de retomber ;
+-- `c.leve` : de combien le remonter. À la réception, Roblox écrase le personnage un instant : sans ça, ses pattes passaient sous le plancher.
+local filtreSol = RaycastParams.new()
+filtreSol.RespectCanCollide = true
+function UI.voler(corps, c, vy, dt)
+	filtreSol.FilterDescendantsInstances = { corps, c.racine.Parent }
+	local base, repos = corps:FindFirstChild("HumanoidRootPart"), corps:GetAttribute("Bas")
+	local sol = workspace:Raycast(c.racine.Position, Vector3.new(0, -(c.cerf and 6.4 or 4.4), 0), filtreSol)
+	local vole = sol == nil and (math.abs(vy) > 7 or c.vole == true)
+	if c.vole and not vole then
+		c.recu = 1
+	end
+	local dessous = sol and sol.Position and base and repos and sol.Position.Y - (base.Position.Y - repos) or 0
+	if dessous < 0.03 or dessous > 2 then -- au-delà, ce n'est pas le sol : un meuble traversé, une cachette
+		dessous = 0
+	end
+	c.leve = math.max(dessous, (c.leve or 0) - dt * 6)
+	c.vole, c.vy = vole, (c.vy or 0) + (vy - (c.vy or 0)) * math.min(dt * 14, 1)
+	c.air = math.clamp((c.air or 0) + (vole and dt * 9 or -dt * 11), 0, 1)
+	c.recu = math.max((c.recu or 0) - dt * 4.5, 0)
+end
+
 return UI

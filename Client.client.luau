@@ -1069,7 +1069,7 @@ local function image(dt)
 			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5))
 			camera.CFrame = cf * panique.ecart
 		end
-		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0), 0) + bruitCam
+		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and sens.leve or 0) + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0), 0) + bruitCam
 	end
 	-- Le chasseur est tout près : le cœur s'emballe et l'image bat avec lui, encore plus fort quand on est caché.
 	local peur = dedans and 1 - (joueur:GetAttribute("Danger") or 1) or 0
@@ -1302,6 +1302,9 @@ do
 					poser(c, p, force)
 				end
 			end
+			if (c.leve or 0) > 0.01 and c.articulations.Root then -- jamais les pattes dans le plancher
+				c.articulations.Root.Transform += Vector3.yAxis * c.leve
+			end
 		end
 	end)
 	-- Un pied touche le sol. Le cerf : un pas lourd, étouffé s'il y a un mur entre nous, et le plancher tremble quand il est tout près. Le raton qui court : un peu de poussière.
@@ -1349,19 +1352,6 @@ do
 			secousse = math.max(secousse, 0.5 * (1 - ecart.Magnitude / 32))
 		end
 	end
-	function DANSES.voler(double, c, vy, dt) -- vraiment en l'air ? un escalier descendu vite ne compte pas
-		local vole = false
-		if math.abs(vy) > 7 or c.vole then
-			filtrePas.FilterDescendantsInstances = { double, c.racine.Parent }
-			vole = workspace:Raycast(c.racine.Position, Vector3.new(0, -(c.cerf and 6.4 or 4.4), 0), filtrePas) == nil
-		end
-		if c.vole and not vole then
-			c.recu = 1
-		end
-		c.vole, c.vy = vole, (c.vy or 0) + (vy - (c.vy or 0)) * math.min(dt * 14, 1)
-		c.air = math.clamp((c.air or 0) + (vole and dt * 9 or -dt * 11), 0, 1)
-		c.recu = math.max((c.recu or 0) - dt * 4.5, 0)
-	end
 	local prochain = 0
 	RunService.Heartbeat:Connect(function(dt)
 		if os.clock() > prochain then -- nouveaux corps : quatre fois par seconde suffit
@@ -1408,7 +1398,10 @@ do
 				c.recule = v > 1 and devant < -math.max(math.abs(cote), 1)
 				local biais = v > 2 and math.clamp(-math.deg(math.atan2(cote, math.max(math.abs(devant), 0.1))) * (c.recule and -1 or 1), -55, 55) or 0
 				c.biais = (c.biais or 0) + (biais - (c.biais or 0)) * math.min(dt * 9, 1)
-				DANSES.voler(double, c, vit.Y, dt)
+				UI.voler(double, c, vit.Y, dt)
+				if c.joueur == joueur then sens.leve = c.leve end
+			else
+				c.leve = 0
 			end
 			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.cerf and 1.05 or 1.2)
 			c.phase += dt * (v > 0.6 and (c.air or 0) < 0.5 and math.clamp(v / foulee * math.pi * 2, 3, 17) or 0) * (c.recule and -1 or 1)
@@ -2832,7 +2825,9 @@ function EFFETS.alarme()
 	end
 end
 function EFFETS.quotidien(serie, montant)
-	task.wait(2)
+	repeat -- une fenêtre d'abord, le cadeau ensuite : à la première visite, c'est le mode d'emploi
+		task.wait(2)
+	until not joueur:GetAttribute("Fenetre") and not enPartie()
 	EFFETS.bilan({ dessin = "cadeau", titre = "CADEAU DU JOUR", texte = "Jour " .. serie .. " d'affilée. Reviens demain, il grossira.", gains = montant, vip = true })
 end
 function EFFETS.bilan(d)
@@ -3358,7 +3353,7 @@ task.spawn(function()
 	local reception = boucle(9113479759)
 	reception.Looped = false
 	function sens.recevoir(vitesse)
-		sens.elan = -math.min(vitesse * 0.15, 8)
+		sens.elan = -math.min(vitesse * 0.08, 4)
 		reception.Volume, reception.TimePosition, reception.PlaybackSpeed = math.min(vitesse / 60, 1) * 0.1, 0.46, 1.1 + math.random() * 0.15
 		reception:Play()
 		task.delay(0.35, function()
@@ -3880,14 +3875,19 @@ do
 		local racineQueue = f.queue[1]
 		if racineQueue then
 			local allure = math.clamp((c.v or 0) / 14, 0, 1)
-			local ample, vite = 9 + allure * 5 - c.peur * 5, 1.7 + allure * 6 + c.peur * 9
+			-- À l'arrêt elle pend ; un petit coup de temps en temps. En marche, elle suit les pas. La peur la raidit.
+			local coup = (t + c.decale * 3) % 9
+			coup = coup < 1.6 and math.sin(coup / 1.6 * math.pi) or 0
+			local ample = (allure * 5 + (1 - allure) * coup * 8) * (1 - c.peur * 0.8)
+			local temps = allure > 0.1 and (c.phase or 0) or t * 4
+			f.ample = (f.ample or 0) + (ample - (f.ample or 0)) * 0.12
 			local pied = CFrame.new(racineQueue.c0.Position)
 			local retour = pied:Inverse()
 			for k = 2, 7 do
 				local q = f.queue[k]
 				if q then
 					local u = (k - 1) / 6
-					q.l.C0 = pied * CFrame.Angles(rad((c.peur * 20 + allure * 9) * u), rad(math.sin(t * vite + c.decale - k * 0.45) * ample * (0.5 + u)), 0) * retour * q.c0
+					q.l.C0 = pied * CFrame.Angles(rad((c.peur * 20 + allure * 9) * u), rad(math.sin(temps - k * 0.45) * f.ample * (0.5 + u)), 0) * retour * q.c0
 				end
 			end
 			local gonfle = math.round(c.peur * 3) / 3

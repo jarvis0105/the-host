@@ -77,6 +77,8 @@ Les skins de cerf ne se voient que sur le cerf.
 
 **Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
 
+**Mode d'emploi** : cinq pages qui s'ouvrent à la première visite, une fois par compte, puis dans Paramètres → Comment jouer. Textes : `Tuto` dans `Config.luau`, page `tuto` dans `Menu.client.luau`. Le cadeau du jour attend qu'on ait fermé la fenêtre.
+
 **Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes à la décharge, sauf si on porte un titre. Réglages : `Rangs`, `Reputation`, `Succes`.
 
 **Talents et outils** (M → Quêtes → Talents), pour les ratons. Ils aident vraiment en partie, donc **ils ne s'achètent pas**, ni en Robux ni en pièces (les pièces se vendent en Robux) : ils viennent avec les rangs.

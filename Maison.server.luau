@@ -2999,7 +2999,7 @@ do
 	local function libre(joueur) -- sur la place, pas dans une manche en cours
 		return joueur:GetAttribute("EnPartie") ~= true
 	end
-	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", vocal = "string" }
+	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", vocal = "string" }
 	local ACTIONS = {
 		article = function(joueur, id)
 			if type(id) == "string" and libre(joueur) then
