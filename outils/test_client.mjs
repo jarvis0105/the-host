@@ -35,6 +35,21 @@ try{for(const cage of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;
  if(!vus.has("Ana : Roi du butin ($90)")||!vus.has("E : Touriste"))throw Error("surnoms absents");
  if(!vus.has("Il manquait 2 objets"))throw Error("objets manquants non dits");console.log("ok défaite")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
 
+// S'agripper : de vrais blocs, un vrai lancer de rayon, et la montée jouée image par image.
+{const V=M.V,j=g.joueur,E=M.G.t.Enum,u=M.game.GetService("UserInputService"),p=new M.Inst("Model"),h=new M.Inst("Part"),hu=new M.Inst("Humanoid"),avant=M.workspace.Raycast;let blocs=[],t=5000;M.G.t.os.clock=()=>t;
+ h.pr.Name="HumanoidRootPart";h.pr.Size=new V(2,2,1);h.pr.Anchored=false;h.ecrit("Parent",p);hu.pr.HipHeight=2;hu.pr.RigType=E.HumanoidRigType.R15;hu.ecrit("Parent",p);p.ecrit("Parent",M.workspace);j.ecrit("Character",p);M.workspace.pr.Gravity=196.2;
+ const rayon=(o,d)=>{let mieux=null;for(const b of blocs){let a=0,z=1,n=null,hors=false;for(const[k,i]of[["X",0],["Y",1],["Z",2]]){const x=o[k],v=d[k];if(Math.abs(v)<1e-9){if(x<b[0][i]||x>b[1][i])hors=true;continue}let q=(b[0][i]-x)/v,r=(b[1][i]-x)/v,s=-1;if(q>r)[q,r,s]=[r,q,1];if(q>a){a=q;n=[k,s]}z=Math.min(z,r)}
+   if(!hors&&n&&a<=z&&(!mieux||a<mieux.a))mieux={a,n}}if(!mieux)return;const q=o.add(d.mul(mieux.a)),w={X:0,Y:0,Z:0};w[mieux.n[0]]=mieux.n[1];return new M.T([["Position",q],["Normal",new V(w.X,w.Y,w.Z)]])};
+ M.workspace.Raycast=rayon;for(const[k,v]of[["EnPartie",true],["Role","intrus"],["Statut","actif"],["Cache",undefined]])j.SetAttribute(k,v);
+ // Saute au pied d'un mur de hauteur H, saut de hauteur `saut` : rend la hauteur des pieds à l'arrivée au-dessus du mur, ou rien.
+ const sauter=(H,griffes,plafond,saut=7.2)=>{t+=10;blocs=[[[-50,-1,-50],[50,0,50]],[[-4,0,-6],[4,H,-2]]];if(plafond)blocs.push([[-50,plafond,-50],[50,plafond+1,50]]);j.SetAttribute("Griffes",griffes);let y=3,z=-.6,vy=Math.sqrt(2*196.2*saut),vz=0,monte=0;hu.pr.MoveDirection=new V(0,0,-1);hu.pr.FloorMaterial=E.Material.Air;
+  for(let i=0;i<120;i++){t+=1/60;y+=vy/60;vy-=196.2/60;z+=(y-3<H?0:-14)/60;if(y-3<H)z=Math.max(z,-1.4);if(y-3>=H&&z<-2.6)return{pieds:y-3,monte};if(y<=3)return{monte};
+   h.pr.CFrame=new M.CF(new V(0,y,z));h.pr.Position=h.pr.CFrame.p;h.pr.AssemblyLinearVelocity=new V(0,vy,0);u.lit("JumpRequest").tirer();const v=h.pr.AssemblyLinearVelocity.Y;if(v>vy+1){vy=v;monte++}}return{monte}};
+ const veut=(nom,r,oui,elans)=>{if((r.pieds!==undefined)!==oui||elans!==undefined&&r.monte!==elans)throw Error(nom+" : "+JSON.stringify(r))};
+ try{veut("table, sans s'agripper",sauter(4,0),true,0);veut("meuble de 7,8",sauter(7.8,0),true,1);veut("trop haut sans griffes",sauter(9.5,0),false,0);veut("trois griffes",sauter(9.5,2.1),true,1);veut("trop haut quand même",sauter(11,2.1),false,0);veut("pas la place au-dessus",sauter(7.8,0,10.5),false,0);
+  j.SetAttribute("Statut","cage");veut("en cage",sauter(7.8,2.1),false,0);j.SetAttribute("Statut","actif");j.SetAttribute("Role","intrus");console.log("ok s'agripper")}catch(e){console.log("ERREUR s'agripper",e.message.slice(0,300));process.exitCode=1}
+ M.workspace.Raycast=avant;j.SetAttribute("Griffes",undefined)}
+
 // La caméra panique quand le cerf est là, se calme quand il s'éloigne, et ne bouge pas avec « Doux ».
 {const j=g.joueur,c=new M.Inst("Model"),q=new M.Inst("Part"),hu=new M.Inst("Humanoid");q.pr.Name="HumanoidRootPart";q.pr.CFrame=new M.CF(new M.V(0,4,0));q.pr.AssemblyLinearVelocity=new M.V(0,0,0);q.ecrit("Parent",c);hu.ecrit("Parent",c);j.ecrit("Character",c);
  const cam=M.workspace.pr.CurrentCamera;cam.pr.CameraType=M.G.t.Enum.CameraType.Custom;const os=M.G.t.os.t||M.G.t.os;let t=100;os.clock=()=>t;const UI=M.RS.FindFirstChild("Interface");

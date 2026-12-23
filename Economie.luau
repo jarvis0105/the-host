@@ -39,7 +39,7 @@ return function(o)
 		end
 		return {
 			pieces = e.pieces.Value, total = e.total.Value, possede = possede, equipe = equipe, stock = e.stock,
-			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes, faits = e.faits, aides = e.aides,
+			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes, faits = e.faits, talents = e.talents, aides = e.aides,
 		}
 	end
 	local function ecrire(joueur, liberer)
@@ -148,6 +148,12 @@ return function(o)
 		e.faits, e.aides = type(res.faits) == "table" and res.faits or {}, type(res.aides) == "table" and res.aides or {}
 		e.chargeOk = true
 		E.rang(joueur, true)
+		e.talents = {}
+		for _, t in CONFIG.Talents do -- jamais plus de points que de rangs gagnés, même si une fiche en dit plus
+			for _ = 1, math.min(type(res.talents) == "table" and tonumber(res.talents[t.id]) or 0, CONFIG.NiveauxTalent) do
+				E.talent(joueur, t.id)
+			end
+		end
 		cadeauDuJour(joueur, e)
 	end
 
@@ -287,7 +293,28 @@ return function(o)
 				prime += CONFIG.Rangs[i].pieces
 			end
 			o.gagner(joueur, prime, "rang")
-			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " !", OR, 4)
+			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " ! Un point de talent à placer (menu, Quêtes)", OR, 5)
+		end
+	end
+	local function points(e) -- les points de talent pas encore placés
+		local n = (e.rang or 1) - 1
+		for _, v in e.talents or {} do
+			n -= v
+		end
+		return n
+	end
+	function E.talent(joueur, id) -- "" : tout reprendre
+		local e = etat[joueur]
+		if not (e and e.chargeOk) then
+			return
+		elseif id == "" then
+			e.talents = {}
+			return
+		end
+		for _, t in CONFIG.Talents do
+			if t.id == id and points(e) > 0 and (e.talents[id] or 0) < CONFIG.NiveauxTalent then
+				e.talents[id] = (e.talents[id] or 0) + 1
+			end
 		end
 	end
 	local function compter(joueur, e, raison, n)
@@ -470,8 +497,8 @@ return function(o)
 		for k, q in quetesDuJour(e) do
 			quetes[k] = { texte = q.texte, icone = q.icone, but = q.but, pieces = q.pieces, fait = e.quetes.faits[q.id] or 0 }
 		end
-		local k, points = reputation(e)
-		local carriere = { rang = k, points = points, promu = e.nuit ~= nil and e.nuit.promu == true, succes = {} }
+		local k, reputes = reputation(e)
+		local carriere = { rang = k, points = reputes, talents = e.talents or {}, libres = points(e), promu = e.nuit ~= nil and e.nuit.promu == true, succes = {} }
 		for i, s in CONFIG.Succes do
 			carriere.succes[i] = somme(e.faits, s.raisons)
 		end

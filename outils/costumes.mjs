@@ -27,4 +27,13 @@ m:PivotTo(CFrame.new()) m.Parent = workspace end end
 for id in C.Chasseurs do -- les chasseurs des autres lieux
 local m = G.chasseur:Clone() m.Name = "S_c_" .. id
 C.deguiser(m, id, poserDans) m:PivotTo(CFrame.new()) m.Parent = workspace end`,M.scr);
+// Les vignettes de la boutique : ce que UI.objet pose vraiment dans le cadre, et sa caméra (ecrans/objets.txt : nom, œil, cible).
+const g=await import("./gui.mjs"),notes=[],P1=M.game.GetService("ReplicatedStorage").ch.filter(x=>x.pr.Name==="PortraitsPasChezMoi");for(const x of P1)if(!x.ch.length)x.Destroy();
+const f0=new M.Inst("Frame");
+M.charger("Objets",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface")) local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+local f = Instance.new("Folder") f.Name = "Objets" f.Parent = workspace
+for _, a in C.Articles do if (a.costume or a.animal or a.vehicule) and a.slot ~= "pelage" and a.slot ~= "cerf" and a.slot ~= "coiffe" then UI.objet(f, a, UDim2.fromOffset(100, 100)) end end`,M.scr);
+for(const v of M.workspace.FindFirstChild("Objets").ch){const id=v.pr.Name.slice(6),m=v.ch.find(x=>x.c==="Model"),c=v.pr.CurrentCamera?.pr.CFrame;if(!m||!c){console.log("SANS IMAGE",id);continue}
+ M.exporter(m,"ecrans/S_o_"+id+".json",p=>p.pr.Size);const q=c.p,w=c.mul(new M.CF(new M.V(0,0,-1))).p;notes.push([id,[q.X,q.Y,q.Z],[w.X,w.Y,w.Z]].map(x=>Array.isArray(x)?x.map(y=>y.toFixed(3)).join():x).join(" "))}
+fs.writeFileSync("ecrans/objets.txt",notes.join("\n"));console.log("objets",notes.length);
 for(const v of M.workspace.ch.filter(x=>/^S_c_/.test(x.pr.Name)))console.log(v.pr.Name,M.exporter(v,"ecrans/"+v.pr.Name+".json",p=>p.pr.Size).length);process.exit()

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "24 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "25 (23 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -53,6 +53,7 @@ local CONFIG = {
 	DelaiComplice = 12, -- seul contre le cerf : secondes en cage avant qu'un complice vienne ouvrir, une seule fois
 	DureeCage = 45, -- temps pour libérer un raton en cage ; à la deuxième capture, il est éliminé
 	Marteau = { portee = 8, recharge = 0.9, endurance = 0, duree = 3, repit = 8, coups = 2 },
+	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
 	Boule = { duree = 2, repit = 8, rayon = 12, recharge = 20 }, -- pouvoir du raton
 	-- Butin et vies
@@ -62,6 +63,23 @@ local CONFIG = {
 	Places = 3, -- places dans le sac
 	PlacesCostaud = 2, -- en plus pour le Costaud
 	PoidsButin = 0.05, -- vitesse perdue par place occupée
+	PoidsCostaud = 0.02, -- la même chose pour le Costaud
+	PoidsMin = 0.015, -- ni le talent ni l'haltère ne descendent plus bas
+	-- Talents des ratons : un point par rang gagné, repris quand on veut. Jamais contre des pièces : elles se vendent en Robux.
+	-- `pas` : ce qu'apporte chaque niveau. Pattes et ressort en part de la valeur normale, dos en part du poids, griffes en studs.
+	NiveauxTalent = 3,
+	Talents = {
+		{ id = "pattes", nom = "Pattes agiles", texte = "Vitesse", pas = 0.015, bilan = "+%s %%", echelle = 100, icone = "courir" },
+		{ id = "ressort", nom = "Ressorts", texte = "Hauteur de saut", pas = 0.08, bilan = "+%s %%", echelle = 100, icone = "ressort" },
+		{ id = "griffes", nom = "Griffes", texte = "Prise", pas = 0.7, bilan = "+%s cm", echelle = 28.6, icone = "patte" },
+		{ id = "dos", nom = "Dos solide", texte = "Poids du butin", pas = -0.12, bilan = "%s %%", echelle = 100, icone = "sac" },
+	},
+	Saut = 7.2, -- hauteur d'un saut, en studs (celle de Roblox)
+	-- S'agripper : en l'air face à un rebord, le raton se hisse. haut : au-dessus du sol, sans talent ; bras : au-dessus de ses pieds.
+	Grimpe = { haut = 8, bras = 3.4, repit = 0.6 },
+	-- Les outils, un seul à la fois, offerts par le rang (articles « outil_… » du Catalogue).
+	Haltere = 0.7, -- part du poids qui reste
+	PlacesSacoche = 1,
 	Vies = 4,
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	BotCerf = {

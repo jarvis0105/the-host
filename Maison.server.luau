@@ -2768,11 +2768,10 @@ local function ajouterTorche(joueur)
 	majTorche(joueur)
 end
 
--- Chapeaux, lunettes, sac et traînée : portés partout, sauf la traînée (elle trahirait les ratons pendant la partie).
--- Sans joueur : un simple mannequin de la boutique, coiffé seulement.
-local function porterCosmetiques(joueur, perso, equipe)
-	local e = etat[joueur]
-	perso, equipe = perso or corpsDe(joueur), equipe or e and (e.essai or e.equipe)
+-- Le sac acheté, puis ce que les clients dessinent eux-mêmes : démarche, titre, effet, traînée, compagnon, véhicule. Costumes et chapeaux sont déjà sur le corps.
+local function porterCosmetiques(joueur)
+	local e, perso = etat[joueur], corpsDe(joueur)
+	local equipe = e and (e.essai or e.equipe)
 	if not (perso and equipe) then
 		return
 	end
@@ -2780,54 +2779,11 @@ local function porterCosmetiques(joueur, perso, equipe)
 	if ancien then
 		ancien:Destroy()
 	end
-	local k, y = perso:GetAttribute("Echelle"), perso:GetAttribute("Sommet") or 1
-	local cerf = perso:GetAttribute("Role") == "proprio"
-	local function mettre(props, decalage)
-		return accrocher(perso, TETE, props, decalage, "Cosmetiques")
-	end
-	local function rond(diametre, hauteur, dy, couleur, matiere)
-		mettre({ Name = "Chapeau", Shape = Cy, Size = V(hauteur, diametre, diametre) * k, Color = couleur, Material = matiere or M.SmoothPlastic }, CFrame.new(0, y + dy * k, 0) * DEBOUT)
-	end
-	if equipe.tete == "chapeau_haut" then
-		rond(2.2, 0.15, 0.05, COULEURS.noir)
-		rond(1.4, 1.5, 0.8, COULEURS.noir)
-		rond(1.45, 0.3, 0.28, rgb(168, 92, 255))
-	elseif equipe.tete == "couronne" then
-		rond(1.7, 0.45, 0.2, COULEURS.or_, M.Metal)
-		for n = 0, 4 do
-			local a = n * math.pi * 0.4
-			mettre({ Name = "Chapeau", Size = V(0.32, 0.6, 0.32) * k, Color = COULEURS.or_, Material = M.Metal }, CFrame.new(math.sin(a) * 0.7 * k, y + 0.65 * k, -math.cos(a) * 0.7 * k))
-		end
-		mettre({ Name = "Chapeau", Size = V(0.35, 0.35, 0.12) * k, Color = SANG, Material = M.Neon }, CFrame.new(0, y + 0.2 * k, -0.86 * k))
-	end
-	if equipe.visage == "lunettes" and not cerf then
-		for _, c in { -1, 1 } do
-			mettre({ Name = "Lunettes", Size = V(0.92, 0.5, 0.14) * k, Color = COULEURS.noir, Material = M.Glass }, CFrame.new(c * 0.5 * k, 0.48 * k, -1.06 * k))
-		end
-	end
-	if not joueur then
-		return
-	end
-	joueur:SetAttribute("SacChoisi", equipe.sac)
-	if joueur:GetAttribute("EnPartie") ~= true and equipe.sac and perso:FindFirstChild("UpperTorso") then -- à la décharge, on montre son sac
+	local calme = joueur:GetAttribute("EnPartie") ~= true
+	if calme and equipe.sac and equipe.dos ~= "dos_fusee" and perso:FindFirstChild("UpperTorso") then -- à la décharge, on montre son sac
 		Catalogue.poserSac(perso, Catalogue.ParId[equipe.sac], joueur:GetAttribute("Classe") == "Carry" and 2.2 or 1.5, accrocher, "Cosmetiques")
 	end
-	joueur:SetAttribute("Demarche", equipe.demarche)
-	joueur:SetAttribute("Titre", equipe.titre and Catalogue.ParId[equipe.titre].nom)
-	local trainee = Catalogue.ParId[equipe.effet or ""]
-	local calme = joueur:GetAttribute("EnPartie") ~= true
-	joueur:SetAttribute("EffetAnime", calme and trainee and trainee.anime or nil)
-	if trainee and not trainee.anime and joueur:GetAttribute("EnPartie") ~= true and perso:FindFirstChild("UpperTorso") then
-		local pe = Instance.new("ParticleEmitter")
-		pe.Name, pe.Color, pe.LightEmission = "Trainee", ColorSequence.new(trainee.couleur), trainee.lumineux and 1 or 0
-		pe.Size = NumberSequence.new(trainee.lumineux and 0.3 or 0.2)
-		pe.Rate, pe.Lifetime, pe.Speed, pe.SpreadAngle = 14, NumberRange.new(0.8, 1.6), NumberRange.new(1, 3), Vector2.new(180, 180)
-		if trainee.fumee then
-			pe.Texture, pe.Size, pe.Transparency = "rbxasset://textures/particles/smoke_main.dds", NumberSequence.new(0.5), NumberSequence.new(0.55)
-		end
-		pe.Acceleration = V(0, trainee.fumee and -1 or trainee.id == "effet_billets" and -4 or 2, 0)
-		pe.Parent = perso.UpperTorso
-	end
+	Catalogue.annoncer(joueur, perso, equipe, calme)
 end
 
 -- L'avatar du joueur devient invisible ; un corps sur mesure est soudé à sa place, pieds au sol. L'avatar garde collisions et déplacements.
@@ -2905,12 +2861,9 @@ end
 do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
-	for nom, def in { chasseur = { "proprio", 1 }, chevalier = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" },
-		chapeau_haut = { "intrus", "Carry", { tete = "chapeau_haut" } }, couronne = { "intrus", "Carry", { tete = "couronne" } }, casserole = { "intrus", "Carry", { tete = "casserole" } },
-		lunettes = { "intrus", "Carry", { visage = "lunettes" } }, poele = { "proprio", 1, { arme = "poele" } } } do
+	for nom, def in { chasseur = { "proprio", 1 }, chevalier = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
-			porterCosmetiques(nil, m, def[3] or {})
 			m.Name, m.Parent = nom, d
 		end
 	end
@@ -3057,6 +3010,11 @@ do
 		code = function(joueur, saisi)
 			if type(saisi) == "string" and #saisi <= 20 then
 				Economie.code(joueur, saisi)
+			end
+		end,
+		talent = function(joueur, id)
+			if type(id) == "string" and libre(joueur) then
+				Economie.talent(joueur, id)
 			end
 		end,
 		passe = function(joueur, nom)
@@ -3232,6 +3190,7 @@ end
 
 -- Le coup touche devant soi, à portée, sans traverser les murs.
 local function aPortee(cf, cible, ignores, portee)
+	cf += V(0, math.clamp(cible.Y - cf.Position.Y, 0, 5), 0) -- la hache monte : un raton perché n'est pas à l'abri
 	local d = cible - cf.Position
 	if d.Magnitude > (portee or CONFIG.PorteeFrappe) or (d.Magnitude > 3 and d.Unit:Dot(cf.LookVector) < 0.35) then
 		return false
@@ -3571,7 +3530,7 @@ end
 
 -- L'objet part droit devant : il sonne le chasseur, ou fait du bruit là où il tombe (de quoi l'envoyer ailleurs).
 local function lancer(joueur, h, direction)
-	local nom, m, regle = joueur:GetAttribute("Projectile"), manche, CONFIG.Lancer
+	local nom, m, regle = joueur:GetAttribute("Projectile"), manche, joueur:GetAttribute("Outil") == "outil_balle" and CONFIG.LancerFort or CONFIG.Lancer
 	joueur:SetAttribute("Projectile", nil)
 	local depart = h.Position + V(0, 1.6, 0)
 	local filtre = RaycastParams.new()

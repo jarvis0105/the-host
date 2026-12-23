@@ -45,12 +45,13 @@ do
 	game:GetService("DataStoreService").GetDataStore = function() return { UpdateAsync = function(_, k, f) local n = f(disque[k]) if n then disque[k] = n end end } end
 	game:GetService("MarketplaceService").UserOwnsGamePassAsync = function() if muet then error("panne") end return true end
 	local p = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = false, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, etape = 0 }
-	local F = Fabrique({ CONFIG = { Quetes = Quetes, Reputation = Regles.Reputation, Rangs = Regles.Rangs, Succes = Regles.Succes, PiecesSucces = Regles.PiecesSucces, Packs = {}, Passes = { fourrures = { id = 9 } }, Classes = {}, CadeauQuotidien = { base = 1, parJour = 1, joursMax = 7 } }, etat = { [h] = p }, rgb = Color3.fromRGB, alerte = function() end, flux = function() end, etape = function() end, rhabiller = function() end, racine = function() end, gagner = function() end, afficherClassement = function() end, effetClient = { FireClient = function() end } })
+	local F = Fabrique({ CONFIG = { Talents = Regles.Talents, NiveauxTalent = Regles.NiveauxTalent, Quetes = Quetes, Reputation = Regles.Reputation, Rangs = Regles.Rangs, Succes = Regles.Succes, PiecesSucces = Regles.PiecesSucces, Packs = {}, Passes = { fourrures = { id = 9 } }, Classes = {}, CadeauQuotidien = { base = 1, parJour = 1, joursMax = 7 } }, etat = { [h] = p }, rgb = Color3.fromRGB, alerte = function() end, flux = function() end, etape = function() end, rhabiller = function() end, racine = function() end, gagner = function() end, afficherClassement = function() end, effetClient = { FireClient = function() end } })
 	F.charger(h) assert(p.chargeOk and p.equipe.pelage == nil and p.equipe.tete == nil and p.passesDoute, "en doute")
 	p.faits.objet, p.aides.butin = 4, true F.partir(h) assert(disque.joueur_8.faits.objet == 4 and disque.joueur_8.aides.butin and disque.joueur_8.equipe.pelage == "pelage_galaxie" and disque.joueur_8.equipe.tete == nil, "pas oublié")
 	assert(disque.joueur_8.pieces == 6 and disque.joueur_8.verrou == nil, "pieces ecrites, verrou rendu")
-	muet = false p.equipe, p.passes = {}, {} disque.joueur_8.verrou = nil
+	muet = false p.equipe, p.passes = {}, {} disque.joueur_8.verrou = nil disque.joueur_8.talents = { pattes = 3, dos = 9 }
 	F.charger(h) assert(p.faits.objet == 4 and p.aides.butin and p.rang == 1 and p.passes.fourrures and p.equipe.pelage == "pelage_galaxie", "revenu")
+	assert(next(p.talents) == nil, "une fiche gonflée ne donne pas de talents au rang 1")
 	assert(p.pieces.Value == 12 and disque.joueur_8.verrou, "pieces relues, verrou pris") -- 6 déjà là + 6 du disque, un seul cadeau par jour
 end
 -- La carrière : comptée, payée une fois par palier, gardée dans la fiche ; un rang donne son titre, qu'on ne peut pas acheter
@@ -66,6 +67,16 @@ do
 	e.total.Value = 1100 E.quete(j, "butin", 100)
 	assert(e.rang == 3 and primes == 300 and e.possede.titre_rang3 and not e.possede.titre_rang5 and E.infos(j).carriere.promu, "deux rangs d'un coup : " .. primes)
 	E.article(j, "titre_rang3") assert(e.equipe.titre == "titre_rang3", "porté")
+	-- talents : deux points au rang 3, pas un de plus, repris quand on veut ; les outils suivent le rang et ne s'achètent pas
+	local function libres() return E.infos(j).carriere.libres end
+	e.talents = nil assert(libres() == 2, "deux points au rang 3 : " .. libres())
+	e.talents = {} E.talent(j, "faux") assert(libres() == 2, "talent inconnu")
+	for _ = 1, 4 do E.talent(j, "pattes") end assert(e.talents.pattes == 2 and libres() == 0, "pas plus que ses rangs")
+	E.talent(j, "") assert(libres() == 2 and e.talents.pattes == nil, "repris")
+	e.rang = 7 for _ = 1, 5 do E.talent(j, "griffes") end assert(e.talents.griffes == 3 and libres() == 3, "trois niveaux au plus") e.rang, e.talents = 3, {}
+	assert(e.possede.outil_oeil and e.possede.outil_balle and not e.possede.outil_haltere, "outils des rangs 2 et 3")
+	E.article(j, "outil_haltere") assert(e.equipe.outil == nil and e.pieces.Value >= 99999, "un outil ne s'achète pas")
+	E.article(j, "outil_balle") E.article(j, "outil_oeil") assert(e.equipe.outil == "outil_oeil", "un seul outil")
 	E.quete(j, "attrape", 1) assert(primes == 300 and E.infos(j).carriere.points == 1140, "réputation du chasseur")
 	local partie = game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	if not partie then partie = Instance.new("Configuration") partie.Name = "PartieEnCours" partie.Parent = game:GetService("ReplicatedStorage") end

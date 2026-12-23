@@ -419,7 +419,7 @@ return function(o)
 		return n
 	end
 	local function capacite(joueur, e)
-		return CONFIG.Places + (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PlacesCostaud or 0)
+		return CONFIG.Places + (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PlacesCostaud or 0) + (joueur:GetAttribute("Outil") == "outil_sacoche" and CONFIG.PlacesSacoche or 0)
 	end
 	-- Le sac se voit sur le dos : plus il est gros, plus le raton vaut la peine d'être poursuivi.
 	local function majSac(joueur)
@@ -442,6 +442,15 @@ return function(o)
 		local n = places(e)
 		local article = Catalogue.ParId[joueur:GetAttribute("SacChoisi") or ""]
 		local costaud = joueur:GetAttribute("Classe") == "Carry" -- il a déjà le sien : un sac acheté passe par-dessus
+		for _, p in corps:GetDescendants() do -- le jet pack laisse la place au butin
+			if p.Name == "Dorsal" then
+				if p:GetAttribute("Avant") then
+					p:SetAttribute("Avant", n > 0 and 1 or 0) -- caché : il reviendra ainsi
+				else
+					p.Transparency = n > 0 and 1 or 0
+				end
+			end
+		end
 		if n > 0 and (article or not costaud) then
 			Catalogue.poserSac(corps, article, costaud and 2.2 + n * 0.12 or 0.9 + n * 0.32, o.accrocher, "SacButin")
 		end
@@ -510,6 +519,11 @@ return function(o)
 	-- Six objets de plus que demandé (sauf contrat), tirés au sort : le cerf ne peut pas tous les garder.
 	function P.semer(lieux, quota, rng)
 		local m = o.manche()
+		local equipe = {}
+		for j in m.intrus do
+			table.insert(equipe, j)
+		end
+		P.garer(equipe)
 		m.butins, m.pieges, m.traces, m.livres, m.quota, m.argent = {}, {}, {}, 0, quota, 0
 		m.contrat, m.debut = P.contrat, os.clock()
 		tableau:SetAttribute("Quota", quota)
@@ -729,14 +743,17 @@ return function(o)
 	---------------------------------------------------------------- Les camionnettes : point de départ des ratons, dépôt du butin, et refuge
 
 	local LIMITE, ZONE = -85, CONFIG.Decharge -- le cerf ne passe pas la palissade
-	local ranger
+	local ranger, garer
 	P.depart = ZONE
 	function P.decharge(maison)
-		ranger = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, route = CONFIG.Route, chauffeur = function(k)
+		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, route = CONFIG.Route, chauffeur = function(k)
 			return o.creerCorps("intrus", ({ "Brain", "Chaos", "Carry" })[k])
 		end })
 	end
 
+	function P.garer(equipe)
+		garer(equipe)
+	end
 	local function livrer(joueur, e, m)
 		local total, copain, avant = 0, false, m.livres
 		for _, objet in e.sac do
@@ -745,7 +762,7 @@ return function(o)
 		end
 		-- Chargée, la camionnette file vers l'horizon. À la dernière livraison, tout le convoi part, les ratons libres à l'arrière : c'est le film de fin.
 		local dernier = m.livres >= m.quota
-		local partants, equipage, cerf = ranger(e.sac, dernier), {}, nil
+		local partants, equipage, cerf = ranger(e.sac, dernier, joueur), {}, nil
 		if dernier then
 			m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
 			for j, s in m.intrus do
@@ -800,17 +817,21 @@ return function(o)
 
 	---------------------------------------------------------------- Vies et mise à terre
 
+	local function talent(joueur, k) -- ce qu'apporte le talent k à ce raton
+		local t = CONFIG.Talents[k]
+		return ((etat[joueur].talents or {})[t.id] or 0) * t.pas
+	end
 	function P.vitesse(joueur)
 		local e, t = etat[joueur], os.clock()
 		if t < (e.entrave or 0) then
 			return 0
 		end
-		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"]
+		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"] * (1 + talent(joueur, 1))
 		if t < (e.force or 0) then
 			return v * 1.15
 		end
-		local costaud = joueur:GetAttribute("Classe") == "Carry"
-		v *= 1 - math.min(places(e) * (costaud and 0.02 or CONFIG.PoidsButin), 0.35)
+		local poids = (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PoidsCostaud or CONFIG.PoidsButin) * (1 + talent(joueur, 4)) * (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Haltere or 1)
+		v *= 1 - math.min(places(e) * math.max(poids, CONFIG.PoidsMin), 0.35)
 		return t < (e.elan or 0) and v * 1.2 or v
 	end
 
@@ -1529,7 +1550,7 @@ return function(o)
 				local devant = cible + fuite * math.min(d / 40, 0.5) -- il coupe la route au lieu de courir derrière
 				if t < pause then
 					humain:MoveTo(h.Position)
-				elseif d < CONFIG.PorteeFrappe * 0.8 then
+				elseif d < CONFIG.PorteeFrappe * 0.8 or cible.Y > h.Position.Y and ((cible - h.Position) * V(1, 0, 1)).Magnitude < 5.5 and d < 11 then -- perché sur un meuble : la hache monte
 					h.CFrame = CFrame.lookAt(h.Position, V(cible.X, h.Position.Y, cible.Z))
 					humain:MoveTo(cible)
 					o.frapper(bot)
@@ -1542,8 +1563,8 @@ return function(o)
 							charge = t + G.charge[1] + 0.05 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
 							humain:MoveTo(h.Position + (devant - h.Position).Unit * 60)
 						end
-					else
-						aller(cible)
+					elseif aller(cible) == false then -- perché, sans chemin jusqu'à lui : il vient au pied du meuble
+						humain:MoveTo(V(cible.X, h.Position.Y, cible.Z))
 					end
 				end
 				piste = { cible, t, vu.Character, t }
@@ -1723,6 +1744,12 @@ return function(o)
 
 	---------------------------------------------------------------- Vie de la manche
 
+	local function sauter(joueur, part)
+		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h.UseJumpPower, h.JumpHeight = false, CONFIG.Saut * part
+		end
+	end
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v = {}, {}, 0, 0, 0, 0, nil
@@ -1735,6 +1762,13 @@ return function(o)
 			joueur:SetAttribute("Recharge" .. n, nil)
 		end
 		majSac(joueur)
+		if raton then
+			joueur:SetAttribute("Griffes", talent(joueur, 3))
+			if joueur:GetAttribute("Outil") == "outil_balle" then
+				joueur:SetAttribute("Projectile", "Balle")
+			end
+			sauter(joueur, 1 + talent(joueur, 2))
+		end
 	end
 
 	-- L'aide des premières parties : une phrase quand la situation arrive, une seule fois par compte, jamais deux d'affilée. Les plus urgentes d'abord.
@@ -1914,7 +1948,10 @@ return function(o)
 			end
 			e.sac = {}
 		end
-		for _, nom in { "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
+		if type(joueur) ~= "table" then
+			sauter(joueur, 1)
+		end
+		for _, nom in { "Griffes", "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
 			joueur:SetAttribute(nom, nil)
 		end
 	end

@@ -403,6 +403,95 @@ DANSES.allures = {
 		p.RightShoulder, p.RightElbow = A(18 + appui * 30, 0, 22 + appui * 44), A(46 - appui * 24)
 	end,
 }
+function DANSES.encourager(t, c) -- deux coups de poing au ciel, puis on tape dans ses mains
+	local u = t * 2.2 % 4
+	local b = math.abs(math.sin(u * math.pi))
+	local p
+	if u < 2 then
+		local g = u < 1
+		p = flechir({ Waist = A(-2, g and 12 or -12), Neck = A(16, g and -8 or 8), LeftShoulder = g and A(150 + b * 24, 0, -14) or A(40, 0, 6), RightShoulder = g and A(40, 0, -6) or A(150 + b * 24, 0, 14), LeftElbow = A(g and 60 - b * 58 or 96), RightElbow = A(g and 96 or 60 - b * 58) }, c, 8 + 18 * (1 - b))
+	else
+		p = flechir({ Waist = A(-10), Neck = A(12, 0, math.sin(t * 4) * 6), LeftShoulder = A(76, 0, -34 + b * 48), RightShoulder = A(76, 0, 34 - b * 48), LeftElbow = A(48), RightElbow = A(48) }, c, 26 - 18 * b)
+	end
+	p.Root += Vector3.new(0, u < 2 and b * 0.5 or 0, 0)
+	return p
+end
+function DANSES.groove(t, c) -- le bassin part devant, la tête suit, les coudes font le reste
+	local u = t * 1.9 * math.pi
+	local s, b = math.sin(u / 2), math.abs(math.sin(u / 2))
+	local p = flechir({ Waist = A(-8 + b * 10, s * -20, s * 12), Neck = A(4 - b * 16, s * 12, -s * 10), LeftShoulder = A(26 + s * 34, 0, -24), RightShoulder = A(26 - s * 34, 0, 24), LeftElbow = A(84 - s * 12), RightElbow = A(84 + s * 12) }, c, 30 - 18 * b, A(0, s * 14, -s * 9))
+	p.Root = CFrame.new(s * 0.45, 0, 0) * p.Root
+	return p
+end
+function DANSES.shuffle(t, c) -- la course sur place : un genou monte, l'autre pied glisse derrière
+	local u = t * 4.4 * math.pi / 2
+	local s, k = math.sin(u), math.cos(u)
+	local p = { Waist = A(-13, s * 12), Neck = A(12, -s * 10), LeftShoulder = A(20 - s * 46, 0, -8), RightShoulder = A(20 + s * 46, 0, 8), LeftElbow = A(92), RightElbow = A(92) }
+	local function jambe(sens)
+		local leve = math.max(s * sens, 0)
+		return { leve * 62 - (1 - leve) * 16 + 4, leve * 84 + 14 }
+	end
+	jambes(p, c, { jambe(1), jambe(-1) }, A(0, math.sin(u / 4) * 40, 0), math.abs(k) * 0.16)
+	return p
+end
+DANSES.posesRobot = { { 90, 0, 0, 90, 0 }, { 90, 90, 28, 0, 0 }, { 0, 90, 28, 90, -12 }, { 0, 0, -28, 90, 0 }, { 90, 0, -28, 90, 12 }, { 90, 90, 0, 0, 0 } }
+function DANSES.robot(t, c) -- d'une pose à l'autre, sans arrondi ; un petit rebond de moteur à chaque arrêt
+	local u = t * 1.7
+	local n, x = math.floor(u), u % 1
+	local de, vers = DANSES.posesRobot[n % 6 + 1], DANSES.posesRobot[(n + 1) % 6 + 1]
+	local k = math.clamp(x / 0.22, 0, 1) + (x > 0.22 and math.sin((x - 0.22) * 40) * math.exp(-(x - 0.22) * 12) * 0.07 or 0)
+	local q = {}
+	for i = 1, 5 do
+		q[i] = de[i] + (vers[i] - de[i]) * k
+	end
+	return flechir({ Waist = A(0, q[3], 0), Neck = A(0, -q[3] * 1.4, q[5]), LeftShoulder = A(q[1], 0, -4), RightShoulder = A(90 - q[1] * 0.8, 0, 4), LeftElbow = A(q[2]), RightElbow = A(q[4]) }, c, 6 + 6 * math.abs(q[5]) / 12, A(0, q[3] * 0.4, 0))
+end
+function DANSES.reverence(t, c) -- une jambe derrière, un bras au ventre, l'autre balaie le sol. Puis il se redresse, le menton haut
+	local u = t % 4.2
+	local k = math.clamp(math.min(u / 0.8, (3.3 - u) / 0.8), 0, 1)
+	k = k * k * (3 - 2 * k)
+	local p = { Waist = A(4 - k * 62, k * 10), Neck = A(8 + k * 16, 0, math.sin(t * 1.5) * 5 * (1 - k)), LeftShoulder = A(34 + k * 16, 0, 34), LeftElbow = A(96), RightShoulder = A(14 + (1 - k) * math.sin(math.min(u, 1) * math.pi) * 70 - k * 34, 0, 14 + k * 62), RightElbow = A(10 + (1 - k) * 20) }
+	jambes(p, c, { { 14 + k * 26, 24 + k * 28 }, { 6 - k * 34, 14 + k * 26 } }, A(0, -k * 10, 0))
+	return p
+end
+function DANSES.tornade(t, c) -- il s'enroule, puis tourne de plus en plus vite, sur la pointe
+	local k = math.clamp(t / 1.4, 0, 1)
+	local p = flechir({ Waist = A(-4, 0, math.sin(t * 5) * 7 * k), Neck = A(10 * k), LeftShoulder = A(4, 0, -20 - k * 66), RightShoulder = A(4, 0, 20 + k * 66), LeftElbow = A(60 - k * 50), RightElbow = A(60 - k * 50) }, c, 30 - k * 18)
+	p.Root = CFrame.new(math.sin(t * 2.1) * 0.35 * k, 0, math.cos(t * 1.7) * 0.35 * k) * A(0, 260 * t * t * math.min(1 / math.max(t, 0.01), 1) + math.max(t - 1, 0) * 500) * p.Root
+	return p
+end
+function DANSES.salto(t, c) -- il se ramasse, bascule en arrière en boule, retombe et salue
+	local u = t % 2.6
+	local vol = math.clamp((u - 0.42) / 0.78, 0, 1)
+	local boule = math.sin(vol * math.pi) ^ 0.7
+	local appel, choc = u < 0.42 and math.sin(u / 0.42 * math.pi / 2) or 0, u > 1.2 and math.max(1 - (u - 1.2) / 0.4, 0) or 0
+	local salut = math.clamp((u - 1.5) / 0.25, 0, 1) * math.clamp((2.6 - u) / 0.2, 0, 1)
+	local p = flechir({
+		Waist = A(-6 - appel * 26 - boule * 34 - choc * 20), Neck = A(4 + appel * 14 - boule * 12 + salut * 14),
+		LeftShoulder = A(18 - appel * 56 + boule * 62 + choc * 40 + salut * 6, 0, -10 - salut * 134), RightShoulder = A(18 - appel * 56 + boule * 62 + choc * 40 + salut * 6, 0, 10 + salut * 134),
+		LeftElbow = A(24 + boule * 76), RightElbow = A(24 + boule * 76),
+	}, c, 8 + 42 * math.max(appel, choc) + 74 * boule)
+	if vol > 0 and vol < 1 then
+		p.Root = CFrame.new(0, 13.5 * vol * (1 - vol), 0) * A(vol * vol * (3 - 2 * vol) * 360)
+	end
+	return p
+end
+function DANSES.guitare(t, c) -- sur les genoux ou presque, la tête qui claque, la poêle en bandoulière
+	local b, s = math.abs(math.sin(t * 5.4)), math.sin(t * 21.6)
+	local solo = math.sin(t * 0.9) > 0.3 and 1 or 0
+	return flechir({ Waist = A(-6 + solo * 22 + b * 4, 10, solo * 6), Neck = A(6 - b * 30 + solo * 16, -8), LeftShoulder = A(44 + solo * 8, 0, -30), LeftElbow = A(58 + math.sin(t * 3.7) * 12), RightShoulder = A(30, 0, -14), RightElbow = A(74 + s * 16) }, c, 24 + b * 10, A(0, 12, 0))
+end
+function DANSES.levitation(t, c) -- en tailleur, à un mètre du sol ; il tourne lentement et ne regarde personne
+	local k = math.clamp(t / 1.2, 0, 1)
+	k = k * k * (3 - 2 * k)
+	local p = { Waist = A(3), Neck = A(6 + math.sin(t * 0.8) * 3), LeftShoulder = A(34, 0, -26 * k), RightShoulder = A(34, 0, 26 * k), LeftElbow = A(34 + 14 * k), RightElbow = A(34 + 14 * k) }
+	for sens = -1, 1, 2 do
+		local nom = sens < 0 and "Left" or "Right"
+		p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(82 * k, 0, 34 * k * sens), CFrame.Angles(0, 0, -0.9 * k * sens) * A(-112 * k), A(10 * k)
+	end
+	p.Root = CFrame.new(0, k * (1.3 + math.sin(t * 1.6) * 0.22), 0) * A(0, math.max(t - 1, 0) * 24)
+	return p
+end
 -- Effets portés à la décharge, faits de petites pièces : { nombre, matière, mouvement(pièce, rang, corps, temps, c) }. Le serveur n'en demande jamais pendant une partie.
 local MIETTES = { rgb(214, 160, 92), rgb(176, 118, 62), rgb(236, 196, 132), rgb(206, 92, 78), rgb(94, 158, 178) }
 DANSES.effets = {
@@ -438,26 +527,269 @@ DANSES.effets = {
 		p.CFrame = centre * CFrame.Angles(0, 0, branche * math.pi * 0.4) * CFrame.new(0, 0.16, 0)
 	end },
 }
-function DANSES.porterEffet(corps, c, t)
-	local nom = c.joueur and c.joueur:GetAttribute("EffetAnime")
-	if nom ~= c.effet then
-		c.effet = nom
-		if c.eclats then
-			c.eclats:Destroy()
-			c.eclats = nil
+do
+	-- Accessoires d'une emote, mêmes règles que les effets : les déchets de la tornade et de la lévitation, la poêle du solo.
+	local ORDURES = { rgb(214, 60, 52), rgb(236, 226, 200), rgb(96, 158, 84), rgb(176, 124, 72), rgb(120, 126, 138), rgb(250, 206, 70) }
+	local GUITARE = { -- { taille, place, couleur, tour } dans le repère du ventre : une poêle, un manche à balai, quatre ficelles
+		{ Vector3.new(0.16, 1.5, 1.5), Vector3.zero, rgb(44, 42, 48), CYLINDRE }, { Vector3.new(0.06, 1.24, 1.24), Vector3.new(0, 0, -0.08), rgb(70, 68, 76), CYLINDRE }, { Vector3.new(0.05, 0.5, 0.5), Vector3.new(0, 0, -0.11), rgb(250, 206, 70), CYLINDRE },
+		{ Vector3.new(2, 0.2, 0.16), Vector3.new(1.6, 0, 0), rgb(168, 112, 62) }, { Vector3.new(0.44, 0.42, 0.2), Vector3.new(2.7, 0, 0), rgb(206, 40, 46) }, { Vector3.new(0.12, 0.6, 0.08), Vector3.new(2.62, 0, 0), rgb(214, 218, 228) }, { Vector3.new(0.12, 0.6, 0.08), Vector3.new(2.8, 0, 0), rgb(214, 218, 228) },
+		{ Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, 0.07, -0.13), rgb(236, 238, 244) }, { Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, 0, -0.13), rgb(236, 238, 244) }, { Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, -0.07, -0.13), rgb(236, 238, 244) }, { Vector3.new(0.14, 0.5, 0.1), Vector3.new(-0.5, 0, -0.12), rgb(120, 78, 44) },
+	}
+	DANSES.decors = {
+		tornade = { 20, "SmoothPlastic", function(p, k, corps, t)
+			local force, etage = math.clamp(t / 1.6, 0, 1), k / 20
+			local a, r = t * (13 - etage * 5) + k * 2.4, (0.9 + etage * 2.1) * force
+			p.Size, p.Color = Vector3.new(0.18 + k % 3 * 0.12, 0.12 + k % 2 * 0.14, 0.22), ORDURES[k % 6 + 1]
+			p.Transparency = force < 0.2 and 1 or 0
+			p.CFrame = CFrame.new(corps.LowerTorso.Position + Vector3.new(math.sin(a) * r, -2 + etage * 4.6, math.cos(a) * r)) * CFrame.Angles(t * 5 + k, a, t * 3)
+		end },
+		levitation = { 14, "SmoothPlastic", function(p, k, corps, t)
+			if k <= 8 then -- huit déchets en couronne, chacun à son rythme
+				local a = t * 0.7 + k * math.pi / 4
+				p.Size, p.Color = Vector3.new(0.3, 0.2 + k % 3 * 0.12, 0.24), ORDURES[k % 6 + 1]
+				p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 2.5, -0.4 + math.sin(t * 1.3 + k * 2) * 0.5, math.cos(a) * 2.5)) * CFrame.Angles(t * 0.8 + k, k, t * 0.5)
+			else -- des grains de lumière montent du sol
+				local u, a = (t * 0.4 + k / 6) % 1, k * 1.9
+				p.Size, p.Color, p.Transparency = Vector3.one * 0.14 * (1 - u), rgb(196, 160, 255), 0.2
+				p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 0.9, -3 + u * 2.4, math.cos(a) * 0.9)) * CFrame.Angles(0, t + k, 0)
+			end
+		end },
+		guitare = { #GUITARE, "SmoothPlastic", function(p, k, corps, t)
+			local q = GUITARE[k]
+			p.Size, p.Color, p.Shape = q[1], q[3], q[4] or Enum.PartType.Block
+			p.CFrame = corps.UpperTorso.CFrame * CFrame.new(0.35, -0.55, -1.05) * CFrame.Angles(0, 0, -math.rad(20 + math.sin(t * 5.4) * 3)) * CFrame.new(q[2] * Vector3.new(-1, 1, 1)) * (q[4] and CFrame.Angles(0, math.rad(90), 0) or CFrame.identity)
+		end },
+	}
+	-- Traînées (slot « trainee ») : à chaque foulée, un groupe de pièces naît au ras du sol et vit quelques instants.
+	-- { pièces, par groupe, vie en secondes, matière, forme, mouvement(pièce, n dans le groupe, âge 0 à 1, naissance, graine, temps, foulée) }. `naissance` regarde dans le sens de la marche.
+	local ARC = { rgb(236, 66, 66), rgb(250, 146, 48), rgb(252, 220, 70), rgb(92, 200, 96), rgb(70, 150, 240), rgb(150, 92, 222) }
+	local FETE = { rgb(236, 66, 76), rgb(255, 206, 70), rgb(84, 186, 246), rgb(120, 214, 104), rgb(250, 130, 200) }
+	local BLEU, NUIT_ = rgb(96, 190, 255), rgb(70, 60, 200)
+	local function semis(g, i) -- un nombre stable entre -1 et 1 pour ce groupe
+		return math.sin(g * 12.9898 + i * 78.233) * 43758.5453 % 1 * 2 - 1
+	end
+	local function ruban(p, u, ne, pas, x, y, l, h) -- un morceau de bande, collé au suivant
+		p.Size = Vector3.new(l, h, pas + 0.1)
+		p.CFrame = ne * CFrame.new(x, y, 0)
+	end
+	DANSES.trainees = {
+		poussiere = { 16, 1, 0.9, "SmoothPlastic", nil, function(p, _, u, ne, g)
+			local t = (0.3 + u * 0.8) * math.min((1 - u) * 2.4, 1) * (0.8 + semis(g, 1) * 0.2)
+			p.Size, p.Color = Vector3.new(t, t * 0.8, t), rgb(196, 176, 148):Lerp(rgb(150, 132, 112), semis(g, 2) * 0.5 + 0.5)
+			p.CFrame = ne * CFrame.new(semis(g, 3) * 0.5, 0.2 + u * 1.1, u * 0.6) * CFrame.Angles(u * 2, g, u * 1.4)
+		end },
+		slime = { 26, 2, 2.2, "Glass", nil, function(p, n, u, ne, g) -- une flaque qui s'étale, et sa goutte
+			p.Color = n == 1 and rgb(112, 214, 54) or rgb(170, 246, 92)
+			if n == 1 then
+				local t = math.min(u * 9, 1) * math.min((1 - u) * 2.5, 1)
+				p.Size, p.CFrame = Vector3.new(1.15 * t, 0.07, (0.8 + semis(g, 1) * 0.25) * t), ne * CFrame.new(semis(g, 2) * 0.35, 0.05 + g % 5 * 0.012, 0) * CFrame.Angles(0, semis(g, 3), 0)
+			else
+				local v = u * 5
+				local h = 0.2 + 1.5 * v * (1 - v)
+				p.Size, p.CFrame = Vector3.one * (v < 1 and 0.24 or 0), ne * CFrame.new(semis(g, 4) * (0.4 + v * 0.7), h, v * 0.8) * CFrame.Angles(v * 4, g, 0)
+			end
+		end },
+		argent = { 32, 2, 0.9, "Neon", nil, function(p, n, u, ne, g, t, pas)
+			if n == 1 then
+				p.Color, p.Transparency = rgb(255, 255, 255):Lerp(rgb(150, 164, 200), u), u * 0.7
+				ruban(p, u, ne, pas, 0, 2.6, 0.6 * (1 - u), 0.6 * (1 - u))
+			else
+				p.Color, p.Size = rgb(222, 230, 250), Vector3.one * 0.16 * (1 - u)
+				p.CFrame = ne * CFrame.new(semis(g, 1) * (0.5 + u), 2.6 + semis(g, 2) * (0.4 + u) - u * u * 1.6, 0) * CFrame.Angles(t * 6, g, 0)
+			end
+		end },
+		etoile = { 36, 3, 1.1, "SmoothPlastic", nil, function(p, n, u, ne, g, t)
+			local e = math.min(u * 8, 1) * math.min((1 - u) * 3, 1) * (0.8 + semis(g, 1) * 0.25)
+			p.Size, p.Color = n == 3 and Vector3.new(0.34, 0.34, 0.16) * e or Vector3.new(n == 1 and 0.86 or 0.26, n == 1 and 0.26 or 0.86, 0.12) * e, n == 3 and rgb(255, 244, 190) or rgb(255, 206, 62)
+			p.CFrame = ne * CFrame.new(semis(g, 2) * 0.9, 0.7 + (semis(g, 3) + 1) * 0.9 + u * 0.8, 0) * CFrame.Angles(0, t * 3 + g, 0) * CFrame.Angles(0, 0, u * 2 + (n == 3 and math.pi / 4 or 0))
+		end },
+		arc = { 96, 6, 0.95, "SmoothPlastic", nil, function(p, n, u, ne, g, t, pas)
+			local k = math.min((1 - u) * 3, 1)
+			p.Color, p.Transparency = ARC[n], (1 - k) * 0.6
+			ruban(p, u, ne, pas, 0, 0.7 + (6 - n) * 0.3 * k + math.sin(t * 5 + g) * 0.06, 0.34 * k, 0.3 * k)
+		end },
+		feu = { 40, 2, 1, "Neon", nil, function(p, n, u, ne, g, t)
+			local e = (n == 1 and 1.15 or 0.7) * (1 - u) * (0.85 + semis(g, n) * 0.25)
+			p.Size, p.Color = Vector3.new(e, e * 1.5, e), n == 1 and rgb(255, 140, 36):Lerp(rgb(190, 30, 16), u) or rgb(255, 232, 110):Lerp(rgb(255, 110, 30), u)
+			p.CFrame = ne * CFrame.new(semis(g, 3) * 0.4 + math.sin(t * 9 + g) * 0.1, 0.3 + u * (n == 1 and 1.5 or 2.1), 0) * CFrame.Angles(0, g + u * 2, 0)
+		end },
+		confetti = { 40, 2, 1.5, "SmoothPlastic", nil, function(p, n, u, ne, g, t)
+			local v = u * 1.5
+			p.Size, p.Color = Vector3.new(0.34, 0.04, 0.22) * math.min((1 - u) * 4, 1), FETE[(g * 2 + n) % 5 + 1]
+			p.CFrame = ne * CFrame.new(semis(g, n) * (0.4 + u * 1.6), math.max(0.6 + 5.4 * v - 4.6 * v * v, 0.06), semis(g, n + 4) * 0.6) * CFrame.Angles(t * 7 + g, g, t * 5 + n)
+		end },
+		comete = { 48, 2, 1.3, "Neon", nil, function(p, n, u, ne, g, t, pas)
+			if n == 1 then
+				p.Color, p.Transparency = u < 0.3 and rgb(255, 255, 255):Lerp(BLEU, u / 0.3) or BLEU:Lerp(NUIT_, (u - 0.3) / 0.7), 0.1 + u * 0.75
+				ruban(p, u, ne, pas, math.sin(t * 4 - u * 7) * 0.2 * u, 2.4, 0.95 * (1 - u) ^ 1.4, 0.95 * (1 - u) ^ 1.4)
+			else
+				p.Color, p.Size = rgb(196, 226, 255), Vector3.one * 0.13 * (1 - u)
+				p.CFrame = ne * CFrame.new(semis(g, 1) * (0.7 + u * 0.8), 2.4 + semis(g, 2) * (0.7 + u * 0.8), 0) * CFrame.Angles(g, t * 5, 0)
+			end
+		end },
+		eclair = { 40, 2, 0.75, "Neon", nil, function(p, n, u, ne, g, t, pas) -- une brisure à gauche, une à droite ; il saute quinze fois par seconde
+			local cote = n == 1 and 1 or -1
+			local de, vers = ne * Vector3.new(-0.5 * cote, 1.6 + semis(g, 1) * 0.3, pas * (n == 1 and 0.5 or 0)), ne * Vector3.new(0.5 * cote, 1.6 + semis(g + n - 1, 2) * 0.3, pas * (n == 1 and 0 or -0.5))
+			local e = 0.2 * (1 - u)
+			p.Size, p.Color = Vector3.new(e, e, (vers - de).Magnitude + e), g % 2 == 0 and rgb(80, 240, 255) or rgb(255, 80, 214)
+			p.Transparency = math.floor(t * 15 + g * 3) % 5 == 0 and 1 or u * 0.4
+			p.CFrame = CFrame.lookAt((de + vers) / 2, vers)
+		end },
+		coeur = { 36, 3, 1.4, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- un carré sur la pointe et deux lobes
+			local e = math.min(u * 7, 1) * math.min((1 - u) * 3, 1) * (0.75 + semis(g, 1) * 0.2)
+			p.Size, p.Color = (n == 3 and Vector3.new(0.5, 0.5, 0.2) or Vector3.new(0.36, 0.36, 0.2)) * e, g % 3 == 0 and rgb(255, 150, 180) or rgb(240, 52, 88)
+			p.CFrame = ne * CFrame.new(semis(g, 2) * 0.8 + math.sin(t * 2.4 + g) * 0.2, 0.8 + (semis(g, 3) + 1) * 0.5 + u * 1.9, 0) * CFrame.Angles(0, t * 1.4 + g, math.sin(t * 2.4 + g) * 0.25) * CFrame.new(n == 3 and 0 or (n == 1 and -0.19 or 0.19) * e, n == 3 and 0 or 0.17 * e, 0) * CFrame.Angles(0, 0, math.pi / 4)
+		end },
+		aurore = { 48, 2, 1.8, "Neon", nil, function(p, n, u, ne, g, t, pas) -- deux rideaux, un vert devant, un mauve derrière
+			local vague = math.sin(t * 2.2 + g * 0.55 + n)
+			local h = (2.2 + vague * 0.6) * math.min(u * 6, 1) * (1 - u * 0.5)
+			p.Color = (n == 1 and rgb(80, 240, 160) or rgb(90, 200, 250)):Lerp(rgb(170, 90, 240), math.clamp(u * 0.9 + vague * 0.15, 0, 1))
+			p.Transparency = 0.45 + u * 0.55
+			ruban(p, u, ne, pas, (n == 1 and -0.35 or 0.35) + vague * 0.25, 0.8 + h / 2, 0.06, h)
+		end },
+		bulle = { 20, 1, 1.9, "Glass", BOULE, function(p, _, u, ne, g, t)
+			p.Size = Vector3.one * (0.3 + (semis(g, 1) + 1) * 0.24) * math.min(u * 6, 1)
+			p.Color, p.Transparency = rgb(176, 224, 255):Lerp(rgb(255, 190, 240), semis(g, 2) * 0.5 + 0.5), u > 0.96 and 1 or 0.45
+			p.CFrame = ne * CFrame.new(semis(g, 3) + math.sin(t * 2 + g) * 0.25, 0.6 + (semis(g, 4) + 1) * 0.6 + u * 2.6, 0)
+		end },
+		neige = { 44, 2, 1.7, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- elle tombe, puis fond
+			local sol = math.clamp((u - 0.55) / 0.45, 0, 1)
+			p.Size = (sol > 0 and Vector3.new(0.3, 0.05, 0.3) or Vector3.one * 0.17) * (1 - sol) * math.min(u * 8, 1)
+			p.Color = rgb(240, 248, 255)
+			p.CFrame = ne * CFrame.new(semis(g, n) * 1.3 + math.sin(t * 1.6 + g + n) * 0.2 * (1 - sol), sol > 0 and 0.05 or 4.4 * (1 - u / 0.55) + 0.05, semis(g, n + 3) * 0.7) * CFrame.Angles(sol > 0 and 0 or t * 2, g, 0)
+		end },
+	}
+	-- Un nuage de pièces accroché à un corps (effet, traînée, décor d'une emote) : refait quand `nom` change, détruit quand il n'y en a plus.
+	function DANSES.nuee(c, cle, nom, modele)
+		local n = c[cle]
+		if (n and n.nom) ~= nom then
+			if n then
+				n.dossier:Destroy()
+				c[cle], n = nil, nil
+			end
+			if modele then
+				n = { nom = nom, dossier = Instance.new("Folder"), pieces = {}, nes = {}, rang = 0 }
+				n.dossier.Name, n.dossier.Parent = "Effet", workspace
+				for k = 1, modele[1] do
+					n.pieces[k] = piece(Vector3.one * 0.1, BLANC, Enum.Material[modele[cle == "trace" and 4 or 2]], cle == "trace" and modele[5] or nil, n.dossier)
+					n.pieces[k].Transparency = cle == "trace" and 1 or 0
+				end
+				c[cle] = n
+			end
 		end
-		local e = DANSES.effets[nom or ""]
-		if e then
-			c.eclats, c.pieces = Instance.new("Folder"), {}
-			c.eclats.Name, c.eclats.Parent = "Effet", workspace
-			for k = 1, e[1] do
-				c.pieces[k] = piece(Vector3.one * 0.1, BLANC, Enum.Material[e[2]], nil, c.eclats)
+		return n
+	end
+	function DANSES.semer(corps, c, t)
+		local nom = c.joueur and c.joueur:GetAttribute("Trainee")
+		local modele = DANSES.trainees[nom or ""]
+		local n = DANSES.nuee(c, "trace", modele and nom, modele)
+		local gauche, droite = corps:FindFirstChild("LeftFoot"), corps:FindFirstChild("RightFoot")
+		if not (n and gauche and droite and c.racine) then
+			return
+		end
+		local ici = c.racine.Position
+		ici = Vector3.new(ici.X, math.min(gauche.Position.Y - gauche.Size.Y / 2, droite.Position.Y - droite.Size.Y / 2), ici.Z)
+		local avant = n.avant or ici
+		local pas = (ici - avant).Magnitude
+		if pas > 14 or not n.avant then
+			n.avant = ici -- téléporté : on ne tire pas un trait à travers la place
+		elseif pas > 1.25 then
+			n.rang += 1
+			n.nes[n.rang % (modele[1] // modele[2])] = { t, CFrame.lookAt((avant + ici) / 2, ici), n.rang, pas }
+			n.avant = ici
+		end
+		for k, p in n.pieces do
+			local ne = n.nes[(k - 1) // modele[2]]
+			local u = ne and (t - ne[1]) / modele[3] or 1
+			if u < 1 then
+				p.Transparency = 0
+				modele[6](p, (k - 1) % modele[2] + 1, u, ne[2], ne[3], t, ne[4])
+			elseif p.Transparency < 1 then
+				p.Transparency = 1
 			end
 		end
 	end
-	if c.eclats and corps:FindFirstChild("UpperTorso") and corps:FindFirstChild("Head") then
-		for k, p in c.pieces do
-			DANSES.effets[nom][3](p, k, corps, t)
+	-- Le compagnon : une pièce maîtresse par groupe (corps, tête, queue, pattes), le reste soudé dessus ; il ne coûte que sept déplacements par image.
+	function DANSES.apprivoiser(corps, c, t, dt)
+		local j = c.joueur
+		local nom = not c.cerf and j and j:GetAttribute("Compagnon") or nil
+		if nom and (j:GetAttribute("Cache") or j:GetAttribute("Ombre") or j:GetAttribute("Allure") == "discret" or j:GetAttribute("Film") or not c.racine or (c.racine.Position - camera.CFrame.Position).Magnitude > 90) then
+			nom = nil -- jamais là quand son raton se cache
+		end
+		local b = c.bete
+		if (b and b.nom) ~= nom then
+			if b then
+				b.modele:Destroy()
+				c.bete, b = nil, nil
+			end
+			local a = Catalogue.ParId[nom or ""]
+			if a and a.animal then
+				local liste, pivots = a.animal()
+				local modele, poses = Catalogue.monter(liste, "Compagnon")
+				b = { nom = nom, modele = modele, pivots = pivots, groupes = {}, phase = 0, v = 0 }
+				for _, q in poses do
+					local maitre = b.groupes[q[2]]
+					if maitre then
+						local w = Instance.new("WeldConstraint")
+						w.Part0, w.Part1, w.Parent = maitre[1], q[1], q[1]
+						q[1].Anchored, q[1].Massless = false, true
+					else
+						b.groupes[q[2]] = { q[1], q[3] }
+					end
+				end
+				modele.Parent = workspace
+				c.bete = b
+			end
+		end
+		if not b then
+			return
+		end
+		local r = c.racine.CFrame
+		local pied = corps:FindFirstChild("LeftFoot")
+		local sol = pied and math.min(pied.Position.Y, corps.RightFoot.Position.Y) - pied.Size.Y / 2 or r.Y - 3
+		local place = r * Vector3.new(2.1, 0, 2.3)
+		local but = Vector3.new(place.X, sol, place.Z)
+		local ici = b.ici or but
+		if (but - ici).Magnitude > 18 then
+			ici = but
+		end
+		local ecart = (but - ici) * Vector3.new(1, 0, 1)
+		local v = ecart.Magnitude > (b.v > 0.5 and 0.35 or 1.1) and math.min(ecart.Magnitude * 5, 30) or 0
+		b.v += (v - b.v) * math.min(dt * 10, 1)
+		if ecart.Magnitude > 0.01 then
+			ici += ecart.Unit * math.min(b.v * dt, ecart.Magnitude)
+		end
+		ici = Vector3.new(ici.X, ici.Y + (but.Y - ici.Y) * math.min(dt * 12, 1), ici.Z) -- il monte les marches avec un temps de retard
+		b.ici = ici
+		b.phase += dt * (b.v > 0.6 and 5 + b.v * 0.9 or 0)
+		local vers = b.v > 0.6 and ecart.Magnitude > 0.05 and ecart or (r.Position - ici) * Vector3.new(1, 0, 1) -- à l'arrêt, il lève le museau vers son raton
+		local cap = math.atan2(-vers.X, -vers.Z)
+		local tourne = (cap - (b.cap or cap) + math.pi) % (2 * math.pi) - math.pi
+		b.cap = (b.cap or cap) + tourne * math.min(dt * 9, 1)
+		local allure = math.clamp(b.v / 6, 0, 1)
+		local s, k = math.sin(b.phase), math.cos(b.phase)
+		local souffle = math.sin(t * 2.6) * 0.02
+		local base = CFrame.new(ici + Vector3.new(0, math.abs(k) * 0.14 * allure, 0)) * CFrame.Angles(s * 0.06 * allure, b.cap, k * 0.05 * allure)
+		local tours = {
+			Corps = CFrame.new(0, souffle, 0),
+			Tete = CFrame.Angles((1 - allure) * (0.16 + math.sin(t * 0.9) * 0.1) - s * 0.08 * allure, (1 - allure) * math.clamp(math.sin(t * 0.6) * 2, -1, 1) * 0.45, (1 - allure) * math.sin(t * 0.37) * 0.14),
+			Queue = CFrame.Angles(math.sin(t * 1.3) * 0.08 * (1 - allure), math.sin(t * 3.4 + b.phase) * (0.18 + 0.2 * allure), 0),
+			LeftAvant = CFrame.Angles(s * 0.75 * allure, 0, 0), RightAvant = CFrame.Angles(-s * 0.75 * allure, 0, 0), LeftArriere = CFrame.Angles(-s * 0.75 * allure, 0, 0), RightArriere = CFrame.Angles(s * 0.75 * allure, 0, 0),
+		}
+		for groupe, q in b.groupes do
+			local pivot = CFrame.new(b.pivots[groupe] or Vector3.zero)
+			q[1].CFrame = base * pivot * (tours[groupe] or CFrame.identity) * pivot:Inverse() * q[2]
+		end
+	end
+end
+function DANSES.porterEffet(corps, c, t)
+	if corps:FindFirstChild("UpperTorso") and corps:FindFirstChild("LowerTorso") and corps:FindFirstChild("Head") then
+		for cle, q in { eclats = { c.joueur and c.joueur:GetAttribute("EffetAnime"), DANSES.effets, t }, decor = { c.mime, DANSES.decors, t - (c.mimeA or t) } } do
+			local modele = q[2][q[1] or ""]
+			local n = DANSES.nuee(c, cle, modele and q[1], modele)
+			for k, p in n and n.pieces or {} do
+				modele[3](p, k, corps, q[3])
+			end
 		end
 	end
 end
@@ -904,7 +1236,7 @@ do
 		for double, c in corpsAnimes do
 			if not double:IsDescendantOf(workspace) then
 				corpsAnimes[double] = nil
-				for _, reste in { c.pleurs or false, c.eclats or false } do
+				for _, reste in { c.pleurs or false, c.eclats and c.eclats.dossier or false, c.decor and c.decor.dossier or false, c.trace and c.trace.dossier or false, c.bete and c.bete.modele or false } do
 					if reste then
 						reste:Destroy()
 					end
@@ -956,6 +1288,10 @@ do
 				end
 			end
 			DANSES.porterEffet(double, c, os.clock())
+			if c.joueur then
+				DANSES.semer(double, c, os.clock())
+				DANSES.apprivoiser(double, c, os.clock(), dt)
+			end
 			if c.mime then
 				c.mimait = true
 				if c.mime == "triste" then
@@ -1197,6 +1533,46 @@ local function sortirCachette()
 	end
 end
 UserInputService.JumpRequest:Connect(sortirCachette)
+-- S'agripper : en l'air face à un rebord (meuble, camionnette, côté d'un escalier), un second élan juste assez fort pour passer dessus. Garder Saut appuyé suffit.
+do
+	local filtre, pret = RaycastParams.new(), 0
+	filtre.RespectCanCollide = true
+	function DANSES.rebord(h, pied, sens, griffes) -- la hauteur à gravir, ou rien
+		local bas = h.Position.Y - pied
+		local sol = workspace:Raycast(h.Position, Vector3.new(0, -40, 0), filtre)
+		local mur = workspace:Raycast(Vector3.new(h.Position.X, bas + 0.2, h.Position.Z), sens * 2.6, filtre)
+		if not (sol and mur) then
+			return
+		end
+		local bras = CONFIG.Grimpe.bras
+		local dessus = workspace:Raycast(Vector3.new(mur.Position.X, bas + bras, mur.Position.Z) + sens * 0.7, Vector3.new(0, -bras, 0), filtre)
+		if not dessus or dessus.Normal.Y < 0.8 or dessus.Position.Y - sol.Position.Y > CONFIG.Grimpe.haut + griffes then
+			return
+		end
+		local y = dessus.Position.Y
+		if workspace:Raycast(dessus.Position, Vector3.new(0, 4, 0), filtre) or workspace:Raycast(Vector3.new(h.Position.X, y + 1.2, h.Position.Z), sens * 3, filtre) then
+			return -- pas la place de s'y tenir
+		end
+		return y - bas
+	end
+	UserInputService.JumpRequest:Connect(function()
+		local perso = joueur.Character
+		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
+		if not (h and humain) or h.Anchored or os.clock() < pret or not enPartie() or joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache")
+			or humain.FloorMaterial ~= Enum.Material.Air or h.AssemblyLinearVelocity.Y > 14 then -- un saut normal d'abord
+			return
+		end
+		filtre.FilterDescendantsInstances = { perso }
+		local sens = (humain.MoveDirection.Magnitude > 0.1 and humain.MoveDirection or h.CFrame.LookVector) * Vector3.new(1, 0, 1)
+		local pied = humain.RigType == Enum.HumanoidRigType.R15 and humain.HipHeight + h.Size.Y / 2 or 3
+		local monte = sens.Magnitude > 0.1 and DANSES.rebord(h, pied, sens.Unit, joueur:GetAttribute("Griffes") or 0)
+		if monte then
+			pret = os.clock() + CONFIG.Grimpe.repit
+			h.AssemblyLinearVelocity = sens.Unit * 8 + Vector3.new(0, math.sqrt(2 * workspace.Gravity * (monte + 0.8)), 0)
+			son(SONS.craquement, 0.3)
+		end
+	end)
+end
 courir.Pressed:Connect(sortirCachette)
 for _, a in { courir, discret } do
 	a.StateChanged:Connect(function()

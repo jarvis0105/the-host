@@ -317,10 +317,21 @@ print("2. cerf joue par l'ordinateur : bon")
 local r3, mz3 = maisonNeuve()
 n = 0
 local avantLivre
+A:SetAttribute("Vehicule", "vehicule_requin") -- sa place dans le convoi, celle du milieu
+local function fourgons()
+	local l = {}
+	for _, x in mz3.dossier:GetChildren() do if x.Name == "Fourgon" then table.insert(l, x) end end
+	return l
+end
+local normal = #fourgons()[1]:GetChildren()
 brancherPas(function()
 	n += 1
 	if not manche or manche.finie then return end
-	if n == 3 then
+	if n == 2 then
+		local f = fourgons()
+		assert(#f == 3 and #f[1]:GetChildren() > normal + 20 and #f[2]:GetChildren() < normal + 5, "le requin est garé au milieu, les autres n'ont pas bougé")
+		assert(f[1]:FindFirstChild("Corps"), "le chauffeur est resté au volant")
+	elseif n == 3 then
 		manche.reveil = os.clock() + 999
 		local objet = manche.butins[2]
 		teleporter(A, objet.CFrame)
@@ -333,6 +344,7 @@ brancherPas(function()
 end)
 jouerManche({ A }, r3, mz3)
 assert(avantLivre and tableau:GetAttribute("Livres") == tableau:GetAttribute("Quota") and os.clock() - avantLivre >= CONFIG.Route.film, "le convoi est parti avant le bilan")
+A:SetAttribute("Vehicule", nil)
 print("3. depart du convoi : bon")
 
 ---- 4. Lieux, votes, difficulté et administration
@@ -598,5 +610,65 @@ DEHORS.tenter({ A }, r6, mz6)
 Partie.tic = vraiTic
 assert(not manche and tableau:GetAttribute("EnManche") == nil and A:GetAttribute("EnPartie") ~= true and A:GetAttribute("Role") == nil, "apres une erreur, retour a la place")
 print("6. reprise après une erreur : bon")
+
+---- 10. Talents et outils : chacun change sa valeur, et tout se remet en place
+do
+	brancherPas(nil)
+	local e = etat[A]
+	A:SetAttribute("Classe", "Brain") A:SetAttribute("Lieu", "manoir")
+	local function essai(talents, outil, verifier)
+		e.talents = talents
+		A:SetAttribute("Outil", outil)
+		local r, mz = maisonNeuve()
+		Partie.regler({ A }, mz, r)
+		local n, vu = 0, false
+		brancherPas(function()
+			n += 1
+			if not manche or manche.finie or n ~= 3 then return end
+			manche.reveil, vu = os.clock() + 999, true
+			verifier(A.Character:FindFirstChildOfClass("Humanoid"))
+			manche.livres = manche.quota
+			manche.finie = true
+		end)
+		jouerManche({ A }, r, mz)
+		assert(vu, "vérifié")
+	end
+	local function charger(n) -- n places dans le sac
+		local b = { GetAttribute = function(_, k) return k == "Places" and n or 1 end, Destroy = function() end }
+		e.sac = n > 0 and { b } or {}
+	end
+	local function proche(a, b, quoi) assert(math.abs(a - b) < 0.02, quoi .. " : " .. a .. " au lieu de " .. b) end
+	A:SetAttribute("Allure", "sprint")
+	essai({}, nil, function(h)
+		A:SetAttribute("Allure", "sprint")
+		proche(Partie.vitesse(A), 22, "vitesse de base") charger(3) proche(Partie.vitesse(A), 22 * 0.85, "sac plein") charger(0)
+		assert(A:GetAttribute("SacMax") == 3 and h.JumpHeight == CONFIG.Saut and A:GetAttribute("Projectile") == nil and A:GetAttribute("Griffes") == 0, "rien sans talent")
+	end)
+	essai({ pattes = 3, dos = 3, ressort = 2, griffes = 1 }, "outil_haltere", function(h)
+		A:SetAttribute("Allure", "sprint")
+		proche(Partie.vitesse(A), 22 * 1.045, "pattes agiles")
+		charger(3) proche(Partie.vitesse(A), 22 * 1.045 * (1 - 3 * 0.05 * 0.64 * 0.7), "dos solide et haltère")
+		assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite, "sac plein, le bot rattrape encore le meilleur raton : " .. Partie.vitesse(A)) charger(0)
+		A:SetAttribute("Classe", "Carry") charger(5) assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite, "le Costaud aussi : " .. Partie.vitesse(A)) charger(0) A:SetAttribute("Classe", "Brain")
+		proche(h.JumpHeight, CONFIG.Saut * 1.16, "ressorts") proche(A:GetAttribute("Griffes"), 0.7, "griffes")
+	end)
+	proche(A.Character:FindFirstChildOfClass("Humanoid").JumpHeight, CONFIG.Saut, "le saut redevient normal")
+	assert(A:GetAttribute("Griffes") == nil, "griffes rangées")
+	essai({}, "outil_sacoche", function() assert(A:GetAttribute("SacMax") == 4, "une place de plus") end)
+	essai({}, "outil_balle", function()
+		assert(A:GetAttribute("Projectile") == "Balle", "la balle en main")
+		etat[A].cache = nil
+		frapper(A, V(0, 0, -1))
+		assert(A:GetAttribute("Projectile") == nil, "lancée")
+		local balle
+		for _, x in manche.maison.dossier:GetDescendants() do if x.Name == "Balle" then balle = x end end
+		assert(balle, "la balle vole")
+	end)
+	A:SetAttribute("Outil", nil) e.talents = {}
+	local cf = CFrame.new(0, 5, 0) -- il regarde vers -Z
+	assert(aPortee(cf, V(0, 12, -3), {}) and aPortee(cf, V(0, 5, -7), {}), "perché sur un meuble : la hache monte")
+	assert(not aPortee(cf, V(0, 5, 4), {}) and not aPortee(cf, V(0, 19, -2), {}), "ni dans le dos, ni à l'étage")
+end
+print("10. talents et outils : bon")
 
 print("TOUT BON : manches")

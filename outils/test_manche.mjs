@@ -25,6 +25,6 @@ M.Inst.prototype.MoveTo=function(p){this.pr.Vers=p};
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);
 const tot=new M.Inst("Player");tot.ecrit("Name","Eve");tot.ecrit("DisplayName","Eve");tot.ecrit("UserId",9);M.hooks.joueurs=[tot];
 // PARTIES="1 2 3" : seulement ces morceaux du scénario, pour en lancer plusieurs à la fois.
-let sc=fs.readFileSync("scenario.luau","utf8").split(/^(?=---- \d\.)/m);const voulu=(process.env.PARTIES||"").split(" ").filter(Boolean);if(voulu.length)sc=sc.filter((x,i)=>!i||voulu.includes(x[5]));
+let sc=fs.readFileSync("scenario.luau","utf8").split(/^(?=---- \d+\.)/m);const voulu=(process.env.PARTIES||"").split(" ").filter(Boolean);if(voulu.length)sc=sc.filter((x,i)=>!i||voulu.includes(x.slice(5).split(".")[0]));
 s+="\n;(function()\n"+sc.join("")+"\nend)()\n";
 try{M.charger("Maison",s,M.scr)}catch(e){console.log("ECHEC",e.message.slice(0,400),(e.stack||"").split("\n").slice(1,4).join("\n"));process.exitCode=1}

@@ -12,6 +12,8 @@ for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" 
 	creerCorps(d[1], d[2]).Parent = perso
 end
 `;
+// VEHICULES="vehicule_neon vehicule_or" node test_film.mjs : le film avec les véhicules des ratons.
+if(process.env.VEHICULES)s+="\nPartie.garer({"+process.env.VEHICULES.split(" ").map(v=>`{ GetAttribute = function() return "${v}" end }`).join(",")+"})\n";
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const g=await import("./gui.mjs");
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};

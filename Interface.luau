@@ -177,6 +177,20 @@ local ICONES = {
 	casserole = { { 88, 48, 32, 10, NUIT, 0.4 }, { 44, 52, 66, 50, GRIS_CLAIR, 0.45 }, { 44, 70, 78, 12, GRIS, 0.4 }, { 30, 46, 8, 8, NUIT }, { 44, 42, 8, 8, NUIT }, { 58, 46, 8, 8, NUIT } },
 	lunettes = { { 50, 42, 92, 10, GRIS, 0.3 }, { 27, 54, 40, 34, NUIT, 0.3 }, { 73, 54, 40, 34, NUIT, 0.3 }, { 19, 48, 12, 6, OS, 0.5, -30 }, { 65, 48, 12, 6, OS, 0.5, -30 } },
 	poele = { rot = -40, { 36, 50, 62, 62, ETEINT }, { 36, 50, 44, 44, NUIT }, { 82, 50, 36, 13, CUIR, 0.4 } },
+	nuage = { { 32, 58, 42, 36, OS }, { 68, 58, 42, 36, OS }, { 50, 44, 50, 46, OS }, { 50, 66, 60, 24, OS }, { 88, 80, 12, 12, OS } },
+	etoile = { { 50, 32, 22, 48, JAUNE, 0.5 }, { 50, 44, 88, 20, JAUNE, 0.5 }, { 36, 66, 20, 48, JAUNE, 0.5, 34 }, { 64, 66, 20, 48, JAUNE, 0.5, -34 }, { 50, 52, 40, 36, JAUNE, 0.4 } },
+	arc = { { 50, 60, 92, 92, SANG }, { 50, 62, 72, 72, JAUNE }, { 50, 64, 52, 52, rgb(70, 150, 230) }, { 50, 66, 30, 30, NUIT }, { 50, 90, 100, 38, NUIT, 0 }, { 14, 74, 26, 18, OS }, { 86, 74, 26, 18, OS } },
+	flamme = { { 50, 62, 62, 62, SANG }, { 46, 34, 30, 52, SANG, 0.5, -14 }, { 66, 44, 20, 40, SANG, 0.5, 18 }, { 50, 68, 40, 44, JAUNE }, { 50, 76, 20, 24, OS } },
+	confetti = { { 20, 24, 20, 12, SANG, 0.1, 30 }, { 56, 18, 12, 22, JAUNE, 0.1, -20 }, { 82, 40, 20, 12, rgb(80, 180, 230), 0.1, 50 }, { 40, 50, 14, 24, rgb(90, 200, 110), 0.1, 24 }, { 70, 72, 22, 13, SANG, 0.1, -34 }, { 24, 80, 13, 22, JAUNE, 0.1, 40 }, { 50, 88, 12, 12, OS } },
+	comete = { { 34, 66, 76, 16, JAUNE, 0.5, -45 }, { 26, 54, 46, 9, OS, 0.5, -45 }, { 46, 78, 46, 9, OS, 0.5, -45 }, { 68, 32, 44, 44, OS }, { 68, 32, 24, 24, JAUNE } },
+	eclair = { { 46, 30, 20, 58, JAUNE, 0.1, 26 }, { 50, 51, 48, 16, JAUNE, 0.1, -8 }, { 55, 70, 18, 58, JAUNE, 0.1, 26 } },
+	aurore = { { 22, 46, 18, 72, rgb(80, 220, 160), 0.5, 8 }, { 42, 54, 18, 78, rgb(90, 200, 220), 0.5, -6 }, { 62, 46, 18, 76, rgb(130, 130, 230), 0.5, 8 }, { 82, 54, 18, 66, rgb(80, 220, 160), 0.5, -6 } },
+	bulle = { { 42, 56, 66, 66, rgb(120, 200, 240) }, { 42, 56, 48, 48, rgb(40, 70, 104) }, { 30, 44, 14, 14, OS }, { 80, 24, 28, 28, rgb(120, 200, 240) }, { 76, 20, 8, 8, OS } },
+	flocon = { { 50, 50, 10, 92, OS, 0.5 }, { 50, 50, 10, 92, OS, 0.5, 60 }, { 50, 50, 10, 92, OS, 0.5, -60 }, { 50, 50, 26, 26, rgb(150, 210, 245) } },
+	balle = { { 50, 50, 88, 88, OS }, { 22, 50, 9, 58, SANG, 0.5, 8 }, { 78, 50, 9, 58, SANG, 0.5, -8 } },
+	patte = { { 50, 66, 52, 44, OS }, { 18, 42, 20, 28, OS, 0.5, -20 }, { 40, 26, 20, 30, OS, 0.5, -6 }, { 62, 26, 20, 30, OS, 0.5, 6 }, { 84, 42, 20, 28, OS, 0.5, 20 } },
+	ressort = { { 50, 86, 76, 14, GRIS_CLAIR, 0.3 }, { 50, 70, 60, 11, JAUNE, 0.5, -10 }, { 50, 55, 60, 11, JAUNE, 0.5, 10 }, { 50, 40, 60, 11, JAUNE, 0.5, -10 }, { 50, 24, 76, 14, GRIS_CLAIR, 0.3 }, { 50, 8, 26, 12, OS, 0.5 } },
+	camion = { { 40, 46, 70, 50, OS, 0.08 }, { 82, 56, 30, 34, JAUNE, 0.12 }, { 86, 50, 15, 15, NUIT, 0.1 }, { 26, 76, 26, 26, NUIT }, { 76, 76, 26, 26, NUIT }, { 26, 76, 10, 10, OS }, { 76, 76, 10, 10, OS } },
 	fromage = { { 50, 60, 84, 46, JAUNE, 0.1 }, { 50, 42, 84, 12, OS, 0.3 }, { 30, 62, 15, 15, MIEL }, { 58, 70, 11, 11, MIEL }, { 74, 56, 13, 13, MIEL } },
 	micro = { { 50, 36, 34, 56, C.CREME }, { 50, 60, 58, 8, C.CREME }, { 50, 76, 9, 26, C.CREME }, { 50, 90, 42, 9, C.CREME } },
 	reglages = { { 50, 50, 18, 94, C.CREME, 0.2 }, { 50, 50, 94, 18, C.CREME, 0.2 }, { 50, 50, 18, 94, C.CREME, 0.2, 45 }, { 50, 50, 18, 94, C.CREME, 0.2, -45 }, { 50, 50, 66, 66, C.CREME }, { 50, 50, 28, 28, NUIT } },
@@ -450,6 +464,37 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 			local tour = CFrame.Angles(0, os.clock() * 0.22, 0) -- un tour en une demi-minute
 			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, 0, -distance), Vector3.zero)
 			vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
+			task.wait()
+		end
+	end)
+	return vue
+end
+-- Un article seul, sans raton dedans : chapeau, tenue, compagnon, véhicule. Immobile en vignette, il tourne en vitrine.
+function UI.objet(parent, article, taille, position, tourne)
+	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Objet_" .. article.id, BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226) })
+	task.spawn(function()
+		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
+		local corps = galerie and galerie:WaitForChild("raton1", 10)
+		if not (corps and vue.Parent) then
+			return
+		end
+		local m, poses = Catalogue.monter((article.costume or article.vehicule or article.animal)())
+		for _, q in article.costume and poses or {} do -- chaque pièce à sa place sur le corps, le corps en moins
+			q[1].CFrame = corps[q[2]].CFrame * q[3]
+		end
+		m.Parent = vue
+		local cf, t = m:GetBoundingBox()
+		local vise, distance = cf.Position, math.max(t.X, t.Y, t.Z) * (tourne and 1.75 or 1.5) + math.min(t.X, t.Z) / 2
+		local cam = Instance.new("Camera")
+		local function voir(a)
+			local tour = CFrame.Angles(0, a, 0)
+			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, distance * 0.3, -distance), Vector3.zero)
+			vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
+		end
+		cam.FieldOfView, cam.Parent, vue.CurrentCamera = 40, vue, cam
+		voir(article.slot == "dos" and math.pi * 0.86 or 0.5) -- une cape se regarde de dos
+		while tourne and vue.Parent do
+			voir(os.clock() * 0.3)
 			task.wait()
 		end
 	end)

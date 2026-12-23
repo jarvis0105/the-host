@@ -498,6 +498,21 @@ local moi = groupe(plan, UDim2.fromOffset(24, 24), UDim2.new())
 moi.ZIndex = 5
 arrondir(cadre(moi, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = H.CHARBON }), 12, 0)
 icone(moi, "h_fleche", 18, UDim2.fromScale(0.5, 0.5), nil, H.JAUNE)
+-- L'œil au trésor (outil offert par un rang) : une flèche autour de nous sur le plan, et la pastille du retour tant que le sac est vide.
+local filon = groupe(plan, UDim2.fromOffset(58, 58), UDim2.new())
+filon.ZIndex, filon.Visible = 5, false
+arrondir(cadre(filon, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(29, 9), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = H.CHARBON }), 9, 0)
+icone(filon, "h_fleche", 14, UDim2.fromOffset(29, 9), nil, H.JAUNE)
+local function tresor() -- le plus cher que le sac peut encore prendre
+	local mieux, valeur, libre = nil, 0, (joueur:GetAttribute("SacMax") or CONFIG.Places) - sacVu
+	for _, o in joueur:GetAttribute("Outil") == "outil_oeil" and game:GetService("CollectionService"):GetTagged("Butin") or {} do
+		local v = o:GetAttribute("Valeur") or 0
+		if v > valeur and (o:GetAttribute("Places") or 1) <= libre then
+			mieux, valeur = o, v
+		end
+	end
+	return mieux
+end
 local points = {} -- [joueur] = point d'un copain
 local function repere(couleur, diametre)
 	local p = cadre(plan, { AnchorPoint = CENTRE, Size = UDim2.fromOffset(diametre, diametre), BackgroundColor3 = couleur, ZIndex = 4 })
@@ -509,7 +524,7 @@ end
 local retour = plaque(raton, UDim2.fromOffset(226, 48), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1), 24)
 arrondir(cadre(retour, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = H.JAUNE }), 17, 0)
 local versRetour = icone(retour, "h_fleche", 23, UDim2.fromOffset(24, 24), nil, H.CHARBON)
-gauche(mot(retour, "Camionnette", UDim2.fromOffset(112, 24), UDim2.fromOffset(50, 12), MOYEN))
+local but = gauche(mot(retour, "Camionnette", UDim2.fromOffset(112, 24), UDim2.fromOffset(50, 12), MOYEN))
 local distance = gauche(mot(retour, "", UDim2.fromOffset(54, 24), UDim2.fromOffset(166, 12), MOYEN, H.JAUNE))
 
 -- Où se trouve `position` pour celui qui regarde : à droite, vers le bas de l'écran, distance.
@@ -1006,11 +1021,19 @@ RunService.Heartbeat:Connect(function()
 			end
 		end
 		majCapacite(tuiles.classe, joueur:GetAttribute("Recharge1"), CONFIG.Classes[joueur:GetAttribute("Classe") or "Carry"].recharge)
-		retour.Visible = sacVu > 0 and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+		local or_ = tresor()
+		filon.Visible = or_ ~= nil
+		if or_ then
+			local d = or_.Position - h.Position
+			filon.Position, filon.Rotation = surCarte(h.Position), math.deg(math.atan2(-d.X, d.Z)) -- la rue est en haut du plan
+		end
+		retour.Visible = (sacVu > 0 or or_ ~= nil) and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
 		if retour.Visible then
-			local x, y, loin = autour(h, CONFIG.Decharge)
+			local vers = sacVu > 0 and CONFIG.Decharge or or_.Position
+			local x, y, loin = autour(h, vers)
+			but.Text = sacVu > 0 and "Camionnette" or "Trésor"
 			versRetour.Rotation = math.deg(math.atan2(x, -y))
-			distance.Text = loin < 12 and "Ici" or math.floor(loin * 0.28 + 0.5) .. " m" -- un stud : 28 cm
+			distance.Text = sacVu == 0 and math.abs(vers.Y - h.Position.Y) > 8 and (vers.Y > h.Position.Y and "En haut" or "En bas") or loin < 12 and "Ici" or math.floor(loin * 0.28 + 0.5) .. " m" -- un stud : 28 cm
 		end
 		majBande()
 		if aTerre.Visible then

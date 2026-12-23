@@ -235,8 +235,9 @@ local onglet, rang = "skins", 1
 local attendu -- { article, déjà possédé, en réserve } : l'achat demandé, fêté quand la fiche du serveur le confirme
 local ICONE_SLOT = { emote = "danse", effet = "etincelles", demarche = "courir", sac = "sac" }
 local ICONE_ID = { chapeau_haut = "chapeau" }
+local EN_OBJET = { tete = true, visage = true, cou = true, dos = true, tenue = true, compagnon = true, vehicule = true } -- l'article lui-même, en 3D, plutôt qu'un dessin
 local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }
-local ONGLET_ICONE = { skins = "raton", accessoires = "chapeau", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", pratique = "cafe", robux = "couronne" }
+local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", trainees = "comete", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", pratique = "cafe", robux = "couronne" }
 -- La boutique et l'inventaire sont le même rayon ; `mien` ne garde que ce que le joueur possède.
 local function aMoi(i, a)
 	return i.possede[a.id] or a.passe and i.passes[a.passe].possede or (i.stock[a.id] or 0) > 0
@@ -264,11 +265,14 @@ local function rayon(p, mien)
 		end
 	end
 	for k, o in rayons do -- le rayon choisi est en jaune
-		local _, mot = bouton(p, o[2], o[1] == onglet and C.JAUNE or C.CUIR, UDim2.fromOffset(160, 56), UDim2.fromOffset(0, (k - 1) * 65), function()
+		local ici = o[1] == onglet
+		local b = bouton(p, "", ici and C.JAUNE or C.CUIR, UDim2.fromOffset(78, 78), UDim2.fromOffset((k - 1) % 2 * 84, (k - 1) // 2 * 86.6), function()
 			onglet, rang = o[1], 1
 			ouvrir(ouverte)
-		end, ONGLET_ICONE[o[1]])
-		gauche(mot).UITextSizeConstraint.MaxTextSize = 18
+		end)
+		icone(b, ONGLET_ICONE[o[1]], 38, UDim2.fromScale(0.5, 0.38))
+		local mot = texte(b, o[2], UDim2.fromOffset(74, 18), UDim2.fromOffset(2, 56), 13, ici and C.NUIT or C.OS)
+		mot.UIStroke.Enabled = not ici
 	end
 	i = i or demander()
 	if not i then
@@ -289,7 +293,7 @@ local function rayon(p, mien)
 	end
 	local article = cadre(vitrine, { Size = UDim2.fromOffset(370, 511), BackgroundTransparency = 1 })
 	local fiche = cadre(vitrine, { Position = UDim2.fromOffset(382, 0), Size = UDim2.fromOffset(268, 511), BackgroundTransparency = 1 })
-	local vignettes = cadre(vitrine, { Position = UDim2.fromOffset(382, 196), Size = UDim2.fromOffset(268, 120), BackgroundTransparency = 1 })
+	local vignettes = cadre(vitrine, { Position = UDim2.fromOffset(382, 160), Size = UDim2.fromOffset(276, 178), BackgroundTransparency = 1, Classe = "ScrollingFrame", ScrollBarThickness = 5, ScrollBarImageColor3 = C.JAUNE, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.Y })
 	local function montrer(k)
 		rang = math.clamp(k, 1, #fiches)
 		local a = fiches[rang]
@@ -314,27 +318,30 @@ local function rayon(p, mien)
 				gauche(texte(fiche, avantage, UDim2.fromOffset(236, 24), UDim2.fromOffset(32, 60 + n * 32), 20, C.OS))
 			end
 		else
-			gauche(petit(fiche, a.detail, UDim2.fromOffset(268, 62), UDim2.fromOffset(0, 112), 19, C.CREME)).TextYAlignment = Enum.TextYAlignment.Top
+			gauche(petit(fiche, a.detail, UDim2.fromOffset(268, 48), UDim2.fromOffset(0, 107), 17, C.CREME)).TextYAlignment = Enum.TextYAlignment.Top
 		end
 		if a.cout then
-			icone(fiche, "piece", 34, UDim2.fromOffset(17, 353))
-			gauche(texte(fiche, tostring(a.cout), UDim2.fromOffset(200, 40), UDim2.fromOffset(44, 333), 34, C.OS))
+			icone(fiche, "piece", 34, UDim2.fromOffset(17, 362))
+			gauche(texte(fiche, tostring(a.cout), UDim2.fromOffset(200, 40), UDim2.fromOffset(44, 342), 34, C.OS))
 		end
 		local couleur = a.etat == "equipe" and C.MOUSSE or a.etat == "indisponible" and C.ETEINT or C.JAUNE
-		bouton(fiche, a.prix, couleur, UDim2.fromOffset(268, 62), UDim2.fromOffset(0, 382), a.surClic)
+		bouton(fiche, a.prix, couleur, UDim2.fromOffset(268, 58), UDim2.fromOffset(0, 388), a.surClic)
 		if a.essayer then
 			bouton(fiche, "Essayer", C.CUIR, UDim2.fromOffset(268, 44), UDim2.fromOffset(0, 453), a.essayer)
 		end
 	end
 	local function ranger() -- toutes les vignettes, puis l'article en cours
-		local rangee = math.max(5, math.ceil(#fiches / 2)) -- deux rangs, plus serrés quand le rayon est plein
-		local large = 272 / rangee
+		vignettes.CanvasSize = UDim2.fromOffset(0, math.ceil(#fiches / 5) * 54) -- cinq par rang ; le quatrième rang dépasse à moitié : on devine que ça défile
 		for k, a in fiches do
-			local v = bouton(vignettes, "", C.CUIR, UDim2.fromOffset(large - 5, 52), UDim2.fromOffset((k - 1) % rangee * large, (k - 1) // rangee * 60), function()
+			local v = bouton(vignettes, "", C.CUIR, UDim2.fromOffset(48, 48), UDim2.fromOffset((k - 1) % 5 * 53, (k - 1) // 5 * 54), function()
 				montrer(k)
 			end)
 			v.Name = tostring(k)
-			icone(v, a.vignette[1], math.min(34, large - 11), UDim2.fromScale(0.5, 0.5), nil, a.vignette[2])
+			if a.vignette[3] then
+				UI.objet(v, a.vignette[3], UDim2.fromScale(1, 1), UDim2.new())
+			else
+				icone(v, a.vignette[1], 34, UDim2.fromScale(0.5, 0.5), nil, a.vignette[2])
+			end
 			if a.rarete then -- une pastille de rareté dans le coin
 				arrondir(cadre(v, { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = a.rarete[2] }), 4, 0)
 			end
@@ -343,6 +350,7 @@ local function rayon(p, mien)
 			end
 		end
 		montrer(rang)
+		vignettes.CanvasPosition = Vector2.new(0, math.max((rang - 1) // 5 - 1, 0) * 54)
 	end
 	if onglet == "robux" then
 		-- Les prix en Robux s'affichent dans la fenêtre d'achat de Roblox : elle seule fait foi.
@@ -392,8 +400,8 @@ local function rayon(p, mien)
 				UI.portrait(f, "raton2", taille, position, nil, a, true)
 			elseif cerf or a.slot == "pelage" or a.costume then
 				UI.portrait(f, a.slot == "arme" and a.id or cerf and "chasseur" or UI.PORTRAIT[joueur:GetAttribute("Classe") or "Carry"], taille, position, nil, a.slot ~= "arme" and a, true)
-			elseif a.slot == "tete" or a.slot == "visage" then
-				UI.portrait(f, a.id, taille, position, 6, nil, true)
+			elseif a.vehicule or a.animal then
+				UI.objet(f, a, taille, position, true)
 			else
 				icone(f, dessin, y and 150 or 200, y and UDim2.new(0.5, 0, 0, 145) or UDim2.fromOffset(185, 250), nil, a.couleur)
 			end
@@ -406,12 +414,12 @@ local function rayon(p, mien)
 			end
 			attendu = nil
 		end
-		carte(a.nom, a.conso and a.effet .. "\nEn réserve : " .. (i.stock[a.id] or 0) .. " / 3" or a.effet, prix, equipe and "equipe" or possede and "possede", function()
+		carte(a.nom, a.conso and a.effet .. "\nEn réserve : " .. (i.stock[a.id] or 0) .. " / 3" or a.effet, prix, equipe and "equipe" or possede and "possede" or a.rang and "indisponible", function()
 			attendu = { a.id, possede, i.stock[a.id] or 0 }
 			action:FireServer("article", a.id)
 			task.wait(0.35)
 			rafraichir(mien and "inventaire" or "boutique")
-		end, dessiner, { a.slot == "pelage" and "raton" or a.slot == "cerf" and "cerf" or dessin, a.couleur }, Catalogue.rarete(a), Catalogue.Essai[a.slot or ""] and not possede and function()
+		end, dessiner, { a.slot == "pelage" and "raton" or a.slot == "cerf" and "cerf" or dessin, a.couleur, EN_OBJET[a.slot or ""] and a or nil }, Catalogue.rarete(a), Catalogue.Essai[a.slot or ""] and not possede and function()
 			action:FireServer("essayer", a.id)
 			fermer() -- pour se voir
 		end, not possede and a.prix)
@@ -475,17 +483,75 @@ local function pageCarriere(p, moi)
 		texte(g, fini and "Terminé" or math.min(fait, but) .. " / " .. but .. "   +" .. CONFIG.PiecesSucces[palier], UDim2.fromOffset(104, 22), UDim2.fromOffset(308, 49), 16, fini and C.MOUSSE or C.JAUNE)
 	end
 end
+-- Talents et outil : tout vient des rangs, rien ne s'achète.
+local function pageTalents(p, i)
+	local moi = i.carriere
+	local function demande(quoi, valeur)
+		return function()
+			action:FireServer(quoi, valeur)
+			task.wait(0.35)
+			rafraichir("quetes")
+		end
+	end
+	local function ligne(x, k, dessin, nom, detail)
+		local f = cadre(p, { Position = UDim2.fromOffset(x, 126 + (k - 1) * 97), Size = UDim2.fromOffset(416, 89), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
+		lisere(f)
+		icone(f, dessin, 46, UDim2.fromOffset(40, 44))
+		gauche(texte(f, nom, UDim2.fromOffset(220, 26), UDim2.fromOffset(80, 8), 22, C.OS))
+		local t = gauche(petit(f, detail, UDim2.fromOffset(222, 40), UDim2.fromOffset(80, 35), 15, C.CREME))
+		t.TextYAlignment = Enum.TextYAlignment.Top
+		return f
+	end
+	local tete = cadre(p, { Position = UDim2.fromOffset(0, 58), Size = UDim2.fromOffset(840, 58), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.25 })
+	lisere(tete)
+	arrondir(cadre(tete, { Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(40, 40), BackgroundColor3 = moi.libres > 0 and C.JAUNE or C.ETEINT }), 20, 0)
+	texte(tete, tostring(moi.libres), UDim2.fromOffset(40, 28), UDim2.fromOffset(12, 15), 26, moi.libres > 0 and C.NUIT or C.OS).UIStroke.Enabled = false
+	gauche(texte(tete, moi.libres > 1 and "points à placer" or moi.libres == 1 and "point à placer" or "Prochain point au prochain rang", UDim2.fromOffset(300, 28), UDim2.fromOffset(64, 15), 22, C.OS))
+	gauche(petit(tete, "Un point et des outils viennent avec les rangs. Rien ne s'achète.", UDim2.fromOffset(260, 40), UDim2.fromOffset(376, 9), 15, C.CREME))
+	local place = 0
+	for k, t in CONFIG.Talents do
+		local n = moi.talents[t.id] or 0
+		place += n
+		local bilan = table.concat(t.bilan:format(math.round(math.max(n, 1) * t.pas * t.echelle * 10) / 10):split("."), ",")
+		local f = ligne(0, k, t.icone, t.nom, t.texte .. " : " .. bilan .. (n == 0 and " par niveau" or ""))
+		for x = 1, CONFIG.NiveauxTalent do
+			arrondir(cadre(f, { Position = UDim2.fromOffset(80 + (x - 1) * 62, 64), Size = UDim2.fromOffset(56, 10), BackgroundColor3 = x <= n and C.JAUNE or C.ETEINT }), 5, 0)
+		end
+		if n >= CONFIG.NiveauxTalent then
+			icone(f, "coche", 34, UDim2.fromOffset(374, 44))
+		elseif moi.libres > 0 then
+			bouton(f, "+", C.JAUNE, UDim2.fromOffset(58, 58), UDim2.fromOffset(345, 15), demande("talent", t.id))
+		end
+	end
+	local k = 0
+	for _, a in Catalogue.Articles do
+		if a.slot == "outil" then
+			k += 1
+			local porte, a_moi = i.equipe.outil == a.id, i.possede[a.id]
+			local quoi = a.effet:split("Raton : ")[2]
+			local f = ligne(424, k, a.dessin, a.nom, quoi:sub(1, 1):upper() .. quoi:sub(2))
+			bouton(f, porte and "Porté" or a_moi and "Prendre" or "Rang " .. a.rang, porte and C.MOUSSE or a_moi and C.JAUNE or C.ETEINT, UDim2.fromOffset(100, 46), UDim2.fromOffset(306, 21), demande("article", a.id))
+		end
+	end
+	if place > 0 then
+		bouton(tete, "Tout reprendre", C.CUIR, UDim2.fromOffset(170, 42), UDim2.fromOffset(658, 8), demande("talent", ""))
+	end
+end
 pages.quetes = { "QUÊTES", function(p)
 	local i = demander()
 	if not i then
 		return
 	end
-	UI.choix(p, { { false, "Du jour" }, { true, "Carrière" } }, carriere, UDim2.fromOffset(420, 46), UDim2.fromOffset(0, 0), function(v)
+	UI.choix(p, { { false, "Du jour" }, { true, "Carrière" }, { "talents", i.carriere.libres > 0 and "Talents (" .. i.carriere.libres .. ")" or "Talents" } }, carriere, UDim2.fromOffset(560, 46), UDim2.fromOffset(0, 0), function(v)
 		carriere = v
 		rafraichir("quetes")
 	end)
 	if carriere then
-		pageCarriere(p, i.carriere)
+		if carriere == true then
+			pageCarriere(p, i.carriere)
+		else
+			pageTalents(p, i)
+		end
 		return
 	end
 	for k, q in i.quetes do

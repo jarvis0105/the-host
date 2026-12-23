@@ -20,6 +20,12 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  for(const id of M.charger("Config.luau")[0].get("Aides").m.keys()){ev.tirer("aide",id);pas();const l=textes(ecran("Hud")).join(" ");if(/[{}]/.test(l))throw Error("touche non remplacée : "+l)}
  ev.tirer("aide","proche");pas();veut("Hud",{KeyboardAndMouse:"(Ctrl)",Gamepad:"(B)",Touch:"(bouton des pas)"}[mode]);A("Consigne","En cage !");pas();veut("Hud","En cage !");A("Consigne",undefined);
  ev.tirer("aide","sac");pas();veut("Hud","Livre en plusieurs");t+=11;pas();veut("Hud","Livre en plusieurs",false);
+ // l'œil au trésor : rien sans l'outil ; il montre le plus cher qui tient dans le sac, et suit ce qui reste de place
+ {const cs=M.game.GetService("CollectionService"),mk=(v,pl,x,y)=>{const o=new M.Inst("Part");o.pr.CFrame=new M.CF(new M.V(x,y,0));o.pr.Position=o.pr.CFrame.p;o.SetAttribute("Valeur",v);o.SetAttribute("Places",pl);o.tags.add("Butin");o.ecrit("Parent",M.workspace);return o},l=[mk(40,1,-30,4),mk(120,3,30,4),mk(90,1,0,18)];
+  A("SacMax",3);A("Sac","");pas();veut("HudRaton","Trésor",false);A("Outil","outil_oeil");pas();
+  const doigt=mode==="Touch",filon=()=>ecran("HudRaton").desc().find(x=>x.pr.Rotation!==undefined&&x.pr.Size?.X?.Offset===58&&x.pr.ZIndex===5);if(!doigt)veut("HudRaton","Trésor");if(!filon()?.pr.Visible||Math.abs(filon().pr.Rotation+90)>1)throw Error("filon : "+filon()?.pr.Rotation);
+  A("Sac","Vase:1:42");pas();if(!doigt){veut("HudRaton","Trésor",false);veut("HudRaton","Camionnette")}A("Sac","");l[1].Destroy();pas();if(!doigt)veut("HudRaton","En haut");
+  A("Outil",undefined);pas();if(filon()?.pr.Visible)throw Error("filon sans outil");l.forEach(o=>o.Destroy());A("SacMax",5);pas()}
  for(const a of["sprint","discret","marche"]){A("Allure",a);pas()}for(const d of[.9,.6,.2,1]){A("Danger",d);pas();if(d===.2)veut("HudRaton","COUCOU !")}pas();veut("HudRaton","COUCOU !",false);
  joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudRaton","À terre, 9 s");veut("HudRaton","En cage");veut("HudRaton","Éliminé");
  joueurs[0].SetAttribute("Statut","actif");pas();veut("HudRaton","9 s",false);A("Statut","aterre");A("DeboutA",n()+7);A("Vie",1);pas();veut("HudRaton","Debout dans");A("Statut","actif");pas();veut("HudRaton","Debout dans",false);ev.tirer("entendu");

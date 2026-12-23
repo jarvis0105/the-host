@@ -38,6 +38,8 @@ Les corps sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabri
 | T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
 | F / B | Lampe / emote | 5 | Embuscade : silence, puis coup double |
 
+**S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, jusqu'à 8 studs au-dessus du sol (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
+
 À la décharge : **M** ouvre le menu. En partie, **M** ouvre la pause (la partie continue) : paramètres et, pour les ratons, quitter la partie. Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 
 **Lieu et difficulté** : dans JOUER, chacun choisit ; le plus demandé gagne. Le manoir ; le chalet, dans la neige, où le cerf suit les traces plus longtemps ; l'abandonnée, plus noire, avec des portes tombées et un plancher qui grince ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent la durée, le cerf bot, le nombre d'objets et les pièces des ratons. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
@@ -64,7 +66,16 @@ Les skins de cerf ne se voient que sur le cerf.
 
 **Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
 
-**Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes à la décharge, sauf si on porte un titre. Rien de tout ça ne rend plus fort. Réglages : `Rangs`, `Reputation`, `Succes`.
+**Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes à la décharge, sauf si on porte un titre. Réglages : `Rangs`, `Reputation`, `Succes`.
+
+**Talents et outils** (M → Quêtes → Talents), pour les ratons. Ils aident vraiment en partie, donc **ils ne s'achètent pas**, ni en Robux ni en pièces (les pièces se vendent en Robux) : ils viennent avec les rangs.
+- *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), poids du butin (-12 %). Réglages : `Talents`.
+- *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers le plus beau butin que le sac peut prendre), balle de baseball (rang 3, lancers plus forts), haltère (rang 4, butin 30 % plus léger), sacoche (rang 5, une place de plus).
+
+**Boutique** : 131 articles, douze rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
+- *Véhicules* : celui de chaque raton prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
+- *Compagnons* : ils suivent partout, mais disparaissent dès que leur raton se cache ou marche discrètement.
+- *Traînées et effets* : à la décharge seulement, ils trahiraient les ratons.
 
 **Surnoms** : l'écran de fin dit ce que chacun a fait (« Aimant à hache », « Ange gardien »…). Liste : `Surnoms`.
 

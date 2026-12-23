@@ -3181,12 +3181,58 @@ end
 -- `o` en plus : zone, panneau. Renvoie ranger(objet) : le butin livré s'empile dans la camionnette, à la vue de tous.
 local function convoi(o)
 	local M, V, rgb = Enum.Material, Vector3.new, o.rgb
-	local Cy, NOIR, VERRE = Enum.PartType.Cylinder, rgb(26, 24, 25), rgb(70, 92, 108)
+	local Cy, NOIR = Enum.PartType.Cylinder, rgb(26, 24, 25)
 	local vehicules = {}
+	local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+	-- La carrosserie d'une place du convoi : la camionnette d'origine, ou le véhicule d'un raton (rayon « Véhicules » de la boutique).
+	local function carrosser(v, article)
+		for _, q in v.van:GetChildren() do
+			if q.Name ~= "Corps" then
+				q:Destroy()
+			end
+		end
+		local function poser(q)
+			local r = q[7] or Vector3.zero
+			local b = o.bloc(v.van, q[2], Vector3.zero, q[4], q[5] or M.SmoothPlastic, "Camionnette", q[6])
+			b.CFrame = v.cf * CFrame.new(q[3]) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
+			b.CastShadow = q[2].X * q[2].Y * q[2].Z > 12
+			if q[8] == "Vitre" then
+				b.Transparency = 0.75
+			elseif q[8] == "Feu" and q[3].X > 0 then
+				o.lumiere(b, 10, 0.8, rgb(255, 60, 50))
+			elseif q[8] == "Lampe" then
+				o.lumiere(b, 16, 1.4, q[4])
+			elseif q[8] == "Phare" then
+				local faisceau = Instance.new("SpotLight")
+				faisceau.Face, faisceau.Range, faisceau.Angle, faisceau.Brightness, faisceau.Parent = Enum.NormalId.Front, 24, 70, 1.6, b
+			elseif q[8] == "Pot" then
+				local fumee = Instance.new("Smoke")
+				fumee.Color, fumee.Opacity, fumee.RiseVelocity, fumee.Size, fumee.Parent = rgb(150, 148, 156), 0.08, 1, 0.6, b
+			end
+			return b
+		end
+		for _, q in (article and article.vehicule or Catalogue.fourgon(v.couleur))(v.ouvert) do
+			poser(q)
+		end
+		if v.ouvert then -- la rampe, et une lampe au plafond (dans l'air, si le véhicule n'a pas de toit)
+			poser({ "", V(5.4, 0.2, 5), V(0, 0.98, 8), rgb(120, 118, 124), M.DiamondPlate, nil, V(20, 0, 0) }).CanCollide = false
+			local lampe = poser({ "", V(2.4, 0.2, 1), V(0, 6.95, 2), rgb(255, 206, 140), M.Neon, nil, nil, "Lampe" })
+			if article and article.decouvert then
+				lampe.Transparency, lampe.CanCollide, lampe.CanQuery = 1, false, false
+			end
+		end
+		local mots = not article and v.mots or article and article.mots
+		for _, c in mots and { -1, 1 } or {} do
+			local e = o.panneau(v.van, V(article and 3 or 6.6, article and 1.2 or 2, 0.12), Vector3.zero, article and article.couleur or v.couleur, mots, 60)
+			e.TextColor3 = rgb(250, 240, 214)
+			e.Parent.Parent.CFrame = v.cf * (article and CFrame.new(c * 3.36, 3.9, -3.9) or CFrame.new(c * 3.36, 5.4, 1.9)) * CFrame.Angles(0, math.rad(c * 90), 0) -- une boutique roulante a déjà son guichet : le nom va sur la portière
+		end
+	end
 	local function fourgon(cf, couleur, mots, ouvert) -- l'arrière regarde +Z
 		local van = Instance.new("Model")
 		van.Name, van.WorldPivot, van.Parent = "Fourgon", cf, o.dossier
-		table.insert(vehicules, { van = van, cf = cf, libre = 0 })
+		local v = { van = van, cf = cf, libre = 0, couleur = couleur, mots = mots, ouvert = ouvert }
+		table.insert(vehicules, v)
 		local chauffeur = o.chauffeur(#vehicules)
 		if chauffeur then
 			chauffeur:ScaleTo(chauffeur:GetScale() * 0.8)
@@ -3195,64 +3241,11 @@ local function convoi(o)
 			chauffeur:PivotTo(cf * CFrame.new(-1.5, 2.2 + chauffeur:GetAttribute("Bas") * 0.8, -3))
 			chauffeur.Parent = van
 		end
-		local function p(l, h, pr, x, y, z, teinte, matiere, rot, forme)
-			local q = o.bloc(van, V(l, h, pr), Vector3.zero, teinte or couleur, matiere or M.Metal, "Camionnette", forme)
-			q.CFrame = cf * CFrame.new(x, y, z) * (rot or CFrame.identity)
-			q.CastShadow = l * h * pr > 12
-			return q
-		end
-		local sombre = couleur:Lerp(NOIR, 0.35)
-		p(6.6, 0.5, 11.6, 0, 1.5, 0, sombre)
-		p(6.2, 0.2, 7.4, 0, 1.85, 2, rgb(96, 72, 54), M.WoodPlanks)
-		for _, c in { -1, 1 } do
-			p(0.3, 5.4, 7.8, c * 3.15, 4.4, 1.9)
-			p(0.36, 0.5, 11.4, c * 3.18, 3, 0, rgb(226, 170, 60)) -- bande jaune
-			for _, z in { -3.6, 3.4 } do
-				p(0.9, 2.6, 2.6, c * 2.9, 1.3, z, NOIR, M.Rubber, nil, Cy)
-				p(1, 1.2, 1.2, c * 2.95, 1.3, z, rgb(150, 150, 156), nil, nil, Cy)
-			end
-			p(1, 0.8, 0.2, c * 2.4, 2.6, -5.9, rgb(255, 236, 190), M.Neon)
-			local feu = p(0.5, 1.2, 0.2, c * 3, 2.6, 5.86, rgb(255, 40, 36), M.Neon)
-			if c > 0 then
-				o.lumiere(feu, 10, 0.8, rgb(255, 60, 50))
-			end
-			if ouvert then -- portes arrière grandes ouvertes
-				p(0.25, 5.2, 3, c * 4.4, 4.4, 6.6, couleur, nil, CFrame.Angles(0, c * math.rad(-62), 0))
-			else
-				p(3.05, 5.2, 0.25, c * 1.55, 4.4, 5.75, couleur:Lerp(NOIR, 0.12))
-			end
-		end
-		p(6.6, 0.3, 7.8, 0, 7.2, 1.9)
-		p(6.4, 5.4, 0.3, 0, 4.4, -2, sombre) -- cloison
-		p(6.4, 2.6, 3.8, 0, 3, -3.9) -- cabine
-		p(6.2, 2.4, 0.12, 0, 5.4, -4.5, VERRE, M.Glass).Transparency = 0.75
-		p(0.12, 2.4, 2.6, 3.1, 5.4, -3.2, VERRE, M.Glass).Transparency = 0.75 -- rien du côté du chauffeur : vitre baissée
-		for _, c in { -1, 1 } do
-			p(0.3, 2.5, 0.3, c * 3, 5.45, -4.45)
-		end
-		p(0.14, 1.3, 1.3, -1.5, 4.5, -4, NOIR, M.Rubber, CFrame.Angles(math.rad(50), 0, 0) * CFrame.Angles(0, 0, math.rad(90)), Cy).CastShadow = false -- le volant
-		p(6.4, 0.3, 3, 0, 6.8, -3.2)
-		p(6.8, 0.8, 0.5, 0, 1.6, -5.95, rgb(70, 70, 76))
-		p(6.8, 0.6, 0.6, 0, 1.6, 5.95, rgb(70, 70, 76))
-		local phare = p(0.2, 0.2, 0.2, 0, 2.6, -6.1, rgb(255, 236, 190), M.Neon)
-		local faisceau = Instance.new("SpotLight")
-		faisceau.Face, faisceau.Range, faisceau.Angle, faisceau.Brightness, faisceau.Parent = Enum.NormalId.Front, 24, 70, 1.6, phare
-		local pot = p(0.9, 0.4, 0.4, 2.2, 1.1, 6.2, rgb(60, 58, 62), nil, CFrame.Angles(0, math.rad(90), 0), Cy)
-		local fumee = Instance.new("Smoke")
-		fumee.Color, fumee.Opacity, fumee.RiseVelocity, fumee.Size, fumee.Parent = rgb(150, 148, 156), 0.08, 1, 0.6, pot
-		for _, c in { -1, 1 } do
-			local e = o.panneau(van, V(6.6, 2, 0.12), Vector3.zero, couleur, mots, 60)
-			e.TextColor3 = rgb(250, 240, 214)
-			e.Parent.Parent.CFrame = cf * CFrame.new(c * 3.36, 5.4, 1.9) * CFrame.Angles(0, math.rad(c * 90), 0)
-		end
-		return p
+		carrosser(v)
 	end
-	local milieu = CFrame.new(o.zone.X, 0, o.zone.Z - 8.2)
-	local p = fourgon(milieu, rgb(206, 200, 190), "DÉMÉNAGEMENT\nEXPRESS", true)
+	fourgon(CFrame.new(o.zone.X, 0, o.zone.Z - 8.2), rgb(206, 200, 190), "DÉMÉNAGEMENT\nEXPRESS", true)
 	fourgon(CFrame.new(o.zone.X - 17, 0, o.zone.Z - 5) * CFrame.Angles(0, math.rad(-38), 0), rgb(70, 92, 84), "PIZZA\nPAS SUSPECTE")
 	fourgon(CFrame.new(o.zone.X + 17, 0, o.zone.Z - 5) * CFrame.Angles(0, math.rad(38), 0), rgb(150, 74, 44), "PLOMBIER\nDE NUIT")
-	o.lumiere(p(2.4, 0.2, 1, 0, 6.95, 2, rgb(255, 214, 150), M.Neon), 16, 1.4, rgb(255, 206, 140))
-	p(5.4, 0.2, 5, 0, 0.98, 8, rgb(120, 118, 124), M.DiamondPlate, CFrame.Angles(math.rad(20), 0, 0)).CanCollide = false -- rampe
 	-- Au sol : la zone où l'on livre, et des cônes
 	local function rond(d, h, couleur, matiere, voile, nom)
 		local q = o.bloc(o.dossier, V(h, d, d), o.zone + V(0, 0.05 + h / 2, 0), couleur, matiere, nom, Cy)
@@ -3325,13 +3318,12 @@ local function convoi(o)
 		disque.Transparency, disque.CastShadow, disque.CanCollide = q[2], false, false
 	end
 
-	-- Range le butin dans le premier véhicule présent et rend ceux qui partent (tous, à la dernière livraison).
-	return function(objets, dernier)
+	-- Range le butin dans le véhicule du raton s'il est là, sinon dans le premier présent, et rend ceux qui partent (tous, à la dernière livraison).
+	return function(objets, dernier, joueur)
 		local t, choisi = os.clock(), vehicules[1]
 		for _, v in vehicules do
-			if v.libre <= t and not dernier then -- la dernière fois, toujours celui du milieu : ses portes sont ouvertes, l'équipage saute dedans
+			if v.libre <= t and not dernier and (choisi.libre > t or v.joueur == joueur) then -- la dernière fois, toujours celui du milieu : ses portes sont ouvertes, l'équipage saute dedans
 				choisi = v
-				break
 			end
 		end
 		for n, objet in objets do
@@ -3350,6 +3342,16 @@ local function convoi(o)
 		end
 		choisi.libre = t + r.absence
 		return partants
+	end, function(joueurs) -- au départ, les véhicules des ratons prennent les places, celle du milieu d'abord
+		local k = 0
+		for _, j in joueurs do
+			local article = Catalogue.ParId[j:GetAttribute("Vehicule") or ""]
+			if article and vehicules[k + 1] then
+				k += 1
+				vehicules[k].joueur = j
+				carrosser(vehicules[k], article)
+			end
+		end
 	end
 end
 
@@ -3418,6 +3420,14 @@ do
 		{ V(0.62, 0.44, 0.62), V(-0.42, 0.82, 0), ACIER, M.Metal, Bo, CFrame.Angles(0, 0, 0.45) }, { V(0.62, 0.44, 0.62), V(0.42, 0.82, 0), ACIER, M.Metal, Bo, CFrame.Angles(0, 0, -0.45) }, { V(0.07, 0.4, 0.07), V(0, 0.82, 0), C(60, 58, 62), M.Metal }, { V(0.24, 0.18, 0.18), V(0, 1.02, 0), OR, M.Metal },
 		{ V(0.16, 0.42, 0.16), V(-0.42, -0.72, 0), OR, M.Metal, nil, CFrame.Angles(0, 0, -0.5) }, { V(0.16, 0.42, 0.16), V(0.42, -0.72, 0), OR, M.Metal, nil, CFrame.Angles(0, 0, 0.5) },
 	}
+
+	-- La balle de baseball : deux arcs de couture rouge.
+	local balle = { son = "frappe", touche = "STRIKE !", { V(1, 1, 1), V(0, 0, 0), C(240, 236, 224), M.SmoothPlastic, Bo } }
+	for k = 0, 9 do
+		local a, c = (k % 5 - 2) * 0.42, k < 5 and 1 or -1
+		table.insert(balle, { V(0.2, 0.05, 0.05), V(c * (0.47 - math.abs(a) * 0.2), math.sin(a) * 0.44, -0.2 - math.cos(a) * 0.12), C(196, 40, 44), M.SmoothPlastic, nil, CFrame.Angles(0, c * 1, c * a) })
+	end
+	PROJECTILES.Balle = balle
 
 	-- La citrouille : huit côtes, une queue tordue, et un sourire qui n'est plus tout frais.
 	local citrouille = { son = "craquement", casse = true, { V(1.1, 1.05, 1.1), V(0, 0, 0), C(176, 84, 24), M.SmoothPlastic, Bo } }
