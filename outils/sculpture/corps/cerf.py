@@ -91,10 +91,10 @@ pied=[('botte',loft((.49,-3.30,.25),(.55,-3.36,-.70),[(0,.13,.20,.18),(.12,.165,
 def rp(P,m):
     r=np.zeros(len(P),'f4');q=m==I['botte'];p=P[q];la=(p[:,2]<-.02)*(p[:,2]>-.42)*lisse(abs(p[:,0]-.52),.115,.10);r[q]=.005*bruit(p,3,2)+.010*crete(p,1.4)**3+la*.014*(np.sin(p[:,2]*75)>.1)-.010*lisse(abs(p[:,2]+.47-.05*np.cos((p[:,0]-.54)*9)),.012,0);q=m==I['semelle'];r[q]=.006*np.sign(np.sin(P[q,2]*60));return r
 # --- bras : manches roulées au-dessus du coude, avant-bras secs et velus
-haut=[('chemise',loft(EP+[-.06,.06,0],CO,[(-.04,.20,.24,.26),(.12,.25,.29,.30),(.35,.215,.235,.25),(.62,.175,.19,.20),(.80,.165,.175,.18)],bouts=.12),0),('chemise',loft(EP,CO,[(.70,.185,.195,.20),(.78,.215,.225,.23),(.92,.21,.22,.225),(.96,.19,.20,.205)],bouts=.04),.015),('peau',loft(EP,CO,[(.7,.12,.13,.14),(1.06,.115,.125,.13)],bouts=.06),0)]
+haut=[('chemise',loft(EP+[-.06,.06,0],CO,[(-.04,.19,.23,.25),(.12,.22,.26,.275),(.35,.165,.18,.195),(.62,.135,.145,.155),(.80,.13,.14,.145)],bouts=.12),0),('chemise',loft(EP,CO,[(.70,.15,.16,.165),(.78,.178,.188,.193),(.92,.175,.185,.19),(.96,.155,.165,.17)],bouts=.04),.015),('peau',loft(EP,CO,[(.7,.09,.10,.105),(1.06,.085,.095,.10)],bouts=.06),0)]
 def rh(P,m):
     r=np.zeros(len(P),'f4');q=m==I['chemise'];p=P[q];t=lignes(p,EP,CO);r[q]=.036*plis(p,1.2,(1,.6,1))*(t<.72)+.013*np.sin(t*95+bruit(p,1.4)*1.3)*(t>.72)*(t<.95);q=m==I['peau'];r[q]=poils(P[q],(1,.2,1),5,.006);return r
-avant=[('peau',loft(CO,PO,[(-.08,.105,.115,.125),(.05,.12,.125,.13),(.25,.135,.15,.135,0,.01),(.55,.105,.12,.11),(.85,.075,.092,.088),(1.05,.072,.09,.085)],bouts=.05),0),('peau',cap(CO+[0,.02,.09],CO+[.01,-.1,.07],.055,.04),.05)]
+avant=[('peau',loft(CO,PO,[(-.08,.082,.09,.098),(.05,.092,.098,.102),(.25,.10,.112,.102,0,.008),(.55,.078,.09,.083),(.85,.06,.074,.07),(1.05,.062,.078,.074)],bouts=.05),0),('peau',cap(CO+[0,.02,.09],CO+[.01,-.1,.07],.045,.032),.05)]
 def ra(P,m):
     t=lignes(P,CO,PO);an=np.arctan2(P[:,0]-1.23,-(P[:,2]-.03));return poils(P,(1,.2,1),5.5,.007)+.010*np.sin(an*5+t*5)*lisse(t,1.05,.3)*lisse(t,0,.2)
 D,GR=main(PO,1.12,.052,(40,52,40),.085,.115,.27)
@@ -107,6 +107,10 @@ def fer(P):
     q=P-C0;z=-q[:,2]-1.92;y=-q[:,1];x=abs(q[:,0]);hz=np.interp(y,[-.24,-.12,.10,.30,.52,.72,.80],[.10,.115,.115,.15,.27,.40,.42]);ce=np.interp(y,[-.24,.1,.8],[0,0,.06]);bord=.80-.55*(z-.06)**2*1.0
     ep_=np.interp(y,[-.24,.12,.35,.80],[.085,.085,.045,.004]);return np.maximum.reduce([abs(z-ce)-hz,x-ep_,y-bord,-.24-y])*.8
 fer.b=(C0+V3(-.12,-.90,-2.5),C0+V3(.12,.30,-1.4))
+# une hache lourde : le fer grossi de moitié
+fer_,GROS,C1=fer,1.5,C0+V3(0,0,-1.92)
+fer=lambda P:GROS*fer_(C1+(P-C1)/GROS)
+fer.b=tuple(C1+(b-C1)*GROS for b in fer_.b)
 arme=[('manche',chaine([C0+V3(0,.0,.62),C0+V3(0,.015,.1),C0+V3(0,-.01,-.9),C0+V3(0,0,-2.10)],[.058,.052,.047,.055]),0),('fer',fer,0),('manche',ell(C0+V3(0,0,.64),(.075,.078,.06)),.03),('sangle',cap(C0+V3(0,.0,-1.62),C0+V3(0,.0,-1.76),.066,.07),0),('sangle',cap(C0+V3(0,.01,.28),C0+V3(0,.012,-.16),.060,.060),0)]
 def rw(P,m):
     r=np.zeros(len(P),'f4');q=m==I['manche'];r[q]=.004*bruit(P[q],3,2,(1,1,.12));q=m==I['sangle'];r[q]=.006*np.sin(P[q,2]*110+P[q,0]*30);q=m==I['fer'];r[q]=.004*bruit(P[q],2.4,3);return r
@@ -172,7 +176,7 @@ def peindre(mat,P,N,cour,occ,nom,sk):
         c1=un(rv(128,122,116) if mat!='bouton' else rv(190,176,150))*(1+.10*b2)[:,None];met[:]=.85 if mat!='bouton' else 0;rug[:]=.42
         ro=lisse(bruit(P,1.8,4),.2,1.3)
         if mat=='fer':
-            f_=lisse(-(P[:,1]-C0[1]),.60,.70);c1=melange(c1*.42,un(rv(168,164,158)),np.clip(f_+us*.7,0,1));sg=lisse(bruit(P,1.2,3,(1,.5,1),8),-.2,.6)*lisse(-(P[:,1]-C0[1]),.38,.62);c1=melange(c1,un(rv(74,8,7)),sg*.9);met=met*(1-sg)*(1-ro*.8);ro=ro*(1-sg)
+            f_=lisse(-(P[:,1]-C0[1])*(1/GROS),.60,.70);c1=melange(c1*.42,un(rv(168,164,158)),np.clip(f_+us*.7,0,1));sg=lisse(bruit(P,1.2,3,(1,.5,1),8),-.2,.6)*lisse(-(P[:,1]-C0[1])*(1/GROS),.38,.62);c1=melange(c1,un(rv(74,8,7)),sg*.9);met=met*(1-sg)*(1-ro*.8);ro=ro*(1-sg)
         c1=melange(c1,un(rv(88,46,24)),ro*.7);rug+=ro*.3
     elif mat=='manche':c1=un(rv(96,60,34))*(1+.22*bruit(P,3,3,(1,1,.1)))[:,None];c1=melange(c1,un(rv(40,24,16)),lisse(bruit(P,.9,2),.3,1.5)*.6);rug-=.2
     else:c1=un(rv(255,0,255))

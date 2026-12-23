@@ -443,11 +443,11 @@ DANSES.allures = {
 			return { h, 20 + math.max(k * sens, 0) * (44 + course * 18) * pas, nil, -sens * 3 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
-		local buste = 20 + course * 12 + choc * 5 + c.souffle * 3
+		local buste = 27 + course * 5 + choc * 4 + c.souffle * 3
 		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2, c.guette + s * 7 * pas, c.casse)
 		p.LeftShoulder, p.LeftElbow = A(20 - s * 32 * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A(24 + math.max(-s, 0) * 26 * pas)
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
-		p.RightWrist = A(-30, -38, 0) -- le fer vers le bas, la lame de biais : on la voit de face
+		p.RightWrist = A(-56 + pas * 26, -10 - pas * 24, 0) -- à l'arrêt, la hache pend ; en marche, la lame de biais : on la voit de face
 	end,
 	chevalier = function(p, c, s, k, pas, t) -- droit, lourd, d'un bloc : tout le poids du fer sur chaque pas
 		local choc = math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 4 * pas
