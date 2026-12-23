@@ -890,7 +890,7 @@ local function place(o)
 		b(V(0.3, 0.3, 0.16), lieu("quetes", -146) * CFrame.new(k * 3, 3.7, 0.45), ROUGE, M.Metal)
 	end
 	ouvrePage(quetes.Parent.Parent, "QUÊTES", "quetes")
-	affiche(ici(-20, 0, -30.6, 8), 9.4, 8, "LE CASSE EN 4 TEMPS\n\n1. Entrez par-derrière\n2. Remplissez vos sacs\n3. Rapportez tout ici\n4. Évitez le cerf", 48)
+	affiche(ici(-20, 0, -30.6, 8), 9.4, 8, "LE CASSE EN 4 TEMPS\n\n1. Entrez par la porte\n2. Remplissez vos sacs\n3. Filez par-derrière\n4. Évitez le cerf", 48)
 	-- Guirlandes tendues entre des poteaux : { x, hauteur, z }.
 	local function guirlande(p, q, creux)
 		local n = 8
@@ -2997,6 +2997,186 @@ local function annexes(o)
 	return { V(-50, 1, -37), V(48, 1, -40), V(-55.6, 1, -51), V(50, 1, -52) }
 end
 
+-- La rue et le devant du manoir : c'est par là que les ratons arrivent. `o` : { rgb, bloc (dans le décor), lumiere, mx = demi-largeur, mz = façade, gx, gz = bord du jardin }.
+local function rue(o)
+	local M, V, rgb, mz, gz = Enum.Material, Vector3.new, o.rgb, o.mz, o.gz
+	local Cy, NOIR, BOIS, BRAISE = Enum.PartType.Cylinder, rgb(28, 27, 32), rgb(84, 62, 50), rgb(255, 170, 70)
+	local rng = Random.new(9)
+	local function b(l, h, p, x, y, z, couleur, matiere, rot, forme, nom) -- y : le centre
+		local q = o.bloc(V(l, h, p), V(x, y, z), couleur, matiere, nom or "Haie", forme)
+		if rot then
+			q.CFrame *= rot
+		end
+		q.CastShadow = l * h * p > 14
+		return q
+	end
+	local function a(x, y, z)
+		return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0))
+	end
+	local FEUILLES = { rgb(44, 78, 46), rgb(56, 94, 50), rgb(70, 108, 56), rgb(38, 66, 44) }
+	local function feuille()
+		return FEUILLES[rng:NextInteger(1, 4)]
+	end
+	-- Une haie : muret de pierre, cœur sombre, puis des touffes inégales. Mal taillée : elle appartient à un cerf.
+	local function haie(x1, x2, z)
+		local l, x = x2 - x1, (x1 + x2) / 2
+		b(l, 1.1, 2.8, x, 0.55, z, rgb(92, 88, 96), M.Cobblestone)
+		b(l + 0.3, 0.24, 3.1, x, 1.2, z, rgb(120, 114, 118), M.Slate)
+		b(l - 0.4, 2.8, 1.9, x, 2.7, z, rgb(30, 52, 36), M.Grass)
+		local n = math.max(2, math.round(l / 2.1))
+		for k = 1, n do
+			local e = l / n
+			local cx = x1 + e * (k - 0.5)
+			local h = 2.6 + rng:NextNumber(0, 0.7)
+			b(e * 1.06, h, 2.3 + rng:NextNumber(0, 0.5), cx, 1.3 + h / 2, z, feuille(), M.LeafyGrass, a(0, rng:NextNumber(-7, 7), rng:NextNumber(-3, 3)))
+			b(e * 0.7, 0.6, 1.5, cx + rng:NextNumber(-0.4, 0.4), 1.4 + h, z + rng:NextNumber(-0.3, 0.3), feuille(), M.LeafyGrass, a(0, rng:NextNumber(-30, 30), rng:NextNumber(-8, 8)))
+			for _, c in { -1, 1 } do
+				b(e * 0.6, 1, 0.5, cx + rng:NextNumber(-0.5, 0.5), rng:NextNumber(1.9, 3.4), z + c * 1.35, feuille(), M.LeafyGrass, a(0, rng:NextNumber(-16, 16), rng:NextNumber(-20, 20)))
+			end
+			if k % 3 == 1 then -- une branche a échappé au sécateur, une autre a fleuri
+				b(0.14, 1.5, 0.14, cx, 2.1 + h, z, BOIS, M.Wood, a(rng:NextNumber(-16, 16), 0, rng:NextNumber(-20, 20)))
+				b(0.55, 0.45, 0.55, cx + 0.1, 2.8 + h, z, feuille(), M.LeafyGrass, a(0, 30, 20))
+				for q = 0, 1 do
+					b(0.36, 0.36, 0.2, cx + 0.5 - q * 0.8, 2.6 + q * 0.7, z + 1.66, k % 2 == 0 and rgb(196, 70, 74) or rgb(222, 206, 176), M.Fabric, a(0, 0, 45))
+				end
+			end
+		end
+	end
+	local z = gz + 2.6
+	haie(-o.gx, -15.4, z)
+	haie(15.4, o.mx + 1, z)
+	haie(o.mx + 15, o.gx, z)
+	-- De part et d'autre du portail, deux buis taillés à la hache : le cerf, et son repas préféré.
+	for _, s in { -1, 1 } do
+		b(3.6, 1.6, 3.6, s * 13.4, 0.8, z, rgb(92, 88, 96), M.Cobblestone)
+		b(4, 0.3, 4, s * 13.4, 1.7, z, rgb(120, 114, 118), M.Slate)
+		b(2.6, 1.5, 2.4, s * 13.4, 2.6, z, FEUILLES[1], M.LeafyGrass)
+		b(2.9, 2.5, 2.7, s * 13.4, 4.4, z, FEUILLES[2], M.LeafyGrass)
+		b(s < 0 and 1.2 or 1, s < 0 and 1.3 or 0.8, 1.3, s * 13.4, 3.9, z + 1.7, FEUILLES[3], M.LeafyGrass)
+		b(0.5, 0.36, 0.3, s * 13.4, s < 0 and 4.3 or 4.1, z + 2.4, NOIR, M.Slate)
+		for _, c in { -1, 1 } do
+			b(0.44, 0.4, 0.2, s * 13.4 + c * 0.72, 5, z + 1.42, s < 0 and rgb(255, 60, 44) or rgb(240, 232, 214), s < 0 and M.Neon or M.SmoothPlastic, a(0, 0, s < 0 and c * 16 or 0))
+			if s < 0 then
+				for _, t in { { 1.1, 6.6, 2.2, -34 }, { 2, 7.8, 1.9, -12 }, { 1.95, 7.3, 1.4, -72 }, { 1.2, 7.4, 1.2, 14 } } do -- sa ramure : du bois mort
+					b(0.3, t[3], 0.3, s * 13.4 + c * t[1], t[2], z, rgb(150, 128, 98), M.Wood, a(0, 0, c * t[4]))
+				end
+			else
+				b(0.9, 0.9, 0.7, s * 13.4 + c, 5.9, z, FEUILLES[2], M.LeafyGrass, a(0, 0, 45))
+				b(1.05, 0.8, 0.12, s * 13.4 + c * 0.72, 4.95, z + 1.36, FEUILLES[4]:Lerp(NOIR, 0.6), M.LeafyGrass, a(0, 0, c * -12))
+			end
+		end
+	end
+	-- La grille du portail, restée ouverte : deux battants de fer.
+	for _, s in { -1, 1 } do
+		local cf = CFrame.new(s * 8, 0, gz) * a(0, s * 72)
+		local function fer(l, h, x, y)
+			local q = b(l, h, 0.24, 0, 0, 0, rgb(44, 42, 50), M.Metal, nil, nil, "Grille")
+			q.CFrame, q.CanCollide = cf * CFrame.new(-s * x, y, 0), false
+		end
+		fer(6.4, 0.3, 3.2, 1)
+		fer(6.4, 0.3, 3.2, 6)
+		for k = 0, 6 do
+			fer(0.24, 7 + math.sin(k / 6 * math.pi) * 1.4, 0.2 + k, 4)
+			local pointe = b(0.44, 0.44, 0.24, 0, 0, 0, rgb(44, 42, 50), M.Metal, nil, nil, "Grille")
+			pointe.CFrame, pointe.CanCollide = cf * CFrame.new(-s * (0.2 + k), 7.6 + math.sin(k / 6 * math.pi) * 0.7, 0) * a(0, 0, 45), false
+		end
+	end
+	-- Massifs au pied de la façade, lierre qui grimpe, citrouilles sur les marches.
+	for _, s in { -1, 1 } do
+		b(24, 0.5, 2.6, s * 28, 0.3, mz + 4.4, rgb(58, 44, 38), M.Ground, nil, nil, "Massif")
+		b(24.6, 0.7, 0.4, s * 28, 0.4, mz + 5.8, rgb(120, 114, 118), M.Cobblestone, nil, nil, "Massif")
+		for k = 0, 8 do
+			local x, h = s * (17.6 + k * 2.6), rng:NextNumber(1, 1.9)
+			b(1.7, h, 1.5, x, 0.5 + h / 2, mz + 4.4, feuille(), M.LeafyGrass, a(0, k * 31, 0), nil, "Massif").CanCollide = false
+			for q = 0, 2 do
+				b(0.4, 0.4, 0.4, x - 0.5 + q * 0.5, 0.7 + h, mz + 4.8 - q * 0.4, ({ rgb(196, 70, 74), rgb(222, 206, 176), rgb(196, 140, 60) })[k % 3 + 1], M.Fabric, a(20, q * 40, 45), nil, "Massif").CanCollide = false
+			end
+		end
+		for k = 0, 21 do -- le lierre suit l'angle de la tour, plus rare en montant
+			local h = k * 0.85
+			b(rng:NextNumber(1, 2.2), rng:NextNumber(0.8, 1.4), 0.24, s * (44 + rng:NextNumber(0, 1) * math.max(0.6, 5 - h * 0.24)), 1 + h, mz + 8.2, feuille(), M.LeafyGrass, a(0, 0, rng:NextNumber(-30, 30)), nil, "Lierre").CanCollide = false
+		end
+		local cx, cz = s * 5.8, mz + 11.4
+		b(1.9, 1.5, 1.9, cx, 0.95, cz, rgb(190, 98, 34), M.SmoothPlastic, nil, nil, "Citrouille")
+		b(2.1, 1.2, 1.4, cx, 0.95, cz, rgb(206, 110, 40), M.SmoothPlastic, nil, nil, "Citrouille")
+		b(0.3, 0.6, 0.3, cx, 1.9, cz, rgb(76, 84, 46), M.Wood, a(0, 0, 16), nil, "Citrouille")
+		for _, c in { -1, 1 } do
+			b(0.4, 0.4, 0.12, cx + c * 0.45, 1.2, cz + 0.96, BRAISE, M.Neon, a(0, 0, 45), nil, "Citrouille")
+		end
+		o.lumiere(b(1.1, 0.24, 0.12, cx, 0.7, cz + 0.96, BRAISE, M.Neon, nil, nil, "Citrouille"), 9, 0.9, BRAISE)
+	end
+	-- La voiture du cerf : un vieux break, une ramure ficelée sur la galerie.
+	local cf = CFrame.new(o.mx + 7.8, 0, 73)
+	local function v(l, h, p, x, y, zz, couleur, matiere, rot, forme)
+		local q = b(l, h, p, 0, 0, 0, couleur, matiere or M.Metal, nil, forme, "Voiture")
+		q.CFrame = cf * CFrame.new(x, y, zz) * (rot or CFrame.identity)
+		return q
+	end
+	local ROUGE, CHROME, VERRE = rgb(128, 42, 38), rgb(156, 152, 156), rgb(52, 68, 84)
+	v(6.4, 1.5, 13, 0, 1.9, 0, ROUGE)
+	v(6.1, 0.9, 13.1, 0, 2.7, 0, ROUGE:Lerp(NOIR, 0.12))
+	v(5.6, 0.3, 4, 0, 3.25, -4.2, ROUGE, nil, a(3))
+	for _, s in { -1, 1 } do
+		v(0.14, 0.9, 12, s * 3.2, 2.1, 0, rgb(112, 78, 50), M.Wood) -- les flancs en bois
+		v(0.18, 0.16, 12.4, s * 3.22, 2.62, 0, CHROME)
+		for _, zz in { -2.1, 1.1, 4.2, 6.3 } do
+			v(0.3, 1.8, 0.3, s * 2.75, 4.1, zz, ROUGE, nil, a(zz < -2 and 24 or 0))
+		end
+		for _, zz in { -0.4, 2.7, 5.3 } do
+			v(0.12, 1.4, 2.4, s * 2.72, 4.05, zz, VERRE, M.Glass)
+			v(0.2, 0.2, 0.7, s * 3.26, 2.95, zz + 0.4, CHROME)
+		end
+		for _, zz in { -4, 4.5 } do
+			v(0.9, 2.5, 2.5, s * 2.9, 1.25, zz, NOIR, M.Rubber, nil, Cy)
+			v(0.96, 1.4, 1.4, s * 2.92, 1.25, zz, CHROME, nil, nil, Cy)
+			v(0.4, 0.3, 3.2, s * 3.1, 2.65, zz, ROUGE:Lerp(NOIR, 0.3))
+		end
+		v(0.7, 0.4, 0.4, s * 3.4, 3.5, -2.2, ROUGE) -- rétroviseur
+		v(0.2, 0.4, 5.6, s * 2.2, 5.3, 2, NOIR)
+		v(1, 0.9, 0.2, s * 2.3, 2.5, 6.6, rgb(200, 40, 36), M.Neon)
+		v(1.3, 1.3, 0.2, s * 2.3, 2.4, -6.5, CHROME)
+		local phare = v(0.95, 0.95, 0.2, s * 2.3, 2.4, -6.6, rgb(255, 240, 200), M.Neon)
+		local faisceau = Instance.new("SpotLight")
+		faisceau.Face, faisceau.Range, faisceau.Angle, faisceau.Brightness, faisceau.Parent = Enum.NormalId.Front, 26, 45, 2, phare
+		for _, t in { { 0.8, 6.3, 0.4, 2.2, 58 }, { 1.9, 7, 0.4, 1.7, 14 }, { 1.5, 6.9, 1, 1.4, -20 } } do -- la ramure
+			v(0.32, t[4], 0.32, s * t[1], t[2], 1 + t[3], rgb(206, 190, 158), M.Limestone, a(-20, 0, s * -t[5]))
+		end
+	end
+	v(5.2, 0.26, 8.6, 0, 5, 2.2, ROUGE:Lerp(NOIR, 0.1))
+	v(5, 1.5, 0.12, 0, 4.1, -2.4, VERRE, M.Glass, a(24))
+	v(4.8, 1.3, 0.12, 0, 4.1, 6.4, VERRE, M.Glass)
+	v(3.2, 0.8, 0.2, 0, 2.4, -6.55, NOIR)
+	for k = -2, 2 do
+		v(0.12, 0.8, 0.24, k * 0.6, 2.4, -6.6, CHROME)
+	end
+	for _, zz in { -6.8, 6.8 } do
+		v(6.7, 0.5, 0.5, 0, 1.4, zz, CHROME)
+	end
+	v(1.8, 0.7, 0.1, 0, 2, 6.62, rgb(222, 214, 190))
+	for _, zz in { 0.4, 3.6 } do
+		v(4.8, 0.2, 0.3, 0, 5.55, zz, NOIR)
+	end
+	v(4.4, 0.12, 0.3, 0, 5.9, 1.2, rgb(190, 132, 52), M.Fabric) -- la sangle
+	-- Au bord de la rue : poubelles du voisin, sac éventré, bouche d'incendie.
+	for k, x in { -21, -23.6 } do
+		b(2.8, 2, 2, x, 2, gz + 6.4, rgb(70, 84, 76), M.CorrodedMetal, a(0, 0, 90), Cy, "Rue")
+		b(0.24, 2.3, 2.3, x + (k == 1 and 0.3 or 0), k == 1 and 3.6 or 3.4, gz + 6.4, rgb(104, 104, 110), M.Metal, a(0, 0, k == 1 and 78 or 90), Cy, "Rue")
+	end
+	b(1.8, 1.2, 1.6, -18.8, 1.1, gz + 6.2, NOIR, M.Fabric, a(0, 20, 8), nil, "Rue")
+	for k = 0, 3 do
+		b(0.7, 0.16, 0.5, -17.6 + k * 0.6, 0.65, gz + 5.6 + k % 2, ({ rgb(196, 140, 60), rgb(206, 200, 190), rgb(150, 74, 44), rgb(96, 120, 70) })[k + 1], M.Cardboard, a(0, k * 47), nil, "Rue").CanCollide = false
+	end
+	for _, q in { { 1.9, 1, 1.6 }, { 0.5, 1.5, 0.7 }, { 0.6, 0.8, 2.9 } } do
+		b(q[1], q[2], q[2], 22, q[3], gz + 6.4, rgb(166, 48, 40), M.Metal, a(0, 0, 90), Cy, "Rue")
+	end
+	b(1.7, 0.5, 0.5, 22, 1.9, gz + 6.4, rgb(196, 160, 70), M.Metal, nil, Cy, "Rue")
+	-- Bornes invisibles : on arrive ici, on ne part pas en ville.
+	for _, q in { { 1, 40, -41.5, gz + 5 }, { 1, 40, 41.5, gz + 5 }, { 84, 1, 0, gz + 24.5 } } do
+		local mur = b(q[1], 40, q[2], q[3], 20, q[4], NOIR, nil, nil, nil, "Barriere")
+		mur.Transparency, mur.CastShadow, mur.CanQuery = 1, false, false
+	end
+end
+
 -- Le convoi des voleurs, au fond du jardin : trois véhicules moteur allumé, un raton au volant. Chargé, un véhicule file vers l'horizon. On charge le butin par l'arrière de celui du milieu.
 -- `o` en plus : zone, panneau. Renvoie ranger(objet) : le butin livré s'empile dans la camionnette, à la vue de tous.
 local function convoi(o)
@@ -3496,4 +3676,4 @@ local function fetes(o)
 end
 
 
-return { garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, lieu = lieu, PROJECTILES = PROJECTILES }
+return { rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, lieu = lieu, PROJECTILES = PROJECTILES }

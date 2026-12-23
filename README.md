@@ -1,6 +1,6 @@
 # Trash Bandits
 
-Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à quatre ratons voleurs**, joués par de vraies personnes ; seul, on affronte un cerf joué par l'ordinateur. Les ratons partent des camionnettes, vident la maison et rapportent le butin. Le cerf les écoute, les met à terre et les capture.
+Jeu Roblox d'horreur-comédie en multijoueur : **un cerf chasseur contre un à quatre ratons voleurs**, joués par de vraies personnes ; seul, on affronte un cerf joué par l'ordinateur. Les ratons entrent par la porte d'entrée, vident la maison et chargent le butin dans les camionnettes garées derrière. Le cerf les écoute, les met à terre et les capture.
 
 **Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire). Sources et licences : [CREDITS.md](CREDITS.md).
 

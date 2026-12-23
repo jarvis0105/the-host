@@ -533,6 +533,7 @@ local function porteBattante(dossier, base, leLongDeX, rng, angle)
 			bruit(joueur, CONFIG.PorteeBruit.porte)
 		end
 	end)
+	return battant
 end
 
 -- Décor posé contre un mur : `normale` pointe vers l'intérieur de la pièce.
@@ -1899,17 +1900,15 @@ local function construireMaison(plan, rng)
 	DEHORS.manoir(dehors)
 	local caches = DEHORS.annexes(dehors)
 
-	-- Porte d'entrée verrouillée, perron, et zone de fuite juste derrière.
+	-- La porte d'entrée : c'est par là que les ratons arrivent. Elle s'ouvre vers l'intérieur.
 	local s = centre(plan.sortie) + Vector3.new(0, 0, T / 2)
-	maison.porte = creerPart({ Name = "PorteEntree", Size = Vector3.new(P, HP, 0.8), Position = s + Vector3.new(0, HP / 2, 0), Color = rgb(150, 50, 50), Material = M.Wood }, dossier)
-	bloc(dossier, Vector3.new(0.5, 0.5, 0.5), s + Vector3.new(2.6, HP / 2, -0.6), COULEURS.or_, M.Metal)
-	bloc(dossier, Vector3.new(0.5, 0.5, 0.5), s + Vector3.new(2.6, HP / 2, 0.6), COULEURS.or_, M.Metal)
+	porteBattante(dossier, s, true, rng, 100).Color = rgb(150, 50, 50)
 	-- Grand porche en bois sur toute la largeur de la pièce : plancher, poteaux, rambarde, toit avancé, marches.
 	local profPorche = 10
 	bloc(dossier, Vector3.new(T, 1, profPorche), s + Vector3.new(0, -0.5, profPorche / 2), rgb(150, 105, 70), M.WoodPlanks, "Porche")
 	for k = 0, 4 do
 		local x = -T / 2 + 0.6 + k * (T - 1.2) / 4
-		bloc(dossier, Vector3.new(0.9, HP + 3, 0.9), s + Vector3.new(x, (HP + 3) / 2, profPorche - 0.6), BOISERIE, M.Wood, "Poteau")
+		local _ = k ~= 2 and bloc(dossier, Vector3.new(0.9, HP + 3, 0.9), s + Vector3.new(x, (HP + 3) / 2, profPorche - 0.6), BOISERIE, M.Wood, "Poteau")
 	end
 	for _, sx in { -1, 1 } do
 		-- Rambarde de chaque côté, l'entrée reste libre au milieu.
@@ -1938,16 +1937,11 @@ local function construireMaison(plan, rng)
 	bloc(dossier, Vector3.one * 2, s + Vector3.new(9, 2.4, 7.5), rgb(220, 90, 140), M.Grass, "Fleurs", Bo)
 	local lanterne = bloc(dossier, Vector3.new(0.8, 1.2, 0.8), s + Vector3.new(P / 2 + 1.3, HP - 1, 1.6), COULEURS.lampe, M.Neon)
 	lumiere(lanterne, 18, 2, rgb(255, 190, 120))
-	-- Porte barricadée : personne ne passe par là.
-	for k, angle in { 12, -10, 6 } do
-		local planche = creerPart({ Name = "PlancheEntree", Size = Vector3.new(P + 1.5, 0.8, 0.3), Color = rgb(120, 86, 58), Material = M.WoodPlanks, CanCollide = false }, dossier)
-		planche.CFrame = CFrame.new(s + Vector3.new(0, 1.6 + k * 1.8, -0.7)) * CFrame.Angles(0, 0, math.rad(angle))
-		local cadenas = creerPart({ Name = "Cadenas", Size = Vector3.new(0.8, 1, 0.4), Color = COULEURS.or_, Material = M.Metal, CanCollide = false, Massless = true }, dossier)
-		cadenas.CFrame = planche.CFrame * CFrame.new(k - 2, -0.6, -0.3)
-		cadenas.Anchored = false
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1 = planche, cadenas
-		w.Parent = cadenas
+	-- Barricadée, avant que la bande ne passe : les planches pendent encore.
+	for _, d in { { -5, 3.4, 74 }, { 5.1, 3, -66 }, { 4.6, 6.6, 24 } } do
+		local planche = bloc(dossier, Vector3.new(6, 0.8, 0.3), s + Vector3.new(d[1], d[2], 0.75), rgb(120, 86, 58), M.WoodPlanks, "PlancheEntree")
+		planche.CFrame *= CFrame.Angles(0, 0, math.rad(d[3]))
+		planche.CanCollide = false
 	end
 	local avertissement = panneau(dossier, Vector3.new(7, 2.4, 0.3), s + Vector3.new(0, HP + 0.8, 0.6), rgb(200, 180, 60), "DÉFENSE D'ENTRER !", 60)
 	avertissement.TextColor3 = rgb(120, 20, 20)
@@ -2064,26 +2058,7 @@ do
 	poteauBoite.Orientation = Vector3.new(0, 0, 8)
 	bloc(decor, Vector3.new(1.4, 1.4, 2.4), ici(10.3, 4.4, gz - 2), rgb(60, 90, 160), M.Metal).Orientation = Vector3.new(0, 0, 8)
 	bloc(decor, Vector3.new(0.2, 1, 0.6), ici(11.1, 5.2, gz - 2.6), rgb(220, 50, 50))
-	-- Voiture garée côté est.
-	local vx, vz = mx + 7.8, 73 -- dans l'allée : ses phares éclairent la tour
-	bloc(decor, Vector3.new(6.4, 2.4, 13), ici(vx, 2, vz), rgb(170, 60, 50), M.Metal, "Voiture")
-	bloc(decor, Vector3.new(5.8, 2, 7), ici(vx, 4.2, vz + 1), rgb(170, 60, 50), M.Metal)
-	bloc(decor, Vector3.new(5.9, 1.5, 6.6), ici(vx, 4.3, vz + 1), rgb(60, 80, 100), M.Glass)
-	for _, rx in { -3.2, 3.2 } do
-		for _, rz in { -4, 4.5 } do
-			local roue = bloc(decor, Vector3.new(0.9, 2.4, 2.4), ici(vx + rx, 1.2, vz + rz), COULEURS.noir, nil, "Roue", Cy)
-			roue.Orientation = Vector3.zero
-		end
-	end
-	for _, rx in { -2.2, 2.2 } do
-		local phare = bloc(decor, Vector3.new(1, 0.6, 0.2), ici(vx + rx, 2.4, vz - 6.55), rgb(255, 240, 200), M.Neon, "Phare")
-		local faisceau = Instance.new("SpotLight")
-		faisceau.Face = Enum.NormalId.Front
-		faisceau.Range = 26
-		faisceau.Angle = 45
-		faisceau.Brightness = 2
-		faisceau.Parent = phare
-	end
+	DEHORS.rue({ rgb = rgb, bloc = function(...) return bloc(decor, ...) end, lumiere = lumiere, mx = mx, mz = mz, gx = gx, gz = gz }) -- haies, voiture, massifs, portail
 	-- Cabane de jardin cadenassée, côté ouest.
 	local cx, cz = -mx - 8, 14
 	bloc(decor, Vector3.new(9, 8, 9), ici(cx, 4, cz), rgb(110, 130, 90), M.WoodPlanks, "Cabane")
@@ -2124,9 +2099,6 @@ do
 	enseigne.TextColor3 = rgb(255, 236, 200)
 	enseigne.Parent.Parent.Orientation = Vector3.new(0, 0, -2)
 	-- La rue passe entre le jardin et la place : haies, trottoirs, chaussée, marquage et réverbères.
-	for _, x in { { -gx, -12 }, { 12, mx + 1 }, { mx + 15, gx } } do -- coupée pour l'allée du garage
-		bloc(decor, Vector3.new(x[2] - x[1], 4.4, 2.6), ici((x[1] + x[2]) / 2, 2, gz + 2.6), rgb(62, 128, 58), M.Grass, "Haie")
-	end
 	local zRue = gz + 16
 	bloc(decor, Vector3.new(400, 0.5, 14), ici(0, 0.1, zRue), rgb(70, 70, 78), M.Asphalt, "Rue")
 	for _, s in { -1, 1 } do
@@ -3921,26 +3893,27 @@ local function jouerManche(joueurs, rng, maison)
 	tableau:SetAttribute("EnManche", true)
 	tableau:SetAttribute("Alarme", nil)
 
-	-- Les ratons partent des camionnettes ; le cerf dort dans une pièce du devant, à l'opposé.
-	local pieceCerf, devant = 1, {}
+	-- Les ratons arrivent par la rue, devant la porte d'entrée ; le cerf dort dans une pièce du fond, à l'opposé.
+	local pieceCerf, fond = 1, {}
 	for i = 1, C * R do
-		if colRang(i) ~= 2 and centre(i).Z > 14 then
-			table.insert(devant, i)
+		if colRang(i) ~= 2 and centre(i).Z < -28 then
+			table.insert(fond, i)
 		end
 	end
-	pieceCerf = devant[rng:NextInteger(1, #devant)]
+	pieceCerf = fond[rng:NextInteger(1, #fond)]
 	manche.apparitionProprio = CFrame.new(centre(pieceCerf) + V(0, 3, 0))
 
 	for k, j in joueurs do
 		manche.intrus[j] = "actif"
 		j:SetAttribute("EnFile", nil)
-		placer(j, CFrame.lookAlong(Partie.depart + V((k - (#joueurs + 1) / 2) * 4, 3, 0), Vector3.zAxis))
+		placer(j, CFrame.lookAlong(V((k - (#joueurs + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis))
 		etat[j].endurance, etat[j].prochainBruit = 100, 0
 		etat[j].energie, etat[j].chaussettes = consommer(j, "energie"), consommer(j, "chaussettes")
 		habiller(j, "intrus")
 		Partie.preparerJoueur(j, true)
 		changerAllure(j, "marche")
 		direRole(j, "")
+		alerte({ j }, "Entrez par la porte. Les camionnettes attendent derrière.", nil, 3.5)
 		etape(j, 2, "Premiere manche lancee")
 	end
 	if proprio then
