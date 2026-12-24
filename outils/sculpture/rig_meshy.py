@@ -21,7 +21,11 @@ OS=dict(cerf=[  # nom, parent, départ, arrivée, rayon (repère Blender : il re
  ('RightUpperLeg','LowerTorso',(.075,.22,.16),(.02,.09,-.20),.08),('RightLowerLeg','RightUpperLeg',(.02,.09,-.20),(.11,.23,-.70),.06),('RightFoot','RightLowerLeg',(.11,.24,-.72),(-.04,.10,-.91),.07),
  ('LeftUpperLeg','LowerTorso',(.20,.18,.16),(.19,-.03,-.20),.08),('LeftLowerLeg','LeftUpperLeg',(.19,-.03,-.20),(.265,.08,-.72),.06),('LeftFoot','LeftLowerLeg',(.265,.09,-.74),(.23,-.16,-.91),.07)])[n]
 bpy.ops.wm.open_mainfile(filepath=D+'/meshy/%s.blend'%n);o=bpy.data.objects[n];C=bpy.context;C.view_layer.objects.active=o;o.select_set(True)
+if n=='cerf':  # la tête et le cou d'abord, à part : le jumpscare les montre plein écran
+    zone={v.index for v in o.data.vertices if v.co.z>.34 and v.co.z<.70 and v.co.y<.13 and abs(v.co.x-.075)<.20};vg=o.vertex_groups.new(name='visage');vg.add(list(zone),1.,'REPLACE');nz=sum(all(i in zone for i in p.vertices) for p in o.data.polygons)
+    m=o.modifiers.new('z','DECIMATE');m.ratio=1-(nz-9000)/len(o.data.polygons);m.vertex_group='visage';bpy.ops.object.modifier_apply(modifier='z');print('visage',nz,len(o.data.polygons))
 m=o.modifiers.new('d','DECIMATE');m.ratio=CIBLE/len(o.data.polygons)
+if n=='cerf':m.vertex_group='visage';m.invert_vertex_group=True
 if n=='bouffon':  # le visage garde ses détails : c'est lui qu'on voit en gros plan
     vg=o.vertex_groups.new(name='visage');vg.add([v.index for v in o.data.vertices if v.co.z>.66 and v.co.y<-.10 and -.10<v.co.x<.12],1.,'REPLACE');m.vertex_group='visage';m.invert_vertex_group=True;m.vertex_group_factor=20
 bpy.ops.object.modifier_apply(modifier='d');bpy.ops.object.shade_smooth()

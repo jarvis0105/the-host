@@ -49,6 +49,7 @@ if BOUF:  # les yeux et la gueule : un seul point de la texture, noir et mat. Ri
     for q,c in(('couleur',(0,0,0)),('relief',(128,128,255)),('mr',(255,255,0))):
         i_=Image.open(GR+'/bouffon_%s.png'%q).convert('RGB');i_.paste(c,(int(b)-20,int(a)-20,int(b)+20,int(a)+20));i_.save(OUT+'/bouffon_%s.png'%q)
     print('VIDE',VIDE.sum())
+BR=np.array([v.co for v in o.data.vertices]) if not BOUF else BR;RN=np.array([v.normal for v in o.data.vertices]);REPOS={}  # au repos, avant la pose : c'est là qu'on recopie la couleur de l'original
 MO=[]  # (membre, V, N, uv par coin, F, matière)
 for i,k in enumerate(NP):
     moi=tl==i;mv=np.unique(TV[moi]);bord=np.intersect1d(mv,np.unique(TV[~moi]));d=np.full(len(V),9.);kd=cKDTree(G[bord]) if len(bord) else None
@@ -67,7 +68,7 @@ for i,k in enumerate(NP):
         except ValueError:pass
     br=[x for x in b.edges if x.is_boundary];r=bmesh.ops.holes_fill(b,edges=br,sides=0)['faces'];r=bmesh.ops.triangulate(b,faces=r)['faces'];bmesh.ops.recalc_face_normals(b,faces=b.faces);b.normal_update();sens=sum((1 if f.normal.dot(Vector(Nk[f.verts[0].index]))>0 else -1) for f in peau);Fc=np.array([[v.index for v in f.verts][::1 if sens>0 else -1] for f in r],int).reshape(-1,3);b.free()  # tout retourner d'un coup est possible : on compare à la peau
     if BOUF and k in('UpperTorso','LeftUpperArm','RightUpperArm'):Fc=Fc[:0]  # sous la collerette, un bouchon ressortirait
-    if BOUF and k=='Head' and len(Fc):Fc=Fc[Vk[Fc].mean(1)[:,1]>jeu(np.array(PB['Neck'].head))[1]+.35]  # ni au bas du cou
+    if k=='Head' and len(Fc):Fc=Fc[Vk[Fc].mean(1)[:,1]>jeu(np.array(PB['Neck'].head))[1]+.35]  # ni au bas du cou
     if len(Fc):  # ses propres points, pour qu'il ait ses propres normales
         W=Vk[Fc];nf=np.cross(W[:,1]-W[:,0],W[:,2]-W[:,0]);nf/=np.linalg.norm(nf,axis=1)[:,None]+1e-12;Uk=np.concatenate([Uk,np.array([[NOIR if NOIR and k=='Head' else uvv.get(int(a),(0,0)) for a in f] for f in Fc])]);Fk=np.concatenate([Fk,len(Vk)+np.arange(len(Fc)*3).reshape(-1,3)]);Vk=np.concatenate([Vk,W.reshape(-1,3)]);Nk=np.concatenate([Nk,np.repeat(nf,3,0)])
     if BOUF and k=='Head':  # du sourire au cri : le bas du visage descend, les joues se creusent, les orbites s'élargissent ; la peau s'étire, rien ne s'ouvre
@@ -85,7 +86,7 @@ for i,k in enumerate(NP):
                 un=lambda x:x/(np.linalg.norm(x,axis=1)[:,None]+1e-12);sg=np.sign((un(a0)*Nk).sum(1))[:,None];Ng=un(Nk+sg*un(a1)-sg*un(a0))
             MO.append((nom,Vg,Ng,Uk,Fk,0))
         continue
-    MO.append((k,Vk,Nk,Uk,Fk,0))
+    REPOS[k]=(np.concatenate([BR[mv],BR[q]]),np.concatenate([RN[mv],RN[q]]),len(TV[moi])+len(f2));MO.append((k,Vk,Nk,Uk,Fk,0))
 if BOUF:
     from mathutils.bvhtree import BVHTree
     t0=LV[T];bv=BVHTree.FromPolygons([Vector(p) for p in BR],[list(map(int,x)) for x in t0]);
@@ -108,7 +109,9 @@ J={**({} if BOUF else {'machoire':pt(HI)}),'taille':os_('UpperTorso'),'cou':os_(
 for a,b in(('epaule','UpperArm'),('coude','LowerArm'),('poignet','Hand'),('hanche','UpperLeg'),('genou','LowerLeg'),('cheville','Foot')):J[a+'D'],J[a+'G']=os_('Right'+b),os_('Left'+b)
 COUL=[0,0,0] if BOUF else [1,.07,.02];RAY_=.030 if BOUF else .034
 if not BOUF:im=bpy.data.images[0];im.filepath_raw=OUT+'/%s_meshy_tex.png'%n;im.file_format='PNG';im.save()
-bpy.ops.wm.read_factory_settings(use_empty=True)
+if BOUF:bpy.ops.wm.read_factory_settings(use_empty=True)
+else:  # la réduction étirait la texture d'origine aux coutures : de nouveaux dépliages, et la couleur recopiée depuis le modèle entier
+    sys.path.append(os.path.dirname(os.path.abspath(__file__)));import recuire;MO=recuire.recuire(D+'/meshy/%s.blend'%n,n,MO,REPOS,OUT)
 def mat(nom,tex,nor=None,mr=None):
     m=bpy.data.materials.new(nom);m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=.78;m.use_backface_culling=False
     def im(p,c):x=t.nodes.new('ShaderNodeTexImage');x.image=bpy.data.images.load(os.path.abspath(p));x.image.colorspace_settings.name='sRGB' if c else 'Non-Color';return x.outputs[0]
@@ -116,7 +119,7 @@ def mat(nom,tex,nor=None,mr=None):
     if nor:q=t.nodes.new('ShaderNodeNormalMap');t.links.new(im(nor,0),q.inputs['Color']);t.links.new(q.outputs[0],b.inputs['Normal'])
     if mr:s=t.nodes.new('ShaderNodeSeparateColor');t.links.new(im(mr,0),s.inputs[0]);t.links.new(s.outputs[1],b.inputs['Roughness']);t.links.new(s.outputs[2],b.inputs['Metallic'])
     return m
-MA=[mat('Peau_bouffon',OUT+'/bouffon_couleur.png',OUT+'/bouffon_relief.png',OUT+'/bouffon_mr.png')] if BOUF else [mat('Peau',OUT+'/%s_meshy_tex.png'%n),mat('Gueule','meshy_tex.png','cerf_nor.png','cerf_mr.png')]
+MA=[mat('Peau_bouffon',OUT+'/bouffon_couleur.png',OUT+'/bouffon_relief.png',OUT+'/bouffon_mr.png')] if BOUF else [mat('Peau',OUT+'/%s_corps.png'%n,OUT+'/%s_corps_r.png'%n),mat('Gueule',OUT+'/%s_gueule.png'%n,OUT+'/%s_gueule_r.png'%n,'cerf_mr.png'),mat('Visage',OUT+'/%s_tete.png'%n,OUT+'/%s_tete_r.png'%n)]
 for nom,p in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,1,0)),('RepOeilD',yeux[0]),('RepOeilG',yeux[1])):
     v=np.array([[a*.02+p[0],b_*.02+p[1],c*.02+p[2]] for a in(-1,1) for b_ in(-1,1) for c in(-1,1)]);f=np.array([[0,1,3],[0,3,2],[4,7,5],[4,6,7],[0,5,1],[0,4,5],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]]);MO.append((nom,v,v,np.full((12,3,2),.001),f,0))
 Rj=[];tot=0
