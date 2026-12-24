@@ -94,7 +94,7 @@ local CONFIG = {
 	VitesseProprio = 18, -- plus rapide qu'un intrus qui marche, moins qu'un intrus qui sprinte
 	PorteeFrappe = 8,
 	RechargeFrappe = 0.9,
-	ElanFrappe = 0.15, -- la hache part d'abord en arrière : les dégâts tombent quand elle arrive
+	ElanFrappe = 0.34, -- il s'arme, on le voit venir, puis il frappe : les dégâts tombent quand le coup arrive. Plus long = plus facile à esquiver
 	PorteeBruit = { sprint = 60, marche = 14, porte = 42, latte = 34, tiroir = 26 }, -- distance à laquelle le propriétaire repère le bruit
 	Colonnes = 3,
 	Rangees = 4,

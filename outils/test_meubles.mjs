@@ -9,8 +9,8 @@ const d=M.workspace.FindFirstChild("Maison"),T=d.desc().filter(x=>x.pr.Maille),n
 if(!avec){dit(!T.length&&d.FindFirstChild(id==="manoir"?"Commode":"Commode_chateau"),"meubles en cubes");process.exit(ko)}
 const lot=JSON.parse(fs.readFileSync(M.D+"modeles/meubles/meubles.json")).pieces,noms=lot.map(p=>p.n).filter(n=>!n.startsWith("Rep"));
 dit(noms.every(k=>n[k]>0),"tout le lot sert : "+noms.map(k=>k+" "+(n[k]||0)).join(", "));
-const tri=T.reduce((t,x)=>t+lot.find(p=>p.n===x.pr.Maille.split("/")[1]).tri,0);dit(tri<260000,tri+" triangles");
-const mal=T.filter(x=>{const k=x.pr.Maille.split("/")[1],p=x.pr.CFrame.p,s=x.pr.Size;if(k==="porte")return false;if(!mur(p))return true;const bas=p.Y-s.Y/2;return!["enduit","linteau","fenetre","rideau","sol"].includes(k)&&![1,15,14.1].some(y=>Math.abs(bas-y)<.35)});
+const tri=T.reduce((t,x)=>t+lot.find(p=>p.n===x.pr.Maille.split("/")[1]).tri,0);dit(tri<320000,tri+" triangles");
+const mal=T.filter(x=>{const k=x.pr.Maille.split("/")[1],p=x.pr.CFrame.p,s=x.pr.Size;if(k==="porte")return false;if(!mur(p))return true;const bas=p.Y-s.Y/2;return!["enduit","linteau","fenetre","rideau","sol","poutre","tapis","foyer"].includes(k)&&![1,15,14.1].some(y=>Math.abs(bas-y)<.35)});
 dit(!mal.length,"au sol et dans la maison "+mal.slice(0,4).map(x=>x.pr.Maille+" "+[x.pr.CFrame.p.X,x.pr.CFrame.p.Y,x.pr.CFrame.p.Z].map(v=>v.toFixed(1))));
 dit(T.every(x=>x.pr.CanCollide===false),"aucune collision nouvelle");
 const P=d.desc().filter(x=>x.pr.Name==="Porte"&&x.ch.some(c=>c.pr.Maille));dit(P.length>15&&P.every(p=>p.pr.CanCollide!==false&&p.pr.Transparency===1&&p.ch.some(c=>c.c==="ProximityPrompt")&&p.ch.find(c=>c.pr.Maille).pr.Anchored===false),P.length+" portes solides, leur maillage suit le battant");

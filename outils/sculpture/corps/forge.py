@@ -121,10 +121,12 @@ class Nappe:
         F=np.concatenate([np.stack([a,b,c],-1).reshape(-1,3),np.stack([a,c,d],-1).reshape(-1,3)]);n=len(V);return np.concatenate([V,V+[0,0,.012]]).astype('f4'),np.concatenate([F,F[:,::-1]+n])
     def d(s,P):
         MATS.setdefault(s.mat,len(MATS));return np.zeros(len(P),'f4'),np.full(len(P),MATS[s.mat],'i2')
+GRAIN=1.  # la peau de SCP-096 est plus lisse que les autres
 def micro(mat,P,nom=''):
     """le grain de la matière, trop fin pour la maille : une hauteur ajoutée au relief peint (et qui l'assombrit dans ses creux)"""
     tete=nom in TETES;b=bruit
     if tete and AXE is not None:P=(P-AXE[0])@AXE[1]
+    if mat=='peau' and GRAIN<1:return GRAIN*(.0030*b(P,13,2)-.0030*lisse(crete(P,7,(1,.55,1),11),.84,.99))
     if mat=='peau':return .0030*b(P,13,2)-.0045*lisse(crete(P,6,(1,.55,1),11),.80,.98)+.0050*lisse(crete(P,1.5,(1,.7,1),3),.84,.97)+.004*b(P,3.5,2,(1,.35,1),4)
     if mat=='poil':return .0050*lisse(b(P,1.1,2,dec=5),.2,1.2)*b(P,5,2,(1.6,.6,1.6),9)+(.0105*b(P,4.6,2,(3,3,.22),2) if tete else .0085*b(P,3.2,2,(3,.35,3),2))+.004*b(P,7,1,(2,2,.4) if tete else (2,.4,2),5)
     if mat=='chemise':return .0022*b(P,15,1)+.0085*b(P,1.5,2,(1.5,.55,1.5),6)-.004*lisse(crete(P,1.1,(1,.5,1),8),.85,.98)
@@ -135,7 +137,7 @@ def micro(mat,P,nom=''):
     if mat in('main','truffe'):return .0030*b(P,12,2)-.0040*lisse(crete(P,5,(1,.6,1),11),.78,.98)
     return .0015*b(P,10,1)
 MATS={'':0}
-TETES=('Head','Mi','Cri');AXE=None  # AXE : (origine, repère) d'une tête penchée, pour que le poil suive le museau (3e axe)
+TETES=('Head','Mi','Cri','Machoire');AXE=None  # AXE : (origine, repère) d'une tête penchée, pour que le poil suive le museau (3e axe)
 
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)
 def fin(c,o,k=1.):return np.clip(c*(o*k)[:,None],0,1)**.74*1.02

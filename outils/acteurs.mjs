@@ -13,7 +13,7 @@ P.FindFirstAncestorWhichIsA=function(c){let p=this.par;while(p&&!p.IsA(c))p=p.pa
 // Comme Roblox, PivotTo garde les écarts de départ : sinon les arrondis s'ajoutent à chaque image.
 P.PivotTo=function(cf){const l=this.parts();if(this.ecarts?.length!==l.length||this.ecarts.ec!==this.ec){const i=this.GetPivot().Inverse();this.ecarts=l.map(x=>[x,i.mul(x.pr.CFrame)]);this.ecarts.ec=this.ec}for(const[x,d]of this.ecarts)x.pr.CFrame=cf.mul(d);this.pv=cf};
 // Chaque membre depuis son parent, comme Roblox.
-export function assembler(m){const L=new Map(),W=new Map(),fait=new Map(),ou=m.FindFirstChild("HumanoidRootPart").pr.CFrame;for(const d of m.desc()){if(d.c==="AnimationConstraint")L.set(d.pr.Attachment1.par,d);if(d.c==="WeldConstraint"&&d.pr.Part0&&d.pr.Part1)W.set(d.pr.Part1,[d.pr.Part0,d.pr.Part0.pr.CFrame.Inverse().mul(d.pr.Part1.pr.CFrame)])}
+export function assembler(m){const L=new Map(),W=new Map(),fait=new Map(),ou=m.FindFirstChild("HumanoidRootPart").pr.CFrame;for(const d of m.desc()){if(d.c==="AnimationConstraint")L.set(d.pr.Attachment1.par,d);if(d.c==="Weld"&&d.pr.Name==="Charniere")W.set(d.pr.Part1,[d.pr.Part0,d.pr.C0.mul(d.pr.C1.Inverse())]);if(d.c==="WeldConstraint"&&d.pr.Part0&&d.pr.Part1)W.set(d.pr.Part1,[d.pr.Part0,d.pr.Part0.pr.CFrame.Inverse().mul(d.pr.Part1.pr.CFrame)])}
  const pl=x=>{if(fait.has(x))return fait.get(x);const l=L.get(x),w=W.get(x);const r=l?pl(l.pr.Attachment0.par).mul(l.pr.Attachment0.pr.CFrame).mul(l.pr.Transform).mul(l.pr.Attachment1.pr.CFrame.Inverse()):w?pl(w[0]).mul(w[1]):ou;fait.set(x,r);return r};
  return m.parts().map(x=>[x,pl(x)])}
 

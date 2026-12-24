@@ -1276,6 +1276,13 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 			visages[quoi] = p
 		end
 	end
+	local mors, charniere, place0 = nil, nil, nil -- la mâchoire articulée du cerf, à la place des trois visages
+	for _, p in double:FindFirstChild("Details") and double.Details:GetChildren() or {} do
+		local w = p:FindFirstChild("Charniere")
+		if w then
+			mors, charniere, place0 = p, double.Head.CFrame * w.C0, p.CFrame
+		end
+	end
 	local portes, leve = {}, 0 -- ce que porte la tête, yeux et cornes compris : tout se lève ensemble quand il mord
 	for _, w in visages.Head and double:GetDescendants() or {} do
 		if (w:IsA("WeldConstraint") or w:IsA("Weld")) and w.Part0 == double.Head and w.Part1 then
@@ -1380,6 +1387,15 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 					piece.CFrame = tourne * place
 				end
 			end
+			if mors then
+				local OUVRE = { Head = 2, Mi = 20, Cri = 40 }
+				local n = OUVRE[p[2]] + (OUVRE[q[2]] - OUVRE[p[2]]) * r + (doux and 0 or math.sin(t * 60) * (mordu and 1.6 or 0.7))
+				if mordu and t > 0.98 then -- il referme : c'est ça, la morsure
+					n = 40 * (1 - math.clamp((t - 0.98) / 0.1, 0, 1)) + 3
+				end
+				local cou = CFrame.new(tete.Position - Vector3.yAxis * taille * 0.5)
+				mors.CFrame = cou * CFrame.Angles(math.rad(leve), 0, 0) * cou:Inverse() * charniere * CFrame.Angles(math.rad(-n), 0, 0) * charniere:ToObjectSpace(place0)
+			end
 			cible = face + Vector3.yAxis * entre(4)
 			oeil = cible + Vector3.new(entre(8) * cote, entre(5), -entre(3))
 			champ, tordu = entre(6), doux and 0 or entre(7) * cote
@@ -1441,8 +1457,20 @@ function UI.vivant(p, c, t, pas)
 		local g = (c.souffle or 0) * (c.genre == "creature" and 0.045 or 0.028) * (1 + c.fixe)
 		c.pieces.UpperTorso.Size = c.taille * Vector3.new(1 + g, 1, 1 + g * 1.6)
 	end
+	local crie, depuis = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19, t - (c.coup or -9)
+	local m = c.pieces.Machoire
+	if m then -- sa mâchoire vit seule : elle respire, claque pendant un tic, halète en course, s'ouvre en grand quand il frappe
+		c.charniere = c.charniere or m:FindFirstChild("Charniere")
+		if c.charniere then
+			c.repos = c.repos or c.charniere.C0
+			local but = depuis < 1.1 and 36 or crie and 20 + math.sin(t * 8.5) * 5 or math.abs(c.casse or 0) > 8 and math.abs(math.sin(t * 34)) * 8 or 1.6 + ((c.souffle or 0) + 1) * 1.7
+			c.ouvre = c.ouvre or 0
+			c.ouvre += (but - c.ouvre) * math.clamp((t - (c.ouvreA or t)) * (but > c.ouvre and 16 or 9), 0, 1)
+			c.ouvreA = t
+			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre), 0, 0)
+		end
+	end
 	if c.pieces.Cri and c.pieces.Head then -- la bouche ne bouge presque pas tant qu'elle attend ; puis, d'un coup, tout le visage change
-		local crie = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19
 		if crie ~= c.crie then
 			c.crie = crie
 			c.pieces.Cri.Transparency, c.pieces.Head.Transparency = crie and 0 or 1, crie and 1 or 0
@@ -1453,6 +1481,35 @@ function UI.vivant(p, c, t, pas)
 		c.ferraille.PlaybackSpeed = 1.7 + math.random() * 0.4
 		c.ferraille:Play()
 	end
+end
+-- Le coup d'un chasseur : il s'arme (on a le temps de le voir), retient, puis tout part d'un bloc, hanches d'abord, et le corps suit l'arme. `e` : quand le coup touche.
+function UI.coup(t, genre, e)
+	local arme = math.clamp(t / (e * 0.62), 0, 1)
+	arme = 1 - (1 - arme) ^ 3
+	local f = math.clamp((t - e * 0.70) / (e * 0.38), 0, 1) -- la frappe : elle accélère jusqu'à l'impact
+	f = f * f
+	local suite = math.clamp((t - e * 1.08) / 0.2, 0, 1)
+	local a = arme * (1 - f) -- 1 : armé ; f : frappé
+	local tremble = a > 0.9 and math.sin(t * 90) * 1.2 or 0
+	if genre == "creature" then -- les deux bras s'ouvrent, le dos se creuse, puis elle se jette et referme
+		return {
+			Waist = A(16 * a - (46 + suite * 8) * f, -22 * a + 16 * f, tremble), Neck = A(-14 * a + 34 * f, 12 * a - 8 * f),
+			LeftShoulder = A(62 * a + (104 - suite * 26) * f, 0, -58 * a + 14 * f), LeftElbow = A(78 * a + (18 + suite * 22) * f),
+			RightShoulder = A(96 * a + (112 - suite * 30) * f, 0, 52 * a - 12 * f), RightElbow = A(92 * a + (12 + suite * 26) * f),
+			LeftWrist = A(34 * a - 22 * f), RightWrist = A(38 * a - 26 * f),
+		}
+	elseif genre == "chevalier" then -- l'épée part de l'épaule et fauche en travers
+		return {
+			Waist = A(4 * a - 16 * f, -38 * a + (34 + suite * 10) * f, tremble), Neck = A(0, 30 * a - 22 * f),
+			RightShoulder = A(118 * a + (72 - suite * 24) * f, 0, 46 * a - (26 + suite * 14) * f), RightElbow = A(82 * a + 12 * f), RightWrist = A(20 * a - 40 * f, -20, 0),
+			LeftShoulder = A(48 * a - 22 * f, 0, -24), LeftElbow = A(50 * a + 20 * f),
+		}
+	end
+	return { -- le cerf : la hache par-dessus la tête, le buste en arrière, puis elle tombe
+		Waist = A(18 * a - (44 + suite * 6) * f, -26 * a + 18 * f, tremble), Neck = A(-10 * a + 30 * f, 18 * a - 10 * f),
+		RightShoulder = A(164 * a + (70 - suite * 34) * f, 0, 14 * a - 10 * f), RightElbow = A(74 * a + 10 * f), RightWrist = A(-20 * a - 34 * f, -10, 0),
+		LeftShoulder = A(74 * a - 30 * f, 0, -14 * a - 12 * f), LeftElbow = A(42 * a + 24 * f),
+	}
 end
 -- Une fois par partie au plus, un éclair dessine une ombre sur une vitre : le chasseur, dehors, qui regarde. Il n'y est pas : elle ne renseigne sur rien.
 local OMBRES = { -- { largeur, hauteur, x, y, penché }, en studs, depuis le bas de la vitre
@@ -1633,9 +1690,9 @@ end
 -- Les larmes. Le chemin d'une larme sur chaque visage sculpté, de la paupière au menton, depuis le centre de l'œil droit : outils/sculpture/corps/joues.py.
 local J = Vector3.new
 local JOUES = {
-	cerf = { J(0, -0.05, -0.07), J(-0.01, -0.14, -0.12), J(-0.03, -0.23, -0.17), J(-0.04, -0.32, -0.25), J(-0.06, -0.42, -0.34), J(-0.09, -0.51, -0.5), J(-0.09, -0.6, -0.5) },
+	cerf = { J(0, -0.05, -0.08), J(-0.01, -0.14, -0.08), J(-0.03, -0.23, -0.17), J(-0.04, -0.32, -0.25), J(-0.09, -0.42, -0.4), J(-0.11, -0.51, -0.5) },
 	chevalier = { J(0.01, -0.05, -0.05), J(-0.01, -0.13, -0.08), J(-0.02, -0.22, -0.08), J(-0.02, -0.3, -0.06), J(-0.03, -0.38, -0.06), J(-0.04, -0.47, -0.04), J(-0.05, -0.55, -0.02) },
-	creature = { J(0, -0.05, -0.06), J(-0.01, -0.17, -0.07), J(-0.02, -0.28, -0.07), J(-0.02, -0.4, -0.09), J(-0.03, -0.51, -0.08), J(-0.04, -0.63, -0.08), J(-0.05, -0.74, -0.08) },
+	creature = { J(0, -0.04, -0.05), J(-0.01, -0.16, -0.03), J(-0.01, -0.28, -0.03), J(-0.02, -0.39, 0.02), J(-0.03, -0.51, 0.03), J(-0.04, -0.63, 0.04) },
 }
 -- Une larme gonfle à la paupière, glisse par à-coups sur la joue en laissant une trace mouillée, pend au menton, tombe et s'écrase.
 -- Rend la fonction qui les anime : (temps, hauteur du sol).

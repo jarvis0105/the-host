@@ -2,7 +2,7 @@
 # Unités : studs, l'avant regarde +Z dans Roblox. Mêmes boîtes que les meubles en cubes de Hub.luau : cachettes et chemin du bot ne changent pas.
 import bpy,bmesh,sys,os,math,random
 from mathutils import Vector,Matrix,noise
-ICI=os.path.dirname(os.path.abspath(__file__));SORTIE=os.path.join(ICI,'..','..','modeles','meubles');COTE=1024;PETITS=('lampe','tableau','fenetre','commode','table_basse','rideau')
+ICI=os.path.dirname(os.path.abspath(__file__));SORTIE=os.path.join(ICI,'..','..','modeles','meubles');COTE=1024;PETITS=('lampe','tableau','fenetre','commode','table_basse','rideau','poutre')
 def lin(r,g,b):return tuple((v/255)**2.2 for v in(r,g,b))+(1,)
 MAT={}
 def matiere(nom,genre,c1,c2,rug=.6,metal=0,grain=1.):
@@ -231,14 +231,16 @@ def rideau(M):
     me=bpy.data.meshes.new('r');bm.to_mesh(me);bm.free();o=ajoute(me,M['velours'],(0,0,0),axe=2);o['garde']=1;bloc(1.5,.55,.14,M['laiton'],(.72,.02,4.1),arete=.05)
 def plaque(nom,l,h,sol=False): # une surface qui répète son image : son matériau vient de modeles/surfaces, rien à cuire
     bpy.ops.wm.read_factory_settings(use_empty=True);bm=bmesh.new()
-    P=[(-l/2,-h/2,0),(l/2,-h/2,0),(l/2,h/2,0),(-l/2,h/2,0)] if sol else [(-l/2,0,0),(l/2,0,0),(l/2,0,h),(-l/2,0,h)];f=bm.faces.new([bm.verts.new(p) for p in P]);uv=bm.loops.layers.uv.new('UVMap');t=8 if sol else 11
-    for k,(a,b) in zip(f.loops,((0,0),(l/t,0),(l/t,h/t),(0,h/t))):k[uv].uv=(a,b)
-    r=bmesh.ops.extrude_face_region(bm,geom=[f]);d=Vector((0,0,-.06) if sol else (0,.06,0));[setattr(v,'co',v.co+d) for v in r['geom'] if isinstance(v,bmesh.types.BMVert)];bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
-    me=bpy.data.meshes.new(nom);bm.to_mesh(me);bm.free();o=bpy.data.objects.new(nom,me);bpy.context.scene.collection.objects.link(o);m=bpy.data.materials.new('Surface_'+('parquet' if sol else 'enduit'));m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=.45 if sol else .92;q='parquet' if sol else 'enduit'
+    P=[(-l/2,-h/2,0),(l/2,-h/2,0),(l/2,h/2,0),(-l/2,h/2,0)] if sol else [(-l/2,0,0),(l/2,0,0),(l/2,0,h),(-l/2,0,h)];f=bm.faces.new([bm.verts.new(p) for p in P]);uv=bm.loops.layers.uv.new('UVMap');t=(l,h) if nom=='tapis' else (8,8) if sol else (11,11)
+    for k,(a,b) in zip(f.loops,((0,0),(l/t[0],0),(l/t[0],h/t[1]),(0,h/t[1]))):k[uv].uv=(a,b)
+    r=bmesh.ops.extrude_face_region(bm,geom=[f]);d=Vector((0,0,-.09 if nom=='tapis' else -.06) if sol else (0,.06,0));[setattr(v,'co',v.co+d) for v in r['geom'] if isinstance(v,bmesh.types.BMVert)];bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    me=bpy.data.meshes.new(nom);bm.to_mesh(me);bm.free();o=bpy.data.objects.new(nom,me);bpy.context.scene.collection.objects.link(o);m=bpy.data.materials.new('Surface_'+('tapis' if nom=='tapis' else 'parquet' if sol else 'enduit'));m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF'];b.inputs['Roughness'].default_value=1. if nom=='tapis' else .45 if sol else .92;q='tapis' if nom=='tapis' else 'parquet' if sol else 'enduit'
     def tx(f):x=t.nodes.new('ShaderNodeTexImage');x.image=bpy.data.images.load(os.path.join(ICI,'..','..','modeles','surfaces',f+'.jpg'));return x
-    t.links.new(tx(q).outputs[0],b.inputs['Base Color']);y=tx(q+'_nor');y.image.colorspace_settings.name='Non-Color';w=t.nodes.new('ShaderNodeNormalMap');t.links.new(y.outputs[0],w.inputs['Color']);t.links.new(w.outputs[0],b.inputs['Normal']);me.materials.append(m)
+    t.links.new(tx(q).outputs[0],b.inputs['Base Color'])
+    if nom!='tapis':y=tx(q+'_nor');y.image.colorspace_settings.name='Non-Color';w=t.nodes.new('ShaderNodeNormalMap');t.links.new(y.outputs[0],w.inputs['Color']);t.links.new(w.outputs[0],b.inputs['Normal'])
+    me.materials.append(m)
     bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE,'detail',nom+'.glb'),export_format='GLB',export_yup=True,export_image_format='JPEG',export_jpeg_quality=88,export_animations=False);print('MEUBLE',nom)
-PLAQUES=dict(sol=(28,28,True),enduit=(9.333,9.4),linteau=(8.2,3.4))
+PLAQUES=dict(tapis=(12,8,True),sol=(28,28,True),enduit=(9.333,9.4),linteau=(8.2,3.4))
 def assembler(): # tout dans meubles.glb, avec les trois repères qui disent au jeu l'échelle et le sens ; meubles.json : tailles et places, pour les tests
     import json
     bpy.ops.wm.read_factory_settings(use_empty=True);P=[];tot=0
@@ -252,7 +254,51 @@ def assembler(): # tout dans meubles.glb, avec les trois repères qui disent au 
     for n,c in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,0,1))):bpy.ops.mesh.primitive_cube_add(size=.04,location=c);o=bpy.context.object;bpy.ops.object.transform_apply(location=True);o.name=o.data.name=n;P.append(dict(n=n,t=[.04]*3,c=[c[0],c[2],-c[1]],tri=12))
     json.dump(dict(pieces=P),open(os.path.join(SORTIE,'meubles.json'),'w'));f=os.path.join(SORTIE,'meubles.glb');bpy.ops.export_scene.gltf(filepath=f,export_format='GLB',export_yup=True,export_image_format='JPEG',export_jpeg_quality=88,export_animations=False)
     print('LOT',len(P),'morceaux',tot,'triangles','%.2f Mo'%(os.path.getsize(f)/1e6),{p['n']:p['tri'] for p in P})
-TOUS=dict(lambris=lambris,fenetre=fenetre,rideau=rideau,canape=canape,fauteuil=fauteuil,bibliotheque=bibliotheque,lampe=lampe,porte=porte,commode=commode,table_basse=table_basse,cheminee=cheminee)
+def armoire(M): # une cachette : 5,1 de large, 9,7 de haut ; ses deux portes regardent l'avant
+    b=M['noyer'];c=M['chene'];bloc(5.1,3.5,.55,b,(0,0,0),arete=.07);bloc(4.5,3.0,8.5,b,(0,0,.55),arete=.04);bloc(5.1,3.5,.35,b,(0,0,9.0),arete=.08);bloc(5.5,3.8,.28,c,(0,0,9.35),arete=.10);bloc(4.6,3.1,.2,b,(0,0,9.62),arete=.05)
+    for x in(-1,1):
+        bloc(.3,.22,8.2,c,(x*2.18,-1.56,.7),arete=.06);tour([(.02,0),(.16,.03),(.20,.12),(.16,.2),(.02,.24)],M['laiton'],(x*2.18,-1.66,9.17),12,(90,0,0))
+        X=x*1.02
+        for z,h in((.75,2.5),(3.45,5.35)):
+            for q in(-1,1):bloc(.26,.2,h,b,(X+q*.80,-1.58,z),arete=.03)
+            for w in(z,z+h-.28):bloc(1.36,.2,.28,b,(X,-1.58,w),arete=.03)
+            bloc(1.28,.16,h-.62,c,(X,-1.55,z+.31),arete=.12)
+        bloc(.09,.04,.62,M['laiton'],(x*.14,-1.70,4.6),arete=.02);tour([(.05,0),(.05,.05),(.11,.12),(.09,.2),(.02,.23)],M['laiton'],(x*.14,-1.70,4.85),12,(90,0,0))
+        for z in(1.5,7.6):bloc(.1,.12,.5,M['laiton'],(x*1.98,-1.66,z),arete=.02)
+    for x in(-1.5,0,1.5):bloc(.7,.2,.14,c,(x,-1.6,9.05),arete=.05)
+def lit(M): # assez haut pour se glisser dessous
+    b=M['noyer'];c=M['chene'];li=M['lin'];ro=M['velours']
+    for x in(-1,1):
+        tour([(.30,0),(.34,.1),(.24,.25),(.30,.8),(.30,5.0),(.20,5.15),(.32,5.4),(.24,5.7),(.06,5.86)],b,(x*3.0,4.6,0),14);tour([(.30,0),(.34,.1),(.24,.25),(.30,.8),(.30,2.7),(.20,2.82),(.30,3.02),(.05,3.2)],b,(x*3.0,-4.6,0),14);bloc(.22,8.8,.7,b,(x*2.95,0,1.3),arete=.05)
+    bloc(5.6,.22,3.3,b,(0,4.6,1.4),arete=.04);bloc(5.8,.36,.36,c,(0,4.6,4.65),arete=.1);bloc(5.6,.22,1.3,b,(0,-4.6,1.3),arete=.04);bloc(5.8,.34,.26,c,(0,-4.6,2.55),arete=.08)
+    for k in(-1,0,1):bloc(1.55,.16,2.5,c,(k*1.82,4.46,1.85),arete=.12);bloc(1.55,.16,.8,c,(k*1.82,-4.72,1.55),arete=.1)
+    coussin(5.7,8.9,1.0,li,(0,0,2.25),gonfle=.12,plis=.05,n=6);coussin(6.35,6.2,1.35,ro,(0,-1.45,2.25),gonfle=.10,plis=.13,n=8);coussin(6.3,1.3,.42,li,(0,1.75,2.88),gonfle=.25,plis=.07,n=5)
+    for x in(-1,1):coussin(2.5,1.6,.75,li,(x*1.42,3.45,3.05),(14,0,x*4),plis=.09,n=5)
+    coussin(1.8,1.1,.5,M['cuir'],(.25,2.55,3.35),(28,0,6),plis=.06,n=4)
+def foyer(M): # la cheminée ouverte des deux côtés, au milieu du grand séjour
+    p=M['pierre'];r=random.Random(9)
+    for k in range(4):
+        for y in(-1,1):bloc(2.05,2.05,1.18,p,((k-1.5)*2.0,y*1.0,0),(0,0,r.uniform(-1.5,1.5)),.12)
+    for x in(-1,1):
+        z=1.15
+        while z<5.9:
+            h=min(r.uniform(.75,1.15),6.1-z);bloc(1.85+r.uniform(-.1,.12),3.4+r.uniform(-.12,.12),h-.03,p,(x*3.1,0,z),(0,0,r.uniform(-1.6,1.6)),.13);z+=h
+    bloc(9.0,4.4,.42,M['noyer'],(0,0,6.18),arete=.09);bloc(8.6,4.0,.40,M['chene'],(0,0,5.85),arete=.07)
+    z=6.6
+    for q in range(6):
+        x=-2.7
+        while x<2.4:
+            l=min(r.uniform(1.2,2.1),2.7-x);bloc(l-.04,3.0+r.uniform(-.12,.12),.90,p,(x+l/2,0,z),(0,0,r.uniform(-1,1)),.12);x+=l
+        z+=.92
+    bloc(4.2,2.5,.14,matiere('suie','pierre',lin(14,12,12),lin(34,28,26),.95),(0,0,1.14),arete=.02)
+    for k in range(4):tour([(.20,-1.5),(.26,-1.4),(.23,0),(.26,1.4),(.2,1.5)],matiere('buche','bois',lin(24,16,12),lin(74,48,32),.95),(0,(k%2-.5)*.75,1.5+(k//2)*.42),9,(0,90,(k-1.5)*13))
+    for x in(-1,1):
+        for y in(-1,1):tour([(.1,0),(.1,1.1),(.18,1.2),(.18,1.4),(.05,1.5)],M['fer'],(x*1.7,y*1.0,1.2),10)
+def poutre(M):
+    bm=bmesh.new();bmesh.ops.create_cube(bm,size=1);bmesh.ops.scale(bm,vec=(13,.9,.7),verts=bm.verts);bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if abs(e.verts[0].co.x-e.verts[1].co.x)>1],cuts=12);bmesh.ops.bevel(bm,geom=[e for e in bm.edges if abs(e.verts[0].co.x-e.verts[1].co.x)>.1 and len(e.link_faces)==2 and e.calc_face_angle(0)>1],offset=.07,segments=1,affect='EDGES')
+    for v in bm.verts:v.co+=Vector((0,noise.noise(Vector((v.co.x*.7,v.co.y*3,2)))*.05,noise.noise(Vector((v.co.x*.7,v.co.z*3,7)))*.05))
+    me=bpy.data.meshes.new('x');bm.to_mesh(me);bm.free();ajoute(me,M['noyer'],(0,0,0),axe=0)
+TOUS=dict(armoire=armoire,lit=lit,foyer=foyer,poutre=poutre,lambris=lambris,fenetre=fenetre,rideau=rideau,canape=canape,fauteuil=fauteuil,bibliotheque=bibliotheque,lampe=lampe,porte=porte,commode=commode,table_basse=table_basse,cheminee=cheminee)
 def cuire(nom):
     global O;O=[];MAT.clear();random.seed(nom);bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.samples=6;S.cycles.use_denoising=False
     TOUS[nom](palette());bpy.ops.object.select_all(action='DESELECT')

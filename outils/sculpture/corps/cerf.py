@@ -34,57 +34,69 @@ del k
 oreille=loft((.22,CR[1]-.10,CR[2]+.10),(.86,CR[1]-.10,CR[2]+.16),[(0,.055,.05,.05),(.30,.125,.045,.05),(.6,.135,.035,.045),(.85,.065,.02,.03),(1,.010,.010,.010)],front=(0,.25,-1))
 creux=loft((.33,CR[1]-.10,CR[2]+.05),(.80,CR[1]-.10,CR[2]+.115),[(0,.03,.02,.02),(.4,.085,.045,.045),(.8,.05,.03,.03),(1,.01,.01,.01)],front=(0,.25,-1))
 LARG=lambda a:float(np.interp(a,[.1,.35,.6,.8,1.0,1.08],[.20,.185,.145,.125,.13,.10]))
-def tete_(ang,o):
-    """ang : la mâchoire, en degrés ; o : 0 au repos, 1 grande ouverte. Tout ce qui est au-dessus de la bouche ne change jamais"""
-    c_,s_=np.cos(np.radians(ang)),np.sin(np.radians(ang));dj,uj=c_*d_-s_*u_,c_*u_+s_*d_;J=m_(0,.10,-.15);j_=lambda x,a,h:J+x*XX+a*dj+h*uj;RJ=np.stack([XX,uj,dj],1)
-    t=[('poil',ell(m_(0,.02,.02),(.255,.235,.30),RT),0),
-     ('poil',loft(m_(0,-.02,0),m_(0,1.05,0),[(0,.225,.215,.20),(.22,.242,.225,.20),(.40,.215,.195,.165),(.60,.158,.155,.115),(.80,.128,.128,.090),(.93,.146,.112,.082),(1,.122,.085,.065)],front=u_),.10),
-     ('poil',paire(ell(m_(.165,.24,-.11),(.085,.13,.19),RT)),.09),('poil',paire(cap(m_(.17,.46,-.03),m_(.12,.78,-.01),.045,.035)),.06),
-     ('poil',paire(cap(m_(.075,.53,.165),m_(.200,.27,.175),.050,.040)),.075),('poil',paire(cap(m_(.225,.52,.02),m_(.255,.30,.02),.036,.036)),.045),('-',paire(ell(m_(.175,.60,.10),(.045,.040,.11),RT)),.05),
-     ('poil',cap(m_(0,.42,.185),m_(0,.86,.115),.040,.040),.07),
+REPOS=4.  # degrés : la bouche presque close, les dents se devinent
+JC=m_(0,.10,-.15)  # la charnière, sous l'oreille
+_c,_s=np.cos(np.radians(REPOS)),np.sin(np.radians(REPOS));DJ,UJ=_c*d_-_s*u_,_c*u_+_s*d_;RJ=np.stack([XX,UJ,DJ],1);j_=lambda x,a,h:JC+x*XX+a*DJ+h*UJ
+def dent_(t,A,d,l,w,plat=1.):  # une dent : la racine dans la gencive, la couronne, la pointe ; un bourrelet de chair au collet
+    A=V3(*A);d=V3(*d);d/=np.linalg.norm(d);t.append(('langue',ell(A+d*.004,(w*1.5,w*1.25,w*1.6)),.012));t.append(('dent',chaine([A-d*.012,A+d*l*.45,A+d*l],[w,w*.86*plat,w*.30]),.003))
+def crane():
+    t=[('poil',ell(m_(0,.02,.02),(.250,.235,.30),RT),0),
+     ('poil',loft(m_(0,-.02,0),m_(0,1.05,0),[(0,.225,.215,.16),(.22,.236,.225,.150),(.40,.200,.190,.105),(.60,.142,.150,.075),(.80,.118,.124,.064),(.93,.138,.112,.064),(1,.118,.085,.050)],front=u_),.09),
+     # les os : front, arcades, arête du nez, arcade zygomatique
+     ('poil',paire(ell(m_(.160,.22,-.05),(.085,.125,.18),RT)),.08),('poil',paire(cap(m_(.075,.53,.160),m_(.200,.27,.175),.048,.040)),.07),('poil',paire(chaine([m_(.225,.52,-.005),m_(.250,.34,-.020),m_(.235,.10,-.010)],[.026,.036,.030])),.04),
+     ('poil',cap(m_(0,.42,.180),m_(0,.88,.108),.040,.036),.07),('-',paire(ell(m_(.150,.60,.095),(.040,.036,.12),RT)),.05),
+     # les muscles du museau : le releveur de la lèvre en deux faisceaux, le canin, le buccinateur
+     ('poil',paire(chaine([m_(.160,.44,.070),m_(.142,.64,.050),m_(.112,.90,.020)],[.018,.027,.014])),.026),('poil',paire(chaine([m_(.185,.46,.020),m_(.160,.66,.002),m_(.128,.88,-.020)],[.018,.026,.014])),.026),
+     ('poil',paire(chaine([m_(.205,.42,-.040),m_(.172,.60,-.046),m_(.138,.80,-.050)],[.022,.028,.018])),.030),
+     # la babine du haut : épaisse, retroussée sur la canine
+     ('poil',paire(chaine([m_(.150,.44,-.080),m_(.134,.62,-.078),m_(.116,.76,-.058),m_(.120,.90,-.074),m_(.082,1.02,-.066),m_(0,1.055,-.052)],[.020,.024,.021,.026,.026,.020])),.030),
+     # l'oeil
      ('-',paire(ell(OE+NO*.035,(.098,.080,.075),REP)),.035),('orbite',paire(ell(OE-NO*.03,(.080,.072,.05),REP)),0),
      ('poil',paire(ell(OE,(.083,.072,.069),REP)),.022),('-',paire(ell(OE+NO*.066,(.070,.044,.085),REP)),.010),('orbite',paire(ell(OE-NO*.012,(.060,.050,.050),REP)),0),
-     ('truffe',ell(m_(0,1.040,.040),(.108,.070,.070),RT),.045),('truffe',cap(m_(0,1.10,.03),m_(0,1.07,-.07),.035,.030),.03),
-     ('-',paire(ell(m_(.066,1.098,.036),(.034,.036,.075),RT@rot(0,-24,28))),.022),('-',paire(cap(m_(.094,1.075,.018),m_(.128,1.00,.035),.012,.007)),.012),
-     ('poil',paire(ell(m_(.072,1.02,-.055),(.062,.045,.085),RT)),.035),
-     ('gueule',loft(m_(0,.16,-.055),m_(0,1.03,-.050),[(0,.13,.05,.055),(.4,.115,.05,.055),(.8,.092,.04,.045),(1,.06,.03,.03)],front=u_),0)]
-    # la mâchoire du bas
-    t+=[('poil',loft(j_(0,-.02,0),j_(0,.885,.018),[(0,.185,.09,.11),(.25,.170,.055,.095),(.55,.138,.030,.078),(.85,.116,.028,.064),(1,.080,.022,.042)],front=uj),.05),('poil',ell(j_(0,.82,-.035),(.070,.045,.085),RJ),.04),
-        ('gueule',loft(j_(0,.05,.012),j_(0,.86,.022),[(0,.15,.055,.04),(.5,.122,.042,.03),(1,.078,.034,.02)],front=uj),0),
-        ('langue',chaine([j_(0,.10,.03),j_(.004,.36,.055+.02*o),j_(.012,.54,.050+.05*o),j_(.024,.66,.030+.02*o)],[.080,.082,.070,.040]),.0),
-        ('gueule',ell(m_(0,.13,-.12),(.125,.12+.05*o,.14),RT),0)]
-    # les joues : la peau se tend entre les deux mâchoires, puis se déchire en fils
-    for i in range(10):
-        a=.15+i*.048;xu,xl=LARG(a)-.018,LARG(a)*.93-.020;A=m_(xu,a,-.055);B=j_(xl,max(a-.10,.02),-.005);M_=(A+B)/2+V3(-.030*o*(i/9),0,0)+(-.05*o)*d_*(i/9);r=.030-.012*(i/9)*o
-        t.append(('poil',paire(chaine([A,M_,B],[r+.012,r*(1-.25*o),r+.012])),.035))
-    for a,r in((.635,.012),(.70,.007),(.80,.0045)) if o>.3 else():
-        A,B=m_(LARG(a)-.025,a,-.06),j_(LARG(a)-.022,a-.11,.0);t.append(('poil' if r>.01 else 'gueule',paire(chaine([A,(A+B)/2+V3(-.03,0,0)-.03*d_,B],[r*2,r,r*2])),.02))
-    # les dents : usées, inégales, plantées dans la gencive
-    g_=np.random.default_rng(5)
-    for i in range(8):
-        a=.50+i*.064;x=LARG(a)-.036;l=(.045,.040,.050,.042,.060,.048,.115,.055)[i];t.append(('dent',paire(cap(m_(x,a,-.082),m_(x-.006,a+.012,-.100-l),.020,.005)),0))
-        b=a-.115;l=(.026,.032,.024,.036,.028,.070,.030,.034)[i];t.append(('dent',paire(cap(j_(LARG(a)*.98-.032,b,.022),j_(LARG(a)*.98-.030,b+.008,.045+l),.018,.005)),0))
-    for i in range(3):x=.018+.030*i;t.append(('dent',paire(cap(m_(x,1.045-.012*i,-.082),m_(x,1.05-.012*i,-.135-.012*(i%2)),.017,.007)),0));t.append(('dent',paire(cap(j_(x*.8,.865-.012*i,.020),j_(x*.85,.885-.012*i,.068+.010*(i%2)),.015,.007)),0))
-    if o>.3:
-        for x,a in((.050,.90),(-.075,.72)):A,B=m_(x,a,-.10),j_(x*.8,a-.12,.04);t.append(('dent',chaine([A,(A+B)/2+V3(.012,0,0),B],[.007,.0028,.007]),.01))  # la bave
+     ('poil',paire(chaine([OE+LO*.070+NO*.004,OE+LO*.030-REP[:,1]*.052+NO*.022,OE-LO*.045-REP[:,1]*.044+NO*.012],[.012,.017,.011])),.022),('-',paire(chaine([OE+LO*.080,OE+LO*.150-REP[:,1]*.020+NO*(-.006)],[.013,.007])),.018),  # la poche, et le larmier du cerf
+     # le nez : cuir, narines en virgule, sillon
+     ('truffe',ell(m_(0,1.040,.036),(.102,.068,.066),RT),.040),('truffe',paire(ell(m_(.070,1.040,.028),(.044,.050,.050),RT)),.03),('truffe',cap(m_(0,1.092,.03),m_(0,1.070,-.060),.030,.026),.03),
+     ('-',paire(ell(m_(.060,1.092,.034),(.026,.030,.070),RT@rot(0,-24,28))),.018),('-',paire(chaine([m_(.080,1.082,.020),m_(.112,1.045,.010),m_(.126,1.00,.030)],[.013,.010,.005])),.012),('-',cap(m_(0,1.118,.02),m_(0,1.088,-.070),.007,.007),.012),
+     # le palais et le fond : une vraie cavité
+     ('-',loft(m_(0,.05,-.150),m_(0,1.00,-.115),[(0,.150,.090,.10),(.35,.128,.080,.10),(.7,.092,.066,.10),(1,.062,.040,.08)],front=u_),.016),('gueule',ell(m_(0,-.03,-.125),(.150,.110,.10),RT),.01)]
+    for k in range(7):t.append(('gueule',cap(m_(-.075+.005*k,.36+.075*k,-.066),m_(.075-.005*k,.36+.075*k,-.066),.0095,.0095),.018))  # les rides du palais
+    t.append(('langue',paire(chaine([m_(.112,.34,-.080),m_(.104,.60,-.080),m_(.088,.82,-.078),m_(.046,.985,-.070),m_(0,1.010,-.068)],[.020,.021,.019,.017,.016])),.012))
+    g=np.random.default_rng(5)
+    for i in range(9):
+        a=.40+i*.056;x=float(np.interp(a,[.34,.60,.82,.985],[.112,.104,.088,.046]));l=(.034,.038,.046,.040,.050,.044,.052,.092,.046)[i]*g.uniform(.92,1.08);U=[];dent_(U,m_(x,a,-.088),-u_*1.+XX*.10+d_*g.uniform(-.10,.14),l,(.017,.018,.018,.017,.016,.015,.015,.019,.013)[i]);t+=[(q,paire(f),k) for q,f,k in U]
+    for i in range(3):
+        U=[];dent_(U,m_(.016+.026*i,1.000-.010*i,-.080),-u_+d_*.16,.036-.003*i,.0125);t+=[(q,paire(f),k) for q,f,k in U]
     return t+[('poil',paire(oreille),.05),('-',paire(creux),.02)]+bois+[('bois',paire(ell((.135,CR[1]-.03,CR[2]),(.105,.045,.105))),.02),
-     ('poil',chaine([m_(0,-.04,-.02),(0,2.42,.03),(0,2.04,.14),(0,1.62,.18),(0,1.26,.12)],[.235,.235,.255,.30,.36]),.12),('poil',chaine([(0,2.82,-.02),(0,2.46,.22),(0,2.0,.38),(0,1.62,.40)],[.06,.075,.09,.10]),.10)]
-tete,mi,crie=tete_(5,0),tete_(27,.55),tete_(54,1.)
+     ('poil',chaine([m_(0,-.04,-.02),(0,2.42,.05),(0,2.04,.15),(0,1.62,.18),(0,1.26,.12)],[.225,.225,.250,.30,.36]),.12),('poil',chaine([(0,2.82,-.02),(0,2.46,.22),(0,2.0,.38),(0,1.62,.40)],[.06,.075,.09,.10]),.10),
+     ('poil',paire(chaine([m_(.195,.02,-.16),(.17,2.22,-.06),(.10,1.86,-.10)],[.060,.058,.050])),.06)]
+def machoire():
+    t=[('poil',loft(j_(0,.02,-.015),j_(0,.905,.004),[(0,.170,.060,.080),(.22,.156,.052,.082),(.55,.118,.036,.070),(.85,.100,.034,.060),(1,.070,.026,.042)],front=UJ),0),
+     ('poil',paire(chaine([j_(.176,-.015,.045),j_(.186,.10,-.020),j_(.160,.26,-.035)],[.060,.074,.040])),.06),  # le masséter, épais, qui cache la charnière
+     ('poil',ell(j_(0,.845,-.030),(.066,.040,.075),RJ),.04),('poil',paire(chaine([j_(.140,.32,.026),j_(.118,.55,.020),j_(.104,.76,.024),j_(.066,.885,.024),j_(0,.915,.020)],[.017,.020,.020,.020,.017])),.026),
+     ('-',loft(j_(0,.10,.052),j_(0,.86,.046),[(0,.112,.050,.042),(.5,.080,.040,.040),(1,.046,.03,.028)],front=UJ),.014),('gueule',loft(j_(0,.02,-.004),j_(0,.80,-.006),[(0,.120,.022,.02),(1,.060,.018,.016)],front=UJ),.012),
+     ('langue',paire(chaine([j_(.108,.28,.038),j_(.096,.52,.034),j_(.080,.72,.036),j_(.044,.862,.038),j_(0,.880,.038)],[.019,.019,.018,.016,.015])),.012),
+     ('langue',chaine([j_(0,.06,.030),j_(.002,.30,.050),j_(.006,.52,.052),j_(.012,.70,.040)],[.066,.068,.056,.034]),.02)]
+    g=np.random.default_rng(9)
+    for i in range(9):
+        a=.30+i*.056;x=float(np.interp(a,[.28,.52,.72,.862],[.108,.096,.080,.044]));l=(.030,.034,.038,.034,.040,.036,.040,.040,.074)[i]*g.uniform(.92,1.08);U=[];dent_(U,j_(x,a,.046),UJ+XX*.10+DJ*g.uniform(-.08,.14),l,(.016,.017,.017,.016,.015,.014,.014,.013,.017)[i]);t+=[(q,paire(f),k) for q,f,k in U]
+    for i in range(3):
+        U=[];dent_(U,j_(.013+.022*i,.874-.010*i,.046),UJ+DJ*.20,.034-.003*i,.0115);t+=[(q,paire(f),k) for q,f,k in U]
+    return t
 def loc(P):return (P-BT)@RT  # x, h, a
 def poils(P,g,f=2.2,a=.012):return a*(bruit(P,f,2,g))
 def rt(P,m):
     r=np.zeros(len(P),'f4');q=m==I['poil']
     if q.any():
         p=P[q];l=loc(p);x,h,a=abs(l[:,0]),l[:,1],l[:,2];cou=lisse(p[:,2],-.12,.10)*lisse(p[:,1],2.78,2.56);fa=1-cou
-        r[q]=fa*(.006*bruit(l,3.6,2,(1.6,1.6,.30))+.005*bruit(l,1.8,2,(1,1,.35)))
-        r[q]+=fa*.0065*np.sin(a*62+9*x+bruit(l,1.2)*1.1)*lisse(a,.52,.62)*lisse(a,.96,.86)*lisse(h,.02,.08)  # le museau retroussé
+        meche=bruit(l+.05*np.stack([bruit(l,1.1),bruit(l,1.1,dec=4),bruit(l,1.1,dec=8)],1),4.2,2,(2.0,2.0,.26));court=lisse(a,.95,.35);r[q]=fa*(.0062*np.clip(meche,-1,1.6)*(.45+.55*court)+.0030*bruit(l,1.8,2,(1,1,.35)))
+        r[q]+=fa*.0042*np.sin(a*62+9*x+bruit(l,1.2)*1.1)*lisse(a,.52,.62)*lisse(a,.96,.86)*lisse(h,.02,.08)  # le museau retroussé
         r[q]+=fa*.007*np.sin((x*1.0+h*.7)*70+bruit(l,1.5))*np.exp(-((x-.20)**2+(h-.02)**2+(a-.50)**2)/.010)  # les plis sous l'oeil
         ve=lisse(crete(l,1.3,(1,1,.5),3),.86,.97);r[q]+=fa*.006*ve*lisse(a,.35,.5)
         r[q]+=cou*(.055*np.clip(bruit(p,2.1,2,(1.7,.26,1.7),4),-.8,2.2)+.010);gale=lisse(bruit(p,.95,2,dec=5),.6,1.2);r[q]+=gale*(.006*bruit(p,6,2,dec=9)-.006)
         r[q]*=lisse(((np.stack([abs(p[:,0]),p[:,1],p[:,2]],1)-OE)**2).sum(1)**.5,.085,.135)  # les paupières restent nettes, et pareilles des deux côtés
     q=m==I['bois'];p=P[q];r[q]=(.012*bruit(p,2.4,2,(1.2,.8,1.2))+.008*lisse(crete(p,3.2,(.5,.5,.5),4),.6,.95))*lisse(p[:,1],CR[1]+.95,CR[1]+.2)
     q=m==I['truffe'];r[q]=.0035*bruit(P[q],7)-.003*lisse(crete(P[q],5),.8,.95)
-    q=m==I['gueule'];r[q]=.006*np.sin(loc(P[q])[:,2]*85)
+    q=m==I['gueule'];r[q]=.0025*np.sin(loc(P[q])[:,2]*85)
     q=m==I['langue'];r[q]=.004*bruit(P[q],5,2)-.010*lisse(abs(P[q,0]),.014,0)
     return r
 # --- le torse : épaules larges, dos voûté, chemise ouverte et déchirée
@@ -154,11 +166,11 @@ fer.b=tuple(C1+(b-C1)*GROS for b in fer_.b)
 arme=[('manche',chaine([C0+V3(0,.0,.62),C0+V3(0,.015,.1),C0+V3(0,-.01,-.9),C0+V3(0,0,-2.10)],[.058,.052,.047,.055]),0),('fer',fer,0),('manche',ell(C0+V3(0,0,.64),(.075,.078,.06)),.03),('sangle',cap(C0+V3(0,.0,-1.62),C0+V3(0,.0,-1.76),.066,.07),0),('sangle',cap(C0+V3(0,.01,.28),C0+V3(0,.012,-.16),.060,.060),0)]
 def rw(P,m):
     r=np.zeros(len(P),'f4');q=m==I['manche'];r[q]=.004*bruit(P[q],3,2,(1,1,.12));q=m==I['sangle'];r[q]=.006*np.sin(P[q,2]*110+P[q,0]*30);q=m==I['fer'];r[q]=.004*bruit(P[q],2.4,3);return r
-PIECES=[Piece('Head',tete,9500,.0155,rt),Piece('Mi',mi,9000,.0155,rt),Piece('Cri',crie,9800,.0155,rt),Piece('UpperTorso',torse,2100,.034,rc,mt),Piece('LowerTorso',bas,1000,.032,rb),
+PIECES=[Piece('Head',crane(),12500,.0115,rt),Piece('Machoire',machoire(),4600,.0095,rt),Piece('UpperTorso',torse,2100,.034,rc,mt),Piece('LowerTorso',bas,1000,.032,rb),
  Piece('RightUpperArm',haut,560,.026,rh,miroir='LeftUpperArm'),Piece('RightLowerArm',avant,380,.022,ra,miroir='LeftLowerArm'),Piece('RightHand',mains_,1000,.014,rm,miroir='LeftHand',marge=.05),
  Piece('RightUpperLeg',cuisse,460,.03,rj,mj,'LeftUpperLeg'),Piece('RightLowerLeg',mollet,600,.026,rj,mj,'LeftLowerLeg'),Piece('RightFoot',pied,520,.024,rp,miroir='LeftFoot'),Piece('Arme',arme,900,.018,rw)]
-FIN={'Head':1.75,'Mi':1.45,'Cri':1.75,'UpperTorso':1.1,'RightHand':1.1,'LowerTorso':.9,'RightFoot':.8,'Arme':.9}
-JOINTS={'taille':[0,-.12,0],'cou':[0,1.72,.05],'epauleD':[.92,1.36,.02],'epauleG':[-.92,1.36,.02],'coudeD':[1.2,.28,.08],'coudeG':[-1.2,.28,.08],'poignetD':[1.27,-.72,-.02],'poignetG':[-1.27,-.72,-.02],'hancheD':[.33,-.66,0],'hancheG':[-.33,-.66,0],'genouD':[.45,-1.95,-.01],'genouG':[-.45,-1.95,-.01],'chevilleD':[.49,-3.2,.04],'chevilleG':[-.49,-3.2,.04]}
+FIN={'Head':1.9,'Machoire':1.9,'UpperTorso':1.1,'RightHand':1.1,'LowerTorso':.9,'RightFoot':.8,'Arme':.9}
+JOINTS={'machoire':[float(x) for x in JC],'axe':[float(x) for x in d_],'taille':[0,-.12,0],'cou':[0,1.72,.05],'epauleD':[.92,1.36,.02],'epauleG':[-.92,1.36,.02],'coudeD':[1.2,.28,.08],'coudeG':[-1.2,.28,.08],'poignetD':[1.27,-.72,-.02],'poignetG':[-1.27,-.72,-.02],'hancheD':[.33,-.66,0],'hancheG':[-.33,-.66,0],'genouD':[.45,-1.95,-.01],'genouG':[-.45,-1.95,-.01],'chevilleD':[.49,-3.2,.04],'chevilleG':[-.49,-3.2,.04]}
 # --- couleurs
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)
 PAL=dict(chemise=(rv(140,26,24),rv(24,16,18),rv(170,60,50)),jean=rv(40,50,72),poil=(rv(112,80,58),rv(34,24,20)),bois=(rv(118,92,66),rv(222,204,170)),peau=rv(162,112,78),mousse=None)
@@ -190,7 +202,7 @@ def peindre(mat,P,N,cour,occ,nom,sk):
         a,b=p['poil'];tet=nom in forge.TETES
         if tet:
             l=loc(P);x,h,z=abs(l[:,0]),l[:,1],l[:,2];cou=lisse(P[:,2],-.12,.10)*lisse(P[:,1],2.78,2.56);f=bruit(l,5.2,2,(1.6,1.6,.14))*(1-cou)+bruit(P,3.6,2,(1.6,.3,1.6))*cou;c1=melange(un(b),un(a),np.clip(.50+.50*f+.16*b1,0,1))
-            c1=melange(c1,un(a*1.35),lisse(h,.10,.18)*lisse(z,.30,.55)*lisse(z,1.0,.85)*.35);c1=melange(c1,un(b*.55),lisse(z,.80,1.02)*(1-cou)*.7)
+            c1=melange(c1,un(a*1.35),lisse(h,.10,.18)*lisse(z,.30,.55)*lisse(z,1.0,.85)*.35);c1=melange(c1,un(b*.55),lisse(z,.80,1.02)*(1-cou)*.7);c1=melange(c1,un(rv(96,58,54)),lisse(bruit(l,1.5,3,dec=21),.95,1.5)*(1-cou)*.7);c1=melange(c1,un(rv(108,52,48)),lisse(z,.90,1.0)*lisse(h,-.02,-.07)*(1-cou)*.45)
             d2=((P-OE*np.sign(P[:,:1])*[1,0,0]-OE*[0,1,1])**2).sum(1);c1=melange(c1,un(b*.20),np.exp(-d2/.010)*.95);c1=melange(c1,un(rv(120,24,16)),np.exp(-d2/.0056)*.45)
             c1=melange(c1,un(a*1.5),lisse(h,-.16,-.24)*lisse(z,.25,.6)*(1-cou)*.4);sg=lisse(bruit(l,1.3,3,(1,1,.5),4),.0,.9)*np.exp(-((h+.11)/.085)**2)*lisse(z,.42,.62);c1=melange(c1,un(rv(86,12,9)),sg*.8);rug-=sg*.45
             oi=(x>.36)*lisse(N[:,2],-.35,-.75)*lisse(occ,.97,.75)*(P[:,1]>CR[1]-.24);c1=melange(c1,un(rv(128,84,70)),oi*.6)
@@ -209,9 +221,10 @@ def peindre(mat,P,N,cour,occ,nom,sk):
     elif mat=='bois':
         a,b=p['bois'];t=np.clip((P[:,1]-CR[1])/1.15,0,1);c1=melange(un(a*.75),un(b),np.clip(t**1.4*.9+.12*bruit(P,3,2,(1,.3,1))+us*.45-cr*.4,0,1));rug-=.25
         if p['mousse']:c1=melange(c1,un(rv(62,86,38)),lisse(bruit(P,1.3,3),.1,.7)*.85)
-    elif mat=='langue':c1=un(rv(98,34,36))*(1+.30*b2)[:,None];rug-=.38
-    elif mat=='dent':c1=melange(un(rv(214,196,150)),un(rv(110,64,40)),np.clip(.3*b1+.25,0,1)*.7);rug-=.5;o=o*.6+.4
-    elif mat=='gueule':c1=melange(un(rv(92,22,22)),un(rv(10,2,3)),lisse(loc(P)[:,2],.62,.22))*(1+.3*b2)[:,None];rug-=.5
+    elif mat=='langue':c1=un(rv(122,52,52))*(1+.30*b2)[:,None];rug-=.38
+    elif mat=='dent':
+        base_=lisse(occ,.75,.35);c1=melange(un(rv(206,190,150)),un(rv(104,66,42)),np.clip(.25*b1+.15+.75*base_,0,1)*.8);rug-=.5;o=o*.6+.4
+    elif mat=='gueule':c1=melange(un(rv(112,34,34)),un(rv(8,2,3)),lisse(loc(P)[:,2],.55,.10))*(1+.3*b2)[:,None];rug-=.5
     elif mat=='orbite':c1=un(rv(12,6,6));rug-=.5
     elif mat=='truffe':c1=un(rv(40,31,30))*(1+.30*b2)[:,None];rug-=.38
     elif mat in('botte','ceinture','sangle','semelle'):
@@ -225,5 +238,5 @@ def peindre(mat,P,N,cour,occ,nom,sk):
         c1=melange(c1,un(rv(88,46,24)),ro*.7);rug+=ro*.3
     elif mat=='manche':c1=un(rv(96,60,34))*(1+.22*bruit(P,3,3,(1,1,.1)))[:,None];c1=melange(c1,un(rv(40,24,16)),lisse(bruit(P,.9,2),.3,1.5)*.6);rug-=.2
     else:c1=un(rv(255,0,255))
-    c1=np.clip(c1*(o*1.0)[:,None],0,1)**.74*1.02
+    c1=np.clip(c1*(o*(.62 if mat in('chemise','jean') else .80))[:,None],0,1)**.80*1.02
     return c1,np.clip(rug,.2,1),met

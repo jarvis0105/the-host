@@ -19,6 +19,7 @@ local ecran = joueur:WaitForChild("PlayerGui")
 
 local UI = require(ReplicatedStorage:WaitForChild("Interface"))
 local Catalogue = require(ReplicatedStorage:WaitForChild("Catalogue"))
+local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 local rgb, son, animer, ecranGui, adapterA, cadre, arrondir, texte, bouton = UI.rgb, UI.son, UI.animer, UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.texte, UI.bouton
 local POLICE = UI.TITRE
 local SANG, ROUILLE, MOUSSE = UI.C.SANG, UI.C.ROUILLE, UI.C.MOUSSE
@@ -445,18 +446,18 @@ DANSES.allures = {
 		p.RightShoulder, p.RightElbow = A(2 + s * 7 * pas, 0, 14 + c.souffle * 2), A(6 + pas * 8) -- l'épée basse, pointe devant
 		p.RightWrist = A(-26, -34, 0)
 	end,
-	creature = function(p, c, s, k, pas, t) -- cassée en deux, les mains au ras du sol, par à-coups
-		local sec = (math.clamp(s * 2.6, -1, 1) * 0.6 + s * 0.4) * pas
+	creature = function(p, c, s, k, pas, t) -- elle marche les bras ballants ; en course, le buste se tord et les épaules lancent les bras
+		local course, choc = math.clamp((c.v - 13) / 6, 0, 1), math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas
 		local tic = c.casse / 16 * (1 - pas)
-		local spasme = math.abs(c.casse) > 12 and math.sin(t * 70) * 3 or 0
 		local function jambe(sens)
-			return { 29 + sec * sens * 26, 52 + math.max(k * sens, 0) * 30 * pas, nil, -sens * 5 }
+			return { 15 + course * 11 + s * sens * (24 + course * 20) * pas, 26 + math.max(k * sens, 0) * (34 + course * 48) * pas, nil, -sens * 4 }
 		end
-		jambes(p, c, { jambe(1), jambe(-1) }, A(0, sec * 9, k * 4 * pas))
-		local buste = 32 + c.souffle * 4 - c.fixe * 12 -- elle respire par tout le dos ; quand elle te voit, elle se déplie
-		p.Waist, p.Neck = A(-buste, -sec * 12, tic * 4 + spasme), A(buste - 6, c.guette + sec * 6, -tic * 13 + c.casse - spasme * 2)
-		p.LeftShoulder, p.LeftElbow = A(44 - sec * 24 + c.souffle * 3, 0, -8 - tic * 2), A(6 + math.max(-sec, 0) * 30 + spasme)
-		p.RightShoulder, p.RightElbow = A(44 + sec * 24 + c.souffle * 3, 0, 8 - tic * 2), A(6 + math.max(sec, 0) * 30 - spasme)
+		jambes(p, c, { jambe(1), jambe(-1) }, A(-course * 6, s * (8 + course * 7) * pas, k * 5 * pas), -choc * (0.03 + course * 0.03))
+		local buste, tors = 13 + course * 20 + choc * (3 + course * 3) + c.souffle * 3 - c.fixe * 5, s * (12 + course * 19) * pas
+		p.Waist, p.Neck = A(-buste, -tors, -k * (3 + course * 6) * pas + tic * 3), A(buste - 5 - choc * course * 5, c.guette + tors * 0.85, -tic * 9 + c.casse)
+		local bras, plie = s * (20 + course * 42) * pas, 12 + course * 40
+		p.LeftShoulder, p.LeftElbow = A(9 + course * 14 - bras + c.souffle * 2, -tors * 0.3, -8 - course * 9 - c.souffle * 3), A(plie + math.max(-s, 0) * 26 * pas)
+		p.RightShoulder, p.RightElbow = A(9 + course * 14 + bras + c.souffle * 2, -tors * 0.3, 8 + course * 9 + c.souffle * 3), A(plie + math.max(s, 0) * 26 * pas)
 	end,
 	boite = function(p, c, s, k, pas, t) -- la patte gauche ne plie plus : il la jette de côté, puis tombe dessus
 		local appui, jete = math.max(-k, 0) * pas, math.max(k, 0) * pas
@@ -892,7 +893,7 @@ local function articuler(corps)
 	for _, d in corps:GetDescendants() do
 		if d:IsA("AnimationConstraint") then
 			liens[d.Attachment1.Parent] = d
-		elseif d:IsA("WeldConstraint") and d.Part0 and d.Part1 then
+		elseif (d:IsA("WeldConstraint") or d:IsA("Weld")) and d.Part0 and d.Part1 then
 			colles[d.Part1] = { d.Part0, d.Part0.CFrame:ToObjectSpace(d.Part1.CFrame) }
 		elseif d:IsA("BasePart") then
 			table.insert(pieces, d)
@@ -995,7 +996,7 @@ local function image(dt)
 	local court = r == "intrus" and dedans and v > 10
 	local b = math.sin(temps)
 	-- Coup de poing : le bras part droit devant et revient.
-	coup = math.min(coup + dt / 0.45, 1)
+	coup = math.min(coup + dt / (r == "proprio" and CONFIG.ElanFrappe + 0.29 or 0.45), 1)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
 	local poing = r == "intrus" and dedans and not cache and not aMarteau and not jet and coup < 0.7
 	local jab = tenue * CFrame.new(1.1 - frappe * 0.8, -1.1 + frappe * 0.55, -1.7 - frappe * 1.7)
@@ -1004,8 +1005,9 @@ local function image(dt)
 	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or poing and jab or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
 	poserMarteau(aMarteau and tenue * CFrame.new(1.9 - frappe * 1.3, -2.3 + math.sin(temps) * 0.06 + frappe * 0.6, -3.2 - frappe * 0.5) * CFrame.Angles(math.rad(-12 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
-		local t = coup * 0.45
-		frappe = t < 0.1 and -4 * t or t < 0.16 and -0.4 + (t - 0.1) / 0.06 * 1.4 or 1 - (t - 0.16) / 0.29
+		local e = CONFIG.ElanFrappe
+		local t = coup * (e + 0.29)
+		frappe = t < e * 0.72 and -0.55 * math.sin(t / (e * 0.72) * math.pi / 2) or t < e and -0.55 + ((t - e * 0.72) / (e * 0.28)) ^ 2 * 1.55 or 1 - (t - e) / 0.29
 	end
 	local pose = r == "proprio" and dedans and tenue * CFrame.new(2.5 - frappe * 1.9, -2.6 + math.sin(temps) * 0.07 + frappe * 0.7, -3.4 - frappe * 0.4) * CFrame.Angles(math.rad(-15 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil
 	local geste, _, force = gesteDe(joueur)
@@ -1178,11 +1180,8 @@ local function demarche(c, cerf, t, discret)
 	if cerf then UI.vivant(p, c, t, pas) end
 	return p
 end
-local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
+local function coupDeBras(t) -- le raton boxe ; les chasseurs : UI.coup
 	local a = t < 0.1 and t / 0.1 or t < 0.18 and 1 - (t - 0.1) / 0.08 * 1.6 or -0.6 * (1 - (t - 0.18) / 0.27)
-	if cerf then
-		return { Waist = A(-14 + a * 20, -a * 14), Neck = A(10), RightShoulder = A(95 + a * 70, 0, 8), RightElbow = A(30 + a * 40) }
-	end
 	return { Waist = A(-14, -a * 24), Neck = A(10, a * 18), RightShoulder = A(88 - math.max(a, 0) * 50), RightElbow = A(math.max(a, 0) * 100) }
 end
 
@@ -1267,8 +1266,9 @@ do
 				poser(c, DANSES[c.mime](maintenant - c.mimeA, c))
 			end
 			local coupDepuis = maintenant - (c.coup or -9)
-			if coupDepuis < 0.45 then
-				poser(c, coupDeBras(coupDepuis, c.cerf), math.min((0.45 - coupDepuis) / 0.12, 1))
+			local fin = c.cerf and CONFIG.ElanFrappe + 0.55 or 0.45
+			if coupDepuis < fin then
+				poser(c, c.cerf and UI.coup(coupDepuis, c.genre, CONFIG.ElanFrappe) or coupDeBras(coupDepuis), math.min(coupDepuis / 0.05, (fin - coupDepuis) / (c.cerf and 0.25 or 0.12), 1))
 			end
 			if c.joueur then
 				local geste, t, force = gesteDe(c.joueur)
@@ -1479,7 +1479,6 @@ local PORTRAITS = {
 	RatonEmpaille = { "RatonEmpaille", Vector3.zero, 6.5, 0.9 }, Trophee = { "Trophee", Vector3.zero, 8.5, 0.35 },
 	recherche = { "raton2", Vector3.new(0, 0.05, 0), 5.4, 0, true },
 }
-local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 local galerie = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
 local suivis = {} -- [vue] = { modèle, mur, angle de base }
 local function peindre(hote, nom)

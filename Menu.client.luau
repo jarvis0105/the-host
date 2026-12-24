@@ -863,7 +863,7 @@ end, "podium" }
 pages.credits = { "CRÉDITS", function(p)
 	for k, d in {
 		{ "DON'T WAKE THE DEER", 46, C.JAUNE }, { "Idée et direction : Ryaan4980", 26, C.OS }, { "Code, décors et interface : fabriqués avec Claude", 26, C.OS },
-		{ "Sons, musiques et animations : bibliothèque Roblox", 26, C.OS }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, C.JAUNE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, C.JAUNE },
+		{ "Sons, musiques et animations : bibliothèque Roblox", 26, C.OS }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, C.OS }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, C.JAUNE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, C.JAUNE },
 	} do
 		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or nil)
 	end

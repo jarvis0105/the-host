@@ -1897,11 +1897,11 @@ C.Chasseurs = {
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
 	cerf = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
-		yeux = { V(0.212, 2.584, -0.642), V(-0.212, 2.584, -0.642) }, rayon = 0.056, couleur = rgb(255, 26, 10) },
+		yeux = { V(0.212, 2.584, -0.642), V(-0.212, 2.584, -0.642) }, rayon = 0.056, couleur = rgb(255, 26, 10), machoire = V(0, 2.581, -0.28) },
 	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
 		yeux = { V(0.128, 2.232, -0.262), V(-0.128, 2.232, -0.262) }, rayon = 0.058, couleur = rgb(255, 13, 5) },
 	creature = { Waist = V(0, 0.5, 0), Neck = V(0, 1.9, 0.05), Left = { V(-0.76, 1.68, 0.02), V(-1.05, 0.32, 0.1), V(-1.22, -1.28, -0.06), V(-0.27, 0.08, 0), V(-0.42, -1.5, -0.04), V(-0.5, -3.2, 0.06) }, Right = { V(0.76, 1.68, 0.02), V(1.05, 0.32, 0.1), V(1.22, -1.28, -0.06), V(0.27, 0.08, 0), V(0.42, -1.5, -0.04), V(0.5, -3.2, 0.06) },
-		yeux = { V(0.128, 2.56, -0.292), V(-0.128, 2.56, -0.292) }, rayon = 0.06, couleur = rgb(168, 219, 255) },
+		yeux = { V(0.118, 2.548, -0.272), V(-0.118, 2.548, -0.272) }, rayon = 0.05, couleur = rgb(168, 219, 255) },
 }
 local MEMBRES = { "Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle" }
 local STATURE, SOL = 1.2, -3.64 -- agrandis depuis les pieds, pour dominer les ratons d'une tête et demie
@@ -1987,13 +1987,19 @@ local function sculpter(corps, id, pieces, accrocher)
 			corps:SetAttribute("Arme", CFrame.new(-centre[corps.RightHand]) * q[3])
 			continue
 		end
-		local membre, p = corps:FindFirstChild((q[1] == "Cri" or q[1] == "Mi") and "Head" or q[1]), q[2]:Clone()
+		local membre, p = corps:FindFirstChild((q[1] == "Cri" or q[1] == "Mi" or q[1] == "Machoire") and "Head" or q[1]), q[2]:Clone()
 		if q[1] == "Cri" or q[1] == "Mi" then
 			p.Transparency = 1 -- la même tête, mâchoire entrouverte puis grande ouverte : le client en montre une à la fois (UI.vivant, UI.jumpscare)
 		end
 		p.CFrame = racine.CFrame * q[3]
-		local w = Instance.new("WeldConstraint")
-		w.Part0, w.Part1, w.Parent = membre, p, p
+		if q[1] == "Machoire" and d.machoire then -- sur charnière : le client l'ouvre et la ferme (UI.vivant)
+			local axe, w = racine.CFrame * CFrame.new(grandir(d.machoire)), Instance.new("Weld")
+			w.Name, w.C0, w.C1 = "Charniere", membre.CFrame:ToObjectSpace(axe), p.CFrame:ToObjectSpace(axe)
+			w.Part0, w.Part1, w.Parent = membre, p, p
+		else
+			local w = Instance.new("WeldConstraint")
+			w.Part0, w.Part1, w.Parent = membre, p, p
+		end
 		p.Parent = corps.Details
 		if q[1] == "RightHand" then
 			corps:SetAttribute("Paume", membre.CFrame:PointToObjectSpace(p.Position)) -- c'est là qu'il tient sa hache

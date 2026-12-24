@@ -144,12 +144,12 @@ brancherPas(function()
 			assert(etat[A].vie == 4, "coup avec elan : rien au clic")
 		end
 		D:SetAttribute("Embuscade", true)
-		duel() avancer(0.2)
+		duel() avancer(CONFIG.ElanFrappe + 0.05)
 		assert(manche.intrus[A] == "aterre" and not D:GetAttribute("Embuscade"), "embuscade : coup double, puis finie")
 		Partie.reveler(A, 4)
-		duel() avancer(0.2) assert(manche.intrus[A] == "aterre", "un seul coup met a terre") Partie.reveler(A, 4)
-		duel() teleporter(A, CFrame.new(V(0, 4, -30))) avancer(0.2) assert(etat[A].vie == 4, "esquive")
-		duel() manche.sonne = os.clock() + 1 avancer(0.2) assert(etat[A].vie == 4, "annule si sonne")
+		duel() avancer(CONFIG.ElanFrappe + 0.05) assert(manche.intrus[A] == "aterre", "un seul coup met a terre") Partie.reveler(A, 4)
+		duel() teleporter(A, CFrame.new(V(0, 4, -30))) avancer(CONFIG.ElanFrappe + 0.05) assert(etat[A].vie == 4, "esquive")
+		duel() manche.sonne = os.clock() + 1 avancer(CONFIG.ElanFrappe + 0.05) assert(etat[A].vie == 4, "annule si sonne")
 		-- poursuite : les deux courent
 		manche.sonne = 0
 		teleporter(A, CFrame.new(V(0, 4, -12)))
