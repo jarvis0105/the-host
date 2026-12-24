@@ -1630,67 +1630,142 @@ function UI.triompher(t, c)
 	}
 	return agenouiller(p, c, 0.28 * ramasse, A(0, 0, tremble * 0.3))
 end
--- Les larmes : un filet sous chaque œil, des gouttes qui jaillissent à chaque sanglot, une flaque qui s'étale. Les yeux sont ceux du corps, en cubes ou sculpté.
-function UI.larmes(piece, sol, corps, encore, couine)
-	local decor, eau = Instance.new("Folder"), Color3.fromRGB(176, 222, 250)
-	decor.Name, decor.Parent = "Larmes", workspace
-	local BOULE, V = Enum.PartType.Ball, Vector3.new
-	local function goutte(taille, forme)
-		local p = piece(taille, eau, Enum.Material.Glass, forme, decor)
-		p.Transparency, p.Reflectance = 0.1, 0.25
-		return p
-	end
-	local filets, gouttes = {}, {}
-	for k = 1, 2 do
-		filets[k] = goutte(V(0.2, 1, 0.1))
-		for n = 0, 9 do
-			table.insert(gouttes, { goutte(Vector3.one * (0.1 + n % 3 * 0.05), BOULE), k, n / 10, 0.8 + n * 37 % 10 / 10 })
+-- Les larmes. Le chemin d'une larme sur chaque visage sculpté, de la paupière au menton, depuis le centre de l'œil droit : outils/sculpture/corps/joues.py.
+local J = Vector3.new
+local JOUES = {
+	cerf = { J(0, -0.05, -0.07), J(-0.01, -0.14, -0.12), J(-0.03, -0.23, -0.17), J(-0.04, -0.32, -0.25), J(-0.06, -0.42, -0.34), J(-0.09, -0.51, -0.5), J(-0.09, -0.6, -0.5) },
+	chevalier = { J(0.01, -0.05, -0.05), J(-0.01, -0.13, -0.08), J(-0.02, -0.22, -0.08), J(-0.02, -0.3, -0.06), J(-0.03, -0.38, -0.06), J(-0.04, -0.47, -0.04), J(-0.05, -0.55, -0.02) },
+	creature = { J(0, -0.05, -0.06), J(-0.01, -0.17, -0.07), J(-0.02, -0.28, -0.07), J(-0.02, -0.4, -0.09), J(-0.03, -0.51, -0.08), J(-0.04, -0.63, -0.08), J(-0.05, -0.74, -0.08) },
+}
+-- Une larme gonfle à la paupière, glisse par à-coups sur la joue en laissant une trace mouillée, pend au menton, tombe et s'écrase.
+-- Rend la fonction qui les anime : (temps, hauteur du sol).
+function UI.larmier(piece, dossier, corps)
+	local tete, V = corps:FindFirstChild("Head"), Vector3.new
+	local EAU, VERRE = Color3.fromRGB(206, 228, 242), Enum.Material.Glass
+	local yeux = {}
+	for _, p in tete and corps:GetDescendants() or {} do
+		if (p.Name == "Eyes" or p:GetAttribute("Vie") == "Oeil") and p:IsA("BasePart") then
+			local ici = tete.CFrame:PointToObjectSpace(p.Position)
+			local cote = ici.X < 0 and -1 or 1
+			if not yeux[cote] or math.abs(ici.X) > math.abs(yeux[cote][1].X) then
+				yeux[cote] = { ici, p.Size }
+			end
 		end
 	end
-	local flaque, places = goutte(V(0.06, 1, 1), Enum.PartType.Cylinder), nil
-	local debut, prochain, lien = os.clock(), 0, nil
+	local function perle(transparence) -- une goutte : un ovale, donc ni bille ni bâton
+		local p = piece(Vector3.one * 0.1, EAU, VERRE, nil, dossier)
+		p.Transparency, p.Reflectance = transparence, 0.2
+		Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+		return p
+	end
+	local joue = corps:GetAttribute("Sculpte") and JOUES[corps:GetAttribute("Chasseur") or "cerf"]
+	local e = joue and 0.5 or 0.95 -- des filets fins sur une sculpture, plus gros sur un visage en cubes
+	local coulees = {}
+	for cote, o in yeux do
+		local c = { chemin = {}, trace = {}, larmes = {}, cote = cote, bord = perle(0.55) }
+		if joue then
+			for k, d in joue do
+				c.chemin[k] = o[1] + d * V(cote, 1, 1)
+			end
+		else -- un visage en cubes : tout droit, sur la face
+			local bas = math.max(tete.Size.Y * 0.5 + o[1].Y - o[2].Y * 0.5, 0.3)
+			for k = 0, 4 do
+				c.chemin[k + 1] = o[1] + V(cote * 0.02 * k, -o[2].Y * 0.5 - bas * k / 4, -o[2].Z * 0.5 - 0.02)
+			end
+		end
+		for k = 1, #c.chemin - 1 do
+			c.trace[k] = perle(0.62)
+		end
+		for k = 1, 4 do
+			c.larmes[k] = { ronde = perle(0.35), pointe = perle(0.4), retard = k / 4 + (cote > 0 and 0.13 or 0) }
+		end
+		table.insert(coulees, c)
+	end
+	return function(t, sol)
+		for _, c in coulees do
+			local l = c.chemin
+			local function sur(u) -- un point du chemin, de 0 (la paupière) à 1 (le menton)
+				local x = math.clamp(u, 0, 1) * (#l - 1)
+				local k = math.min(math.floor(x) + 1, #l - 1)
+				return tete.CFrame * l[k]:Lerp(l[k + 1], x - k + 1)
+			end
+			for k, p in c.trace do -- la joue mouillée : fine, plus mince vers le bas, elle luit quand une larme y passe
+				local a, b = tete.CFrame * l[k], tete.CFrame * l[k + 1]
+				local large = (0.085 - 0.02 * k / #c.trace) * e
+				p.Size = V(large, large * 0.4, (b - a).Magnitude * 1.45) -- elles se chevauchent : un seul filet
+				p.CFrame = CFrame.lookAt((a + b) / 2, b, tete.CFrame.LookVector)
+			end
+			c.bord.Size = V(0.16, 0.035 + 0.01 * math.sin(t * 5 + c.cote), 0.05) * e
+			c.bord.CFrame = tete.CFrame * CFrame.new(l[1])
+			for _, g in c.larmes do
+				local tour = t / 2.6 + g.retard
+				local n, u = math.floor(tour), tour % 1
+				local r = (n * 7 + g.retard * 13) % 1 * 0.35 + 0.85 -- jamais deux fois la même taille
+				local ou, taille, haute
+				if u < 0.2 then -- elle gonfle
+					ou, taille, haute, g.part = sur(0), 0.12 * e * r * math.sin(u / 0.2 * math.pi / 2), 1.1, nil
+				elseif u < 0.6 then -- elle glisse, s'arrête, repart
+					local x = (u - 0.2) / 0.4
+					ou, taille, haute = sur(x - math.sin(x * math.pi * 4) * 0.06), 0.12 * e * r, 1.4
+				elseif u < 0.66 then -- elle pend
+					ou, taille, haute = sur(1) - V(0, (u - 0.6) * 0.8, 0), 0.13 * e * r, 1.4 + (u - 0.6) * 8
+				else
+					g.part = g.part or sur(1) - V(0, 0.05, 0) -- lâchée : elle ne suit plus la tête
+					local x = (u - 0.66) * 2.6
+					local y = g.part.Y - 16 * x * x
+					ou, taille, haute = V(g.part.X, y, g.part.Z), (0.13 * e + 0.02) * r, 1.5 + math.min(x, 0.5)
+					if y <= sol then -- au sol : une petite couronne plate, qui s'efface
+						local mort = x - math.sqrt(math.max(g.part.Y - sol, 0) / 16)
+						ou, taille, haute = V(ou.X, sol + 0.02, ou.Z), mort < 0.3 and 0.12 + mort or 0, 0.08
+					end
+				end
+				local vit = taille > 0.02
+				g.ronde.Transparency = vit and (haute < 0.5 and 0.3 + (taille - 0.12) * 2 or 0.35) or 1
+				g.ronde.Size, g.ronde.CFrame = V(taille, taille * haute, taille) + V(0.001, 0.001, 0.001), CFrame.new(ou)
+				g.pointe.Transparency = vit and haute > 1.3 and 0.4 or 1 -- la queue de la goutte
+				g.pointe.Size, g.pointe.CFrame = V(taille * 0.5, taille * haute, taille * 0.5) + V(0.001, 0.001, 0.001), CFrame.new(ou + V(0, taille * haute * 0.4, 0))
+			end
+		end
+	end
+end
+-- Le chasseur en cage : ses larmes, une flaque qui s'étale en trois nappes, et ses sanglots.
+function UI.larmes(piece, sol, corps, encore, couine)
+	local decor = Instance.new("Folder")
+	decor.Name, decor.Parent = "Larmes", workspace
+	local nappes = {}
+	for k = 1, 3 do
+		local p = piece(Vector3.one * 0.05, Color3.fromRGB(150, 176, 194), Enum.Material.Glass, Enum.PartType.Cylinder, decor)
+		p.Transparency, p.Reflectance = 0.45, 0.3
+		nappes[k] = p
+	end
+	local debut, prochain, lien, couler = os.clock(), 0, nil, nil
 	lien = game:GetService("RunService").Heartbeat:Connect(function()
 		if not encore() or not corps:IsDescendantOf(workspace) then
 			lien:Disconnect()
 			decor:Destroy()
 			return
 		end
-		local t, tete = os.clock() - debut, corps:FindFirstChild("Head", true)
-		local double = corps:FindFirstChild("Corps", true) -- un joueur : sa vraie tête est invisible, c'est celle du corps qui compte
-		tete = double and double:FindFirstChild("Head") or tete
-		if tete and not places then
-			local g, d
-			for _, p in (double or corps):GetDescendants() do
-				if p.Name == "Eyes" and p:IsA("BasePart") then
-					local ici = tete.CFrame:PointToObjectSpace(p.Position) - V(0, p.Size.Y * 0.5, p.Size.Z * 0.5)
-					g, d = (not g or ici.X < g.X) and ici or g, (not d or ici.X > d.X) and ici or d
-				end
-			end
-			places = g and { g, d }
+		local t = os.clock() - debut
+		if not couler then
+			local double = corps:FindFirstChild("Corps", true) or corps -- un joueur : sa vraie tête est invisible, c'est celle du corps qui compte
+			couler = double:FindFirstChild("Head") and double:FindFirstChild("Eyes", true) and UI.larmier(piece, decor, double)
 		end
-		if not places then
+		if not couler then
 			return
 		end
+		couler(t, sol.Y)
 		if t > prochain then -- un sanglot, plus ou moins grave
 			prochain = t + 0.85 + math.random() * 0.5
 			local s = Instance.new("Sound")
-			s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. couine, 0.6, 0.46 + math.random() * 0.14, UI.effets, flaque
+			s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. couine, 0.6, 0.46 + math.random() * 0.14, UI.effets, nappes[1]
 			s:Play()
 			game:GetService("Debris"):AddItem(s, 4)
 		end
-		for k, f in filets do
-			local long = 0.75 + 0.2 * math.sin(t * 5 + k * 2)
-			f.Size = V(0.13, long, 0.06)
-			f.CFrame = tete.CFrame * CFrame.new(places[k] - V(0, long / 2, 0.02))
+		for k, p in nappes do
+			local large = math.min(0.3 + t * 0.22, 2.6) * (1.1 - k * 0.22)
+			p.Size = Vector3.new(0.03 + k * 0.008, large, large * 0.8)
+			p.CFrame = CFrame.new(sol + Vector3.new((k - 2) * large * 0.42, 0, 0.8 + (k % 2) * large * 0.24)) * CFrame.Angles(0, k * 1.3, math.rad(90))
 		end
-		for _, g in gouttes do -- chacune part de l'œil en cloche, sur le côté, et retombe : tout dépend du temps
-			local u, cote = (t * 1.05 + g[3]) % 1 * 1.05, g[2] == 1 and -1 or 1
-			local p = tete.CFrame * places[g[2]] + tete.CFrame.RightVector * cote * 1.9 * g[4] * u + tete.CFrame.LookVector * 0.8 * u + V(0, 4 * g[4] * u - 11 * u * u, 0)
-			g[1].Position = V(p.X, math.max(p.Y, sol.Y), p.Z)
-		end
-		local large = math.min(1 + t * 0.55, 6.4)
-		flaque.Size = V(0.06, large, large * 0.8)
-		flaque.CFrame = CFrame.new(sol + V(0, 0, 0.8)) * CFrame.Angles(0, 0.4, math.rad(90))
 	end)
 end
 -- De vrais billets : un papier vert, son cadre clair, un médaillon. Trois pièces chacun. `tombe` : où il en est de sa chute.

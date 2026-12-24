@@ -857,23 +857,15 @@ function DANSES.porterEffet(corps, c, t)
 		end
 	end
 end
--- Les larmes du chagrin : elles jaillissent des yeux en cloche. `c.pleurs` : le dossier des gouttes, détruit avec l'emote.
+-- Les larmes du chagrin (UI.larmier). `c.pleurs` : le dossier des gouttes, détruit avec l'emote.
 function DANSES.pleurer(corps, c, t)
-	local tete = corps:FindFirstChild("Head")
 	if not c.pleurs then
 		c.pleurs = Instance.new("Folder")
 		c.pleurs.Name, c.pleurs.Parent = "Pleurs", workspace
-		for k = 1, 12 do
-			local g = piece(Vector3.one * (0.16 + k % 3 * 0.05), rgb(150, 212, 255), Enum.Material.Glass, BOULE, c.pleurs)
-			g.Transparency = 0.1
-		end
+		c.couler = UI.larmier(piece, c.pleurs, corps)
 	end
-	for k, g in tete and c.pleurs:GetChildren() or {} do
-		local u, s = (t * 1.3 + k / 12) % 1 * 0.8, k % 2 * 2 - 1
-		local d = tete.CFrame * Vector3.new(s * 0.45, c.cerf and 0.8 or 0.42, -1)
-		local v = tete.CFrame.RightVector * s * (1.6 + k % 3 * 0.7) + tete.CFrame.LookVector * 0.9
-		g.Position = d + v * u + Vector3.new(0, 3.4 * u - 11 * u * u, 0)
-	end
+	local pied = corps:FindFirstChild("LeftFoot")
+	c.couler(t, pied and pied.Position.Y - pied.Size.Y / 2 or -1e4)
 end
 local function danseBande(n, t, c)
 	local u = t * 2 % 64

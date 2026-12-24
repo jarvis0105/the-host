@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "33 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "33.1 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -306,11 +306,11 @@ local CONFIG = {
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Modeles3D = {
-	cerf = 128302031553525, chevalier = 139757276947833, creature = 94739617628592,
-	cerf_cendre = 122928729975869, cerf_vert = 111388980681786, cerf_blanc = 109696303143953, cerf_noel = 85277040920330, cerf_hante = 91145442732256, cerf_demon = 138698917024711,
+	cerf = 93259271076497, chevalier = 139888221840902, creature = 110679467765150,
+	cerf_cendre = 97649319673273, cerf_vert = 100383390040073, cerf_blanc = 93587421307169, cerf_noel = 94474384311816, cerf_hante = 77994421173586, cerf_demon = 78049597696041,
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
-CONFIG.Tableaux = { cerf = 0, cerf_hante = 0, chevalier = 0, creature = 0, couloir = 0, fenetre = 0, foret = 0, lac = 0 }
+CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Quelle peinture remplace quel sujet de la maison.
 CONFIG.Toiles = { chasseur = "cerf", raton5 = "chevalier", raton3 = "creature", raton1 = "couloir", raton2 = "fenetre", foret = "foret", manoir = "couloir", nature = "fenetre", barque = "lac", maitre = "cerf_hante" }
 -- La météo d'une partie : `tirage` entre 0 et 1.

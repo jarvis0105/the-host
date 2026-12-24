@@ -54,7 +54,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 
 Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs n'est en vente : le créateur les reprendra lui-même ; qui en a déjà un le garde.
 
-**Chasseurs sculptés** ([la planche](apercus/planche-monstres.jpg), [images](apercus/monstres.jpg), [skins](apercus/skins-cerf.jpg), fiches du [cerf](apercus/fiche-cerf.jpg), du [Chevalier](apercus/fiche-chevalier.jpg) et de la [Créature](apercus/fiche-creature.jpg)) : de vrais maillages texturés, faits d'après les planches du créateur, dans `modeles/monstres/`. Neuf modèles : trois chasseurs et six skins de cerf. **Ceux de la version 33 ne sont pas encore en ligne** : les envoyer avant de publier, sinon les yeux ne tombent plus au bon endroit sur les anciens. Pour en renvoyer un après l'avoir modifié :
+**Chasseurs sculptés** ([la planche](apercus/planche-monstres.jpg), [images](apercus/monstres.jpg), [skins](apercus/skins-cerf.jpg), fiches du [cerf](apercus/fiche-cerf.jpg), du [Chevalier](apercus/fiche-chevalier.jpg) et de la [Créature](apercus/fiche-creature.jpg)) : de vrais maillages texturés, faits d'après les planches du créateur, dans `modeles/monstres/`. Neuf modèles : trois chasseurs et six skins de cerf, en ligne depuis la version 33.1. Pour en renvoyer un après l'avoir modifié :
 1. Onglet Actions → **Envoyer les modèles 3D** → Run workflow. La clé `ROBLOX_API_KEY` doit venir du compte qui possède le jeu, avec l'accès « assets » en lecture et écriture.
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
@@ -63,7 +63,7 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Un plan par lieu** ([images](apercus/plans.jpg)) : des cloisons tombent, d'autres se montent, selon le lieu (`S.agencer` dans `Salon.luau`). Le château a une longue nef à colonnes, le chalet une grande pièce autour du feu, l'abandonnée des murs crevés ; les Backrooms n'ont plus d'étage, et leurs cloisons changent à chaque partie. `node test_plans.mjs <lieu>` vérifie que tout se rejoint.
 
-**Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). Pour les mettre en ligne : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
+**Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
 
 **Le culot paie** : danser en pleine vue du chasseur (10 pièces, l'attire), ou esquiver sa hache de peu (4 pièces et du souffle). Réglages : `Culot` et `Esquive`.
 

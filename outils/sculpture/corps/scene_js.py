@@ -12,6 +12,14 @@ cou=K(d['joints']['cou']);par=bpy.data.objects.new('par',None);s.collection.obje
 em=bpy.data.materials.new('oeil');em.use_nodes=True;t=em.node_tree;t.nodes.clear();e=t.nodes.new('ShaderNodeEmission');lw=t.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.35;r=t.nodes.new('ShaderNodeValToRGB');c=d['coul']
 r.color_ramp.elements[0].color=(min(1,c[0]*1.0+.06),c[1]*1.0+(.10 if c[1]<.5 else .02),c[2]+(.07 if c[2]<.5 else 0),1);r.color_ramp.elements[1].position=.85;r.color_ramp.elements[1].color=(c[0]*.62,c[1]*.45,c[2]*.55,1);t.links.new(lw.outputs['Facing'],r.inputs[0]);t.links.new(r.outputs[0],e.inputs[0]);e.inputs[1].default_value=1.15;m=t.nodes.new('ShaderNodeOutputMaterial');t.links.new(e.outputs[0],m.inputs[0])
 yeux=[]
+if os.environ.get('LARMES'): # les gouttes d'outils/larmes.mjs, remises à l'échelle de la sculpture
+    import json
+    ma=bpy.data.materials.new('eau');ma.use_nodes=True;b_=ma.node_tree.nodes['Principled BSDF'].inputs;b_['Base Color'].default_value=(.75,.88,.95,1);b_['Roughness'].default_value=.04;b_['Transmission Weight'].default_value=.75;b_['IOR'].default_value=1.33
+    KI_=mathutils.Matrix(((1,0,0,0),(0,0,-1,0),(0,1,0,0),(0,0,0,1)))
+    for p in json.load(open(os.environ['LARMES'])):
+        if p['m']!='Glass':continue
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=.5,segments=20,ring_count=12);o=bpy.context.object;[setattr(g,'use_smooth',True) for g in o.data.polygons];m2=ma.copy();m2.node_tree.nodes['Principled BSDF'].inputs['Alpha'].default_value=1-p['tr'];o.data.materials.append(m2)
+        r=p['r'];x,y,z=p['p'];M=mathutils.Matrix(((r[0],r[1],r[2],x/1.2),(r[3],r[4],r[5],(y+3.64)/1.2-3.64),(r[6],r[7],r[8],z/1.2),(0,0,0,1)));o.matrix_world=KI_@M@mathutils.Matrix.Diagonal((*[v/1.2 for v in p['s']],1))
 for y in d['yeux']:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=d['ray'],segments=48,ring_count=24,location=K(y));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(em);o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou);yeux.append(o)
     l=bpy.data.lights.new('y','POINT');l.energy=.55 if c[2]<.5 else .35;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='chevalier' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
