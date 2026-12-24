@@ -900,16 +900,20 @@ return function(o)
 		local function balustrade(x1, z1, x2, z2)
 			local enX, l = z1 == z2, math.abs(x1 - x2) + math.abs(z1 - z2)
 			local c, cf = V((x1 + x2) / 2, 0, (z1 + z2) / 2), enX and CFrame.identity or tour
-			b(V(l, 0.5, 0.9), c + V(0, 17, 0), PIERRE, M.Slate, true, false, cf)
-			b(V(l, 0.4, 0.8), c + V(0, 14.2, 0), PIERRE, M.Slate, true, false, cf)
+			local pierres = { b(V(l, 0.5, 0.9), c + V(0, 17, 0), PIERRE, M.Slate, true, false, cf), b(V(l, 0.4, 0.8), c + V(0, 14.2, 0), PIERRE, M.Slate, true, false, cf) }
 			b(V(l + 0.6, 1.5, 0.5), c + V(0, 13.3, 0), SOMBRE, M.Slate, false, false, cf) -- la tranche du plancher
 			local garde = b(V(l, 3.2, 0.4), c + V(0, 15.6, 0), PIERRE, M.Slate, true, false, cf)
 			garde.Transparency, garde.CastShadow = 1, false
 			local nb = math.max(1, math.floor(l / 1.7))
 			for k = 1, nb do
 				local e = (k - (nb + 1) / 2) * l / nb
-				b(V(0.45, 2.5, 0.45), c + (enX and V(e, 15.6, 0) or V(0, 15.6, e)), PIERRE, M.Slate)
+				table.insert(pierres, b(V(0.45, 2.5, 0.45), c + (enX and V(e, 15.6, 0) or V(0, 15.6, e)), PIERRE, M.Slate))
 			end
+			local travees, places = math.max(1, math.round(l / 5.1)), {}
+			for k = 1, travees do
+				places[k] = CFrame.new(c + V(0, 14.1, 0)) * cf * CFrame.new((k - (travees + 1) / 2) * l / travees, 0, 0)
+			end
+			table.insert(maison.sculptes, { "balustrade", table.remove(places, 1), V(l / travees / 5.1, 1, 1), pierres, places })
 		end
 		balustrade(x, n.nord, x, n.sud)
 		balustrade(-x, n.nord, -x, n.palier[1])
@@ -946,10 +950,11 @@ return function(o)
 					garde:PivotTo(CFrame.lookAlong(V(s * 9.4, 1 + (garde:GetAttribute("Bas") or 3.64), z), V(-s, 0, 0)))
 				end
 			end
-			b(V(24.6, 1.1, 1.3), V(0, 24.1, z), PIERRE, M.Slate) -- l'arc, d'un pilier à l'autre
+			local arc = { b(V(24.6, 1.1, 1.3), V(0, 24.1, z), PIERRE, M.Slate) } -- l'arc, d'un pilier à l'autre
 			for _, s in { -1, 1 } do
-				b(V(5.4, 1, 1.1), V(s * 9.4, 22.7, z), PIERRE, M.Slate, false, false, CFrame.Angles(0, 0, math.rad(s * -38)))
+				table.insert(arc, b(V(5.4, 1, 1.1), V(s * 9.4, 22.7, z), PIERRE, M.Slate, false, false, CFrame.Angles(0, 0, math.rad(s * -38))))
 			end
+			sculpter("arc", V(0, 24.8, z), V(0.99, 1, 1), arc)
 		end
 		for _, z in { -28, 0 } do -- deux couronnes de fer, très haut
 			local fers = {}
@@ -1199,7 +1204,7 @@ return function(o)
 				reste = true
 				s[q.nom], s.n = (s[q.nom] or 0) + 1, s.n + 1
 			end
-			if not reste then
+			if not reste or id == "chateau" and q.nom == "TableBasse" then -- la table d'autel : l'orgue a pris sa place
 				enlever(q.m, q.pied)
 			end
 		end
@@ -1326,7 +1331,7 @@ return function(o)
 	-- Le décor sculpté (modeles/meubles) : au manoir, il prend la place des cubes dans les mêmes boîtes. Collisions, cachettes, feux et lampes ne changent pas.
 	local PIECES3D = {} -- [nom] = { maillage, sa place depuis le pied du meuble }
 	local PROPS = {} -- les objets du hub, du château et des Backrooms (modeles/props)
-	local propsPrets, enAttente = CONFIG.Props3D == 0, {}
+	local propsPrets, enAttente = CONFIG.Props3D == 0 and CONFIG.Decor3D == 0, {}
 	local function lire(id, vers, quoi) -- un lot envoyé sur Roblox, remis à l'échelle et dans le bon sens
 		if id == 0 then
 			return
@@ -1431,7 +1436,25 @@ return function(o)
 			cf *= CFrame.new((bas.X + haut.X) / 2, bas.Y, math.max(bas.Z + math.abs(locale.Z) * k / 2, 0))
 		end
 		local modele = g[4][1]:IsA("Model") and g[4][1].Parent and g[4][1] or parent
-		poserPiece(nom, cf, e, modele).CastShadow = true
+		local neuf = poserPiece(nom, cf, e, modele)
+		neuf.CastShadow = neuf.Size.Magnitude > 4
+		for _, ailleurs in g[5] or {} do -- le même objet, répété (les travées d'une balustrade)
+			poserPiece(nom, ailleurs, e, modele).CastShadow = true
+		end
+		if g[6] then -- la lampe que l'objet tient : elle reste allumée, à sa nouvelle place { où, taille }
+			local trouvee = false
+			for _, p in modele:GetDescendants() do
+				if p:IsA("BasePart") and p ~= neuf and (p.Name == "Ampoule" or p:FindFirstChildWhichIsA("Light")) then
+					p.Transparency, p.Size, p.CFrame = 0, g[6][2] or V(0.32, 0.5, 0.32), cf * CFrame.new(g[6][1])
+					trouvee = true
+				end
+			end
+			if not trouvee and nom == "poste_ordi" then -- l'écran, resté allumé
+				local p = Instance.new("Part")
+				p.Name, p.Size, p.CFrame, p.Color, p.Material = "Ecran", g[6][2], cf * CFrame.new(g[6][1]), C(46, 66, 112), M.Neon
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Parent = true, false, false, false, false, modele
+			end
+		end
 		if nom == "hub_cheminee" then -- les braises suivent le nouveau foyer
 			for _, p in modele:GetDescendants() do
 				if p.Name == "Feu" and p:IsA("BasePart") then
@@ -1453,11 +1476,60 @@ return function(o)
 			table.insert(enAttente, faire)
 		end
 	end
-	local LIEU3D = { -- lieu -> meuble en cubes -> { objet, échelle, décalage du pied }
-		manoir = { Horloge = { "hub_horloge" }, Malle = { "hub_malle" }, Globe = { "hub_globe" }, GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) } },
-		chateau = { GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) }, GrandeCheminee = { "chateau_orgue", V(1.5, 0.93, 0.62), V(0, 0, 1.66) } },
-		backrooms = { MachineLaver = { "backrooms_photocopieur", V(1, 1, 0.8), V(0, 0, 0.2) } },
+	local LIEU3D = { -- lieu -> meuble en cubes -> { objet, échelle, décalage du pied, lampe }. « tous » : les mêmes partout
+		tous = {
+			PlanTravail = { "plan_travail" }, ChaiseBois = { "chaise_bois" }, Table = { "table" }, Ilot = { "ilot" }, Bureau = { "bureau" }, Lavabo = { "lavabo" }, CoffreFort = { "coffre_fort" }, PoeleBois = { "poele" },
+			Buffet = { "buffet" }, Malle = { "hub_malle" }, Globe = { "hub_globe" },
+		},
+		manoir = {
+			Lustre = { "hub_lustre", V(0.64, 0.5, 0.64), V(0, -3.5, 0) }, Horloge = { "hub_horloge" }, GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) }, Chevet = { "chevet" }, PosteOrdi = { "poste_ordi", nil, nil, { V(-0.5, 4.55, 0.68), V(2.1, 1.55, 0.05) } },
+			Applique = { "applique_bois", nil, nil, { V(0, 0, 0.8), V(0.34, 0.5, 0.34) } }, Gueridon = { "gueridon", nil, nil, { V(0, 2.45, 0), V(0.34, 0.5, 0.34) } },
+		},
+		chateau = {
+			Lustre = { "hub_lustre", V(0.64, 0.5, 0.64), V(0, -3.5, 0) }, GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) }, GrandeCheminee = { "chateau_orgue", V(1.5, 0.93, 0.62), V(0, 0, 1.66) }, Cheminee = { "cheminee" }, Commode = { "hub_malle", V(0.69, 1.32, 0.94) },
+			Bibliotheque = { "ossuaire" }, Fauteuil = { "siege" }, Lit = { "lit_baldaquin" }, Canape = { "gisant" }, Chevet = { "chevet_pierre" },
+			Applique = { "torche", nil, nil, { V(0, 0.62, 0.7), V(0.4, 0.75, 0.4) } }, Gueridon = { "colonnette", nil, nil, { V(0, 3.88, -0.4), V(0.2, 0.42, 0.2) } }, LampePied = { "candelabre", nil, nil, { V(0, 6.55, 0), V(0.2, 0.42, 0.2) } },
+		},
+		backrooms = {
+			MachineLaver = { "backrooms_photocopieur", V(1, 1, 0.8), V(0, 0, 0.2) }, Commode = { "classeur" }, Lit = { "table_reunion" }, ChauffeEau = { "fontaine" }, Fauteuil = { "fauteuil" }, Canape = { "canape" },
+			PosteOrdi = { "poste_ordi", nil, nil, { V(-0.5, 4.55, 0.68), V(2.1, 1.55, 0.05) } },
+		},
 	}
+	function S.van(v) -- une camionnette du convoi : la tôle prend sa couleur, les cubes ne gardent que leurs collisions, leurs vitres et leurs feux
+		local function faire()
+			if not PROPS.van_corps or not v.van.Parent or v.article or v.van:FindFirstChild("Sculpte") then
+				return
+			end
+			for _, p in v.van:GetChildren() do
+				if p.Name == "Camionnette" and not p:GetAttribute("Garde") and p.Material ~= M.Neon and p.Material ~= M.DiamondPlate then
+					if p.CanCollide then
+						p.Transparency, p.CastShadow = 1, false
+					else
+						p:Destroy()
+					end
+				end
+			end
+			local arriere = v.cf * CFrame.Angles(0, math.pi, 0)
+			poserPiece("van_corps", arriere, nil, v.van).CastShadow = true
+			local peints, angle = { poserPiece("van_peint", arriere, nil, v.van) }, v.ouvert and math.rad(147) or 0
+			table.insert(peints, poserPiece("van_battant", v.cf * CFrame.new(-3.08, 1.85, 5.8) * CFrame.Angles(0, -angle, 0), nil, v.van))
+			table.insert(peints, poserPiece("van_battant", v.cf * CFrame.new(3.08, 6.95, 5.8) * CFrame.Angles(0, angle, 0) * CFrame.Angles(0, 0, math.pi), nil, v.van))
+			for _, p in peints do
+				p.Color, p.CastShadow = v.couleur, true
+				local peau = p:FindFirstChildOfClass("SurfaceAppearance")
+				if peau then
+					pcall(function() -- sans teinte, la camionnette reste crème : rien de grave
+						peau.Color = v.couleur
+					end)
+				end
+			end
+		end
+		if propsPrets then
+			faire()
+		else
+			table.insert(enAttente, faire)
+		end
+	end
 	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
 		if not next(PROPS) then
 			return
@@ -1465,7 +1537,7 @@ return function(o)
 		local d, fauteuils = maison.dossier, 0
 		for _, m in d:GetChildren() do
 			local nom = m:IsA("Model") and m.Name:gsub("_" .. id .. "$", "")
-			local r = nom and LIEU3D[id][nom]
+			local r = nom and (LIEU3D[id][nom] or LIEU3D.tous[nom])
 			if nom == "Fauteuil" and id == "manoir" then
 				fauteuils += 1
 				r = fauteuils % 2 == 0 and { "manoir_chaise_bascule" }
@@ -1473,7 +1545,11 @@ return function(o)
 			end
 			if r then
 				local pied = m:GetAttribute("Repere") or m:GetPivot()
-				remplacer({ r[1], pied * CFrame.new(r[3] or Vector3.zero), r[2], { m } }, d)
+				remplacer({ r[1], pied * CFrame.new(r[3] or Vector3.zero), r[2] or r[1] ~= "manoir_chaise_bascule" and r[1]:sub(1, 4) ~= "hub_" and V(1, 1, 1) or nil, { m }, nil, r[4] }, d)
+			elseif nom == "Armure" and PROPS.armure then -- six fois le Chevalier entier pesaient plus lourd que la nef : une statue d'un seul tenant
+				local pied = m:GetPivot() * CFrame.new(0, -(m:GetAttribute("Bas") or 3.64), 0) * CFrame.Angles(0, math.pi, 0)
+				m:ClearAllChildren()
+				poserPiece("armure", pied, nil, m).CastShadow = true
 			end
 		end
 		for _, g in maison.sculptes or {} do
@@ -1483,6 +1559,7 @@ return function(o)
 	task.spawn(function()
 		lire(CONFIG.Meubles3D, PIECES3D, "Meubles")
 		lire(CONFIG.Props3D, PROPS, "Objets")
+		lire(CONFIG.Decor3D, PROPS, "Décor")
 		propsPrets = true
 		for _, f in enAttente do
 			f()

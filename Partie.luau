@@ -802,6 +802,9 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 			end
 			if not pose and k % 2 == 0 then
 				local x = rng:NextNumber(-6, 6)
+				for _ = 1, 8 do -- jamais devant une porte
+					x = gene(base + normale * 2.5 + (long and V(x, 0, 0) or V(0, 0, x))) and rng:NextNumber(-9, 9) or x
+				end
 				local cf = CFrame.lookAlong(base + normale * 0.86 + (long and V(x, 0, 0) or V(0, 0, x)), normale)
 				piece(V(2.6, 0.18, 0.18), cf * CFrame.new(0, 10.4, 0), C(150, 114, 52), M.Metal, "Banniere")
 				piece(V(2.2, 5, 0.08), cf * CFrame.new(0, 7.9, 0), C(112, 24, 32), M.Fabric, "Banniere")
@@ -1840,6 +1843,7 @@ return function(o)
 
 		---------------- Le grand escalier, et sa galerie
 		local GAL, PAS = 7.5, 0.6 -- hauteur du plancher de la galerie, hauteur d'une marche
+		local barres = { [-1] = {}, [1] = {} } -- la rampe de chaque côté, et ses barreaux
 		for k = 1, 12 do
 			local y, large = k * PAS + 0.3, k < 4 and 15 - k * 1.2 or 11
 			b(V(large, y, 1.02), ici(0, y / 2, 1 - k), SOMBRE:Lerp(NOYER, 0.35), M.Wood)
@@ -1851,7 +1855,7 @@ return function(o)
 			vu(V(6, 0.12, 0.12), ici(0, y - PAS + 0.26, 1.76 - k), LAITON, M.Metal) -- la tringle
 			if k >= 4 then
 				for _, s in { -1, 1 } do
-					vu(V(0.36, 2.6, 0.36), ici(s * 5.2, y + 1.3, 1 - k), NOYER:Lerp(NOIR, 0.25), M.Wood)
+					table.insert(barres[s], vu(V(0.36, 2.6, 0.36), ici(s * 5.2, y + 1.3, 1 - k), NOYER:Lerp(NOIR, 0.25), M.Wood))
 				end
 			end
 		end
@@ -1859,6 +1863,8 @@ return function(o)
 			local bas, haut = ici(s * 5.2, 5.5, -2.6).Position, ici(s * 5.2, GAL + 2.9, -11.2).Position
 			local rampe = b(V(0.7, 0.5, (haut - bas).Magnitude + 0.5), CFrame.lookAt(bas:Lerp(haut, 0.5), haut), SOMBRE, M.Wood)
 			rampe.CanQuery = false
+			table.insert(barres[s], rampe)
+			table.insert(groupes, { "rampe_escalier", ici(s * 5.2, 2.75, -6.95), V(1, 1.04, 0.99), barres[s] })
 			sculpter("hub_pilier_escalier", ici(s * 5.6, 0.3, -2.4), V(1.15, 1.35, 1.15), function() -- le départ de rampe, et son globe de bougies
 				b(V(1.3, 5.4, 1.3), ici(s * 5.6, 3, -2.4), SOMBRE, M.Wood)
 				b(V(1.7, 0.4, 1.7), ici(s * 5.6, 5.8, -2.4), LAITON, M.Metal)
@@ -2348,7 +2354,7 @@ return function(o)
 	function P.decharge(maison)
 		rendre()
 		LIEUX.interieur(maison, o.bloc)
-		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, route = CONFIG.Route, chauffeur = function(k)
+		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, van = P.plans and P.plans.van, route = CONFIG.Route, chauffeur = function(k)
 			return o.creerCorps("intrus", ({ "Brain", "Chaos", "Carry" })[k])
 		end })
 	end

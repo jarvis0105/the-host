@@ -3232,6 +3232,7 @@ local function convoi(o)
 			local b = o.bloc(v.van, q[2], Vector3.zero, q[4], q[5] or M.SmoothPlastic, "Camionnette", q[6])
 			b.CFrame = v.cf * CFrame.new(q[3]) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
 			b.CastShadow = q[2].X * q[2].Y * q[2].Z > 12
+			b:SetAttribute("Garde", q[8])
 			if q[8] == "Vitre" then
 				b.Transparency = 0.75
 			elseif q[8] == "Feu" and q[3].X > 0 then
@@ -3262,6 +3263,10 @@ local function convoi(o)
 			local e = o.panneau(v.van, V(article and 3 or 6.6, article and 1.2 or 2, 0.12), Vector3.zero, article and article.couleur or v.couleur, mots, 60)
 			e.TextColor3 = rgb(250, 240, 214)
 			e.Parent.Parent.CFrame = v.cf * (article and CFrame.new(c * 3.36, 3.9, -3.9) or CFrame.new(c * 3.36, 5.4, 1.9)) * CFrame.Angles(0, math.rad(c * 90), 0) -- une boutique roulante a déjà son guichet : le nom va sur la portière
+		end
+		v.article = article
+		if o.van then
+			o.van(v)
 		end
 	end
 	local function fourgon(cf, couleur, mots, ouvert) -- l'arrière regarde +Z

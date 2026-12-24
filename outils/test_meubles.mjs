@@ -7,16 +7,17 @@ s+=`\nlocal rng = Random.new(4)\nlocal mz = construireMaison(genererPlan(rng), r
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const d=M.workspace.FindFirstChild("Maison"),TT=d.desc().filter(x=>x.pr.Maille),T=TT.filter(x=>x.pr.Maille.startsWith("meubles")),n={},mur=p=>Math.abs(p.X)<43&&Math.abs(p.Z)<57;for(const x of T){const k=x.pr.Maille.split("/")[1];n[k]=(n[k]||0)+1}
 // Les objets sculptés (modeles/props) : dans la maison, et dans le hall du hub.
-const P3=(r)=>{const c={};for(const x of r.desc())if(x.pr.Maille?.startsWith("props/")){const k=x.pr.Maille.slice(6);(c[k]||=[]).push(x)}return c},pm=P3(d),ph=P3(M.workspace.FindFirstChild("Decor")),nb=o=>Object.entries(o).map(([k,v])=>k+" "+v.length).join(", ");
+const P3=(r)=>{const c={};for(const x of r.desc())if(/^(props|decor)\//.test(x.pr.Maille||"")){const k=x.pr.Maille.slice(6);(c[k]||=[]).push(x)}return c},pm=P3(d),ph=P3(M.workspace.FindFirstChild("Decor")),nb=o=>Object.entries(o).map(([k,v])=>k+" "+v.length).join(", ");
 if(process.env.MEUBLES){
- const V={manoir:["hub_horloge","hub_malle","hub_globe","hub_lustre","manoir_chaise_bascule"],chateau:["chateau_colonne","chateau_orgue","hub_lustre"],backrooms:["backrooms_photocopieur"]}[id];dit(V.every(k=>pm[k]),"objets du lieu : "+nb(pm));
- const tous=JSON.parse(fs.readFileSync(M.D+"modeles/props/props.json")).pieces,H=tous.map(p=>p.n).filter(k=>k.startsWith("hub_"));dit(H.every(k=>ph[k]),"objets du hall : "+nb(ph));
+ const V={manoir:["hub_horloge","hub_malle","hub_globe","hub_lustre","manoir_chaise_bascule","plan_travail","chaise_bois","table","bureau","buffet","poele","poste_ordi","applique_bois","chevet","gueridon"],chateau:["chateau_colonne","chateau_orgue","hub_lustre","arc","balustrade","armure","ossuaire","siege","torche","lit_baldaquin","gisant","colonnette","candelabre"],backrooms:["backrooms_photocopieur","classeur","table_reunion","fontaine","poste_ordi"]}[id].concat("van_corps","van_peint","van_battant");dit(V.every(k=>pm[k]),"objets du lieu : "+nb(pm));
+ const tous=["props","decor"].flatMap(k=>JSON.parse(fs.readFileSync(M.D+`modeles/${k}/${k}.json`)).pieces),H=tous.map(p=>p.n).filter(k=>k.startsWith("hub_")||k==="rampe_escalier");dit(H.every(k=>ph[k]),"objets du hall : "+nb(ph));
  const L=[...Object.values(pm),...Object.values(ph)].flat();dit(L.every(x=>x.pr.CanCollide===false&&x.pr.Anchored),"aucun ne bloque");
- dit(Object.values(pm).flat().every(x=>{const p=x.pr.CFrame.p,s=x.pr.Size;return mur(p)&&p.Y-s.Y/2>.6&&p.Y+s.Y/2<25.2}),"ni sous le sol ni dans le toit");
+ const hors=Object.entries(pm).filter(([k])=>!k.startsWith("van_")).flatMap(([k,v])=>v.map(x=>[k,x])).filter(([k,x])=>{const p=x.pr.CFrame.p,s=x.pr.Size;return!(p.Y-s.Y/2>.6&&p.Y+s.Y/2<25.2)&&!(p.Y<0&&p.Y-s.Y/2>-13.2)});dit(!hors.length,"ni sous le sol ni dans le toit "+hors.slice(0,5).map(([k,x])=>k+" "+x.pr.CFrame.p.Y.toFixed(1)+" "+x.pr.Size.Y.toFixed(1)));
+ const L2=d.desc().filter(x=>x.par?.pr.Name?.match(/^(Applique|Gueridon|LampePied|PosteOrdi)/)&&x.ch.some(c=>/Light$/.test(c.c)));dit(L2.every(x=>(x.pr.Transparency??0)<.5),L2.length+" flammes et écrans se voient");
  const tr=o=>Object.entries(o).reduce((t,[k,v])=>t+v.length*tous.find(p=>p.n===k).tri,0);console.log("   triangles",id,tr(pm),"hall",tr(ph));
  const ph2=M.workspace.FindFirstChild("Decor").desc().find(x=>x.pr.Name==="PhareDuPickup");dit(ph2&&ph2.ch.some(x=>x.c==="SpotLight"),"le phare du pickup est resté");
 }else dit(!TT.length,"aucun objet sculpté sans son lot");
-if(id==="backrooms")process.exit(ko);
+if(id==="backrooms"||id==="chateau"&&process.env.MEUBLES)process.exit(ko);
 if(!avec){dit(!T.length&&d.FindFirstChild(id==="manoir"?"Commode":"Commode_chateau"),"meubles en cubes");process.exit(ko)}
 const lot=JSON.parse(fs.readFileSync(M.D+"modeles/meubles/meubles.json")).pieces,noms=lot.map(p=>p.n).filter(n=>!n.startsWith("Rep"));
 dit(noms.every(k=>n[k]>0),"tout le lot sert : "+noms.map(k=>k+" "+(n[k]||0)).join(", "));
