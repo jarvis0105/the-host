@@ -147,6 +147,60 @@ function UI.son(id, volume, vitesse, debut)
 	Debris:AddItem(s, 8)
 	return s
 end
+-- Les musiques de fin : { numéro, volume, vitesse, premier temps, durée d'un temps }. Le banjo est ralenti de 128 à 120 battements par minute, l'allure des danses.
+UI.AIRS = { raton = { 1836262281, 0.32, 0.9375, 0.112, 0.46875 }, chasseur = { 1841982236, 0.65, 1 } }
+function UI.air(nom, encore) -- joue tant que `encore` répond oui (trois secondes de battement, le temps que le bilan arrive), l'ambiance s'efface dessous
+	local a, avant, ambiance = UI.AIRS[nom], UI.enAir, workspace:FindFirstChild("MusiqueAmbiance")
+	if avant then
+		avant:Destroy()
+	end
+	local s = Instance.new("Sound")
+	s.Name, s.SoundId, s.Volume, s.PlaybackSpeed, s.Looped, s.SoundGroup, s.Parent = "AirDeFin", "rbxassetid://" .. a[1], a[2], a[3], true, UI.musique, game:GetService("SoundService")
+	UI.enAir = s
+	s:Play()
+	if a[4] then
+		s.TimePosition = a[4] + a[5] * (workspace:GetServerTimeNow() * 2 % 1) -- sur le même temps que les danseurs
+	end
+	if ambiance then
+		UI.animer(ambiance, 0.4, { Volume = 0 })
+	end
+	local vu, lien = os.clock(), nil
+	lien = game:GetService("RunService").Heartbeat:Connect(function()
+		local oui = encore()
+		if oui then
+			vu = os.clock()
+		end
+		if UI.enAir ~= s then
+			lien:Disconnect() -- une autre musique a pris la suite
+		elseif oui == false or os.clock() - vu > 3 then
+			lien:Disconnect()
+			UI.enAir = nil
+			UI.animer(s, 1.2, { Volume = 0 })
+			Debris:AddItem(s, 1.3)
+			if ambiance and Players.LocalPlayer:GetAttribute("EnPartie") ~= true then
+				UI.animer(ambiance, 1.5, { Volume = 0.08 })
+			end
+		end
+	end)
+end
+-- La fête de fin se filme de face. En première personne, Roblox tourne le corps dans le sens de la caméra : il lui montrait donc le dos.
+function UI.deFace(encore)
+	local perso = Players.LocalPlayer.Character
+	local humain, racine = perso and perso:FindFirstChildOfClass("Humanoid"), perso and perso:FindFirstChild("HumanoidRootPart")
+	if not (humain and racine) then
+		return
+	end
+	humain.AutoRotate = false
+	local lien
+	lien = game:GetService("RunService").Heartbeat:Connect(function()
+		if not encore() or not racine.Parent then
+			lien:Disconnect()
+			humain.AutoRotate = true
+		elseif racine.CFrame.LookVector.Z < 0.99 then
+			racine.CFrame = CFrame.lookAlong(racine.Position, Vector3.zAxis)
+		end
+	end)
+end
 function UI.animer(objet, duree, props, style, sens)
 	local t = TweenService:Create(objet, TweenInfo.new(duree, style or Enum.EasingStyle.Quad, sens or Enum.EasingDirection.Out), props)
 	t:Play()
@@ -1977,10 +2031,10 @@ end
 -- Les larmes. Le chemin d'une larme sur chaque visage sculpté, de la paupière au menton, depuis le centre de l'œil droit : outils/sculpture/corps/joues.py.
 local J = Vector3.new
 local JOUES = {
-	cerf = { J(0, -0.03, -0.03), J(-0.01, -0.13, -0.08), J(-0.01, -0.24, -0.12), J(-0.02, -0.34, -0.18), J(-0.06, -0.45, -0.41), J(-0.08, -0.56, -0.62) },
+	cerf = { J(-0.03, -0.03, -0.18), J(-0.01, -0.08, -0.03), J(-0.06, -0.14, -0.11), J(-0.06, -0.19, -0.02), J(-0.07, -0.25, -0), J(-0.1, -0.3, -0.11), J(-0.11, -0.36, -0.42) },
 	peaux = { J(0, -0.04, -0.08), J(-0.01, -0.13, -0.1), J(-0.02, -0.22, -0.19), J(-0.03, -0.32, -0.32), J(-0.03, -0.41, -0.47), J(-0.04, -0.51, -0.6) },
-	bouffon = { J(0, -0.03, -0.03), J(-0.02, -0.1, -0.04), J(-0.04, -0.18, 0.11), J(-0.06, -0.27, 0.23), J(-0.07, -0.34, 0.23), J(-0.09, -0.42, 0.29), J(-0.15, -0.5, 0.45) },
-	creature = { J(0, -0.02, -0), J(-0.01, -0.1, -0.12), J(-0.01, -0.17, -0.13), J(-0.02, -0.25, -0.13), J(-0.01, -0.33, 0.05), J(-0.03, -0.4, 0.09), J(-0.03, -0.48, 0.12) },
+	bouffon = { J(0, -0.03, -0.04), J(-0.01, -0.11, -0.07), J(-0.02, -0.2, 0.12), J(-0.03, -0.29, 0.01), J(-0.04, -0.38, 0.02), J(-0.04, -0.46, 0.24), J(-0.05, -0.55, 0.36) },
+	creature = { J(0, -0.02, -0), J(-0.01, -0.1, -0.13), J(-0.01, -0.18, -0.13), J(-0.02, -0.26, -0.11), J(-0.01, -0.34, 0.03), J(-0.03, -0.42, 0.02), J(-0.03, -0.5, 0.05) },
 }
 -- Une larme gonfle à la paupière, glisse par à-coups sur la joue en laissant une trace mouillée, pend au menton, tombe et s'écrase.
 -- Rend la fonction qui les anime : (temps, hauteur du sol).
@@ -2073,8 +2127,9 @@ function UI.larmier(piece, dossier, corps)
 		end
 	end
 end
--- Le chasseur en cage : ses larmes, une flaque qui s'étale en trois nappes, et ses sanglots.
-function UI.larmes(piece, sol, corps, encore, couine)
+-- Le chasseur en cage : ses larmes, une flaque qui s'étale en trois nappes, et ses râles.
+local RALES = { 9113636490, 9113636491, 9113636681 }
+function UI.larmes(piece, sol, corps, encore)
 	local decor = Instance.new("Folder")
 	decor.Name, decor.Parent = "Larmes", workspace
 	local nappes = {}
@@ -2099,10 +2154,10 @@ function UI.larmes(piece, sol, corps, encore, couine)
 			return
 		end
 		couler(t, sol.Y)
-		if t > prochain then -- un sanglot, plus ou moins grave
-			prochain = t + 0.85 + math.random() * 0.5
+		if t > prochain then -- un râle de bête vaincue
+			prochain = t + 1.8 + math.random() * 1.3
 			local s = Instance.new("Sound")
-			s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. couine, 0.6, 0.46 + math.random() * 0.14, UI.effets, nappes[1]
+			s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. RALES[math.random(#RALES)], 1.4, 0.7 + math.random() * 0.14, UI.effets, nappes[1]
 			s:Play()
 			game:GetService("Debris"):AddItem(s, 4)
 		end

@@ -2086,8 +2086,19 @@ function EFFETS.fete(o, titre, noms, duree, cerf)
 	end
 	local plan, encore, bandes = ouvrirFilm(o)
 	local v = Vector3.new
+	sens.gagne = nil
+	UI.deFace(encore)
+	UI.air(cerf and "raton" or "chasseur", function() -- les gagnants la gardent jusqu'au bout du bilan
+		if joueur:GetAttribute("Film") or sens.gagne and bilan.Visible then
+			return true
+		end
+		if sens.gagne ~= nil then
+			return false
+		end
+		return nil -- le bilan arrive
+	end)
 	if cerf then
-		UI.larmes(piece, o + v(0, 0.45, -6.5), cerf, encore, SONS.couine)
+		UI.larmes(piece, o + v(0, 0.45, -6.5), cerf, encore)
 		UI.pluie(piece, o, encore)
 		if cerf:HasTag("Statue") then -- le cerf bot : ce n'est qu'un corps, il lui faut son geste
 			JEUX[cerf] = POSES.pleure[2]
@@ -2718,6 +2729,7 @@ function EFFETS.attrape(proprio, enCage)
 	UI.taire(1.2)
 	task.wait(1.25) -- plus rien, ni image ni son : le vide après le cri
 	son(SONS.choc, 0.9)
+	UI.son(enCage and 9114884923 or 1839909461, enCage and 1.8 or 0.7) -- la cage se referme, ou un dernier accord
 	if ombre then
 		ombre.Visible = true
 	end
@@ -2777,6 +2789,12 @@ function EFFETS.bilan(d)
 	bilan.Visible = true
 	local fond = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = BLANC, BackgroundTransparency = 0.08, Active = true, ZIndex = 0 })
 	local perdu = d.gagne == false
+	if d.camp then
+		sens.gagne = d.gagne
+		if perdu then
+			UI.son(1841714843, 0.3)
+		end
+	end
 	local x = d.camp and 200 or 0 -- fin de partie : les vainqueurs occupent la gauche, le texte passe à droite. Un cadeau, lui, reste au centre.
 	UI.degrade(fond, perdu and rgb(10, 5, 8) or NUIT, perdu and rgb(104, 10, 22) or rgb(78, 47, 20)) -- rouge sang, ou l'or du butin
 	local echelle = bilan:FindFirstChildOfClass("UIScale").Scale
@@ -2785,9 +2803,6 @@ function EFFETS.bilan(d)
 		local nuit = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = rgb(14, 7, 9) })
 		local fondu = Instance.new("UIGradient")
 		fondu.Transparency, fondu.Parent = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.95), NumberSequenceKeypoint.new(0.4, 0.95), NumberSequenceKeypoint.new(0.54, 0.22), NumberSequenceKeypoint.new(1, 0.1) }), nuit
-		if perdu then
-			son(SONS.grogne, 0.6)
-		end
 	elseif d.camp then -- les ratons fêtent leur butin ; en ombres chinoises pour le cerf qui a perdu
 		for k = 0, 11 do -- des rayons derrière eux
 			cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(180, 330), Size = UDim2.fromOffset(46, 2600), Rotation = k * 15, BackgroundColor3 = JAUNE, BackgroundTransparency = 0.93 })

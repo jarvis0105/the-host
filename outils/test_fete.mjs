@@ -38,10 +38,14 @@ const animations=[];
 const ts=M.game.GetService("TweenService"),creer0=ts.Create;P.Create=function(o,info,props){if(o===cam){const de=cam.pr.CFrame,vers=props.m.get("CFrame"),d=T0;return{Play(){animations.push(t=>{const u=Math.min((t-d)/info.t,1),k=info.doux?(1-Math.cos(u*Math.PI))/2:Math.sin(u*Math.PI/2);cam.pr.CFrame=new CF(de.p.add(vers.p.sub(de.p).mul(k)),de.Lerp(vers,k).r)})},Completed:{Once(){}}}}return creer0?creer0.call(this,o,info,props):{Play(){},Completed:{Once(){}}}};
 const corps=()=>M.workspace.desc().filter(x=>x.c==="Model"&&x.GetAttribute("Role")&&x.FindFirstChild("HumanoidRootPart")&&x.FindFirstChild("HumanoidRootPart").pr.CFrame.p.Y<-200);
 let debut;
-function image(dt){T0+=dt;for(const m of corps())for(const d of m.desc())if(d.c==="AnimationConstraint")d.pr.Transform=new CF();
+function image(dt){T0+=dt;const eu=j.pr.Character?.FindFirstChild("Humanoid"),er=j.pr.Character?.FindFirstChild("HumanoidRootPart");
+ // comme Roblox en première personne : le corps se tourne dans le sens de la caméra, sauf si AutoRotate est coupé
+ if(debut!==undefined&&eu&&eu.pr.AutoRotate!==false){const r=cam.pr.CFrame.r;er.pr.CFrame=M.G.t.CFrame.lookAt?M.G.t.CFrame.lookAt(er.pr.CFrame.p,er.pr.CFrame.p.add(new V(-r[2],0,-r[8]))):er.pr.CFrame}
+ for(const m of corps())for(const d of m.desc())if(d.c==="AnimationConstraint")d.pr.Transform=new CF();
  RS.ev?.Heartbeat?.tirer(dt);RS.pr.Heartbeat?.tirer?.(dt);(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(dt);for(const m of corps())for(const[x,q]of assembler(m))x.pr.CFrame=q;animations.at(-1)?.(T0)}
 function photo(){const t=T0-debut;if(vus.length>=QUAND.length||t<QUAND[vus.length])return;
  const L=corps(),pose=new Map();for(const m of L)for(const[x,q]of assembler(m))pose.set(x,q);
+ {const k=j.pr.Character.FindFirstChild("HumanoidRootPart").pr.CFrame.r;if(-k[8]<.95)erreurs.add("le joueur ne regarde pas la caméra : "+(-k[8]).toFixed(2))}
  const cerf=L.filter(m=>m.GetAttribute("Role")==="proprio");if(process.env.CHASSEUR?L.length!==1:L.length!==5||cerf.length!==1)erreurs.add(`acteurs : ${L.length}, dont ${cerf.length} cerf`);
  for(const m of L){const bas=Math.min(...assembler(m).filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y))+300;if(bas<-.2||bas>1.9)erreurs.add(`pieds à ${bas.toFixed(2)} (${m.GetAttribute("Role")})`)}
  for(const m of cerf){const b=Math.min(...assembler(m).filter(([x])=>/(Foot|LowerLeg)$/.test(process.env.SCULPTURES?x.pr.Maille||"":x.pr.Name)).map(([x,c])=>c.p.Y-(Math.abs(c.r[3])*x.pr.Size.X+Math.abs(c.r[4])*x.pr.Size.Y+Math.abs(c.r[5])*x.pr.Size.Z)/2))+300-(process.env.CHASSEUR?0:.4);if(Math.abs(b)>.25)erreurs.add(`le chasseur ne touche pas le sol : ${b.toFixed(2)}`)}
@@ -59,5 +63,6 @@ tk.wait=d=>{d=Math.max(d||.03,.03);if(recu){const a=recu;recu=null;debut=T0;cons
 lancer();
 const reste=M.workspace.ch.filter(x=>x.HasTag?.("Statue")||x.pr.Name==="Larmes").length;
 fs.writeFileSync("ecrans/fete.txt",JSON.stringify(vus));console.log("fête : vues",vus.length,"durée",(T0-debut).toFixed(1));
+if(M.game.desc().concat(Object.values(M.services).flatMap(x=>x.desc())).filter(x=>x.pr.Name==="AirDeFin").length!==1)erreurs.add("la musique de fin");
 if(vus.length!==QUAND.length)erreurs.add("film trop court");
 for(const e of erreurs)console.log("<<<",e);if(erreurs.size)process.exitCode=1;else console.log("TOUT BON : la fête");
