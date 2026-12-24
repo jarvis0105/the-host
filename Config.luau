@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "43 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "44 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -240,7 +240,7 @@ local CONFIG = {
 	},
 	CompteARebours = 15, -- dans le cercle de lumière
 	PiecesTiroir = 15,
-	DureeCapture = 3.1, -- jumpscare, avant le retour à la place
+	DureeCapture = 3.8, -- jumpscare, avant le retour à la place
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 12, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
 	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton discret ou caché. 0 = jamais
@@ -351,7 +351,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Modeles3D = {
-	cerf = 91774503247000, bouffon = 101843839845270, chevalier = 113176842592691, creature = 114270304750234,
+	cerf = 91028307673780, bouffon = 101843839845270, chevalier = 113176842592691, creature = 114270304750234,
 	cerf_cendre = 109571594377117, cerf_vert = 72600896958623, cerf_blanc = 118472294114602, cerf_noel = 112893147887506, cerf_hante = 95276947868710, cerf_demon = 120710287855468,
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
