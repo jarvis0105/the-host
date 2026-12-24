@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       noms:
-        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « tableaux », ou un seul tableau (tableau_cerf…)"
+        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « tableaux », ou un seul tableau (tableau_cerf…)"
         default: tous
 permissions:
   contents: read
@@ -31,6 +31,7 @@ jobs:
           for n in $NOMS; do
             fichier="modeles/monstres/$n.glb"; genre=Model; mime=model/gltf-binary; dit="Chasseur du jeu"
             [ "$n" = meubles ] && { fichier=modeles/meubles/meubles.glb; dit="Meubles du manoir"; }
+            [ "$n" = props ] && { fichier=modeles/props/props.glb; dit="Objets du hub et des lieux"; }
             [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Decal; mime=image/jpeg; dit="Tableau de la maison"; }
             [[ "$n" =~ ^[a-z_]+$ && -f "$fichier" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
             demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" --arg g "$genre" --arg d "$dit" '{assetType: $g, displayName: ("Dont Wake the Deer " + $n), description: $d, creationContext: {creator: {userId: $c}}}')
