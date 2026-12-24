@@ -58,6 +58,8 @@ for i,k in enumerate(NP):
     if k!='Head' and k!='Arme':ext&=tl!=NP.index('Arme') if 'Arme' in NP else True
     ext&=epais
     G2=G-Gn*np.minimum(.010+.20*d,.06)[:,None]*(d<9)[:,None]
+    if not BOUF and k in('Head','UpperTorso'):  # au cou, le débord rentre franchement : sinon les deux peaux se mélangent quand la tête bouge
+        pc=jeu(np.array(PB['Neck'].head));pres=np.linalg.norm(G-pc,axis=1)<1.0;G2=np.where(pres[:,None],G-Gn*np.minimum(.035+.6*d,.13)[:,None]*(d<9)[:,None],G2)
     f1=TV[moi];f2=TV[ext];u=np.unique(f2) if len(f2) else np.array([],int);re=np.full(len(V),-1);re[mv]=np.arange(len(mv));r2=np.full(len(V),-1);r2[bord]=re[bord];q=u[r2[u]<0];r2[q]=len(mv)+np.arange(len(q))
     Vk=np.concatenate([G[mv],G2[q]]);Nk=np.concatenate([Gn[mv],Gn[q]]);Fk=np.concatenate([re[f1],r2[f2]]) if len(f2) else re[f1];Uk=np.concatenate([UV[T[moi]],UV[T[ext]]]) if len(f2) else UV[T[moi]]
     # le bouchon au bout
@@ -69,6 +71,7 @@ for i,k in enumerate(NP):
     br=[x for x in b.edges if x.is_boundary];r=bmesh.ops.holes_fill(b,edges=br,sides=0)['faces'];r=bmesh.ops.triangulate(b,faces=r)['faces'];bmesh.ops.recalc_face_normals(b,faces=b.faces);b.normal_update();sens=sum((1 if f.normal.dot(Vector(Nk[f.verts[0].index]))>0 else -1) for f in peau);Fc=np.array([[v.index for v in f.verts][::1 if sens>0 else -1] for f in r],int).reshape(-1,3);b.free()  # tout retourner d'un coup est possible : on compare à la peau
     if BOUF and k in('UpperTorso','LeftUpperArm','RightUpperArm'):Fc=Fc[:0]  # sous la collerette, un bouchon ressortirait
     if k=='Head' and len(Fc):Fc=Fc[Vk[Fc].mean(1)[:,1]>jeu(np.array(PB['Neck'].head))[1]+.35]  # ni au bas du cou
+    if not BOUF and k=='UpperTorso' and len(Fc):Fc=Fc[np.linalg.norm(Vk[Fc].mean(1)-jeu(np.array(PB['Neck'].head)),axis=1)>1.1]  # la tête qui tourne découvrait un bouchon sombre
     if len(Fc):  # ses propres points, pour qu'il ait ses propres normales
         W=Vk[Fc];nf=np.cross(W[:,1]-W[:,0],W[:,2]-W[:,0]);nf/=np.linalg.norm(nf,axis=1)[:,None]+1e-12;Uk=np.concatenate([Uk,np.array([[NOIR if NOIR and k=='Head' else uvv.get(int(a),(0,0)) for a in f] for f in Fc])]);Fk=np.concatenate([Fk,len(Vk)+np.arange(len(Fc)*3).reshape(-1,3)]);Vk=np.concatenate([Vk,W.reshape(-1,3)]);Nk=np.concatenate([Nk,np.repeat(nf,3,0)])
     if BOUF and k=='Head':  # du sourire au cri : le bas du visage descend, les joues se creusent, les orbites s'élargissent ; la peau s'étire, rien ne s'ouvre
@@ -120,6 +123,8 @@ def mat(nom,tex,nor=None,mr=None):
     if mr:s=t.nodes.new('ShaderNodeSeparateColor');t.links.new(im(mr,0),s.inputs[0]);t.links.new(s.outputs[1],b.inputs['Roughness']);t.links.new(s.outputs[2],b.inputs['Metallic'])
     return m
 MA=[mat('Peau_bouffon',OUT+'/bouffon_couleur.png',OUT+'/bouffon_relief.png',OUT+'/bouffon_mr.png')] if BOUF else [mat('Peau',OUT+'/%s_corps.png'%n,OUT+'/%s_corps_r.png'%n),mat('Gueule',OUT+'/%s_gueule.png'%n,OUT+'/%s_gueule_r.png'%n,'cerf_mr.png'),mat('Visage',OUT+'/%s_tete.png'%n,OUT+'/%s_tete_r.png'%n)]
+if not BOUF:  # la mâchoire greffée ressemblait à deux planches : une neuve, sur mesure
+    import machoire_cerf;MO=[x for x in MO if x[0]!='Machoire']+[machoire_cerf.batir(OUT)];MA.append(mat('Machoire',OUT+'/cerf_machoire.png',OUT+'/cerf_machoire_r.png',OUT+'/cerf_machoire_m.png'))
 for nom,p in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,1,0)),('RepOeilD',yeux[0]),('RepOeilG',yeux[1])):
     v=np.array([[a*.02+p[0],b_*.02+p[1],c*.02+p[2]] for a in(-1,1) for b_ in(-1,1) for c in(-1,1)]);f=np.array([[0,1,3],[0,3,2],[4,7,5],[4,6,7],[0,5,1],[0,4,5],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]]);MO.append((nom,v,v,np.full((12,3,2),.001),f,0))
 Rj=[];tot=0
