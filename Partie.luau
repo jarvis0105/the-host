@@ -2537,8 +2537,8 @@ return function(o)
 			if m.proprio then
 				o.alerte({ m.proprio }, "Ils ont sorti du butin : " .. m.livres .. " / " .. m.quota, ROUGE, 2.5)
 			end
-			if m.livres >= m.quota - 1 and not m.alarme then
-				o.alarmer(m.maison) -- le dernier objet : tout le monde panique
+			if m.livres >= m.quota - CONFIG.ResteAlarme and not m.alarme then
+				o.alarmer(m.maison) -- presque fini : tout le monde panique
 			end
 		end
 	end

@@ -11,7 +11,7 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 **Description** (693 caractères) :
 
 ```
-Un manoir plein de trésors. Un cerf qui déteste les visiteurs. 5 minutes pour tout vider.
+Un manoir plein de trésors. Un cerf qui déteste les visiteurs. 6 minutes pour tout vider.
 
 1 cerf chasseur contre 1 à 4 ratons voleurs.
 

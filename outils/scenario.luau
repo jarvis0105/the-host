@@ -610,7 +610,7 @@ do
 			if n == 3 then
 				assert(manche.quota == CONFIG.Quotas[1] + (c.quota or 0), id .. " : quota " .. manche.quota)
 				assert(#manche.butins == manche.quota + (c.choix or 6), id .. " : objets " .. #manche.butins)
-				assert(math.abs(manche.fin - manche.debut - 300 - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
+				assert(math.abs(manche.fin - manche.debut - CONFIG.Difficultes.normal.duree - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
 				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
 				if c.prix then
 					local b = manche.butins[2]

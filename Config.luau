@@ -1,13 +1,13 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "56 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "57 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
 	Difficultes = {
-		facile = { ordre = 1, nom = "Facile", duree = 360, cerf = { 0, 0.5 }, vitesse = -0.08, quota = 0, gains = 0.7 },
-		normal = { ordre = 2, nom = "Normal", duree = 300, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
-		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 270, cerf = { 0.5, 1 }, vitesse = 0.02, quota = 1, gains = 1.5 },
+		facile = { ordre = 1, nom = "Facile", duree = 420, cerf = { 0, 0.5 }, vitesse = -0.08, quota = -2, gains = 0.7 },
+		normal = { ordre = 2, nom = "Normal", duree = 360, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
+		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 330, cerf = { 0.5, 1 }, vitesse = 0.02, quota = 1, gains = 1.5 },
 	},
 	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
 	-- duree et quota s'ajoutent, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
@@ -87,7 +87,8 @@ local CONFIG = {
 		chateau = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 }, backrooms = { une = 2, reste = 0.15, force = 1.25, portee = 1 },
 	},
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
-	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
+	DureeAlarme = 90, -- temps restant (au plus) une fois l'alarme partie
+	ResteAlarme = 2, -- elle part quand il ne manque plus que ce nombre d'objets
 	-- Le titre du jeu : le chasseur dort, et c'est le bruit des ratons qui le réveille. Chaque bruit remplit une jauge de 0 à 100, plus fort de près ; le silence la vide.
 	Sommeil = {
 		parStud = 0.15, -- ce que vaut un bruit, par stud de portée (PorteeBruit) : courir remplit la jauge en huit secondes environ
@@ -127,7 +128,7 @@ local CONFIG = {
 	-- Butin et vies
 	JoueursMin = 2, -- un cerf et un raton ; seul, on joue contre le bot (BotCerf)
 	JoueursMax = 5, -- un cerf et quatre ratons
-	Quotas = { 4, 6, 7, 8 }, -- objets à rapporter selon le nombre de ratons
+	Quotas = { 7, 8, 9, 10 }, -- objets à rapporter selon le nombre de ratons
 	Places = 3, -- places dans le sac
 	PlacesCostaud = 2, -- en plus pour le Costaud
 	-- Le gros lot : un objet par partie, différent selon le lieu, trop lourd pour un sac. Vitesses en parts de la marche ; bruits en studs, un par `cadence` secondes.

@@ -3738,7 +3738,7 @@ local function alarmer(maison)
 	if manche.proprio then
 		vitesseProprio()
 	end
-	alerte(tousLesJoueurs(), "ALARME ! Plus qu'un objet !", SANG, 3.5)
+	alerte(tousLesJoueurs(), "ALARME ! Finissez vite !", SANG, 3.5)
 end
 
 Partie = require(script.Parent:WaitForChild("Partie"))({

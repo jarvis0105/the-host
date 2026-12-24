@@ -3195,7 +3195,7 @@ Pas encore… ({x})|Not yet… ({x})
 Plus de boule puante (boutique)|Out of stink bombs (shop)
 Vide…|Empty…
 Caché ! Saute, Maj ou E pour sortir|Hidden! Jump, Shift or E to get out
-ALARME ! Plus qu'un objet !|ALARM! One item to go!
+ALARME ! Finissez vite !|ALARM! Finish up, fast!
 LA CHASSE EST BONNE|A GOOD HUNT
 ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!
 Entrez par la porte. Les camionnettes attendent derrière.|Go in through the front door. The vans wait out back.
