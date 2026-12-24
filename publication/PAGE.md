@@ -4,7 +4,7 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 
 **Titre :** Don't Wake the Deer [HORREUR]
 
-`miniature-1.jpg` et `video.mp4` portent encore l'ancien nom : mettre `miniature-1-sans-titre.jpg`, et garder la vidéo pour plus tard.
+`video.mp4` porte encore l'ancien nom : ne pas la mettre.
 
 **Phrase d'accroche :** Volez tout. Sans un bruit.
 
@@ -44,7 +44,7 @@ Don't Wake the Deer, horreur et fous rires sur Roblox. Tu joues quel camp ?
 | Fichier | Où le mettre (Creator Hub, page du jeu) |
 |---|---|
 | `icone.png` | Icône |
-| `miniature-1-sans-titre.jpg`, `-2`, `-3` | Miniatures, dans cet ordre |
+| `miniature-1.jpg`, `-2`, `-3` | Miniatures, dans cet ordre |
 | `video.mp4` | Vidéo (ancien nom, à refaire) |
 
-Refaire les images : `node maison_run.mjs`, `node affiche.mjs`, puis `python affiche.py` (dans `outils/`).
+Refaire les images (dans `outils/`) : `SCULPTURES=1 node fins.mjs`, `bash fins.sh 1 40 icone`, `bash fins.sh 1.5 30 mini1 mini2`, puis `node publication.mjs`.

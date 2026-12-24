@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "53 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "54 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -360,16 +360,16 @@ CONFIG.Modeles3D = {
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
-	victoire = 0,
-	defaite_cerf = 0,
-	defaite_bouffon = 0,
-	defaite_creature = 0,
-	capture_cerf = 0,
-	capture_bouffon = 0,
-	capture_creature = 0,
-	elimine_cerf = 0,
-	elimine_bouffon = 0,
-	elimine_creature = 0,
+	victoire = 84112340296212,
+	defaite_cerf = 134625851468037,
+	defaite_bouffon = 90476384519764,
+	defaite_creature = 131780885737018,
+	capture_cerf = 103028621984677,
+	capture_bouffon = 131521579057790,
+	capture_creature = 123380025213530,
+	elimine_cerf = 81237424566546,
+	elimine_bouffon = 88546311458715,
+	elimine_creature = 138046417682994,
 }
 -- Quelle peinture remplace quel sujet de la maison.
 CONFIG.Toiles = { chasseur = "cerf", raton5 = "chevalier", raton3 = "creature", raton1 = "couloir", raton2 = "fenetre", foret = "foret", manoir = "couloir", nature = "fenetre", barque = "lac", maitre = "cerf_hante" }

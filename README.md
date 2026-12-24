@@ -71,11 +71,13 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir mêle papier vieil or et murs de rondins, tapis rouge et peaux, foyer de galets. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : des bureaux, plus rien d'une maison. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
+**Écrans de fin** ([images](apercus/ecrans-54.jpg)) : dix illustrations dans `modeles/ecrans`. Pour en renvoyer une : la même action que les modèles, avec « ecrans » ou « ecran_victoire », puis recopier le numéro dans `Affiches` (`Config.luau`). À 0, l'ancienne scène en cubes revient.
+
 **Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
 
 **Le culot paie** : danser en pleine vue du chasseur (10 pièces, l'attire), ou esquiver sa hache de peu (4 pièces et du souffle). Réglages : `Culot` et `Esquive`.
 
-**Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. Lancer ou finir une partie, geler le cerf bot, invincible, téléportations, pièces, prochain cerf, expulser.
+**Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. En haut, l'état de la partie ; à gauche, les joueurs et ce qu'on peut faire pour celui qui est choisi (pièces, prochain chasseur, soigner, rejoindre, amener, expulser en deux clics) ; à droite, la partie (lancer, +1 minute, geler le bot, courant, victoire), le prochain lieu et sa difficulté, puis soi. Un bouton éteint ne sert à rien à cet instant.
 
 **Hall** ([images](apercus/hall.jpg)) : on arrive dans un vieux manoir, à l'ouest de la décharge. Grand escalier et galerie, lustres de bougies, bannières des trois chasseurs ; la porte de garage donne sur la forêt et un vieux pickup rouge, le passage « La décharge » mène aux stands. Tout est dans `P.hall` et `P.pickup` (`Partie.luau`) ; l'arrivée est `LOBBY` (`Maison.server.luau`).
 
