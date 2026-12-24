@@ -294,7 +294,14 @@ def van_battant(M): # charnière à x = 0, il s'étend vers +x
         for h,t in((.3,2.0),(2.75,2.0)):panneau(2.5,t,p,(1.55,y*.1,h),.2,.08,0 if y<0 else 180)
     for h in(.7,4.2):tour([(.12,0),(.12,.5)],M['fer'],(.02,0,h),8);bloc(.8,.08,.16,M['fer'],(.4,-.12,h+.16),arete=.03)
     tube([(2.75,-.18,1.6),(2.75,-.18,3.6)],.05,M['fer'],6);bloc(.2,.16,.3,M['fer'],(2.75,-.14,2.45),arete=.04)
-D=dict(plan_travail=1024,chaise_bois=512,table=512,ilot=1024,bureau=1024,buffet=1024,lavabo=512,coffre_fort=512,poele=512,poste_ordi=1024,rampe_escalier=512,applique_bois=256,chevet=512,gueridon=512,ossuaire=1024,siege=1024,torche=256,lit_baldaquin=1024,gisant=1024,chevet_pierre=512,colonnette=512,candelabre=256,balustrade=512,arc=512,classeur=512,table_reunion=512,fontaine=512,van_corps=1024,van_peint=1024,van_battant=512)
+def casier(M): # des vestiaires de bureau : la cachette des Backrooms
+    g=M['tole'];n=M['gris'];bloc(4.6,3.0,.35,M['noir'],(0,.05,0),arete=.03);bloc(4.6,3.05,8.35,g,(0,.05,.35),arete=.05);bloc(4.7,3.2,.14,n,(0,.03,8.7),arete=.04)
+    for k in(-1,0,1):
+        x=k*1.5;bloc(1.42,.12,7.9,g,(x,-1.52,.6),arete=.05);bloc(1.16,.05,7.4,g,(x,-1.58,.85),arete=.03)
+        for z in(1.3,1.55,1.8,6.9,7.15,7.4):bloc(.8,.05,.09,M['trou'],(x,-1.6,z),arete=.0);bloc(.84,.08,.06,g,(x,-1.62,z+.1),(24,0,0),0)
+        bloc(.16,.14,.6,M['fer'],(x+.48,-1.62,4.2),arete=.04);bloc(.44,.03,.22,M['papier'],(x,-1.61,6.2),arete=0)
+    bloc(1.5,1.2,.8,matiere('carton','papier',lin(120,92,58),lin(158,126,84),.9),(-1.1,.2,8.84),(0,0,14),.03)
+D=dict(casier=512,plan_travail=1024,chaise_bois=512,table=512,ilot=1024,bureau=1024,buffet=1024,lavabo=512,coffre_fort=512,poele=512,poste_ordi=1024,rampe_escalier=512,applique_bois=256,chevet=512,gueridon=512,ossuaire=1024,siege=1024,torche=256,lit_baldaquin=1024,gisant=1024,chevet_pierre=512,colonnette=512,candelabre=256,balustrade=512,arc=512,classeur=512,table_reunion=512,fontaine=512,van_corps=1024,van_peint=1024,van_battant=512)
 def cuire(n):
     A.TOUS[n]=lambda M:globals()[n](plus(M));A.PETITS=(n,) if D[n]<1024 else ();A.cuire(n)
 def lot():

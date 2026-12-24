@@ -1476,6 +1476,20 @@ return function(o)
 			table.insert(enAttente, faire)
 		end
 	end
+	local function rhabiller(p, nom, d) -- une armoire où l'on se cache : sa boîte et son invite restent ; corniche, portes et poignées de l'ancienne s'en vont
+		p.Transparency, p.CastShadow = 1, false
+		for _, q in p:GetChildren() do
+			if q:IsA("Texture") then
+				q:Destroy()
+			end
+		end
+		poserPiece(nom, p.CFrame * CFrame.new(0, -4.7, 0) * CFrame.Angles(0, -math.pi / 2, 0), nil, d).CastShadow = true
+		for _, q in d:GetChildren() do
+			if (q.Name == "Deco" or q.Name == "Part") and q:IsA("BasePart") and math.abs(q.Position.Y - p.Position.Y) < 5.3 and ((q.Position - p.Position) * V(1, 0, 1)).Magnitude < 2.4 then
+				q:Destroy()
+			end
+		end
+	end
 	local LIEU3D = { -- lieu -> meuble en cubes -> { objet, échelle, décalage du pied, lampe }. « tous » : les mêmes partout
 		tous = {
 			PlanTravail = { "plan_travail" }, ChaiseBois = { "chaise_bois" }, Table = { "table" }, Ilot = { "ilot" }, Bureau = { "bureau" }, Lavabo = { "lavabo" }, CoffreFort = { "coffre_fort" }, PoeleBois = { "poele" },
@@ -1552,6 +1566,12 @@ return function(o)
 				poserPiece("armure", pied, nil, m).CastShadow = true
 			end
 		end
+		for _, p in id ~= "manoir" and d:GetChildren() or {} do
+			local nom = id == "backrooms" and math.abs(p:IsA("BasePart") and p.Position.X or 99) < 42.6 and "casier" or "armoire"
+			if p.Name == "Armoire" and p.Size.Y > 8 and p.Transparency < 1 and (PROPS[nom] or PIECES3D[nom]) then
+				rhabiller(p, nom, d)
+			end
+		end
 		for _, g in maison.sculptes or {} do
 			remplacer(g, d)
 		end
@@ -1596,7 +1616,7 @@ return function(o)
 			end
 		end
 		-- Les portes : le maillage suit le battant, qui garde sa collision et son invite
-		local murs, boiseries, vitres, tringles, rideaux, etoffes, vieux = {}, {}, {}, {}, {}, {}, {}
+		local murs, boiseries, vitres, tringles, rideaux, etoffes = {}, {}, {}, {}, {}, {}
 		local function effacer(p) -- la collision et l'invite restent, on ne voit plus que le maillage
 			p.Transparency, p.CastShadow = 1, false
 			for _, q in p:GetChildren() do
@@ -1639,9 +1659,7 @@ return function(o)
 			elseif nom == "Habillage" and p.Material == M.Fabric and p.Position.Y < 1.5 then
 				p:Destroy() -- les peaux plates, posées sur les nouveaux tapis
 			elseif nom == "Armoire" and p.Size.Y > 8 and p.Transparency < 1 and math.abs(p.Position.X) < 42 and math.abs(p.Position.Z) < 56 and PIECES3D.armoire then
-				effacer(p)
-				table.insert(vieux, p)
-				poser("armoire", p.CFrame * CFrame.new(0, -4.7, 0) * CFrame.Angles(0, -math.pi / 2, 0)).CastShadow = true
+				rhabiller(p, "armoire", d)
 			elseif nom == "Agencement" and PIECES3D.foyer and (p.Position - V(28, p.Position.Y, 0)).Magnitude < 4 and p.Position.Y < 12 and p.Material ~= M.Neon and p.Size.X < 9.5 then
 				effacer(p)
 				if p.Size.Y < 1.3 and p.Size.X > 7.9 and p.Position.Y < 2 then
@@ -1652,13 +1670,6 @@ return function(o)
 				poser("poutre", p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0), V(p.Size.X / 13, p.Size.Y / 0.7, p.Size.Z / 0.9))
 			elseif nom == "Meuble" and (p.Material == M.Carpet or p.Material == M.Fabric) and p.Position.Y < 1.4 and p.Position.Y > 0.8 and p.Size.Y < 0.2 and p.Size.X * p.Size.Z > 12 then
 				table.insert(etoffes, p)
-			end
-		end
-		for _, a in vieux do -- corniche, portes et poignées de l'ancienne armoire
-			for _, q in d:GetChildren() do
-				if (q.Name == "Deco" or q.Name == "Part") and q:IsA("BasePart") and math.abs(q.Position.Y - a.Position.Y) < 5.3 and ((q.Position - a.Position) * V(1, 0, 1)).Magnitude < 2.4 then
-					q:Destroy()
-				end
 			end
 		end
 		table.sort(etoffes, function(a, b)
