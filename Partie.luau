@@ -611,6 +611,7 @@ function LIEUX.mobilier(maison, id, bloc, choix)
 			return q
 		end, repere)
 		m:Destroy()
+		neuf:SetAttribute("Repere", repere) -- un modèle neuf a son pivot au milieu : on garde le pied du meuble et son sens
 		neuf.Parent = d
 		n += 1
 		if n % 30 == 0 then
@@ -2136,6 +2137,7 @@ return function(o)
 			LIEUX.patine(maison, id)
 			if P.plans then
 				P.plans.epurer(maison, id)
+				P.plans.meubler(maison, id)
 				P.plans.sonner(maison, id)
 			end
 		end

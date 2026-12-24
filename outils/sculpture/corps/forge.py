@@ -111,7 +111,7 @@ class Piece:
         # sans les éclats
         from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
         n,l=connected_components(coo_matrix((np.ones(len(F)*2),(np.r_[F[:,0],F[:,1]],np.r_[F[:,1],F[:,2]])),shape=(len(V),)*2),False);c=np.bincount(l);ok=c[l]>max(c.max()*.02,40);F=F[ok[F[:,0]]]
-        return V.astype('f4'),F[:,::-1]
+        return V.astype('f4'),F  # vers dehors : l'inverse, longtemps, faussait le relief et l'ombre peints (peint.py)
 def gauche(p):p.gauche=True;return p  # sculptée à droite, ne sert qu'à gauche (p.miroir)
 class Nappe:
     """une étoffe : fn(u,v) -> x,y,z ; bord bas déchiré si la fonction le dit"""

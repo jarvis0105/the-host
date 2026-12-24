@@ -345,6 +345,7 @@ local CONFIG = {
 }
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
+CONFIG.Meubles3D = 0 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Modeles3D = {
 	cerf = 136793444685230, chevalier = 113176842592691, creature = 91568093529374,
 	cerf_cendre = 97392970335362, cerf_vert = 94402794594472, cerf_blanc = 101694970380190, cerf_noel = 138830074907011, cerf_hante = 75242803665516, cerf_demon = 115937084589573,

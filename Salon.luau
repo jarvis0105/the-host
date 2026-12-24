@@ -1045,6 +1045,172 @@ return function(o)
 		end
 		ranger(maison)
 	end
+	-- Le décor sculpté (modeles/meubles) : au manoir, il prend la place des cubes dans les mêmes boîtes. Collisions, cachettes, feux et lampes ne changent pas.
+	local PIECES3D = {} -- [nom] = { maillage, sa place depuis le pied du meuble }
+	task.spawn(function()
+		if CONFIG.Meubles3D == 0 then
+			return
+		end
+		local ok, modele = pcall(function()
+			return game:GetService("InsertService"):LoadAsset(CONFIG.Meubles3D)
+		end)
+		local l = {}
+		for _, p in ok and modele:GetDescendants() or {} do
+			if p:IsA("MeshPart") then
+				l[p.Name] = p
+			end
+		end
+		if not (l.RepO and l.RepX and l.RepY) then
+			warn("Meubles sculptés absents, les cubes restent" .. (ok and "" or " (" .. tostring(modele) .. ")"))
+			return
+		end
+		local origine = l.RepO.Position -- trois repères : l'échelle et le sens, quoi que l'import en ait fait
+		local x, y = l.RepX.Position - origine, l.RepY.Position - origine
+		local k, base = 1 / x.Magnitude, CFrame.fromMatrix(origine, x.Unit, y.Unit)
+		for nom, p in l do
+			if nom:sub(1, 3) ~= "Rep" then
+				local cf = base:ToObjectSpace(p.CFrame)
+				p.Name, p.Size, p.Anchored = "Sculpte", p.Size * k, true
+				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+				PIECES3D[nom] = { p, cf.Rotation + cf.Position * k }
+			end
+		end
+	end)
+	local REMPLACES = { -- meuble en cubes = { maillage, échelle }
+		Canape = { "canape" }, Fauteuil = { "fauteuil" }, Bibliotheque = { "bibliotheque" }, LampePied = { "lampe" }, Commode = { "commode" }, TableBasse = { "table_basse" },
+		Cheminee = { "cheminee" }, GrandeCheminee = { "cheminee", V(1.5, 1.75, 1.25) },
+	}
+	local GARDES = { Ampoule = true, Feu = true, Braise = true }
+	function S.meubler(maison, id)
+		if id ~= "manoir" or not next(PIECES3D) then
+			return
+		end
+		local d, UN = maison.dossier, V(1, 1, 1)
+		local function poser(nom, cf, echelle, parent)
+			local q = PIECES3D[nom]
+			if not q then
+				return
+			end
+			local p, e = q[1]:Clone(), echelle or UN
+			local locale = q[2]:VectorToObjectSpace(e) -- l'échelle, dans les axes de la pièce importée
+			p.Size *= V(math.abs(locale.X), math.abs(locale.Y), math.abs(locale.Z))
+			p.CFrame = cf * (q[2].Rotation + q[2].Position * e)
+			p.Parent = parent or d
+			return p
+		end
+		-- Les meubles
+		for _, m in d:GetChildren() do
+			local r = m:IsA("Model") and REMPLACES[m.Name:gsub("_" .. id .. "$", "")]
+			if r and PIECES3D[r[1]] then
+				local repere = m:GetAttribute("Repere") or m:GetPivot()
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") then
+						if not GARDES[p.Name] then
+							p:Destroy()
+						elseif p.Name == "Ampoule" and r[1] == "lampe" then -- l'ampoule passe sous l'abat-jour de toile
+							p.Size, p.CFrame = V(0.5, 0.7, 0.5), repere * CFrame.new(0, 5.7, 0)
+						end
+					end
+				end
+				poser(r[1], repere, r[2], m).CastShadow = true
+			end
+		end
+		-- Les portes : le maillage suit le battant, qui garde sa collision et son invite
+		local murs, boiseries, vitres, tringles, rideaux = {}, {}, {}, {}, {}
+		for _, p in d:GetChildren() do
+			local nom = p.Name
+			if not p:IsA("BasePart") then
+				continue
+			elseif nom == "Porte" and p.Position.Y > 0 and PIECES3D.porte then
+				for _, q in p:GetChildren() do
+					if q:IsA("BasePart") then
+						q:Destroy()
+					end
+				end
+				local s = poser("porte", p.CFrame * CFrame.new(0, -p.Size.Y / 2, 0), nil, p)
+				local w = Instance.new("WeldConstraint")
+				s.Anchored, s.Massless, s.CastShadow, p.Transparency = false, true, true, 1
+				w.Part0, w.Part1, w.Parent = p, s, s
+			elseif nom == "Sol" and p.Position.Y > 0 and p.Position.Y < 2 and math.abs(p.Size.X - 28) < 0.5 and math.abs(p.Size.Z - 28) < 0.5 and PIECES3D.sol then
+				poser("sol", CFrame.new(p.Position + V(0, p.Size.Y / 2 + 0.03, 0)))
+				for _, t in p:GetChildren() do
+					if t:IsA("Texture") then
+						t:Destroy()
+					end
+				end
+			elseif nom == "PapierPeint" and p.Position.Y < 13 then
+				table.insert(murs, p)
+			elseif nom == "Lambris" or nom == "Moulure" or nom == "Plinthe" or nom == "Habillage" and p.Material == M.Wood then
+				table.insert(boiseries, p)
+			elseif nom == "Vitre" and p.Position.Y < 13 and math.abs(p.Position.X) < 42.6 and math.abs(p.Position.Z) < 56.6 then
+				table.insert(vitres, p)
+			elseif nom == "Tringle" then
+				table.insert(tringles, p)
+			elseif nom == "Rideau" then
+				table.insert(rideaux, p)
+			end
+		end
+		local function versPiece(p) -- le repère d'un mur : son milieu, au ras du sol, l'avant vers le centre de la pièce
+			local q, s = p.Position, p.Size
+			local enX = s.X > s.Z
+			local cx, cz = math.round(q.X / 28) * 28, math.round((q.Z - 14) / 28) * 28 + 14
+			local n = enX and V(0, 0, cz > q.Z and 1 or -1) or V(cx > q.X and 1 or -1, 0, 0)
+			return CFrame.lookAlong(V(q.X, q.Y - s.Y / 2, q.Z), -n), enX and s.X or s.Z
+		end
+		local function touche(cf, long, haut, p) -- p est-il posé contre ce pan ?
+			local l = cf:PointToObjectSpace(p.Position)
+			return math.abs(l.X) < long / 2 + 0.2 and math.abs(l.Z) < 0.75 and l.Y > -0.3 and l.Y < haut + 0.2
+		end
+		if PIECES3D.enduit and PIECES3D.lambris and PIECES3D.linteau then
+			for n, p in murs do
+				if n % 20 == 0 then
+					task.wait()
+				end
+				local cf, long = versPiece(p)
+				local haut, contre = p.Size.Y, {}
+				for _, b in boiseries do
+					if b.Parent and touche(cf, long, haut, b) then
+						table.insert(contre, b)
+					end
+				end
+				for _, b in contre do
+					b:Destroy()
+				end
+				if haut < 6 then -- au-dessus d'une porte
+					poser("linteau", cf, V(long / 8.2, haut / 3.4, 1))
+				else
+					poser("enduit", cf * CFrame.new(0, 3.55, 0), V(long / 9.333, (haut - 3.55) / 9.4, 1))
+					local nb = math.max(1, math.round(long / 4.667))
+					for k = 1, nb do
+						poser("lambris", cf * CFrame.new((k - 0.5) * long / nb - long / 2, 0, 0.05), V(long / nb / 4.667, 1, 1))
+					end
+				end
+				p:Destroy()
+			end
+		end
+		for _, p in PIECES3D.fenetre and vitres or {} do
+			local cf = versPiece(p)
+			for _, q in d:GetChildren() do -- l'ancien cadre blanc, de la couleur du bois
+				if q:IsA("BasePart") and q ~= p and q.Name == "Part" and (q.Position - p.Position).Magnitude < 0.8 then
+					q.Color, q.Material = TRI.manoir.bois, M.Wood
+				end
+			end
+			poser("fenetre", cf * CFrame.new(0, -0.45, 0.22), V(1.03, 0.88, 1))
+		end
+		for _, t in PIECES3D.rideau and tringles or {} do
+			for k = #rideaux, 1, -1 do
+				if (rideaux[k].Position - t.Position).Magnitude < 7 then
+					rideaux[k]:Destroy()
+					table.remove(rideaux, k)
+				end
+			end
+			local cf = versPiece(t)
+			for _, s in { -1, 1 } do
+				poser("rideau", CFrame.new(t.Position) * cf.Rotation * CFrame.new(s * 4.3, -7.2, 0) * CFrame.Angles(0, s == 1 and math.pi or 0, 0))
+			end
+		end
+		ranger(maison)
+	end
 	-- 4. Les voix du lieu : on reconnaît une pièce les yeux fermés. Un meuble remplacé perd le bruit de l'ancien ; ici, chacun reçoit le sien.
 	function S.sonner(maison, id)
 		local d, v = maison.dossier, CONFIG.Voix[id]
