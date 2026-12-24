@@ -10,7 +10,7 @@ Tout ce qui est lu reste dans le contexte et est relu à chaque échange. Écono
 ## Lire
 - Jamais un script en entier : `Partie`, `Client`, `Hub`, `Maison` et `Catalogue` font 170 à 200 Ko chacun (environ 50 000 tokens).
 - Plan d'un script, puis seulement la bonne fonction (`Read` avec `offset` et `limit`) :
-  `grep -nE '^(local )?function |^[A-Za-z_.]+ *= *function' Partie.luau | cut -c1-110`
+  `grep -nP '^\t?(local )?function |^\t?[A-Za-z_.]+ *= *function' Partie.luau | cut -c1-90`
 - Nom déjà connu : `grep -n 'nom' *.luau | cut -c1-160 | head -30`. Beaucoup de noms utiles sont dans CONTEXTE.md, déjà chargé.
 - Ne pas relire CONTEXTE.md ni README.md s'ils sont déjà dans le contexte, ni un fichier qu'on vient de modifier.
 - `git diff --stat` d'abord, puis le diff d'un seul fichier.
