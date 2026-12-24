@@ -877,16 +877,18 @@ do
 		n += 1
 		if not manche or manche.finie or n < 3 then return end
 		manche.reveil = os.clock() + 999
+		local chasseur, raton = manche.proprio, nil
+		for j in manche.intrus do raton = raton or j end
 		local porte
 		for _, p in mz.dossier:GetChildren() do
 			porte = porte or p.Name == "Porte" and p.Position.Y > 0 and p.Position.Y < 10 and p:FindFirstChildOfClass("ProximityPrompt") and p or nil
 		end
 		local prompt, axe = porte:FindFirstChildOfClass("ProximityPrompt"), porte.CFrame.LookVector
 		local function essai(recul, vitesse, allure)
-			B:SetAttribute("Allure", allure)
-			teleporter(B, CFrame.new(porte.Position - axe * recul))
-			etat[B].derniereposition = racine(B).Position
-			racine(B).AssemblyLinearVelocity = vitesse
+			raton:SetAttribute("Allure", allure)
+			teleporter(raton, CFrame.new(porte.Position - axe * recul))
+			etat[raton].derniereposition = racine(raton).Position
+			racine(raton).AssemblyLinearVelocity = vitesse
 			Partie.tic()
 			return prompt.ActionText == "Fermer"
 		end
@@ -894,12 +896,12 @@ do
 		assert(not essai(5, V(0, 0, 0)), "à l'arrêt : elle ne bouge pas")
 		assert(not essai(5, axe * -16), "en s'éloignant : non plus")
 		assert(not essai(12, axe * 16), "trop loin : non plus")
-		teleporter(A, CFrame.new(porte.Position - axe * 5)) racine(A).AssemblyLinearVelocity = axe * 16
-		racine(B).AssemblyLinearVelocity = V(0, 0, 0) Partie.tic()
+		teleporter(chasseur, CFrame.new(porte.Position - axe * 5)) racine(chasseur).AssemblyLinearVelocity = axe * 16
+		racine(raton).AssemblyLinearVelocity = V(0, 0, 0) Partie.tic()
 		assert(prompt.ActionText == "Ouvrir", "le chasseur endormi n'ouvre rien")
 		assert(essai(5, axe * 16) and not porte.CanCollide, "on marche dessus : elle s'ouvre et ne bloque plus")
 		vu = true
-		racine(B).AssemblyLinearVelocity = V(0, 0, 0)
+		racine(raton).AssemblyLinearVelocity = V(0, 0, 0)
 		manche.livres = manche.quota manche.finie = true
 	end)
 	jouerManche({ A, B, D }, r, mz)
