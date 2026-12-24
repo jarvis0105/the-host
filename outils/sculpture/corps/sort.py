@@ -1,7 +1,7 @@
 # sort.py nom [skin] : une maille par membre, repères, matière, .glb .json .blend .pkl (même forme que l'ancien outil, photo.py et trio.py les lisent)
 import sys,importlib,pickle,json,os
 import numpy as np,bpy
-n=sys.argv[1];sk=sys.argv[2] if len(sys.argv)>2 else n;M=importlib.import_module(n);D=pickle.load(open(n+'_m.pkl','rb'));bpy.ops.wm.read_factory_settings(use_empty=True)
+n=sys.argv[1];sk=sys.argv[2] if len(sys.argv)>2 else n;M=importlib.import_module(n);M.PIECES=[p for p in M.PIECES if p.nom in os.environ.get('SEUL',p.nom).split(',')];D=pickle.load(open(n+'_m.pkl','rb'));bpy.ops.wm.read_factory_settings(use_empty=True)
 def img(p,c):
     i=bpy.data.images.load(os.path.abspath(p));i.colorspace_settings.name='sRGB' if c else 'Non-Color';return i
 m=bpy.data.materials.new('Peau_'+sk);m.use_nodes=True;t=m.node_tree;b=t.nodes['Principled BSDF']

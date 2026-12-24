@@ -23,7 +23,7 @@ if os.environ.get('LARMES'): # les gouttes d'outils/larmes.mjs, remises à l'éc
 for y in d['yeux']:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=d['ray'],segments=48,ring_count=24,location=K(y));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(em);o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou);yeux.append(o)
     l=bpy.data.lights.new('y','POINT');l.energy=.55 if c[2]<.5 else .35;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='chevalier' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
-T={x:bpy.data.objects[x] for x in('Head','Mi','Cri')}
+T={x:bpy.data.objects[x] for x in('Head','Quart','Mi','Trois','Cri') if x in bpy.data.objects}
 for o in T.values():o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
 if fiche and 'Arme' in bpy.data.objects: # l'arme baissée, pour tenir dans l'image
     g_=K(d['joints']['poignetD'])+V((-.10,0,-.34));pv=bpy.data.objects.new('pv',None);s.collection.objects.link(pv);pv.location=g_;bpy.context.view_layer.update();o=bpy.data.objects['Arme'];o.parent=pv;o.matrix_parent_inverse=mathutils.Matrix.Translation(-g_);pv.rotation_euler=(math.radians(-38),0,0)

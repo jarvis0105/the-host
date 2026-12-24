@@ -1246,14 +1246,15 @@ UI.PLANS = {
 		{ 1.12, "Cri", 1.1, -0.08, -0.14, 53.1, -13, 0, 0 },
 	},
 	creature = {
-		{ 0, "Head", 7.99, -1.38, 0.3, 32.4, 0, 0, 0 },
-		{ 0.17, "Head", 4.51, -0.9, 0.12, 33.4, 5, 0.36, 0 },
-		{ 0.36, "Mi", 3.02, -0.54, 0, 34.5, 11, 0.36, 0 },
-		{ 0.62, "Cri", 2.23, -0.46, -0.06, 35.6, 7, 0.12, 0 },
-		{ 0.8, "Cri", 1.48, -0.4, -0.12, 42.7, -6, 0, 0 },
-		{ 1.12, "Cri", 0.92, -0.3, -0.14, 55.8, -9, 0, 0 },
+		{ 0, "Head", 8.21, -1.38, 0.3, 32.4, 0, 0, 0 },
+		{ 0.17, "Head", 4.8, -0.96, 0.12, 33.4, 5, 0.36, 0 },
+		{ 0.36, "Mi", 3.29, -0.55, 0, 34.5, 11, 0.36, 0 },
+		{ 0.62, "Cri", 2.64, -0.62, -0.06, 35.6, 7, 0.12, 0 },
+		{ 0.8, "Cri", 1.87, -0.66, -0.1, 42.7, -6, 0, 0 },
+		{ 1.12, "Cri", 1.05, -0.67, -0.07, 55.8, -9, 0, 0 },
 	},
 }
+local OUVERTS = { Head = 0, Quart = 0.25, Mi = 0.5, Trois = 0.75, Cri = 1 }
 function UI.jumpscare(scene, source, sons, f, secouer)
 	local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = Vector3.new(0.25, 1, 0.7) })
 	local monde = Instance.new("WorldModel")
@@ -1269,10 +1270,10 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 	if not double:GetAttribute("Sculpte") then
 		UI.gueule(double)
 	end
-	local visages = {} -- sculpté : la même tête trois fois, mâchoire fermée, entrouverte, grande ouverte
+	local visages = {} -- sculpté : la même tête, la gueule de plus en plus ouverte (UI.visage)
 	for _, p in double:FindFirstChild("Details") and double.Details:GetChildren() or {} do
 		local quoi = p:GetAttribute("Membre")
-		if quoi == "Head" or quoi == "Mi" or quoi == "Cri" then
+		if quoi == "Head" or quoi == "Quart" or quoi == "Mi" or quoi == "Trois" or quoi == "Cri" then
 			visages[quoi] = p
 		end
 	end
@@ -1290,13 +1291,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 			w.Enabled = false
 		end
 	end
-	local function visage(quoi)
-		quoi = visages[quoi] and quoi or "Head"
-		for n, p in visages do
-			p.Transparency = n == quoi and 0 or 1
-		end
-	end
-	visage("Head")
+	UI.visage(visages, 0)
 	double.Parent = monde
 	local tete, qui = double.Head, double:GetAttribute("Chasseur")
 	local taille = tete.Size.Y
@@ -1377,7 +1372,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 			local function entre(n)
 				return p[n] + (q[n] - p[n]) * r
 			end
-			visage(p[2])
+			UI.visage(visages, OUVERTS[p[2]] + (OUVERTS[q[2]] - OUVERTS[p[2]]) * r)
 			if entre(9) ~= leve then
 				leve = entre(9)
 				local cou = CFrame.new(tete.Position - Vector3.yAxis * taille * 0.5)
@@ -1409,7 +1404,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 		task.wait()
 	end
 	-- Noir. Ensuite, son ombre dans le rouge : il ne reste que ses yeux.
-	visage("Head")
+	UI.visage(visages, 0)
 	vue.Visible, vue.BackgroundTransparency, vue.ImageColor3 = false, 1, C.BLANC
 	vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
 	local vise = tete.Position + Vector3.yAxis * (haut - taille * 1.4)
@@ -1433,6 +1428,22 @@ function UI.tic(c, t)
 		return 0
 	end
 	return math.min(x / 0.06, 1) * (1 - math.clamp((x - 0.35 - h * 0.3) / 0.6, 0, 1)) * (alea(i + 0.25) < 0.5 and -1 or 1) * (10 + h * 14) * (1 - c.fixe)
+end
+-- Montre, parmi les visages sculptés, celui dont la gueule est ouverte comme demandé (0 fermée, 1 béante).
+function UI.visage(visages, ouvre)
+	local choix, ecart = nil, 9
+	for nom, o in OUVERTS do
+		local e = visages[nom] and math.abs(o - ouvre) or 9
+		if e < ecart then
+			choix, ecart = nom, e
+		end
+	end
+	for nom in OUVERTS do
+		local p, voile = visages[nom], nom == choix and 0 or 1
+		if p and p.Transparency ~= voile then
+			p.Transparency = voile
+		end
+	end
 end
 -- Ce qui les rend vivants, par-dessus leur démarche : la cage qui se gonfle, le visage de la Créature, le fer du Chevalier.
 function UI.vivant(p, c, t, pas)
@@ -1470,11 +1481,36 @@ function UI.vivant(p, c, t, pas)
 			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre), 0, 0)
 		end
 	end
-	if c.pieces.Cri and c.pieces.Head then -- la bouche ne bouge presque pas tant qu'elle attend ; puis, d'un coup, tout le visage change
-		if crie ~= c.crie then
-			c.crie = crie
-			c.pieces.Cri.Transparency, c.pieces.Head.Transparency = crie and 0 or 1, crie and 1 or 0
+	if c.pieces.PaupiereD then -- le reste du visage : il cligne, plisse les yeux quand il te fixe, couche les oreilles quand il attaque
+		if not c.pivots then
+			c.pivots = {}
+			for _, nom in { "PaupiereD", "PaupiereG", "OreilleD", "OreilleG" } do
+				local w = c.pieces[nom] and c.pieces[nom]:FindFirstChild("Pivot")
+				c.pivots[nom] = w and { w, w.C0 }
+			end
 		end
+		local i, x = math.floor(t / 4.3), t % 4.3 - 0.4
+		local quand = alea(i + 0.7) * 3 -- jamais au même rythme ; jamais pendant qu'il mord
+		local clin = depuis > 1.1 and math.clamp(1 - math.abs(x - quand) / 0.09, 0, 1) or 0
+		local ferme = math.max(clin * 72, c.fixe * 16)
+		c.couche = (c.couche or 0) + ((crie and 1 or c.fixe * 0.35) - (c.couche or 0)) * 0.18
+		for nom, q in c.pivots do
+			local cote = nom:sub(-1) == "D" and 1 or -1
+			if nom:sub(1, 3) == "Pau" then
+				q[1].C0 = q[2] * CFrame.Angles(math.rad(ferme), 0, 0)
+			else
+				local secoue = alea(i + cote * 0.3) < 0.4 and math.clamp(1 - math.abs(x - 1.5) / 0.35, 0, 1) * math.sin(t * 38) * 9 or 0 -- une oreille chasse une mouche
+				q[1].C0 = q[2] * CFrame.Angles(0, math.rad(-cote * (c.couche * 48 + secoue)), math.rad(-cote * c.couche * 14))
+			end
+		end
+	end
+	if c.pieces.Cri and c.pieces.Head then -- la gueule ne bouge presque pas tant qu'elle attend ; puis elle se décroche, visage après visage, en un quart de seconde
+		local dt = t - (c.gueuleA or t)
+		c.gueuleA = t
+		local but = crie and (depuis < 1.1 and 1 or 0.93 + math.sin(t * 13) * 0.07) or math.abs(c.casse or 0) > 8 and 0.25 or 0
+		c.gueule = c.gueule or 0
+		c.gueule += math.clamp(but - c.gueule, -dt * 2.4, dt * 4.5)
+		UI.visage(c.pieces, c.gueule)
 	end
 	if c.genre == "chevalier" and pas < 0.1 and math.abs(c.casse or 0) > 9 and t > (c.tinteA or 0) and c.ferraille then
 		c.tinteA = t + 3 -- immobile, une plaque joue : un tintement, à peine
@@ -1690,9 +1726,9 @@ end
 -- Les larmes. Le chemin d'une larme sur chaque visage sculpté, de la paupière au menton, depuis le centre de l'œil droit : outils/sculpture/corps/joues.py.
 local J = Vector3.new
 local JOUES = {
-	cerf = { J(0, -0.05, -0.08), J(-0.01, -0.14, -0.08), J(-0.03, -0.23, -0.17), J(-0.04, -0.32, -0.25), J(-0.09, -0.42, -0.4), J(-0.11, -0.51, -0.5) },
+	cerf = { J(0, -0.04, -0.08), J(-0.01, -0.13, -0.1), J(-0.02, -0.22, -0.19), J(-0.03, -0.32, -0.32), J(-0.03, -0.41, -0.47), J(-0.04, -0.51, -0.6) },
 	chevalier = { J(0.01, -0.05, -0.05), J(-0.01, -0.13, -0.08), J(-0.02, -0.22, -0.08), J(-0.02, -0.3, -0.06), J(-0.03, -0.38, -0.06), J(-0.04, -0.47, -0.04), J(-0.05, -0.55, -0.02) },
-	creature = { J(0, -0.04, -0.05), J(-0.01, -0.16, -0.03), J(-0.01, -0.28, -0.03), J(-0.02, -0.39, 0.02), J(-0.03, -0.51, 0.03), J(-0.04, -0.63, 0.04) },
+	creature = { J(0, -0.03, -0.01), J(-0.01, -0.15, -0.04), J(-0.01, -0.27, -0.03), J(-0.02, -0.39, -0.03), J(-0.03, -0.51, -0.04), J(-0.03, -0.62, -0.01), J(-0.04, -0.74, 0.01) },
 }
 -- Une larme gonfle à la paupière, glisse par à-coups sur la joue en laissant une trace mouillée, pend au menton, tombe et s'écrase.
 -- Rend la fonction qui les anime : (temps, hauteur du sol).

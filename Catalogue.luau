@@ -1897,11 +1897,11 @@ C.Chasseurs = {
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
 	cerf = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
-		yeux = { V(0.212, 2.584, -0.642), V(-0.212, 2.584, -0.642) }, rayon = 0.056, couleur = rgb(255, 26, 10), machoire = V(0, 2.581, -0.28) },
+		yeux = { V(0.136, 2.59, -0.638), V(-0.136, 2.59, -0.638) }, rayon = 0.043, couleur = rgb(255, 26, 10), machoire = V(0, 2.602, -0.278), oreille = V(0.205, 2.883, -0.293), paupiere = V(-0.584, -0.446, -0.678) },
 	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
 		yeux = { V(0.128, 2.232, -0.262), V(-0.128, 2.232, -0.262) }, rayon = 0.058, couleur = rgb(255, 13, 5) },
-	creature = { Waist = V(0, 0.5, 0), Neck = V(0, 1.9, 0.05), Left = { V(-0.76, 1.68, 0.02), V(-1.05, 0.32, 0.1), V(-1.22, -1.28, -0.06), V(-0.27, 0.08, 0), V(-0.42, -1.5, -0.04), V(-0.5, -3.2, 0.06) }, Right = { V(0.76, 1.68, 0.02), V(1.05, 0.32, 0.1), V(1.22, -1.28, -0.06), V(0.27, 0.08, 0), V(0.42, -1.5, -0.04), V(0.5, -3.2, 0.06) },
-		yeux = { V(0.118, 2.548, -0.272), V(-0.118, 2.548, -0.272) }, rayon = 0.05, couleur = rgb(168, 219, 255) },
+	creature = { Waist = V(0, 0.55, 0), Neck = V(0, 1.93, 0.05), Left = { V(-0.545, 1.73, 0.02), V(-0.79, 0.29, 0.1), V(-0.915, -1.25, -0.04), V(-0.205, 0.2, 0), V(-0.325, -1.4, -0.04), V(-0.385, -3.215, 0.06) }, Right = { V(0.545, 1.73, 0.02), V(0.79, 0.29, 0.1), V(0.915, -1.25, -0.04), V(0.205, 0.2, 0), V(0.325, -1.4, -0.04), V(0.385, -3.215, 0.06) },
+		yeux = { V(0.105, 2.812, -0.226), V(-0.105, 2.812, -0.226) }, rayon = 0.034, couleur = rgb(168, 219, 255) },
 }
 local MEMBRES = { "Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle" }
 local STATURE, SOL = 1.2, -3.64 -- agrandis depuis les pieds, pour dominer les ratons d'une tête et demie
@@ -1956,6 +1956,26 @@ function C.charger(numeros, patience)
 		task.wait(0.1)
 	end
 end
+-- Les morceaux portés par la tête. VISAGES : une seule tête visible à la fois. CHARNIERES : { ce qu'il faut dans STATURES, le pivot, axe de rotation vers X }.
+local VISAGES = { Quart = true, Mi = true, Trois = true, Cri = true }
+local function oreille(cote)
+	return { "oreille", function(d)
+		return CFrame.new(d.oreille * V(cote, 1, 1))
+	end }
+end
+local function paupiere(k, cote) -- une rotation vue dans un miroir : l'axe garde X et change Y et Z
+	return { "paupiere", function(d)
+		local axe = (d.paupiere * V(1, cote, cote)).Unit
+		local z = axe:Cross(Vector3.yAxis).Unit
+		return CFrame.fromMatrix(d.yeux[k], axe, z:Cross(axe), z)
+	end }
+end
+local CHARNIERES = {
+	Machoire = { "machoire", function(d)
+		return CFrame.new(d.machoire)
+	end },
+	OreilleD = oreille(1), OreilleG = oreille(-1), PaupiereD = paupiere(1, 1), PaupiereG = paupiere(2, -1),
+}
 -- Habille un corps de chasseur : ses articulations vont là où sont celles de la sculpture, ses membres deviennent invisibles et portent chacun leur morceau.
 local function sculpter(corps, id, pieces, accrocher)
 	local d, racine, liens = STATURES[id], corps.HumanoidRootPart, {}
@@ -1983,18 +2003,20 @@ local function sculpter(corps, id, pieces, accrocher)
 		end
 	end
 	for _, q in ipairs(pieces) do
+		local charniere, visage = CHARNIERES[q[1]], VISAGES[q[1]]
 		if q[1] == "Arme" then -- posée plus tard, à la place de la hache en cubes
 			corps:SetAttribute("Arme", CFrame.new(-centre[corps.RightHand]) * q[3])
 			continue
 		end
-		local membre, p = corps:FindFirstChild((q[1] == "Cri" or q[1] == "Mi" or q[1] == "Machoire") and "Head" or q[1]), q[2]:Clone()
-		if q[1] == "Cri" or q[1] == "Mi" then
-			p.Transparency = 1 -- la même tête, mâchoire entrouverte puis grande ouverte : le client en montre une à la fois (UI.vivant, UI.jumpscare)
+		local membre, p = corps:FindFirstChild((charniere or visage) and "Head" or q[1]), q[2]:Clone()
+		if visage then
+			p.Transparency = 1 -- la même tête, la gueule de plus en plus ouverte : le client en montre une à la fois (UI.vivant, UI.jumpscare)
 		end
 		p.CFrame = racine.CFrame * q[3]
-		if q[1] == "Machoire" and d.machoire then -- sur charnière : le client l'ouvre et la ferme (UI.vivant)
-			local axe, w = racine.CFrame * CFrame.new(grandir(d.machoire)), Instance.new("Weld")
-			w.Name, w.C0, w.C1 = "Charniere", membre.CFrame:ToObjectSpace(axe), p.CFrame:ToObjectSpace(axe)
+		local pivot = charniere and d[charniere[1]] and charniere[2](d)
+		if pivot then -- le squelette du visage : mâchoire, oreilles, paupières tournent chacune sur la leur (UI.vivant)
+			local axe, w = racine.CFrame * (pivot.Rotation + grandir(pivot.Position)), Instance.new("Weld")
+			w.Name, w.C0, w.C1 = q[1] == "Machoire" and "Charniere" or "Pivot", membre.CFrame:ToObjectSpace(axe), p.CFrame:ToObjectSpace(axe)
 			w.Part0, w.Part1, w.Parent = membre, p, p
 		else
 			local w = Instance.new("WeldConstraint")

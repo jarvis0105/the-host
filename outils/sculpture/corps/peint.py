@@ -5,7 +5,7 @@ from multiprocessing import Pool
 from PIL import Image
 from scipy.ndimage import distance_transform_edt
 import forge
-n=sys.argv[1];C=int(sys.argv[2]) if len(sys.argv)>2 else 1024;SK=sys.argv[3:] ;M=importlib.import_module(n)
+n=sys.argv[1];C=int(sys.argv[2]) if len(sys.argv)>2 else 1024;SK=sys.argv[3:] ;M=importlib.import_module(n);M.PIECES=[p for p in M.PIECES if p.nom in os.environ.get('SEUL',p.nom).split(',')]
 def releve(i):
     d=pickle.load(open(n+'_m.pkl','rb'))[i];p=M.PIECES[i];V,N,L,T,uv=d['V'],d['N'],d['L'],d['T'],d['uv']*C;idx=[];Pp=[];Np=[];Tp=[]
     a=uv[T];lo=np.floor(a.min(1)-1).astype(int).clip(0,C-1);hi=np.ceil(a.max(1)+1).astype(int).clip(0,C-1)
@@ -53,7 +53,7 @@ if __name__=='__main__':
         for r in R:
             inv={v:k for k,v in r['mats'].items()};c=np.zeros((len(r['I']),3),'f4');mr=np.zeros((len(r['I']),2),'f4');mr[:,0]=.8
             for m in np.unique(r['m']):
-                q=r['m']==m;a,b,d=M.peindre(inv[m],r['P'][q],r['N'][q],r['cour'][q],r['occ'][q],r['nom'],sk);h_=r['mi'][q];h_=np.clip((h_-h_.mean())/(h_.std()+1e-6),-2.2,2.2);c[q]=a*(1+.085*h_)[:,None];mr[q,0]=np.clip(b-.05*h_,.18,1);mr[q,1]=d
+                q=r['m']==m;a,b,d=M.peindre(inv[m],r['P'][q],r['N'][q],r['cour'][q],r['occ'][q],r['nom'],sk);h_=r['mi'][q];h_=np.clip((h_-h_.mean())/(h_.std()+1e-6),-2.2,2.2);c[q]=a*(1+getattr(M,'MOUCHETIS',.085)*h_)[:,None];mr[q,0]=np.clip(b-.05*h_,.18,1);mr[q,1]=d
             pose(T,r['I'],c);pose(Nn,r['I'],r['nt']*.5+.5);pose(MR,r['I'],mr)
         o=n if not sk else sk;s=lambda a,f:Image.fromarray((np.clip(a[i[0],i[1]],0,1)*255).astype('uint8')).save(f)
         s(T,o+'_tex.png')

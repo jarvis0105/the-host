@@ -3,7 +3,7 @@ import sys,importlib,pickle,time,os
 os.environ['OMP_NUM_THREADS']='1'
 import numpy as np
 from multiprocessing import Pool
-n=sys.argv[1];M=importlib.import_module(n)
+n=sys.argv[1];M=importlib.import_module(n);M.PIECES=[p for p in M.PIECES if p.nom in os.environ.get('SEUL',p.nom).split(',')]
 def un(i):
     V,F=M.PIECES[i].maille();return V,F
 if __name__=='__main__':

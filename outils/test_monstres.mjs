@@ -33,6 +33,10 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
  const yeux=A.filter(([x])=>x.pr.Name==="Eyes");if(yeux.length!==2||yeux.some(y=>ecart(boite(y),boite(P.get("Head")))>0))E.push("yeux hors de la tête");
  const h=m.FindFirstChild("Hache",true),H=new Map(A),manche=h.ch.filter(x=>x.pr.Size).sort((a,b)=>b.pr.Size.Y-a.pr.Size.Y)[0];if(ecart(boite([manche,H.get(manche)]),boite(P.get("RightHand")))>0)E.push("hache hors de la main");
  dire(!E.length,`${nom} : ${E.join(" ; ")||`${P.size} membres, ${Math.max(...[...P.values()].map(x=>boite(x)[1][1]-rac.Y-attendu)).toFixed(1)} studs de haut`}`)});
+// Le squelette du visage : cinq pivots pour le cerf, chacun rend son morceau à sa place au repos ; cinq gueules pour la Créature, une seule visible.
+{const vis=i=>M.workspace.FindFirstChild("Essai"+i).desc(),c=vis(0).filter(x=>x.c==="Weld"&&(x.pr.Name==="Pivot"||x.pr.Name==="Charniere")),loin=c.map(w=>{const a=w.pr.Part0.pr.CFrame.mul(w.pr.C0).p,b=w.pr.Part1.pr.CFrame.mul(w.pr.C1).p;return Math.hypot(a.X-b.X,a.Y-b.Y,a.Z-b.Z)});
+ dire(c.length===5&&Math.max(...loin)<.01,`cerf : ${c.length} pivots sur le visage (mâchoire, oreilles, paupières), écart au repos ${Math.max(...loin).toFixed(3)}`);
+ const g=vis(2).filter(x=>x.pr.Maille&&["Head","Quart","Mi","Trois","Cri"].includes(x.pr.Maille.split("/")[1])),v=g.filter(x=>(x.pr.Transparency??0)<1);dire(g.length===5&&v.length===1&&v[0].pr.Maille.endsWith("/Head"),`creature : ${g.length} gueules, une seule visible`)}
 for(let i=1;i<=3;i++){const m=M.workspace.FindFirstChild("Cubes"+i),n=m.desc().filter(x=>x.pr.Size&&(x.pr.Transparency??0)<1);dire(n.length>60&&!n.some(x=>x.pr.Maille),`sans modèle : corps en cubes, ${n.length} pièces`)}
 {const l=M.workspace.desc().filter(x=>x.c==="AnimationConstraint");dire(l.length>100&&l.every(x=>x.pr.IsKinematic===true),`${l.length} articulations suivent les poses (IsKinematic)`)}
 const gal=M.RS.FindFirstChild("PortraitsPasChezMoi");dire(noms.filter(n=>/^cerf_/.test(n)).every(n=>gal.FindFirstChild(n)),"un mannequin par skin sculpté");
