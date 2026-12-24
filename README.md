@@ -59,7 +59,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
-**Ratons sculptés** ([images](apercus/ratons-62.jpg)) : les quatre classes, leurs accessoires et un bloc aux arêtes douces pour les costumes, dans `modeles/monstres/ratons.glb`, faits par `python3 outils/sculpture/ratons.py`. Pour les renvoyer : la même action, avec « ratons ratons_poil », puis recopier les numéros dans `Modeles3D` et `PoilRatons` (l'image du pelage, transparente : la couleur des skins se voit au travers). À 0, ou si le lot ne charge pas, les ratons en cubes reviennent.
+**Ratons sculptés** ([images](apercus/ratons-63.jpg)) : les quatre classes, leurs accessoires et un bloc aux arêtes douces pour les costumes, dans `modeles/monstres/ratons.glb`, faits par `python3 outils/sculpture/ratons.py` d'après `modeles/meshy/raton.stl`, le modèle du créateur. Pour les renvoyer : la même action, avec « ratons ratons_poil », puis recopier les numéros dans `Modeles3D` et `PoilRatons` (l'image du pelage, transparente : la couleur des skins se voit au travers). À 0, ou si le lot ne charge pas, les ratons en cubes reviennent.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
