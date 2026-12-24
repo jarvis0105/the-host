@@ -17,7 +17,7 @@ local tableau = ReplicatedStorage:WaitForChild("PartieEnCours")
 local effet = ReplicatedStorage:WaitForChild("PasChezMoi"):WaitForChild("Effet")
 local REBOND, CENTRE = Enum.EasingStyle.Back, Vector2.new(0.5, 0.5)
 -- Quatre tailles de texte, une seule marge.
-local GEANT, GROS, MOYEN, PETIT, MARGE = 40, 25, 18, 15, 28
+local GEANT, GROS, MOYEN, PETIT, MARGE = 42, 27, 20, 17, 28
 
 local function mot(parent, contenu, taille, position, corps, couleur, ancre)
 	local t = UI.texte(parent, contenu, taille, position, corps, couleur or H.OS, UI.HUD)
@@ -91,13 +91,27 @@ local etape -- le texte de la consigne
 local conseil, conseilFin = nil, 0 -- l'aide des premières parties, écrite à la place de la consigne
 local function tailleObjectif() -- une ligne si elle tient, sinon deux
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	objectif.Size = conseil and UDim2.fromOffset(tactile and 430 or 310, tactile and 56 or 82) or UDim2.fromOffset(tactile and 400 or 260, (tactile or #etape.Text < 28) and 34 or 54)
-	filet.BackgroundColor3, filet.Visible = conseil and H.JAUNE or H.OS, not tactile
+	local long = conseil or etape.Text:find("\n", 1, true) -- une aide, ou les premiers pas et leur titre
+	objectif.Size = long and UDim2.fromOffset(tactile and 430 or 310, tactile and 56 or 82) or UDim2.fromOffset(tactile and 400 or 260, (tactile or #etape.Text < 28) and 34 or 54)
+	filet.BackgroundColor3, filet.Visible = long and H.JAUNE or H.OS, not tactile
 	etape.TextXAlignment = tactile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right
 end
 etape = mot(objectif, "", UDim2.fromOffset(212, 46), UDim2.fromOffset(12, 7), MOYEN)
 etape.TextWrapped = true
 local butins, livresVus = {}, 0
+-- Premiers pas : `Debutant` est posé par le Menu quand la fiche dit que ce compte n'a pas fini les siens.
+local pasFaits, pasVu = {}, 0
+local function pasEnCours()
+	if not joueur:GetAttribute("Debutant") or joueur:GetAttribute("Role") ~= "intrus" then
+		return nil
+	end
+	for k, q in CONFIG.PremiersPas do
+		if not pasFaits[q.fait] then
+			return k, q
+		end
+	end
+	return nil
+end
 local function majEtape()
 	local livres, quota = tableau:GetAttribute("Livres") or 0, tableau:GetAttribute("Quota") or 0
 	if joueur:GetAttribute("Consigne") then -- en cage : la consigne passe avant l'aide
@@ -112,7 +126,24 @@ local function majEtape()
 			pris += tonumber(b:split(":")[2]) or 0
 		end
 		-- Toujours une phrase : à l'essai, la flèche seule ne suffisait pas à comprendre quoi faire.
-		t = pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : tu brilles ! File à la camionnette" or pris > 0 and "Porte ton butin aux camionnettes, derrière la maison" or "Cherche ce qui brille en or sous ta lampe"
+		local n, pas = pasEnCours()
+		if pris > 0 then
+			pasFaits.prendre = true
+			n, pas = pasEnCours()
+		end
+		if pas and pris < (joueur:GetAttribute("SacMax") or CONFIG.Places) then
+			local i, dire = UserInputService.PreferredInput, UI.langue == "en" and UI.traduire or function(x)
+				return x
+			end
+			t = dire("Premiers pas " .. n .. " / " .. #CONFIG.PremiersPas) .. "\n" .. dire(pas.texte):gsub("{(%w+)}", function(nom)
+				return dire(CONFIG.Touches[nom][i == Enum.PreferredInput.Touch and 3 or i == Enum.PreferredInput.Gamepad and 2 or 1])
+			end)
+		end
+		if n and n ~= pasVu then
+			pasVu = n
+			bond(objectif, 1.15)
+		end
+		t = t or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : tu brilles ! File à la camionnette" or pris > 0 and "Porte ton butin aux camionnettes, derrière la maison" or "Cherche ce qui brille en or sous ta lampe"
 	end
 	if UI.lu(etape) ~= t then
 		etape.Text = t
@@ -130,6 +161,14 @@ local function majButins()
 			butins[k] = cadre(rangeeButin, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(90 + (k - (quota + 1) / 2) * 12, 11), Size = UDim2.fromOffset(3, 16), Rotation = 9 + k % 3 * 3, BackgroundColor3 = H.ETEINT })
 		end
 	end
+	local compte = rangeeButin:FindFirstChild("Compte") -- au-delà de cinq traits, on ne compte plus d'un coup d'œil
+	if not compte and quota > 0 then
+		compte = gauche(mot(rangeeButin, "", UDim2.fromOffset(70, 20), UDim2.fromOffset(98 + quota * 6, 1), MOYEN, H.OS))
+		compte.Name = "Compte"
+	end
+	if compte then
+		compte.Text = livres .. "/" .. quota
+	end
 	for k, b in butins do
 		b.BackgroundColor3 = k > livres and H.ETEINT or estCerf() and H.ROUGE or H.JAUNE
 		if k <= livres and k > livresVus then
@@ -142,7 +181,17 @@ end
 for _, a in { "Livres", "Quota" } do
 	tableau:GetAttributeChangedSignal(a):Connect(majButins)
 end
-for _, a in { "Consigne", "Sac", "SacMax" } do
+joueur:GetAttributeChangedSignal("Allure"):Connect(function()
+	if joueur:GetAttribute("Allure") == "discret" and pasEnCours() then
+		task.delay(1.5, function() -- le temps de sentir la différence
+			if joueur:GetAttribute("Allure") == "discret" and not pasFaits.discret then
+				pasFaits.discret = true
+				majEtape()
+			end
+		end)
+	end
+end)
+for _, a in { "Debutant", "Consigne", "Sac", "SacMax" } do
 	joueur:GetAttributeChangedSignal(a):Connect(majEtape)
 end
 
@@ -309,9 +358,13 @@ local function majEquipe(liste)
 	end
 end
 -- Le sommeil du chasseur, sous le temps : l'œil s'ouvre à mesure que la jauge monte. Réveillé, elle disparaît.
-local sommeil = groupe(raton, UDim2.fromOffset(230, 40), UDim2.new(0.5, 0, 0, 92), Vector2.new(0.5, 0))
-local sommeilMot = mot(sommeil, "", UDim2.fromOffset(230, 18), UDim2.new(), PETIT, H.OS)
-local sommeilPlein = jauge(sommeil, 190, 5, UDim2.fromOffset(115, 27), CENTRE, H.OS)
+local sommeil = groupe(raton, UDim2.fromOffset(300, 46), UDim2.new(0.5, 0, 0, 92), Vector2.new(0.5, 0))
+UI.voile(sommeil, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 40, 1, 12), ZIndex = 0 }, 0, { { 0, 1 }, { 0.25, 0.45 }, { 0.75, 0.45 }, { 1, 1 } })
+local sommeilMot = mot(sommeil, "", UDim2.fromOffset(300, 22), UDim2.fromOffset(0, 2), MOYEN, H.OS)
+local sommeilPlein = jauge(sommeil, 220, 8, UDim2.fromOffset(150, 34), CENTRE, H.OS)
+for _, x in { 0.34, 0.68 } do -- les deux seuils : il remue, puis il va se réveiller
+	cadre(sommeil, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(40 + 220 * x, 34), Size = UDim2.fromOffset(2, 14), BackgroundColor3 = H.CHARBON, ZIndex = 3 })
+end
 local sommeilVu = 0
 local function majSommeil()
 	local z = tableau:GetAttribute("Sommeil")
@@ -511,8 +564,8 @@ end
 -- Le retour : une flèche vers la camionnette et sa distance, seulement quand le sac a quelque chose à livrer.
 local retour = groupe(raton, UDim2.fromOffset(240, 30), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1))
 local versRetour = icone(retour, "h_fleche", 22, UDim2.fromOffset(12, 15), nil, H.JAUNE)
-local but = gauche(mot(retour, "Camionnette", UDim2.fromOffset(120, 22), UDim2.fromOffset(34, 5), MOYEN))
-local distance = gauche(mot(retour, "", UDim2.fromOffset(76, 22), UDim2.fromOffset(156, 5), MOYEN, H.JAUNE))
+local but = gauche(mot(retour, "Camionnette", UDim2.fromOffset(136, 22), UDim2.fromOffset(34, 5), MOYEN))
+local distance = gauche(mot(retour, "", UDim2.fromOffset(76, 22), UDim2.fromOffset(174, 5), MOYEN, H.JAUNE))
 
 -- Où se trouve `position` pour celui qui regarde : à droite, vers le bas de l'écran, distance.
 local function autour(h, position)
@@ -534,6 +587,12 @@ function EFFETS.entendu()
 end
 -- Dépôt : la valeur s'envole vers les baluchons du haut.
 function EFFETS.livre(total)
+	if joueur:GetAttribute("Debutant") then
+		pasFaits.livrer = true
+		joueur:SetAttribute("Debutant", nil)
+		ReplicatedStorage:WaitForChild("PasChezMoi"):WaitForChild("Action"):FireServer("reglage", { "pas", true })
+		majEtape()
+	end
 	UI.son(93529351909119, 0.8)
 	local t = mot(raton, "+$" .. total, UDim2.fromOffset(300, 80), UDim2.fromScale(0.5, 0.5), 76, H.JAUNE, CENTRE)
 	bond(t, 1.5)
@@ -936,6 +995,43 @@ effet.OnClientEvent:Connect(function(nom, ...)
 		EFFETS[nom](...)
 	end
 end)
+
+-- Les signaux de la roue : une bulle au-dessus de la tête, visible à travers les murs, seulement entre ratons (et de tous à la décharge).
+do
+	local function montrer(j)
+		local s = CONFIG.Signaux[1]
+		local id = (j:GetAttribute("Signal") or ""):split(":")[1]
+		for _, q in CONFIG.Signaux do
+			s = q.id == id and q or s
+		end
+		local tete = j.Character and j.Character:FindFirstChild("Head")
+		if id == "" or not tete or joueur:GetAttribute("EnPartie") and estCerf() or j:GetAttribute("EnPartie") ~= joueur:GetAttribute("EnPartie") or j == joueur and joueur:GetAttribute("EnPartie") then
+			return
+		end
+		local vieille = tete:FindFirstChild("Signal")
+		if vieille then
+			vieille:Destroy()
+		end
+		local b = Instance.new("BillboardGui")
+		b.Name, b.Size, b.StudsOffsetWorldSpace, b.AlwaysOnTop, b.Adornee = "Signal", UDim2.fromOffset(250, 44), Vector3.new(0, 3, 0), true, tete
+		local f = cadre(b, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(220, 38), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.2 })
+		cerner(f, 19, 0.3)
+		icone(f, s.icone, 24, UDim2.fromOffset(24, 19))
+		gauche(mot(f, s.texte, UDim2.fromOffset(170, 26), UDim2.fromOffset(44, 6), GROS - 4, s.id == "danger" and H.ROUGE or s.id == "aide" and H.JAUNE or H.OS))
+		b.Parent = tete
+		bond(f, 0.5)
+		task.delay(3, b.Destroy, b)
+	end
+	local function suivre(j)
+		j:GetAttributeChangedSignal("Signal"):Connect(function()
+			montrer(j)
+		end)
+	end
+	for _, j in Players:GetPlayers() do
+		suivre(j)
+	end
+	Players.PlayerAdded:Connect(suivre)
+end
 
 local prochain = 0
 RunService.Heartbeat:Connect(function()

@@ -288,16 +288,31 @@ local CONFIG = {
 		cadran = "Un point rouge sur ton cadran, à gauche : un bruit vient de là.",
 		cachette = "Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.",
 	},
+	-- Les signaux de la roue (B maintenu) : offerts, lus par les ratons seulement. Pour jouer ensemble sans micro. `anim` : le geste, une animation livrée par Roblox.
+	Signaux = {
+		{ id = "ici", texte = "Par ici !", icone = "h_fleche", anim = 507770239 },
+		{ id = "danger", texte = "Il arrive !", icone = "bruit", anim = 507770453 },
+		{ id = "aide", texte = "À l'aide !", icone = "h_coeur", anim = 507770239 },
+		{ id = "chut", texte = "Plus un bruit…", icone = "discret", anim = 507770453 },
+	},
+	-- Premiers pas : la toute première partie d'un compte, une chose à la fois, à la place de la consigne. L'ordre est celui de la liste ; `fait` est lu par Hud.
+	PremiersPas = {
+		{ fait = "prendre", texte = "Ce qui brille en or se vole. Approche-toi et {tenir}" },
+		{ fait = "discret", texte = "Il dort : marche sans bruit ({discret})" },
+		{ fait = "livrer", texte = "Porte ton butin aux camionnettes, derrière la maison" },
+	},
+	PrimePremiere = 100, -- pièces, à la toute première livraison
 	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
 	Tuto = {
 		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entrez dans la maison et volez assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
-		{ "1. Trouve le butin", "raton3", { "lampe", "Allume ta lampe ({lampe}) : ce qui se vole brille en or." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
+		{ "1. Trouve le butin", "raton3", { "lampe", "Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
 		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit, ou deux pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
+		{ "5. Jouez ensemble", "raton5", { "danse", "{emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
-		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
+		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
 	},
 	-- La carrière. Rangs : la réputation, c'est le butin volé en tout, plus ce que rapporte chaque action (Reputation) ; `pieces` est versé en y arrivant.
 	Reputation = { victoire = 50, attrape = 40, relever = 25, liberation = 25 },
@@ -554,7 +569,7 @@ Entrez dans la maison et volez assez d'objets avant la fin du temps.|Get into th
 Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille.|The hunter is asleep. Every noise fills his gauge: when it's full, he wakes up.
 En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
 1. Trouve le butin|1. Find the loot
-Allume ta lampe ({lampe}) : ce qui se vole brille en or.|Turn on your flashlight ({lampe}): what you can steal glows gold.
+Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit.|What you can steal glows gold in your flashlight. {lampe} turns it off: the hunter sees it.
 Approche-toi, puis {tenir} pour le prendre.|Get close, then {tenir} to grab it.
 Sac plein, tu es lent et le chasseur te voit briller. Va livrer.|With a full bag you're slow and the hunter sees you glow. Go deliver.
 2. Livre-le|2. Deliver it
@@ -1343,6 +1358,42 @@ Fantôme stagiaire|Trainee ghost
 Il flotte et tient mal son pied de biche|Floats, and can't hold a crowbar
 Le petit du patron|The boss's kid
 Il dort debout. Surtout, ne pas le réveiller|Sleeps standing up. Do not wake him
+5. Jouez ensemble|5. Play together
+{emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes.|{emote} opens the wheel: signals only raccoons can see, and your emotes.
+Le gros lot se porte à deux. Il vaut une fortune.|The big prize takes two to carry. It is worth a fortune.
+Fais du bruit loin des copains : le chasseur te suivra, toi.|Make noise away from your friends: the hunter will follow you.
+Maintiens B|Hold B
+Croix bas|D-pad down
+Le bouton danse|The dance button
+Par ici !|Over here!
+Il arrive !|He's coming!
+À l'aide !|Help!
+Plus un bruit…|Not a sound…
+Ce qui brille en or se vole. Approche-toi et {tenir}|What glows gold can be stolen. Get close and {tenir}
+Il dort : marche sans bruit ({discret})|He's asleep: walk silently ({discret})
+Premiers pas {a} / {b}|First steps {a} / {b}
+Première livraison : +{n} pièces. Tu connais le métier !|First delivery: +{n} coins. You know the trade!
+Danse|Dance
+Tes emotes|Your emotes
+D'autres emotes à la boutique|More emotes in the shop
+Réglages|Options
+Maintenir|Hold
+Basculer|Toggle
+Champ de vision|Field of view
+Étroit|Narrow
+Large|Wide
+Taille de l'affichage|HUD size
+Grande|Large
+F : lampe    B : emote, maintenu : la roue|F: flashlight    B: emote, held: the wheel
+Il jette la recette de la nuit|He throws away the night's takings
+Marche lunaire|Moon stroll
+Il avance. Non, il recule|He walks forward. No, backwards
+Plongeon|Dumpster dive
+La tête la première dans la poubelle|Head first into the trash can
+Dodo debout|Standing nap
+Il imite le patron|He imitates the boss
+Chef d'orchestre|Conductor
+La symphonie des casseroles|The symphony of pans
 ALARME ! Finissez vite !|ALARM! Finish up, fast!
 LA CHASSE EST BONNE|A GOOD HUNT
 ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!

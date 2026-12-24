@@ -3001,7 +3001,7 @@ do
 	local function libre(joueur) -- sur la place, pas dans une manche en cours
 		return joueur:GetAttribute("EnPartie") ~= true
 	end
-	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", vocal = "string", langue = "string" }
+	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", pas = "boolean", bascule = "boolean", champ = "number", taille = "number", vocal = "string", langue = "string" }
 	local ACTIONS = {
 		article = function(joueur, id)
 			if type(id) == "string" and libre(joueur) then
@@ -3071,16 +3071,8 @@ do
 		admin = function(joueur, d)
 			Partie.admin(joueur, d)
 		end,
-		emote = function(joueur)
-			local e = etat[joueur]
-			if joueur:GetAttribute("Cache") or joueur:GetAttribute("Ombre") then
-				return -- des larmes qui jaillissent d'une armoire le trahiraient
-			end
-			local a = e and Catalogue.ParId[(e.essai or e.equipe).emote or ""]
-			joueur:SetAttribute("Emote", a and (a.geste or a.anim) or 507771019)
-			joueur:SetAttribute("EmoteBoucle", not a or a.boucle == true)
-			joueur:SetAttribute("EmoteDepart", os.clock())
-			Partie.narguer(joueur)
+		emote = function(joueur, id)
+			Partie.mimer(joueur, id)
 		end,
 		torche = function(joueur, allumee)
 			joueur:SetAttribute("TorcheEteinte", allumee ~= true)

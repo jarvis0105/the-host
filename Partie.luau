@@ -2528,6 +2528,11 @@ return function(o)
 		tableau:SetAttribute("Argent", m.argent)
 		o.gagner(joueur, total, "butin")
 		o.quete(joueur, "objet", m.livres - avant)
+		if e.chargeOk and e.aides and not e.aides.premiere then
+			e.aides.premiere = true
+			o.gagner(joueur, CONFIG.PrimePremiere)
+			o.alerte({ joueur }, "Première livraison : +" .. CONFIG.PrimePremiere .. " pièces. Tu connais le métier !", rgb(255, 200, 90), 4)
+		end
 		o.effetClient:FireClient(joueur, "livre", total)
 		o.eclat(racine(joueur).Position, { VERT, rgb(255, 200, 90) }, 60, { lumineux = true })
 		o.jouerSon("couine", racine(joueur).Position, 0.6)
@@ -3743,6 +3748,31 @@ return function(o)
 		o.gagner(joueur, r.pieces, quoi)
 		o.alerte({ joueur }, phrase .. " +" .. math.round(r.pieces * P.prime(joueur, quoi)), nil, 1.4)
 		return true
+	end
+	function P.mimer(joueur, id) -- la touche B : un signal, une emote qu'on possède, ou celle qui est équipée
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+		local e, signal = etat[joueur], nil
+		for _, s in CONFIG.Signaux do
+			signal = signal or s.id == id and s
+		end
+		if signal then
+			if os.clock() < (e.signalA or 0) then
+				return
+			end
+			e.signalA = os.clock() + 1.5
+			joueur:SetAttribute("Signal", signal.id .. ":" .. math.floor(os.clock() * 10))
+		end
+		if joueur:GetAttribute("Cache") or joueur:GetAttribute("Ombre") or signal and joueur:GetAttribute("Statut") == "aterre" then
+			return -- un geste, ou des larmes qui jaillissent d'une armoire, le trahiraient
+		end
+		local a = type(id) == "string" and e.possede[id] and Catalogue.ParId[id]
+		a = signal or a and a.slot == "emote" and a or id ~= "danse" and Catalogue.ParId[(e.essai or e.equipe).emote or ""]
+		joueur:SetAttribute("Emote", a and (a.geste or a.anim) or 507771019)
+		joueur:SetAttribute("EmoteBoucle", not a or a.boucle == true)
+		joueur:SetAttribute("EmoteDepart", os.clock())
+		if not signal then
+			P.narguer(joueur)
+		end
 	end
 	function P.narguer(joueur) -- une emote sous le nez du chasseur : il sait où tu es, et ça paie
 		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))

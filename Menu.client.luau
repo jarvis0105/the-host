@@ -19,7 +19,7 @@ local pieces = joueur:WaitForChild("leaderstats"):WaitForChild("Pièces")
 local hub = UI.ecran("Hub", 5)
 UI.adapter(hub)
 local pages, ouverte = {}, nil -- [nom] = { titre, construire(corps) }
-local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, vocal = "ouvert" }
+local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, pas = false, bascule = UserInputService.PreferredInput == Enum.PreferredInput.Touch, champ = 0, taille = 1, vocal = "ouvert" }
 
 ---------------------------------------------------------------- Accueil : argent et niveau, en haut à droite
 
@@ -619,6 +619,10 @@ end, "h_quete" }
 local function appliquer()
 	UI.parler(joueur:GetAttribute("Langue") or reglages.langue)
 	UI.musique.Volume, UI.effets.Volume, UI.secousses, UI.details = reglages.musique, reglages.effets, reglages.secousses, reglages.details
+	UI.bascule, UI.champ = reglages.bascule, math.clamp(reglages.champ, -8, 12)
+	if UI.taille ~= reglages.taille then
+		UI.agrandir(math.clamp(reglages.taille, 1, 1.25))
+	end
 end
 local function regler(nom, valeur)
 	reglages[nom] = valeur
@@ -630,38 +634,40 @@ local function choix(p, y, nom, options, valeur, surChoix)
 	UI.choix(p, options, valeur, UDim2.fromOffset(#options * 130, 42), UDim2.fromOffset(310, y + 2), surChoix)
 end
 local VOLUMES = { { 0, "Muet" }, { 0.35, "Bas" }, { 0.7, "Moyen" }, { 1, "Fort" } }
+local volet = "options"
 pages.reglages = { "PARAMÈTRES", function(p)
-	choix(p, 0, "Musique", VOLUMES, reglages.musique, function(v)
-		regler("musique", v)
+	UI.choix(p, { { "options", "Réglages" }, { "touches", "Touches" } }, volet, UDim2.fromOffset(400, 44), UDim2.fromOffset(4, 0), function(v)
+		volet = v
 		rafraichir("reglages")
 	end)
-	choix(p, 50, "Bruitages", VOLUMES, reglages.effets, function(v)
-		regler("effets", v)
-		rafraichir("reglages")
-	end)
-	choix(p, 100, "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, reglages.secousses, function(v)
-		regler("secousses", v)
-		rafraichir("reglages")
-	end)
-	choix(p, 150, "Détails d'ambiance", { { true, "Oui" }, { false, "Non" } }, reglages.details, function(v) -- « Non » : pour un appareil qui rame
-		regler("details", v)
-		rafraichir("reglages")
-	end)
-	UI.choix(p, { { "fr", "Français" }, { "en", "English" } }, UI.langue, UDim2.fromOffset(232, 42), UDim2.fromOffset(598, 102), function(v)
-		regler("langue", v)
-		rafraichir("reglages")
-	end)
-	gauche(texte(p, "Touches", UDim2.fromOffset(300, 28), UDim2.fromOffset(4, 206), 26, C.JAUNE))
-	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(300, 20), UDim2.fromOffset(532, 210), 15, C.CREME).TextXAlignment = Enum.TextXAlignment.Right
-	local TOUCHES = {
-		"Raton", "Maj : courir    Ctrl / C : discret", "Clic : frapper ou lancer    E : agir", "G : capacité    T : boule puante    H : fromage", "F : lampe    B : emote",
-		"Chasseur", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
-	}
-	for k, t in TOUCHES do
-		local colonne, ligne = (k - 1) // 5, (k - 1) % 5
-		gauche(petit(p, t, UDim2.fromOffset(400, ligne == 0 and 26 or 22), UDim2.fromOffset(4 + colonne * 424, 244 + ligne * 32), ligne == 0 and 22 or 18, ligne == 0 and C.JAUNE or C.OS))
+	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(300, 20), UDim2.fromOffset(532, 12), 16, C.CREME).TextXAlignment = Enum.TextXAlignment.Right
+	if volet == "options" then
+		local OUI = { { true, "Oui" }, { false, "Non" } }
+		for k, d in {
+			{ "Musique", VOLUMES, "musique" }, { "Bruitages", VOLUMES, "effets" },
+			{ "Courir", { { false, "Maintenir" }, { true, "Basculer" } }, "bascule" }, -- vaut aussi pour la marche discrète
+			{ "Champ de vision", { { -8, "Étroit" }, { 0, "Normal" }, { 10, "Large" } }, "champ" },
+			{ "Taille de l'affichage", { { 1, "Normal" }, { 1.2, "Grande" } }, "taille" },
+			{ "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, "secousses" },
+			{ "Détails d'ambiance", OUI, "details" }, -- « Non » : pour un appareil qui rame
+			{ "Langue", { { "fr", "Français" }, { "en", "English" } }, "langue" },
+		} do
+			choix(p, 8 + k * 47, d[1], d[2], d[3] == "langue" and UI.langue or reglages[d[3]], function(v)
+				regler(d[3], v)
+				rafraichir("reglages")
+			end)
+		end
+	else
+		local TOUCHES = {
+			"Raton", "Maj : courir    Ctrl / C : discret", "Clic : frapper ou lancer    E : agir", "G : capacité    T : boule puante    H : fromage", "F : lampe    B : emote, maintenu : la roue",
+			"Chasseur", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
+		}
+		for k, t in TOUCHES do
+			local colonne, ligne = (k - 1) // 5, (k - 1) % 5
+			gauche(petit(p, t, UDim2.fromOffset(410, ligne == 0 and 32 or 28), UDim2.fromOffset(4 + colonne * 424, 70 + ligne * 54), ligne == 0 and 28 or 20, ligne == 0 and C.JAUNE or C.OS))
+		end
+		petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 370), 18, C.OS)
 	end
-	petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.", UDim2.fromOffset(830, 22), UDim2.fromOffset(4, 414), 16, C.OS)
 	for k, d in { { "Comment jouer", "tuto" }, { "Chat vocal", "vocal" }, { "Crédits", "credits" }, { "Admin", "admin" }, { "Codes", "codes" } } do
 		if (d[2] ~= "codes" or joueur:GetAttribute("Codes") and not joueur:GetAttribute("EnPartie")) and (d[2] ~= "admin" or joueur:GetAttribute("Admin")) then
 			bouton(p, d[1], C.CUIR, UDim2.fromOffset(160, 46), UDim2.fromOffset(4 + (k - 1) * 168, 452), function()
@@ -1345,6 +1351,114 @@ joueur:GetAttributeChangedSignal("Page"):Connect(function() -- demandé par le s
 		ouvrir(page)
 	end
 end)
+---------------------------------------------------------------- La roue : quatre signaux au centre, huit emotes autour. UI.roue(ouvrir, choisir) est appelée par le script Client.
+
+do
+	local ecranRoue = UI.ecran("Roue", 6)
+	UI.adapter(ecranRoue, 0.6)
+	local voile = cadre(ecranRoue, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.45, Visible = false })
+	local disque = cadre(voile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(520, 520), BackgroundTransparency = 1 })
+	local possede, equipee, page, survol = {}, nil, 0, nil
+	local dessinerRoue
+	local function lancer(id)
+		if id == "page" then
+			page += 1
+			dessinerRoue()
+			return
+		end
+		local signal = false
+		for _, s in CONFIG.Signaux do
+			signal = signal or s.id == id
+		end
+		if not signal then
+			UI.derniereEmote = id
+		end
+		UI.roue(false)
+		action:FireServer("emote", id)
+	end
+	local function rondelle(id, dessin, nom, taille, x, y, couleur)
+		local b = cadre(disque, { Classe = "TextButton", Name = id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.12 })
+		arrondir(b, taille / 2, 2, couleur)
+		icone(b, dessin, taille * 0.44, UDim2.fromScale(0.5, 0.38))
+		local t = texte(b, nom, UDim2.fromOffset(taille - 14, taille * 0.32), UDim2.new(0.5, -(taille - 14) / 2, 0.6, 0), taille > 100 and 17 or 15, C.OS)
+		t.TextWrapped = true
+		local function eclairer(oui)
+			survol = oui and id or survol == id and nil or survol
+			b.BackgroundColor3, b.ZIndex = oui and C.CUIR or UI.H.CHARBON, oui and 3 or 1
+			animer(b, 0.1, { Size = UDim2.fromOffset(taille * (oui and 1.1 or 1), taille * (oui and 1.1 or 1)) })
+		end
+		b.MouseEnter:Connect(function()
+			eclairer(true)
+		end)
+		b.MouseLeave:Connect(function()
+			eclairer(false)
+		end)
+		b.Activated:Connect(function()
+			lancer(id)
+		end)
+		return b
+	end
+	function dessinerRoue()
+		survol = nil
+		disque:ClearAllChildren()
+		for k, s in CONFIG.Signaux do
+			rondelle(s.id, s.icone, s.texte, 96, (k - 1) % 2 * 104 - 52, (k - 1) // 2 * 104 - 52, C.JAUNE)
+		end
+		local liste = { { "danse", "danse", "Danse" } }
+		for _, a in Catalogue.Articles do
+			if a.slot == "emote" and possede[a.id] then
+				table.insert(liste, a.id == equipee and 1 or #liste + 1, { a.id, a.dessin or "danse", a.nom })
+			end
+		end
+		local parPage = #liste > 8 and 7 or 8
+		page = page % math.ceil(#liste / parPage)
+		for k = 1, 8 do
+			local e = liste[page * parPage + k]
+			if #liste > 8 and k == 8 then
+				e = { "page", "plus", (page + 1) .. " / " .. math.ceil(#liste / parPage) }
+			end
+			local a = (k - 1) * math.pi / 4
+			if e then
+				rondelle(e[1], e[2], e[3], 116, math.sin(a) * 200, -math.cos(a) * 200, UI.H.ETEINT)
+			elseif k == #liste + 1 then
+				local t = texte(disque, "D'autres emotes à la boutique", UDim2.fromOffset(120, 60), UDim2.new(0.5, math.sin(a) * 200 - 60, 0.5, -math.cos(a) * 200 - 30), 16, C.CREME)
+				t.TextWrapped = true
+			end
+		end
+	end
+	function UI.roue(ouvrir, choisir)
+		local vise = survol
+		if ouvrir and (ouverte or joueur:GetAttribute("Film")) then
+			return
+		end
+		UI.roueOuverte, voile.Visible = ouvrir, ouvrir
+		if not ouvrir then
+			if choisir and vise and vise ~= "page" then
+				lancer(vise)
+			end
+			return
+		end
+		page = 0
+		dessinerRoue()
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+			GuiService:Select(disque)
+		end
+		local ok, i = pcall(infos.InvokeServer, infos) -- ce qu'il possède a pu changer
+		if ok and i then
+			possede, equipee = i.possede or {}, i.equipe and i.equipe.emote
+			if UI.roueOuverte and page == 0 then
+				dessinerRoue()
+			end
+		end
+	end
+	voile.Activated:Connect(function()
+		UI.roue(false)
+	end)
+	joueur:GetAttributeChangedSignal("EnPartie"):Connect(function()
+		UI.roue(false)
+	end)
+end
+
 -- Réglages enregistrés : appliqués dès que la fiche est là.
 local function reprendre()
 	local ok, i = pcall(infos.InvokeServer, infos)
@@ -1355,6 +1469,7 @@ local function reprendre()
 	end
 	vipPossede = ok and i and i.passes.vip.possede or false
 	appliquer()
+	joueur:SetAttribute("Debutant", ok and i and i.charge and not reglages.pas or nil) -- lu par le HUD : ses premiers pas
 	majMicro()
 	majTactile()
 	if not reglages.tuto and not joueur:GetAttribute("EnPartie") and not ouverte then -- première visite

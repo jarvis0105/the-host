@@ -652,7 +652,7 @@ do
 		assert(c.coupures and coupures >= 2 or not c.coupures and coupures == 0, id .. " : coupures " .. coupures)
 		print("9. contrat " .. id .. " : bon")
 	end
-	for id in etat[A].aides do assert(CONFIG.Aides[id], "aide inconnue " .. id) end
+	for id in etat[A].aides do assert(id == "premiere" or CONFIG.Aides[id], "aide inconnue " .. id) end
 	assert(etat[A].aides.butin, "les situations rencontrées ont été expliquées")
 	-- les surnoms : le meilleur, un seul chacun
 	etat[A].nuit, etat[B].nuit, etat[D].nuit = { butin = 90, relever = 1, tiroir = 5 }, { butin = 200, recu = 4 }, {}
@@ -694,6 +694,25 @@ do
 	local dit = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent
 	for _, j in { A, B } do j:SetAttribute("Lieu", nil) end
 	assert(Partie.prevu({ A }) == "Lieu au hasard", "sans vote, pas de lieu annoncé")
+	do -- la roue : une emote pas achetée est refusée, une achetée passe, un signal part, et rien ne bouge dans une cachette
+		local e = etat[A]
+		local avant = { e.possede.emote_dodo, e.equipe.emote }
+		e.possede.emote_dodo, e.equipe.emote = nil, nil
+		avancer(2) tirer(dit, A, "emote", "emote_dodo")
+		assert(A:GetAttribute("Emote") == 507771019, "emote jamais achetée, jouée quand même")
+		e.possede.emote_dodo = true
+		avancer(0.3) tirer(dit, A, "emote", "emote_dodo")
+		assert(A:GetAttribute("Emote") == "dodo", "emote achetée")
+		avancer(2) tirer(dit, A, "emote", "aide")
+		assert((A:GetAttribute("Signal") or ""):find("aide:", 1, true) == 1, "signal")
+		local depart = A:GetAttribute("EmoteDepart")
+		A:SetAttribute("Cache", true)
+		avancer(0.3) tirer(dit, A, "emote", { "n'importe quoi" })
+		assert(A:GetAttribute("EmoteDepart") == depart, "caché, il a bougé")
+		A:SetAttribute("Cache", nil)
+		e.possede.emote_dodo, e.equipe.emote = avant[1], avant[2]
+		print("6. roue : bon")
+	end
 	for id, l in CONFIG.Lieux do
 		avancer(0.3) tirer(dit, A, "vote", { "Lieu", id })
 		assert(A:GetAttribute("Lieu") == id and Partie.prevu({ A, B }) == l.nom, "vote perdu : " .. id)

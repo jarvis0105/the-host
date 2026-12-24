@@ -38,7 +38,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 | E | Voler, soulever ou poser le gros lot, se cacher, relever un copain | 2 | Charge (gare aux murs) |
 | G | Capacité de ta classe | 3 | Piège à loup (3 au plus) |
 | T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
-| F / B | Lampe / emote | 5 | Embuscade : silence total |
+| F / B | Lampe / emote (B maintenu : la roue) | 5 | Embuscade : silence total |
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
@@ -101,7 +101,11 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 
 **Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
 
-**Mode d'emploi** : cinq pages qui s'ouvrent à la première visite, une fois par compte, puis dans Paramètres → Comment jouer. Textes : `Tuto` dans `Config.luau`, page `tuto` dans `Menu.client.luau`. Le cadeau du jour attend qu'on ait fermé la fenêtre.
+**Roue** : B maintenu (croix bas à la manette, la note en haut à droite sur téléphone) ouvre les emotes possédées et quatre signaux gratuits, « Par ici ! », « Il arrive ! », « À l'aide ! », « Plus un bruit… », lus à travers les murs par les ratons, jamais par le chasseur. B bref rejoue la dernière emote. Réglages : `Signaux`.
+
+**Premiers pas** : pendant la toute première partie d'un compte, la consigne devient une petite liste en trois temps : prendre un objet, marcher sans bruit, livrer. La première livraison rapporte 100 pièces de plus. Réglages : `PremiersPas`, `PrimePremiere`.
+
+**Mode d'emploi** : six pages qui s'ouvrent à la première visite, une fois par compte, puis dans Paramètres → Comment jouer. Textes : `Tuto` dans `Config.luau`, page `tuto` dans `Menu.client.luau`. Le cadeau du jour attend qu'on ait fermé la fenêtre.
 
 **Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes à la décharge, sauf si on porte un titre. Réglages : `Rangs`, `Reputation`, `Succes`.
 
@@ -109,7 +113,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 - *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), poids du butin (-12 %). Réglages : `Talents`.
 - *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers le plus beau butin que le sac peut prendre), balle de baseball (rang 3, lancers plus forts), haltère (rang 4, butin 30 % plus léger), sacoche (rang 5, une place de plus).
 
-**Boutique** : 146 articles, dont 15 gardés en réserve (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), treize rayons ([skins de raton](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
+**Boutique** : 171 articles, dont 6 gardés en réserve (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), treize rayons ([skins de raton](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Véhicules* : celui de chaque raton prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur raton se cache ou marche discrètement.
 - *Traînées et effets* : à la décharge, et à la fête de fin pour les vainqueurs. Jamais en partie, ils trahiraient les ratons.

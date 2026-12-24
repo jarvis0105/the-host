@@ -557,6 +557,49 @@ function DANSES.levitation(t, c) -- en tailleur, à un mètre du sol ; il tourne
 	p.Root = CFrame.new(0, k * (1.3 + math.sin(t * 1.6) * 0.22), 0) * A(0, math.max(t - 1, 0) * 24)
 	return p
 end
+function DANSES.billets(t, c) -- une poignée à gauche, une poignée à droite, le menton haut
+	local u = t * 2.2 % 2
+	local g, b = u < 1, math.sin(u % 1 * math.pi)
+	local fort, repos = A(70 + b * 70, 0, -10), A(52, 0, 24)
+	return flechir({ Waist = A(-4 + b * 8, g and 16 or -16, 0), Neck = A(14 + b * 6, g and -14 or 14), LeftShoulder = g and fort or repos, RightShoulder = g and A(52, 0, -24) or A(70 + b * 70, 0, 10), LeftElbow = A(g and 90 - b * 84 or 100), RightElbow = A(g and 100 or 90 - b * 84) }, c, 20 - 10 * b, A(0, 0, (g and 1 or -1) * 5))
+end
+function DANSES.lune(t, c) -- il marche vers l'avant et part vers l'arrière ; au bout, il pivote sur la pointe
+	local cycle, u = t // 3.2, t % 3.2
+	local s = math.sin(u * math.pi * 1.25)
+	local function jambe(sens)
+		local plie = math.max(s * sens, 0)
+		return { 8 + plie * 26, 6 + plie * 52, plie * 30 - 2 }
+	end
+	local k = math.clamp((u - 2.6) / 0.5, 0, 1)
+	local tour = (cycle + k * k * (3 - 2 * k)) * 180
+	local recul = math.min(u, 2.6) / 2.6 * 2.6 - 1.3
+	local p = { Waist = A(-8, s * 6), Neck = A(12, 0, s * 5), LeftShoulder = A(-s * 24, 0, -8), RightShoulder = A(s * 24, 0, 8), LeftElbow = A(20), RightElbow = A(20 + 60 * k) }
+	jambes(p, c, { jambe(1), jambe(-1) }, A(0, tour, 0))
+	p.Root = A(0, cycle % 2 * 180, 0) * CFrame.new(0, 0, recul) * A(0, -cycle % 2 * 180, 0) * p.Root
+	return p
+end
+function DANSES.plongeon(t, c) -- il plonge dans la poubelle : on ne voit plus que les pattes, qui battent
+	local k = math.clamp((t - 0.35) / 0.5, 0, 1)
+	k = k * k * (3 - 2 * k)
+	local bat = math.sin(t * 13) * 24 * k
+	local p = { Waist = A(-16 * (1 - k)), Neck = A(10), LeftShoulder = A(150 * k + 20, 0, -8), RightShoulder = A(150 * k + 20, 0, 8), LeftElbow = A(10), RightElbow = A(10) }
+	jambes(p, c, { { 10 + bat, 24 - bat * 0.6 }, { 10 - bat, 24 + bat * 0.6 } }, CFrame.identity)
+	p.Root = CFrame.new(0, 1.9 * k + math.sin(k * math.pi) * 1.2, 0) * A(-172 * k, 0, math.sin(t * 6) * 4 * k)
+	return p
+end
+function DANSES.dodo(t, c) -- debout, les bras ballants, la tête qui tombe ; il se rattrape en sursaut toutes les cinq secondes
+	local u = t % 5
+	local chute = math.clamp((u - 1) / 3.2, 0, 1) ^ 2
+	local sursaut = u > 4.3 and math.sin((u - 4.3) / 0.7 * math.pi) or 0
+	chute *= 1 - math.clamp((u - 4.3) / 0.1, 0, 1)
+	local s = math.sin(t * 1.7)
+	return flechir({ Waist = A(-10 - chute * 18 + sursaut * 14, 0, s * 4), Neck = A(-14 - chute * 28 + sursaut * 30, 0, s * 8 + chute * 14), LeftShoulder = A(8 + chute * 12 + sursaut * 40, 0, -4 - sursaut * 24), RightShoulder = A(8 + chute * 12 + sursaut * 40, 0, 4 + sursaut * 24), LeftElbow = A(8), RightElbow = A(8) }, c, 10 + chute * 16 - sursaut * 8, A(0, 0, s * (3 + chute * 5)))
+end
+function DANSES.chef(t, c) -- à quatre temps ; au grand final, les deux bras et tout le corps
+	local u, fort = t * 2.4, math.clamp(math.sin(t * 0.8) * 2 - 0.6, 0, 1)
+	local x, y = math.sin(u * math.pi), math.abs(math.cos(u * math.pi))
+	return flechir({ Waist = A(-6 + fort * y * 16, x * 10, 0), Neck = A(6 + fort * 10 - y * 8, -x * 8, x * 5), LeftShoulder = A(76 + y * 40 * fort, 0, -20 - x * 26 * fort), RightShoulder = A(76 + y * 52, 0, 16 + x * 34), LeftElbow = A(60 - fort * 30), RightElbow = A(52 - y * 30) }, c, 12 + y * 12 * fort)
+end
 -- Effets portés à la décharge, faits de petites pièces : { nombre, matière, mouvement(pièce, rang, corps, temps, c) }. Le serveur n'en demande jamais pendant une partie.
 local MIETTES = { rgb(214, 160, 92), rgb(176, 118, 62), rgb(236, 196, 132), rgb(206, 92, 78), rgb(94, 158, 178) }
 DANSES.effets = {
@@ -594,38 +637,7 @@ DANSES.effets = {
 	end },
 }
 do
-	-- Accessoires d'une emote, mêmes règles que les effets : les déchets de la tornade et de la lévitation, la poêle du solo.
-	local ORDURES = { rgb(214, 60, 52), rgb(236, 226, 200), rgb(96, 158, 84), rgb(176, 124, 72), rgb(120, 126, 138), rgb(250, 206, 70) }
-	local GUITARE = { -- { taille, place, couleur, tour } dans le repère du ventre : une poêle, un manche à balai, quatre ficelles
-		{ Vector3.new(0.16, 1.5, 1.5), Vector3.zero, rgb(44, 42, 48), CYLINDRE }, { Vector3.new(0.06, 1.24, 1.24), Vector3.new(0, 0, -0.08), rgb(70, 68, 76), CYLINDRE }, { Vector3.new(0.05, 0.5, 0.5), Vector3.new(0, 0, -0.11), rgb(250, 206, 70), CYLINDRE },
-		{ Vector3.new(2, 0.2, 0.16), Vector3.new(1.6, 0, 0), rgb(168, 112, 62) }, { Vector3.new(0.44, 0.42, 0.2), Vector3.new(2.7, 0, 0), rgb(206, 40, 46) }, { Vector3.new(0.12, 0.6, 0.08), Vector3.new(2.62, 0, 0), rgb(214, 218, 228) }, { Vector3.new(0.12, 0.6, 0.08), Vector3.new(2.8, 0, 0), rgb(214, 218, 228) },
-		{ Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, 0.07, -0.13), rgb(236, 238, 244) }, { Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, 0, -0.13), rgb(236, 238, 244) }, { Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, -0.07, -0.13), rgb(236, 238, 244) }, { Vector3.new(0.14, 0.5, 0.1), Vector3.new(-0.5, 0, -0.12), rgb(120, 78, 44) },
-	}
-	DANSES.decors = {
-		tornade = { 20, "SmoothPlastic", function(p, k, corps, t)
-			local force, etage = math.clamp(t / 1.6, 0, 1), k / 20
-			local a, r = t * (13 - etage * 5) + k * 2.4, (0.9 + etage * 2.1) * force
-			p.Size, p.Color = Vector3.new(0.18 + k % 3 * 0.12, 0.12 + k % 2 * 0.14, 0.22), ORDURES[k % 6 + 1]
-			p.Transparency = force < 0.2 and 1 or 0
-			p.CFrame = CFrame.new(corps.LowerTorso.Position + Vector3.new(math.sin(a) * r, -2 + etage * 4.6, math.cos(a) * r)) * CFrame.Angles(t * 5 + k, a, t * 3)
-		end },
-		levitation = { 14, "SmoothPlastic", function(p, k, corps, t)
-			if k <= 8 then -- huit déchets en couronne, chacun à son rythme
-				local a = t * 0.7 + k * math.pi / 4
-				p.Size, p.Color = Vector3.new(0.3, 0.2 + k % 3 * 0.12, 0.24), ORDURES[k % 6 + 1]
-				p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 2.5, -0.4 + math.sin(t * 1.3 + k * 2) * 0.5, math.cos(a) * 2.5)) * CFrame.Angles(t * 0.8 + k, k, t * 0.5)
-			else -- des grains de lumière montent du sol
-				local u, a = (t * 0.4 + k / 6) % 1, k * 1.9
-				p.Size, p.Color, p.Transparency = Vector3.one * 0.14 * (1 - u), rgb(196, 160, 255), 0.2
-				p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 0.9, -3 + u * 2.4, math.cos(a) * 0.9)) * CFrame.Angles(0, t + k, 0)
-			end
-		end },
-		guitare = { #GUITARE, "SmoothPlastic", function(p, k, corps, t)
-			local q = GUITARE[k]
-			p.Size, p.Color, p.Shape = q[1], q[3], q[4] or Enum.PartType.Block
-			p.CFrame = corps.UpperTorso.CFrame * CFrame.new(0.35, -0.55, -1.05) * CFrame.Angles(0, 0, -math.rad(20 + math.sin(t * 5.4) * 3)) * CFrame.new(q[2] * Vector3.new(-1, 1, 1)) * (q[4] and CFrame.Angles(0, math.rad(90), 0) or CFrame.identity)
-		end },
-	}
+	DANSES.decors = UI.DECORS -- les accessoires des emotes, décrits dans Interface
 	DANSES.trainees = UI.TRAINEES -- décrites dans Interface
 	-- Un nuage de pièces accroché à un corps (effet, traînée, décor d'une emote) : refait quand `nom` change, détruit quand il n'y en a plus.
 	function DANSES.nuee(c, cle, nom, modele)
@@ -1007,6 +1019,7 @@ local function image(dt)
 	end
 	camera.FieldOfView -= battement * 0.9
 	local champ = not dedans and 70 or sprinte and 88 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 78 or 77
+	champ += dedans and UI.champ or 0
 	camera.FieldOfView += (champ - camera.FieldOfView) * math.min(dt * 7, 1)
 
 	-- On voit ses propres jambes en baissant les yeux (Roblox cache tout le corps en première personne).
@@ -1569,7 +1582,7 @@ local courir = creerAction("Courir", { K.LeftShift, K.ButtonL3 }, "courir", 1, 1
 local discret = creerAction("Discret", { K.LeftControl, K.C, K.ButtonB }, "discret", 2, 189, "intrus")
 local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", 1, 135, nil)
 local lampe = creerAction("Lampe", { K.F, K.DPadUp }, "lampe", 1, 87, nil)
-local danser = creerAction("Danser", { K.B, K.DPadDown })
+local danser = creerAction("Danser", { K.B, K.DPadDown }, "danse", 2, 85, nil)
 -- Capacités : une pour le raton (G), cinq pour le cerf (1 à 5). Le HUD lit les mêmes touches.
 local boule = creerAction("Boule", { K.T, K.ButtonR1 }, "boule", 2, 137, "intrus")
 local fromage = creerAction("Fromage", { K.H, K.DPadRight }, "fromage", 2, 111, "intrus")
@@ -1595,17 +1608,42 @@ local function majTactile()
 	for _, t in tactiles do
 		local loin, a = rayon + (t[3] == 1 and 55 or 139), math.rad(t[4])
 		t[1].Position = UDim2.new(1, math.cos(a) * loin - sautX, 1, -math.sin(a) * loin - sautY)
+		if t[1].Name == "Danser" then -- on ne danse pas dans l'urgence : petit, en haut, à gauche du plan
+			t[1].Position, t[1].Size = UDim2.new(1, -150, 0, 40), UDim2.fromOffset(56, 56)
+		end
 	end
 	for _, t in tactiles do
-		t[1].Visible = tactile and enPartie() and (t[2] == nil or t[2] == role())
+		t[1].Visible = tactile and (enPartie() and (t[2] == nil or t[2] == role()) or t[1].Name == "Danser" and not enPartie()) -- la roue des emotes, à la décharge aussi
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majTactile)
 
+-- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course ou la marche discrète, un autre l'arrête. À l'arrêt depuis un instant, la course retombe.
+local tenue, envoyee
 local function majAllure()
-	action:FireServer("allure", courir:GetState() and "sprint" or discret:GetState() and "discret" or "marche")
+	local a = UI.bascule and tenue or not UI.bascule and (courir:GetState() and "sprint" or discret:GetState() and "discret") or "marche"
+	envoyee = a
+	action:FireServer("allure", a)
+	for b, quoi in { Courir = "sprint", Discret = "discret" } do -- le bouton tactile reste allumé tant que ça dure
+		local bouton = jeu:FindFirstChild(b)
+		if bouton then
+			bouton.BackgroundColor3 = a == quoi and JAUNE or UI.H.CHARBON
+		end
+	end
 end
+task.spawn(function()
+	local immobile = 0
+	while true do
+		task.wait(0.2)
+		local humain = tenue and joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		immobile = humain and humain.MoveDirection.Magnitude < 0.1 and immobile + 1 or 0
+		if tenue and (not enPartie() or tenue == "sprint" and (immobile >= 3 or (joueur:GetAttribute("Endurance") or 100) <= 0)) then
+			tenue = nil
+			majAllure()
+		end
+	end
+end)
 -- Caché : sauter ou courir fait sortir. Un court délai, sinon la touche encore enfoncée ressort aussitôt.
 local cacheDepuis = 0
 joueur:GetAttributeChangedSignal("Cache"):Connect(function()
@@ -1639,6 +1677,24 @@ do
 		end
 		return y - bas
 	end
+	-- Le pied vient de quitter le rebord : pendant un dixième de seconde, le saut compte encore.
+	local auSol, saute = 0, 0
+	RunService.Heartbeat:Connect(function()
+		local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if humain and humain.FloorMaterial ~= Enum.Material.Air then
+			auSol = os.clock()
+		end
+	end)
+	UserInputService.JumpRequest:Connect(function()
+		local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		local t = os.clock()
+		if humain and humain.FloorMaterial == Enum.Material.Air and t - auSol < 0.13 and t - saute > 0.5 and humain:GetState() == Enum.HumanoidStateType.Freefall and not joueur:GetAttribute("Cache") and not joueur:GetAttribute("Porte") then
+			saute = t
+			humain:ChangeState(Enum.HumanoidStateType.Jumping)
+		elseif humain and humain.FloorMaterial ~= Enum.Material.Air then
+			saute = t
+		end
+	end)
 	UserInputService.JumpRequest:Connect(function()
 		local perso = joueur.Character
 		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
@@ -1658,11 +1714,17 @@ do
 	end)
 end
 courir.Pressed:Connect(sortirCachette)
-for _, a in { courir, discret } do
+for a, quoi in { [courir] = "sprint", [discret] = "discret" } do
 	a.StateChanged:Connect(function()
-		if role() == "intrus" then
-			majAllure()
+		if role() ~= "intrus" then
+			return
+		elseif UI.bascule then
+			if not a:GetState() then
+				return
+			end
+			tenue = tenue ~= quoi and quoi or nil
 		end
+		majAllure()
 	end)
 end
 local prochainCoup = 0
@@ -1694,9 +1756,36 @@ lampe.Pressed:Connect(function()
 end)
 
 -- Emote équipée (ou la danse offerte) : tout le monde la voit.
-danser.Pressed:Connect(function()
-	action:FireServer("emote")
-end)
+-- Un appui bref rejoue la dernière ; maintenue (ou touchée du doigt, ou à la manette), elle ouvre la roue, dessinée par Menu.
+do
+	local appui
+	danser.Pressed:Connect(function()
+		if UI.roueOuverte then
+			UI.roue(false)
+			return
+		end
+		appui = os.clock()
+		local a = appui
+		if UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse and UI.roue then
+			appui = nil
+			UI.roue(true)
+			return
+		end
+		task.delay(0.22, function()
+			if appui == a and UI.roue then
+				UI.roue(true)
+			end
+		end)
+	end)
+	danser.Released:Connect(function()
+		if appui and os.clock() - appui < 0.22 then
+			action:FireServer("emote", UI.derniereEmote)
+		elseif appui and UI.roueOuverte then
+			UI.roue(false, true) -- relâchée sur un choix : c'est parti
+		end
+		appui = nil
+	end)
+end
 
 ---------------------------------------------------------------- Invites « E » : la touche, l'action, et une barre si on doit maintenir
 

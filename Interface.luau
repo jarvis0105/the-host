@@ -396,15 +396,25 @@ function UI.ecran(nom, ordre, plein)
 end
 -- PC, téléphone, console : l'interface est dessinée pour 1280 × 760 et suit la taille de l'écran.
 -- mini : au doigt, l'échelle ne descend pas plus bas, sinon les textes deviennent illisibles sur un téléphone.
+-- UI.taille : le réglage « Taille de l'affichage », pour ce qui se lit en partie (les écrans donnés avec `mini`).
+UI.taille, UI.champ = 1, 0
+local aRedessiner = {}
+function UI.agrandir(taille)
+	UI.taille = taille
+	for _, f in aRedessiner do
+		f()
+	end
+end
 function UI.adapter(gui, mini)
 	local e = Instance.new("UIScale")
 	e.Parent = gui
 	local function maj()
 		local v = camera.ViewportSize
-		e.Scale = math.clamp(math.min(v.Y / 760, v.X / 1280), mini and UserInputService.PreferredInput == Enum.PreferredInput.Touch and mini or 0.42, 1.6)
+		e.Scale = math.clamp(math.min(v.Y / 760, v.X / 1280), mini and UserInputService.PreferredInput == Enum.PreferredInput.Touch and mini or 0.42, 1.6) * (mini and UI.taille or 1)
 	end
 	maj()
 	if mini then
+		table.insert(aRedessiner, maj)
 		UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(maj)
 	end
 	camera:GetPropertyChangedSignal("ViewportSize"):Connect(maj)
@@ -648,6 +658,7 @@ do
 		-- Actions des boutons tactiles
 		courir = { { 34, 56, 34, 40, F, 0.3, -8 }, { 60, 68, 58, 24, F, 0.5 }, T(20, 86, 90, 86, 8), T(4, 40, 22, 40, 7), T(2, 56, 14, 56, 7) },
 		discret = { { 36, 60, 22, 34, F, 0.5, -12 }, { 32, 34, 11, 13, F }, { 64, 48, 22, 34, F, 0.5, 12 }, { 68, 22, 11, 13, F }, T(16, 90, 84, 90, 6) },
+		danse = { { 36, 76, 36, 26, F, 0.5, -16 }, T(52, 74, 52, 16, 9), T(52, 16, 80, 28, 12), T(80, 28, 80, 42, 8) },
 		lampe = { rot = -35, { 30, 50, 50, 24, F, 0.3 }, { 62, 50, 18, 40, F, 0.25 }, { 84, 50, 14, 38, H.JAUNE, 0.5 }, { 32, 47, 14, 6, N } },
 	} do
 		d.plat = true
@@ -2316,6 +2327,85 @@ function UI.pluie(piece, o, encore) -- la fête des ratons : trente billets tomb
 	end)
 end
 
+
+do
+	local CYLINDRE, BOULE = Enum.PartType.Cylinder, Enum.PartType.Ball
+	-- Accessoires d'une emote, mêmes règles que les effets : les déchets de la tornade et de la lévitation, la poêle du solo.
+	local ORDURES = { rgb(214, 60, 52), rgb(236, 226, 200), rgb(96, 158, 84), rgb(176, 124, 72), rgb(120, 126, 138), rgb(250, 206, 70) }
+	local GUITARE = { -- { taille, place, couleur, tour } dans le repère du ventre : une poêle, un manche à balai, quatre ficelles
+		{ Vector3.new(0.16, 1.5, 1.5), Vector3.zero, rgb(44, 42, 48), CYLINDRE }, { Vector3.new(0.06, 1.24, 1.24), Vector3.new(0, 0, -0.08), rgb(70, 68, 76), CYLINDRE }, { Vector3.new(0.05, 0.5, 0.5), Vector3.new(0, 0, -0.11), rgb(250, 206, 70), CYLINDRE },
+		{ Vector3.new(2, 0.2, 0.16), Vector3.new(1.6, 0, 0), rgb(168, 112, 62) }, { Vector3.new(0.44, 0.42, 0.2), Vector3.new(2.7, 0, 0), rgb(206, 40, 46) }, { Vector3.new(0.12, 0.6, 0.08), Vector3.new(2.62, 0, 0), rgb(214, 218, 228) }, { Vector3.new(0.12, 0.6, 0.08), Vector3.new(2.8, 0, 0), rgb(214, 218, 228) },
+		{ Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, 0.07, -0.13), rgb(236, 238, 244) }, { Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, 0, -0.13), rgb(236, 238, 244) }, { Vector3.new(3, 0.03, 0.03), Vector3.new(1.1, -0.07, -0.13), rgb(236, 238, 244) }, { Vector3.new(0.14, 0.5, 0.1), Vector3.new(-0.5, 0, -0.12), rgb(120, 78, 44) },
+	}
+	UI.DECORS = {
+		tornade = { 20, "SmoothPlastic", function(p, k, corps, t)
+			local force, etage = math.clamp(t / 1.6, 0, 1), k / 20
+			local a, r = t * (13 - etage * 5) + k * 2.4, (0.9 + etage * 2.1) * force
+			p.Size, p.Color = Vector3.new(0.18 + k % 3 * 0.12, 0.12 + k % 2 * 0.14, 0.22), ORDURES[k % 6 + 1]
+			p.Transparency = force < 0.2 and 1 or 0
+			p.CFrame = CFrame.new(corps.LowerTorso.Position + Vector3.new(math.sin(a) * r, -2 + etage * 4.6, math.cos(a) * r)) * CFrame.Angles(t * 5 + k, a, t * 3)
+		end },
+		levitation = { 14, "SmoothPlastic", function(p, k, corps, t)
+			if k <= 8 then -- huit déchets en couronne, chacun à son rythme
+				local a = t * 0.7 + k * math.pi / 4
+				p.Size, p.Color = Vector3.new(0.3, 0.2 + k % 3 * 0.12, 0.24), ORDURES[k % 6 + 1]
+				p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 2.5, -0.4 + math.sin(t * 1.3 + k * 2) * 0.5, math.cos(a) * 2.5)) * CFrame.Angles(t * 0.8 + k, k, t * 0.5)
+			else -- des grains de lumière montent du sol
+				local u, a = (t * 0.4 + k / 6) % 1, k * 1.9
+				p.Size, p.Color, p.Transparency = Vector3.one * 0.14 * (1 - u), rgb(196, 160, 255), 0.2
+				p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 0.9, -3 + u * 2.4, math.cos(a) * 0.9)) * CFrame.Angles(0, t + k, 0)
+			end
+		end },
+		billets = { 24, "SmoothPlastic", function(p, k, corps, t) -- lancés en éventail, ils planent jusqu'au sol
+			local u = (t * 0.45 + k * 0.618) % 1
+			local a, r = k * 2.4, 0.8 + u * 3.4
+			p.Size, p.Color, p.Transparency = Vector3.new(0.86, 0.04, 0.42), k % 5 == 0 and rgb(236, 226, 180) or rgb(96, 168, 96), t < 0.3 and 1 or 0
+			p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * r + math.sin(t * 3 + k) * 0.3, 2 + 7 * u - 12.4 * u * u, math.cos(a) * r)) * CFrame.Angles(math.sin(t * 5 + k), a, math.cos(t * 4 + k) * 0.8)
+		end },
+		plongeon = { 12, "Metal", function(p, k, corps, t) -- la poubelle, posée au sol, qui tremble ; quelques déchets en sortent
+			local bassin, pied = corps.LowerTorso.Position, corps.HumanoidRootPart.Position.Y - 3
+			local e = math.clamp(t / 0.25, 0, 1)
+			if k <= 4 then
+				local l = ({ 3, 0.2, 0.2, 0.2 })[k]
+				p.Shape, p.Color = CYLINDRE, k == 1 and rgb(132, 140, 148) or rgb(92, 98, 108)
+				p.Size = Vector3.new(l, k == 1 and 4.3 or 4.5, k == 1 and 4.3 or 4.5) * e
+				p.CFrame = CFrame.new(bassin.X, pied + ({ 1.5, 0.3, 1.6, 2.9 })[k], bassin.Z) * CFrame.Angles(math.sin(t * 17) * 0.03, 0, math.pi / 2 + math.cos(t * 15) * 0.03)
+			else
+				local u = (t * 0.7 + k * 0.29) % 1
+				p.Size, p.Color, p.Material = Vector3.new(0.34, 0.24, 0.3), ORDURES[k % 6 + 1], Enum.Material.SmoothPlastic
+				p.Transparency = t < 0.9 and 1 or 0
+				p.CFrame = CFrame.new(bassin.X + math.sin(k * 2.1) * (1.4 + u * 2.6), pied + 3 + 8 * u - 11 * u * u, bassin.Z + math.cos(k * 2.1) * (1.4 + u * 2.6)) * CFrame.Angles(t * 6 + k, k, t * 4)
+			end
+		end },
+		dodo = { 9, "SmoothPlastic", function(p, k, corps, t) -- trois Z, chacun en trois barres, de plus en plus grands
+			local z, barre = (k - 1) // 3, (k - 1) % 3
+			local u = (t * 0.4 + z / 3) % 1
+			local e = (0.4 + u * 0.8) * math.min((1 - u) * 5, 1)
+			p.Size, p.Color = (barre == 1 and Vector3.new(0.92, 0.18, 0.12) or Vector3.new(0.72, 0.18, 0.12)) * e, rgb(214, 226, 255)
+			local base = CFrame.new(corps.Head.Position + Vector3.new(0.6 + u * 1.2 + math.sin(t * 2 + z) * 0.2, 1.2 + u * 2.4, 0))
+			p.CFrame = CFrame.lookAt(base.Position, Vector3.new(camera.CFrame.Position.X, base.Position.Y, camera.CFrame.Position.Z + 0.01)) * CFrame.new(0, (barre - 1) * -0.3 * e, 0) * CFrame.Angles(0, 0, barre == 1 and -0.76 or 0)
+		end },
+		chef = { 10, "Neon", function(p, k, corps, t) -- la baguette, et des notes qui suivent
+			if k == 1 then
+				p.Size, p.Color = Vector3.new(0.1, 0.1, 1.5), rgb(255, 248, 226)
+				p.CFrame = corps.RightHand.CFrame * CFrame.new(0, -0.2, -0.8)
+				return
+			end
+			local n, partie = (k - 2) // 3, (k - 2) % 3
+			local u = (t * 0.5 + n / 3) % 1
+			local a = t * 1.2 + n * 2.1
+			local e = math.min(u * 6, 1) * math.min((1 - u) * 4, 1)
+			p.Color = ({ rgb(255, 206, 70), rgb(84, 186, 246), rgb(250, 130, 200) })[n + 1]
+			p.Size = (partie == 0 and Vector3.new(0.42, 0.32, 0.2) or partie == 1 and Vector3.new(0.1, 0.9, 0.1) or Vector3.new(0.4, 0.16, 0.1)) * e
+			p.CFrame = CFrame.new(corps.UpperTorso.Position + Vector3.new(math.sin(a) * 2.2, u * 3.2, math.cos(a) * 2.2)) * CFrame.Angles(0, a, math.sin(t * 4 + n) * 0.3) * CFrame.new((partie == 0 and Vector3.zero or partie == 1 and Vector3.new(0.17, 0.44, 0) or Vector3.new(0.34, 0.8, 0)) * e)
+		end },
+		guitare = { #GUITARE, "SmoothPlastic", function(p, k, corps, t)
+			local q = GUITARE[k]
+			p.Size, p.Color, p.Shape = q[1], q[3], q[4] or Enum.PartType.Block
+			p.CFrame = corps.UpperTorso.CFrame * CFrame.new(0.35, -0.55, -1.05) * CFrame.Angles(0, 0, -math.rad(20 + math.sin(t * 5.4) * 3)) * CFrame.new(q[2] * Vector3.new(-1, 1, 1)) * (q[4] and CFrame.Angles(0, math.rad(90), 0) or CFrame.identity)
+		end },
+	}
+end
 
 ---------------------------------------------------------------- Traînées (slot « trainee ») : à chaque foulée, un groupe de pièces naît au ras du sol et vit quelques instants.
 

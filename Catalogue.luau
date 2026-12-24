@@ -1591,6 +1591,11 @@ C.Articles = {
 	{ id = "emote_salto", onglet = "emotes", nom = "Cabriole de gouttière", prix = 450, slot = "emote", geste = "salto", effet = "Touche B : et il retombe dessus" },
 	{ id = "emote_guitare", onglet = "emotes", nom = "Solo de poêle", prix = 600, slot = "emote", geste = "guitare", effet = "Touche B : une guitare de récup'" },
 	{ id = "emote_levitation", onglet = "emotes", nom = "Sieste flottante", prix = 800, slot = "emote", geste = "levitation", effet = "Touche B : il médite au-dessus du sol" },
+	{ id = "emote_billets", onglet = "emotes", nom = "Pluie de billets", prix = 550, slot = "emote", geste = "billets", effet = "Il jette la recette de la nuit" },
+	{ id = "emote_lune", onglet = "emotes", nom = "Marche lunaire", prix = 450, slot = "emote", geste = "lune", effet = "Il avance. Non, il recule" },
+	{ id = "emote_plongeon", onglet = "emotes", nom = "Plongeon", prix = 500, slot = "emote", geste = "plongeon", effet = "La tête la première dans la poubelle" },
+	{ id = "emote_dodo", onglet = "emotes", nom = "Dodo debout", prix = 400, slot = "emote", geste = "dodo", effet = "Il imite le patron" },
+	{ id = "emote_chef", onglet = "emotes", nom = "Chef d'orchestre", prix = 350, slot = "emote", geste = "chef", effet = "La symphonie des casseroles" },
 	{ id = "emote_danse2", onglet = "emotes", nom = "Danse du bac", prix = 250, slot = "emote", anim = 507776043, boucle = true, effet = "Touche B" },
 	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, effet = "Touche B" },
 
