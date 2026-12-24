@@ -137,6 +137,7 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 - Écrans épurés : anthracite, jaune pour agir, rouge pour le danger, Denk One dans les menus, Special Elite en partie, sans plaque ni personnage à l'écran, icônes dessinées maison, aucun emoji.
 
 **Honnêteté et droits**
+- **Quand le créateur demande une note** : sèche, détachée, sans ménagement ni encouragement. Gameplay /5, Visuel /5, Originalité /5, Maintien des joueurs /3, Compréhension /2, total /20. Dire ce qui n'a pas été vu en jeu. Première note, version 36, 24 décembre 2026 : 3, 3, 3, 1,5, 1, soit 11,5.
 - Ne pas copier un jeu existant, ni utiliser une marque.
 - Ne rien afficher qui n'existe pas : pas de gemmes, de « Manoir hanté » ni de « +20 % de Robux ».
 - Ce qui aide en partie (talents, outils) se gagne par les rangs, jamais en pièces ni en Robux. Exceptions déjà là : les consommables du risque 6.
