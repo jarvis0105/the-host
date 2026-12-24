@@ -632,6 +632,19 @@ do
 		h_camion = { { 37, 47, 62, 46, F, 0.12 }, { 80, 55, 28, 30, F, 0.22 }, { 84, 49, 14, 13, N, 0.2 }, { 50, 70, 88, 9, F, 0.3 }, { 28, 76, 25, 25, N, 0.5 }, { 28, 76, 17, 17, F, 0.5 }, { 76, 76, 25, 25, N, 0.5 }, { 76, 76, 17, 17, F, 0.5 }, { 37, 46, 5, 34, N } },
 		h_poubelle = { { 50, 63, 60, 62, F, 0.14 }, T(15, 26, 85, 26, 11), { 50, 14, 30, 12, F, 0.3 }, T(38, 46, 39, 80, 5, N), T(50, 46, 50, 80, 5, N), T(62, 46, 61, 80, 5, N) },
 		h_fleche = { T(50, 14, 50, 86, 13), T(50, 14, 22, 44, 13), T(50, 14, 78, 44, 13) },
+		-- Le Bouffon
+		confettis = { { 24, 24, 18, 12, F, 0.1, 30 }, { 56, 16, 18, 12, F, 0.1, -20 }, { 82, 30, 18, 12, F, 0.1, 50 }, { 38, 48, 18, 12, F, 0.1, -40 }, { 70, 54, 18, 12, F, 0.1, 15 }, { 20, 72, 18, 12, F, 0.1, 10 }, { 50, 78, 18, 12, F, 0.1, 60 }, { 80, 82, 18, 12, F, 0.1, -30 } },
+		reverence = { { 74, 34, 26, 26, F }, T(64, 42, 36, 46, 18), T(36, 46, 34, 70, 13), T(34, 70, 36, 92, 10), T(36, 60, 14, 90, 10), T(62, 48, 70, 72, 8), T(80, 20, 94, 8, 8), T(70, 20, 64, 6, 8) },
+		ressort = { { 50, 78, 66, 38, F, 0.08 }, { 50, 78, 16, 16, N, 0, 45 }, T(38, 56, 62, 50, 7), T(62, 50, 38, 44, 7), T(38, 44, 62, 38, 7), { 50, 22, 32, 30, F }, { 44, 20, 6, 8, N }, { 56, 20, 6, 8, N } },
+		noeud = { { 25, 42, 40, 36, F, 0.3, 14 }, { 75, 42, 40, 36, F, 0.3, -14 }, { 24, 42, 16, 14, N, 0.4 }, { 76, 42, 16, 14, N, 0.4 }, { 50, 42, 20, 24, F, 0.3 }, T(44, 54, 30, 90, 11), T(56, 54, 70, 90, 11) },
+		pantin = { T(16, 10, 84, 10, 9), T(22, 12, 26, 52, 3), T(50, 12, 50, 26, 3), T(78, 12, 74, 52, 3), { 50, 36, 24, 24, F }, { 50, 60, 24, 28, F, 0.2 }, T(42, 54, 26, 52, 7), T(58, 54, 74, 52, 7), T(44, 72, 38, 94, 8), T(56, 72, 64, 92, 8) },
+		marotte = { T(30, 92, 52, 50, 10), { 58, 36, 32, 34, F }, { 52, 34, 6, 9, N }, { 64, 34, 6, 9, N }, T(46, 24, 26, 16, 10), T(58, 20, 60, 4, 10), T(70, 24, 90, 18, 10), { 22, 20, 13, 13, F }, { 92, 24, 13, 13, F } },
+		-- La Créature
+		glisse = { { 68, 34, 24, 28, F }, T(60, 46, 42, 74, 13), T(58, 50, 88, 58, 7), T(6, 88, 80, 88, 7), T(4, 40, 34, 40, 6), T(2, 56, 28, 56, 6), T(6, 72, 24, 72, 6) },
+		flaque = { { 50, 76, 90, 32, F, 0.5 }, { 50, 76, 64, 17, N, 0.5 }, T(36, 74, 30, 38, 8), T(46, 74, 44, 26, 8), T(56, 74, 58, 26, 8), T(66, 74, 72, 38, 8) },
+		moisi = { { 40, 42, 44, 40, F, 0.45 }, { 66, 58, 42, 40, F, 0.45 }, { 32, 70, 28, 26, F, 0.5 }, { 72, 28, 20, 20, F }, { 38, 40, 14, 14, N }, { 68, 60, 16, 16, N }, { 52, 74, 8, 8, N }, { 90, 40, 9, 9, F }, { 14, 52, 9, 9, F } },
+		neon = { { 50, 50, 92, 22, F, 0.3, -18 }, { 50, 50, 66, 8, N, 0.4, -18 }, T(30, 10, 38, 26, 7), T(56, 4, 56, 20, 7), T(44, 80, 44, 96, 7), T(68, 74, 76, 90, 7) },
+		griffes = { T(20, 12, 34, 90, 11), T(44, 8, 52, 94, 12), T(68, 10, 72, 90, 11), T(90, 18, 88, 74, 9) },
 		-- Cerf
 		flair = { { 50, 38, 86, 40, F, 0.5 }, { 50, 54, 58, 42, F, 0.4 }, { 30, 40, 17, 14, N, 0.5, 24 }, { 70, 40, 17, 14, N, 0.5, -24 }, T(50, 56, 50, 72, 5, N), T(18, 72, 14, 80, 7), T(14, 80, 18, 92, 7), T(82, 72, 86, 80, 7), T(86, 80, 82, 92, 7) },
 		charge = { { 68, 62, 38, 34, F, 0.3, 14 }, { 84, 72, 30, 22, F, 0.4, 24 }, { 72, 58, 8, 8, N }, T(60, 46, 54, 26, 8), T(54, 26, 38, 14, 8), T(55, 30, 66, 10, 7), T(74, 46, 82, 28, 8), T(82, 28, 97, 22, 7), T(82, 28, 80, 9, 7), T(8, 48, 36, 48, 8), T(3, 64, 34, 64, 8), T(14, 80, 42, 80, 8) },
@@ -2129,8 +2142,35 @@ function UI.pleurer(t, c)
 	end
 	return agenouiller(p, c, tombe)
 end
+-- Le Bouffon dort assis, jambes devant, comme une marionnette dont on a lâché les fils : à genoux, ses longues poulaines le tenaient en l'air.
+-- Il se balance, sa tête roule ; toutes les six secondes, un fil invisible lui lève un bras, puis le lâche.
+local function pantinEndormi(t, c)
+	local s, k = math.sin(t * 1.35), math.sin(t * 0.7)
+	local u = t % 6
+	local fil = fondu(4, 4.5, u) * (1 - fondu(5.1, 5.25, u))
+	local rebond = u > 5.25 and math.sin((u - 5.25) * 24) * math.exp(-(u - 5.25) * 6) or 0
+	local gauche = t // 6 % 2 == 0
+	local p = {
+		Waist = A(-24 + s * 4 + fil * 8 + rebond * 5, k * 5, k * 7),
+		Neck = A(-26 + s * 5 + fil * 16 - rebond * 14, k * 10, -k * 16 + fil * (gauche and 14 or -14)),
+		LeftShoulder = A(50 + s * 3 + (gauche and fil * 66 or 0), 0, -14 - rebond * 6), RightShoulder = A(50 + s * 3 + (gauche and 0 or fil * 66), 0, 14 + rebond * 6),
+		LeftElbow = A(16 + (gauche and fil * 44 or 0)), RightElbow = A(16 + (gauche and 0 or fil * 44)), LeftWrist = A(gauche and -fil * 60 or 0),
+	}
+	for nom, cote in { Left = -1, Right = 1 } do
+		p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(93 + cote * 3, 0, cote * 13), A(-15 - cote * 5), A(12 + s * 3)
+	end
+	p.Root = CFrame.new(0, -c.l1 - c.l2, 0)
+	if c.articulations.LeftAnkle and c.articulations.RightAnkle then
+		c.auSol = c.auSol or auSol(c)
+		p.Root = CFrame.new(0, c.auSol - auSol(c, p), 0) * p.Root
+	end
+	return p
+end
 -- Il dort à genoux, la tête sur la poitrine. Le souffle monte et descend ; un sursaut de temps en temps.
 function UI.dormir(t, c)
+	if c and c.genre == "bouffon" and c.articulations and c.articulations.Root then
+		return pantinEndormi(t, c)
+	end
 	local souffle, sursaut = math.sin(t * 1.35), fondu(8.6, 8.7, t % 9) * (1 - fondu(8.75, 9, t % 9))
 	return agenouiller({
 		Waist = A(-20 + souffle * 3 + sursaut * 6),

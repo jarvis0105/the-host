@@ -289,15 +289,15 @@ local function majCapacite(c, fin, duree, active, montree)
 	if reste > 0 then
 		local part = math.clamp(active and reste / duree or 1 - reste / duree, 0, 1)
 		c.plein.Size = UDim2.fromScale(part, 1)
-		c.plein.BackgroundColor3 = active and H.JAUNE or H.OS
+		c.plein.BackgroundColor3 = active and (c.accent or H.JAUNE) or H.OS
 		if c.rond then
 			for k, x in c.traits do
-				x.BackgroundColor3 = k <= part * 24 and H.JAUNE or H.ETEINT
+				x.BackgroundColor3 = k <= part * 24 and (c.accent or H.JAUNE) or H.ETEINT
 			end
 		end
 	end
-	c.compte.TextColor3 = active and H.JAUNE or H.OS
-	teinter(c, (active or montree) and H.JAUNE or reste > 0 and H.ETEINT or H.OS)
+	c.compte.TextColor3 = active and (c.accent or H.JAUNE) or H.OS
+	teinter(c, (active or montree) and (c.accent or H.JAUNE) or reste > 0 and H.ETEINT or H.OS)
 	if c.attend and reste <= 0 then -- de nouveau prête
 		bond(c.image, 1.4)
 	end
@@ -651,60 +651,34 @@ end)
 
 local cerf = ecranHud("HudCerf")
 
--- Les sens. La ramure dit la distance : elle s'allume branche après branche, jaune puis rouge. La couronne et le point rouge disent d'où vient le bruit.
-local RAYON, PORTEE_SONAR = 60, 90
-local sens = groupe(cerf, UDim2.fromOffset(200, 216), UDim2.new())
-do
-	local e = Instance.new("UIScale")
-	e.Scale, e.Parent = 0.86, sens
-end
-local radar = groupe(sens, UDim2.fromOffset(200, 200), UDim2.fromOffset(92, 132))
-local couronne = {}
-for k = 1, 40 do
-	local a = (k - 0.5) / 40 * 2 * math.pi
-	local b = cadre(radar, { AnchorPoint = CENTRE, Size = UDim2.fromOffset(2, 5), Rotation = math.deg(a), BackgroundColor3 = H.CENDRE })
-	couronne[k] = { barre = b, angle = a, x = math.sin(a), y = -math.cos(a), long = 0 }
-end
-local disque = cadre(radar, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(RAYON * 2, RAYON * 2), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.5 })
-cerner(disque, RAYON, 0.75)
-icone(disque, "h_fleche", 20, UDim2.fromScale(0.5, 0.5), nil, H.JAUNE)
--- { x1, y1, x2, y2, épaisseur, branche } pour le côté droit, depuis le centre du radar.
-local ramure, tetine = {}, groupe(radar, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5))
-for _, r in {
-	{ 11, -47, 20, -62, 8, 1 }, { 20, -62, 34, -72, 7, 1 }, { 19, -60, 13, -74, 5, 1 },
-	{ 34, -72, 45, -87, 6, 2 }, { 31, -70, 30, -86, 5, 2 }, { 34, -72, 52, -73, 5, 2 },
-	{ 45, -87, 46, -104, 5, 3 }, { 45, -87, 61, -96, 4, 3 }, { 30, -86, 25, -98, 4, 3 }, { 52, -73, 64, -80, 4, 3 },
-} do
-	for _, c in { -1, 1 } do
-		table.insert(ramure, { trait(tetine, 100 + r[1] * c, 88 + r[2], 100 + r[3] * c, 88 + r[4], r[5] * 0.5, H.OS), r[6] })
+-- L'ouïe. Un bruit devant soi se voit déjà dans la maison (silhouette ou marque, script Client) ; ici, seulement ceux qu'on a dans le dos ou sur le côté :
+-- un arc autour du centre, tourné vers le bruit, épais s'il est proche, avec sa distance. Quatre secondes, puis plus rien : le centre reste libre.
+local RAYON, DUREE_ECHO = 150, 4
+local oreille = groupe(cerf, UDim2.fromOffset(2, 2), UDim2.fromScale(0.5, 0.5))
+local arcs, echos = {}, {} -- echos : { position, heure }, le plus récent à la fin
+for k = 1, 3 do -- trois bruits au plus à la fois : au-delà, on ne lit plus rien
+	local a = { cadre = groupe(oreille, UDim2.fromOffset(2, 2), UDim2.fromScale(0.5, 0.5)), traits = {} }
+	for n = -4, 4 do
+		local r = math.rad(n * 6)
+		a.traits[n + 5] = cadre(a.cadre, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(math.sin(r) * RAYON, -math.cos(r) * RAYON), Size = UDim2.fromOffset(18, 6), Rotation = n * 6, BackgroundColor3 = H.JAUNE })
+		arrondir(a.traits[n + 5], 3, 0)
 	end
+	a.distance = mot(oreille, "", UDim2.fromOffset(80, 22), UDim2.new(), MOYEN, H.OS, CENTRE)
+	a.cadre.Visible, a.distance.Visible = false, false
+	arcs[k] = a
 end
-local flairVu = 0
-au("Proximite", function()
-	local n = joueur:GetAttribute("Proximite") or 0
-	for _, b in ramure do
-		animer(b[1], 0.35, { BackgroundColor3 = n == 3 and H.ROUGE or b[2] <= n and H.JAUNE or H.OS })
-	end
-	if n > flairVu then -- il vient de sentir quelqu'un : la ramure frémit, une fois
-		bond(tetine, 1.14)
-	end
-	flairVu = n
-end)
-local entendu = -math.huge
-joueur:GetAttributeChangedSignal("Bruit"):Connect(function()
-	entendu = os.clock()
-end)
-local echos = {} -- { point, position, heure }
 local function echo(position)
-	local p = cadre(disque, { AnchorPoint = CENTRE, Size = UDim2.fromOffset(13, 13), BackgroundColor3 = H.ROUGE, ZIndex = 4 })
-	arrondir(p, 7, 0)
-	bond(p, 2)
-	table.insert(echos, { p, position, os.clock() })
-	if #echos > 12 then
-		table.remove(echos, 1)[1]:Destroy()
+	for k = #echos, 1, -1 do
+		if (echos[k][1] - position).Magnitude < 12 then
+			table.remove(echos, k) -- le même qui recommence : un seul arc, qui le suit
+		end
+	end
+	table.insert(echos, { position, os.clock() })
+	if #echos > #arcs then
+		table.remove(echos, 1)
 	end
 end
-EFFETS.leurre = echo -- vrai bruit ou leurre : le cerf ne sait pas
+EFFETS.leurre = echo -- vrai bruit ou leurre : le chasseur ne sait pas
 function EFFETS.bruit(perso)
 	local h = perso and perso:FindFirstChild("HumanoidRootPart")
 	if h then
@@ -712,39 +686,55 @@ function EFFETS.bruit(perso)
 	end
 end
 local function majSens(h)
-	local dernier, force
-	for k = #echos, 1, -1 do
-		local p, position, heure = table.unpack(echos[k])
-		local age = (os.clock() - heure) / 4
-		if age >= 1 then
-			p:Destroy()
-			table.remove(echos, k)
-		else
-			local x, y, loin = autour(h, position)
-			local e = math.min(loin / PORTEE_SONAR, 1) * (RAYON - 7) / math.max(loin, 0.01)
-			p.Position = UDim2.new(0.5, x * e, 0.5, y * e)
-			p.BackgroundTransparency = age
-			if not dernier then -- le plus récent commande la couronne
-				dernier, force = math.atan2(x, -y), 1 - age
+	for k, a in arcs do
+		local e = echos[k]
+		local age = e and (os.clock() - e[2]) / DUREE_ECHO or 1
+		local x, y, loin = 0, 0, 0
+		if age < 1 then
+			x, y, loin = autour(h, e[1])
+		end
+		local angle = math.atan2(x, -y)
+		local vu = age < 1 and math.abs(angle) > math.rad(38) and loin > 3 -- plus près du regard, la marque dans la maison suffit
+		a.cadre.Visible, a.distance.Visible = vu, vu
+		if vu then
+			local proche = math.clamp(1 - loin / 90, 0.15, 1)
+			a.cadre.Rotation = math.deg(angle)
+			for n, t in a.traits do
+				local bout = 1 - math.abs(n - 5) / 5 -- l'arc s'amincit vers ses pointes
+				t.Size = UDim2.fromOffset(18, 2 + 12 * proche * bout)
+				t.BackgroundColor3 = loin < 28 and H.ROUGE or H.JAUNE
+				t.BackgroundTransparency = age * age
 			end
+			a.distance.Position = UDim2.fromOffset(math.sin(angle) * (RAYON + 34), -math.cos(angle) * (RAYON + 26))
+			a.distance.Text = math.floor(loin * 0.28 + 0.5) .. " m"
+			a.distance.TextTransparency, a.distance.UIStroke.Transparency = age * age, age * age
 		end
 	end
-	local rumeur = math.exp(-(os.clock() - entendu) * 1.6) * 7
-	for k, b in couronne do
-		local vers = dernier and math.max(0, math.cos(b.angle - dernier)) ^ 7 * force or 0
-		local long = math.floor(vers * 22 + rumeur * math.abs(math.sin(k * 1.3 + os.clock() * 17)))
-		if long ~= b.long then
-			b.long = long
-			b.barre.Size = UDim2.fromOffset(2, 5 + long)
-			b.barre.BackgroundColor3 = H.CENDRE:Lerp(H.JAUNE, math.min(long / 8, 1))
-		end
-		local r = RAYON + 8 + long / 2
-		b.barre.Position = UDim2.new(0.5, b.x * r, 0.5, b.y * r)
+	while echos[1] and os.clock() - echos[1][2] > DUREE_ECHO do
+		table.remove(echos, 1)
 	end
 end
 
 -- Qui on est. Pas de cœurs : le cerf n'en a pas.
 local nomChasseur = gauche(mot(cerf, "Le cerf", UDim2.fromOffset(240, 26), UDim2.new(), MOYEN, H.CENDRE))
+-- Quelqu'un est près, sans dire où : trois barres sous son nom, une à moins de 48 studs, deux à moins de 28, trois, rouges, à moins de 14.
+local approche = groupe(cerf, UDim2.fromOffset(240, 24), UDim2.new(), Vector2.zero)
+local approcheMot = gauche(mot(approche, "", UDim2.fromOffset(110, 20), UDim2.fromOffset(0, 2), PETIT, H.CENDRE))
+local barres, approcheVue = {}, 0
+for k = 1, 3 do
+	barres[k] = cadre(approche, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromOffset(92 + k * 12, 20), Size = UDim2.fromOffset(7, 5 + k * 4), BackgroundColor3 = H.ETEINT })
+	arrondir(barres[k], 2, 0)
+end
+au("Proximite", function()
+	local n = joueur:GetAttribute("Proximite") or 0
+	for k, b in barres do
+		b.BackgroundColor3 = k > n and H.ETEINT or n == 3 and H.ROUGE or H.JAUNE
+	end
+	if n > approcheVue then
+		bond(approche, 1.2)
+	end
+	approcheVue = n
+end)
 
 -- Les ratons, un par ligne : leur nom, et ce qui leur arrive.
 local proies = groupe(cerf, UDim2.fromOffset(300, 110), UDim2.new(1, -MARGE, 0, 16), Vector2.new(1, 0))
@@ -824,15 +814,23 @@ end
 local function capaciteDe(n)
 	return CONFIG.capacite(tableau:GetAttribute("Lieu"), n)
 end
-local function majChasseur() -- le lieu change le chasseur, donc son nom et deux de ses capacités
-	nomChasseur.Text = CONFIG.chasseur(tableau:GetAttribute("Lieu")).nom
+local hache = capacite(cerf, "", "hache", "", 0, Enum.KeyCode.ButtonR2, "Frapper") -- au doigt seulement : à la souris, on voit la hache dans sa main
+local function majChasseur() -- le lieu change le chasseur : son nom, ses boutons, sa couleur
+	local q = CONFIG.chasseur(tableau:GetAttribute("Lieu"))
+	nomChasseur.Text, approcheMot.Text = q.nom, q.sent
+	hache.dessin = q.frappe
 	for n, c in pouvoirs do
-		c.nom.Text = capaciteDe(n).court or capaciteDe(n).nom
+		local d = capaciteDe(n)
+		c.nom.Text, c.dessin, c.nom.TextColor3 = d.court or d.nom, d.dessin or d.id, q.teinte
+	end
+	for _, c in { hache, table.unpack(pouvoirs) } do
+		c.accent = q.teinte
+		c.touche.TextColor3, c.touche.Parent.UIStroke.Color = q.teinte, q.teinte
+		teinter(c, H.OS)
 	end
 end
 tableau:GetAttributeChangedSignal("Lieu"):Connect(majChasseur)
 majChasseur()
-local hache = capacite(cerf, "", "hache", "", 0, Enum.KeyCode.ButtonR2, "Frapper") -- au doigt seulement : à la souris, on voit la hache dans sa main
 local aide = mot(cerf, "", UDim2.fromOffset(620, 28), UDim2.new(), MOYEN, H.OS, CENTRE)
 local aideVue
 local function expliquer(n)
@@ -882,9 +880,10 @@ local function majCapacites()
 end
 
 function EFFETS.traces(liste)
-	for _, p in liste do
+	local couleurs = CONFIG.chasseur(tableau:GetAttribute("Lieu")).traces
+	for k, p in liste do
 		local t = Instance.new("Part")
-		t.Size, t.Position, t.Color, t.Material, t.Shape = Vector3.new(0.9, 0.1, 0.9), p, H.ROUGE, Enum.Material.Neon, Enum.PartType.Block
+		t.Size, t.Position, t.Color, t.Material, t.Shape = Vector3.new(0.9, 0.1, 0.9), p, couleurs[(k - 1) % #couleurs + 1], Enum.Material.Neon, Enum.PartType.Block
 		t.Anchored, t.CanCollide, t.CanQuery, t.CanTouch, t.CastShadow, t.Parent = true, false, false, false, false, workspace
 		animer(t, 6, { Transparency = 1 }, Enum.EasingStyle.Quint).Completed:Once(function()
 			t:Destroy()
@@ -938,8 +937,8 @@ local function basculer()
 		c.disque.Position = c.compte.Position
 	end
 	-- Au doigt, le pouce gauche marche et le droit appuie : tout ce qui se lit monte ou se centre.
-	sens.AnchorPoint, sens.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(14, 56) or UDim2.new(0, MARGE - 8, 1, -MARGE)
 	nomChasseur.Position = UDim2.fromOffset(tactile and MARGE + 10 or MARGE, tactile and 14 or MARGE - 6)
+	approche.Position = nomChasseur.Position + UDim2.fromOffset(0, 26)
 	for k, m in machoires do -- les pièges restants : à droite de la tuile, ou sous le chiffre, dans l'anneau du bouton rond
 		local d = k - (CONFIG.PiegesMax + 1) / 2
 		m.Position = pouvoirs[3].rond and UDim2.new(0.5, d * 9, 0.5, 22) or UDim2.new(0.5, 24, 0.5, -4 + d * 9)

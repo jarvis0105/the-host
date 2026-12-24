@@ -2844,17 +2844,40 @@ return function(o)
 		end
 		local sol = V(h.Position.X, hauteurSol(h.Position), h.Position.Z) + h.CFrame.LookVector * V(3, 0, 3)
 		local base = o.creerPart({ Name = "Piege", Size = V(0.2, 3, 3), CFrame = CFrame.new(sol + V(0, 0.1, 0)) * DEBOUT, Color = rgb(70, 66, 80), Material = M.Metal, Shape = Cy, CanCollide = false }, m.maison.dossier)
-		for k = 0, 9 do
-			local a = k * math.pi / 5
-			local dent = Instance.new("WedgePart")
-			dent.Size, dent.Color, dent.Material = V(0.18, 0.7, 0.4), rgb(176, 172, 190), M.Metal
-			dent.Anchored, dent.CanCollide = true, false
-			dent.CFrame = CFrame.new(sol + V(math.cos(a) * 1.4, 0.45, math.sin(a) * 1.4)) * CFrame.Angles(0, -a + math.pi / 2, 0)
-			dent.Parent = base
+		local _, qui = chasseur()
+		local function morceau(taille, place, couleur, matiere, forme)
+			o.creerPart({ Name = "Plaque", Size = taille, CFrame = CFrame.new(sol) * place, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, CanCollide = false }, base)
 		end
-		o.creerPart({ Name = "Plaque", Size = V(0.1, 0.9, 0.9), CFrame = CFrame.new(sol + V(0, 0.25, 0)) * DEBOUT, Color = ROUGE, Material = M.Neon, Shape = Cy, CanCollide = false }, base)
+		if qui == "bouffon" then -- une boîte à surprise : le couvercle entrouvert, une tête sur son ressort
+			base.Transparency = 1
+			morceau(V(1.9, 1.1, 1.9), CFrame.new(0, 0.55, 0), rgb(92, 40, 128), M.Wood)
+			for k = 0, 3 do
+				morceau(V(0.7, 0.7, 0.06), CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, 0.55, -0.96) * CFrame.Angles(0, 0, math.pi / 4), rgb(232, 178, 52), M.Metal)
+				morceau(V(0.12, 0.7 - k * 0.06, 0.7 - k * 0.06), CFrame.new(0, 1.2 + k * 0.2, 0) * CFrame.Angles(0, 0, math.rad(90 + (k % 2 * 2 - 1) * 9)), rgb(170, 172, 184), M.Metal, Cy)
+			end
+			morceau(V(1.9, 0.14, 1.9), CFrame.new(0, 1.5, 0.95) * CFrame.Angles(math.rad(-64), 0, 0), rgb(92, 40, 128), M.Wood)
+			morceau(V(0.8, 0.8, 0.8), CFrame.new(0, 2.2, 0), rgb(240, 234, 222), M.SmoothPlastic, Enum.PartType.Ball)
+			morceau(V(0.26, 0.26, 0.26), CFrame.new(0, 2.2, -0.42), ROUGE, M.Neon, Enum.PartType.Ball)
+		elseif qui == "creature" then -- une flaque d'encre, des doigts qui en dépassent
+			base.Color, base.Material = rgb(14, 13, 17), M.Glass
+			for k = 0, 4 do
+				local a = k * 1.257
+				morceau(V(0.12, 1.3 + k % 2 * 0.5, 1.5), CFrame.new(math.cos(a) * 1.1, 0.07 + k * 0.006, math.sin(a) * 1.1) * CFrame.Angles(0, a, math.pi / 2), rgb(14, 13, 17), M.Glass, Cy)
+				morceau(V(0.16, 0.8, 0.16), CFrame.new((k - 2) * 0.3, 0.42 - math.abs(k - 2) * 0.08, 0.1) * CFrame.Angles(math.rad(-24), 0, math.rad((k - 2) * -13)), rgb(186, 180, 166), M.SmoothPlastic)
+			end
+		else
+			for k = 0, 9 do
+				local a = k * math.pi / 5
+				local dent = Instance.new("WedgePart")
+				dent.Size, dent.Color, dent.Material = V(0.18, 0.7, 0.4), rgb(176, 172, 190), M.Metal
+				dent.Anchored, dent.CanCollide = true, false
+				dent.CFrame = CFrame.new(sol + V(math.cos(a) * 1.4, 0.45, math.sin(a) * 1.4)) * CFrame.Angles(0, -a + math.pi / 2, 0)
+				dent.Parent = base
+			end
+			o.creerPart({ Name = "Plaque", Size = V(0.1, 0.9, 0.9), CFrame = CFrame.new(sol + V(0, 0.25, 0)) * DEBOUT, Color = ROUGE, Material = M.Neon, Shape = Cy, CanCollide = false }, base)
+		end
 		local prompt = Instance.new("ProximityPrompt")
-		prompt.ObjectText, prompt.ActionText = "Piège à loup", "Désamorcer"
+		prompt.ObjectText, prompt.ActionText = chasseur().piege, "Désamorcer"
 		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 1.6, 6, false
 		prompt.Parent = base
 		o.brancher(prompt, function(autre)
@@ -2887,12 +2910,30 @@ return function(o)
 		proche.ProximityPrompt.HoldDuration = CONFIG.CadenasForce
 		local chaine = Instance.new("Model")
 		chaine.Name = "Chaine"
-		for _, angle in { 45, -45 } do
-			for k = -3, 3 do
-				o.creerPart({ Name = "Maillon", Size = V(0.5, 0.26, 0.2), CFrame = proche.CFrame * CFrame.Angles(0, 0, math.rad(angle)) * CFrame.new(k * 0.52, 0, -0.95), Color = rgb(150, 146, 164), Material = M.Metal, CanCollide = false }, chaine)
-			end
+		local _, qui = chasseur()
+		local function attache(taille, x, y, z, tour, couleur, matiere)
+			o.creerPart({ Name = "Maillon", Size = taille, CFrame = proche.CFrame * CFrame.Angles(0, 0, math.rad(tour)) * CFrame.new(x, y, z), Color = couleur, Material = matiere, CanCollide = false }, chaine)
 		end
-		o.creerPart({ Name = "Cadenas", Size = V(0.7, 0.7, 0.3), CFrame = proche.CFrame * CFrame.new(0, 0, -1.1), Color = ROUGE, Material = M.Metal, CanCollide = false }, chaine)
+		if qui == "bouffon" then -- un paquet cadeau
+			local RUBAN = rgb(206, 44, 92)
+			attache(V(3.6, 0.42, 0.14), 0, 0, -0.95, 0, RUBAN, M.Fabric) attache(V(3.6, 0.42, 0.14), 0, 0, -0.96, 90, RUBAN, M.Fabric)
+			for _, c in { -1, 1 } do
+				attache(V(1.1, 0.62, 0.3), c * 0.62, 0.1, -1.12, c * 22, RUBAN, M.Fabric) attache(V(0.32, 1.1, 0.12), c * 0.3, -0.7, -1.08, c * 16, RUBAN, M.Fabric)
+			end
+			attache(V(0.5, 0.5, 0.42), 0, 0, -1.16, 0, rgb(236, 180, 56), M.Fabric)
+		elseif qui == "creature" then -- de la moisissure
+			for k = 0, 13 do
+				local t = 0.36 + k * 5 % 7 * 0.09
+				attache(V(t, t, 0.2), 0.1 + k * 0.09, 0, -0.86 - k % 4 * 0.05, k * 137, ({ rgb(108, 124, 76), rgb(58, 66, 48), rgb(150, 158, 120) })[k % 3 + 1], M.Grass)
+			end
+		else
+			for _, angle in { 45, -45 } do
+				for k = -3, 3 do
+					o.creerPart({ Name = "Maillon", Size = V(0.5, 0.26, 0.2), CFrame = proche.CFrame * CFrame.Angles(0, 0, math.rad(angle)) * CFrame.new(k * 0.52, 0, -0.95), Color = rgb(150, 146, 164), Material = M.Metal, CanCollide = false }, chaine)
+				end
+			end
+			o.creerPart({ Name = "Cadenas", Size = V(0.7, 0.7, 0.3), CFrame = proche.CFrame * CFrame.new(0, 0, -1.1), Color = ROUGE, Material = M.Metal, CanCollide = false }, chaine)
+		end
 		chaine.Parent = proche
 		o.jouerSon("metal", proche.Position, 0.9)
 		P.pose(joueur, "cadenas")
@@ -3969,7 +4010,7 @@ return function(o)
 						p:Destroy()
 						e.entrave = t + CONFIG.PiegeDuree
 						o.jouerSon("metal", h.Position, 1)
-						o.alerte({ j }, "CLAC ! Un piège à loup", ROUGE, 2)
+						o.alerte({ j }, "CLAC ! " .. chasseur().piege, ROUGE, 2)
 						if m.proprio then
 							o.effetClient:FireClient(m.proprio, "leurre", h.Position)
 							o.alerte({ m.proprio }, "Un raton est pris dans ton piège !", ROUGE, 2.5)

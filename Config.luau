@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "59 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "60 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -206,19 +206,35 @@ local CONFIG = {
 		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Cadenas", recharge = 28, effet = "Enchaîne le butin proche" },
 		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence total : il ne t'entend pas venir" },
 	},
-	-- Les chasseurs : même force, même vitesse, mêmes touches. Deux capacités changent de forme ; `court` tient sous le bouton.
+	-- Les chasseurs : même force, même vitesse, mêmes touches. Deux capacités changent de forme (2 et 5) ; les trois autres font la même chose sous un autre nom et une autre allure. `court` tient sous le bouton, `dessin` est son icône.
+	-- teinte : la couleur de ses boutons ; frappe : l'icône de son coup, au doigt ; sent : le mot de sa jauge d'approche ; piege : ce qu'il pose ; traces : couleurs des traces du Flair.
 	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? } ; jouée par l'ordinateur, elle est dans BotCerf.gardiens. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
 	Chasseurs = {
-		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.5 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {} },
+		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.5 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {},
+			teinte = Color3.fromRGB(255, 181, 46), frappe = "hache", sent = "Odeur", piege = "Piège à loup", traces = { Color3.fromRGB(239, 59, 47) } },
 		bouffon = { -- on l'entend toujours arriver : le danger, c'est quand ses grelots se taisent
 			nom = "Le Bouffon", un = "un bouffon qui joue encore", accueil = "Le roi est mort, le spectacle continue. Trouve ton public.", victoire = "Le Bouffon a eu le dernier mot !",
 			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
-			capacites = { [2] = { nom = "Révérence", court = "Salut", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Pantin", court = "Pantin", effet = "Figé et muet, puis tu frappes. 5 pour en sortir", duree = 10 } },
+			teinte = Color3.fromRGB(196, 128, 255), frappe = "marotte", sent = "Public", piege = "Boîte à ressort", traces = { Color3.fromRGB(255, 206, 70), Color3.fromRGB(236, 66, 76), Color3.fromRGB(84, 186, 246), Color3.fromRGB(196, 128, 255) },
+			capacites = {
+				{ nom = "Confettis", court = "Confettis", dessin = "confettis", effet = "Des confettis marquent les traces fraîches" },
+				{ nom = "Révérence", court = "Salut", dessin = "reverence", effet = "Tout droit, à grand bruit" },
+				{ nom = "Boîte à ressort", court = "Boîte", dessin = "ressort", effet = "Bondit sur le premier raton venu" },
+				{ nom = "Gros nœud", court = "Nœud", dessin = "noeud", effet = "Emballe le butin proche, long à défaire" },
+				{ nom = "Pantin", court = "Pantin", dessin = "pantin", effet = "Figé et muet, puis tu frappes. 5 pour en sortir", duree = 10 },
+			},
 		},
 		creature = {
 			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
 			charge = { 0.7, 64, 1.5, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
-			capacites = { [2] = { nom = "Glissement", court = "Glisse", effet = "File droit sur un raton en vue" }, [5] = { nom = "Grésillement", court = "Néons", effet = "Les néons sautent, on ne te situe plus", duree = 5 } },
+			teinte = Color3.fromRGB(150, 214, 226), frappe = "griffes", sent = "Présence", piege = "Flaque noire", traces = { Color3.fromRGB(206, 232, 236) },
+			capacites = {
+				{ nom = "Empreintes", court = "Traces", dessin = "patte", effet = "Les pas récents ressortent en blanc" },
+				{ nom = "Glissement", court = "Glisse", dessin = "glisse", effet = "File droit sur un raton en vue" },
+				{ nom = "Flaque noire", court = "Flaque", dessin = "flaque", effet = "Retient les pattes de qui marche dedans" },
+				{ nom = "Moisissure", court = "Moisi", dessin = "moisi", effet = "Recouvre le butin proche, long à gratter" },
+				{ nom = "Grésillement", court = "Néons", dessin = "neon", effet = "Les néons sautent, on ne te situe plus", duree = 5 },
+			},
 		},
 	},
 	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
@@ -285,7 +301,7 @@ local CONFIG = {
 		souffle = "À bout de souffle ! Marche un instant, il revient vite.",
 		copain = "Un copain est à terre. Va près de lui et {tenir} pour le relever.",
 		lancer = "Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.",
-		cadran = "Un point rouge sur ton cadran, à gauche : un bruit vient de là.",
+		cadran = "Un arc autour du centre : un bruit, dans ton dos ou sur le côté. Tourne-toi vers lui.",
 		cachette = "Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.",
 	},
 	-- Les signaux de la roue (B maintenu) : offerts, lus par les ratons seulement. Pour jouer ensemble sans micro. `anim` : le geste, une animation livrée par Roblox.
@@ -562,7 +578,7 @@ Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.
 À bout de souffle ! Marche un instant, il revient vite.|Out of breath! Walk a moment, it comes back fast.
 Un copain est à terre. Va près de lui et {tenir} pour le relever.|A friend is down. Get close and {tenir} to revive them.
 Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.|Throw it ({frapper}). It stuns the hunter; anywhere else, the noise lures him.
-Un point rouge sur ton cadran, à gauche : un bruit vient de là.|A red dot on your dial, on the left: a noise came from there.
+Un arc autour du centre : un bruit, dans ton dos ou sur le côté. Tourne-toi vers lui.|An arc around the center: a noise, behind you or to the side. Turn towards it.
 Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.|They hide in wardrobes, under beds, in bathtubs. Search.
 Tu es un raton voleur|You are a raccoon burglar
 Entrez dans la maison et volez assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
@@ -1394,6 +1410,27 @@ Dodo debout|Standing nap
 Il imite le patron|He imitates the boss
 Chef d'orchestre|Conductor
 La symphonie des casseroles|The symphony of pans
+Odeur|Scent
+Public|Audience
+Présence|Presence
+Boîte à ressort|Jack-in-the-box
+Boîte|Box
+Flaque noire|Black puddle
+Flaque|Puddle
+Confettis|Confetti
+Des confettis marquent les traces fraîches|Confetti marks fresh tracks
+Bondit sur le premier raton venu|Springs on the first raccoon to come by
+Gros nœud|Big bow
+Nœud|Bow
+Emballe le butin proche, long à défaire|Wraps nearby loot, slow to undo
+Empreintes|Footprints
+Traces|Tracks
+Les pas récents ressortent en blanc|Recent steps show up in white
+Retient les pattes de qui marche dedans|Holds the paws of whoever steps in it
+Moisissure|Mold
+Moisi|Mold
+Recouvre le butin proche, long à gratter|Covers nearby loot, slow to scrape off
+CLAC ! {a}|SNAP! {a}
 ALARME ! Finissez vite !|ALARM! Finish up, fast!
 LA CHASSE EST BONNE|A GOOD HUNT
 ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!

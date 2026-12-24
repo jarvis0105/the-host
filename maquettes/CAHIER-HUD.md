@@ -15,11 +15,11 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 ## Cerf : prédateur, silencieux
 | Zone | Contenu | Lit |
 |---|---|---|
-| Bas gauche | Radar : la ramure donne la **distance**, la couronne et le point rouge la **direction** | `Proximite`, `Bruit`, effets `bruit` et `leurre` |
+| Autour du centre | Un arc par bruit entendu dans le dos ou sur le côté (trois au plus, quatre secondes), avec sa distance ; rien si le bruit est devant : la maison le montre déjà | effets `bruit` et `leurre` |
 | Haut centre | Temps et butin perdu en rouge | `Reste`, `Livres`, `Quota` |
-| Haut gauche | Le nom du chasseur | |
+| Haut gauche | Le nom du chasseur ; dessous, trois barres : un raton est près | `Proximite` |
 | Haut droite | Un nom par raton : seul s'il est libre, sinon suivi de son état (« à terre, 9 s », « en cage », « éliminé ») ; dessous, la consigne | `Statut`, `DeboutA` |
-| Bas centre | Cinq capacités ; leurs explications pendant le réveil seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
+| Bas centre | Cinq capacités, aux noms, icônes et couleur du chasseur (`Chasseurs`, `Config.luau`) ; leurs explications pendant le réveil seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
 | Dans la maison | Lueur ambre d'un raton au sac plein ou qui porte le gros lot, rouge d'un raton à terre ; rien s'il est discret ou caché | `Sac`, `SacMax`, `Porte`, `Statut`, `Allure`, `Cache` |
 | Réveil | Paupières qui s'ouvrent, petit compte à rebours | `Reveil` |
 
@@ -37,7 +37,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 ## Téléphone
 - Boutons ronds de 53 px (62 px pour l'action principale), en deux arcs autour du **saut de Roblox**, qu'il ne faut jamais recouvrir. Réglages : `arc` et `angle` dans `creerAction`, `Client.client.luau`.
 - Recharge : un anneau de traits autour du bouton, les secondes au centre.
-- **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite. Trois écarts, à cause des pouces : le sac se range sous le plan, le radar du cerf sous son nom, la flèche de la camionnette disparaît (le plan suffit).
+- **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite. Deux écarts, à cause des pouces : le sac se range sous le plan, la flèche de la camionnette disparaît (le plan suffit).
 
 ## Menus et hub
 - Les mêmes plaques et tuiles que le HUD, tirées de `Interface.luau` : `UI.panneau`, `UI.lisere`, `UI.bouton`, `UI.choix`. Ne pas refaire un style à part dans un menu.
@@ -49,4 +49,4 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - Une fenêtre ouverte assombrit la place et cache le bandeau du haut. Au doigt, elle prend toute la hauteur.
 
 ## À ne pas changer
-Ramure du radar, polices, palette, centre libre, séparation nette des deux rôles.
+Polices, palette, centre libre, séparation nette des deux rôles.

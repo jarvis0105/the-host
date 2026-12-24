@@ -314,11 +314,14 @@ local POSES = {
 	embuscade = { 1.2, function(t) -- il se tasse et se cache derrière ses mains
 		return plier({ Waist = A(-30), Neck = A(-4, math.sin(t * 4) * 14), LeftShoulder = A(74, 0, 26), RightShoulder = A(74, 0, -26), LeftElbow = A(105), RightElbow = A(105) }, 34)
 	end, CFrame.new(-0.9, 0.5, 0.5) * A(15, 0, 28) },
-	statue = { 10, function() -- sans un geste, comme une marionnette qu'on a lâchée
-		local p = {}
-		for _, nom in { "Root", "Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle" } do
+	statue = { 10, function(t) -- pendu à ses fils : les coudes hauts, les mains qui tombent. Il oscille à peine, et sa tête finit toujours par pencher vers toi
+		local p, k = {}, math.sin(t * 1.1)
+		for _, nom in { "Root", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle" } do
 			p[nom] = CFrame.identity
 		end
+		p.Waist, p.Neck = A(-9, k * 3, k * 2.5), A(-12, 0, 14 + math.min(t, 6) * 2 - k * 4)
+		p.LeftShoulder, p.RightShoulder = A(20, 0, -58 - k * 3), A(20, 0, 58 - k * 3)
+		p.LeftElbow, p.RightElbow, p.LeftWrist = A(78 + k * 4), A(78 - k * 4), A(-62 + k * 8)
 		return p
 	end },
 	mur = { 1.4, function(t) -- les bois plantés dans le mur : il pousse, il tire, il pédale… plop
@@ -1609,7 +1612,7 @@ local function majTactile()
 		local loin, a = rayon + (t[3] == 1 and 55 or 139), math.rad(t[4])
 		t[1].Position = UDim2.new(1, math.cos(a) * loin - sautX, 1, -math.sin(a) * loin - sautY)
 		if t[1].Name == "Danser" then -- on ne danse pas dans l'urgence : petit, en haut, à gauche du plan
-			t[1].Position, t[1].Size = UDim2.new(1, -150, 0, 40), UDim2.fromOffset(56, 56)
+			t[1].Position, t[1].Size = role() == "proprio" and enPartie() and UDim2.fromOffset(250, 40) or UDim2.new(1, -150, 0, 40), UDim2.fromOffset(56, 56) -- à droite, le chasseur lit les noms des ratons
 		end
 	end
 	for _, t in tactiles do
