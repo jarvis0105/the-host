@@ -1505,7 +1505,7 @@ C.Articles = {
 	{ id = "pelage_flamme", onglet = "skins", nom = "Bandit de flammes", prix = 1500, slot = "pelage", couleur = rgb(56, 34, 32), clair = 0.14, ventre = rgb(38, 24, 24), nuit = rgb(24, 16, 18), costume = flamme, effet = "Il brille à la décharge, pas en partie" },
 	{ id = "pelage_roi", onglet = "skins", nom = "Roi de minuit", prix = 1800, slot = "pelage", couleur = rgb(44, 50, 112), clair = 0.25, ventre = rgb(168, 176, 220), nuit = rgb(22, 22, 52), costume = roi, effet = "La couronne s'efface sous un autre chapeau" },
 	{ id = "pelage_lune", onglet = "skins", nom = "Lumière de la lune", prix = 1200, slot = "pelage", couleur = rgb(186, 194, 222), clair = 0.3, ventre = rgb(214, 220, 240), nuit = rgb(58, 66, 112), costume = lune, effet = "Un croissant derrière la tête" },
-	{ id = "pelage_dechet", onglet = "skins", nom = "Déchet toxique", prix = 700, slot = "pelage", couleur = rgb(112, 122, 62), clair = 0.25, ventre = rgb(176, 192, 104), nuit = rgb(58, 46, 66), costume = dechet, effet = "Tombé dans le fût. Il a gardé le fût" },
+	{ id = "pelage_dechet", plat = true, onglet = "skins", nom = "Déchet toxique", prix = 700, slot = "pelage", couleur = rgb(112, 122, 62), clair = 0.25, ventre = rgb(176, 192, 104), nuit = rgb(58, 46, 66), costume = dechet, effet = "Tombé dans le fût. Il a gardé le fût" },
 	{ id = "pelage_ombre", onglet = "skins", nom = "Ombre", prix = 900, slot = "pelage", couleur = rgb(56, 50, 74), clair = 0.4, ventre = rgb(100, 92, 124), nuit = rgb(30, 27, 38), costume = ombre, effet = "L'air invisible. Seulement l'air." },
 	{ id = "pelage_epice", onglet = "skins", nom = "Pain d'épice", prix = 600, slot = "pelage", couleur = rgb(172, 104, 52), clair = 0.12, ventre = rgb(196, 126, 68), nuit = rgb(132, 76, 38), costume = epice, effet = "Glaçage maison, ne pas croquer" },
 	{ id = "pelage_ecureuil", onglet = "skins", nom = "Écureuil", prix = 650, slot = "pelage", couleur = rgb(178, 86, 38), clair = 0.2, ventre = rgb(250, 230, 192), nuit = rgb(108, 52, 28), costume = ecureuil, effet = "Un raton très bien déguisé" },
@@ -2374,7 +2374,7 @@ do
 	}
 	local PEINTS = { Rond = true, Masque = true, Joue = true, Ventre = true, Oreille = true, Pavillon = true, Queue = true }
 	-- { « Vie », taille, place, couleur }, en crâne : l'œil est une bille enfoncée dans l'orbite
-	local YEUX = { { "Oeil", V(0.43, 0.52, 0.26), V(0.45, 0.41, -0.75), rgb(238, 236, 244) }, { "Pupille", V(0.36, 0.47, 0.2), V(0.42, 0.41, -0.8), rgb(16, 12, 18) }, { "Reflet", V(0.11, 0.13, 0.06), V(0.385, 0.48, -0.895), rgb(255, 255, 255) } }
+	local YEUX = { { "Oeil", V(0.44, 0.44, 0.24), V(0.52, 0.3, -0.7), rgb(238, 236, 244) }, { "Pupille", V(0.34, 0.39, 0.2), V(0.485, 0.3, -0.745), rgb(16, 12, 18) }, { "Reflet", V(0.09, 0.1, 0.05), V(0.44, 0.35, -0.835), rgb(255, 255, 255) } }
 	local QUEUE = { { 0.8, 0.6, -0.1 }, { 1.05, 0.98, -0.12 }, { 1.24, 1.38, -0.2 }, { 1.3, 1.8, -0.28 }, { 1.2, 2.2, -0.3 }, { 0.98, 2.58, -0.26 }, { 0.76, 2.9, -0.18 } } -- { grosseur, recul, hauteur }, en crâne
 	function C.modeler(corps)
 		local lot, poils = {}, require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).PoilRatons or 0
@@ -2412,7 +2412,7 @@ do
 		end
 		corps.Details:ClearAllChildren()
 		for cote, sens in { Left = 1, Right = -1 } do -- des épaules tombantes de bête : les bras partent de plus près du cou, et de plus bas
-			local pas = V(sens * corps[cote .. "UpperArm"].Size.X * 0.4, corps.UpperTorso.Size.Y * -0.1, 0)
+			local pas = V(sens * corps[cote .. "UpperArm"].Size.X * 0.2, corps.UpperTorso.Size.Y * -0.1, 0)
 			for _, nom in { "UpperArm", "LowerArm", "Hand" } do
 				corps[cote .. nom].CFrame += pas
 			end

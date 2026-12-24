@@ -173,10 +173,10 @@ local function modele(nom, gauche)
 	local function membre(nomMembre, taille, cf, liste, matiere)
 		local p = membres[(gauche and "Left" or "Right") .. nomMembre]
 		for _, q in pattes and pattes:GetChildren() or {} do
-			if q:GetAttribute("Patte") == p.Name then -- sculptée : cinq doigts, à ses proportions, tendus vers l'avant
+			if q:GetAttribute("Patte") == p.Name then -- sculptée : à ses proportions, les doigts dans le prolongement du bras
 				p = q
 				taille = nomMembre == "Hand" and q.Size * 1.15 or taille
-				cf *= nomMembre == "Hand" and CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(-58), 0, 0) or CFrame.identity
+				cf *= nomMembre == "Hand" and CFrame.new(0, 0, -0.25) * CFrame.Angles(math.rad(-12), 0, 0) or CFrame.identity
 			end
 		end
 		p = p:Clone()
