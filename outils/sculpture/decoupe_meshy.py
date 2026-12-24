@@ -43,7 +43,7 @@ epais=np.array([ep(i) for i in range(len(TV))])  # un tissu mince ne déborde pa
 NOIR=None;VIDE=np.zeros(len(TV),bool)
 if BOUF:  # les yeux et la gueule : un seul point de la texture, noir et mat. Rien ne s'y reflète
     from PIL import Image;im_=Image.open(GR+'/bouffon_couleur.png').convert('RGB');px=np.asarray(im_).astype('f4')/255;lu=px.mean(-1);uvi=lambda q:(np.clip(((1-q[...,1])*2048).astype(int),0,2047),np.clip((q[...,0]*2048).astype(int),0,2047));ld=lu[uvi(UV[T])].max(1)
-    R3,U3=r_[TV],u_[TV];oeil=((abs(R3+.024)<.0165)|(abs(R3-.029)<.0165)).all(1)&(U3>-.013).all(1)&(U3<.018).all(1);bou=(R3>-.040).all(1)&(R3<.057).all(1)&(U3<LH(R3)+.004).all(1)&(U3>-.068).all(1);prof=BR[TV][:,:,1].max(1)<-.12
+    R3,U3=r_[TV],u_[TV];oeil=((abs(R3+.024)<.0165)|(abs(R3-.029)<.0165)).all(1)&(U3>-.013).all(1)&(U3<.018).all(1);bou=(R3>-.040).all(1)&(R3<.057).all(1)&(U3<LH(R3)+.004).all(1)&(U3>np.interp(R3,(-.040,-.033,-.020,0,.010,.025,.040,.055),(-.022,-.034,-.051,-.064,-.066,-.058,-.042,-.017))).all(1);prof=BR[TV][:,:,1].max(1)<-.12
     VIDE=prof&(tl==NP.index('Head'))&((oeil&(ld<.45))|(bou&((ld<.30)|(BR[TV][:,:,1].mean(1)>np.interp(abs(R3.mean(1)-.008),(0,.05),(-.231,-.203))))))
     from scipy.ndimage import uniform_filter;a,b=np.unravel_index(uniform_filter(lu,41).argmin(),lu.shape);a,b=np.clip(a,24,2023),np.clip(b,24,2023);NOIR=((b+.5)/2048,1-(a+.5)/2048)
     for q,c in(('couleur',(0,0,0)),('relief',(128,128,255)),('mr',(255,255,0))):
