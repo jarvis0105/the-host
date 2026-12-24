@@ -147,7 +147,7 @@ brancherPas(function()
 		duel() avancer(0.2)
 		assert(manche.intrus[A] == "aterre" and not D:GetAttribute("Embuscade"), "embuscade : coup double, puis finie")
 		Partie.reveler(A, 4)
-		duel() avancer(0.2) assert(etat[A].vie == 2, "touche apres l'elan : " .. etat[A].vie)
+		duel() avancer(0.2) assert(manche.intrus[A] == "aterre", "un seul coup met a terre") Partie.reveler(A, 4)
 		duel() teleporter(A, CFrame.new(V(0, 4, -30))) avancer(0.2) assert(etat[A].vie == 4, "esquive")
 		duel() manche.sonne = os.clock() + 1 avancer(0.2) assert(etat[A].vie == 4, "annule si sonne")
 		-- poursuite : les deux courent
@@ -616,7 +616,8 @@ do
 				end
 				assert(#etat[A].sac == 2, "deux objets")
 				Partie.degats(A, 1)
-				assert(#etat[A].sac == 2 - (c.chute or 1), id .. " : il en reste " .. #etat[A].sac)
+				assert(manche.intrus[A] == (c.mortel and "aterre" or "actif") and #etat[A].sac == (c.mortel and 0 or 1), id .. " : il en reste " .. #etat[A].sac)
+				if c.mortel then Partie.reveler(A, 4) end
 				-- livraison : combien de cœurs ?
 				etat[A].vie = 1
 				if #etat[A].sac == 0 then
@@ -841,7 +842,7 @@ do
 				assert(#g.porteurs == 1 and g.porteurs[1] == A and B:GetAttribute("Porte") == nil, "trop loin : le second lâche")
 				teleporter(B, CFrame.new(ici(A) + V(4, 0, 0))) actions[prompt](B)
 				etat[A].invulnerable = 0
-				assert(Partie.degats(A, 1, ici(A) + V(1, 0, 0)), "touché")
+				assert(Partie.degats(A, 1), "touché")
 				assert(not etat[A].gros and g.porteurs[1] == B and #g.porteurs == 1 and A:GetAttribute("Porte") == nil, "sous le coup, il lâche ; l'autre tient bon")
 				actions[prompt](B)
 				assert(#g.porteurs == 0 and g.objet.Anchored and not g.objet:FindFirstChild("Lien") and (g.objet.Position - ici(B)).Magnitude < 6 and prompt.ActionText:find("Soulever"), "reposé")

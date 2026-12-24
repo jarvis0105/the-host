@@ -38,7 +38,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 | E | Voler, soulever ou poser le gros lot, se cacher, relever un copain | 2 | Charge (gare aux murs) |
 | G | Capacité de ta classe | 3 | Piège à loup (3 au plus) |
 | T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
-| F / B | Lampe / emote | 5 | Embuscade : silence, puis coup double |
+| F / B | Lampe / emote | 5 | Embuscade : silence total |
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
@@ -49,8 +49,8 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 **Chasseurs** : le cerf au manoir, au chalet et à l'abandonnée. Mêmes force, vitesse et touches pour les autres ; seules les touches 2 et 5 changent (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
 | | 2 | 5 |
 |---|---|---|
-| **Le Chevalier** (château) | Charge de garde : tout droit, à grand bruit | Fausse statue : figé comme les armures du décor, 10 s au plus, puis coup double |
-| **La Créature** (Backrooms) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s, puis coup double |
+| **Le Chevalier** (château) | Charge de garde : tout droit, à grand bruit | Fausse statue : figé comme les armures du décor, 10 s au plus |
+| **La Créature** (Backrooms) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s |
 
 Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs n'est en vente : le créateur les reprendra lui-même ; qui en a déjà un le garde.
 
@@ -62,6 +62,8 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 **Un décor par lieu** ([dehors](apercus/exterieurs.jpg), [dedans](apercus/interieurs.jpg)) : le château, le chalet, l'abandonnée et les Backrooms remplacent 8 à 9 types de meubles par les leurs (`LIEUX.MEUBLES`), à la même place et dans la même boîte de collision, donc les cachettes et le chemin du bot ne changent pas. Le chalet a un grand toit de neige et un balcon à la place des tours (`LIEUX.chaletDehors`) ; l'abandonnée a une tour écroulée et un toit crevé (`LIEUX.ruine`). Tout est dans `Partie.luau`.
 
 **Un plan par lieu** ([images](apercus/plans.jpg)) : des cloisons tombent, d'autres se montent, selon le lieu (`S.agencer` dans `Salon.luau`). Le château a une longue nef à colonnes, le chalet une grande pièce autour du feu, l'abandonnée des murs crevés ; les Backrooms n'ont plus d'étage, et leurs cloisons changent à chaque partie. `node test_plans.mjs <lieu>` vérifie que tout se rejoint.
+
+**Reconnaître un lieu** : les pièces changent de place d'un lieu à l'autre (chambres, cuisine, salle de bain), chacun a ses meubles, ses murs, ses portes et sa lumière. Le château : orgue, gisants, ossuaires, torches. Le chalet : rondins, laine verte, peaux. L'abandonnée : un arbre dans le salon, herbe, flaques, lueur verte. Les Backrooms : des bureaux, plus rien d'une maison. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
 **Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
 
@@ -79,7 +81,7 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
-**Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de moins, courant qui saute, chasseur à l'oreille fine, sacs percés, maison vidée, livraisons qui soignent mieux). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs fait sa première partie. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
+**Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de moins, courant qui saute, chasseur à l'oreille fine, pièges mortels, maison vidée, livraisons qui soignent mieux). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs fait sa première partie. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
 
 **Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
 
@@ -119,7 +121,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison rend un cœur et tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
-- Quatre cœurs. À zéro, le raton est à terre 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
+- **Un seul coup du chasseur (hache ou charge) met à terre** (`CoupMortel` dans `Config.luau` ; `false` rend l'ancienne règle, deux coups). Les quatre cœurs ne servent plus qu'aux pièges à loup, un cœur chacun. À terre, le raton a 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.

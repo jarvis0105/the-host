@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "33.2 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "34 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -11,14 +11,14 @@ local CONFIG = {
 	},
 	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
 	-- duree et quota s'ajoutent, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
-	-- coupures : secondes entre deux pannes ; chute : objets perdus par coup ; choix : objets en plus du quota (6 d'habitude) ; soin : cœurs par livraison.
+	-- coupures : secondes entre deux pannes ; mortel : un piège met à terre comme la hache ; choix : objets en plus du quota (6 d'habitude) ; soin : cœurs par livraison.
 	ChanceContrat = 0.7,
 	Contrats = {
 		commande = { nom = "Commande spéciale", effet = "%s : payé triple", prix = 3 },
 		express = { nom = "Livraison express", effet = "Une minute de moins, ratons payés x1,5", duree = -60, gains = 1.5 },
 		panne = { nom = "Quartier en panne", effet = "Le courant saute souvent, ratons payés x1,25", coupures = { 26, 40 }, gains = 1.25 },
 		oreilles = { nom = "Oreilles fines", effet = "On entend les ratons de plus loin, ratons payés x1,3", ouie = 1.35, gains = 1.3 },
-		perces = { nom = "Sacs percés", effet = "Un coup fait tomber deux objets, ratons payés x1,25", chute = 2, gains = 1.25 },
+		perces = { nom = "Pièges mortels", effet = "Un piège à loup met à terre, ratons payés x1,25", mortel = true, gains = 1.25 },
 		videe = { nom = "Maison vidée", effet = "Un objet de moins à livrer, mais bien moins de choix", quota = -1, choix = 2 },
 		cassecroute = { nom = "Casse-croûte", effet = "Chaque livraison rend deux cœurs, ratons payés x0,8", soin = 2, gains = 0.8 },
 	},
@@ -38,10 +38,10 @@ local CONFIG = {
 	-- La lumière de chaque lieu, en partie : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
 		manoir = { ambiante = Color3.fromRGB(50, 50, 66), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chalet = { ambiante = Color3.fromRGB(54, 58, 76), contraste = 0.13, saturation = -0.06, teinte = Color3.fromRGB(250, 248, 246) },
-		abandonnee = { ambiante = Color3.fromRGB(46, 52, 57), contraste = 0.15, saturation = -0.2, teinte = Color3.fromRGB(244, 250, 240) },
-		chateau = { ambiante = Color3.fromRGB(46, 49, 72), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(246, 246, 255) },
-		backrooms = { ambiante = Color3.fromRGB(66, 60, 40), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
+		chalet = { ambiante = Color3.fromRGB(84, 74, 66), contraste = 0.1, saturation = 0.04, teinte = Color3.fromRGB(255, 246, 232) },
+		abandonnee = { ambiante = Color3.fromRGB(42, 58, 54), contraste = 0.16, saturation = -0.3, teinte = Color3.fromRGB(228, 246, 236), brume = { 26, 150, Color3.fromRGB(28, 40, 37) } },
+		chateau = { ambiante = Color3.fromRGB(40, 48, 88), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
+		backrooms = { ambiante = Color3.fromRGB(84, 77, 50), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
 	Lampes = {
@@ -103,6 +103,7 @@ local CONFIG = {
 	-- Les outils, un seul à la fois, offerts par le rang (articles « outil_… » du Catalogue).
 	Haltere = 0.7, -- part du poids qui reste
 	PlacesSacoche = 1,
+	CoupMortel = true, -- un seul coup du chasseur (hache, charge) met à terre ; false : un cœur par coup, comme avant
 	Vies = 4,
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	BotCerf = {
@@ -125,7 +126,7 @@ local CONFIG = {
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
 			fouille = { 0.08, 0.2, 0.4, 0.62 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
-			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (coup double : jamais au début)
+			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (jamais au début)
 			charge = { 0.015, 0.03, 0.055, 0.11 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
@@ -149,7 +150,7 @@ local CONFIG = {
 		{ id = "charge", touche = Enum.KeyCode.Two, bouton = Enum.KeyCode.ButtonL2, nom = "Charge", recharge = 14, effet = "Fonce. Attention aux murs" },
 		{ id = "piege", touche = Enum.KeyCode.Three, bouton = Enum.KeyCode.ButtonR1, nom = "Piège", recharge = 16, effet = "Immobilise un raton" },
 		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Cadenas", recharge = 28, effet = "Enchaîne le butin proche" },
-		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence, puis coup double" },
+		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence total : il ne t'entend pas venir" },
 	},
 	-- Les chasseurs : même force, même vitesse, mêmes touches. Deux capacités changent de forme ; `court` tient sous le bouton.
 	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? } ; jouée par l'ordinateur, elle est dans BotCerf.gardiens. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
@@ -158,12 +159,12 @@ local CONFIG = {
 		chevalier = {
 			nom = "Le Chevalier", un = "un chevalier très susceptible", accueil = "On touche à ton argenterie. L'honneur du gîte est en jeu.", victoire = "Le Chevalier a sauvé l'argenterie !",
 			charge = { 1.7, 44, 1.5, true }, sons = { "metal", "grince" }, cri = { "metal", 0.5 },
-			capacites = { [2] = { nom = "Charge de garde", court = "Garde", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Fausse statue", court = "Statue", effet = "Figé comme une armure, puis coup double. 5 pour en sortir", duree = 10 } },
+			capacites = { [2] = { nom = "Charge de garde", court = "Garde", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Fausse statue", court = "Statue", effet = "Figé comme une armure, puis tu frappes. 5 pour en sortir", duree = 10 } },
 		},
 		creature = {
 			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
 			charge = { 0.7, 64, 1.5, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
-			capacites = { [2] = { nom = "Glissement", court = "Glisse", effet = "File droit sur un raton en vue" }, [5] = { nom = "Grésillement", court = "Néons", effet = "Les néons sautent, puis coup double", duree = 5 } },
+			capacites = { [2] = { nom = "Glissement", court = "Glisse", effet = "File droit sur un raton en vue" }, [5] = { nom = "Grésillement", court = "Néons", effet = "Les néons sautent, on ne te situe plus", duree = 5 } },
 		},
 	},
 	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
@@ -224,7 +225,7 @@ local CONFIG = {
 		sac = "Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.",
 		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit.",
 		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
-		touche = "Un coup coûte un cœur et fait tomber du butin. Une livraison rend un cœur.",
+		touche = "Un piège coûte un cœur et fait tomber du butin. Une livraison rend un cœur.",
 		narguer = "Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.",
 		souffle = "À bout de souffle ! Marche un instant, il revient vite.",
 		copain = "Un copain est à terre. Va près de lui et {tenir} pour le relever.",
@@ -238,7 +239,7 @@ local CONFIG = {
 		{ "1. Trouve le butin", "raton3", { "lampe", "Allume ta lampe ({lampe}) : ce qui se vole brille en or." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison te rend un cœur." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "Chaque coup te coûte un cœur. À zéro, tu tombes à terre." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
+		{ "4. Reste en vie", "raton2", { "h_coeur", "Un seul coup du chasseur te met à terre. Les pièges, eux, coûtent un cœur." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },

@@ -659,8 +659,8 @@ do
 	}
 end
 local BALAYES = { Garniture = true, Tableau = true, Salon = true, ["Deer Head Sculptur"] = true } -- ce qui était posé sur l'ancien meuble
-function LIEUX.mobilier(maison, id, bloc)
-	local choix, d, n = LIEUX.MEUBLES[id], maison.dossier, 0
+function LIEUX.mobilier(maison, id, bloc, choix)
+	local d, n = maison.dossier, 0
 	if not choix then
 		return
 	end
@@ -672,7 +672,7 @@ function LIEUX.mobilier(maison, id, bloc)
 	end
 	for _, m in d:GetChildren() do
 		local dessiner = m:IsA("Model") and choix[m.Name]
-		if not dessiner then
+		if dessiner == nil or not m:IsA("Model") then
 			continue
 		end
 		local repere, t = m:GetPivot(), m:GetExtentsSize()
@@ -685,8 +685,17 @@ function LIEUX.mobilier(maison, id, bloc)
 				p:Destroy()
 			end
 		end
+		if not dessiner then -- ce meuble n'existe pas dans ce lieu : sa boîte s'en va avec lui
+			for _, p in d:GetChildren() do
+				if p.Name == "Boite" and ((p.Position - repere.Position) * Vector3.new(1, 0, 1)).Magnitude < 0.3 and p.Position.Y - p.Size.Y / 2 < repere.Position.Y + 1 and p.Position.Y + p.Size.Y / 2 > repere.Position.Y then
+					p:Destroy()
+				end
+			end
+			m:Destroy()
+			continue
+		end
 		local neuf = Instance.new("Model")
-		neuf.Name = m.Name .. "_" .. id
+		neuf.Name = m.Name == "GrandLustre" and m.Name or m.Name .. "_" .. id -- le client balance les lustres par leur nom
 		local function mettre(taille, cf, couleur, matiere, forme)
 			local p = bloc(neuf, taille, Vector3.zero, couleur, matiere, "Piece", forme)
 			p.CFrame, p.CanCollide, p.CanTouch = repere * cf, false, false
@@ -698,11 +707,17 @@ function LIEUX.mobilier(maison, id, bloc)
 		end, function(diametre, h, x, y, z, couleur, matiere, axe)
 			local cf = axe == "x" and CFrame.new(x, y + diametre / 2, z) or axe == "z" and CFrame.new(x, y + diametre / 2, z) * CFrame.Angles(0, math.pi / 2, 0) or CFrame.new(x, y + h / 2, z) * CFrame.Angles(0, 0, math.pi / 2)
 			return mettre(Vector3.new(h, diametre, diametre), cf, couleur, matiere, Enum.PartType.Cylinder)
-		end)
+		end, function(nom) -- une pièce de l'ancien meuble, qu'on garde avec sa lumière
+			local q = m:FindFirstChild(nom)
+			if q then
+				q.Parent = neuf
+			end
+			return q
+		end, repere)
 		m:Destroy()
 		neuf.Parent = d
 		n += 1
-		if n % 12 == 0 then
+		if n % 30 == 0 then
 			task.wait()
 		end
 	end
@@ -2516,9 +2531,10 @@ return function(o)
 				return corps
 			end })
 		if maison then
-			LIEUX.mobilier(maison, id, o.bloc)
+			LIEUX.mobilier(maison, id, o.bloc, P.plans and P.plans.meubles(id, LIEUX.MEUBLES[id]) or LIEUX.MEUBLES[id])
 			if P.plans then
 				P.plans.batir(maison, id, o, id == "backrooms" and rgb(194, 172, 112) or rgb(120, 116, 104), LIEUX.motif)
+				P.plans.habiller(maison, id, o)
 			end
 			LIEUX.patine(maison, id)
 		end
@@ -2879,7 +2895,7 @@ return function(o)
 		if not (m and e and h) or m.finie or e.dieu or m.intrus[joueur] ~= "actif" or os.clock() < (e.invulnerable or 0) then
 			return false
 		end
-		e.vie = math.max(e.vie - n, 0)
+		e.vie = (CONFIG.CoupMortel and origine or not origine and m.contrat.mortel) and 0 or math.max(e.vie - n, 0) -- origine : le chasseur ; sans origine, un piège à loup
 		e.invulnerable = os.clock() + CONFIG.Invulnerable
 		joueur:SetAttribute("Vie", e.vie)
 		e.nuit.recu = (e.nuit.recu or 0) + 1
@@ -2896,9 +2912,7 @@ return function(o)
 			return true
 		end
 		-- Culbute : le corps roule une seconde, un objet tombe du sac, puis il détale.
-		for _ = 1, m.contrat.chute or 1 do
-			P.lacher(joueur, true)
-		end
+		P.lacher(joueur, true)
 		e.entrave, e.elan = os.clock() + 0.6, os.clock() + 3
 		local corps, mou = o.corpsDe(joueur), nil
 		if corps then
@@ -2981,7 +2995,7 @@ return function(o)
 	function CERF.charge(joueur, h, _, m)
 		local qui, id = chasseur()
 		local duree, allure, assomme, droit = table.unpack(qui.charge)
-		if type(joueur) == "table" then -- l'ordinateur poursuit déjà vite : sa charge gagne peu de terrain, mais elle fait deux cœurs et finit parfois dans un mur
+		if type(joueur) == "table" then -- l'ordinateur poursuit déjà vite : sa charge gagne peu de terrain, mais elle met à terre et finit parfois dans un mur
 			local c = CONFIG.BotCerf.gardiens[id].charge
 			duree, allure = c[1], c[2] * CONFIG.VitesseIntrus.sprint
 		end
@@ -3146,7 +3160,7 @@ return function(o)
 			end
 		end
 	end
-	function CERF.embuscade(joueur, h, _, m, duree) -- yeux éteints, pas muets : le prochain coup fait le double
+	function CERF.embuscade(joueur, h, _, m, duree) -- yeux éteints, pas muets : elle finit au prochain coup
 		joueur:SetAttribute("EmbuscadeFin", workspace:GetServerTimeNow() + duree)
 		joueur:SetAttribute("Embuscade", true)
 		local _, id = chasseur()
