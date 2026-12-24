@@ -1537,7 +1537,7 @@ C.Articles = {
 	{ id = "tete_noel", onglet = "chapeaux", nom = "Bonnet du Père Noël", prix = 300, slot = "tete", costume = perenoel, effet = "Le raton, cette fois, pas le cerf" },
 	{ id = "tete_bois", onglet = "chapeaux", nom = "Cornes de Noël", prix = 300, slot = "tete", costume = bois, effet = "Pour vexer le chasseur" },
 	{ id = "casserole", onglet = "chapeaux", nom = "Casque passoire", prix = 120, slot = "tete", costume = passoire, effet = "Protection symbolique" },
-	{ id = "couvercle", onglet = "chapeaux", nom = "Couvercle", passe = "collection", slot = "tete", costume = couvercle, dessin = "couvercle", effet = "Avec le Pack Collectionneur" },
+	{ id = "couvercle", bas = -0.3, onglet = "chapeaux", nom = "Couvercle", passe = "collection", slot = "tete", costume = couvercle, dessin = "couvercle", effet = "Avec le Pack Collectionneur" },
 	{ id = "lunettes", onglet = "accessoires", nom = "Lunettes noires", prix = 100, slot = "visage", costume = lunettes, effet = "Sur ton nez, partout" },
 	{ id = "cou_rouge", onglet = "accessoires", nom = "Torchon rouge", prix = 100, slot = "cou", costume = bandana(rgb(206, 34, 42), rgb(158, 20, 30)), effet = "Pris sur la porte du four, noué au cou" },
 	{ id = "cou_bleu", onglet = "accessoires", nom = "Torchon bleu", prix = 100, slot = "cou", costume = bandana(rgb(44, 96, 200), rgb(28, 66, 150)), effet = "Il sent encore la vaisselle" },
@@ -1852,6 +1852,24 @@ function C.raton(corps, accrocher)
 		end
 	end
 end
+-- Un cube aux arêtes vives devient un bloc aux arêtes adoucies (« Bloc », dans le lot des ratons). Sans le lot, ou si la pièce est ronde ou lumineuse, elle reste.
+function C.doux(p)
+	local modele = game:GetService("ReplicatedStorage"):FindFirstChild("BlocDoux")
+	if not (modele and p and p:IsA("Part") and p.Shape == Enum.PartType.Block and p.Material ~= M.Neon) then
+		return p
+	end
+	local q = modele:Clone()
+	q.Name, q.Size, q.Color, q.Material, q.Transparency, q.CFrame = p.Name, p.Size, p.Color, p.Material, p.Transparency, p.CFrame
+	q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.Massless, q.CastShadow = p.Anchored, false, false, false, true, p.CastShadow
+	local lien = p:FindFirstChildOfClass("WeldConstraint")
+	if lien then
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = lien.Part0, q, q
+	end
+	q.Parent = p.Parent
+	p:Destroy()
+	return q
+end
 function C.costumer(corps, a, accrocher, enJeu)
 	local bois = a.slot == "cerf" or a.slot == "coiffe"
 	if a.slot == "pelage" or a.slot == "cerf" then
@@ -1863,12 +1881,32 @@ function C.costumer(corps, a, accrocher, enJeu)
 					p.Material = a.matiere or p.Material
 				elseif chemise then
 					p.Color = a.chemise:Lerp(Color3.new(), chemise)
+				elseif p:GetAttribute("Teint") then
+					p.Color = a[p:GetAttribute("Teint")] or p.Color -- les ratons sculptés : le ventre et les joues, puis le masque et les pattes
 				elseif a.ventre and p.Color == rgb(232, 228, 238) then -- le ventre et les joues, puis le masque et les pattes
 					p.Color = a.ventre
 				elseif a.nuit and (p.Color == rgb(26, 23, 32) or p.Color == rgb(84, 52, 30)) then -- et les bretelles du Costaud
 					p.Color = a.nuit
 				end
 			end
+		end
+	end
+	local couverts = {} -- les membres qu'un vêtement enveloppe
+	for _, q in corps:GetAttribute("Modele") and (a.rase or a.plat) and a.costume() or {} do
+		local r = RATON[q[1]]
+		if q[1] ~= T and q[2].X > r.X * 0.9 and q[2].Y > r.Y * 0.1 then
+			couverts[q[1]] = true
+		end
+	end
+	for _, p in next(couverts) and corps.Details:GetChildren() or {} do
+		local lien = p:FindFirstChildOfClass("WeldConstraint")
+		local membre = lien and lien.Part0
+		if membre and couverts[membre.Name] and (p.Name == "Rond" or p.Name == "Masque" and membre.Name:find("Lower")) then -- le corps rentre sous le tissu
+			local s, w = membre.Size * 0.97, Instance.new("WeldConstraint")
+			lien:Destroy()
+			p.Size = V(math.min(p.Size.X, s.X), math.min(p.Size.Y, s.Y * 1.1), math.min(p.Size.Z, s.Z))
+			p.CFrame = membre.CFrame
+			w.Part0, w.Part1, w.Parent = membre, p, p
 		end
 	end
 	local perche = a.slot == "tete" and corps:GetAttribute("Role") == "proprio" -- un haut-de-forme sur le cerf : entre les bois
@@ -1885,8 +1923,20 @@ function C.costumer(corps, a, accrocher, enJeu)
 			recul = V(0, 0, 1.5) -- le Costaud a déjà son sac : le jet pack s'accroche dessus
 		end
 	end
-	local sculpte = corps:GetAttribute("Sculpte")
+	local sculpte, rond = corps:GetAttribute("Sculpte"), corps:GetAttribute("Modele")
 	SCULPTE = sculpte
+	if rond and (a.slot == "tete" or a.slot == "pelage") then -- un chapeau ou une coiffe : il quitte sa casquette ou ses loupes
+		for _, q in a.costume and a.costume() or {} do
+			if q[1] == T and q[3].Y > 1.2 then
+				for _, p in corps.Details:GetChildren() do
+					if p.Name == "Coiffe" then
+						p:Destroy()
+					end
+				end
+				break
+			end
+		end
+	end
 	for _, q in a.costume and a.costume() or {} do
 		local membre = corps:FindFirstChild(q[1])
 		if sculpte and a.slot == "cerf" then
@@ -1901,11 +1951,14 @@ function C.costumer(corps, a, accrocher, enJeu)
 		end
 		if membre and not ((q[8] == "Casque" or a.slot == "pelage" and q[1] == T and q[3].Y > 1.3) and corps:GetAttribute("Coiffe")) then
 			local e, r = bois and Vector3.one or perche and Vector3.one * (sculpte and 0.48 or 0.72) or membre.Size / RATON[q[1]], q[7] or Vector3.zero
-			local place = q[3] * e + (q[8] == "Dorsal" and recul * e or perche and V(0, sculpte and 0.78 or (corps:GetAttribute("Sommet") or 1) - 0.72, sculpte and -0.2 or 0) or q[1] == B and q[3].Z < -0.5 and q[3].Y < 0.5 and V(0, 0, -avance) or Vector3.zero)
+			if rond and q[1] ~= T and not q[1]:find("Torso") then
+				e *= V(0.92, 1, 0.92) -- des pattes rondes : ce qui les serre se resserre
+			end
+			local place = q[3] * e + (q[8] == "Dorsal" and recul * e or perche and V(0, sculpte and 0.78 or (corps:GetAttribute("Sommet") or 1) - 0.72, sculpte and -0.2 or 0) or q[1] == B and q[3].Z < -0.5 and q[3].Y < 0.5 and V(0, 0, -avance) or rond and q[1] == T and q[3].Y > 1.2 and V(0, a.bas or a.slot == "pelage" and -0.17 or 0, 0) or Vector3.zero) -- le crâne sculpté est plus bas que la casquette qu'il portait
 			local k = (e.X + e.Y + e.Z) / 3 -- la place suit chaque axe, la taille garde ses proportions quand la pièce est tournée
 			local matiere = q[5] or M.SmoothPlastic
-			accrocher(corps, { q[1] }, { Name = q[8] == "Dorsal" and "Dorsal" or "Costume", Size = q[7] and q[2] * k or q[2] * e, Color = q[4], Material = enJeu and not bois and matiere == M.Neon and M.SmoothPlastic or matiere, Shape = q[6] or Enum.PartType.Block, CastShadow = false },
-				CFrame.new(place) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z)), "Accessoires")
+			C.doux(accrocher(corps, { q[1] }, { Name = q[8] == "Dorsal" and "Dorsal" or "Costume", Size = q[7] and q[2] * k or q[2] * e, Color = q[4], Material = enJeu and not bois and matiere == M.Neon and M.SmoothPlastic or matiere, Shape = q[6] or Enum.PartType.Block, CastShadow = false },
+				CFrame.new(place) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z)), "Accessoires"))
 		end
 	end
 end
@@ -1917,7 +1970,7 @@ function C.poserSac(corps, a, t, accrocher, dossier)
 	local dos = corps.UpperTorso.Size.Z / 2 + t / 2 + (cape and 0.3 or 0)
 	local function mettre(nom, taille, place, couleur, matiere, forme, r)
 		r = r or Vector3.zero
-		return accrocher(corps, { B }, { Name = nom, Size = taille * t, Color = couleur, Material = matiere or M.SmoothPlastic, Shape = forme or Enum.PartType.Block }, CFrame.new(place * t + V(0, bas, dos)) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z)), dossier)
+		return C.doux(accrocher(corps, { B }, { Name = nom, Size = taille * t, Color = couleur, Material = matiere or M.SmoothPlastic, Shape = forme or Enum.PartType.Block }, CFrame.new(place * t + V(0, bas, dos)) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z)), dossier))
 	end
 	mettre("Poche", V(1.1, 1.2, 1), Vector3.zero, a and a.couleur or rgb(156, 104, 58), a and a.matiere or M.Fabric)
 	for _, q in a and a.motif and a.motif() or {} do
@@ -1949,6 +2002,7 @@ function C.monter(l, nom)
 		p.Size, p.Color, p.Material, p.Shape = q[2], q[4], q[5] or M.SmoothPlastic, q[6] or Enum.PartType.Block
 		p.CFrame = CFrame.new(q[3]) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
 		p.Parent = m
+		p = C.doux(p)
 		table.insert(poses, { p, q[1], p.CFrame })
 	end
 	return m, poses
@@ -2295,6 +2349,90 @@ function C.armer(corps, hache, arme) -- `arme` : celle de la boutique, si le lot
 			w.Part0, w.Part1, w.Parent = corps.RightHand, p, p
 			p.Parent = hache
 		end
+	end
+end
+-- Les ratons sculptés (modeles/monstres/ratons.glb, fait par outils/sculpture/ratons.py), à la place des cubes de C.raton, sur les mêmes articulations.
+-- Aucune texture : une pièce par zone de couleur, que les skins repeignent. Sans le lot, les cubes restent.
+do
+	local GRIS, MASQUE, CREME, CUIR = 0, rgb(38, 33, 36), rgb(222, 214, 204), rgb(84, 52, 30)
+	-- Cotes du membre dans le modèle ; la tête, elle, garde ses proportions.
+	local COTES = { UpperTorso = V(1.7, 1.45, 0.9), LowerTorso = V(1.75, 0.36, 0.9), UpperArm = V(0.75, 1.1, 0.76), LowerArm = V(0.68, 1, 0.74), Hand = V(0.7, 0.28, 0.8), UpperLeg = V(0.88, 0.88, 0.86), LowerLeg = V(0.7, 0.83, 0.74), Foot = V(0.7, 0.28, 0.92) }
+	-- { nom dans le jeu, couleur ou part de pelage, matière, « Vie » }
+	local ZONES = {
+		Poil = { "Rond", GRIS }, MecheA = { "Meche", 0.09 }, MecheB = { "Meche", -0.1 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
+		Truffe = { "Truffe", rgb(22, 19, 22), M.SmoothPlastic }, Bouche = { "Museau", rgb(30, 22, 24), M.SmoothPlastic }, Croc = { "Croc", rgb(240, 232, 212), M.SmoothPlastic }, Moustache = { "Moustache", rgb(206, 200, 196), M.SmoothPlastic }, Griffe = { "Griffe", rgb(92, 80, 72), M.SmoothPlastic },
+		Sourcil = { "Sourcil", CREME, nil, "Sourcil" }, Oreille = { "Oreille", -0.3, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(196, 178, 168), nil, "Oreille" },
+	}
+	-- { lot, zone, membre, couleur, matière } ; sur la tête, à l'échelle du crâne ; ailleurs, en studs
+	local CLASSES = {
+		CorpsCarry = { { "Casquette_Calotte", T, rgb(30, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(30, 28, 34), M.Fabric, "Coiffe" }, { "Ballot_Toile", B, rgb(135, 89, 51), M.Fabric, "Ballot" }, { "Ballot_Corde", B, rgb(196, 164, 112), M.Fabric, "Ballot" }, { "Ballot_Piece", B, rgb(112, 62, 58), M.Fabric, "Ballot" } },
+		CorpsSneak = { { "Lunettes_Verres", T, rgb(12, 12, 16), M.Glass }, { "Lunettes_Monture", T, rgb(20, 18, 22), M.SmoothPlastic } },
+		CorpsBrain = { { "Loupes_Sangle", T, rgb(60, 44, 36), M.Leather, "Coiffe" }, { "Loupes_Bague", T, rgb(118, 92, 58), M.Metal, "Coiffe" }, { "Loupes_Verre", T, rgb(128, 96, 200), M.Glass, "Coiffe" } },
+		CorpsChaos = { { "Casquette_Calotte", T, rgb(176, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(140, 18, 26), M.Fabric, "Coiffe" }, { "Casquette_Ecusson", T, rgb(232, 224, 210), M.Fabric, "Coiffe" }, { "Megaphone_Corps", "RightHand", rgb(226, 220, 208), M.SmoothPlastic }, { "Megaphone_Pavillon", "RightHand", rgb(180, 28, 34), M.SmoothPlastic }, { "Megaphone_Fond", "RightHand", rgb(40, 34, 40), M.SmoothPlastic } },
+	}
+	-- { « Vie », taille, place, couleur }, en crâne : l'œil est une bille enfoncée dans l'orbite
+	local YEUX = { { "Oeil", V(0.45, 0.47, 0.32), V(0.46, 0.46, -0.79), rgb(244, 240, 230) }, { "Pupille", V(0.34, 0.37, 0.2), V(0.44, 0.455, -0.875), rgb(26, 18, 16) }, { "Reflet", V(0.1, 0.11, 0.06), V(0.38, 0.54, -0.975), rgb(255, 255, 255) } }
+	local QUEUE = { { 0.72, 0.66, -0.13 }, { 0.92, 1.1, -0.17 }, { 1.06, 1.55, -0.28 }, { 1.1, 2.02, -0.4 }, { 1.04, 2.48, -0.44 }, { 0.9, 2.92, -0.4 }, { 0.72, 3.3, -0.3 } } -- { grosseur, recul, hauteur }, en crâne
+	function C.modeler(corps)
+		local lot = {}
+		for _, q in C.Sculptures.ratons or {} do
+			lot[q[1]] = q
+		end
+		if not lot.Boule then
+			return false
+		end
+		if not game:GetService("ReplicatedStorage"):FindFirstChild("BlocDoux") then -- les joueurs s'en servent aussi : compagnons, vignettes
+			local b = lot.Bloc[2]:Clone()
+			b.Name, b.Parent = "BlocDoux", game:GetService("ReplicatedStorage")
+		end
+		local u, origine = corps.Head.Size.X * 0.866, grandir(Vector3.zero)
+		local poil = corps.UpperTorso.Color
+		local function mettre(nom, piece, membre, echelle, place, couleur, matiere, vie, taille)
+			local q = lot[piece]
+			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
+			local pelage = type(couleur) == "number" and couleur
+			p.Name, p.Size = nom, taille or q[2].Size / STATURE * echelle
+			p.Color, p.Material = pelage and poil:Lerp(Color3.new(1, 1, 1), pelage) or couleur, matiere or M.Carpet
+			p.CFrame = membre.CFrame * CFrame.new(taille and place or (q[3].Position - origine) / STATURE * echelle + place)
+			p.CastShadow = nom ~= "Meche" and nom ~= "Moustache" and not taille
+			p:SetAttribute("Patte", nom == "Masque" and membre.Name or nil) -- la vue à la première personne la reprend
+			p:SetAttribute("Pelage", pelage or nil)
+			p:SetAttribute("Teint", couleur == MASQUE and "nuit" or couleur == CUIR and "nuit" or couleur == CREME and "ventre" or nil)
+			p:SetAttribute("Vie", vie)
+			w.Part0, w.Part1, w.Parent = membre, p, p
+			p.Parent = corps.Details
+		end
+		corps.Details:ClearAllChildren()
+		for nom in lot do
+			local membre, zone = nom:match("^(%a+)_(%a+)$")
+			local cote = zone and zone:match("[DG]$")
+			local z = zone and (ZONES[zone] or cote and ZONES[zone:sub(1, -2)])
+			membre = z and corps:FindFirstChild(membre)
+			if membre and (zone ~= "Bretelles" or corps.Name == "CorpsCarry") then
+				local tete = membre.Name == T
+				mettre(z[1], nom, membre, tete and Vector3.one * u or membre.Size / (COTES[membre.Name] or COTES[membre.Name:gsub("^Left", ""):gsub("^Right", "")]), Vector3.zero, z[2], z[3], z[4])
+			end
+		end
+		for _, q in CLASSES[corps.Name] or {} do
+			local tete = q[2] == T
+			mettre(q[5] or "Classe", q[1], corps[q[2]], Vector3.one * (tete and u or 1), Vector3.zero, q[3], q[4])
+		end
+		for _, q in YEUX do
+			for _, c in { -1, 1 } do
+				mettre(q[1], "Boule", corps.Head, u, q[3] * V(c, 1, 1) * u, q[4], M.SmoothPlastic, q[1], q[2] * u)
+			end
+		end
+		for k, q in QUEUE do
+			local place = V(0, q[3], q[2]) * u
+			mettre("Queue", "Queue" .. k, corps.LowerTorso, V(q[1], q[1], 1.05) * u, place, k % 2 == 1 and GRIS or MASQUE, nil, "Queue" .. k)
+		end
+		for _, p in corps:GetChildren() do
+			if p:IsA("BasePart") then
+				p.Transparency = 1
+			end
+		end
+		corps:SetAttribute("Modele", true)
+		return true
 	end
 end
 -- Dans la galerie des portraits : un mannequin par skin sculpté (la boutique).

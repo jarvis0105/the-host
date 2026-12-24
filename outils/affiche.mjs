@@ -39,7 +39,7 @@ const sortie=(x,q)=>{const s=x.pr.Size,lu=x.ch.find(y=>/Light$/.test(y.c)&&y.c!=
 function acteur(k,[x,y,z,angle],pose,tient){const m=E(k);m.machoire=pose.Machoire;for(const d of m.desc())if(d.c==="AnimationConstraint")d.pr.Transform=pose[d.pr.Name]?A(...pose[d.pr.Name]):new CF();
  const L=assembler(m),sol=L.filter(([x])=>/Foot$/.test(x.pr.Maille||"")),B=(sol.length?sol:L.filter(([x])=>/Foot$/.test(x.pr.Name))).map(([x,c])=>c.p.Y-(Math.abs(c.r[3])*x.pr.Size.X+Math.abs(c.r[4])*x.pr.Size.Y+Math.abs(c.r[5])*x.pr.Size.Z)/2),bas=Math.min(...B),rac=m.FindFirstChild("HumanoidRootPart").pr.CFrame;
  const place=new CF(new V(x,y,z)).mul(A(0,angle)).mul(new CF(new V(-rac.p.X,-bas,-rac.p.Z)));
- const l=L.filter(([x])=>(x.pr.Transparency??0)<.9).map(([x,c])=>sortie(x,place.mul(c)));
+ const l=L.filter(([x])=>(x.pr.Transparency??0)<.9||/Hand$/.test(x.pr.Name)).map(([x,c])=>sortie(x,place.mul(c)));
  if(tient){const h=corps(tient[0]),P=h.desc().filter(x=>x.pr.Size&&x.pr.CFrame),lo=[1e9,1e9,1e9],hi=[-1e9,-1e9,-1e9];for(const x of P){const c=x.pr.CFrame.p,s=x.pr.Size;[c.X,c.Y,c.Z].forEach((v,i)=>{lo[i]=Math.min(lo[i],v-[s.X,s.Y,s.Z][i]/2);hi[i]=Math.max(hi[i],v+[s.X,s.Y,s.Z][i]/2)})}
   const mil=new CF(new V(...lo.map((v,i)=>(v+hi[i])/2))),main=place.mul(L.find(([x])=>x.pr.Name===(tient[2]||"RightHand"))[1]).mul(tient[1]);for(const x of P)l.push(sortie(x,main.mul(mil.Inverse()).mul(x.pr.CFrame)))}
  return l}

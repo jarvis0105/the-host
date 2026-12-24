@@ -35,7 +35,9 @@ def peau(nom): # la sculpture sous la même lumière plate : seule sa couleur co
     return m
 for i,o in enumerate(json.load(open(f'ecrans/S_{n}.json'))):
     if o.get('g'):
-        x=bpy.data.objects.new(str(i),peau(o['g']));R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1))@KI;S.collection.objects.link(x);continue
+        if o['g'].startswith('ratons/'):m=sculptures.maille(o['g']).copy();m.materials.clear();m.materials.append(mat(o['c'],o['m']=='Neon'))
+        else:m=peau(o['g'])
+        x=bpy.data.objects.new(str(i),m);R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1))@KI;S.collection.objects.link(x);continue
     b=wed if o['w'] else {'Cylinder':cyl,'Ball':sph}.get(o['f'],cube);m=b.copy();m.materials.clear();m.materials.append(mat(o['c'],o['m']=='Neon'))
     x=bpy.data.objects.new(str(i),m);R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1));S.collection.objects.link(x)
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co

@@ -2866,6 +2866,9 @@ do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
 	Catalogue.charger(CONFIG.Modeles3D, 12)
+	for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos" } do
+		Catalogue.modeler(MODELES[nom])
+	end
 	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then

@@ -6,10 +6,11 @@ try{M.charger("Maison",s,M.scr)}catch(e){console.log("maison",e.stack)}
 await import("./gui.mjs");
 M.charger("Costumes",`local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 local G = game:GetService("ReplicatedStorage").PortraitsPasChezMoi
-local function poser(corps, noms, props, decalage) local q = Instance.new("Part") for n, v in props do q[n] = v end q.Anchored, q.CFrame, q.Parent = true, corps[noms[1]].CFrame * decalage, corps end
+local function poser(corps, noms, props, decalage) local q = Instance.new("Part") for n, v in props do q[n] = v end q.Anchored, q.CFrame, q.Parent = true, corps[noms[1]].CFrame * decalage, corps return q end
 local function poserDans(corps, noms, props, decalage) poser(corps, noms, props, decalage) end
 -- Le simulateur ne lit pas les attributs de la place : on les remet d'après les couleurs, comme modeles/bandits.luau.
 local function marquer(m, cerf)
+	if m:GetAttribute("Modele") then return end
 	local poil = cerf and Color3.fromRGB(92, 58, 42) or m.Name == "raton1" and Color3.fromRGB(128, 120, 140) or m.Name == "raton2" and Color3.fromRGB(96, 92, 112) or m.Name == "raton3" and Color3.fromRGB(140, 128, 138) or Color3.fromRGB(176, 168, 182)
 	for _, p in m:GetDescendants() do if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon then
 		local r, v, b = math.floor(p.Color.R * 255 + 0.5), math.floor(p.Color.G * 255 + 0.5), math.floor(p.Color.B * 255 + 0.5)

@@ -63,7 +63,12 @@ for p in P:
     if fantome and not p.get('txt') and not p.get('l'):continue
     r=p['r'];M=mu.Matrix(((r[0],r[1],r[2],p['p'][0]),(r[3],r[4],r[5],p['p'][1]),(r[6],r[7],r[8],p['p'][2]),(0,0,0,1)))
     if p.get('g'):
-        z=p['s'];o=bpy.data.objects.new('p',sculptures.maille(p['g']));S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Diagonal((*z,1))@KI;continue
+        z=p['s'];me=sculptures.maille(p['g'])
+        if p['g'].startswith('ratons/'): # sans texture : la couleur de la pièce, comme dans Roblox
+            k=(p['g'],tuple(round(v,2) for v in p['c']))
+            if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(mat(p['c'],False,p['m'],0,1))
+            me=cache[k]
+        o=bpy.data.objects.new('p',me);S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Diagonal((*z,1))@KI;continue
     neon=p['m']=='Neon';z=p['s'];o3=sorted(range(3),key=lambda q:-z[q]);k=(p['f'],p['w'],tuple(round(v,2) for v in p['c']),p['m'],tuple(round(v,1) for v in z))
     if k not in cache:
         me=(w if p['w'] else {'Cylinder':cyl,'Ball':sph}.get(p['f'],cube)).copy();me.materials.clear();me.materials.append(mat(p['c'],neon,p['m'],o3[0],o3[1]));me.transform(mu.Matrix.Diagonal((*z,1)));cache[k]=me

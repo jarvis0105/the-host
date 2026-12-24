@@ -154,6 +154,7 @@ end
 local manches, gants = {}, {} -- repeintes aux couleurs du skin porté
 local corps = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
 local membres = corps and corps:WaitForChild("mains", 5)
+local pattes = membres and membres:WaitForChild("Details", 3)
 local VRAIS = { -- modèles détaillés tenus à la place des pièces simples
 	arme = { "Hache", CFrame.new(0, 1.1, 0) * CFrame.Angles(0, math.rad(-90), 0) },
 	Vase = { "Vase", CFrame.new(0, 0.75, -0.3) },
@@ -170,7 +171,15 @@ local function modele(nom, gauche)
 	end
 	-- Vraie main et vrai avant-bras (ceux des personnages), doigts vers l'avant.
 	local function membre(nomMembre, taille, cf, liste, matiere)
-		local p = membres[(gauche and "Left" or "Right") .. nomMembre]:Clone()
+		local p = membres[(gauche and "Left" or "Right") .. nomMembre]
+		for _, q in pattes and pattes:GetChildren() or {} do
+			if q:GetAttribute("Patte") == p.Name then -- sculptée : cinq doigts, à ses proportions, tendus vers l'avant
+				p = q
+				taille = nomMembre == "Hand" and q.Size * 1.15 or taille
+				cf *= nomMembre == "Hand" and CFrame.new(0, -0.05, 0.1) * CFrame.Angles(math.rad(-58), 0, 0) or CFrame.identity
+			end
+		end
+		p = p:Clone()
 		p:ClearAllChildren()
 		p.TextureID, p.Material, p.Size = "", matiere, taille
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
