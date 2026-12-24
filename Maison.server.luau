@@ -4320,6 +4320,7 @@ end
 
 place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, hall = Partie.hall, jouerSon = jouerSon })
 Salon.animer(decor, effetClient, jouerSon)
+Partie.vieillir(decor)
 
 ---------------------------------------------------------------- Boucle des manches
 

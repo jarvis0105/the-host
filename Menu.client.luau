@@ -719,7 +719,8 @@ end, "h_patte" }
 
 ---------------------------------------------------------------- Administration : visible des administrateurs (Config.Admins), et vérifiée par le serveur à chaque ordre
 
-local cibleAdmin = joueur
+local cibleAdmin, sur = joueur, false -- `sur` : on a déjà cliqué une fois sur Expulser
+local ETATS = { actif = { "libre", C.MOUSSE }, aterre = { "à terre", C.ROUILLE }, cage = { "en cage", C.JAUNE }, attrape = { "éliminé", C.ETEINT } }
 pages.admin = { "ADMIN", function(p)
 	if not joueur:GetAttribute("Admin") then
 		return
@@ -727,27 +728,89 @@ pages.admin = { "ADMIN", function(p)
 	if not cibleAdmin.Parent then
 		cibleAdmin = joueur
 	end
-	local function bloc(titre, x, y, ordres)
-		gauche(texte(p, titre, UDim2.fromOffset(400, 26), UDim2.fromOffset(x, y), 24, C.JAUNE))
+	local tableau = ReplicatedStorage.PartieEnCours
+	local enManche, moi = tableau:GetAttribute("EnManche") == true, cibleAdmin == joueur
+	local jeSuis = joueur:GetAttribute("EnPartie") == true
+	-- Des boutons en grille. Chacun : { ordre, texte, possible maintenant ?, allumé ? }. Ce qui ne servirait à rien est éteint.
+	local function grille(titre, x, y, large, parRang, ordres)
+		gauche(texte(p, titre, UDim2.fromOffset(large, 24), UDim2.fromOffset(x, y), 21, C.JAUNE))
+		local l = (large - (parRang - 1) * 8) / parRang
 		for k, d in ordres do
-			bouton(p, d[2], d[3] and C.JAUNE or C.CUIR, UDim2.fromOffset(200, 48), UDim2.fromOffset(x + (k - 1) % 2 * 208, y + 34 + (k - 1) // 2 * 56), function()
+			local b = bouton(p, d[2], d[4] and C.JAUNE or d[1] == "expulser" and sur and C.SANG or C.CUIR, UDim2.fromOffset(l, 42), UDim2.fromOffset(x + (k - 1) % parRang * (l + 8), y + 30 + (k - 1) // parRang * 48), function()
+				if d[3] == false then
+					return
+				elseif d[1] == "expulser" and not sur then
+					sur = true
+					rafraichir("admin")
+					return
+				end
+				sur = false
 				action:FireServer("admin", { d[1], cibleAdmin.UserId })
+				task.delay(0.35, rafraichir, "admin")
 			end)
+			if d[3] == false then
+				b.BackgroundTransparency, b.UIStroke.Transparency = 0.6, 0.6
+				for _, t in b:GetDescendants() do
+					if t:IsA("TextLabel") then
+						t.TextTransparency = 0.6
+					end
+				end
+			end
 		end
 	end
-	bloc("La partie", 4, 0, { { "lancer", "Lancer maintenant" }, { "geler", "Geler le cerf bot" }, { "ratons", "Ratons gagnent" }, { "cerf", "Cerf gagne" } })
-	bloc("Toi", 4, 168, { { "dieu", "Invincible", joueur:GetAttribute("Dieu") }, { "butin", "Aller au butin" }, { "camion", "Aller au camion" } })
-	bloc("Joueur choisi", 4, 336, { { "pieces", "+1000 pièces" }, { "ticket", "Prochain cerf" }, { "expulser", "Expulser" } })
-	gauche(texte(p, "Joueurs", UDim2.fromOffset(300, 26), UDim2.fromOffset(436, 0), 24, C.JAUNE))
-	local liste = defilant(p, UDim2.fromOffset(404, 330), UDim2.fromOffset(430, 28), UDim2.new(1, -20, 0, 46))
+	-- La partie d'un coup d'œil, tenue à jour tant que la page est ouverte.
+	local fiche = UI.panneau(p, UDim2.fromOffset(832, 60), UDim2.fromOffset(4, 0))
+	local voyant = cadre(fiche, { Position = UDim2.fromOffset(18, 23), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = enManche and C.MOUSSE or C.ETEINT })
+	arrondir(voyant, 7, 0)
+	local lieu = CONFIG.Lieux[tableau:GetAttribute("Lieu") or ""]
+	gauche(texte(fiche, enManche and (lieu and lieu.nom or "Partie") .. ", " .. (CONFIG.Difficultes[tableau:GetAttribute("Diff") or "normal"] or CONFIG.Difficultes.normal).nom or "Pas de partie en cours", UDim2.fromOffset(400, 26), UDim2.fromOffset(46, 7), 23, C.OS))
+	gauche(texte(fiche, #Players:GetPlayers() .. " en ligne, version " .. CONFIG.Version, UDim2.fromOffset(400, 18), UDim2.fromOffset(46, 34), 15, C.CREME))
+	local compte = texte(fiche, "", UDim2.fromOffset(330, 34), UDim2.fromOffset(486, 13), 27, C.JAUNE)
+	compte.TextXAlignment = Enum.TextXAlignment.Right
+	task.spawn(function()
+		while compte.Parent and compte:IsDescendantOf(fenetre) do
+			local r = tableau:GetAttribute("Reste") or 0
+			compte.Text = tableau:GetAttribute("EnManche") and ("%d / %d objets    %d:%02d"):format(tableau:GetAttribute("Livres") or 0, tableau:GetAttribute("Quota") or 0, r // 60, r % 60) or (tableau:GetAttribute("File") or 0) .. " en file"
+			task.wait(0.5)
+		end
+	end)
+	-- À gauche : qui est là, et ce qu'on peut faire pour lui.
+	gauche(texte(p, "Joueurs", UDim2.fromOffset(300, 24), UDim2.fromOffset(4, 72), 21, C.JAUNE))
+	local liste = defilant(p, UDim2.fromOffset(404, 178), UDim2.fromOffset(0, 100), UDim2.new(1, -20, 0, 42))
 	for _, j in Players:GetPlayers() do
-		bouton(liste, j.DisplayName, j == cibleAdmin and C.JAUNE or C.CUIR, UDim2.fromOffset(380, 46), nil, function()
-			cibleAdmin = j
+		local b = bouton(liste, "", j == cibleAdmin and C.JAUNE or C.CUIR, UDim2.fromOffset(380, 42), nil, function()
+			cibleAdmin, sur = j, false
 			rafraichir("admin")
 		end)
+		local encre = j == cibleAdmin and C.NUIT or C.OS
+		local e = j:GetAttribute("EnPartie") and (j:GetAttribute("Role") == "proprio" and { "chasseur", C.ROUILLE } or ETATS[j:GetAttribute("Statut") or ""]) or { j:GetAttribute("EnFile") and "en file" or "décharge", C.CREME }
+		gauche(texte(b, j.DisplayName .. (j == joueur and " (toi)" or ""), UDim2.fromOffset(240, 24), UDim2.fromOffset(14, 9), 20, encre)).UIStroke.Enabled = false
+		local s = texte(b, e[1], UDim2.fromOffset(104, 20), UDim2.fromOffset(262, 11), 16, j == cibleAdmin and C.NUIT or e[2])
+		s.TextXAlignment, s.UIStroke.Enabled = Enum.TextXAlignment.Right, false
 	end
-	petit(p, "Le lieu et la difficulté se choisissent dans JOUER : ton choix l'emporte sur les votes.", UDim2.fromOffset(400, 44), UDim2.fromOffset(436, 372), 15, C.CREME)
-	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(400, 20), UDim2.fromOffset(436, 424), 15, C.CREME)
+	local vivant = enManche and cibleAdmin:GetAttribute("EnPartie") == true and cibleAdmin:GetAttribute("Role") ~= "proprio"
+	grille(moi and "Pour toi" or "Pour " .. cibleAdmin.DisplayName, 4, 290, 392, 2, {
+		{ "pieces", "+1000 pièces" }, { "ticket", "Prochain chasseur" },
+		{ "soigner", "Soigner, relever", vivant }, { "vers", "Aller à lui", not moi },
+		{ "amener", "L'amener ici", not moi }, { "expulser", sur and "Sûr ? Expulser" or "Expulser", not moi },
+	})
+	-- À droite : la partie, le choix du lieu, puis soi.
+	grille("La partie", 424, 72, 412, 3, {
+		{ "lancer", "Lancer", not enManche, not enManche }, { "temps", "+1 minute", enManche }, { "geler", tableau:GetAttribute("Gele") and "Dégeler" or "Geler le bot", enManche, enManche and tableau:GetAttribute("Gele") },
+		{ "courant", "Courant", enManche }, { "ratons", "Ratons gagnent", enManche }, { "cerf", "Chasseur gagne", enManche },
+	})
+	gauche(texte(p, "Prochain lieu : ton choix l'emporte", UDim2.fromOffset(412, 24), UDim2.fromOffset(424, 202), 21, C.JAUNE))
+	UI.choix(p, ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 232), function(v)
+		action:FireServer("vote", { "Lieu", joueur:GetAttribute("Lieu") ~= v and v }) -- un second clic rend le hasard
+		task.delay(0.35, rafraichir, "admin")
+	end)
+	UI.choix(p, ordonner(CONFIG.Difficultes), joueur:GetAttribute("Difficulte") or "normal", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 280), function(v)
+		action:FireServer("vote", { "Difficulte", v })
+		task.delay(0.35, rafraichir, "admin")
+	end)
+	grille("Toi, en partie", 424, 338, 412, 2, {
+		{ "dieu", "Invincible", nil, joueur:GetAttribute("Dieu") }, { "butin", "Aller au butin", jeSuis }, { "camion", "Aller au camion", jeSuis }, { "chasseur", "Aller au chasseur", jeSuis },
+	})
 end, "h_rouage" }
 joueur:GetAttributeChangedSignal("Dieu"):Connect(function()
 	rafraichir("admin")

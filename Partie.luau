@@ -50,7 +50,7 @@ local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng)
 
 -- L'intérieur, commun à tous les lieux : papier rayé au-dessus d'un lambris crème à panneaux, plafonds clairs, damier de l'entrée au salon,
 -- tapis à médaillons. Chaque lieu le repeint ensuite à sa façon. Les motifs sont des formes simples, blanches, teintées ici.
-LIEUX.MOTIFS = { rayures = "rbxassetid://131310841128645", damier = "rbxassetid://10630078103", losanges = "rbxassetid://107560841612556",
+LIEUX.MOTIFS = { rayures = "rbxassetid://131310841128645", parquet = "rbxassetid://8538260847", planches = "rbxassetid://1310764884", damier = "rbxassetid://10630078103", losanges = "rbxassetid://107560841612556",
 	papier = "rbxassetid://7155674549", coulure = "rbxassetid://6217156141", ruissellement = "rbxassetid://11697065002", fuite = "rbxassetid://4571977428", moisi = "rbxassetid://12969181851",
 	relief = "rbxassetid://135270505646625", crepi = "rbxassetid://110632403556197", treillis = "rbxassetid://96947613328020", humide = "rbxassetid://17612497253", fissure = "rbxassetid://12969168784", lezarde = "rbxassetid://7785978998", bords = "rbxassetid://5319504754", usure = "rbxassetid://134556364798367", ombre = "rbxassetid://137565666411683" }
 LIEUX.PEINTS = { Plinthe = true, Lambris = true, Cadre = true, Moulure = true }
@@ -1752,6 +1752,62 @@ return function(o)
 
 	-- Le grand hall du hub, à l'ouest de la décharge : on arrive ici. L'escalier au nord, le passage vers la décharge à l'est, la porte de garage à l'ouest, sur la forêt.
 	-- `d` : le dossier du hub, caché pendant les parties. Mêmes outils que Hub.place.
+	-- La matière de la décharge et du hall : papier gaufré, parquet, tapis à treillis, rouille qui coule, béton fendu. Des images posées sur les grandes faces, aucune pièce de plus.
+	function P.vieillir(d)
+		local F, M, C, BLANC, rng = Enum.NormalId, Enum.Material, Color3.fromRGB, Color3.new(1, 1, 1), Random.new(12)
+		for _, p in d:GetDescendants() do
+			if not p:IsA("Part") or p.Shape ~= Enum.PartType.Block or p.Transparency > 0.05 or p.Name ~= "Hub" then
+				continue
+			end
+			local s, m, hall = p.Size, p.Material, p.Position.X < -56
+			local plat = s.Y <= math.min(s.X, s.Z)
+			local large, haut = plat and s.X or math.max(s.X, s.Z), plat and s.Z or s.Y
+			if large * haut < 34 or math.min(large, haut) < 3.4 then
+				continue
+			end
+			local function poser(face, nom, couleur, u, v, voile, rang)
+				local t = LIEUX.motif(p, face, nom, couleur, u, v, voile)
+				t.ZIndex = rang or 1
+				return t
+			end
+			if plat then
+				if m == M.WoodPlanks then
+					local dessous = p.Position.Y > 8
+					poser(dessous and F.Bottom or F.Top, dessous and "planches" or "parquet", p.Color:Lerp(BLANC, dessous and 0.3 or 0.42), 9, 9, 0)
+					if not dessous then
+						poser(F.Top, "usure", C(24, 15, 11), 21, 21, 0.72, 3).OffsetStudsU = rng:NextNumber(0, 20)
+					end
+				elseif m == M.Carpet then
+					poser(F.Top, "treillis", BLANC:Lerp(p.Color, 0.35), 4.6, 4.6, 0)
+					poser(F.Top, "usure", C(30, 16, 14), 13, 13, 0.7, 3)
+				elseif m == M.Concrete or m == M.Asphalt then
+					poser(F.Top, "usure", p.Color:Lerp(C(14, 12, 14), 0.6), 17, 17, 0.5, 2).OffsetStudsU = rng:NextNumber(0, 16)
+					if rng:NextNumber() < 0.6 then -- une seule fente par dalle
+						poser(F.Top, rng:NextNumber() < 0.5 and "fissure" or "lezarde", BLANC, math.max(large, 9), math.max(haut, 9), 0.25, 3)
+					end
+				elseif m == M.CorrodedMetal or m == M.DiamondPlate then
+					poser(F.Top, "usure", C(94, 48, 26), 12, 12, 0.45, 2)
+				end
+			else
+				for _, face in s.X > s.Z and { F.Front, F.Back } or { F.Left, F.Right } do
+					if m == M.WoodPlanks and hall and s.Y > 15 then -- les murs du hall : un vieux papier au-dessus du lambris
+						poser(face, "relief", C(126, 84, 52), 8, 8, 0)
+						poser(face, "coulure", BLANC, 14, s.Y, 0.62, 2).OffsetStudsU = rng:NextNumber(0, 13)
+						poser(face, "ombre", BLANC, large, s.Y, 0.3, 3)
+					elseif m == M.WoodPlanks then
+						poser(face, "planches", p.Color:Lerp(BLANC, 0.34), 7, 7, 0)
+						poser(face, "ombre", BLANC, large, s.Y, 0.45, 3)
+					elseif m == M.CorrodedMetal then -- la tôle des conteneurs : la rouille part du haut
+						poser(face, "ruissellement", C(168, 84, 42), rng:NextNumber(7, 11), s.Y, 0.25, 2).OffsetStudsU = rng:NextNumber(0, 7)
+						poser(face, "ombre", BLANC, large, s.Y, 0.4, 3)
+					elseif m == M.Brick or m == M.Concrete then
+						poser(face, "humide", BLANC, 11, s.Y, 0.3, 2)
+						poser(face, "coulure", BLANC, 9, s.Y, 0.5, 3)
+					end
+				end
+			end
+		end
+	end
 	function P.hall(d, h)
 		local C, V, Cy = Color3.fromRGB, Vector3.new, Enum.PartType.Cylinder
 		local NOYER, SOMBRE, NOIR, VELOURS, GALON, LAITON, CIRE, FLAMME = C(84, 50, 34), C(50, 31, 24), C(22, 20, 22), C(116, 18, 26), C(196, 150, 70), C(168, 128, 62), C(226, 206, 170), C(255, 178, 84)
@@ -2218,6 +2274,7 @@ return function(o)
 		local base = CONFIG.Difficultes[diff]
 		P.contrat, P.diff = c, setmetatable({ duree = base.duree + (c.duree or 0), quota = base.quota + (c.quota or 0), gains = base.gains * (c.gains or 1), ouie = c.ouie }, { __index = base })
 		tableau:SetAttribute("Contrat", id)
+		tableau:SetAttribute("Gele", nil)
 		tableau:SetAttribute("Diff", diff)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
 			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
@@ -2302,6 +2359,7 @@ return function(o)
 	function ADMIN.geler(_, m)
 		if m and type(m.proprio) == "table" then
 			m.gele = not m.gele
+			tableau:SetAttribute("Gele", m.gele or nil)
 			o.vitesseProprio()
 			return m.gele and "Cerf bot gelé" or "Cerf bot libéré"
 		end
@@ -2337,6 +2395,35 @@ return function(o)
 				return b:GetAttribute("Nom")
 			end
 		end
+	end
+	function ADMIN.temps(_, m)
+		if m then
+			m.fin += 60
+			return "Une minute de plus"
+		end
+	end
+	function ADMIN.courant(_, m)
+		if m then
+			o.couperCourant(m.maison, not m.maison.courantCoupe)
+			return m.maison.courantCoupe and "Courant coupé" or "Courant rétabli"
+		end
+	end
+	-- `qui` va près de `ou`. En partie, seulement entre ratons libres, ou jusqu'au chasseur : personne ne sort de sa cage par là.
+	local function rejoindre(qui, ou, m)
+		local h, libre = racine(ou), not m or m.intrus[qui] == "actif" and (m.intrus[ou] == "actif" or ou == m.proprio)
+		if h and libre and qui ~= ou and (m or not qui:GetAttribute("EnPartie") and not ou:GetAttribute("EnPartie")) then
+			o.teleporter(qui, h.CFrame * CFrame.new(0, 1, ou == (m and m.proprio) and 22 or 5))
+			return true
+		end
+	end
+	function ADMIN.vers(joueur, m, cible)
+		return rejoindre(joueur, cible, m) and "Près de " .. cible.DisplayName
+	end
+	function ADMIN.amener(joueur, m, cible)
+		return rejoindre(cible, joueur, m) and cible.DisplayName .. " est là"
+	end
+	function ADMIN.chasseur(joueur, m)
+		return m and m.proprio and rejoindre(joueur, m.proprio, m) and "Il est juste devant toi"
 	end
 	function P.admin(joueur, d)
 		local ordre = P.estAdmin(joueur) and type(d) == "table" and type(d[1]) == "string" and ADMIN[d[1]]
@@ -2537,6 +2624,17 @@ return function(o)
 		end)
 	end
 
+	function ADMIN.soigner(_, m, cible)
+		local e, s = etat[cible], m and m.intrus[cible]
+		if e and s == "aterre" then
+			reveler(cible)
+		end
+		if e and (s == "actif" or s == "aterre") then
+			e.vie = CONFIG.Vies
+			cible:SetAttribute("Vie", e.vie)
+			return cible.DisplayName .. " est en pleine forme"
+		end
+	end
 	function P.manger(joueur) -- fromage : un cœur, une seule bouchée à la fois
 		local m, e = o.manche(), etat[joueur]
 		if not (m and e) or m.finie or m.intrus[joueur] ~= "actif" then

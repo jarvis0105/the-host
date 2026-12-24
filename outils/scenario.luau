@@ -405,6 +405,12 @@ for id in CONFIG.Lieux do
 			Partie.admin(A, { "butin" }) Partie.admin(A, { "camion" }) Partie.admin(A, { "geler" }) assert(manche.gele, "bot gele")
 			local avant = etat[A].pieces.Value
 			Partie.admin(A, { "pieces", 999999 }) assert(etat[A].pieces.Value == avant + 1000, "pieces")
+			local fin = manche.fin
+			Partie.admin(A, { "temps" }) assert(manche.fin == fin + 60, "une minute de plus") manche.fin = fin
+			local noir = mz4.courantCoupe
+			Partie.admin(A, { "courant" }) assert(not mz4.courantCoupe == not not noir, "courant") Partie.admin(A, { "courant" })
+			etat[A].vie = 1 Partie.admin(A, { "soigner" }) assert(etat[A].vie == CONFIG.Vies, "soigne")
+			Partie.admin(A, { "vers" }) Partie.admin(A, { "amener" })
 			Partie.admin(A, { "nimporte" }) Partie.admin(A, 3)
 		elseif n == 6 then
 			vu = true
