@@ -238,6 +238,8 @@ brancherPas(function()
 	elseif pilote then
 		avancerBot(bot)
 		fin.pointe = math.max(fin.pointe or 0, Partie.elan)
+		fin.saut = math.max(fin.saut or 0, Partie.elan - (fin.elan or 0))
+		fin.elan = Partie.elan
 		if not fin.arrive and (racine(bot).Position - racine(A).Position).Magnitude < 20 then
 			fin.arrive = os.clock() - fin.debut
 		end
@@ -297,7 +299,8 @@ brancherPas(function()
 		assert(manche.dejaCage[A] and manche.intrus[A] == "cage", "capture par le bot : " .. manche.intrus[A])
 		viderCage(A) -- la suite se joue libre
 		local marche, sprint, B = CONFIG.VitesseIntrus.marche, CONFIG.VitesseIntrus.sprint, CONFIG.BotCerf
-		assert(fin.pointe and math.abs(fin.pointe - sprint * B.poursuite[1]) < 0.1 and fin.pointe < sprint, "au niveau 1, il poursuit à 90 % du sprint : " .. tostring(fin.pointe))
+		assert(fin.pointe > sprint * B.poursuite[1] * 0.7 and fin.pointe <= sprint * B.poursuite[1] + 0.1, "au niveau 1, il poursuit sans dépasser son allure : " .. tostring(fin.pointe))
+		assert(fin.saut <= 4.01, "il s'ébranle sans à-coup : +" .. fin.saut .. " studs/s d'un coup")
 		local c, livres = centre(1), manche.livres
 		manche.butins, manche.intrus[A], manche.livres = {}, "actif", manche.quota
 		etat[A].cache, etat[A].invulnerable = nil, os.clock() + 99
@@ -314,12 +317,12 @@ brancherPas(function()
 			teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0)))
 			teleporter(A, CFrame.new(c + V(0, 3, 0)) * CFrame.new(V(math.cos(math.rad(degres)), 0, math.sin(math.rad(degres))) * loin))
 			racine(A).AssemblyLinearVelocity = Vector3.zero
-			Partie.elan = 0
+			Partie.visee = 0
 			local pas, vu = 0, false
 			local avant = regarde
 			regarde = function()
 				pas += 1
-				vu = vu or Partie.elan > marche + 1
+				vu = vu or Partie.visee > marche * B.enquete + 0.3
 				manche.finie = pas > 2 or nil
 			end
 			piloter(bot, manche, { c + V(40, 3, 0) })
@@ -542,8 +545,11 @@ for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 			teleporter(A, CFrame.new(centre(1) + V(12, 3, 0)))
 			suivi = 0
 			local chances = CONFIG.BotCerf.crescendo.charge
+			local lancee, masse = CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse -- ses allures seules, sans la mise en route
+			CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse = 0.01, { 9999, 9999 }
 			CONFIG.BotCerf.crescendo.charge = { 0, 0, 0, 0 }
 			piloter(bot8, manche, { centre(1) + V(40, 3, 0) })
+			CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse = lancee, masse
 			CONFIG.BotCerf.crescendo.charge, suivi, manche.finie = chances, nil, nil
 			assert(math.abs(haut - sprint) < 0.1, "poursuite : " .. haut)
 			assert(G.virage and math.abs(bas - sprint * G.virage) < 0.1 or not G.virage and math.abs(bas - haut) < 0.1, "virage : " .. bas .. " / " .. haut)

@@ -1499,7 +1499,7 @@ C.Articles = {
 
 	{ id = "chaussettes", onglet = "pratique", nom = "Chaussettes", prix = 60, conso = true, effet = "Raton : tes pas s'entendent 40 % moins loin" },
 	{ id = "energie", onglet = "pratique", nom = "Boisson volée", prix = 50, conso = true, effet = "Raton : tu cours 40 % plus longtemps" },
-	{ id = "fromage", onglet = "pratique", nom = "Fromage", prix = 60, conso = true, effet = "Raton (touche H) : rend un cœur" },
+	{ id = "fromage", onglet = "pratique", nom = "Fromage", prix = 60, conso = true, effet = "Raton (touche H) : soigne une blessure" },
 	{ id = "crochet", onglet = "pratique", nom = "Crochet", prix = 120, conso = true, effet = "Raton : ouvre ta propre cage, une fois" },
 	{ id = "boule", onglet = "pratique", nom = "Boule puante", prix = 90, conso = true, effet = "Raton (touche T) : le chasseur s'étouffe 2 s" },
 	{ id = "cafe", onglet = "pratique", nom = "Café noir", prix = 60, conso = true, effet = "Chasseur : réveillé 3 s plus tôt" },

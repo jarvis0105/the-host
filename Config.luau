@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "42 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "43 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -20,7 +20,7 @@ local CONFIG = {
 		oreilles = { nom = "Oreilles fines", effet = "On entend les ratons de plus loin, ratons payés x1,3", ouie = 1.35, gains = 1.3 },
 		perces = { nom = "Pièges mortels", effet = "Un piège à loup met à terre, ratons payés x1,25", mortel = true, gains = 1.25 },
 		videe = { nom = "Maison vidée", effet = "Un objet de moins à livrer, mais bien moins de choix", quota = -1, choix = 2 },
-		cassecroute = { nom = "Casse-croûte", effet = "Chaque livraison rend deux cœurs, ratons payés x0,8", soin = 2, gains = 0.8 },
+		cassecroute = { nom = "Casse-croûte", effet = "Chaque livraison soigne deux blessures, ratons payés x0,8", soin = 2, gains = 0.8 },
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
@@ -152,15 +152,19 @@ local CONFIG = {
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
 		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
-		ronde = { 0.78, 0.94 }, -- de la marche : on peut l'observer et se faufiler
-		enquete = 1, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.9, 1.02 }, -- du sprint : au niveau 1 on le sème, au niveau 10 il faut couper sa vue
+		ronde = { 0.64, 0.78 }, -- de la marche : on peut l'observer et se faufiler
+		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
+		poursuite = { 0.74, 0.9 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
+		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
+		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
+		dehors = 0.2, -- part de ses rondes dans le jardin ou dans la rue
 		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 58, 66, 82, 94 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 40, 46, 58, 68 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
-			memoire = { 3, 4.5, 7, 9.5 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			cone = { 66, 76, 92, 104 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 44, 52, 64, 74 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
+			memoire = { 5, 7, 11, 15 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
@@ -172,9 +176,9 @@ local CONFIG = {
 		-- Ce que chaque gardien y change. charge : { durée, part du sprint d'un raton } ; virage : sa vitesse quand il tourne ;
 		-- couloir : il ne charge que si la voie est libre sur cette longueur ; neons : distance où les lampes sautent à son passage.
 		gardiens = {
-			cerf = { charge = { 1.2, 1.04 } },
-			bouffon = { charge = { 2.6, 1.08 }, virage = 0.85 },
-			creature = { charge = { 2, 1.04 }, couloir = 36, neons = 24 },
+			cerf = { charge = { 1.2, 1 } },
+			bouffon = { charge = { 2.6, 1.02 }, virage = 0.85 },
+			creature = { charge = { 2, 1 }, couloir = 36, neons = 24 },
 		},
 	},
 	-- Le culot paie. Narguer : une emote en pleine vue du chasseur ; il accourt, les copains en profitent. Esquive : sa hache passe à moins de `portee` studs sans toucher.
@@ -264,7 +268,7 @@ local CONFIG = {
 		sac = "Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.",
 		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit.",
 		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
-		touche = "Un piège coûte un cœur et fait tomber du butin. Une livraison rend un cœur.",
+		touche = "Un piège te blesse et fait tomber du butin. Une livraison soigne une blessure.",
 		narguer = "Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.",
 		souffle = "À bout de souffle ! Marche un instant, il revient vite.",
 		copain = "Un copain est à terre. Va près de lui et {tenir} pour le relever.",
@@ -276,9 +280,9 @@ local CONFIG = {
 	Tuto = {
 		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entrez dans la maison et volez assez d'objets avant la fin du temps." }, { "oeil", "Un chasseur dort au fond. Il se réveille quelques secondes après votre arrivée." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
 		{ "1. Trouve le butin", "raton3", { "lampe", "Allume ta lampe ({lampe}) : ce qui se vole brille en or." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
-		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison te rend un cœur." } },
+		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "Un seul coup du chasseur te met à terre. Les pièges, eux, coûtent un cœur." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
+		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit ; il faut quatre pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },

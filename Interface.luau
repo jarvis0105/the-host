@@ -1304,12 +1304,18 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 	-- Dans le noir, il ne reste que ses yeux : loin d'un côté, puis plus près de l'autre, la tête penchée… puis plus rien. C'est ce vide qui fait peur.
 	-- Une fois sur trois, il n'y a qu'un seul regard : on ne peut pas s'y habituer.
 	local face, cote = tete.Position + Vector3.yAxis * haut, math.random() < 0.5 and -1 or 1
-	local yeux = {}
+	local yeux, paire = {}, {}
 	for _, p in double:GetDescendants() do
 		if p.Name == "Eyes" then
 			yeux[p] = p.Size
-			face = plans and Vector3.new(0, p.Position.Y, p.Position.Z) or face
+			table.insert(paire, p.Position)
 		end
+	end
+	local pente = 0 -- certains penchent la tête : on vise entre leurs deux yeux, puis on descend le long du visage
+	if plans and #paire == 2 then
+		local a, b = paire[1], paire[2]
+		face = (a + b) / 2
+		pente = math.abs(a.X - b.X) > 0.05 and -(a.Y - b.Y) / (a.X - b.X) or 0
 	end
 	local droit = face
 	local function regard(distance, decalage, penche, duree)
@@ -1391,9 +1397,9 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 				local cou = CFrame.new(tete.Position - Vector3.yAxis * taille * 0.5)
 				mors.CFrame = cou * CFrame.Angles(math.rad(leve), 0, 0) * cou:Inverse() * charniere * CFrame.Angles(math.rad(-n), 0, 0) * charniere:ToObjectSpace(place0)
 			end
-			cible = face + Vector3.yAxis * entre(4)
+			cible = face + Vector3.new(pente, 1, 0) * entre(4)
 			oeil = cible + Vector3.new(entre(8) * cote, entre(5), -entre(3))
-			champ, tordu = entre(6), doux and 0 or entre(7) * cote
+			champ, tordu = entre(6), doux and 0 or math.abs(pente) > 0.15 and math.deg(math.atan(pente)) * math.min(t / 0.5, 1) or entre(7) * cote -- une tête déjà penchée : l'image se redresse pendant qu'il crie, il finit bien en face
 		else
 			cible = face - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
 			oeil = cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -taille * (3.4 - 1.55 * a - 0.55 * mord))
@@ -1407,7 +1413,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 	UI.visage(visages, 0)
 	vue.Visible, vue.BackgroundTransparency, vue.ImageColor3 = false, 1, C.BLANC
 	vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
-	local vise = tete.Position + Vector3.yAxis * (haut - taille * 1.4)
+	local vise = Vector3.new(plans and droit.X or tete.Position.X, tete.Position.Y, tete.Position.Z) + Vector3.yAxis * (haut - taille * 1.4)
 	cam.FieldOfView, cam.CFrame = 62, CFrame.lookAt(vise - Vector3.zAxis * taille * 6.4, vise)
 	return vue
 end

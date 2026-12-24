@@ -2470,7 +2470,12 @@ return function(o)
 				o.alerte({ autre, joueur }, "Debout ! On file !", VERT, 1.8)
 			end
 		end)
-		o.alerte({ joueur }, "À terre ! Un copain peut te relever…", ROUGE, 3)
+		for autre, s in m.intrus do
+			if autre ~= joueur and s == "actif" then -- seul, personne ne viendra : on ne le promet pas
+				o.alerte({ joueur }, "À terre ! Un copain peut te relever…", ROUGE, 3)
+				break
+			end
+		end
 		if m.proprio then
 			o.alerte({ m.proprio }, "Il est à terre : capture-le ! (maintiens E)", ROUGE, 3)
 		end
@@ -2933,14 +2938,23 @@ return function(o)
 		RONDE, POURSUITE = RONDE[1] + (RONDE[2] - RONDE[1]) * niveau, POURSUITE[1] + (POURSUITE[2] - POURSUITE[1]) * niveau
 		local cap, lourd = nil, 0 -- sa direction, et jusqu'à quand un virage le ralentit
 		local function allure(genre, part)
-			local v = CONFIG.VitesseIntrus[genre] * part * (os.clock() < lourd and G.virage or 1)
-			if math.abs(v - (P.elan or 0)) > 0.05 then
+			P.visee = CONFIG.VitesseIntrus[genre] * part * (os.clock() < lourd and G.virage or 1)
+		end
+		local depuis = 0 -- quand la poursuite a commencé
+		local function poursuivre() -- lent d'abord, puis il allonge le pas : plus on traîne devant lui, plus il est près
+			allure("sprint", (POURSUITE + m.diff.vitesse) * (0.78 + 0.22 * math.clamp((os.clock() - depuis) / CONFIG.BotCerf.lancee, 0, 1)))
+		end
+		local dernier = nil
+		local function peser(h, dt) -- une masse : il s'ébranle, il ralentit, jamais d'à-coup
+			local bouge = not dernier or (h.Position - dernier).Magnitude > 0.05
+			dernier = h.Position
+			local v = bouge and P.elan or math.min(P.elan or 0, 4)
+			local ecart = (P.visee or 0) - v
+			v += math.clamp(ecart, -CONFIG.BotCerf.masse[2] * dt, CONFIG.BotCerf.masse[1] * dt)
+			if math.abs(v - (P.elan or 0)) > 0.02 then
 				P.elan = v
 				o.vitesseProprio()
 			end
-		end
-		local function poursuivre()
-			allure("sprint", POURSUITE + m.diff.vitesse)
 		end
 		local function doser() -- plus la partie avance, mieux il voit et plus il insiste
 			local d = m.diff
@@ -2955,6 +2969,8 @@ return function(o)
 		end
 		doser()
 		allure("marche", RONDE)
+		P.elan = 0
+		o.vitesseProprio()
 		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
 		-- Un chemin à pied d'abord ; en sautant seulement s'il n'y en a pas d'autre.
 		local chemin, bond = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false }), PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
@@ -2963,12 +2979,16 @@ return function(o)
 		end
 		local gond, pivot = Instance.new("AlignOrientation"), Instance.new("Attachment") -- quand il se tourne sur place, il pivote au lieu de sauter d'un angle à l'autre
 		pivot.Parent = h
-		gond.Mode, gond.Attachment0, gond.MaxTorque, gond.Responsiveness, gond.Enabled = Enum.OrientationAlignmentMode.OneAttachment, pivot, math.huge, 30, false
+		gond.Mode, gond.Attachment0, gond.MaxTorque, gond.Responsiveness, gond.Enabled = Enum.OrientationAlignmentMode.OneAttachment, pivot, math.huge, 9, true
+		gond.MaxAngularVelocity = CONFIG.BotCerf.pivot -- le corps entier pivote, lourdement : on a le temps de passer dans son dos
+		gond.CFrame = h.CFrame.Rotation
 		gond.Parent = h
+		humain.AutoRotate = false
 		local function tourner(cf) -- rien : il regarde où il marche
-			humain.AutoRotate, gond.Enabled = cf == nil, cf ~= nil
-			if cf then
-				gond.CFrame = cf.Rotation
+			humain.AutoRotate = false -- le Pantin la rallume en sortant de sa pose
+			local sens = h.AssemblyLinearVelocity * V(1, 0, 1)
+			if cf or sens.Magnitude > 1.5 then
+				gond.CFrame = (cf or CFrame.lookAlong(Vector3.zero, sens)).Rotation
 			end
 		end
 		local portes = {}
@@ -2981,6 +3001,7 @@ return function(o)
 		end
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge = nil, nil, nil, 0
+		local guet = 1.4 -- combien de temps il reste à écouter
 		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
 		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
 		bot.entendre = function(nom, a)
@@ -3018,6 +3039,28 @@ return function(o)
 			return meilleur, distance
 		end
 
+		local function libre(vers, perso) -- la place de passer, à hauteur de meuble et sur toute sa largeur
+			local filtre = RaycastParams.new()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, perso }, true
+			local d = (vers - h.Position) * V(1, 0, 1)
+			local cote = d.Magnitude > 1 and d.Unit:Cross(Vector3.yAxis) * 1.3 or Vector3.zero
+			for _, e in { cote, -cote } do
+				if workspace:Raycast(h.Position + e - V(0, 1.6, 0), d, filtre) then
+					return false
+				end
+			end
+			return true
+		end
+		local function plein(vers) -- du sol tout le long : couper un virage ne doit pas le jeter dans l'escalier
+			local filtre = RaycastParams.new()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character }, true
+			for k = 1, 3 do
+				if not workspace:Raycast(h.Position:Lerp(vers, k / 4), V(0, -5.5, 0), filtre) then
+					return false
+				end
+			end
+			return true
+		end
 		local points, rang, but, calculeA = {}, 1, nil, 0
 		local bloqueA, bloqueP, suivi = os.clock(), h.Position, 0
 		local function aller(p) -- renvoie vrai quand il y est, faux s'il n'y a pas de chemin
@@ -3053,6 +3096,17 @@ return function(o)
 			while points[rang] and ((points[rang].Position - h.Position) * V(1, 0, 1)).Magnitude < 2.4 do
 				rang += 1
 			end
+			for _ = 1, 2 do -- il coupe les virages quand la voie est libre, au lieu de marcher de point en point
+				local s, q = points[rang + 1], points[rang]
+				if not (s and q.Action == Enum.PathWaypointAction.Walk and s.Action == Enum.PathWaypointAction.Walk and math.abs(s.Position.Y - q.Position.Y) < 0.4 and math.abs(s.Position.Y + 3 - h.Position.Y) < 1.5) then
+					break
+				end
+				local la = V(s.Position.X, h.Position.Y, s.Position.Z)
+				if (la - h.Position).Magnitude > 14 or not libre(la) or not plein(la) then
+					break
+				end
+				rang += 1
+			end
 			local w = points[rang]
 			if not w then
 				but = nil
@@ -3063,7 +3117,7 @@ return function(o)
 			if (h.Position - bloqueP).Magnitude > 3 then
 				bloqueA, bloqueP = t, h.Position
 			elseif t > bloqueA + 1.2 and humain.WalkSpeed > 0 then -- coincé contre un meuble : il saute et recalcule ; s'il insiste, on le pose au point suivant
-				humain.Jump, but = true, nil
+				humain.Jump, but = t > bloqueA + 2.6, nil -- il recalcule d'abord ; il ne saute que s'il insiste
 				if t > bloqueA + 5 then
 					bot.Character:PivotTo(CFrame.new(w.Position + V(0, 4, 0)) * h.CFrame.Rotation)
 					bloqueA = t
@@ -3118,18 +3172,6 @@ return function(o)
 			return choix[1], choix[2]
 		end
 
-		local function libre(vers, perso) -- la place de passer, à hauteur de meuble et sur toute sa largeur
-			local filtre = RaycastParams.new()
-			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, perso }, true
-			local d = (vers - h.Position) * V(1, 0, 1)
-			local cote = d.Magnitude > 1 and d.Unit:Cross(Vector3.yAxis) * 1.3 or Vector3.zero
-			for _, e in { cote, -cote } do
-				if workspace:Raycast(h.Position + e - V(0, 1.6, 0), d, filtre) then
-					return false
-				end
-			end
-			return true
-		end
 		local regarde
 		local function viser(j) -- vers qui sa tête se tourne, pour l'écran des joueurs ; jamais en Embuscade
 			local id = j and not bot:GetAttribute("Embuscade") and j.UserId or nil
@@ -3175,6 +3217,7 @@ return function(o)
 				viser(vu)
 				if proie ~= vu then -- sa tête pivote vers lui ; le corps ne suit qu'après
 					local neuf = t > vueA + 8
+					depuis = neuf and t + R.repere or depuis
 					pause = math.max(pause, t + (neuf and R.repere or R.reaction))
 					if neuf then
 						task.delay(R.repere, function()
@@ -3203,7 +3246,7 @@ return function(o)
 						devant = libre(devant, vu.Character) and devant or cible
 						humain:MoveTo(devant) -- en ligne droite : rien ne le gêne
 						local sens = (devant - h.Position) * V(1, 0, 1)
-						if d > 13 and math.random() < R.charge and (not G.couloir or degage(h.Position + sens.Unit * G.couloir, vu.Character)) and t > (etat[bot].recharges[2] or 0) then
+						if d > 13 and math.random() < R.charge and h.CFrame.LookVector:Dot(sens.Unit) > 0.96 and (not G.couloir or degage(h.Position + sens.Unit * G.couloir, vu.Character)) and t > (etat[bot].recharges[2] or 0) then
 							P.pouvoir(bot, 2)
 							charge = t + G.charge[1] + 0.05 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
 							humain:MoveTo(h.Position + (devant - h.Position).Unit * 60)
@@ -3219,7 +3262,7 @@ return function(o)
 			if t < pause then
 				humain:MoveTo(h.Position)
 				if balaie then -- il jette un œil : d'un côté, puis de l'autre
-					tourner(balaie * CFrame.Angles(0, math.sin((pause - t) / 1.4 * math.pi * 2) * 1.1, 0))
+					tourner(balaie * CFrame.Angles(0, math.sin((pause - t) / math.max(guet, 1) * math.pi * 2) * 0.9, 0)) -- une seule fois, lentement, quelle que soit la pause
 				end
 				return
 			end
@@ -3242,7 +3285,8 @@ return function(o)
 					return
 				end
 				local poursuivait = proie ~= nil and t < vueA + 14
-				piste, proie, pause, balaie = nil, nil, t + (poursuivait and 1.4 or 1), h.CFrame.Rotation
+				piste, proie, pause, balaie = nil, nil, t + (poursuivait and 2.6 or 2), h.CFrame.Rotation
+				guet = pause - t
 				allure("marche", CONFIG.BotCerf.enquete)
 				if poursuivait then
 					o.jouerSon(chasseur().sons[1], h.Position, 1)
@@ -3300,12 +3344,15 @@ return function(o)
 					enCage = enCage or s == "cage"
 				end
 				local tirage = math.random()
-				ronde = enCage and #m.ordre > 1 and tirage < 0.3 and V(16, o.CAVE + 1, 8) or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
+				local jardin = m.maison.promenade
+				ronde = jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or enCage and #m.ordre > 1 and tirage < 0.3 and V(16, o.CAVE + 1, 8) or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
 			end
 			local arrive = aller(ronde)
 			if arrive ~= nil then
-				ronde, pause = nil, t + (arrive and 0.6 + math.random() * 1.6 or 0.2)
+				guet = 1.8 + math.random() * 2
+				ronde, pause = nil, t + (arrive and guet or 0.2)
 				if arrive then
+					balaie = h.CFrame.Rotation -- il s'arrête, il écoute, sa tête fait le tour de la pièce
 					capacite(4, 0.35)
 					capacite(3, 0.3)
 					capacite(5, 0.12)
@@ -3333,9 +3380,11 @@ return function(o)
 				doser()
 				ouvrir()
 				agir(t)
+				peser(h, 0.1)
 			end
 			task.wait(0.1)
 		end
+		gond:Destroy() -- la suite (film, fête) le place elle-même
 		if not h.Parent then
 			bot.Parent = nil -- tombé hors du monde : comme un joueur qui part
 		end

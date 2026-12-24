@@ -283,42 +283,51 @@ local raton = ecranHud("HudRaton")
 local vies = groupe(raton, UDim2.fromOffset(CONFIG.Vies * 20, 18), UDim2.new(), CENTRE)
 -- Une ombre fondue sous les cœurs et les noms : ils restent lisibles devant une lampe, sans plaque.
 UI.voile(vies, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 14), ZIndex = 0 }, 0, { { 0, 1 }, { 0.3, 0.42 }, { 0.7, 0.42 }, { 1, 1 } })
-local coeurs = {}
-for k = 1, CONFIG.Vies do
+-- Un cœur par raton de l'équipe : clair, il est libre ; rouge, à terre ; éteint, en cage, éliminé ou parti. Les blessures des pièges sont à soi, écrites dessous.
+local coeurs, equipeVue = {}, ""
+for k = 1, 4 do
 	coeurs[k] = icone(vies, "h_coeur", 16, UDim2.fromOffset(k * 20 - 10, 9))
 end
-local function majCoeurs(liste, vie, avant)
-	for k, c in liste do
-		UI.dessiner(c, "h_coeur", k > vie and H.ETEINT or vie <= 1 and H.ROUGE or H.OS)
-		if avant and k > vie and k <= avant then
+local blesse = mot(vies, "", UDim2.fromOffset(220, 16), UDim2.new(0.5, -110, 0, 20), PETIT, H.ROUGE)
+local function majEquipe(liste)
+	local vue = {}
+	for k, j in liste do
+		vue[k] = j:GetAttribute("Statut") or "actif"
+	end
+	local cle = table.concat(vue, ",")
+	if cle == equipeVue then
+		return
+	end
+	equipeVue = cle
+	for k, c in coeurs do
+		c.Visible = vue[k] ~= nil
+		c.Position = UDim2.fromOffset(CONFIG.Vies * 10 + (k - (#liste + 1) / 2) * 20, 9)
+		UI.dessiner(c, "h_coeur", vue[k] == "actif" and H.OS or vue[k] == "aterre" and H.ROUGE or H.ETEINT)
+		if vue[k] and vue[k] ~= "actif" then
 			bond(c, 1.8)
 		end
 	end
 end
-local vieVue, coeursFin = CONFIG.Vies, 0
+local vieVue = CONFIG.Vies
 au("Vie", function()
-	local vie = joueur:GetAttribute("Vie") or CONFIG.Vies
-	majCoeurs(coeurs, vie, vieVue)
-	coeursFin = os.clock() + 5
-	vieVue = vie
+	vieVue = joueur:GetAttribute("Vie") or CONFIG.Vies
+	blesse.Text = vieVue > 0 and vieVue < CONFIG.Vies and "Blessé " .. CONFIG.Vies - vieVue .. " / " .. CONFIG.Vies or ""
 end)
--- Les copains, en haut à gauche : leur nom, puis leurs vies ou ce qui leur arrive.
+-- Les copains, en haut à gauche : leur nom, puis ce qui leur arrive.
 local bande = groupe(raton, UDim2.fromOffset(300, 120), UDim2.new(), Vector2.zero)
 local copains = {}
 for k = 1, CONFIG.JoueursMax - 2 do
 	local g = groupe(bande, UDim2.fromOffset(300, 24), UDim2.fromOffset(0, (k - 1) * 26), Vector2.zero)
 	g.Visible = false
 	UI.voile(g, { Position = UDim2.fromOffset(-14, -1), Size = UDim2.fromOffset(280, 26), ZIndex = 0 }, 0, { { 0, 1 }, { 0.08, 0.42 }, { 0.55, 0.5 }, { 1, 1 } })
-	local c = { cadre = g, nom = gauche(mot(g, "", UDim2.fromOffset(112, 20), UDim2.fromOffset(0, 2), MOYEN)), etat = gauche(mot(g, "", UDim2.fromOffset(160, 20), UDim2.fromOffset(120, 2), PETIT)), coeurs = {} }
+	local c = { cadre = g, nom = gauche(mot(g, "", UDim2.fromOffset(112, 20), UDim2.fromOffset(0, 2), MOYEN)), etat = gauche(mot(g, "", UDim2.fromOffset(160, 20), UDim2.fromOffset(120, 2), PETIT)) }
 	c.nom.TextTransparency = 0.15
-	for n = 1, CONFIG.Vies do
-		c.coeurs[n] = icone(g, "h_coeur", 11, UDim2.fromOffset(112 + n * 14, 12))
-	end
 	copains[k] = c
 end
 local function majBande()
-	local k = 0
-	for _, j in ratons() do
+	local k, liste = 0, ratons()
+	majEquipe(liste)
+	for _, j in liste do
 		local s = j:GetAttribute("Statut") or "actif"
 		if j == joueur then
 			continue
@@ -329,15 +338,6 @@ local function majBande()
 			break
 		end
 		c.cadre.Visible, c.nom.Text = true, j.DisplayName
-		local vie = j:GetAttribute("Vie") or CONFIG.Vies
-		local debouts = s == "actif"
-		if c.vie ~= vie or c.debout ~= debouts then
-			c.vie, c.debout = vie, debouts
-			majCoeurs(c.coeurs, vie)
-			for _, x in c.coeurs do
-				x.Visible = debouts
-			end
-		end
 		c.etat.Text, c.etat.TextColor3 = etatDe(j)
 	end
 	for n = k + 1, #copains do
@@ -558,7 +558,7 @@ local aTerre = groupe(raton, UDim2.fromOffset(640, 150), UDim2.fromScale(0.5, 0.
 aTerre.Visible = false
 local voileTerre = UI.voile(nuit, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 0.6), Visible = false }, 90, { { 0, 1 }, { 0.5, 0.25 }, { 1, 1 } })
 mot(aTerre, "Tu es à terre", UDim2.fromOffset(640, 56), UDim2.new(), GEANT, H.ROUGE)
-mot(aTerre, "Un copain peut te relever avant la capture", UDim2.fromOffset(640, 28), UDim2.fromOffset(0, 60), MOYEN)
+local espoir = mot(aTerre, "Un copain peut te relever avant la capture", UDim2.fromOffset(640, 28), UDim2.fromOffset(0, 60), MOYEN)
 local compteTerre = mot(aTerre, "", UDim2.fromOffset(640, 40), UDim2.fromOffset(0, 98), GROS, H.JAUNE)
 au("Statut", function()
 	aTerre.Visible = joueur:GetAttribute("Statut") == "aterre"
@@ -869,6 +869,7 @@ local function basculer()
 	-- Au doigt, les boutons prennent le bas à droite : le sac se range sous le plan, et la consigne passe sous le temps.
 	bande.Position = tactile and UDim2.fromOffset(MARGE + 10, 38) or UDim2.fromOffset(MARGE, MARGE - 6)
 	vies.Position = tactile and UDim2.fromOffset(MARGE + 10 + CONFIG.Vies * 10, 22) or UDim2.new(0.5, 0, 1, -MARGE - 108)
+	blesse.Position = UDim2.new(0.5, -110, 0, tactile and 18 or -20) -- au-dessus des cœurs : dessous, c'est la barre de souffle
 	legendeFin = dedans and os.clock() + (role == "proprio" and CONFIG.DelaiProprio + 12 or 16) or 0
 	aide.Position = UDim2.new(0.5, 0, 1, tactile and -40 or -MARGE - 96)
 	local e = plan:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
@@ -934,9 +935,8 @@ RunService.Heartbeat:Connect(function()
 		majEtape()
 	end
 	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin
-	if raton.Enabled then -- au calme, l'écran se vide : des cœurs tous pleins et un sac vide n'apprennent rien, passé le temps de les découvrir
+	if raton.Enabled then -- au calme, l'écran se vide : un sac vide n'apprend rien, passé le temps de le découvrir
 		local debut = os.clock() < legendeFin
-		vies.Visible = debut or os.clock() < coeursFin or vieVue < CONFIG.Vies
 		sac.Visible = debut or sacVu > 0 or joueur:GetAttribute("Porte") ~= nil
 	end
 	if raton.Enabled and h then
@@ -972,6 +972,11 @@ RunService.Heartbeat:Connect(function()
 		end
 		majBande()
 		if aTerre.Visible then
+			local seul = true -- personne pour venir : on ne promet rien
+			for _, j in ratons() do
+				seul = seul and (j == joueur or j:GetAttribute("Statut") ~= "actif")
+			end
+			espoir.Text = seul and "Il vient te chercher" or "Un copain peut te relever avant la capture"
 			compteTerre.Text = "Debout dans " .. debout(joueur) .. " s"
 		end
 		if joueur:GetAttribute("Classe") == "Brain" then

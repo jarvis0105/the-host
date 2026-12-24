@@ -2404,7 +2404,7 @@ local function preparerTiroirs(maison, rng)
 				e.vie, e.endurance = e.vie + 1, 100
 				joueur:SetAttribute("Vie", e.vie)
 				Economie.quete(joueur, "tiroir", 1)
-				alerte({ joueur }, "Un reste de pizza : un cœur en plus", OCRE, 2)
+				alerte({ joueur }, "Un reste de pizza : une blessure en moins", OCRE, 2)
 			elseif proche then
 				effetClient:FireClient(joueur, "reperage", { proche })
 				Economie.quete(joueur, "tiroir", 1)
@@ -2573,6 +2573,10 @@ local function retoucher(corps)
 			local lien = p:FindFirstChildOfClass("WeldConstraint")
 			local membre = lien and lien.Part0 and lien.Part0.Name or p.Name
 			local rouge = math.round(p.Color.R * 255)
+			if corps.Name == "CorpsBrain" and membre == "RightHand" and p.Parent ~= corps and (rouge == 244 or rouge == 150) then
+				p:Destroy() -- le plan que tenait le Cerveau : on aurait dit une carte
+				continue
+			end
 			if p.Parent == corps then
 				p.Material = (membre:find("Foot") or cerf and membre:find("Hand")) and M.Leather or cerf and M.Fabric or M.Carpet
 			elseif membre ~= "RightHand" and p.Size.Magnitude > 0.9 then
@@ -3947,6 +3951,8 @@ local function jouerManche(joueurs, rng, maison)
 		for i = 1, C * R do -- sa ronde : toutes les pièces, le couloir, le jardin
 			table.insert(lieux, centre(i) + V(0, 3, 0))
 		end
+		local x, z = C * T / 2, R * T / 2 -- et dehors : le jardin de derrière, le devant de la maison, la rue
+		maison.promenade = { V(-24, 3, -z - 18), V(26, 3, -z - 16), V(0, 3, -z - 21), V(-18, 3, z + 9), V(18, 3, z + 9), V(0, 3, z + 26) }
 		task.spawn(Partie.piloter, proprio, manche, lieux)
 	end
 
