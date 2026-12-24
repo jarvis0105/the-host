@@ -7,7 +7,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - **Sobre, depuis l'étape 24** (demande du créateur : « peu d'HUD enfantin ») : du texte crème et des traits fins, posés sur les bords noirs de l'image. Ni plaque, ni portrait, ni dessin de personnage.
 - Police : Special Elite (machine à écrire) pendant la manche, Denk One dans les menus et à la décharge. Tailles : `GEANT, GROS, MOYEN, PETIT` en haut de `Hud.client.luau`.
 - Marge de 28 px. La même information n'apparaît jamais deux fois.
-- **Le centre reste libre.** La consigne se montre 8 s quand elle change, l'alerte 2,2 s quand le danger monte, puis elles s'effacent.
+- **Le centre reste libre.** La consigne se montre 8 s quand elle change, puis s'efface. Le danger ne s'écrit jamais (« COUCOU ! » et ses voisines retirées par le créateur le 24 décembre 2026) : bords, cœur, souffle et radar le disent.
 - Crème = information. Jaune = objectif, recharge active, aide, touche. Ambre = il approche. Rouge = danger. Gris = éteint ou absent.
 - Capacités : nom, icône, touche dessous, sans tuile ; active = icône jaune ; en recharge, les secondes à la place de l'icône et un trait qui se remplit.
 - Une animation répond toujours à un changement et dure moins d'une seconde.
@@ -16,7 +16,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Zone | Contenu | Lit |
 |---|---|---|
 | Bas gauche | Radar : la ramure donne la **distance**, la couronne et le point rouge la **direction** | `Proximite`, `Bruit`, effets `bruit` et `leurre` |
-| Haut centre | Temps et butin perdu en rouge ; dessous, l'alerte brève | `Reste`, `Livres`, `Quota`, `Proximite` |
+| Haut centre | Temps et butin perdu en rouge | `Reste`, `Livres`, `Quota` |
 | Haut gauche | Le nom du chasseur | |
 | Haut droite | Un nom par raton : seul s'il est libre, sinon suivi de son état (« à terre, 9 s », « en cage », « éliminé ») ; dessous, la consigne | `Statut`, `DeboutA` |
 | Bas centre | Cinq capacités ; leurs explications pendant le réveil seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
@@ -27,7 +27,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Zone | Contenu | Lit |
 |---|---|---|
 | Haut gauche | Un nom par copain, et ses cœurs, « à terre, 9 s » ou « en cage » ; sur téléphone, mes cœurs au-dessus | `Classe`, `Vie`, `Statut`, `DeboutA` |
-| Haut centre | Temps et butin livré en jaune ; dessous, l'alerte brève et ses trois griffures | `Livres`, `Quota`, `Danger` |
+| Haut centre | Temps et butin livré en jaune | `Livres`, `Quota` |
 | Tout l'écran | Gauche, droite et haut ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Rien en bas, pas de dessin. | `Danger` |
 | Haut droite | Plan sur papier ; dessous, la consigne : pour un raton, toujours là, elle dit quoi faire maintenant (chercher, livrer, sac plein) ; pour le chasseur, huit secondes. L'aide des premières parties prend sa place 10 s, liseré jaune, sauf en cage. | positions, `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide ou si on porte le gros lot | position, `Porte` |

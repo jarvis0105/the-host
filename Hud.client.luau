@@ -198,33 +198,7 @@ function EFFETS.aide(id) -- {touche} devient celle de l'appareil en main
 	objectifFin = conseilFin
 end
 
--- La pastille d'alerte, la même pour les deux rôles : elle dit que ça empire, deux secondes, puis laisse l'écran libre.
--- Crème, ambre, puis rouge. `niveaux` : les textes.
-local pastilles = {}
 local AMBRE = H.JAUNE:Lerp(H.ROUGE, 0.3)
-local function pastille(parent, niveaux)
-	local p = groupe(parent, UDim2.fromOffset(420, 52), UDim2.new(0.5, 0, 0, 118))
-	p.Visible = false
-	local t = mot(p, "", UDim2.new(1, 0, 0, 30), UDim2.new(), GROS)
-	local etat = { cadre = p, fin = 0, vu = 0 }
-	table.insert(pastilles, etat)
-	return p, function(n)
-		local monte = n > etat.vu
-		etat.vu = n
-		if n == 0 then
-			etat.fin = 0
-		elseif monte and (n > 1 or os.clock() > etat.fin + 8) then -- il rôde à la limite : pas la peine de le répéter
-			local mots = niveaux[n]
-			if n == 3 then -- il est là : une réplique au hasard ; celle du sac, seulement s'il y a quelque chose dedans
-				mots = mots[math.random(1, (joueur:GetAttribute("Sac") or "") ~= "" and #mots or 1)]
-			end
-			t.Text, p.Visible, etat.fin = mots, true, os.clock() + 2.2
-			t.TextColor3 = n == 1 and H.OS or n == 2 and AMBRE or H.ROUGE
-			bond(p, 1.18)
-		end
-	end
-end
-
 -- Une capacité, la même pour les deux rôles : l'icône et sa touche ; un chiffre et un filet prennent sa place pendant la recharge. Le nom s'efface une fois lu.
 -- `bouton` : le bouton tactile (script Client) dans lequel elle s'installe quand on joue au doigt.
 local toutes, legende, legendeFin = {}, true, 0
@@ -528,20 +502,7 @@ local function autour(h, position)
 	return d:Dot(avant:Cross(Vector3.yAxis)), -d:Dot(avant), d.Magnitude
 end
 
--- Danger : trois griffures qui se remplissent. Les bords ambre puis rouges, le cœur et la caméra qui panique sont dans le script Client.
-local danger, majDanger = pastille(raton, { "Ça rôde…", "Ça approche", { "COUCOU !", "IL A VU LE SAC" } })
-local griffures = {}
-for k = 1, 3 do
-	griffures[k] = trait(danger, 189 + k * 11, 34, 183 + k * 11, 49, 2, H.ETEINT)
-end
-au("Danger", function()
-	local d = joueur:GetAttribute("Danger") or 1
-	local n = d >= 1 and 0 or d >= 0.7 and 1 or d >= 0.5 and 2 or 3
-	majDanger(n)
-	for k, g in griffures do
-		g.BackgroundColor3 = k > n and H.ETEINT or n == 1 and H.OS or n == 2 and AMBRE or H.ROUGE
-	end
-end)
+-- Le danger ne s'écrit pas : les bords, le cœur, le souffle et la caméra le disent (script Client).
 
 -- Repéré : le cerf vient de nous entendre.
 local repereTexte = mot(raton, "Repéré !", UDim2.fromOffset(620, 60), UDim2.fromScale(0.5, 0.36), GEANT, H.ROUGE, CENTRE)
@@ -639,11 +600,9 @@ for _, r in {
 		table.insert(ramure, { trait(tetine, 100 + r[1] * c, 88 + r[2], 100 + r[3] * c, 88 + r[4], r[5] * 0.5, H.OS), r[6] })
 	end
 end
-local _, majChance = pastille(cerf, { "Une odeur de poubelle", "Un raton est proche", { "COUCOU !" } })
 local flairVu = 0
 au("Proximite", function()
 	local n = joueur:GetAttribute("Proximite") or 0
-	majChance(n)
 	for _, b in ramure do
 		animer(b[1], 0.35, { BackgroundColor3 = n == 3 and H.ROUGE or b[2] <= n and H.JAUNE or H.OS })
 	end
@@ -970,17 +929,11 @@ RunService.Heartbeat:Connect(function()
 			animer(c.nom.UIStroke, legende and 0.1 or 1.2, { Transparency = legende and 0 or 1 })
 		end
 	end
-	local alarme = false
-	for _, p in pastilles do
-		p.cadre.Visible = os.clock() < p.fin
-		alarme = alarme or p.cadre.Visible
-	end
 	if conseil and os.clock() > conseilFin then
 		conseil = nil
 		majEtape()
 	end
-	-- Au doigt, la consigne et l'alerte partagent la même place : l'alerte passe devant.
-	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin and not (alarme and objectif.AnchorPoint.X == 0.5)
+	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin
 	if raton.Enabled then -- au calme, l'écran se vide : des cœurs tous pleins et un sac vide n'apprennent rien, passé le temps de les découvrir
 		local debut = os.clock() < legendeFin
 		vies.Visible = debut or os.clock() < coeursFin or vieVue < CONFIG.Vies
