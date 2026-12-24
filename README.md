@@ -27,7 +27,7 @@ Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un ra
 | `Hud.client.luau` | StarterPlayer → StarterPlayerScripts → `Hud` | LocalScript | HUD du raton et HUD du cerf (règles dans `maquettes/CAHIER-HUD.md`) |
 | `Menu.client.luau` | StarterPlayer → StarterPlayerScripts → `Menu` | LocalScript | Menus, boutique, inventaire, quêtes, paramètres, voix |
 
-Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabrique. Si tu changes le terrain dans `Maison`, augmente `TERRAIN_VERSION`.
+Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` les refabrique. Si tu changes le terrain dans `Maison`, augmente `TERRAIN_VERSION`.
 
 ## Touches
 | Raton | | Cerf | |
@@ -58,6 +58,8 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 1. Onglet Actions → **Envoyer les modèles 3D** → Run workflow. La clé `ROBLOX_API_KEY` doit venir du compte qui possède le jeu, avec l'accès « assets » en lecture et écriture.
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
+
+**Ratons sculptés** ([images](apercus/ratons-61.jpg)) : les quatre classes, leurs accessoires et un bloc aux arêtes douces pour les costumes, dans `modeles/monstres/ratons.glb`, faits par `python3 outils/sculpture/ratons.py`. Pour les renvoyer : la même action, avec « ratons », puis recopier le numéro dans `Modeles3D`. À 0, ou si le lot ne charge pas, les ratons en cubes reviennent.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 

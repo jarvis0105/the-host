@@ -2359,7 +2359,7 @@ do
 	local COTES = { UpperTorso = V(1.7, 1.45, 0.9), LowerTorso = V(1.75, 0.36, 0.9), UpperArm = V(0.75, 1.1, 0.76), LowerArm = V(0.68, 1, 0.74), Hand = V(0.7, 0.28, 0.8), UpperLeg = V(0.88, 0.88, 0.86), LowerLeg = V(0.7, 0.83, 0.74), Foot = V(0.7, 0.28, 0.92) }
 	-- { nom dans le jeu, couleur ou part de pelage, matière, « Vie » }
 	local ZONES = {
-		Poil = { "Rond", GRIS }, MecheA = { "Meche", 0.09 }, MecheB = { "Meche", -0.1 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
+		Poil = { "Rond", GRIS }, MecheA = { "Meche", 0.07 }, MecheB = { "Meche", -0.13 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
 		Truffe = { "Truffe", rgb(22, 19, 22), M.SmoothPlastic }, Bouche = { "Museau", rgb(30, 22, 24), M.SmoothPlastic }, Croc = { "Croc", rgb(240, 232, 212), M.SmoothPlastic }, Moustache = { "Moustache", rgb(206, 200, 196), M.SmoothPlastic }, Griffe = { "Griffe", rgb(92, 80, 72), M.SmoothPlastic },
 		Sourcil = { "Sourcil", CREME, nil, "Sourcil" }, Oreille = { "Oreille", -0.3, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(196, 178, 168), nil, "Oreille" },
 	}
@@ -2371,7 +2371,7 @@ do
 		CorpsChaos = { { "Casquette_Calotte", T, rgb(176, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(140, 18, 26), M.Fabric, "Coiffe" }, { "Casquette_Ecusson", T, rgb(232, 224, 210), M.Fabric, "Coiffe" }, { "Megaphone_Corps", "RightHand", rgb(226, 220, 208), M.SmoothPlastic }, { "Megaphone_Pavillon", "RightHand", rgb(180, 28, 34), M.SmoothPlastic }, { "Megaphone_Fond", "RightHand", rgb(40, 34, 40), M.SmoothPlastic } },
 	}
 	-- { « Vie », taille, place, couleur }, en crâne : l'œil est une bille enfoncée dans l'orbite
-	local YEUX = { { "Oeil", V(0.45, 0.47, 0.32), V(0.46, 0.46, -0.79), rgb(244, 240, 230) }, { "Pupille", V(0.34, 0.37, 0.2), V(0.44, 0.455, -0.875), rgb(26, 18, 16) }, { "Reflet", V(0.1, 0.11, 0.06), V(0.38, 0.54, -0.975), rgb(255, 255, 255) } }
+	local YEUX = { { "Oeil", V(0.33, 0.31, 0.26), V(0.4, 0.43, -0.77), rgb(74, 44, 24) }, { "Pupille", V(0.23, 0.24, 0.16), V(0.395, 0.43, -0.835), rgb(12, 9, 10) }, { "Reflet", V(0.07, 0.07, 0.05), V(0.36, 0.485, -0.9), rgb(255, 255, 255) } }
 	local QUEUE = { { 0.72, 0.66, -0.13 }, { 0.92, 1.1, -0.17 }, { 1.06, 1.55, -0.28 }, { 1.1, 2.02, -0.4 }, { 1.04, 2.48, -0.44 }, { 0.9, 2.92, -0.4 }, { 0.72, 3.3, -0.3 } } -- { grosseur, recul, hauteur }, en crâne
 	function C.modeler(corps)
 		local lot = {}
@@ -2386,7 +2386,8 @@ do
 			b.Name, b.Parent = "BlocDoux", game:GetService("ReplicatedStorage")
 		end
 		local u, origine = corps.Head.Size.X * 0.866, grandir(Vector3.zero)
-		local poil = corps.UpperTorso.Color
+		local gris = corps.UpperTorso.Color
+		local poil = Color3.new(gris.R, gris.G * 0.94, gris.B * 0.86) -- le gris brun d'un vrai raton
 		local function mettre(nom, piece, membre, echelle, place, couleur, matiere, vie, taille)
 			local q = lot[piece]
 			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
@@ -2403,6 +2404,13 @@ do
 			p.Parent = corps.Details
 		end
 		corps.Details:ClearAllChildren()
+		for cote, sens in { Left = 1, Right = -1 } do -- des épaules tombantes de bête : les bras partent de plus près du cou, et de plus bas
+			local pas = V(sens * corps[cote .. "UpperArm"].Size.X * 0.5, corps.UpperTorso.Size.Y * -0.1, 0)
+			for _, nom in { "UpperArm", "LowerArm", "Hand" } do
+				corps[cote .. nom].CFrame += pas
+			end
+			corps.UpperTorso[cote .. "ShoulderRigAttachment"].CFrame += pas
+		end
 		for nom in lot do
 			local membre, zone = nom:match("^(%a+)_(%a+)$")
 			local cote = zone and zone:match("[DG]$")
@@ -2410,7 +2418,11 @@ do
 			membre = z and corps:FindFirstChild(membre)
 			if membre and (zone ~= "Bretelles" or corps.Name == "CorpsCarry") then
 				local tete = membre.Name == T
-				mettre(z[1], nom, membre, tete and Vector3.one * u or membre.Size / (COTES[membre.Name] or COTES[membre.Name:gsub("^Left", ""):gsub("^Right", "")]), Vector3.zero, z[2], z[3], z[4])
+				local e = tete and Vector3.one * u or membre.Size / (COTES[membre.Name] or COTES[membre.Name:gsub("^Left", ""):gsub("^Right", "")])
+				if not (tete or membre.Name:find("Torso")) then
+					e = V(math.min(e.X, 1.12), math.min(e.Y, 1.2), math.min(e.Z, 1.12)) -- le Costaud est gros, pas musclé
+				end
+				mettre(z[1], nom, membre, e, Vector3.zero, z[2], z[3], z[4])
 			end
 		end
 		for _, q in CLASSES[corps.Name] or {} do

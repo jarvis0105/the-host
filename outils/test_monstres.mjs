@@ -6,12 +6,13 @@ const cfg=fs.readFileSync(M.D+"Config.luau","utf8").match(/Modeles3D = \{([^}]*)
 let tri=0;for(const n of noms){const f=M.D+"modeles/monstres/"+n;if(!fs.existsSync(f+".glb")||!fs.existsSync(f+".json")){dire(false,"fichier absent : "+n);continue}
  const j=JSON.parse(fs.readFileSync(f+".json"));tri=Math.max(...j.pieces.map(p=>p.tri),tri);const b=fs.readFileSync(f+".glb"),g=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
  const l=g.nodes.map(x=>x.name).sort().join(),k=j.pieces.map(p=>p.n).sort().join();if(l!==k||!["RepO","RepX","RepY"].every(r=>k.includes(r)))dire(false,n+" : le .glb et le .json ne disent pas la même chose")}
+// Les ratons : des mèches ouvertes, dont le dessous (un pan sur trois) prend exprès la lumière du dessus ; seul le sens des faces compte.
 // Le volume signé d'un morceau fermé est positif quand ses faces regardent dehors. Roblox n'affiche pas l'envers : à l'envers, on voit l'intérieur du crâne.
 for(const n of noms){const b=fs.readFileSync(M.D+"modeles/monstres/"+n+".glb"),l=b.readUInt32LE(12),g=JSON.parse(b.subarray(20,20+l)),o=28+l,lire=(i,k)=>{const a=g.accessors[i],v=g.bufferViews[a.bufferView],d=o+(v.byteOffset||0)+(a.byteOffset||0),t=a.componentType;return t===5126?b.readFloatLE(d+4*k):t===5125?b.readUInt32LE(d+4*k):b.readUInt16LE(d+2*k)},envers=[];
  for(const x of g.nodes){if(x.mesh===undefined||x.name.startsWith("Rep"))continue;const p=g.meshes[x.mesh].primitives[0],nb=g.accessors[p.indices].count,s=i=>[0,1,2].map(k=>lire(p.attributes.POSITION,3*i+k)),c=s(0);let v=0,q=0;
   for(let i=0;i<nb;i+=3){const id=[0,1,2].map(k=>lire(p.indices,i+k)),[A,B,C]=id.map(i=>s(i).map((y,k)=>y-c[k])),w=[B[1]*C[2]-B[2]*C[1],B[2]*C[0]-B[0]*C[2],B[0]*C[1]-B[1]*C[0]];v+=A[0]*w[0]+A[1]*w[1]+A[2]*w[2];
    const f=[0,1,2].map(k=>B[k]-A[k]),h=[0,1,2].map(k=>C[k]-A[k]),z=[f[1]*h[2]-f[2]*h[1],f[2]*h[0]-f[0]*h[2],f[0]*h[1]-f[1]*h[0]];if([0,1,2].reduce((t,k)=>t+z[k]*lire(p.attributes.NORMAL,3*id[0]+k),0)<0)q++}
-  if(v<=0||q>nb/3*.1)envers.push(x.name)}
+  if(n==="ratons"?q>nb/3*.4:v<=0||q>nb/3*.1)envers.push(x.name)}
  if(envers.length)dire(false,n+" : à l'envers, invisible de l'extérieur dans Roblox : "+envers.join())}
 dire(true,"faces des modèles contrôlées");
 dire(tri<20000,`${noms.length} modèles, ${tri} triangles au plus par morceau (limite de Roblox : 20 000)`);

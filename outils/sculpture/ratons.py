@@ -43,7 +43,8 @@ def volume(noms,f,lo,hi,pas,cible,zone=None):
         s=t[z==k]
         if len(s):u,i=np.unique(s,return_inverse=True);ajoute(nom,v[u],i.reshape(-1,3),n[u])
     return v,t,n
-def meche(nom,p,n,d,l,w,creux=.1): # une mèche : une lame à trois pans qui se courbe vers le bas ; elle prend la lumière de la peau dessous, donc elle s'y fond
+def meche(nom,p,n,d,l,w,creux=.1):
+    w*=.72 # une mèche : une lame à trois pans qui se courbe vers le bas ; elle prend la lumière de la peau dessous, donc elle s'y fond
     n=n/np.linalg.norm(n);d=d-n*(d@n)*.0;d=d/np.linalg.norm(d);c=np.cross(n,d);c/=np.linalg.norm(c)+1e-9;h=np.cross(d,c);A=[]
     for k,(s,e) in enumerate(((0,.8),(.45,1),(1,0))):
         o=p-n*.035+d*l*s+n*l*creux*math.sin(s*2.4)*.5
@@ -106,59 +107,57 @@ ton=lambda a,b=None:(lambda p:(a if math.sin(p[0]*9.1+p[1]*13.7+p[2]*7.3)>0 else
 def tete():
     def f(P):
         A=P.copy();A[...,0]=np.abs(P[...,0])
-        m=uni(.22,sup(A,(0,.4,.06),(1.0,.8,.84),2.7),sup(A,(.74,-.02,-.02),(.44,.42,.52),2.2),cap(A,(0,.12,-.55),(0,.04,-1.2),.46,.25),cap(A,(0,-.16,-.5),(0,-.14,-1.06),.26,.17))
-        m=uni(.14,m,sup(A,(.46,.78,-.62),(.42,.13,.22),2)) # l'arcade
-        m=moins(.16,m,sup(A,(.46,.46,-1.02),(.29,.27,.2),2)) # l'orbite
-        m=moins(.05,m,sup(A,(0,-.115,-1.3),(.34,.018,.34),2)) # la fente de la bouche
+        m=uni(.22,sup(A,(0,.36,.08),(.93,.8,.84),2.2),sup(A,(.66,.0,-.0),(.42,.42,.5),2),cap(A,(0,.2,-.5),(0,.05,-1.34),.46,.17),cap(A,(0,-.14,-.5),(0,-.11,-1.14),.26,.12))
+        m=uni(.14,m,sup(A,(.42,.68,-.6),(.34,.1,.2),2)) # l'arcade
+        m=moins(.16,m,sup(A,(.4,.44,-.95),(.2,.17,.16),2)) # l'orbite
+        m=moins(.05,m,sup(A,(0,-.075,-1.3),(.3,.014,.36),2)) # la fente de la bouche
         return m+bruit(P,3.2)*.022*np.clip((P[...,2]+1.05)*3,0,1)
     def zone(c): # 0 gris, 1 noir, 2 blanc
         x,y,z=np.abs(c[:,0]),c[:,1],c[:,2];g=bruit(c,7,2)*.05;y=y+g;x=x+g;m=np.zeros(len(c),int)
-        haut=.72-.30*np.clip(x-.55,0,1);bas=.24-.62*np.clip(x-.42,0,1);sourcil=(z<-.1)&(y>=haut)&(y<haut+.26-.1*np.clip(x-.6,0,1))&(x>.12)
+        haut=.62-.34*np.clip(x-.45,0,1);bas=.22-.62*np.clip(x-.38,0,1);sourcil=(z<-.1)&(y>=haut)&(y<haut+.2-.1*np.clip(x-.5,0,1))&(x>.12)
         joue=(y<bas+.02)&(y>-.45)&(x>.5)&(z<.42);mus=(z<-.62)&(y<.27-.35*np.clip(x-.2,0,1))|(z<-.45)&(y<.0)
         masque=(z<-.12)&(y>bas)&(y<haut);raie=(x<.1+.05*np.clip(y,0,1))&(z<-.35)&(y>.18)&(y<1.02)
         m[sourcil|joue|mus]=2;m[masque&~((z<-.95)&(y<.22))]=1;m[raie]=1;return m
     v,t,n=volume(('Head.Poil','Head.Noir','Head.Blanc'),f,(-1.5,-.75,-1.65),(1.5,1.4,1.1),.032,2500,zone)
     zz=lambda k:(lambda c:(zone(c)==k)*1.)
     arr=lambda p,m:vers(p[0]*.35,-.25,1)(p,m)
-    semer(v,t,n,120,lambda c:(zone(c)==0)*((c[:,2]>-.55)|(c[:,1]>.9))*(c[:,1]>-.3),arr,ton('Head.MecheA','Head.MecheB'),(.28,.46),(.09,.14),graine=2)
+    semer(v,t,n,150,lambda c:(zone(c)==0)*((c[:,2]>-.55)|(c[:,1]>.9))*(c[:,1]>-.3),arr,ton('Head.MecheA','Head.MecheB'),(.28,.46),(.09,.14),graine=2)
     semer(v,t,n,46,lambda c:(zone(c)==2)*(np.abs(c[:,0])>.62)*(c[:,1]<.32),lambda p,m:V(np.sign(p[0])*1,-.5,.35),['Head.Blanc'],(.28,.5),(.1,.16),graine=3)
     semer(v,t,n,30,lambda c:(zone(c)==1)*(np.abs(c[:,0])>.66),lambda p,m:vers(np.sign(p[0])*.6,-.5,.8)(p,m),['Head.Noir'],(.16,.28),(.1,.15),graine=4)
     semer(v,t,n,12,lambda c:(c[:,1]<-.28)*(c[:,2]<-.35)*(c[:,2]>-1),vers(0,-.8,.6),['Head.Blanc'],(.14,.22),(.09,.13),graine=5) # le menton
     for k in range(5):a=(k-2)*.3;meche('Head.MecheB' if k%2 else 'Head.MecheA',V(math.sin(a)*.22,1.16,-.32+.05*(k%2)),V(0,1,-.2),V(math.sin(a)*.8,.75,.35+.1*(k%2)),.36-.04*abs(k-2),.13,.1) # l'épi
     # la truffe : deux ailes, deux narines luisantes
-    f2=lambda P:moins(.03,uni(.07,sup(P,(0,.17,-1.4),(.2,.13,.15),2.2),cap(np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1),(.12,.13,-1.38),(.15,.12,-1.32),.09,.07)),sup(np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1),(.1,.12,-1.52),(.045,.035,.07),2))
+    f2=lambda P:moins(.03,uni(.07,sup(P,(0,.12,-1.5),(.15,.1,.12),2.2),cap(np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1),(.09,.09,-1.48),(.11,.08,-1.43),.07,.05)),sup(np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1),(.075,.085,-1.6),(.034,.026,.06),2))
     volume(('Head.Truffe',),f2,(-.35,-.05,-1.65),(.35,.4,-1.1),.02,260)
-    tube('Head.Bouche',[(0,.08,-1.47),(0,-.02,-1.46),(0,-.09,-1.45)],[.014,.016,.014])
-    tube('Head.Bouche',[(-.36,-.03,-1.02),(-.29,-.1,-1.2),(-.13,-.125,-1.4),(0,-.1,-1.45),(.13,-.125,-1.4),(.29,-.1,-1.2),(.38,.02,-1.0)],[.01,.02,.022,.022,.022,.02,.01])
-    f3=lambda P:sup(P,(.2,-.16,-1.33),(.035,.075,.03),1.6);volume(('Head.Croc',),f3,(.1,-.3,-1.45),(.3,0,-1.2),.012,30)
+    tube('Head.Bouche',[(0,.04,-1.55),(0,-.03,-1.52),(0,-.07,-1.5)],[.01,.011,.01]);tube('Head.Bouche',[(-.3,-.1,-1.0),(-.25,-.1,-1.2),(-.12,-.075,-1.43),(0,-.07,-1.5),(.12,-.075,-1.43),(.25,-.1,-1.2),(.3,-.1,-1.0)],[.006,.012,.013,.013,.013,.012,.006])
     for s in(-1,1):
-        for k in range(4):y=.06-k*.045;tube('Head.Moustache',[(s*.2,y,-1.24+k*.03),(s*.62,y+.05-k*.05,-1.22+k*.05),(s*(1.05-k*.06),y-.02-k*.12,-1.02+k*.05)],[.011,.008,.002],3)
+        for k in range(4):y=.06-k*.045;tube('Head.Moustache',[(s*.16,y,-1.32+k*.03),(s*.6,y+.03-k*.05,-1.26+k*.05),(s*(1.0-k*.06),y-.08-k*.12,-1.02+k*.05)],[.007,.005,.0015],3)
     # sourcils : une touffe blanche, animée ; dessinée à droite puis en miroir
-    fs=lambda P:cap(P,(.2,.83,-.8),(.86,.76,-.62),.085,.05)+bruit(P,8)*.012;v,t,n=volume(('Head.SourcilD',),fs,(0,.6,-1),(1.1,1.05,-.4),.022,150)
-    semer(v,t,n,13,lambda c:(c[:,2]<-.6)*1.,lambda p,m:V(.75,.28,-.18),['Head.SourcilD'],(.16,.26),(.08,.12),graine=6)
+    fs=lambda P:cap(P,(.2,.71,-.8),(.74,.6,-.6),.055,.035)+bruit(P,8)*.012;v,t,n=volume(('Head.SourcilD',),fs,(0,.6,-1),(1.1,1.05,-.4),.022,150)
+    semer(v,t,n,13,lambda c:(c[:,2]<-.6)*1.,lambda p,m:V(.75,.28,-.18),['Head.SourcilD'],(.16,.28),(.05,.08),graine=6)
     # oreilles : un cornet arrondi, le creux devant, la frange claire
-    ho=lambda P:(P-V(.72,1.2,.1))@np.array([[math.cos(.26),math.sin(.26),0],[-math.sin(.26),math.cos(.26),0],[0,0,1]])
+    ho=lambda P:(P-V(.64,1.02,.1))@np.array([[math.cos(.26),math.sin(.26),0],[-math.sin(.26),math.cos(.26),0],[0,0,1]])
     def fo(P):
-        q=ho(P);return moins(.05,sup(q,(0,.18,0),(.36,.46,.17),2.2),sup(q,(0,.2,-.17),(.25,.34,.15),2.1))
+        q=ho(P);return moins(.05,sup(q,(0,.18,0),(.3,.4,.15),2.1),sup(q,(0,.2,-.15),(.2,.29,.13),2.1))
     v,t,n=volume(('Head.OreilleD',),fo,(.1,.6,-.3),(1.4,2,.5),.026,230)
-    semer(v,t,n,16,lambda c:(ho(c)[:,1]<.42)*(c[:,1]>1.05)*1.,lambda p,m:vers(.2,1,.25)(p,m),['Head.OreilleD'],(.16,.27),(.08,.13),graine=7)
-    fp=lambda P:sup(ho(P),(0,.2,-.045),(.25,.34,.06),2.1);v,t,n=volume(('Head.PavillonD',),fp,(.1,.6,-.3),(1.4,2,.3),.026,70)
-    for k in range(6):a=-1+k*.4;meche('Head.PavillonD',V(.66+a*.17,1.06+abs(a)*.05,-.06),V(0,.1,-1),V(-a*.2-.12,1,-.3),.3,.09,.1)
+    semer(v,t,n,16,lambda c:(ho(c)[:,1]<.42)*(c[:,1]>.9)*1.,lambda p,m:vers(.2,1,.25)(p,m),['Head.OreilleD'],(.16,.27),(.08,.13),graine=7)
+    fp=lambda P:sup(ho(P),(0,.2,-.04),(.2,.29,.05),2.1);v,t,n=volume(('Head.PavillonD',),fp,(.1,.6,-.3),(1.4,2,.3),.026,70)
+    for k in range(6):a=-1+k*.4;meche('Head.PavillonD',V(.59+a*.13,.92+abs(a)*.05,-.04),V(0,.1,-1),V(-a*.2-.12,1,-.3),.3,.09,.1)
     for q in('Sourcil','Oreille','Pavillon'):miroir('Head.'+q+'D','Head.'+q+'G')
     boule('Boule',(0,0,0),(1,1,1),12)
 # --- ce que porte chaque classe : casquettes, lunettes noires, loupes, mégaphone, ballot
 def classes():
     ab=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);inter=np.maximum
-    visiere=lambda P:inter(sup(P+np.stack([P[...,0]*0,P[...,0]**2*.22+np.clip(-P[...,2]-.8,0,1)*.1,P[...,0]*0],-1),(0,.98,-.98),(.78,.04,.56),2.3),P[...,2]+.62)
-    lo,hi=(-1.25,.6,-1.7),(1.25,1.85,1.15);dome('Casquette.Calotte',(0,.9,.07),(1.07,.76,.95),[(1.0,.06),(1.045,.05),(1.045,.2),(1.0,.21),(.985,.34),(.93,.52),(.82,.69),(.64,.83),(.42,.93),(.2,.985),(.11,.99),(.1,1.05),(.0,1.06)]);volume(('Casquette.Visiere',),visiere,lo,hi,.022,260)
-    dome('Casquette.Ecusson',(0,.9,.07),(1.085,.775,.965),[(1.0,.2),(.99,.34),(.935,.52),(.83,.68),(.72,.77)],(-2.12,-1.02),8)
-    verre=lambda P:sup(ab(P)-V(0,0,1)*(np.abs(P[...,0:1])*.12),(.47,.47,-1.1),(.41,.27,.05),2.7)
+    visiere=lambda P:inter(sup(P+np.stack([P[...,0]*0,P[...,0]**2*.22+np.clip(-P[...,2]-.8,0,1)*.1,P[...,0]*0],-1),(0,.9,-.9),(.66,.035,.5),2.3),P[...,2]+.56)
+    lo,hi=(-1.25,.6,-1.7),(1.25,1.85,1.15);dome('Casquette.Calotte',(0,.82,.1),(.97,.6,.9),[(1.0,.06),(1.045,.05),(1.045,.2),(1.0,.21),(.985,.34),(.93,.52),(.82,.69),(.64,.83),(.42,.93),(.2,.985),(.11,.99),(.1,1.05),(.0,1.06)]);volume(('Casquette.Visiere',),visiere,lo,hi,.022,260)
+    dome('Casquette.Ecusson',(0,.82,.1),(.985,.612,.913),[(1.0,.2),(.99,.34),(.935,.52),(.83,.68),(.72,.77)],(-2.12,-1.02),8)
+    verre=lambda P:sup(ab(P)-V(0,0,1)*(np.abs(P[...,0:1])*.12),(.4,.44,-1.02),(.34,.22,.05),2.7)
     volume(('Lunettes.Verres',),verre,(-1.1,.1,-1.3),(1.1,.9,-.8),.022,240)
-    for q in(-1,1):tube('Lunettes.Monture',[(q*.84,.58,-1.0),(q*1.04,.57,-.75),(q*1.07,.55,-.2),(q*1.03,.42,.1)],[.045,.045,.04,.03],6)
-    tube('Lunettes.Monture',[(-.16,.6,-1.13),(0,.63,-1.15),(.16,.6,-1.13)],[.04,.035,.04],6);tube('Lunettes.Monture',[(-.86,.7,-1.03),(-.45,.755,-1.13),(-.1,.68,-1.12),(.1,.68,-1.12),(.45,.755,-1.13),(.86,.7,-1.03)],[.035]*6,6)
-    dome('Loupes.Sangle',(0,.98,.06),(.94,1,.83),[(.95,-.1),(1.03,-.09),(1.0,.09),(.92,.1)])
-    x_=lambda P:ab(P)-V(.42,1.02,-.93);cy=lambda P,r,h:inter(np.hypot(x_(P)[...,0],x_(P)[...,1]+x_(P)[...,2]*-.2)-r,np.abs(x_(P)[...,2])-h)
-    volume(('Loupes.Bague',),lambda P:moins(.02,cy(P,.33,.15)-.02,cy(P+V(0,0,.14),.245,.13)),(-.95,.5,-1.3),(.95,1.5,-.6),.024,460);volume(('Loupes.Verre',),lambda P:sup(ab(P),(.42,1.0,-1.0),(.27,.27,.07),2),(-.95,.5,-1.3),(.95,1.5,-.6),.024,200)
+    for q in(-1,1):tube('Lunettes.Monture',[(q*.72,.54,-.95),(q*.92,.53,-.68),(q*.97,.5,-.15),(q*.93,.4,.1)],[.035,.035,.03,.025],6)
+    tube('Lunettes.Monture',[(-.13,.55,-1.05),(0,.58,-1.07),(.13,.55,-1.05)],[.03,.028,.03],6)
+    dome('Loupes.Sangle',(0,.86,.08),(.86,1,.8),[(.95,-.1),(1.03,-.09),(1.0,.09),(.92,.1)])
+    x_=lambda P:ab(P)-V(.36,.94,-.78);cy=lambda P,r,h:inter(np.hypot(x_(P)[...,0],x_(P)[...,1]+x_(P)[...,2]*-.2)-r*.86,np.abs(x_(P)[...,2])-h)
+    volume(('Loupes.Bague',),lambda P:moins(.02,cy(P,.33,.15)-.02,cy(P+V(0,0,.14),.245,.13)),(-.95,.5,-1.3),(.95,1.5,-.6),.024,460);volume(('Loupes.Verre',),lambda P:sup(ab(P),(.36,.925,-.86),(.225,.225,.06),2),(-.95,.5,-1.3),(.95,1.5,-.6),.024,200)
     # le mégaphone, depuis la main droite, en studs ; le ballot et les bretelles du Costaud, depuis son buste
     def tour(nom,pr,sens=1,seg=16):
         A=[(r*math.cos(a*2*math.pi/seg),-.1+r*math.sin(a*2*math.pi/seg),z) for r,z in pr for a in range(seg)];T=[]
@@ -185,38 +184,38 @@ REF=dict(Head=(2,2,2),UpperTorso=(1.7,1.45,.9),LowerTorso=(1.75,.36,.9),UpperArm
 def buste():
     def f(P):
         A=P.copy();A[...,0]=np.abs(P[...,0])
-        m=uni(.3,sup(P,(0,-.22,-.02),(.9,.72,.56),2.5),sup(P,(0,.34,.0),(.72,.52,.44),2.4),sup(A,(.6,.4,0),(.32,.3,.34),2.2),sup(P,(0,.78,.04),(.46,.34,.36),2.2),sup(P,(0,-.3,-.2),(.62,.5,.5),2.2))
+        m=uni(.34,sup(P,(0,-.42,-.1),(.88,.66,.62),2),sup(P,(0,.12,.02),(.6,.62,.46),2),sup(A,(.42,.2,.03),(.3,.36,.33),2),sup(P,(0,.72,-.02),(.45,.42,.4),2),sup(P,(0,.28,.24),(.5,.55,.3),2))
         return m+bruit(P,3.4,1)*.02
     lo,hi=(-1.3,-1.2,-1),(1.3,1.3,.9);v,t,n=volume(('UpperTorso.Poil',),f,lo,hi,.04,760)
-    ventre=lambda c:(c[:,2]<-.12)&(((np.abs(c[:,0])+bruit(c,7,3)*.05)/.6)**2+((c[:,1]+.2)/.78)**2<1)
+    ventre=lambda c:(c[:,2]<-.12)&(((np.abs(c[:,0])+bruit(c,7,3)*.05)/.5)**2+((c[:,1]+.25)/.74)**2<1)
     g=lambda P:f(P)-.018;w,s,_=tirer(g,lo,hi,.04);s=s[ventre(w[s].mean(1))];u,i=np.unique(s,return_inverse=True);w,s=w[u],i.reshape(-1,3);w,s,_=maigrir(w,s,np.zeros(len(s),int),240);ajoute('UpperTorso.Ventre',w,s,normales(g,w,.04))
     semer(w,s,normales(g,w,.04),44,lambda c:np.ones(len(c)),vers(0,-1,-.1),['UpperTorso.Ventre'],(.24,.4),(.08,.13),graine=11)
     for k in range(9):a=(k-4)*.3;meche('UpperTorso.Ventre',V(math.sin(a)*.36,.58-abs(k-4)*.03,-.38-.07*math.cos(a)),V(math.sin(a),.2,-1),V(math.sin(a)*.5,-1,-.45),.36-.03*abs(k-4),.16,.2) # le jabot
     for q in(-1,1):ruban('UpperTorso.Bretelles',f,lambda h:q*(.56-.1*h),-1.0,2.6,.17,.085)
     hors=lambda c:(~ventre(c))*(c[:,1]<.75)*(c[:,1]>-.8)*1.
-    semer(v,t,n,150,hors,vers(0,-1,.12),ton('UpperTorso.MecheA','UpperTorso.MecheB'),(.3,.52),(.09,.14),graine=12)
+    semer(v,t,n,230,hors,vers(0,-1,.12),ton('UpperTorso.MecheA','UpperTorso.MecheB'),(.3,.52),(.09,.14),graine=12)
 def bassin():
-    f=lambda P:uni(.2,sup(P,(0,-.02,.0),(.86,.42,.55),2.5),sup(P,(0,.1,-.12),(.62,.4,.5),2.2))+bruit(P,3.4,4)*.018
-    v,t,n=volume(('LowerTorso.Poil',),f,(-1.1,-.7,-.9),(1.1,.7,.8),.045,340);semer(v,t,n,54,lambda c:(c[:,1]<.25)*(c[:,1]>-.3)*1.,vers(0,-1,.1),ton('LowerTorso.MecheA','LowerTorso.MecheB'),(.26,.42),(.09,.14),graine=13)
+    f=lambda P:uni(.25,sup(P,(0,-.02,.0),(.9,.58,.62),2),sup(P,(0,-.02,.28),(.62,.5,.48),2))+bruit(P,3.4,4)*.018
+    v,t,n=volume(('LowerTorso.Poil',),f,(-1.2,-.9,-1),(1.2,.9,1.1),.045,340);semer(v,t,n,80,lambda c:(c[:,1]<.25)*(c[:,1]>-.3)*1.,vers(0,-1,.1),ton('LowerTorso.MecheA','LowerTorso.MecheB'),(.26,.42),(.09,.14),graine=13)
 def membres():
     def m(nom,f,lo,hi,cible,nb,ou,noms,l=(.22,.38),w=(.07,.11),g=20,dire=vers(0,-1,.25)):
         v,t,n=volume((nom,),f,lo,hi,.032,cible);semer(v,t,n,nb,ou,dire,noms,l,w,graine=g)
     rond=lambda c,r,n=2.4,k=0:(lambda P:sup(P,c,r,n)+bruit(P,4,k)*.014)
-    f=lambda P:uni(.14,sup(P,(0,.3,0),(.36,.36,.37),2.3),cap(P,(0,.2,0),(0,-.52,0),.33,.29))+bruit(P,4,5)*.014
-    m('RightUpperArm.Poil',f,(-.6,-1,-.6),(.6,.8,.6),260,48,lambda c:(c[:,1]>-.62)*(c[:,0]>-.12)*1.,ton('RightUpperArm.MecheA','RightUpperArm.MecheB'))
-    f=lambda P:uni(.1,cap(P,(0,.42,0),(0,-.45,-.01),.2,.19),sup(P,(0,-.1,.02),(.235,.3,.24),2.2))+bruit(P,4.4,6)*.012
+    f=lambda P:cap(P,(0,.26,0),(0,-.5,0),.235,.185)+bruit(P,4,5)*.014
+    m('RightUpperArm.Poil',f,(-.6,-1,-.6),(.6,.8,.6),240,80,lambda c:(c[:,1]>-.62)*(c[:,1]<.5)*1.,ton('RightUpperArm.MecheA','RightUpperArm.MecheB'))
+    f=lambda P:cap(P,(0,.42,0),(0,-.45,-.01),.165,.125)+bruit(P,4.4,6)*.012
     m('RightLowerArm.Noir',f,(-.5,-.9,-.5),(.5,.9,.5),220,26,lambda c:((c[:,2]>.0)|(c[:,0]>.08))*(c[:,1]>-.35)*(c[:,1]<.4),['RightLowerArm.Noir'],(.18,.3),(.07,.1),21)
-    f=lambda P:uni(.16,sup(P,(0,.12,0),(.44,.42,.44),2.4),cap(P,(0,0,0),(0,-.42,-.02),.4,.33))+bruit(P,4,7)*.016
-    m('RightUpperLeg.Poil',f,(-.7,-1,-.7),(.7,.8,.7),260,42,lambda c:(c[:,1]>-.55)*(c[:,0]>-.2)*1.,ton('RightUpperLeg.MecheA','RightUpperLeg.MecheB'),(.24,.38),(.08,.12),22)
-    f=lambda P:uni(.12,cap(P,(0,.34,.0),(0,-.36,.03),.24,.21),sup(P,(0,-.02,.05),(.255,.28,.25),2.2))+bruit(P,4.4,8)*.012
+    f=lambda P:uni(.2,sup(P,(0,.12,.02),(.46,.5,.5),2),cap(P,(0,0,.03),(0,-.42,.03),.34,.2))+bruit(P,4,7)*.016
+    m('RightUpperLeg.Poil',f,(-.7,-1,-.7),(.7,.8,.7),240,60,lambda c:(c[:,1]>-.55)*(c[:,0]>-.2)*1.,ton('RightUpperLeg.MecheA','RightUpperLeg.MecheB'),(.24,.38),(.08,.12),22)
+    f=lambda P:cap(P,(0,.34,.02),(0,-.36,.04),.18,.14)+bruit(P,4.4,8)*.012
     m('RightLowerLeg.Noir',f,(-.6,-.8,-.6),(.6,.8,.6),220,24,lambda c:((c[:,2]>.0)|(c[:,0]>.08))*(c[:,1]>-.25)*1.,['RightLowerLeg.Noir'],(.18,.3),(.08,.11),23)
     # la main : une paume, quatre longs doigts et un pouce, comme celle d'un vrai raton
-    doigts=[((x*.8,-.02,-.12),(x,-.12,-.4+abs(x+.02)*.35),(x*1.06,-.3,-.53+abs(x+.02)*.4)) for x in(-.24,-.08,.09,.25)]+[((-.2,0,.02),(-.38,-.12,-.1),(-.4,-.26,-.2))]
-    f=lambda P:uni(.05,sup(P,(0,.04,.0),(.29,.2,.3),2.4),cap(P,(0,.05,.0),(0,.3,0),.2,.19),*[uni(.02,cap(P,a,b,.095,.075),cap(P,b,c,.075,.055)) for a,b,c in doigts])
+    doigts=[((x*.8,-.02,-.12),(x,-.12,-.4+abs(x+.02)*.35),(x*1.06,-.3,-.53+abs(x+.02)*.4)) for x in(-.19,-.065,.065,.19)]+[((-.13,0,.05),(-.28,-.1,-.06),(-.31,-.2,-.16))]
+    f=lambda P:uni(.05,sup(P,(0,.03,.02),(.2,.13,.25),2.2),cap(P,(0,.05,.04),(0,.3,.02),.13,.125),*[uni(.02,cap(P,a,b,.062,.052),cap(P,b,c,.052,.04)) for a,b,c in doigts])
     volume(('RightHand.Noir',),f,(-.65,-.6,-.85),(.65,.6,.6),.022,520)
     for a,b,c in doigts:b,c=V(*b),V(*c);d=(c-b)/np.linalg.norm(c-b);tube('RightHand.Griffe',[c+d*.02,c+d*.09+V(0,-.005,-.01),c+d*.16+V(0,-.03,.02)],[.034,.026,.004],5)
-    ort=[(x,-.03,-.42+abs(x)*.25) for x in(-.27,-.1,.08,.26)]
-    f=lambda P:uni(.07,sup(P,(0,0,-.04),(.32,.15,.44),2.5),sup(P,(0,.12,.18),(.23,.22,.24),2.2),*[cap(P,(x*.85,-.01,z+.2),(x,-.045,z-.1),.11,.085) for x,_,z in ort])
+    ort=[(x,-.03,-.42+abs(x)*.25) for x in(-.2,-.07,.07,.2)]
+    f=lambda P:uni(.07,sup(P,(0,-.02,-.02),(.24,.12,.46),2.2),sup(P,(0,.12,.2),(.16,.22,.18),2),*[cap(P,(x*.85,-.01,z+.2),(x,-.06,z-.12),.075,.055) for x,_,z in ort])
     volume(('RightFoot.Noir',),f,(-.6,-.35,-.9),(.6,.55,.7),.026,360)
     for x,_,z in ort:tube('RightFoot.Griffe',[(x,-.03,z-.14),(x,-.05,z-.24),(x,-.11,z-.31)],[.036,.027,.004],5)
     for q in[k for k in PIECES if k.startswith('Right')]:miroir(q,'Left'+q[5:])
@@ -225,7 +224,7 @@ def membres():
 def queue():
     for k in range(1,8):
         nom='Queue%d'%k;a,b=(.5,.5) if k<7 else (.5,.2);pts=(lambda P,a=a,b=b,k=k:cap(P,(0,0,-.16),(0,0,.16 if k<7 else .34),.5 if k<7 else .5,.47 if k<7 else .14)*1.+bruit(P,3.6,k)*.02+np.maximum(np.abs(P[...,2])-.36 if k<7 else P[...,2]*0-1,0)*2.2)
-        v,t,n=volume((nom,),pts,(-.75,-.75,-.8),(.75,.75,.9),.05,110);semer(v,t,n,21 if k<7 else 12,lambda c:(np.hypot(c[:,0],c[:,1])>.2)*(c[:,2]>-.3)*(c[:,2]<.3),lambda p,m:V(0,-.12,1)+m*.32,[nom],(.2,.36),(.15,.22),graine=40+k)
+        v,t,n=volume((nom,),pts,(-.75,-.75,-.8),(.75,.75,.9),.05,110);semer(v,t,n,26 if k<7 else 12,lambda c:(np.hypot(c[:,0],c[:,1])>.2)*(c[:,2]>-.3)*(c[:,2]<.3),lambda p,m:V(0,-.12,1)+m*.32,[nom],(.2,.36),(.15,.22),graine=40+k)
 def bloc(): # un cube aux arêtes adoucies : les costumes, chapeaux, sacs et compagnons s'en servent à la place des cubes vifs (C.doux)
     b=.1;A,N,T={},[],[];v=[]
     def som(ax,s,i,j): # le coin d'une face : axe, côté, et ses deux signes

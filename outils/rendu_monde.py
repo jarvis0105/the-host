@@ -67,6 +67,8 @@ for p in P:
         if p['g'].startswith('ratons/'): # sans texture : la couleur de la pièce, comme dans Roblox
             k=(p['g'],tuple(round(v,2) for v in p['c']))
             if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(mat(p['c'],False,p['m'],0,1))
+            if os.environ.get('ENVERS'): # comme Roblox : l'envers d'une face ne s'affiche pas
+                t=cache[k].materials[0];N=t.node_tree.nodes;b=N.get('Principled BSDF');g=N.new('ShaderNodeNewGeometry');i=N.new('ShaderNodeMath');i.operation='SUBTRACT';i.inputs[0].default_value=1;t.node_tree.links.new(g.outputs['Backfacing'],i.inputs[1]);t.node_tree.links.new(i.outputs[0],b.inputs['Alpha'])
             me=cache[k]
         o=bpy.data.objects.new('p',me);S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Diagonal((*z,1))@KI;continue
     neon=p['m']=='Neon';z=p['s'];o3=sorted(range(3),key=lambda q:-z[q]);k=(p['f'],p['w'],tuple(round(v,2) for v in p['c']),p['m'],tuple(round(v,1) for v in z))
