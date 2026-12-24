@@ -16,6 +16,8 @@
 Voir [MESHY-MAPS-ET-HUB.md](MESHY-MAPS-ET-HUB.md), plus complet, qui remplace cette partie.
 
 ## 2. Les ratons laveurs
+
+**Dépassé pour les ratons depuis la version 62 : suivre `MESHY-RATON.md`.**
 Le but : aussi travaillés que le cerf, mais drôles et attachants. Ce sont les héros. Ils sont **nus par défaut** : les tenues viennent de la boutique.
 
 **Commence par un seul raton, le Voleur de base.** Les autres reprennent ses proportions, sinon les costumes ne tomberont pas au même endroit.
