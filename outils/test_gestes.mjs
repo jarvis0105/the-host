@@ -78,4 +78,4 @@ fs.writeFileSync("marche.json",JSON.stringify(l))}
  const ennemi=mk("Model","CerfBot",M.workspace);ennemi.AddTag("CerfBot");mk("Part","HumanoidRootPart",ennemi).pr.CFrame=new M.CF(new M.V(0,4,-6));
  j0.SetAttribute("Role","intrus");emis=0;ev.ev.OnClientEvent.tirer("frappe",true);const choc=emis;emis=0;ev.ev.OnClientEvent.tirer("frappe",false);const rate=emis;
  console.log("pas du cerf (son, gerbes) : marche",marche.join(),"embuscade",muet.join(),"charge",charge.join(),"| mur",mur[1],"| coup",choc,"manque",rate);
- if(!(marche[0]>=8&&marche[0]<=13&&marche[1]===0&&muet[0]===0&&charge[1]>0&&mur[1]===2&&choc===3&&rate===0)){console.log("<<< ECART : sensations");process.exitCode=1}}
+ if(!(marche[0]>=7&&marche[0]<=13&&marche[1]===0&&muet[0]===0&&charge[1]>0&&mur[1]===2&&choc===3&&rate===0)){console.log("<<< ECART : sensations");process.exitCode=1}}

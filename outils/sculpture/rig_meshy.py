@@ -2,7 +2,7 @@
 import bpy,sys,os,math,numpy as np,bmesh
 from mathutils import Vector,Matrix
 from scipy.sparse import coo_matrix,diags
-n,D,OUT=sys.argv[1:4];CIBLE=19000  # Roblox : 20 000 triangles au plus par MeshPart
+n,D,OUT=sys.argv[1:4];CIBLE=int(os.environ.get('CIBLE','19000'))  # Roblox : 20 000 triangles au plus par MeshPart
 R=lambda **k:k
 OS=dict(cerf=[  # nom, parent, départ, arrivée, rayon (repère Blender : il regarde vers -Y, sa droite est -X)
  ('LowerTorso',None,(.02,.24,-.07),(.02,.25,.09),.15),('UpperTorso','LowerTorso',(.02,.25,.09),(.05,.20,.44),.18),('Neck','UpperTorso',(.055,.17,.46),(.075,.03,.57),.10),('Head','Neck',(.075,.03,.57),(.08,-.30,.43),.10),
@@ -14,7 +14,12 @@ OS=dict(cerf=[  # nom, parent, départ, arrivée, rayon (repère Blender : il re
  ('RightUpperArm','Chest',(-.27,.03,.52),(-.27,-.18,-.17),.06),('RightLowerArm','RightUpperArm',(-.27,-.20,-.17),(-.07,-.27,.44),.05),('RightHand','RightLowerArm',(-.07,-.27,.45),(-.09,-.24,.74),.05),
  ('LeftUpperArm','Chest',(.28,.03,.50),(.27,-.12,-.20),.06),('LeftLowerArm','LeftUpperArm',(.27,-.18,-.21),(.10,-.26,.44),.05),('LeftHand','LeftLowerArm',(.10,-.26,.45),(.20,-.24,.70),.05),
  ('RightUpperLeg','LowerTorso',(-.17,.36,-.40),(.00,-.28,.13),.11),('RightLowerLeg','RightUpperLeg',(.01,-.33,.16),(-.13,-.12,-.62),.06),('RightFoot','RightLowerLeg',(-.13,-.10,-.64),(-.13,-.50,-.90),.08),
- ('LeftUpperLeg','LowerTorso',(.10,.38,-.40),(.10,-.22,.02),.11),('LeftLowerLeg','LeftUpperLeg',(.10,-.27,.05),(.07,-.11,-.62),.06),('LeftFoot','LeftLowerLeg',(.08,-.09,-.64),(.12,-.50,-.90),.08)])[n]
+ ('LeftUpperLeg','LowerTorso',(.10,.38,-.40),(.10,-.22,.02),.11),('LeftLowerLeg','LeftUpperLeg',(.10,-.27,.05),(.07,-.11,-.62),.06),('LeftFoot','LeftLowerLeg',(.08,-.09,-.64),(.12,-.50,-.90),.08)],
+ bouffon=[('LowerTorso',None,(.15,.27,.20),(.14,.27,.40),.12),('UpperTorso','LowerTorso',(.14,.27,.40),(.10,.10,.66),.15),('Neck','UpperTorso',(.10,.03,.69),(.06,-.10,.74),.08),('Head','Neck',(.06,-.10,.74),(.00,-.20,.90),.12),
+ ('RightUpperArm','UpperTorso',(-.03,.09,.60),(-.055,.08,.29),.075),('RightLowerArm','RightUpperArm',(-.055,.08,.29),(-.17,-.17,.30),.05),('RightHand','RightLowerArm',(-.17,-.18,.31),(-.23,-.27,.35),.05),('Marotte','RightHand',(-.215,-.235,.33),(-.27,-.28,.70),.03),
+ ('LeftUpperArm','UpperTorso',(.27,-.03,.60),(.285,-.06,.26),.075),('LeftLowerArm','LeftUpperArm',(.285,-.06,.26),(.28,-.155,-.04),.05),('LeftHand','LeftLowerArm',(.28,-.155,-.04),(.255,-.20,-.30),.05),
+ ('RightUpperLeg','LowerTorso',(.075,.22,.16),(.02,.09,-.20),.08),('RightLowerLeg','RightUpperLeg',(.02,.09,-.20),(.11,.23,-.70),.06),('RightFoot','RightLowerLeg',(.11,.24,-.72),(-.04,.10,-.91),.07),
+ ('LeftUpperLeg','LowerTorso',(.20,.18,.16),(.19,-.03,-.20),.08),('LeftLowerLeg','LeftUpperLeg',(.19,-.03,-.20),(.265,.08,-.72),.06),('LeftFoot','LeftLowerLeg',(.265,.09,-.74),(.23,-.16,-.91),.07)])[n]
 bpy.ops.wm.open_mainfile(filepath=D+'/meshy/%s.blend'%n);o=bpy.data.objects[n];C=bpy.context;C.view_layer.objects.active=o;o.select_set(True)
 m=o.modifiers.new('d','DECIMATE');m.ratio=CIBLE/len(o.data.polygons);bpy.ops.object.modifier_apply(modifier='d');bpy.ops.object.shade_smooth()
 a=bpy.data.armatures.new('Squelette');A=bpy.data.objects.new('Squelette',a);C.collection.objects.link(A);C.view_layer.objects.active=A;bpy.ops.object.mode_set(mode='EDIT')
@@ -40,6 +45,13 @@ if n=='cerf':
         Q[(x-.03)*s<.16,ix[c+'LowerArm']]+=9;Q[(x-.03)*s<.16,ix[c+'Hand']]+=9;Q[z>.50,ix[c+'UpperArm']]+=.6
         au_=np.where(z>-.25,.21,np.where(z>-.36,.268,.284)) if s>0 else .23;Q[(z<.0)&((x-.03)*s<au_),ix[c+'Hand']]+=9;Q[(z<.0)&((x-.03)*s<au_),ix[c+'LowerArm']]+=9
         Q[(z<.02)&((x-.03)*s>au_)&(z>-.45)]+=np.array([0 if k in(c+'LowerArm',c+'Hand','Hache') else 9 for k in N])
+elif n=='bouffon':
+    x,y,z=V.T;dm,tm=dist((-.255,-.262,.60),(-.03,-.105,-.87));sc=((dm<.030)&(z<.52)&(z>-.90))|((z>.49)&(x<-.175)&(y<-.12)&(z<.78)&~((z>.74)&(x>-.19)))
+    main_=(z>.265)&(z<.385)&(x<-.13)&(y<-.12);Q[:,ix['Marotte']]=np.where(sc&~main_,0,99);q=sc&~main_;Q[q]+=9;Q[q,ix['Marotte']]=0;Q[main_]+=5;Q[main_,ix['RightHand']]=0
+    q=(z>.60)&(y<-.085)&(x<.13)&~sc;Q[q]+=9;Q[q,ix['Head']]=0
+    for c,s in(('Right',-1),('Left',1)):
+        for k in('UpperLeg','LowerLeg','Foot'):Q[(x-np.where(z<-.55,.19,.12))*s<-.02,ix[c+k]]+=9
+    q=z<-.745;Q[q]+=np.array([0 if 'Foot' in k or k=='Marotte' else 9 for k in N]);q=(z<.40)&(z>-.03)&(x>-.10)&~((x>.235)&(y<.02))&~((x<.0)&(z>.22));Q[q]+=np.array([9 if 'Arm' in k or 'Hand' in k else 0 for k in N])
 else:
     im=bpy.data.images[0];px=np.array(im.pixels[:],'f4').reshape(im.size[1],im.size[0],-1)[...,:3].mean(2);uv=np.empty(len(me.loops)*2,'f4');me.uv_layers.active.data.foreach_get('uv',uv);uv=uv.reshape(-1,2);vi=np.empty(len(me.loops),'i4');me.loops.foreach_get('vertex_index',vi)
     lum=np.zeros(nv);np.maximum.at(lum,vi,px[(uv[:,1]*(im.size[1]-1)).astype(int).clip(0,im.size[1]-1),(uv[:,0]*(im.size[0]-1)).astype(int).clip(0,im.size[0]-1)]);x,y,z=V.T
@@ -54,7 +66,7 @@ for _ in range(12):L=np.asarray(G0@np.eye(len(N))[L]).argmax(1)  # chacun suit l
 W=np.eye(len(N),dtype='f8')[L]
 # entre deux os qui ne se touchent pas, la peau est coupée : sinon elle s'étire comme du chewing-gum
 par={x[0]:x[1] for x in OS};vois=lambda i,j:i==j or par[N[i]]==N[j] or par[N[j]]==N[i] or (par[N[i]] and par[N[i]]==par[N[j]] and 'Hand' not in N[i]+N[j])
-if n=='scp' and os.environ.get('DEBOUT'):  # le relever oblige à couper ses mains du visage : il se déchire. Par défaut il reste accroupi, entier
+if n=='bouffon' or os.environ.get('DEBOUT'):  # le relever oblige à couper ses mains du visage : il se déchire. Par défaut il reste accroupi, entier
     b=bmesh.new();b.from_mesh(me);b.verts.ensure_lookup_table();ed=[e for e in b.edges if not vois(L[e.verts[0].index],L[e.verts[1].index])];F={f for e in ed for f in e.link_faces};cp=len(F);garde=None
     bmesh.ops.delete(b,geom=list(F),context='FACES_ONLY');
     vu=set()  # les éclats laissés par la coupe
@@ -76,9 +88,9 @@ if n=='scp' and os.environ.get('DEBOUT'):  # le relever oblige à couper ses mai
             q=[k for k in l.vert.link_loops if k.face not in r['faces']]
             if q:l[ly].uv=q[0][ly].uv
     bmesh.ops.triangulate(b,faces=r['faces']);b.to_mesh(me);print('coupe',cp,'faces, bouchons',len(r['faces']));E=np.array([e.vertices[:] for e in me.edges])
-E=E[[vois(L[i],L[j]) for i,j in E]] if n=='scp' and os.environ.get('DEBOUT') else E
+E=E[[vois(L[i],L[j]) for i,j in E]] if n=='bouffon' or os.environ.get('DEBOUT') else E
 G=coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(nv,nv)).tocsr();G=diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
-rig=np.isin(L,[ix['Head']]+([ix['Hache']] if 'Hache' in ix else []))&(np.asarray(G@W).max(1)>.99);W0=W.copy()
+rig=np.isin(L,[ix[k] for k in('Head','Hache','Marotte') if k in ix])&(np.asarray(G@W).max(1)>.99);W0=W.copy()
 for _ in range(9 if n=='cerf' else 7):W=.4*W+.6*(G@W);W[rig]=.6*W0[rig]+.4*W[rig]
 k=np.argsort(-W,1)[:,:4];w=np.take_along_axis(W,k,1);w[w<.02]=0;w/=w.sum(1)[:,None]  # quatre os au plus par point, comme Roblox
 g=[o.vertex_groups.new(name=x) for x in N]
@@ -87,7 +99,7 @@ for i in range(nv):
         if w[i,j]>0:g[k[i,j]].add([i],float(w[i,j]),'REPLACE')
 o.parent=A;mod=o.modifiers.new('Squelette','ARMATURE');mod.object=A;o.name='Corps'
 print(n,'triangles',len(me.polygons),'os',len(N),{N[i]:int((L==i).sum()) for i in range(len(N))})
-T=Matrix.Rotation(math.pi,4,'Z')@Matrix.Scale(dict(cerf=4.95,scp=2.6)[n],4)  # à la taille du jeu, en studs, tourné vers l'avant de Roblox
+T=Matrix.Rotation(math.pi,4,'Z')@Matrix.Scale(dict(cerf=4.95,scp=2.6,bouffon=4.6)[n],4)  # à la taille du jeu, en studs, tourné vers l'avant de Roblox
 np.save(D+'/meshy/%s_L.npy'%n,L);bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=os.path.join(D,'meshy',n+'_rig.blend'))
 bas=min(v.co.z for v in me.vertices);T=T@Matrix.Translation((0,0,-bas));o.parent=None;me.transform(T);a.transform(T);o.parent=A
 bpy.ops.object.select_all(action='DESELECT');o.select_set(True);A.select_set(True);C.view_layer.objects.active=A

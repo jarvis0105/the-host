@@ -7,7 +7,8 @@
 |---|---|
 | `cerf_rig.fbx` | Le cerf : 17 os, 19 000 triangles, 9,4 studs de haut. Bouge entièrement. Pas de mâchoire du bas |
 | `scp_rig.fbx` | SCP-096 accroupi : 17 os, 19 000 triangles, 4,9 studs. Ne pas le relever, il se déchire |
-| `cerf_rig.glb`, `scp_rig.glb` | Les mêmes, à prendre si le .fbx s'importe mal |
+| `bouffon_rig.fbx` | Le Bouffon : 17 os (dont `Marotte`), 18 500 triangles, 8,7 studs. Bouge entièrement |
+| `cerf_rig.glb`, `scp_rig.glb`, `bouffon_rig.glb` | Les mêmes, à prendre si le .fbx s'importe mal |
 
 La texture est dans chaque fichier.
 
@@ -29,6 +30,6 @@ Le bras gauche doit bouger **avec la peau**. Ctrl+Z pour annuler. S'il n'y a auc
 Onglet **Avatar** → **Éditeur d'animation** → clique sur le modèle. S'il le refuse, ajoute dans le modèle un `AnimationController`, avec un `Animator` dedans, et réessaie.
 
 ## 4. Avant de l'utiliser dans le jeu
-- Ne remplace pas le cerf du jeu à la main : ses gestes, sa hache et le jumpscare attendent 15 morceaux séparés, pas un maillage à os. Il faut le découper d'abord.
+- Le cerf est déjà dans le jeu depuis la version 41, découpé par `outils/sculpture/decoupe_meshy.py`. Ne remplace pas un monstre à la main : ses gestes, sa hache et le jumpscare attendent 15 morceaux séparés, pas un maillage à os.
 - Vérifie les droits de ta formule Meshy (crédit obligatoire ou non).
 - SCP-096 : crédit obligatoire, licence CC BY-SA 3.0 (voir `CREDITS.md`).

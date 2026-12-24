@@ -143,7 +143,7 @@ def micro(mat,P,nom=''):
     if mat in('main','truffe'):return .0030*b(P,12,2)-.0040*lisse(crete(P,5,(1,.6,1),11),.78,.98)
     return .0015*b(P,10,1)
 MATS={'':0}
-TETES=('Head','Mi','Cri','Machoire','OreilleD','PaupiereD');AXE=COU=None  # AXE : (origine, repère) d'une tête penchée, pour que le poil suive le museau (3e axe)
+TETES=('Head','Mi','Cri','Machoire','OreilleD','PaupiereD','Palais');AXE=COU=None  # AXE : (origine, repère) d'une tête penchée, pour que le poil suive le museau (3e axe)
 
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)
 def fin(c,o,k=1.):return np.clip(c*(o*k)[:,None],0,1)**.74*1.02

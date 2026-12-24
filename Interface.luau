@@ -1232,10 +1232,10 @@ UI.PLANS = {
 	cerf = {
 		{ 0, "Head", 8.21, -1.26, 0.36, 32.4, 0, 0, 0 },
 		{ 0.17, "Head", 4.61, -0.66, 0.14, 33.4, 3, 0.42, 0 },
-		{ 0.36, "Mi", 3.02, -0.43, -0.06, 34.5, 8, 0.42, 5 },
-		{ 0.62, "Cri", 2.46, -0.34, -0.3, 35.6, -5, 0.18, 13 },
-		{ 0.8, "Cri", 1.82, -0.36, -0.36, 42.7, -8, 0.12, 15 },
-		{ 1.12, "Cri", 1.45, -0.35, -0.17, 46.4, -10, 0.06, 9 },
+		{ 0.36, "Mi", 3.2, -0.6, -0.06, 34.5, 8, 0.42, 5 },
+		{ 0.62, "Cri", 2.92, -0.72, -0.24, 35.6, -5, 0.18, 10 },
+		{ 0.8, "Cri", 2.37, -0.8, -0.31, 42.7, -8, 0.12, 11 },
+		{ 1.12, "Cri", 1.97, -0.82, -0.26, 46.4, -10, 0.06, 8 },
 	},
 	chevalier = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
@@ -1726,7 +1726,8 @@ end
 -- Les larmes. Le chemin d'une larme sur chaque visage sculpté, de la paupière au menton, depuis le centre de l'œil droit : outils/sculpture/corps/joues.py.
 local J = Vector3.new
 local JOUES = {
-	cerf = { J(0, -0.04, -0.08), J(-0.01, -0.13, -0.1), J(-0.02, -0.22, -0.19), J(-0.03, -0.32, -0.32), J(-0.03, -0.41, -0.47), J(-0.04, -0.51, -0.6) },
+	cerf = { J(0, -0.03, -0.03), J(-0.01, -0.13, -0.08), J(-0.01, -0.24, -0.12), J(-0.02, -0.34, -0.18), J(-0.06, -0.45, -0.41), J(-0.08, -0.56, -0.62) },
+	peaux = { J(0, -0.04, -0.08), J(-0.01, -0.13, -0.1), J(-0.02, -0.22, -0.19), J(-0.03, -0.32, -0.32), J(-0.03, -0.41, -0.47), J(-0.04, -0.51, -0.6) },
 	chevalier = { J(0.01, -0.05, -0.05), J(-0.01, -0.13, -0.08), J(-0.02, -0.22, -0.08), J(-0.02, -0.3, -0.06), J(-0.03, -0.38, -0.06), J(-0.04, -0.47, -0.04), J(-0.05, -0.55, -0.02) },
 	creature = { J(0, -0.03, -0.01), J(-0.01, -0.15, -0.04), J(-0.01, -0.27, -0.03), J(-0.02, -0.39, -0.03), J(-0.03, -0.51, -0.04), J(-0.03, -0.62, -0.01), J(-0.04, -0.74, 0.01) },
 }
@@ -1751,7 +1752,7 @@ function UI.larmier(piece, dossier, corps)
 		Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
 		return p
 	end
-	local joue = corps:GetAttribute("Sculpte") and JOUES[corps:GetAttribute("Chasseur") or "cerf"]
+	local joue = corps:GetAttribute("Sculpte") and JOUES[corps:GetAttribute("Chasseur") or corps:GetAttribute("Sculpte") == "cerf" and "cerf" or "peaux"]
 	local e = joue and 0.5 or 0.95 -- des filets fins sur une sculpture, plus gros sur un visage en cubes
 	local coulees = {}
 	for cote, o in yeux do

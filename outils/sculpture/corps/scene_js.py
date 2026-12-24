@@ -24,7 +24,8 @@ for y in d['yeux']:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=d['ray'],segments=48,ring_count=24,location=K(y));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(em);o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou);yeux.append(o)
     l=bpy.data.lights.new('y','POINT');l.energy=.55 if c[2]<.5 else .35;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='chevalier' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
 T={x:bpy.data.objects[x] for x in('Head','Quart','Mi','Trois','Cri') if x in bpy.data.objects}
-for o in T.values():o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
+PORTES=[bpy.data.objects[x] for x in('Machoire','Palais','OreilleD','OreilleG','PaupiereD','PaupiereG') if x in bpy.data.objects]
+for o in [*T.values(),*PORTES]:o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
 if fiche and 'Arme' in bpy.data.objects: # l'arme baissée, pour tenir dans l'image
     g_=K(d['joints']['poignetD'])+V((-.10,0,-.34));pv=bpy.data.objects.new('pv',None);s.collection.objects.link(pv);pv.location=g_;bpy.context.view_layer.update();o=bpy.data.objects['Arme'];o.parent=pv;o.matrix_parent_inverse=mathutils.Matrix.Translation(-g_);pv.rotation_euler=(math.radians(-38),0,0)
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);s.collection.objects.link(co);s.camera=co
@@ -36,7 +37,10 @@ FORCE=dict(cerf=2.2,chevalier=2.2,creature=1.55)[fam]
 def vers(o,p):o.rotation_euler=(p-o.location).to_track_quat('-Z','Y').to_euler()
 for a in sys.argv[6:]:
     nom,q=a.split('=');q=dict(x.split(':') for x in q.split(';'));g=lambda k,z:float(q.get(k,z))
-    for k,o in T.items():o.hide_render=k!=q.get('v','Head')
+    v_=q.get('v','Head')
+    for k,o in T.items():o.hide_render=k!=(v_ if v_ in T else 'Head')
+    if 'Machoire' in bpy.data.objects:
+        j_=K(d['joints']['machoire'])-cou;o=bpy.data.objects['Machoire'];o.matrix_parent_inverse=mathutils.Matrix.Translation(j_)@mathutils.Matrix.Rotation(math.radians(-dict(Head=2,Mi=20,Cri=40)[v_]),4,'X')@mathutils.Matrix.Translation(-j_-cou)
     par.rotation_euler=mathutils.Euler((math.radians(g('p',0)),math.radians(g('r',0)),math.radians(g('l',0))),'XYZ');bpy.context.view_layer.update()
     for o in yeux:k=g('y',1);o.scale=(k,k,k)
     mil=(yeux[0].matrix_world.translation+yeux[1].matrix_world.translation)/2;an=math.radians(g('a',0));dr=V((math.sin(an),math.cos(an),0));ct=V((dr.y,-dr.x,0));vis=(V((0,0,g('h',0))) if fiche else mil+V((g('x',0),0,g('h',0))));D=g('d',4);cam.lens=g('f',50);cam.clip_start=.01

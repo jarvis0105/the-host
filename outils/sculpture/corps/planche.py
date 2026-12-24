@@ -1,7 +1,7 @@
 # planche.py [rendre] : les six temps de chaque jumpscare et les trois vues, sur les vrais modèles, puis la planche. Les cadrages sont aussi ceux du jeu (UI.PLANS, distances × 1,2, un peu plus près) : `python planche.py plans` les écrit.
 import sys,os,subprocess,math
 P=dict(  # visage, distance, visée, hauteur de caméra, focale, tête penchée, décalage de côté, tête levée
- cerf=[('Head',7.6,-1.05,.30,62,0,0,0),('Head',4.8,-.55,.12,60,3,.35,0),('Mi',3.4,-.36,-.05,58,8,.35,5),('Cri',2.7,-.40,-.25,56,-5,.15,13),('Cri',2.0,-.42,-.30,46,-8,.10,15),('Cri',1.55,-.41,-.14,42,-10,.05,9)],
+ cerf=[('Head',7.6,-1.05,.30,62,0,0,0),('Head',4.8,-.55,.12,60,3,.35,0),('Mi',3.6,-.50,-.05,58,8,.35,5),('Cri',3.2,-.72,-.20,56,-5,.15,10),('Cri',2.6,-.78,-.26,46,-8,.10,11),('Cri',2.1,-.80,-.22,42,-10,.05,8)],
  chevalier=[('Head',7.6,-1.05,.25,62,0,0,0),('Head',4.7,-.62,.05,60,-3,-.25,0),('Head',3.2,-.22,-.05,58,-9,-.25,0),('Mi',2.3,-.10,-.10,52,-9,-.10,0),('Cri',1.75,-.09,-.12,46,-11,0,0),('Cri',1.18,-.07,-.12,36,-13,0,0)],
  creature=[('Head',7.6,-1.15,.25,62,0,0,0),('Head',5.0,-.80,.10,60,5,.30,0),('Mi',3.7,-.46,.0,58,11,.30,0),('Cri',2.9,-.52,-.05,56,7,.10,0),('Cri',2.05,-.55,-.08,46,-6,0,0),('Cri',1.12,-.56,-.06,34,-9,0,0)])
 T=(0,.17,.36,.62,.80,1.12)

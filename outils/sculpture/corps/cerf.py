@@ -91,6 +91,13 @@ def machoire():
     for i in range(3):
         U=[];dent_(U,j_(.013+.022*i,.876-.010*i,.044),UJ+DJ*.14,.032-.003*i,.0115);t+=[(q,paire(f),k) for q,f,k in U]
     return t
+def palais():  # pour le cerf Meshy, qui n'a pas de bouche : un palais, des gencives et des dents, à poser sous son museau (repère de la mâchoire)
+    t=[('gueule',loft(j_(0,.10,.035),j_(0,.70,.035),[(0,.118,.03,.012),(.6,.104,.03,.012),(1,.078,.03,.012)],front=UJ,ex=3),0)]
+    for k in range(8):t.append(('gueule',cap(j_(-.08,.20+.06*k,.024),j_(.08,.20+.06*k,.024),.0085,.0085),.018))
+    t.append(('langue',paire(chaine([j_(.112,.24,.030),j_(.106,.46,.030),j_(.088,.66,.030)],[.019,.020,.018])),.012));g=np.random.default_rng(3)
+    for i in range(7):
+        a=.31+i*.053;x=float(np.interp(a,[.24,.46,.66],[.112,.106,.088]));U=[];dent_(U,j_(x,a,.018),-UJ+XX*.06,(.032,.038,.046,.040,.050,.046,.056)[i]*g.uniform(.94,1.06),.0165);t+=[(q,paire(f),k) for q,f,k in U]
+    return t
 OREILLE=[('poil',oreille,0),('-',creux,.014)]
 _p=lambda P:-((P-YO)@(VH*.94+NO*.34))  # la paupière mobile : une coque autour de l'oeil, rangée sous l'arcade ; elle tourne autour de l'axe `paupiere`
 PAUP=[('poil',coupe(coque(ell(YO,(.0490,)*3),.0032),lambda P:_p(P)+.028,k=.002),0)]
@@ -187,6 +194,8 @@ def rw(P,m):
 PIECES=[Piece('Head',crane(),13500,.0100,rt),Piece('Machoire',machoire(),4800,.0085,rt),Piece('OreilleD',OREILLE,700,.0095,rt,miroir='OreilleG'),Piece('PaupiereD',PAUP,160,.0040,miroir='PaupiereG',marge=.02),Piece('UpperTorso',torse,2100,.034,rc,mt),Piece('LowerTorso',bas,1000,.032,rb),
  Piece('RightUpperArm',haut,560,.026,rh,miroir='LeftUpperArm'),Piece('RightLowerArm',avant,380,.022,ra,miroir='LeftLowerArm'),Piece('RightHand',mains_,1000,.014,rm,miroir='LeftHand',marge=.05),
  Piece('RightUpperLeg',cuisse,460,.03,rj,mj,'LeftUpperLeg'),Piece('RightLowerLeg',mollet,600,.026,rj,mj,'LeftLowerLeg'),Piece('RightFoot',pied,520,.024,rp,miroir='LeftFoot'),Piece('Arme',arme,900,.018,rw)]
+import os
+if os.environ.get('GREFFE'):PIECES=[Piece('Machoire',[x for x in machoire() if x[0]!='chair'],4200,.0085,rt),Piece('Palais',palais(),2200,.0085,rt)]
 FIN={'Head':2.3,'Machoire':2.0,'OreilleD':1.6,'PaupiereD':1.2,'UpperTorso':1.1,'RightHand':1.1,'LowerTorso':.9,'RightFoot':.8,'Arme':.9}
 _l=lambda v:[float(x) for x in v]
 JOINTS={'machoire':_l(JC),'oreille':_l(OB),'paupiere':_l(LO if REP[:,1]@u_>0 else -LO),'axe':[float(x) for x in d_],'taille':[0,-.12,0],'cou':[0,1.72,.05],'epauleD':[.92,1.36,.02],'epauleG':[-.92,1.36,.02],'coudeD':[1.2,.28,.08],'coudeG':[-1.2,.28,.08],'poignetD':[1.27,-.72,-.02],'poignetG':[-1.27,-.72,-.02],'hancheD':[.33,-.66,0],'hancheG':[-.33,-.66,0],'genouD':[.45,-1.95,-.01],'genouG':[-.45,-1.95,-.01],'chevilleD':[.49,-3.2,.04],'chevilleG':[-.49,-3.2,.04]}
@@ -194,6 +203,7 @@ JOINTS={'machoire':_l(JC),'oreille':_l(OB),'paupiere':_l(LO if REP[:,1]@u_>0 els
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)
 PAL=dict(chemise=(rv(140,26,24),rv(24,16,18),rv(170,60,50)),jean=rv(40,50,72),poil=(rv(112,80,58),rv(34,24,20)),bois=(rv(118,92,66),rv(222,204,170)),peau=rv(162,112,78),mousse=None)
 SKINS={'cerf_cendre':dict(chemise=(rv(58,66,92),rv(20,20,28),rv(150,160,180)),poil=(rv(120,118,126),rv(58,56,64)),bois=(rv(96,94,98),rv(206,206,208)),jean=rv(48,50,58)),
+ 'meshy':dict(poil=(rv(70,57,47),rv(40,32,27))),
  'cerf_vert':dict(chemise=(rv(30,82,46),rv(16,22,18),rv(160,170,120))),
  'cerf_blanc':dict(chemise=(rv(74,38,100),rv(22,16,30),rv(180,160,200)),poil=(rv(214,208,212),rv(134,124,134)),bois=(rv(150,140,140),rv(240,234,226)),peau=rv(180,160,160),jean=rv(46,44,62)),
  'cerf_noel':dict(chemise=(rv(24,78,50),rv(130,24,26),rv(226,220,200)),poil=(rv(128,86,54),rv(62,40,28))),
