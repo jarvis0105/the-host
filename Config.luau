@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "32.5 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "33 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -32,16 +32,21 @@ local CONFIG = {
 	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle.
 	Meteos = {
-		manoir = { { "pluie", 0.55 }, { "brume", 0.2 } }, chalet = { { "neige", 1 } }, abandonnee = { { "brume", 0.45 }, { "pluie", 0.4 } },
+		manoir = { { "pluie", 0.5 }, { "brume", 0.3 } }, chalet = { { "neige", 1 } }, abandonnee = { { "brume", 0.45 }, { "pluie", 0.4 } },
 		chateau = { { "pluie", 0.6 }, { "brume", 0.25 } }, backrooms = {},
 	},
 	-- La lumière de chaque lieu, en partie : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(66, 51, 42), contraste = 0.1, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chalet = { ambiante = Color3.fromRGB(70, 60, 54), contraste = 0.09, saturation = -0.06, teinte = Color3.fromRGB(250, 248, 246) },
-		abandonnee = { ambiante = Color3.fromRGB(58, 56, 52), contraste = 0.12, saturation = -0.2, teinte = Color3.fromRGB(244, 250, 240) },
-		chateau = { ambiante = Color3.fromRGB(57, 54, 67), contraste = 0.12, saturation = -0.1, teinte = Color3.fromRGB(246, 246, 255) },
-		backrooms = { ambiante = Color3.fromRGB(94, 87, 64), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 18, 120, Color3.fromRGB(116, 101, 60) } },
+		manoir = { ambiante = Color3.fromRGB(50, 50, 66), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
+		chalet = { ambiante = Color3.fromRGB(54, 58, 76), contraste = 0.13, saturation = -0.06, teinte = Color3.fromRGB(250, 248, 246) },
+		abandonnee = { ambiante = Color3.fromRGB(46, 52, 57), contraste = 0.15, saturation = -0.2, teinte = Color3.fromRGB(244, 250, 240) },
+		chateau = { ambiante = Color3.fromRGB(46, 49, 72), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(246, 246, 255) },
+		backrooms = { ambiante = Color3.fromRGB(66, 60, 40), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
+	},
+	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
+	Lampes = {
+		manoir = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 }, chalet = { une = 5, reste = 0.25, force = 1.4, portee = 1.1 }, abandonnee = { une = 6, reste = 0.3, force = 1.5, portee = 1.15 },
+		chateau = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 }, backrooms = { une = 2, reste = 0.15, force = 1.25, portee = 1 },
 	},
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
@@ -104,19 +109,24 @@ local CONFIG = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
 		attenteSeul = 18, -- secondes à attendre un autre joueur avant de lancer une partie seul
 		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
-		ronde = 0.85, -- de la marche : on peut l'observer et se faufiler
+		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
+		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
+		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
+		ronde = { 0.78, 0.94 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 1, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = 0.98, -- du sprint : le sac vide on le sème à peine, le sac plein il gagne du terrain
-		-- Il s'affine pendant la partie : { au début, à la fin }, selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
+		poursuite = { 0.9, 1.02 }, -- du sprint : au niveau 1 on le sème, au niveau 10 il faut couper sa vue
+		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
+		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 70, 80 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 50, 58 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
-			memoire = { 5, 7 }, -- secondes à chercher après avoir perdu quelqu'un de vue
-			reaction = { 0.4, 0.2 }, -- temps avant de réagir
-			repit = { 1.5, 1.2 }, -- pause après un coup réussi
-			fouille = { 0.25, 0.45 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
-			ruse = { 0, 0.2 }, -- chance d'approcher un bruit en Embuscade (coup double : jamais au début)
-			charge = { 0.04, 0.08 }, -- chance de charger, dix fois par seconde, quand la voie est libre
+			cone = { 58, 66, 82, 94 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 40, 46, 58, 68 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
+			memoire = { 3, 4.5, 7, 9.5 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
+			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
+			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
+			fouille = { 0.08, 0.2, 0.4, 0.62 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (coup double : jamais au début)
+			charge = { 0.015, 0.03, 0.055, 0.11 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
 		-- Ce que chaque gardien y change. charge : { durée, part du sprint d'un raton } ; virage : sa vitesse quand il tourne ;
@@ -127,6 +137,9 @@ local CONFIG = {
 			creature = { charge = { 2, 1.04 }, couloir = 36, neons = 24 },
 		},
 	},
+	-- Le culot paie. Narguer : une emote en pleine vue du chasseur ; il accourt, les copains en profitent. Esquive : sa hache passe à moins de `portee` studs sans toucher.
+	Culot = { portee = 45, pieces = 10, repit = 20, max = 5 },
+	Esquive = { portee = 11, pieces = 4, souffle = 25, repit = 3, max = 8 },
 	Invulnerable = 2.5, -- après un coup
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
 	PorteeDiscret = 14, -- un raton discret n'est senti par le cerf qu'en dessous de cette distance
@@ -212,6 +225,7 @@ local CONFIG = {
 		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit.",
 		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
 		touche = "Un coup coûte un cœur et fait tomber du butin. Une livraison rend un cœur.",
+		narguer = "Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.",
 		souffle = "À bout de souffle ! Marche un instant, il revient vite.",
 		copain = "Un copain est à terre. Va près de lui et {tenir} pour le relever.",
 		lancer = "Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.",
@@ -276,7 +290,7 @@ local CONFIG = {
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
-		fourrures = { id = 0, nom = "Garde-robe", effet = "Raton galaxie, Cerf des braises et Poussière d'étoiles" },
+		fourrures = { id = 0, nom = "Garde-robe", effet = "Raton galaxie et Poussière d'étoiles" },
 		collection = { id = 0, nom = "Pack Collectionneur", effet = "Titre Maître du butin, titre Cauchemar des bois et Couvercle de poubelle" },
 	},
 	-- Developer Products (Creator Hub > Monétisation > Produits) ; id 0 = pas encore créé.
@@ -290,11 +304,15 @@ local CONFIG = {
 	},
 }
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
--- À 0, le corps en cubes reste. `gueule` : la dernière image du jumpscare. Les « cerf_… » sont les skins de la boutique.
+-- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Modeles3D = {
-	cerf = 128302031553525, chevalier = 139757276947833, creature = 94739617628592, gueule = 125876120798486,
+	cerf = 128302031553525, chevalier = 139757276947833, creature = 94739617628592,
 	cerf_cendre = 122928729975869, cerf_vert = 111388980681786, cerf_blanc = 109696303143953, cerf_noel = 85277040920330, cerf_hante = 91145442732256, cerf_demon = 138698917024711,
 }
+-- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
+CONFIG.Tableaux = { cerf = 0, cerf_hante = 0, chevalier = 0, creature = 0, couloir = 0, fenetre = 0, foret = 0, lac = 0 }
+-- Quelle peinture remplace quel sujet de la maison.
+CONFIG.Toiles = { chasseur = "cerf", raton5 = "chevalier", raton3 = "creature", raton1 = "couloir", raton2 = "fenetre", foret = "foret", manoir = "couloir", nature = "fenetre", barque = "lac", maitre = "cerf_hante" }
 -- La météo d'une partie : `tirage` entre 0 et 1.
 function CONFIG.meteo(lieu, tirage)
 	for _, m in CONFIG.Meteos[lieu or ""] or {} do
@@ -313,5 +331,13 @@ end
 function CONFIG.capacite(lieu, n)
 	local base = CONFIG.CapacitesCerf[n]
 	return base and setmetatable(table.clone(CONFIG.chasseur(lieu).capacites[n] or {}), { __index = base })
+end
+-- Le niveau du chasseur joué par l'ordinateur, d'après les rangs des ratons (une liste de nombres, de 1 à 7).
+function CONFIG.niveauBot(rangs)
+	local total, n = 0, CONFIG.BotCerf.niveau
+	for _, r in rangs do
+		total += r
+	end
+	return math.clamp(math.round(1 + (total / math.max(#rangs, 1) - 1) * n.parRang), 1, n.max)
 end
 return CONFIG

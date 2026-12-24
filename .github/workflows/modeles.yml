@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       noms:
-        description: "noms séparés par des espaces (cerf, gueule, cerf_noel…), ou « tous »"
+        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « tableaux », ou un seul tableau (tableau_cerf…)"
         default: tous
 permissions:
   contents: read
@@ -25,13 +25,16 @@ jobs:
         run: |
           [ -n "$CLE" ] || { echo "::error::Le secret ROBLOX_API_KEY manque."; exit 1; }
           api() { curl -sS --fail-with-body --max-time 120 -H "x-api-key: $CLE" "$@"; }
-          [ "$NOMS" = tous ] && NOMS="cerf chevalier creature gueule cerf_cendre cerf_vert cerf_blanc cerf_noel cerf_hante cerf_demon"
+          [ "$NOMS" = tous ] && NOMS="cerf chevalier creature cerf_cendre cerf_vert cerf_blanc cerf_noel cerf_hante cerf_demon"
+          [ "$NOMS" = tableaux ] && NOMS=$(cd modeles/tableaux && ls *.jpg | sed "s/^/tableau_/;s/\.jpg$//")
           rate=0
           for n in $NOMS; do
-            [[ "$n" =~ ^[a-z_]+$ && -f "modeles/monstres/$n.glb" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
-            demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" '{assetType: "Model", displayName: ("Dont Wake the Deer " + $n), description: "Chasseur du jeu", creationContext: {creator: {userId: $c}}}')
+            fichier="modeles/monstres/$n.glb"; genre=Model; mime=model/gltf-binary; dit="Chasseur du jeu"
+            [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Decal; mime=image/jpeg; dit="Tableau de la maison"; }
+            [[ "$n" =~ ^[a-z_]+$ && -f "$fichier" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
+            demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" --arg g "$genre" --arg d "$dit" '{assetType: $g, displayName: ("Dont Wake the Deer " + $n), description: $d, creationContext: {creator: {userId: $c}}}')
             op=$(api "https://apis.roblox.com/assets/v1/assets" --form-string "request=$demande" \
-              --form "fileContent=@modeles/monstres/$n.glb;type=model/gltf-binary") || { echo "::error::$n, refus de Roblox : $op"; rate=1; continue; }
+              --form "fileContent=@$fichier;type=$mime") || { echo "::error::$n, refus de Roblox : $op"; rate=1; continue; }
             op=$(jq -er .path <<<"$op") || { rate=1; continue; }
             id=""
             for _ in $(seq 25); do

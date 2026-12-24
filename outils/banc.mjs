@@ -25,7 +25,7 @@ const FORMES=["Ball","Block","Cylinder"];
 const ens=(id)=>{g.joueur.SetAttribute("Demarche",id);const o=pe.FindFirstChild("Deguisement");o?.Destroy?.();const x=modeles.FindFirstChild("CorpsCarry").Clone();x.pr.Name="Corps";x.SetAttribute("Role","intrus");x.ecrit("Parent",mk("Folder","Deguisement",pe));return x};
 M.hooks.joueurs=[g.joueur];g.joueur.SetAttribute("Classe","Carry");
 let ko=0;const dire=(b,t)=>{if(!b)ko++;console.log(b?"ok":"<<< RATE",t)};
-M.charger("Client.client.luau");const RS=M.game.GetService("RunService");
+const SANS_TICS=process.env.SANS_TICS&&fs.readFileSync(M.D+"Client.client.luau","utf8").replace("UI.tic(c, t)","UI.tic(c, t) * 0");M.charger("Client.client.luau",SANS_TICS||undefined);const RS=M.game.GetService("RunService");
 function assembler(m,ou){const L=new Map(),W=new Map(),fait=new Map();for(const d of m.desc()){if(d.c==="AnimationConstraint")L.set(d.pr.Attachment1.par,d);if(d.c==="Weld"&&d.pr.Name==="Souple")W.set(d.pr.Part1,[d.pr.Part0,d.pr.C0]);if(d.c==="WeldConstraint"&&d.pr.Enabled!==false&&d.pr.Part0&&d.pr.Part1)W.set(d.pr.Part1,[d.pr.Part0,d.pr.Part0.pr.CFrame.Inverse().mul(d.pr.Part1.pr.CFrame)])}
  const pl=x=>{if(fait.has(x))return fait.get(x);const l=L.get(x),w=W.get(x);const r=l?pl(l.pr.Attachment0.par).mul(l.pr.Attachment0.pr.CFrame).mul(l.pr.Transform).mul(l.pr.Attachment1.pr.CFrame.Inverse()):w?pl(w[0]).mul(w[1]):ou;fait.set(x,r);return r};
  return m.desc().filter(x=>/Part$/.test(x.c)&&x.pr.Size).map(x=>[x,pl(x)])}

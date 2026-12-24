@@ -10,12 +10,16 @@ Depuis la version 29, le cerf, le Chevalier et la Créature sont sculptés en vo
 | `python monte.py cerf` | Maillage de chaque membre, allégé |
 | `python peint.py cerf 2048` puis `python peint.py cerf 2048 cerf_vert` | La texture ; avec un nom de skin, seulement sa couleur |
 | `python sort.py cerf` ou `python sort.py cerf cerf_vert` | Écrit `.glb` et `.json` |
+| `python planche.py rendre cerf,chevalier,creature 14 1.6` | Les six temps et les trois vues, éclairés comme au cinéma (`scene_js.py`) |
+| `python planche.py monter planche.jpg gras.otf normal.otf` | Assemble la planche |
+| `python planche.py plans` | Écrit `UI.PLANS`, à recopier dans `Interface.luau` |
+| `python voirt.py cerf Cri vue.jpg "0,2.5,4,60,0"` | Un coup d'œil rapide sur une tête |
 | `python photo.py cerf vue.jpg 420 560 10 "0,0.5,9,50"` | Photographie (angle, hauteur visée, distance, focale) |
 
-`gros_plans.py` agrandit les visages de la planche, dont la peinture se sert (`gp_cerf.png`, `gp_creature.png`, à refaire avant de peindre). La pièce `Arme` (hache, épée) remplace les cubes de la hache dans le jeu. Si une articulation bouge, recopier `joints` et `yeux` du `.json` dans `STATURES` (`Catalogue.luau`).
+Chaque tête existe trois fois, `Head`, `Mi`, `Cri` : même crâne, mâchoire de plus en plus ouverte. La pièce `Arme` (hache, épée) remplace les cubes de la hache dans le jeu. Si une articulation bouge, recopier `joints` et `yeux` du `.json` dans `STATURES` (`Catalogue.luau`).
 
 ## La gueule du jumpscare : les autres scripts
-Ceux-là partent du dessin (`maquettes/reference-monstres.webp`, `maquettes/reference-tetes.webp`), et ne servent plus que pour `gueule`.
+Ceux-là partent du dessin (`maquettes/reference-monstres.webp`, `maquettes/reference-tetes.webp`), et ne servaient que pour `gueule`, que le jeu n'utilise plus depuis la version 33.
 
 **Préparer un dossier de travail**, hors du dépôt (environ 400 Mo) : ces scripts, les deux planches renommées `corps.webp` et `tetes.webp`, et les trois modèles libres cités dans `CREDITS.md`, renommés `dav2s.onnx`, `biref.onnx` et `esr.onnx`. Il faut Python avec `bpy`, `onnxruntime`, `numpy`, `scipy`, `scikit-image` et `pillow`.
 

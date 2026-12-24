@@ -126,10 +126,10 @@ end
 -- Les nœuds de la ramure du cerf (côté droit, depuis le centre de la tête).
 local NOEUDS = { V(0.95, 1.75, 0.3), V(1.75, 2.35, 0.35), V(2.2, 3.2, 0.1), V(1.05, 2.95, 0.05), V(2.6, 2.6, 0.05), V(0.8, 1.85, -0.75) }
 -- Les mêmes nœuds sur la ramure sculptée, gauche puis droite, depuis la tête. TAILLE et CREUX ramènent un accessoire fait pour la tête en cubes sur la tête sculptée.
-local SCULPTE, TAILLE, CREUX = false, V(0.6, 0.6, 0.79), V(0.04, -0.69, -0.1)
+local SCULPTE, TAILLE, CREUX = false, V(0.6, 0.6, 0.79), V(0, 0.14, -0.1)
 local RAMURE = {
-	[-1] = { V(-0.56, 0.39, 0.07), V(-1.1, 0.6, 0.2), V(-1.37, 1.35, 0.2), V(-0.82, 1.2, 0.14), V(-1.44, 0.87, 0.29), V(-0.36, 0.68, 0.06) },
-	[1] = { V(0.6, 0.39, 0.07), V(1.03, 0.56, 0.2), V(1.2, 1.35, 0.1), V(0.67, 1.18, 0.12), V(1.34, 0.87, 0.24), V(0.34, 0.68, 0.06) },
+	[-1] = { V(-0.84, 1.17, -0.23), V(-1.46, 1.59, -0.27), V(-1.8, 2.05, -0.49), V(-0.73, 1.53, -0.39), V(-2.04, 1.89, -0.43), V(-0.28, 1.35, -0.69) },
+	[1] = { V(0.84, 1.17, -0.23), V(1.46, 1.59, -0.27), V(1.8, 2.05, -0.49), V(0.73, 1.53, -0.39), V(2.04, 1.89, -0.43), V(0.28, 1.35, -0.69) },
 }
 local function noeud(k, s)
 	return SCULPTE and (RAMURE[s][k] - CREUX) / TAILLE or NOEUDS[k] * V(s, 1, 1)
@@ -1715,7 +1715,7 @@ function C.costumer(corps, a, accrocher, enJeu)
 		end
 		if membre and not ((q[8] == "Casque" or a.slot == "pelage" and q[1] == T and q[3].Y > 1.3) and corps:GetAttribute("Coiffe")) then
 			local e, r = bois and Vector3.one or perche and Vector3.one * (sculpte and 0.48 or 0.72) or membre.Size / RATON[q[1]], q[7] or Vector3.zero
-			local place = q[3] * e + (q[8] == "Dorsal" and recul * e or perche and V(0, sculpte and -0.04 or (corps:GetAttribute("Sommet") or 1) - 0.72, sculpte and -0.2 or 0) or q[1] == B and q[3].Z < -0.5 and q[3].Y < 0.5 and V(0, 0, -avance) or Vector3.zero)
+			local place = q[3] * e + (q[8] == "Dorsal" and recul * e or perche and V(0, sculpte and 0.78 or (corps:GetAttribute("Sommet") or 1) - 0.72, sculpte and -0.2 or 0) or q[1] == B and q[3].Z < -0.5 and q[3].Y < 0.5 and V(0, 0, -avance) or Vector3.zero)
 			local k = (e.X + e.Y + e.Z) / 3 -- la place suit chaque axe, la taille garde ses proportions quand la pièce est tournée
 			local matiere = q[5] or M.SmoothPlastic
 			accrocher(corps, { q[1] }, { Name = q[8] == "Dorsal" and "Dorsal" or "Costume", Size = q[7] and q[2] * k or q[2] * e, Color = q[4], Material = enJeu and not bois and matiere == M.Neon and M.SmoothPlastic or matiere, Shape = q[6] or Enum.PartType.Block, CastShadow = false },
@@ -1941,11 +1941,11 @@ C.Chasseurs = {
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
 	cerf = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
-		yeux = { V(0.222, 2.475, -0.445), V(-0.222, 2.475, -0.445) }, rayon = 0.05, couleur = rgb(255, 26, 10) },
+		yeux = { V(0.212, 2.584, -0.642), V(-0.212, 2.584, -0.642) }, rayon = 0.056, couleur = rgb(255, 26, 10) },
 	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
-		yeux = { V(0.135, 2.225, -0.315), V(-0.135, 2.225, -0.315) }, rayon = 0.042, couleur = rgb(255, 13, 5) },
+		yeux = { V(0.128, 2.232, -0.262), V(-0.128, 2.232, -0.262) }, rayon = 0.058, couleur = rgb(255, 13, 5) },
 	creature = { Waist = V(0, 0.5, 0), Neck = V(0, 1.9, 0.05), Left = { V(-0.76, 1.68, 0.02), V(-1.05, 0.32, 0.1), V(-1.22, -1.28, -0.06), V(-0.27, 0.08, 0), V(-0.42, -1.5, -0.04), V(-0.5, -3.2, 0.06) }, Right = { V(0.76, 1.68, 0.02), V(1.05, 0.32, 0.1), V(1.22, -1.28, -0.06), V(0.27, 0.08, 0), V(0.42, -1.5, -0.04), V(0.5, -3.2, 0.06) },
-		yeux = { V(0.135, 2.552, -0.322), V(-0.135, 2.552, -0.322) }, rayon = 0.066, couleur = rgb(255, 255, 255) },
+		yeux = { V(0.128, 2.56, -0.292), V(-0.128, 2.56, -0.292) }, rayon = 0.06, couleur = rgb(168, 219, 255) },
 }
 local MEMBRES = { "Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle" }
 local STATURE, SOL = 1.2, -3.64 -- agrandis depuis les pieds, pour dominer les ratons d'une tête et demie
@@ -1974,6 +1974,10 @@ function C.charger(numeros, patience)
 					local x, y = l.RepX.Position - o, l.RepY.Position - o
 					local k, base = 1 / x.Magnitude, CFrame.fromMatrix(o, x.Unit, y.Unit)
 					local pieces = {}
+					for _, r in l.RepOeilD and l.RepOeilG and { l.RepOeilD, l.RepOeilG } or {} do -- la place des yeux, si le modèle la donne
+						pieces.yeux = pieces.yeux or {}
+						table.insert(pieces.yeux, base:PointToObjectSpace(r.Position) * k)
+					end
 					for membre, p in l do
 						if membre:sub(1, 3) ~= "Rep" then
 							local cf = base:ToObjectSpace(p.CFrame)
@@ -2022,12 +2026,15 @@ local function sculpter(corps, id, pieces, accrocher)
 			placer(cote .. nom, d[cote][k])
 		end
 	end
-	for _, q in pieces do
+	for _, q in ipairs(pieces) do
 		if q[1] == "Arme" then -- posée plus tard, à la place de la hache en cubes
 			corps:SetAttribute("Arme", CFrame.new(-centre[corps.RightHand]) * q[3])
 			continue
 		end
-		local membre, p = corps:FindFirstChild(q[1]), q[2]:Clone()
+		local membre, p = corps:FindFirstChild((q[1] == "Cri" or q[1] == "Mi") and "Head" or q[1]), q[2]:Clone()
+		if q[1] == "Cri" or q[1] == "Mi" then
+			p.Transparency = 1 -- la même tête, mâchoire entrouverte puis grande ouverte : le client en montre une à la fois (UI.vivant, UI.jumpscare)
+		end
 		p.CFrame = racine.CFrame * q[3]
 		local w = Instance.new("WeldConstraint")
 		w.Part0, w.Part1, w.Parent = membre, p, p
@@ -2037,10 +2044,10 @@ local function sculpter(corps, id, pieces, accrocher)
 		end
 	end
 	local tete = centre[corps.Head]
-	for _, y in d.yeux do
+	for _, y in pieces.yeux or d.yeux do
 		accrocher(corps, { T }, { Name = "Eyes", Size = Vector3.one * d.rayon * 2 * STATURE, Color = d.couleur, Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(y) - tete), "Details")
 	end
-	return grandir(d.yeux[1]).Y - tete.Y
+	return grandir((pieces.yeux or d.yeux)[1]).Y - tete.Y
 end
 function C.deguiser(corps, id, accrocher, skin)
 	local d = C.Chasseurs[id]
@@ -2054,7 +2061,7 @@ function C.deguiser(corps, id, accrocher, skin)
 			if p.Name == "Eyes" then
 				p.Color = C.ParId[skin] and C.ParId[skin].yeux or p.Color
 				local lueur = Instance.new("PointLight")
-				lueur.Range, lueur.Brightness, lueur.Color, lueur.Parent = 4, 0.22, p.Color, p
+				lueur.Range, lueur.Brightness, lueur.Color, lueur.Parent = 5, 0.4, p.Color, p
 			end
 		end
 		return
@@ -2093,7 +2100,7 @@ function C.armer(corps, hache)
 			p.Transparency = 1
 		end
 	end
-	for _, q in place and C.Sculptures[nom] or {} do
+	for _, q in ipairs(place and C.Sculptures[nom] or {}) do
 		if q[1] == "Arme" then
 			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
 			p.CFrame = corps.RightHand.CFrame * place
@@ -2102,20 +2109,20 @@ function C.armer(corps, hache)
 		end
 	end
 end
--- Dans la galerie des portraits : un mannequin par skin sculpté (la boutique), et la gueule du jumpscare.
+-- Dans la galerie des portraits : un mannequin par skin sculpté (la boutique).
 function C.vestiaire(galerie, mannequin)
 	for nom, pieces in C.Sculptures do
 		if C.ParId[nom] then
 			local m = mannequin("proprio", 1, { cerf = nom }, "cerf")
 			m.Name, m.Parent = nom, galerie
-		elseif nom == "gueule" then
-			local p = pieces[1][2]:Clone()
-			p.Name, p.Anchored, p.CFrame, p.Parent = nom, true, pieces[1][3], galerie
 		end
 	end
 end
 C.ParId = {}
 for _, a in C.Articles do
 	C.ParId[a.id] = a
+	if a.slot == "cerf" or a.slot == "coiffe" or a.slot == "arme" then
+		a.reserve = true -- rien pour les chasseurs dans la boutique : le créateur les reprendra lui-même. Qui en a déjà un le garde.
+	end
 end
 return C

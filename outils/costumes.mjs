@@ -1,6 +1,6 @@
 // Habille un corps avec chaque article porté : ecrans/S_c_<article>.json, à passer à scenes.py. Sur « raton1 » par défaut ; node costumes.mjs raton5 pour un autre.
 import fs from "fs";
-const M=await import("./monde.mjs");let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
+const M=await import("./monde.mjs");await import("./acteurs.mjs");let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
 M.modeles();const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);
 try{M.charger("Maison",s,M.scr)}catch(e){console.log("maison",e.stack)}
 await import("./gui.mjs");

@@ -219,6 +219,21 @@ function LIEUX.alleger(d)
 		end
 	end
 end
+function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujours les mêmes lampes pour tout le monde, et rien ne change en cours de partie : ce n'est jamais un signal
+	local vues = {}
+	for k, l in maison.lampes do
+		local meurt = k % r.une == 0
+		if not vues[l.lumiere] then -- plusieurs dalles partagent parfois la même lumière
+			vues[l.lumiere] = true
+			l.lumiere.Brightness *= meurt and r.reste or r.force
+			l.lumiere.Range *= meurt and 0.8 or r.portee
+			if meurt and l.part.Material == Enum.Material.Neon then
+				l.teinte = l.part.Color:Lerp(Color3.new(), 0.55)
+				l.part.Color = l.teinte
+			end
+		end
+	end
+end
 ---------------------------------------------------------------- Meubles et façades propres à chaque lieu
 -- Chaque lieu remplace une partie des meubles du manoir par les siens, au même endroit et dans la même boîte de collision : ni le chemin du bot
 -- ni les cachettes ne bougent. LIEUX.MEUBLES[lieu][modèle] = fonction(b, r) ; b : bloc posé par son dessous, r : cylindre (axe « x », « z » ou debout).
@@ -1527,7 +1542,7 @@ end
 function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 	local C, M = Color3.fromRGB, Enum.Material
 	local B = chantier(o)
-	local PLINTHE, HAUT = C(146, 130, 90), 25
+	local PLINTHE, HAUT = C(146, 130, 90), 13.05 -- le même plafond bas partout ; il ferme aussi le trou de l'escalier et le grand salon
 	B.raser({ Croisee = true, Tour = true, Toit = true, Rive = true, OeilDeBoeuf = true, Volet = true, BowWindow = true, VitreBow = true, Croisillon = true, ToitBow = true, ToitPorche = true, Chaise = true, Pot = true, Fleurs = true, PlancheEntree = true, Palissade = true, Soubassement = true }, function(p, bas)
 		return bas > 24.2 or p.Position.Z > 56.6 and (p.Name == "Manoir" or p.Name == "Poteau" or p.Name == "Rambarde" or p.Name == "Barreau" or p.Name == "Vitre") or p.Name == "Manoir" and p.Color.R < 0.4 and math.abs(p.Position.X) > 42.2 and p.Position.Y > 11 and p.Size.Z > 50
 	end)
@@ -1566,7 +1581,6 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 		mur(43.6, 1, s * 43.8, -84.4) -- le fond, ouvert au milieu
 	end
 	mur(84, 1, 0, 97.6)
-	mur(44, 1, 0, -84.4, 15, HAUT - 15)
 	local plafond = B.bloc(132.4, 1, 183, 0, HAUT, 6.6, DALLE, M.CeramicTiles, nil, "Niveau")
 	plafond.CastShadow = false
 	-- Des cloisons qui ne ferment rien, des piliers sans raison ; jamais sur l'axe de la porte ni aux points d'arrivée.
@@ -1600,7 +1614,7 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 		neon(s * 42, -72)
 	end
 	-- La sortie : verte, la seule couleur du coin.
-	local sortie = o.panneau(maison.dossier, Vector3.new(9, 3, 0.4), Vector3.new(0, 17.4, -83.6), C(24, 96, 58), "SORTIE", 120)
+	local sortie = o.panneau(maison.dossier, Vector3.new(9, 3, 0.4), Vector3.new(0, 11, -83.6), C(24, 96, 58), "SORTIE", 120)
 	sortie.TextColor3 = C(224, 255, 226)
 	local boitier = sortie.Parent.Parent
 	boitier.Name = "Niveau"
@@ -2476,6 +2490,9 @@ return function(o)
 	end
 	P.chasseur = chasseur
 	function P.decorer(id, maison) -- sans maison, seulement le sol
+		if maison and P.plans then
+			P.plans.agencer(maison, id, o)
+		end
 		decorer(id, { maison = maison, terrain = workspace.Terrain, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, lattes = o.lattes, mur = o.BARDAGE, boiserie = o.BOISERIE,
 			oublier = function(p)
 				o.actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
@@ -2496,6 +2513,9 @@ return function(o)
 			end })
 		if maison then
 			LIEUX.mobilier(maison, id, o.bloc)
+			if P.plans then
+				P.plans.batir(maison, id, o, id == "backrooms" and rgb(194, 172, 112) or rgb(120, 116, 104), LIEUX.motif)
+			end
 			LIEUX.patine(maison, id)
 		end
 	end
@@ -2529,6 +2549,7 @@ return function(o)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
 			P.decorer(maison.lieu, maison)
 			P.alleger(maison.dossier)
+			LIEUX.contraster(maison, CONFIG.Lampes[P.lieu])
 			tableau:SetAttribute("Meteo", CONFIG.meteo(P.lieu, math.random()))
 		end
 		P.lieu = maison.lieu
@@ -2538,7 +2559,8 @@ return function(o)
 		if raison == "quete" or raison == "succes" or raison == "rang" or not (m and m.diff) then
 			return 1
 		end
-		return (m.intrus[joueur] and m.diff.gains or 1) * (type(joueur) ~= "table" and joueur:GetAttribute("Ami") and 1 + CONFIG.BonusAmi or 1)
+		local niveau = m.intrus[joueur] and type(m.proprio) == "table" and m.proprio:GetAttribute("Niveau") or 1
+		return (m.intrus[joueur] and m.diff.gains or 1) * (1 + (niveau - 1) * CONFIG.BotCerf.niveau.gain) * (type(joueur) ~= "table" and joueur:GetAttribute("Ami") and 1 + CONFIG.BonusAmi or 1)
 	end
 	function reperer(joueurs) -- qui joue avec un ami Roblox ; la question part sur le réseau, la partie ne l'attend pas
 		for _, j in joueurs do
@@ -3239,7 +3261,7 @@ return function(o)
 	-- Pour les règles, c'est un joueur comme un autre : une table avec les mêmes noms (Character, GetAttribute, DisplayName…). Ses attributs sont
 	-- posés sur son corps, où le script client les lit (étiquette « CerfBot »). Il ne triche pas : il voit devant lui, il entend, il se souvient.
 	local PathfindingService = game:GetService("PathfindingService")
-	function P.creerBot()
+	function P.creerBot(joueurs) -- `joueurs` : les ratons, dont les rangs donnent son niveau
 		local modele = Instance.new("Model")
 		modele.Name = "CerfBot"
 		local h = o.creerPart({ Name = "HumanoidRootPart", Size = V(2, 2, 1), Position = V(0, -200, 0), Transparency = 1, Anchored = false }, modele)
@@ -3253,6 +3275,12 @@ return function(o)
 		h:SetNetworkOwner(nil)
 		modele:AddTag("CerfBot")
 		modele:SetAttribute("Classe", "Carry")
+		local rangs = {}
+		for _, j in joueurs or {} do
+			table.insert(rangs, etat[j] and etat[j].rang or 1)
+		end
+		modele:SetAttribute("Niveau", CONFIG.niveauBot(rangs))
+		tableau:SetAttribute("Niveau", modele:GetAttribute("Niveau"))
 		local bot = { Character = modele, DisplayName = chasseur().nom, Name = "CerfBot", UserId = 0, Parent = modele }
 		function bot.GetAttribute(_, nom)
 			return modele:GetAttribute(nom)
@@ -3266,6 +3294,7 @@ return function(o)
 	end
 	function P.retirerBot(bot)
 		etat[bot] = nil
+		tableau:SetAttribute("Niveau", nil)
 		bot.Parent = nil
 		bot.Character:Destroy()
 	end
@@ -3274,6 +3303,9 @@ return function(o)
 	function P.piloter(bot, m, lieux)
 		local R, palier = { patience = CONFIG.BotCerf.patience }, -1
 		local G = CONFIG.BotCerf.gardiens[select(2, chasseur())]
+		local niveau = ((bot:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) -- 0 au premier niveau, 1 au dernier
+		local RONDE, POURSUITE = CONFIG.BotCerf.ronde, CONFIG.BotCerf.poursuite
+		RONDE, POURSUITE = RONDE[1] + (RONDE[2] - RONDE[1]) * niveau, POURSUITE[1] + (POURSUITE[2] - POURSUITE[1]) * niveau
 		local cap, lourd = nil, 0 -- sa direction, et jusqu'à quand un virage le ralentit
 		local function allure(genre, part)
 			local v = CONFIG.VitesseIntrus[genre] * part * (os.clock() < lourd and G.virage or 1)
@@ -3283,7 +3315,7 @@ return function(o)
 			end
 		end
 		local function poursuivre()
-			allure("sprint", CONFIG.BotCerf.poursuite + m.diff.vitesse)
+			allure("sprint", POURSUITE + m.diff.vitesse)
 		end
 		local function doser() -- plus la partie avance, mieux il voit et plus il insiste
 			local d = m.diff
@@ -3292,12 +3324,12 @@ return function(o)
 			if math.abs(c - palier) > 0.05 then
 				palier = c
 				for nom, b in CONFIG.BotCerf.crescendo do
-					R[nom] = b[1] + (b[2] - b[1]) * c
+					R[nom] = (b[1] + (b[2] - b[1]) * c) * (1 - niveau) + (b[3] + (b[4] - b[3]) * c) * niveau
 				end
 			end
 		end
 		doser()
-		allure("marche", CONFIG.BotCerf.ronde)
+		allure("marche", RONDE)
 		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
 		-- Un chemin à pied d'abord ; en sautant seulement s'il n'y en a pas d'autre.
 		local chemin, bond = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false }), PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
@@ -3353,7 +3385,7 @@ return function(o)
 				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > LIMITE + 1 then
 					local d = hj.Position - h.Position
 					local portee = j:GetAttribute("Allure") == "discret" and CONFIG.PorteeDiscret or R.vue
-					if d.Magnitude < math.min(portee, distance) and d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord) and degage(hj.Position, j.Character) then
+					if d.Magnitude < math.min(portee, distance) and (d.Magnitude < 5 and portee > CONFIG.PorteeDiscret or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
 						meilleur, distance = j, d.Magnitude
 					end
 				end
@@ -3473,6 +3505,14 @@ return function(o)
 			end
 			return true
 		end
+		local regarde
+		local function viser(j) -- vers qui sa tête se tourne, pour l'écran des joueurs ; jamais en Embuscade
+			local id = j and not bot:GetAttribute("Embuscade") and j.UserId or nil
+			if id ~= regarde then
+				regarde = id
+				bot:SetAttribute("Vise", id)
+			end
+		end
 		local function agir(t)
 			tourner(nil)
 			-- 1. Un raton à terre : il va le ramasser. Même délai qu'un joueur, le temps qu'un copain arrive.
@@ -3507,10 +3547,16 @@ return function(o)
 			-- 2. Il en voit un : il fonce, il frappe.
 			local vu, d = regarder()
 			if vu then
-				if proie ~= vu then
-					pause = math.max(pause, t + R.reaction)
-					if t > vueA + 8 then
-						o.rugir(h.Position)
+				viser(vu)
+				if proie ~= vu then -- sa tête pivote vers lui ; le corps ne suit qu'après
+					local neuf = t > vueA + 8
+					pause = math.max(pause, t + (neuf and R.repere or R.reaction))
+					if neuf then
+						task.delay(R.repere, function()
+							if o.manche() == m and not m.finie and h.Parent then
+								o.rugir(h.Position)
+							end
+						end)
 					end
 				end
 				proie, vueA, piste, cachette, ronde, balaie = vu, t, nil, nil, nil, nil
@@ -3544,6 +3590,7 @@ return function(o)
 				piste = { cible, t, vu.Character, t }
 				return
 			end
+			viser(nil)
 			if t < pause then
 				humain:MoveTo(h.Position)
 				if balaie then -- il jette un œil : d'un côté, puis de l'autre
@@ -3615,7 +3662,7 @@ return function(o)
 				return
 			end
 
-			allure("marche", CONFIG.BotCerf.ronde)
+			allure("marche", RONDE)
 			-- 4. Sa ronde : souvent vers ce qu'il reste à voler, parfois vers les cages.
 			if not ronde then
 				local restes, enCage = {}, false
@@ -3724,10 +3771,42 @@ return function(o)
 			h.UseJumpPower, h.JumpHeight = false, CONFIG.Saut * part
 		end
 	end
+	-- Le culot : `quoi`, une ligne de Config (Culot, Esquive). Renvoie faux si c'est trop tôt ou trop souvent.
+	local function oser(joueur, quoi, phrase)
+		local e, r, t = etat[joueur], CONFIG[quoi], os.clock()
+		local d = e.culot[quoi] or { 0, 0 }
+		if t < d[1] or d[2] >= r.max then
+			return false
+		end
+		e.culot[quoi] = { t + r.repit, d[2] + 1 }
+		o.gagner(joueur, r.pieces, quoi)
+		o.alerte({ joueur }, phrase .. " +" .. math.round(r.pieces * P.prime(joueur, quoi)), nil, 1.4)
+		return true
+	end
+	function P.narguer(joueur) -- une emote sous le nez du chasseur : il sait où tu es, et ça paie
+		local m = o.manche()
+		local h, hp = racine(joueur), m and m.proprio and racine(m.proprio)
+		if not (h and hp) or m.finie or m.intrus[joueur] ~= "actif" or etat[joueur].cache or os.clock() < m.reveil or m.proprio:GetAttribute("Embuscade") then
+			return
+		end
+		local d = h.Position - hp.Position
+		local filtre = RaycastParams.new()
+		filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character, m.proprio.Character }, true
+		if d.Magnitude < CONFIG.Culot.portee and not workspace:Raycast(hp.Position + V(0, 1.6, 0), d - V(0, 1.6, 0), filtre) and oser(joueur, "Culot", "Quel culot !") then
+			o.effetClient:FireClient(m.proprio, "leurre", h.Position)
+		end
+	end
+	function P.esquiver(joueur, hp) -- la hache vient de passer sans le toucher
+		local h, e = racine(joueur), etat[joueur]
+		if h and (h.Position - hp).Magnitude < CONFIG.Esquive.portee and h.AssemblyLinearVelocity.Magnitude > 6 and oser(joueur, "Esquive", "Esquivé !") then
+			e.endurance = math.min(e.endurance + CONFIG.Esquive.souffle, 100)
+		end
+	end
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v = {}, {}, 0, 0, 0, 0, nil
 		e.vie, e.poursuite, e.nuit, e.gros = CONFIG.Vies, 0, {}, nil
+		e.culot = {}
 		joueur:SetAttribute("Vie", raton and e.vie or nil)
 		joueur:SetAttribute("Statut", raton and "actif" or nil)
 		joueur:SetAttribute("Embuscade", nil)
@@ -3772,6 +3851,7 @@ return function(o)
 			aider(j, "souffle", e.endurance < 5)
 			aider(j, "lancer", j:GetAttribute("Projectile") ~= nil)
 			aider(j, "gros", m.gros ~= nil and (racine(j).Position - m.gros.objet.Position).Magnitude < 13)
+			aider(j, "narguer", #m.ordre > 1 and t > m.reveil + 60 and #e.sac == 0 and d < 45)
 			aider(j, "sac", #e.sac > 0)
 			aider(j, "butin", t > m.debut + 9 and #e.sac == 0)
 		end

@@ -12,9 +12,10 @@ G={}
 def ajoute(os_,V,N,L,T,uv,mi):
     V=V*[-1,1,1] if mi else V;N=N*[-1,1,1] if mi else N;T=T[:,::-1] if mi else T;G.setdefault(os_,[]).append((V,N,L,T,uv))
 for p,d in zip(M.PIECES,D):
-    ajoute(p.os,d['V'],d['N'],d['L'],d['T'],d['uv'],False)
+    dec=np.array(getattr(M,'DECAL',{}).get(p.nom,(0,0,0)));d['V']=d['V']+dec  # sculpté à sa place d'origine, posé plus loin
+    if not getattr(p,'gauche',False):ajoute(p.os,d['V'],d['N'],d['L'],d['T'],d['uv'],False)
     if p.miroir:ajoute(p.miroir,d['V'],d['N'],d['L'],d['T'],d['uv'],True)
-for nom,o in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,1,0))):
+for nom,o in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,1,0)),('RepOeilD',M.YEUX[0]),('RepOeilG',M.YEUX[1])):  # l'origine, deux axes, et la place des yeux
     V=np.array([[a*.02+o[0],b_*.02+o[1],c*.02+o[2]] for a in(-1,1) for b_ in(-1,1) for c in(-1,1)]);T=np.array([[0,1,3],[0,3,2],[4,7,5],[4,6,7],[0,5,1],[0,4,5],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]]);G[nom]=[(V,V,np.arange(8),T,np.full((8,2),.001))]
 R=[];tot=0
 for os_,L in G.items():

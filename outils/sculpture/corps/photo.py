@@ -1,10 +1,10 @@
 # photo.py nom sortie largeur hauteur echantillons  vue…   vue = angle,hauteur_visée,distance[,focale,hauteur_oeil]  (angle 0 = de face)
 import bpy,sys,math,mathutils,os,pickle
 n,out,W,H,E=sys.argv[1],sys.argv[2],int(sys.argv[3]),int(sys.argv[4]),int(sys.argv[5])
-bpy.ops.wm.open_mainfile(filepath=os.path.abspath(n+'.blend'));s=bpy.context.scene;d=pickle.load(open(n+'.pkl','rb'))
-s.render.engine='CYCLES';s.cycles.samples=E;s.cycles.use_denoising=True;s.cycles.max_bounces=3;s.render.resolution_x,s.render.resolution_y=W,H;s.render.threads_mode='FIXED';s.render.threads=4;s.view_settings.view_transform='AgX' if 0 else 'Standard'
+bpy.ops.wm.open_mainfile(filepath=os.path.abspath(n+'.blend'));s=bpy.context.scene;[bpy.data.objects.remove(bpy.data.objects[x]) for x in os.environ.get('SANS','').split() if x in bpy.data.objects];d=pickle.load(open(n+'.pkl','rb'))
+s.render.engine='CYCLES';s.cycles.samples=E;s.cycles.use_denoising=True;s.cycles.max_bounces=3;s.render.resolution_x,s.render.resolution_y=W,H;s.render.threads_mode='FIXED';s.render.threads=2;s.view_settings.view_transform='AgX' if 0 else 'Standard'
 w=bpy.data.worlds.new('w');s.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.16,.16,.17,1);w.node_tree.nodes['Background'].inputs[1].default_value=1
-em=bpy.data.materials.new('oeil');em.use_nodes=True;b=em.node_tree.nodes['Principled BSDF'];c=d.get('coul',(1,1,1));b.inputs['Emission Color'].default_value=(*c,1);b.inputs['Emission Strength'].default_value=4
+em=bpy.data.materials.new('oeil');em.use_nodes=True;b=em.node_tree.nodes['Principled BSDF'];c=d.get('coul',(1,1,1));b.inputs[0].default_value=(0,0,0,1);b.inputs['Roughness'].default_value=.9;b.inputs['Emission Color'].default_value=(*c,1);b.inputs['Emission Strength'].default_value=1.3
 for y in d['yeux']:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=d.get('ray',.028),location=(y[0],-y[2],y[1]));bpy.context.object.data.materials.append(em)
 bpy.ops.mesh.primitive_plane_add(size=60,location=(0,0,-3.64));p=bpy.data.materials.new('sol');p.use_nodes=True;p.node_tree.nodes['Principled BSDF'].inputs[0].default_value=(.06,.06,.065,1);bpy.context.object.data.materials.append(p)

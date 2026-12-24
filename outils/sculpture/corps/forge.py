@@ -85,7 +85,7 @@ def main(W,L=1.,r=.052,courbe=(38,48,38),griffe=0.,large=.13,paume=.30,ecart=0.,
 class Piece:
     """solides : (matière, volume, fondu) ajoutés dans l'ordre ; ('-', volume, fondu) creuse ; relief(P,m) déplace la surface"""
     def __init__(s,os,solides,cible,pas=.03,relief=None,mats=None,miroir=None,marge=.09,nom=None,warp=None):
-        s.warp=warp;s.os,s.S,s.cible,s.pas,s.rel,s.mats,s.miroir,s.marge,s.nom=os,solides,cible,pas,relief,mats,miroir,marge,nom or os
+        s.gauche=False;s.warp=warp;s.os,s.S,s.cible,s.pas,s.rel,s.mats,s.miroir,s.marge,s.nom=os,solides,cible,pas,relief,mats,miroir,marge,nom or os
     def base(s,P):
         P=s.warp(P) if s.warp else P;d=np.full(len(P),9.,'f4');best=np.full(len(P),9.,'f4');m=np.zeros(len(P),'i2')
         for n,f,k in s.S:
@@ -112,6 +112,7 @@ class Piece:
         from scipy.sparse import coo_matrix;from scipy.sparse.csgraph import connected_components
         n,l=connected_components(coo_matrix((np.ones(len(F)*2),(np.r_[F[:,0],F[:,1]],np.r_[F[:,1],F[:,2]])),shape=(len(V),)*2),False);c=np.bincount(l);ok=c[l]>max(c.max()*.02,40);F=F[ok[F[:,0]]]
         return V.astype('f4'),F[:,::-1]
+def gauche(p):p.gauche=True;return p  # sculptée à droite, ne sert qu'à gauche (p.miroir)
 class Nappe:
     """une étoffe : fn(u,v) -> x,y,z ; bord bas déchiré si la fonction le dit"""
     def __init__(s,os,fn,nu,nv,mat,relief=None,nom=None):s.os,s.fn,s.nu,s.nv,s.mat,s.rel,s.nom=os,fn,nu,nv,mat,relief,nom or os;s.miroir=None
@@ -122,9 +123,10 @@ class Nappe:
         MATS.setdefault(s.mat,len(MATS));return np.zeros(len(P),'f4'),np.full(len(P),MATS[s.mat],'i2')
 def micro(mat,P,nom=''):
     """le grain de la matière, trop fin pour la maille : une hauteur ajoutée au relief peint (et qui l'assombrit dans ses creux)"""
-    tete=nom=='Head';b=bruit
+    tete=nom in TETES;b=bruit
+    if tete and AXE is not None:P=(P-AXE[0])@AXE[1]
     if mat=='peau':return .0030*b(P,13,2)-.0045*lisse(crete(P,6,(1,.55,1),11),.80,.98)+.0050*lisse(crete(P,1.5,(1,.7,1),3),.84,.97)+.004*b(P,3.5,2,(1,.35,1),4)
-    if mat=='poil':return .0085*b(P,3.2,2,(3,3,.35) if tete else (3,.35,3),2)+.004*b(P,7,1,(2,2,.4) if tete else (2,.4,2),5)
+    if mat=='poil':return .0050*lisse(b(P,1.1,2,dec=5),.2,1.2)*b(P,5,2,(1.6,.6,1.6),9)+(.0105*b(P,4.6,2,(3,3,.22),2) if tete else .0085*b(P,3.2,2,(3,.35,3),2))+.004*b(P,7,1,(2,2,.4) if tete else (2,.4,2),5)
     if mat=='chemise':return .0022*b(P,15,1)+.0085*b(P,1.5,2,(1.5,.55,1.5),6)-.004*lisse(crete(P,1.1,(1,.5,1),8),.85,.98)
     if mat in('jean','linge','etoffe','cape','noir'):return .0024*np.sin((P[:,0]+P[:,1]*.9+P[:,2])*260)*.6+.0075*b(P,1.8,2,(1,1.7,1),6)+.0016*b(P,14,1)
     if mat in('acier','laiton','lame','fer','boucle'):return .0042*b(P,2.6,2,(1,1,1),3)-.0048*lisse(crete(P,3.2,(1,.18,1),6),.90,.99)-.004*lisse(crete(P,2.4,(.25,1,1),9),.92,.99)-.0045*lisse(b(P,9,1,dec=7),1.3,2.2)
@@ -133,6 +135,7 @@ def micro(mat,P,nom=''):
     if mat in('main','truffe'):return .0030*b(P,12,2)-.0040*lisse(crete(P,5,(1,.6,1),11),.78,.98)
     return .0015*b(P,10,1)
 MATS={'':0}
+TETES=('Head','Mi','Cri');AXE=None  # AXE : (origine, repère) d'une tête penchée, pour que le poil suive le museau (3e axe)
 
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)
 def fin(c,o,k=1.):return np.clip(c*(o*k)[:,None],0,1)**.74*1.02

@@ -1226,7 +1226,35 @@ function UI.scene(parent, nom, echelle, taille, position)
 end
 
 -- Le jumpscare : des yeux dans le noir, puis plus rien, puis il est sur toi. Rend la vignette, cachée, réglée sur son ombre pour l'écran suivant.
-function UI.jumpscare(scene, source, gueule, sons, f, secouer)
+-- Les six temps d'un chasseur sculpté : { instant, mâchoire, distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, tête penchée, décalage de côté, tête levée }.
+-- Les mêmes cadrages que la planche (outils/sculpture/corps/planche.py).
+UI.PLANS = {
+	cerf = {
+		{ 0, "Head", 8.21, -1.26, 0.36, 32.4, 0, 0, 0 },
+		{ 0.17, "Head", 4.61, -0.66, 0.14, 33.4, 3, 0.42, 0 },
+		{ 0.36, "Mi", 3.02, -0.43, -0.06, 34.5, 8, 0.42, 5 },
+		{ 0.62, "Cri", 2.46, -0.34, -0.3, 35.6, -5, 0.18, 13 },
+		{ 0.8, "Cri", 1.82, -0.36, -0.36, 42.7, -8, 0.12, 15 },
+		{ 1.12, "Cri", 1.45, -0.35, -0.17, 46.4, -10, 0.06, 9 },
+	},
+	chevalier = {
+		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
+		{ 0.17, "Head", 4.51, -0.74, 0.06, 33.4, -3, -0.3, 0 },
+		{ 0.36, "Head", 2.84, -0.26, -0.06, 34.5, -9, -0.3, 0 },
+		{ 0.62, "Mi", 2.1, -0.12, -0.12, 38.2, -9, -0.12, 0 },
+		{ 0.8, "Cri", 1.6, -0.11, -0.14, 42.7, -11, 0, 0 },
+		{ 1.12, "Cri", 1.1, -0.08, -0.14, 53.1, -13, 0, 0 },
+	},
+	creature = {
+		{ 0, "Head", 7.99, -1.38, 0.3, 32.4, 0, 0, 0 },
+		{ 0.17, "Head", 4.51, -0.9, 0.12, 33.4, 5, 0.36, 0 },
+		{ 0.36, "Mi", 3.02, -0.54, 0, 34.5, 11, 0.36, 0 },
+		{ 0.62, "Cri", 2.23, -0.46, -0.06, 35.6, 7, 0.12, 0 },
+		{ 0.8, "Cri", 1.48, -0.4, -0.12, 42.7, -6, 0, 0 },
+		{ 1.12, "Cri", 0.92, -0.3, -0.14, 55.8, -9, 0, 0 },
+	},
+}
+function UI.jumpscare(scene, source, sons, f, secouer)
 	local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = Vector3.new(0.25, 1, 0.7) })
 	local monde = Instance.new("WorldModel")
 	monde.Parent = vue
@@ -1238,14 +1266,35 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 		end
 	end
 	double:PivotTo(CFrame.new())
-	UI.gueule(double)
+	if not double:GetAttribute("Sculpte") then
+		UI.gueule(double)
+	end
+	local visages = {} -- sculpté : la même tête trois fois, mâchoire fermée, entrouverte, grande ouverte
+	for _, p in double:FindFirstChild("Details") and double.Details:GetChildren() or {} do
+		local quoi = p:GetAttribute("Membre")
+		if quoi == "Head" or quoi == "Mi" or quoi == "Cri" then
+			visages[quoi] = p
+		end
+	end
+	local portes, leve = {}, 0 -- ce que porte la tête, yeux et cornes compris : tout se lève ensemble quand il mord
+	for _, w in visages.Head and double:GetDescendants() or {} do
+		if (w:IsA("WeldConstraint") or w:IsA("Weld")) and w.Part0 == double.Head and w.Part1 then
+			portes[w.Part1] = w.Part1.CFrame
+			w.Enabled = false
+		end
+	end
+	local function visage(quoi)
+		quoi = visages[quoi] and quoi or "Head"
+		for n, p in visages do
+			p.Transparency = n == quoi and 0 or 1
+		end
+	end
+	visage("Head")
 	double.Parent = monde
 	local tete, qui = double.Head, double:GetAttribute("Chasseur")
 	local taille = tete.Size.Y
 	local haut = double:GetAttribute("Visage") or taille * 0.5 -- la Créature a la tête bien plus haut
-	-- Sculpté : distance de la caméra une fois qu'il est là, puis quand il mord ; de combien elle passe sous ses yeux ; et où elle vise.
-	local plan = double:GetAttribute("Sculpte") and (qui == "chevalier" and { 1.4, 0.95, 0.1, -0.12 } or qui == "creature" and { 1.3, 0.8, 0.25, -0.25 } or { 1.75, 1.5, 0.2, -0.15 })
-	gueule = plan and not qui and gueule and gueule:Clone()
+	local plans = double:GetAttribute("Sculpte") and UI.PLANS[qui or "cerf"]
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 62
 	cam.Parent = vue
@@ -1257,8 +1306,10 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 	for _, p in double:GetDescendants() do
 		if p.Name == "Eyes" then
 			yeux[p] = p.Size
+			face = plans and Vector3.new(0, p.Position.Y, p.Position.Z) or face
 		end
 	end
+	local droit = face
 	local function regard(distance, decalage, penche, duree)
 		cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * distance, face) * CFrame.Angles(0, math.rad(decalage), math.rad(penche))
 		vue.Visible = true
@@ -1276,7 +1327,7 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 	else
 		local aspire = UI.son(f.attente[1], f.attente[2], f.attente[3], f.attente[4])
 		if sort < 0.75 then
-			regard(plan and 2.6 or 5, cote * -9, cote * 24, 0.3)
+			regard(plans and 2.6 or 5, cote * -9, cote * 24, 0.3)
 			aspire:Destroy() -- coupé net
 			task.wait(0.22)
 		else
@@ -1286,7 +1337,7 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 		end
 	end
 	-- Il est là, plein cadre dès la première image. Il te regarde une demi-seconde. Puis l'image saute, et il mord.
-	vue.Ambient, vue.LightColor, vue.Visible = qui == "chevalier" and rgb(168, 112, 104) or rgb(124, 78, 72), rgb(255, 230, 208), true
+	vue.Ambient, vue.LightColor, vue.Visible = qui == "creature" and rgb(124, 78, 72) or rgb(196, 138, 126), rgb(255, 230, 208), true
 	for _, q in f.cri[qui or "cerf"] do -- un rugissement rauque, un cri aigu, un coup grave
 		UI.son(q[1], q[2], q[3], q[4])
 	end
@@ -1300,9 +1351,6 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 		local mord = math.clamp((t - 0.62) / 0.4, 0, 1)
 		if t > 0.56 and not mordu then
 			mordu = true
-			if gueule then
-				gueule.Parent, double.Parent = monde, nil
-			end
 			UI.son(f.morsure[1], f.morsure[2], f.morsure[3], f.morsure[4])
 			secouer()
 		end
@@ -1310,26 +1358,42 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 		local force = doux and 0 or mordu and 5 * (1 - mord * 0.5) or 4.5 * math.max(1 - t * 2.2, 0.18) -- le choc, puis un tremblement : il te fixe
 		local tordu = doux and 0 or mordu and -9 * cote or t < 0.24 and 7 * cote or 19 * cote -- la tête se casse d'un coup sur le côté
 		local cible, oeil
-		if gueule and mordu then -- la gueule s'ouvre en grand, et on tombe dedans
-			cible = Vector3.new(0, gueule.Position.Y - 0.05 - 0.08 * mord, 0)
-			oeil, tordu = Vector3.new(0, gueule.Position.Y - 0.13, gueule.Position.Z - gueule.Size.Z / 2 - 1.05 + 0.85 * mord * mord), tordu * 0.4
-		elseif plan then
-			cible = face + Vector3.yAxis * (plan[4] - 0.2 * mord)
-			oeil = Vector3.new(face.X, face.Y - plan[3], -(plan[1] + (1 - a) * 0.8 - 0.12 * math.min(t / 0.56, 1) + (plan[2] - plan[1]) * (mordu and 0.4 + 0.6 * mord * mord or 0)))
+		local champ = 78 + (doux and 4 or 22) * (mordu and mord or 1 - a)
+		if plans then -- les six temps de la planche : il est loin, il approche, son visage se défait, la mâchoire s'ouvre, il est sur toi
+			local k = 1
+			while plans[k + 1] and t >= plans[k + 1][1] do
+				k += 1
+			end
+			local p, q = plans[k], plans[k + 1] or plans[k]
+			local r = q == p and 0 or math.clamp((t - p[1]) / (q[1] - p[1]), 0, 1)
+			r = r * r * (3 - 2 * r)
+			local function entre(n)
+				return p[n] + (q[n] - p[n]) * r
+			end
+			visage(p[2])
+			if entre(9) ~= leve then
+				leve = entre(9)
+				local cou = CFrame.new(tete.Position - Vector3.yAxis * taille * 0.5)
+				local tourne = cou * CFrame.Angles(math.rad(leve), 0, 0) * cou:Inverse()
+				face = tourne * droit
+				for piece, place in portes do
+					piece.CFrame = tourne * place
+				end
+			end
+			cible = face + Vector3.yAxis * entre(4)
+			oeil = cible + Vector3.new(entre(8) * cote, entre(5), -entre(3))
+			champ, tordu = entre(6), doux and 0 or entre(7) * cote
 		else
 			cible = face - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
 			oeil = cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -taille * (3.4 - 1.55 * a - 0.55 * mord))
 		end
-		cam.FieldOfView = (plan and 66 or 78) + (doux and 4 or 22) * (mordu and mord or 1 - a)
+		cam.FieldOfView = champ
 		cam.CFrame = CFrame.lookAt(oeil, cible)
 			* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
 		task.wait()
 	end
 	-- Noir. Ensuite, son ombre dans le rouge : il ne reste que ses yeux.
-	if gueule then
-		gueule:Destroy()
-		double.Parent = monde
-	end
+	visage("Head")
 	vue.Visible, vue.BackgroundTransparency, vue.ImageColor3 = false, 1, C.BLANC
 	vue.Ambient, vue.LightColor, vue.Position = Color3.new(), Color3.new(), UDim2.fromScale(0.26, 0.56)
 	local vise = tete.Position + Vector3.yAxis * (haut - taille * 1.4)
@@ -1338,6 +1402,98 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 end
 local function A(x, y, z) -- des angles en degrés, comme dans Client
 	return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+end
+-- Les tics des chasseurs. Tirés de l'heure, donc jamais réguliers : on ne sait ni quand, ni de quel côté. La tête se casse d'un coup, reste là, puis revient lentement.
+local function alea(n)
+	return math.sin(n * 12.9898 + 4.137) * 43758.5453 % 1
+end
+function UI.tic(c, t)
+	c.fixe = c.fixe or 0
+	local vise = c.menace and 1 or 0 -- `fixe` : 0, il attend ; 1, il a vu quelqu'un
+	c.fixe += math.clamp(vise - c.fixe, -0.012, c.genre == "creature" and 0.2 or 0.05)
+	local i = math.floor(t / 2.9)
+	local h, x = alea(i), t % 2.9 - alea(i + 0.5) * 1.6
+	if h < 0.45 or x < 0 then
+		return 0
+	end
+	return math.min(x / 0.06, 1) * (1 - math.clamp((x - 0.35 - h * 0.3) / 0.6, 0, 1)) * (alea(i + 0.25) < 0.5 and -1 or 1) * (10 + h * 14) * (1 - c.fixe)
+end
+-- Ce qui les rend vivants, par-dessus leur démarche : la cage qui se gonfle, le visage de la Créature, le fer du Chevalier.
+function UI.vivant(p, c, t, pas)
+	local tete = c.articulations.Neck and c.articulations.Neck.Attachment1
+	local corps = tete and tete.Parent and tete.Parent.Parent
+	local details = corps and corps:FindFirstChild("Details")
+	if not details or c.joueur and c.joueur:GetAttribute("Embuscade") then
+		return -- en Embuscade, rien ne bouge
+	end
+	if not c.pieces then
+		c.pieces = {}
+		for _, q in details:GetChildren() do
+			local membre = q:GetAttribute("Membre")
+			if membre then
+				c.pieces[membre] = q
+			end
+		end
+		c.taille = c.pieces.UpperTorso and c.pieces.UpperTorso.Size
+	end
+	if c.taille and c.genre ~= "chevalier" and t > (c.gonfleA or 0) then -- douze fois par seconde : assez pour l'œil
+		c.gonfleA = t + 0.08
+		local g = (c.souffle or 0) * (c.genre == "creature" and 0.045 or 0.028) * (1 + c.fixe)
+		c.pieces.UpperTorso.Size = c.taille * Vector3.new(1 + g, 1, 1 + g * 1.6)
+	end
+	if c.pieces.Cri and c.pieces.Head then -- la bouche ne bouge presque pas tant qu'elle attend ; puis, d'un coup, tout le visage change
+		local crie = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19
+		if crie ~= c.crie then
+			c.crie = crie
+			c.pieces.Cri.Transparency, c.pieces.Head.Transparency = crie and 0 or 1, crie and 1 or 0
+		end
+	end
+	if c.genre == "chevalier" and pas < 0.1 and math.abs(c.casse or 0) > 9 and t > (c.tinteA or 0) and c.ferraille then
+		c.tinteA = t + 3 -- immobile, une plaque joue : un tintement, à peine
+		c.ferraille.PlaybackSpeed = 1.7 + math.random() * 0.4
+		c.ferraille:Play()
+	end
+end
+-- Une fois par partie au plus, un éclair dessine une ombre sur une vitre : le chasseur, dehors, qui regarde. Il n'y est pas : elle ne renseigne sur rien.
+local OMBRES = { -- { largeur, hauteur, x, y, penché }, en studs, depuis le bas de la vitre
+	cerf = { { 2.3, 2, 0, 0.6 }, { 0.8, 1, 0, 2 }, { 0.9, 0.9, 0, 2.7 }, { 0.16, 1.3, 0.7, 3.6, -48 }, { 0.14, 1, 1.2, 4.2, -8 }, { 0.12, 0.6, 0.8, 4.1, 14 }, { 0.16, 1.1, -0.7, 3.5, 56 }, { 0.14, 0.7, -1.1, 4, -16 }, { 0.5, 0.2, 0.65, 2.9, 10 }, { 0.5, 0.2, -0.65, 2.9, -10 } },
+	chevalier = { { 2.9, 1.7, 0, 0.6 }, { 1.2, 0.9, 1.1, 1.5, 12 }, { 1, 0.7, -1.1, 1.3, -10 }, { 0.8, 1.1, 0, 2.3 }, { 0.6, 0.18, 0.6, 2.7, 14 }, { 0.16, 0.9, 0.95, 3.2, -6 }, { 0.5, 0.18, -0.55, 2.6, -8 } },
+	creature = { { 1.3, 1.8, 0, 0.7 }, { 0.36, 0.7, 0, 1.9 }, { 0.72, 1.3, 0.06, 2.7, 9 }, { 0.2, 3, 1, 1.4, 16 }, { 0.2, 2.6, -1, 1.1, -10 }, { 0.09, 0.8, 1.55, 3.1, 24 }, { 0.09, 0.8, 1.35, 3.2, 6 }, { 0.09, 0.7, 1.7, 2.9, 44 } },
+}
+function UI.apparaitre(carreaux, reglages, camera)
+	local partie = workspace:FindFirstChild("Maison")
+	if not (partie and carreaux and UI.secousses) or partie:GetAttribute("Apparue") or math.random() < 0.35 then
+		return -- « Doux » : jamais
+	end
+	local qui = reglages and (reglages.nom == "Le Chevalier" and "chevalier" or reglages.nom == "La Créature" and "creature") or "cerf"
+	local oeil = camera.CFrame.Position
+	for _, k in carreaux do
+		local d = k.haut - oeil
+		if d.Magnitude > 7 and d.Magnitude < 30 and math.abs(d.Y) < 5 and d.Unit:Dot(camera.CFrame.LookVector) > 0.72 and k.vitre.Size.Y > 3 then
+			local filtre = RaycastParams.new()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { game:GetService("Players").LocalPlayer.Character }, true
+			local mur = workspace:Raycast(oeil, d * 0.96, filtre)
+			if not mur then
+				partie:SetAttribute("Apparue", true)
+				local n = (k.haut - k.vitre.Position).Unit
+				local base = CFrame.lookAlong(k.vitre.Position - Vector3.yAxis * k.vitre.Size.Y / 2 + n * 0.18, n)
+				local large = math.max(k.vitre.Size.X, k.vitre.Size.Z)
+				local echelle = math.min(k.vitre.Size.Y / 4.8, large / 3)
+				local ombre = Instance.new("Folder")
+				ombre.Name, ombre.Parent = "Apparition", workspace
+				for _, q in OMBRES[qui] do
+					local s = Instance.new("Part")
+					s.Anchored, s.CanCollide, s.CanQuery, s.CanTouch, s.CastShadow = true, false, false, false, false
+					s.Color, s.Material = Color3.new(), Enum.Material.SmoothPlastic
+					s.Size = Vector3.new(q[1] * echelle, q[2] * echelle, 0.05)
+					s.CFrame = base * CFrame.new(q[3] * echelle, q[4] * echelle, 0) * CFrame.Angles(0, 0, math.rad(q[5] or 0))
+					s.Parent = ombre
+				end
+				Debris:AddItem(ombre, 0.75) -- le temps de l'éclair ; au suivant, il n'y a plus personne
+				return ombre
+			end
+		end
+	end
 end
 function UI.saut(p, c, t) -- en l'air : il monte ramassé, les bras lancés, puis retombe les pattes tendues vers le sol
 	local m = math.clamp((c.vy or 0) / 30, -1, 1)

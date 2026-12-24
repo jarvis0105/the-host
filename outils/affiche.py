@@ -24,6 +24,11 @@ if C.get('ambiante'): # la pénombre de Roblox (Lighting.Ambient) : la même par
             q=b.inputs['Base Color'];e=b.inputs['Emission Color'];b.inputs['Emission Strength'].default_value=C['ambiante']
             if q.is_linked:m.node_tree.links.new(q.links[0].from_socket,e)
             else:e.default_value=q.default_value
+            if C.get('froid'): # la couleur de cette pénombre
+                x=m.node_tree.nodes.new('ShaderNodeVectorMath');x.operation='MULTIPLY';x.inputs[1].default_value=C['froid']
+                if q.is_linked:m.node_tree.links.new(q.links[0].from_socket,x.inputs[0])
+                else:x.inputs[0].default_value=q.default_value[:3]
+                m.node_tree.links.new(x.outputs[0],e)
 if C.get('brume'): # Lighting.FogStart, FogEnd, FogColor : la couleur gagne en ligne droite avec la distance
     d0,d1,cb=C['brume']
     for m in bpy.data.materials:
@@ -38,7 +43,7 @@ if C.get('brume'): # Lighting.FogStart, FogEnd, FogColor : la couleur gagne en l
             Lk(y.outputs[0],x.inputs[6]);x.inputs[7].default_value=(*fin,1);Lk(x.outputs[2],q)
         vers(b.inputs['Base Color'],(0,0,0));vers(b.inputs['Emission Color'],cb,f_);b.inputs['Emission Strength'].default_value=1
 for o in S.objects:
-    if o.type=='LIGHT' and o.name.startswith('l'):o.data.energy*=C.get('lustres',1)
+    if o.type=='LIGHT' and o.name.startswith('l'):o.data.energy*=C.get('lustres',1)*(C['faibles'][1] if C.get('faibles') and int(abs(o.location.x*7.3+o.location.y*3.1))%C['faibles'][0]==0 else 1) # faibles : [une lampe sur n, ce qu'il lui reste]
 cam=bpy.data.objects.new('c',bpy.data.cameras.new('c'));S.collection.objects.link(cam);S.camera=cam;cam.data.lens=C.get('focale',24);cam.data.clip_end=2000
 A=K.to_3x3()@L;B=K.to_3x3()@mu.Vector(C['vise']);cam.location=A;cam.rotation_euler=(B-A).to_track_quat('-Z','Y').to_euler();cam.rotation_euler.rotate_axis('Z',math.radians(C.get('roulis',0)))
 if C.get('flou'):cam.data.dof.use_dof=True;cam.data.dof.focus_distance=C['flou'][0];cam.data.dof.aperture_fstop=C['flou'][1]

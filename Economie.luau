@@ -286,6 +286,7 @@ return function(o)
 		end
 		e.rang = k
 		joueur:SetAttribute("Rang", CONFIG.Rangs[k].nom)
+		joueur:SetAttribute("Niveau", k)
 		for id, a in ARTICLES do
 			e.possede[id] = e.possede[id] or a.rang ~= nil and a.rang <= k or nil
 		end
@@ -296,7 +297,7 @@ return function(o)
 				prime += CONFIG.Rangs[i].pieces
 			end
 			o.gagner(joueur, prime, "rang")
-			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " ! Un point de talent à placer (menu, Quêtes)", OR, 5)
+			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " ! Un point de talent à placer (menu, Quêtes). Le chasseur progresse aussi", OR, 5)
 		end
 	end
 	local function points(e) -- les points de talent pas encore placés

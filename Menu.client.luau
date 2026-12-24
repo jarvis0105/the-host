@@ -211,7 +211,13 @@ pages.jouer = { "JOUER", function(p)
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
 	local gain = CONFIG.Difficultes[difficulte].gains
-	petit(p, (CONFIG.Lieux[voulu] and CONFIG.Lieux[voulu].detail or "Le lieu le plus demandé l'emporte, sinon c'est le hasard.") .. "\nAvec un ami : +" .. CONFIG.BonusAmi * 100 .. " % de pièces." .. (gain ~= 1 and " Pièces x" .. tostring(gain):gsub("%.", ",") .. "." or ""), UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	local rangs = {}
+	for _, j in Players:GetPlayers() do
+		if j == joueur or j:GetAttribute("EnFile") then
+			table.insert(rangs, j:GetAttribute("Niveau") or 1)
+		end
+	end
+	petit(p, (CONFIG.Lieux[voulu] and CONFIG.Lieux[voulu].detail or "Le lieu le plus demandé l'emporte, sinon c'est le hasard.") .. "\nAvec un ami : +" .. CONFIG.BonusAmi * 100 .. " % de pièces. Sans joueur chasseur : ordinateur niveau " .. CONFIG.niveauBot(rangs) .. " sur " .. CONFIG.BotCerf.niveau.max .. ", il monte avec vos rangs." .. (gain ~= 1 and " Pièces x" .. tostring(gain):gsub("%.", ",") .. "." or ""), UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	lisere(prive)
 	if tableau:GetAttribute("Prive") then

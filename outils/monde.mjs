@@ -54,7 +54,7 @@ export const G={t:{game,workspace,math:mt,string:str,table:tb,task:tache,os:{clo
  g(n,l){if(!(n in this.t))throw Error(`ligne ${l} : nom inconnu « ${n} »`);return this.t[n]},s(n){throw Error("variable globale créée : "+n)}};
 const mods=new Map();export function charger(f,src,script){const r=compiler(src??fs.readFileSync(D+f,"utf8"),f);G.t.script=script||nomme(new Inst("Script"),f);return new Function("G","R","va",r.js)(G,R,[])}
 // Les chasseurs sculptés : SCULPTURES=1 leur donne un numéro dans Config, et LoadAsset rend le modèle comme après un import dans Roblox (autre échelle, tourné, déplacé).
-const SCULPTES=["cerf","chevalier","creature","gueule","cerf_cendre","cerf_vert","cerf_blanc","cerf_noel","cerf_hante","cerf_demon"];
+const SCULPTES=["cerf","chevalier","creature","cerf_cendre","cerf_vert","cerf_blanc","cerf_noel","cerf_hante","cerf_demon"];
 const reglages=()=>{const s=fs.readFileSync(D+"Config.luau","utf8");return process.env.SCULPTURES?s.replace(/Modeles3D = \{[^}]*\}/,`Modeles3D = { ${SCULPTES.map((n,i)=>n+" = "+(i+1)).join(", ")} }`):s};
 Inst.prototype.LoadAsset=n=>{const nom=SCULPTES[n-1];if(!nom)throw Error("modèle inconnu "+n);const m=new Inst("Model"),d=JSON.parse(fs.readFileSync(D+"modeles/monstres/"+nom+".json")),k=.37,base=new CF(cs(12,-5,3),[0,0,1,0,1,0,-1,0,0]);
  for(const q of d.pieces){const x=nomme(new Inst("MeshPart"),q.n);x.pr.Size=cs(...q.t.map(v=>v*k));x.pr.CFrame=base.mul(new CF(cs(...q.c.map(v=>v*k))));x.pr.Color=new Col(.64,.64,.64);x.pr.Transparency=0;x.pr.Maille=nom+"/"+q.n;x.ecrit("Parent",m)}return m};

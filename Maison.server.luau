@@ -1962,6 +1962,10 @@ local function construireMaison(plan, rng)
 		return true
 	end
 	rng:Shuffle(maison.murs)
+	table.sort(maison.murs, function(p, q) -- la façade d'abord : selon le lieu, des murs du dedans tombent, et leurs trous avec
+		local a, b = math.max(math.abs(p[1].X) / 41, math.abs(p[1].Z) / 55) >= 1, math.max(math.abs(q[1].X) / 41, math.abs(q[1].Z) / 55) >= 1
+		return a and not b
+	end)
 	table.insert(maison.murs, 1, { V(-33, y0, 6), V(1, 0, 0), false, "etage" })
 	table.insert(maison.murs, 3, { V(32, CAVE, 2), V(-1, 0, 0), false, "cave" })
 	maison.libre = libre
@@ -1976,6 +1980,7 @@ local function construireMaison(plan, rng)
 			end
 		end
 	end
+	maison.trous = trous -- { trou, sortie } : l'agencement d'un lieu peut en abattre (Salon)
 	for k = 1, #trous - #trous % 2 do
 		trous[k][1]:SetAttribute("Sortie", trous[k + (k % 2 == 1 and 1 or -1)][2])
 	end
@@ -3055,6 +3060,7 @@ do
 			joueur:SetAttribute("Emote", a and (a.geste or a.anim) or 507771019)
 			joueur:SetAttribute("EmoteBoucle", not a or a.boucle == true)
 			joueur:SetAttribute("EmoteDepart", os.clock())
+			Partie.narguer(joueur)
 		end,
 		torche = function(joueur, allumee)
 			joueur:SetAttribute("TorcheEteinte", allumee ~= true)
@@ -3636,6 +3642,8 @@ function frapper(joueur, direction)
 			local hj = racine(j)
 			if s == "actif" and hj and not etat[j].cache and aPortee(h.CFrame, hj.Position, { joueur.Character, j.Character }) and Partie.degats(j, n, h.Position) then
 				touche = true
+			elseif s == "actif" and not etat[j].cache then
+				Partie.esquiver(j, h.Position)
 			end
 		end
 		effetClient:FireClient(joueur, "frappe", touche)
@@ -3825,7 +3833,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	local seul = #joueurs == 1 and not (RunService:IsStudio() and joueurs[1]:GetAttribute("Preference") == "cerf")
 	if seul or #joueurs >= 2 and #joueurs < CONFIG.JoueursMax and not demande and rng:NextNumber() < CONFIG.BotCerf.chance then
-		proprio = Partie.creerBot()
+		proprio = Partie.creerBot(joueurs)
 	else
 		proprio = table.remove(joueurs, Partie.choisirCerf(joueurs, etat, numeroManche, rng))
 		etat[proprio].dernierCerf = numeroManche
@@ -3916,7 +3924,7 @@ local function jouerManche(joueurs, rng, maison)
 	Partie.semer(lieux, quota, rng)
 	for _, j in joueurs do
 		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
-		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Volez " .. quota .. " objets, chargez la camionnette.")
+		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Volez " .. quota .. " objets, chargez la camionnette." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
 	-- Un marteau oublié dans un coin, un second dans un tiroir.
 	poserMarteau(centre(pieces[rng:NextInteger(1, #pieces)]) + V(12, 0, 4.6), maison)
@@ -4102,6 +4110,7 @@ Salon = require(script.Parent:WaitForChild("Salon"))({
 	end,
 })
 
+Partie.plans = Salon -- le plan de chaque lieu
 local function surPersonnage(joueur, perso)
 	local humanoide = perso:WaitForChild("Humanoid")
 	humanoide.Died:Connect(function()

@@ -1,56 +1,96 @@
 from forge import *
 import forge
 MATS=forge.MATS
-for m in('chemise','jean','ceinture','boucle','poil','peau','truffe','gueule','dent','orbite','bois','botte','griffe','bouton','main','semelle','fer','manche','lame','sangle'):MATS.setdefault(m,len(MATS))
+for m in('chemise','jean','ceinture','boucle','poil','peau','truffe','gueule','langue','dent','orbite','bois','botte','griffe','bouton','main','semelle','fer','manche','lame','sangle'):MATS.setdefault(m,len(MATS))
 I=MATS
 H=[.42,-.62];G_=[.45,-1.95];CH=[.49,-3.2]
 EP,CO,PO=V3(.96,1.36,.02),V3(1.20,.28,.08),V3(1.27,-.72,-.02)
 plis=lambda P,f=1.,g=(1,1,1):(crete(P,.55*f,g)**2*1.0+crete(P,1.1*f,g,3)**3*.45-.45)
 def lignes(P,a,b):a,b=V3(*a),V3(*b);return ((P-a)@(b-a))/float((b-a)@(b-a))
-# --- la tête : un vrai museau, tourné vers l'avant et vers le bas
-YEUX=[[.222,2.475,-.445],[-.222,2.475,-.445]];COUL=(1,.07,.02);RAY=.05
-NEZ=V3(0,2.0,-1.26);crane=V3(0,2.46,-.2)
+# --- la tête : un vrai crâne de cerf, sculpté dans son propre repère (a : le long du museau, h : vers le front), et une mâchoire sur charnière
+al=np.radians(40);d_=V3(0,-np.sin(al),-np.cos(al));u_=V3(0,np.cos(al),-np.sin(al));BT=V3(0,2.76,-.30);XX=V3(1,0,0)
+RT=np.stack([XX,u_,d_],1);forge.AXE=(BT,RT)
+m_=lambda x,a,h:BT+x*XX+a*d_+h*u_
+def axes(x,y,z):  # trois axes approchés -> repère droit
+    x=V3(*x);x/=np.linalg.norm(x);z=V3(*z);z=z-x*(x@z);z/=np.linalg.norm(z);y=np.cross(z,x);return np.stack([x,y,z],1).astype('f4')
 def paire(f):  # les deux côtés
     g=lambda P:f(np.concatenate([abs(P[:,:1]),P[:,1:]],1));b=f.b;m=max(abs(b[0][0]),abs(b[1][0]));g.b=(np.array([-m,b[0][1],b[0][2]]),np.array([m,b[1][1],b[1][2]]));return g
-dents=[]
-for i in range(5):
-    z=-1.13+i*.075;x=.095+i*.012;dents.append(('dent',paire(cap((x,2.03+.022*i,z),(x*.98,1.945+.022*i-(.075 if i==1 else 0),z-.012),.026 if i==1 else .022,.007)),0));
-    if i<4:dents.append(('dent',paire(cap((x-.014,1.84+.022*i,z+.075),(x-.008,1.915+.022*i+(.05 if i==0 else 0),z+.065),.021,.007)),0))
-tete=[('poil',ell((0,2.47,-.16),(.30,.30,.36)),0),
- ('poil',loft((0,2.44,-.22),(0,2.08,-1.2),[(0,.27,.26,.26),(.3,.225,.215,.2),(.6,.175,.18,.15),(.85,.162,.15,.125),(1,.15,.12,.10)],front=(0,1,0)),.16),
- ('poil',paire(ell((.17,2.33,-.40),(.12,.10,.24),rot(20,0,0))),.10),
- ('poil',paire(cap((.10,2.60,-.53),(.30,2.60,-.30),.062,.05)),.06),
- ('poil',cap((0,2.60,-.45),(0,2.25,-1.0),.09,.07),.10),
- ('-',paire(ell((.27,2.475,-.475),(.092,.060,.12),rot(0,-30,0))),.05),
- ('orbite',paire(ell((.205,2.475,-.40),(.09,.09,.09))),0),
- ('truffe',ell((0,2.075,-1.215),(.135,.10,.085)),.05),
- ('-',paire(ell((.075,2.075,-1.30),(.032,.040,.05),rot(0,-25,20))),.03),
- ('poil',loft((0,2.16,-.16),(0,1.835,-1.06),[(0,.23,.19,.16),(.4,.18,.12,.12),(.8,.13,.07,.08),(1,.095,.05,.055)],front=(0,1,0)),.05),
- ('-',loft((0,2.06,-.58),(0,1.935,-1.24),[(0,.10,.012,.012),(.3,.20,.032,.032),(1,.20,.062,.062)],front=(0,1,0)),.03),
- ('gueule',loft((0,2.08,-.40),(0,1.90,-1.05),[(0,.16,.09,.09),(1,.09,.03,.03)],front=(0,1,0)),.0)]+dents
-oreille=loft((.27,2.60,-.10),(.86,2.70,-.06),[(0,.06,.05,.05),(.35,.135,.045,.05),(.65,.12,.035,.04),(1,.012,.012,.012)],front=(0,0,-1))
-tete+=[('poil',paire(oreille),.05),('-',paire(loft((.36,2.62,-.17),(.80,2.69,-.12),[(0,.03,.02,.02),(.4,.085,.05,.05),(1,.01,.01,.01)],front=(0,0,-1))),.03)]
-br=lambda *l:paire(chaine([x[:3] for x in l],[x[3] for x in l]))
-tete+=[('bois',br((.13,2.68,-.18,.085),(.27,2.86,-.06,.075),(.62,3.02,.05,.066),(.98,3.22,.02,.06),(1.20,3.52,-.10,.05),(1.17,3.80,-.24,.034),(1.06,3.97,-.34,.008)),.05),
- ('bois',br((.27,2.87,-.07,.05),(.24,3.03,-.26,.04),(.29,3.22,-.36,.007)),.05),('bois',br((.60,3.02,.05,.05),(.58,3.25,-.05,.04),(.64,3.50,-.09,.007)),.05),
- ('bois',br((.97,3.21,.02,.05),(.88,3.46,.03,.04),(.92,3.76,.0,.007)),.05),('bois',br((1.19,3.50,-.09,.045),(1.36,3.68,-.04,.034),(1.42,3.92,-.05,.006)),.04),
- ('bois',br((.95,3.20,.02,.045),(1.18,3.18,.14,.034),(1.33,3.30,.22,.006)),.04),('bois',paire(ell((.135,2.70,-.18),(.105,.05,.105))),.02),
- ('poil',loft((0,2.42,.0),(0,1.62,.10),[(0,.26,.22,.26),(.5,.27,.27,.30),(1,.33,.30,.33)]),.14)]
+OE=m_(.212,.375,.085);NO=.60*XX+.50*d_+.63*u_;NO/=np.linalg.norm(NO)  # l'oeil, et où il regarde
+YO=OE-NO*.006;YEUX=[[float(x) for x in YO],[-float(YO[0]),float(YO[1]),float(YO[2])]];COUL=(1,.07,.02);RAY=.056
+LO=-.78*XX+.62*d_;LO=LO-NO*(LO@NO);LO/=np.linalg.norm(LO);REP=np.stack([LO,np.cross(NO,LO),NO],1).astype('f4')  # la fente : le coin du nez plus bas, donc l'air mauvais
+CR=m_(0,-.10,.24)
+br=lambda s_,*l:chaine([(x[0]*s_,CR[1]+x[1],CR[2]+x[2]) for x in l],[x[3] for x in l])
+bois=[]
+for s_ in(1,-1):
+    k=lambda *l,s_=s_:bois.append(('bois',br(s_,*l),.05))
+    e=0 if s_>0 else .05
+    k((.12,-.04,.0,.085),(.34,.12,.12,.076),(.70,.20,.24,.068),(1.08,.34,.24,.060),(1.38,.62,.14,.048),(1.52-e,.94,.02,.030),(1.50-e,1.16,-.08,.006))
+    k((.26,.08,.08,.050),(.27,.26,-.10,.040),(.20,.46,-.20,.026),(.22,.60,-.20,.005))
+    k((.52,.17,.19,.048),(.62,.36,.16,.038),(.58,.58,.08,.024),(.62,.74+e,.05,.005))
+    k((.86,.25,.25,.048),(.98,.50,.24,.038),(.94,.80,.16,.026),(1.0,1.04-e,.12,.005))
+    k((1.16,.40,.22,.044),(1.22,.70,.24,.034),(1.17,.98,.20,.022),(1.21,1.18,.17,.005))
+    k((1.36,.60,.15,.040),(1.60,.70,.12,.028),(1.74,.86,.05,.018),(1.77,.98,.02,.005))
+del k
+oreille=loft((.22,CR[1]-.10,CR[2]+.10),(.86,CR[1]-.10,CR[2]+.16),[(0,.055,.05,.05),(.30,.125,.045,.05),(.6,.135,.035,.045),(.85,.065,.02,.03),(1,.010,.010,.010)],front=(0,.25,-1))
+creux=loft((.33,CR[1]-.10,CR[2]+.05),(.80,CR[1]-.10,CR[2]+.115),[(0,.03,.02,.02),(.4,.085,.045,.045),(.8,.05,.03,.03),(1,.01,.01,.01)],front=(0,.25,-1))
+LARG=lambda a:float(np.interp(a,[.1,.35,.6,.8,1.0,1.08],[.20,.185,.145,.125,.13,.10]))
+def tete_(ang,o):
+    """ang : la mâchoire, en degrés ; o : 0 au repos, 1 grande ouverte. Tout ce qui est au-dessus de la bouche ne change jamais"""
+    c_,s_=np.cos(np.radians(ang)),np.sin(np.radians(ang));dj,uj=c_*d_-s_*u_,c_*u_+s_*d_;J=m_(0,.10,-.15);j_=lambda x,a,h:J+x*XX+a*dj+h*uj;RJ=np.stack([XX,uj,dj],1)
+    t=[('poil',ell(m_(0,.02,.02),(.255,.235,.30),RT),0),
+     ('poil',loft(m_(0,-.02,0),m_(0,1.05,0),[(0,.225,.215,.20),(.22,.242,.225,.20),(.40,.215,.195,.165),(.60,.158,.155,.115),(.80,.128,.128,.090),(.93,.146,.112,.082),(1,.122,.085,.065)],front=u_),.10),
+     ('poil',paire(ell(m_(.165,.24,-.11),(.085,.13,.19),RT)),.09),('poil',paire(cap(m_(.17,.46,-.03),m_(.12,.78,-.01),.045,.035)),.06),
+     ('poil',paire(cap(m_(.075,.53,.165),m_(.200,.27,.175),.050,.040)),.075),('poil',paire(cap(m_(.225,.52,.02),m_(.255,.30,.02),.036,.036)),.045),('-',paire(ell(m_(.175,.60,.10),(.045,.040,.11),RT)),.05),
+     ('poil',cap(m_(0,.42,.185),m_(0,.86,.115),.040,.040),.07),
+     ('-',paire(ell(OE+NO*.035,(.098,.080,.075),REP)),.035),('orbite',paire(ell(OE-NO*.03,(.080,.072,.05),REP)),0),
+     ('poil',paire(ell(OE,(.083,.072,.069),REP)),.022),('-',paire(ell(OE+NO*.066,(.070,.044,.085),REP)),.010),('orbite',paire(ell(OE-NO*.012,(.060,.050,.050),REP)),0),
+     ('truffe',ell(m_(0,1.040,.040),(.108,.070,.070),RT),.045),('truffe',cap(m_(0,1.10,.03),m_(0,1.07,-.07),.035,.030),.03),
+     ('-',paire(ell(m_(.066,1.098,.036),(.034,.036,.075),RT@rot(0,-24,28))),.022),('-',paire(cap(m_(.094,1.075,.018),m_(.128,1.00,.035),.012,.007)),.012),
+     ('poil',paire(ell(m_(.072,1.02,-.055),(.062,.045,.085),RT)),.035),
+     ('gueule',loft(m_(0,.16,-.055),m_(0,1.03,-.050),[(0,.13,.05,.055),(.4,.115,.05,.055),(.8,.092,.04,.045),(1,.06,.03,.03)],front=u_),0)]
+    # la mâchoire du bas
+    t+=[('poil',loft(j_(0,-.02,0),j_(0,.885,.018),[(0,.185,.09,.11),(.25,.170,.055,.095),(.55,.138,.030,.078),(.85,.116,.028,.064),(1,.080,.022,.042)],front=uj),.05),('poil',ell(j_(0,.82,-.035),(.070,.045,.085),RJ),.04),
+        ('gueule',loft(j_(0,.05,.012),j_(0,.86,.022),[(0,.15,.055,.04),(.5,.122,.042,.03),(1,.078,.034,.02)],front=uj),0),
+        ('langue',chaine([j_(0,.10,.03),j_(.004,.36,.055+.02*o),j_(.012,.54,.050+.05*o),j_(.024,.66,.030+.02*o)],[.080,.082,.070,.040]),.0),
+        ('gueule',ell(m_(0,.13,-.12),(.125,.12+.05*o,.14),RT),0)]
+    # les joues : la peau se tend entre les deux mâchoires, puis se déchire en fils
+    for i in range(10):
+        a=.15+i*.048;xu,xl=LARG(a)-.018,LARG(a)*.93-.020;A=m_(xu,a,-.055);B=j_(xl,max(a-.10,.02),-.005);M_=(A+B)/2+V3(-.030*o*(i/9),0,0)+(-.05*o)*d_*(i/9);r=.030-.012*(i/9)*o
+        t.append(('poil',paire(chaine([A,M_,B],[r+.012,r*(1-.25*o),r+.012])),.035))
+    for a,r in((.635,.012),(.70,.007),(.80,.0045)) if o>.3 else():
+        A,B=m_(LARG(a)-.025,a,-.06),j_(LARG(a)-.022,a-.11,.0);t.append(('poil' if r>.01 else 'gueule',paire(chaine([A,(A+B)/2+V3(-.03,0,0)-.03*d_,B],[r*2,r,r*2])),.02))
+    # les dents : usées, inégales, plantées dans la gencive
+    g_=np.random.default_rng(5)
+    for i in range(8):
+        a=.50+i*.064;x=LARG(a)-.036;l=(.045,.040,.050,.042,.060,.048,.115,.055)[i];t.append(('dent',paire(cap(m_(x,a,-.082),m_(x-.006,a+.012,-.100-l),.020,.005)),0))
+        b=a-.115;l=(.026,.032,.024,.036,.028,.070,.030,.034)[i];t.append(('dent',paire(cap(j_(LARG(a)*.98-.032,b,.022),j_(LARG(a)*.98-.030,b+.008,.045+l),.018,.005)),0))
+    for i in range(3):x=.018+.030*i;t.append(('dent',paire(cap(m_(x,1.045-.012*i,-.082),m_(x,1.05-.012*i,-.135-.012*(i%2)),.017,.007)),0));t.append(('dent',paire(cap(j_(x*.8,.865-.012*i,.020),j_(x*.85,.885-.012*i,.068+.010*(i%2)),.015,.007)),0))
+    if o>.3:
+        for x,a in((.050,.90),(-.075,.72)):A,B=m_(x,a,-.10),j_(x*.8,a-.12,.04);t.append(('dent',chaine([A,(A+B)/2+V3(.012,0,0),B],[.007,.0028,.007]),.01))  # la bave
+    return t+[('poil',paire(oreille),.05),('-',paire(creux),.02)]+bois+[('bois',paire(ell((.135,CR[1]-.03,CR[2]),(.105,.045,.105))),.02),
+     ('poil',chaine([m_(0,-.04,-.02),(0,2.42,.03),(0,2.04,.14),(0,1.62,.18),(0,1.26,.12)],[.235,.235,.255,.30,.36]),.12),('poil',chaine([(0,2.82,-.02),(0,2.46,.22),(0,2.0,.38),(0,1.62,.40)],[.06,.075,.09,.10]),.10)]
+tete,mi,crie=tete_(5,0),tete_(27,.55),tete_(54,1.)
+def loc(P):return (P-BT)@RT  # x, h, a
 def poils(P,g,f=2.2,a=.012):return a*(bruit(P,f,2,g))
-GP=Dessin('gp_cerf.png',1444-900,486-480,[(1276,372,.222,2.475),(1384,372,-.222,2.475),(1335,448,0,2.15),(1335,470,0,2.07),(1335,497,0,1.98),(1335,560,0,1.80),(1306,470,.14,2.06),(1366,470,-.14,2.06),(1325,282,0,2.72),(1252,400,.27,2.36),(1408,400,-.27,2.36),(1165,280,.86,2.70),(1493,275,-.86,2.70),(1255,320,.36,2.62),(1402,320,-.36,2.62),(1328,340,0,2.56),(1300,440,.19,2.20),(1372,440,-.19,2.20)])
-dev=lambda P,N:lisse(-N[:,2],.10,.50)*lisse(P[:,1],1.90,2.02)*lisse(P[:,2],.0,-.10)
 def rt(P,m):
     r=np.zeros(len(P),'f4');q=m==I['poil']
     if q.any():
-        p=P[q];r_=GP.relief(p)*lisse(p[:,2],-.1,-.25)*lisse(p[:,1],1.9,2.05)*.005;bas=lisse(p[:,1],2.25,1.95)*lisse(p[:,2],-.75,-.35);r[q]=poils(p,(1,1,.2),4.5,.009)+poils(p,(1,1,.3),2.2,.007)+bas*(.05*np.clip(bruit(p,2.6,2,(1.6,.24,1.6)),-1,2.4)+.02)+r_
-        mus=lisse(p[:,2],-.62,-.85)*lisse(p[:,1],1.95,2.05);r[q]+=mus*.007*np.sin(p[:,2]*70+bruit(p,1)*1.)*lisse(p[:,1],2.12,2.2)  # le museau se plisse
-    q=m==I['bois'];r[q]=.010*bruit(P[q],2.6,2,(1.,.5,1.))*lisse(P[q,1],3.9,3.1)
-    q=m==I['truffe'];r[q]=.004*bruit(P[q],7)
+        p=P[q];l=loc(p);x,h,a=abs(l[:,0]),l[:,1],l[:,2];cou=lisse(p[:,2],-.12,.10)*lisse(p[:,1],2.78,2.56);fa=1-cou
+        r[q]=fa*(.006*bruit(l,3.6,2,(1.6,1.6,.30))+.005*bruit(l,1.8,2,(1,1,.35)))
+        r[q]+=fa*.0065*np.sin(a*62+9*x+bruit(l,1.2)*1.1)*lisse(a,.52,.62)*lisse(a,.96,.86)*lisse(h,.02,.08)  # le museau retroussé
+        r[q]+=fa*.007*np.sin((x*1.0+h*.7)*70+bruit(l,1.5))*np.exp(-((x-.20)**2+(h-.02)**2+(a-.50)**2)/.010)  # les plis sous l'oeil
+        ve=lisse(crete(l,1.3,(1,1,.5),3),.86,.97);r[q]+=fa*.006*ve*lisse(a,.35,.5)
+        r[q]+=cou*(.055*np.clip(bruit(p,2.1,2,(1.7,.26,1.7),4),-.8,2.2)+.010);gale=lisse(bruit(p,.95,2,dec=5),.6,1.2);r[q]+=gale*(.006*bruit(p,6,2,dec=9)-.006)
+        r[q]*=lisse(((np.stack([abs(p[:,0]),p[:,1],p[:,2]],1)-OE)**2).sum(1)**.5,.085,.135)  # les paupières restent nettes, et pareilles des deux côtés
+    q=m==I['bois'];p=P[q];r[q]=(.012*bruit(p,2.4,2,(1.2,.8,1.2))+.008*lisse(crete(p,3.2,(.5,.5,.5),4),.6,.95))*lisse(p[:,1],CR[1]+.95,CR[1]+.2)
+    q=m==I['truffe'];r[q]=.0035*bruit(P[q],7)-.003*lisse(crete(P[q],5),.8,.95)
+    q=m==I['gueule'];r[q]=.006*np.sin(loc(P[q])[:,2]*85)
+    q=m==I['langue'];r[q]=.004*bruit(P[q],5,2)-.010*lisse(abs(P[q,0]),.014,0)
     return r
 # --- le torse : épaules larges, dos voûté, chemise ouverte et déchirée
 def trous(P):  # accrocs de la chemise
     a=np.full(len(P),-9.,'f4')
-    for c,l,w,an in(((.42,.62,-.45),.24,.045,35),((-.62,.95,-.3),.20,.04,-30),((-.25,.18,-.5),.16,.035,60),((.5,.8,.6),.36,.05,40),((-.3,1.0,.6),.34,.045,-50),((-.55,.35,.4),.22,.04,20)):
+    for c,l,w,an in(((.42,.62,-.45),.24,.045,35),((-.62,.95,-.3),.20,.04,-30),((-.25,.18,-.5),.16,.035,60),((.5,.8,.6),.36,.05,40),((-.3,1.0,.6),.34,.045,-50),((-.55,.35,.4),.22,.04,20),((.12,.34,-.5),.26,.050,-62),((-.52,.36,-.45),.20,.05,48),((.66,1.10,-.35),.17,.045,-12),((.15,.55,.6),.30,.055,12),((.36,-.12,-.4),.18,.05,80),((-.2,-.16,-.4),.20,.05,96)):
         q=P-V3(*c);ca,sa=np.cos(np.radians(an)),np.sin(np.radians(an));u=q[:,0]*ca+q[:,1]*sa;v=-q[:,0]*sa+q[:,1]*ca;a=np.maximum(a,(1-(u/l)**2-(abs(v)/(w*(1+.35*bruit(P,3))))**2)*(np.sign(c[2])==np.sign(P[:,2]))-9*(np.sign(c[2])!=np.sign(P[:,2])))
     return a
 vcol=lambda P:abs(P[:,0])-np.clip((P[:,1]-1.16)*.50,0,.30)  # l'échancrure
@@ -114,14 +154,14 @@ fer.b=tuple(C1+(b-C1)*GROS for b in fer_.b)
 arme=[('manche',chaine([C0+V3(0,.0,.62),C0+V3(0,.015,.1),C0+V3(0,-.01,-.9),C0+V3(0,0,-2.10)],[.058,.052,.047,.055]),0),('fer',fer,0),('manche',ell(C0+V3(0,0,.64),(.075,.078,.06)),.03),('sangle',cap(C0+V3(0,.0,-1.62),C0+V3(0,.0,-1.76),.066,.07),0),('sangle',cap(C0+V3(0,.01,.28),C0+V3(0,.012,-.16),.060,.060),0)]
 def rw(P,m):
     r=np.zeros(len(P),'f4');q=m==I['manche'];r[q]=.004*bruit(P[q],3,2,(1,1,.12));q=m==I['sangle'];r[q]=.006*np.sin(P[q,2]*110+P[q,0]*30);q=m==I['fer'];r[q]=.004*bruit(P[q],2.4,3);return r
-PIECES=[Piece('Head',tete,4600,.026,rt,warp=lambda P:np.stack([P[:,0],P[:,1]-np.clip(-P[:,2]-.5,0,2)*.10*-1,np.where(P[:,2]<-.45,-.45+(P[:,2]+.45)/.84,P[:,2])],1)),Piece('UpperTorso',torse,2100,.034,rc,mt),Piece('LowerTorso',bas,1000,.032,rb),
+PIECES=[Piece('Head',tete,9500,.0155,rt),Piece('Mi',mi,9000,.0155,rt),Piece('Cri',crie,9800,.0155,rt),Piece('UpperTorso',torse,2100,.034,rc,mt),Piece('LowerTorso',bas,1000,.032,rb),
  Piece('RightUpperArm',haut,560,.026,rh,miroir='LeftUpperArm'),Piece('RightLowerArm',avant,380,.022,ra,miroir='LeftLowerArm'),Piece('RightHand',mains_,1000,.014,rm,miroir='LeftHand',marge=.05),
  Piece('RightUpperLeg',cuisse,460,.03,rj,mj,'LeftUpperLeg'),Piece('RightLowerLeg',mollet,600,.026,rj,mj,'LeftLowerLeg'),Piece('RightFoot',pied,520,.024,rp,miroir='LeftFoot'),Piece('Arme',arme,900,.018,rw)]
-FIN={'Head':1.45,'UpperTorso':1.1,'RightHand':1.1,'LowerTorso':.9,'RightFoot':.8,'Arme':.9}
+FIN={'Head':1.75,'Mi':1.45,'Cri':1.75,'UpperTorso':1.1,'RightHand':1.1,'LowerTorso':.9,'RightFoot':.8,'Arme':.9}
 JOINTS={'taille':[0,-.12,0],'cou':[0,1.72,.05],'epauleD':[.92,1.36,.02],'epauleG':[-.92,1.36,.02],'coudeD':[1.2,.28,.08],'coudeG':[-1.2,.28,.08],'poignetD':[1.27,-.72,-.02],'poignetG':[-1.27,-.72,-.02],'hancheD':[.33,-.66,0],'hancheG':[-.33,-.66,0],'genouD':[.45,-1.95,-.01],'genouG':[-.45,-1.95,-.01],'chevilleD':[.49,-3.2,.04],'chevilleG':[-.49,-3.2,.04]}
 # --- couleurs
 rv=lambda r,g,b:(np.array([r,g,b],'f4')/255)
-PAL=dict(chemise=(rv(140,26,24),rv(24,16,18),rv(170,60,50)),jean=rv(40,50,72),poil=(rv(176,122,80),rv(84,54,36)),bois=(rv(156,116,76),rv(240,220,184)),peau=rv(162,112,78),mousse=None)
+PAL=dict(chemise=(rv(140,26,24),rv(24,16,18),rv(170,60,50)),jean=rv(40,50,72),poil=(rv(112,80,58),rv(34,24,20)),bois=(rv(118,92,66),rv(222,204,170)),peau=rv(162,112,78),mousse=None)
 SKINS={'cerf_cendre':dict(chemise=(rv(58,66,92),rv(20,20,28),rv(150,160,180)),poil=(rv(120,118,126),rv(58,56,64)),bois=(rv(96,94,98),rv(206,206,208)),jean=rv(48,50,58)),
  'cerf_vert':dict(chemise=(rv(30,82,46),rv(16,22,18),rv(160,170,120))),
  'cerf_blanc':dict(chemise=(rv(74,38,100),rv(22,16,30),rv(180,160,200)),poil=(rv(214,208,212),rv(134,124,134)),bois=(rv(150,140,140),rv(240,234,226)),peau=rv(180,160,160),jean=rv(46,44,62)),
@@ -131,14 +171,14 @@ SKINS={'cerf_cendre':dict(chemise=(rv(58,66,92),rv(20,20,28),rv(150,160,180)),po
 YEUX_SKIN={'cerf_hante':(.7,1,.85),'cerf_blanc':(.75,.4,1),'cerf_demon':(1,.12,.02)}
 def peindre(mat,P,N,cour,occ,nom,sk):
     p={**PAL,**SKINS.get(sk,{})};n=len(P);b1,b2=bruit(P,.8,3),bruit(P,4,2);o=(.40+.60*occ)*1.12;us=lisse(cour,.25,1.1);cr=lisse(-cour,.15,.9);rug=np.full(n,.85,'f4');met=np.zeros(n,'f4')
-    un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0);sale=lisse(b1,.5,2.)
+    un=lambda c:np.repeat(np.asarray(c,'f4')[None],n,0);sale=lisse(b1,.1,1.7)
     if mat=='chemise':
         a,b,c=p['chemise']
         if 'Arm' in nom:t=lignes(P,EP,CO);u=(np.arctan2(P[:,0]-1.05,-P[:,2]))*.24;v=t*1.1
         else:u=P[:,0]+.25*np.sign(P[:,0])*np.clip(abs(P[:,2])-.0,0,1)*0;u=np.where(abs(P[:,0])>.72,np.sign(P[:,0])*.72+P[:,2],P[:,0]);v=P[:,1]
         w=.012*b1;e=.265;ta=lambda x:(lambda f:lisse(abs(f-.5),.27,.24))(((x+w)/e)%1);fi=lambda x:lisse(abs(((x+w)/e+.5)%1-.5),.035,.02)
         A,B=ta(u),ta(v);trame=.5+.5*np.sign(np.sin((u+v)*420));c1=un(a);c1=melange(c1,un(b),A*.62);c1=melange(c1,un(b),B*(.55+.12*trame));c1=melange(c1,un(c),np.maximum(fi(u),fi(v))*.42)
-        c1=c1*(1+.10*b2*.5)[:,None];c1=melange(c1,un(rv(70,44,32)),sale*.40);
+        c1=c1*(1+.10*b2*.5)[:,None];c1=melange(c1,un(rv(52,36,28)),sale*.62);
         if nom=='UpperTorso':e_=lisse(trous(P),-.45,0);c1=melange(c1,un(b*.7),e_*.6);sg=lisse(bruit(P,.9,3,dec=5),.9,1.7)*(P[:,2]<0);c1=melange(c1,un(rv(52,8,8)),sg*.75)
         c1=c1*(1+.35*us-.35*cr)[:,None]
     elif mat=='jean':
@@ -147,11 +187,15 @@ def peindre(mat,P,N,cour,occ,nom,sk):
         rv_=(P[:,1]<-2.89)*(nom=='RightLowerLeg');c1=melange(c1,un(j*1.9+.06),np.clip(del_+rv_*.9,0,1)*.62);c1=melange(c1,un(rv(50,38,28)),np.clip(sale*.5+lisse(P[:,1],-2.3,-3.1)*.45*(1-rv_),0,1))
         s=lisse(abs(cout(P)-.035),.008,.003)*(np.sin((P[:,1]+P[:,0])*170)>-.3) if nom=='LowerTorso' else lisse(abs(abs(P[:,2]-.02)-.03),.007,.003)*(P[:,0]>.45)*(np.sin(P[:,1]*170)>-.3);c1=melange(c1,un(rv(176,118,54)),s*.7);c1=c1*(1-.4*cr)[:,None]
     elif mat=='poil':
-        a,b=p['poil'];g=(1,1,.25) if nom=='Head' else (1.6,.3,1.6);f=bruit(P,4.2 if nom=='Head' else 3.6,2,(1,1,.18) if nom=='Head' else g);c1=melange(un(b),un(a),np.clip(.60+.42*f+.14*b1,0,1))
-        if nom=='Head':
-            y,z=P[:,1],P[:,2];mu=lisse(z,-.78,-1.1);c1=melange(c1,un(b*.55),mu*.55);oe=np.exp(-((abs(P[:,0])-.24)**2+(y-2.47)**2+(z+.44)**2)/.016);c1=melange(c1,un(b*.18),np.clip(oe*1.1,0,1));go=lisse(y,2.02,1.85)*lisse(z,-.3,-.8);c1=melange(c1,un(a*1.5),go*.35)
-            sg=lisse(bruit(P,1.3,3,(1,.5,1),4),-.1,.8)*np.exp(-((y-1.93)/.12)**2)*lisse(z,-.45,-.75);c1=melange(c1,un(rv(92,10,8)),sg*.85);rug-=sg*.45
-            dedans=lisse(N[:,2],-.5,-.9)*lisse(abs(P[:,0]),.36,.42)*(y>2.5)*(y<2.8)*lisse(occ,.85,.6);c1=melange(c1,un(rv(120,78,66)),dedans*.6)
+        a,b=p['poil'];tet=nom in forge.TETES
+        if tet:
+            l=loc(P);x,h,z=abs(l[:,0]),l[:,1],l[:,2];cou=lisse(P[:,2],-.12,.10)*lisse(P[:,1],2.78,2.56);f=bruit(l,5.2,2,(1.6,1.6,.14))*(1-cou)+bruit(P,3.6,2,(1.6,.3,1.6))*cou;c1=melange(un(b),un(a),np.clip(.50+.50*f+.16*b1,0,1))
+            c1=melange(c1,un(a*1.35),lisse(h,.10,.18)*lisse(z,.30,.55)*lisse(z,1.0,.85)*.35);c1=melange(c1,un(b*.55),lisse(z,.80,1.02)*(1-cou)*.7)
+            d2=((P-OE*np.sign(P[:,:1])*[1,0,0]-OE*[0,1,1])**2).sum(1);c1=melange(c1,un(b*.20),np.exp(-d2/.010)*.95);c1=melange(c1,un(rv(120,24,16)),np.exp(-d2/.0056)*.45)
+            c1=melange(c1,un(a*1.5),lisse(h,-.16,-.24)*lisse(z,.25,.6)*(1-cou)*.4);sg=lisse(bruit(l,1.3,3,(1,1,.5),4),.0,.9)*np.exp(-((h+.11)/.085)**2)*lisse(z,.42,.62);c1=melange(c1,un(rv(86,12,9)),sg*.8);rug-=sg*.45
+            oi=(x>.36)*lisse(N[:,2],-.35,-.75)*lisse(occ,.97,.75)*(P[:,1]>CR[1]-.24);c1=melange(c1,un(rv(128,84,70)),oi*.6)
+        else:c1=melange(un(b),un(a),np.clip(.60+.42*bruit(P,3.6,2,(1.6,.3,1.6))+.14*b1,0,1))
+        ga=lisse(bruit(P,.95,2,dec=5),.6,1.2);c1=melange(c1,un(rv(74,46,40)),ga*.45);rug-=.12*ga
         c1=c1*(1+.4*us)[:,None]
     elif mat=='peau':
         c1=un(p['peau'])*(1+.12*bruit(P,1.6,3)+.14*bruit(P,3.4,2,(1,.25,1)))[:,None]
@@ -163,12 +207,13 @@ def peindre(mat,P,N,cour,occ,nom,sk):
         c1=un(p['peau'] if mat=='main' else rv(28,22,20))*(1+.14*bruit(P,2.4,3))[:,None];y=lisse(P[:,1],-.95,-1.25);c1=melange(c1,un(p['peau']*.35),y*.75) if mat=='main' else c1;rug-=.15 if mat=='main' else .5
         if mat=='main':c1=melange(c1,un(rv(80,10,8)),lisse(bruit(P,1.8,2,dec=2),.7,1.5)*.7)
     elif mat=='bois':
-        a,b=p['bois'];t=np.clip((P[:,1]-2.8)/1.15,0,1);c1=melange(un(a*.75),un(b),np.clip(t**1.4*.9+.12*bruit(P,3,2,(1,.3,1))+us*.45-cr*.4,0,1));rug-=.25
+        a,b=p['bois'];t=np.clip((P[:,1]-CR[1])/1.15,0,1);c1=melange(un(a*.75),un(b),np.clip(t**1.4*.9+.12*bruit(P,3,2,(1,.3,1))+us*.45-cr*.4,0,1));rug-=.25
         if p['mousse']:c1=melange(c1,un(rv(62,86,38)),lisse(bruit(P,1.3,3),.1,.7)*.85)
-    elif mat=='dent':t=lisse(P[:,1],1.9,2.05);c1=melange(un(rv(214,196,150)),un(rv(110,64,40)),np.clip(.3*b1+.25,0,1)*.7);rug-=.5;o=o*.6+.4
-    elif mat=='gueule':c1=un(rv(58,8,10))*(1+.3*b2)[:,None];rug-=.5
+    elif mat=='langue':c1=un(rv(98,34,36))*(1+.30*b2)[:,None];rug-=.38
+    elif mat=='dent':c1=melange(un(rv(214,196,150)),un(rv(110,64,40)),np.clip(.3*b1+.25,0,1)*.7);rug-=.5;o=o*.6+.4
+    elif mat=='gueule':c1=melange(un(rv(92,22,22)),un(rv(10,2,3)),lisse(loc(P)[:,2],.62,.22))*(1+.3*b2)[:,None];rug-=.5
     elif mat=='orbite':c1=un(rv(12,6,6));rug-=.5
-    elif mat=='truffe':c1=un(rv(26,20,20))*(1+.25*b2)[:,None];rug-=.55
+    elif mat=='truffe':c1=un(rv(40,31,30))*(1+.30*b2)[:,None];rug-=.38
     elif mat in('botte','ceinture','sangle','semelle'):
         c=dict(botte=rv(62,40,26),ceinture=rv(70,42,24),sangle=rv(56,36,24),semelle=rv(24,20,18))[mat];c1=un(c)*(1+.16*b1)[:,None];c1=melange(c1,un(c*2.1+.03),np.clip(us*.8+lisse(bruit(P,3,3),1.1,1.8)*.5,0,1)*.6);c1=c1*(1-.45*cr)[:,None];rug-=.30*(1-us)
         if mat=='botte':c1=melange(c1,un(rv(74,58,42)),lisse(P[:,1],-3.35,-3.6)*.6)
@@ -181,6 +226,4 @@ def peindre(mat,P,N,cour,occ,nom,sk):
     elif mat=='manche':c1=un(rv(96,60,34))*(1+.22*bruit(P,3,3,(1,1,.1)))[:,None];c1=melange(c1,un(rv(40,24,16)),lisse(bruit(P,.9,2),.3,1.5)*.6);rug-=.2
     else:c1=un(rv(255,0,255))
     c1=np.clip(c1*(o*1.0)[:,None],0,1)**.74*1.02
-    if nom=='Head' and mat=='poil':
-        g=GP.coul(P);L=(g@np.array([.3,.6,.1],'f4'))[:,None];base=p['poil'][0];t=base/float(base@np.array([.3,.6,.1]));g=np.clip(L*1.75*(t*.55+g/np.maximum(L,.03)*.45*np.array([.93,1,1.04])),0,1)**.84;c1=melange(c1,g*(.7+.3*occ)[:,None],dev(P,N)*.9)
     return c1,np.clip(rug,.2,1),met

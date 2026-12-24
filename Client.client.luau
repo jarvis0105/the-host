@@ -429,13 +429,13 @@ DANSES.allures = {
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
 		local buste = 27 + course * 5 + choc * 4 + c.souffle * 3
-		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2, c.guette + s * 7 * pas, c.casse)
+		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2 + c.fixe * 9, c.guette + s * 7 * pas, c.casse + 11 * (1 - pas) * (1 - c.fixe)) -- au repos, la tête penche ; dès qu'il a vu quelqu'un, elle se redresse
 		p.LeftShoulder, p.LeftElbow = A(20 - s * 32 * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A(24 + math.max(-s, 0) * 26 * pas)
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
 		p.RightWrist = A(-56 + pas * 26, -10 - pas * 24, 0) -- à l'arrêt, la hache pend ; en marche, la lame de biais : on la voit de face
 	end,
 	chevalier = function(p, c, s, k, pas, t) -- droit, lourd, d'un bloc : tout le poids du fer sur chaque pas
-		local choc = math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 4 * pas
+		local choc = math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas * 1.5
 		local function jambe(sens)
 			return { 5 + s * sens * 25 * pas, 9 + math.max(k * sens, 0) * 34 * pas, nil, -sens * 3 }
 		end
@@ -447,13 +447,13 @@ DANSES.allures = {
 	end,
 	creature = function(p, c, s, k, pas, t) -- cassée en deux, les mains au ras du sol, par à-coups
 		local sec = (math.clamp(s * 2.6, -1, 1) * 0.6 + s * 0.4) * pas
-		local tic = math.clamp(math.sin(t * 1.4) * 9, -1, 1) * (1 - pas)
-		local spasme = t % 3.7 < 0.16 and math.sin(t * 90) * 5 or 0
+		local tic = c.casse / 16 * (1 - pas)
+		local spasme = math.abs(c.casse) > 12 and math.sin(t * 70) * 3 or 0
 		local function jambe(sens)
 			return { 29 + sec * sens * 26, 52 + math.max(k * sens, 0) * 30 * pas, nil, -sens * 5 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, sec * 9, k * 4 * pas))
-		local buste = 34 + c.souffle * 3
+		local buste = 32 + c.souffle * 4 - c.fixe * 12 -- elle respire par tout le dos ; quand elle te voit, elle se déplie
 		p.Waist, p.Neck = A(-buste, -sec * 12, tic * 4 + spasme), A(buste - 6, c.guette + sec * 6, -tic * 13 + c.casse - spasme * 2)
 		p.LeftShoulder, p.LeftElbow = A(44 - sec * 24 + c.souffle * 3, 0, -8 - tic * 2), A(6 + math.max(-sec, 0) * 30 + spasme)
 		p.RightShoulder, p.RightElbow = A(44 + sec * 24 + c.souffle * 3, 0, 8 - tic * 2), A(6 + math.max(sec, 0) * 30 - spasme)
@@ -1158,14 +1158,14 @@ local function demarche(c, cerf, t, discret)
 		end
 	end
 	local guette = pas < 0.1 and math.sin(t * 0.7) * math.abs(math.sin(t * 0.31)) * (cerf and 24 or 32) or 0 -- à l'arrêt, il surveille
+	c.ronde = guette
 	if c.vers then -- il ne le quitte pas des yeux, même en fuyant ; le cerf bot, lui, fixe le raton qu'il a devant lui
 		guette += (c.vers - guette) * (cerf and 1 or peur)
 	end
 	p.Root = CFrame.new(0, bas - c.l1 - c.l2, 0) * A(0, s * 5 * pas, k * (cerf and 3 or 2) * pas)
 	-- À l'arrêt, le poids passe d'une hanche à l'autre, sans rythme reconnaissable ; et la tête du cerf, parfois, se casse d'un coup sur le côté.
 	local appui = (1 - pas) * math.clamp(math.noise(t * 0.16, 7.3) * 2.2, -1, 1) * 4
-	local tic = t % 7.3
-	local casse = cerf and pas < 0.1 and tic < 0.4 and math.sin(tic / 0.4 * math.pi) * 17 or 0
+	local casse = cerf and UI.tic(c, t) * (1 - pas * 0.7) or 0
 	p.Waist = A(-penche - souffle * 1.2, -s * 9 * pas, -k * 2 * pas + appui)
 	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas, casse - appui)
 	c.souffle, c.guette, c.casse, c.v = souffle, guette, casse, v
@@ -1183,6 +1183,7 @@ local function demarche(c, cerf, t, discret)
 		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
 	end
 	if (c.air or 0) > 0.01 then UI.saut(p, c, t) end
+	if cerf then UI.vivant(p, c, t, pas) end
 	return p
 end
 local function coupDeBras(t, cerf) -- la hache monte puis s'abat ; le raton boxe
@@ -1328,7 +1329,7 @@ do
 		if corps:GetAttribute("Chasseur") == "chevalier" then -- l'armure cliquette dans le vide
 			if not c.ferraille then
 				c.ferraille = c.sonPas:Clone()
-				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9125719520", 0.6, 160, c.racine
+				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9125719520", 0.4, 90, c.racine
 			end
 			c.ferraille.PlaybackSpeed = 1.15 + math.random() * 0.3
 			c.ferraille:Play()
@@ -1388,7 +1389,7 @@ do
 			else
 				c.leve = 0
 			end
-			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.cerf and 1.05 or 1.2)
+			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.genre == "chevalier" and 1.3 or c.cerf and 1.05 or 1.2)
 			c.phase += dt * (v > 0.6 and (c.air or 0) < 0.5 and math.clamp(v / foulee * math.pi * 2, 3, 17) or 0) * (c.recule and -1 or 1)
 			if math.floor(c.phase / math.pi - 0.5) ~= avant then -- la jambe est au bout de sa course avant
 				poserPied(double, c, v)
@@ -1486,11 +1487,18 @@ local PORTRAITS = {
 	RatonEmpaille = { "RatonEmpaille", Vector3.zero, 6.5, 0.9 }, Trophee = { "Trophee", Vector3.zero, 8.5, 0.35 },
 	recherche = { "raton2", Vector3.new(0, 0.05, 0), 5.4, 0, true },
 }
+local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 local galerie = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
 local suivis = {} -- [vue] = { modèle, mur, angle de base }
 local function peindre(hote, nom)
 	local hante = nom:sub(-1) == "!" -- le portrait s'est rapproché pendant qu'on avait le dos tourné
 	local toile = UI.TOILES[nom]
+	local numero = CONFIG.Tableaux[CONFIG.Toiles[hante and nom:sub(1, -2) or nom] or ""] or 0
+	if numero > 0 then -- une vraie peinture ; hantée, elle s'est rapprochée et a viré au rouge
+		hote.ClipsDescendants = true
+		cadre(hote, { Classe = "ImageLabel", Size = UDim2.fromScale(hante and 1.35 or 1, hante and 1.35 or 1), AnchorPoint = Vector2.new(0.5, 0.42), Position = UDim2.fromScale(0.5, 0.42), BackgroundColor3 = rgb(26, 19, 16), Image = `rbxthumb://type=Asset&id={numero}&w=420&h=420`, ImageColor3 = hante and rgb(255, 120, 100) or BLANC })
+		return
+	end
 	local d = PORTRAITS[hante and nom:sub(1, -2) or nom] or {}
 	local source = galerie and galerie:FindFirstChild(d[1] or "chasseur")
 	if not source then
@@ -1640,7 +1648,6 @@ local boule = creerAction("Boule", { K.T, K.ButtonR1 }, "boule", 2, 137, "intrus
 local fromage = creerAction("Fromage", { K.H, K.DPadRight }, "fromage", 2, 111, "intrus")
 local capacites = { creerAction("Pouvoir", { K.G, K.ButtonY }, "force", 2, 163, "intrus") }
 local PLACES_CERF = { { 2, 189 }, { 1, 183 }, { 2, 163 }, { 2, 137 }, { 2, 111 } } -- la charge près du pouce
-local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 for n, d in CONFIG.CapacitesCerf do
 	local a = creerAction("Cerf" .. n, { d.touche, d.bouton }, d.id, PLACES_CERF[n][1], PLACES_CERF[n][2], "proprio")
 	a.Pressed:Connect(function()
@@ -2711,7 +2718,7 @@ function EFFETS.attrape(proprio, enCage)
 	local d = proprio and proprio:FindFirstChild("Deguisement")
 	local source = d and d:FindFirstChild("Corps") or corps and corps:FindFirstChild("chasseur")
 	if source then
-		ombre = UI.jumpscare(scene, source, corps and corps:FindFirstChild("gueule"), SONS, CONFIG.Frayeurs, function()
+		ombre = UI.jumpscare(scene, source, SONS, CONFIG.Frayeurs, function()
 			secousse = 1
 		end)
 	end
@@ -3064,6 +3071,7 @@ do
 		local dedans = enPartie()
 		if dedans and sens.eclairer then
 			sens.eclairer(force, duree)
+			if force > 0.5 then UI.apparaitre(sens.carreaux, CONFIG.chasseur(ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")), camera) end
 		end
 		local fond = dedans and penombre() or ambiance
 		Lighting.Ambient = fond:Lerp(rgb(150, 165, 215), force)
@@ -3366,6 +3374,7 @@ task.spawn(function()
 
 	-- Le clair de lune aux fenêtres : quelques rais, repris par les vitres les plus proches ; un éclair les embrase. Les deux premiers éclairent vraiment (pas sur téléphone).
 	local rais, carreaux = {}, {}
+	sens.carreaux = carreaux
 	for k = 1, 5 do
 		local a, b, f = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 		a.Name, b.Name, a.Parent, b.Parent = "Rai", "Rai", workspace.Terrain, workspace.Terrain
@@ -3611,7 +3620,7 @@ task.spawn(function()
 			ras.CFrame, volute.CFrame = CFrame.new(oeil.X, sol.Position.Y + 0.1, oeil.Z), CFrame.new(oeil.X, sol.Position.Y + 1.5, oeil.Z)
 		end
 		if atmosphere then
-			atmosphere.Density = densite + dehors * (meteo == "brume" and 0.12 or meteo == "clair" and 0 or 0.04)
+			atmosphere.Density = densite + dehors * (meteo == "brume" and 0.2 or meteo == "clair" and 0 or 0.04)
 			atmosphere.Haze = brouillard + dehors * (meteo == "brume" and 1.2 or 0)
 		end
 		if meteo == "pluie" then
@@ -3728,7 +3737,7 @@ do
 		local moi = c.joueur == joueur and enPartie()
 		local tete = double:FindFirstChild("Head")
 		if moi or not tete or (tete.Position - camera.CFrame.Position).Magnitude > 55 then
-			c.peur, c.vers = nil, nil
+			c.peur, c.vers, c.menace = nil, nil, nil
 			return
 		end
 		-- Où il regarde, et combien il a peur : quatre fois par seconde.
@@ -3736,9 +3745,8 @@ do
 			c.prochainRegard = t + 0.25
 			c.veutPeur, c.menace = 0, nil
 			if c.cerf then
-				local h = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") -- le bot te suit des yeux, s'il peut te voir
-				c.menace = c.joueur and c.joueur:HasTag("CerfBot") and h and role() == "intrus" and joueur:GetAttribute("Statut") == "actif"
-					and not joueur:GetAttribute("Cache") and not joueur:GetAttribute("Ombre") and joueur:GetAttribute("Allure") ~= "discret" and (h.Position - tete.Position).Magnitude < 40 and h or nil
+				local vu = c.joueur and Players:GetPlayerByUserId(c.joueur:GetAttribute("Vise") or 0) -- le bot dit qui il a vu : toute la partie voit sa tête se tourner
+				c.menace = vu and vu.Character and vu.Character:FindFirstChild("HumanoidRootPart") or nil
 			elseif c.joueur and c.racine and c.joueur:GetAttribute("Statut") == "actif" and not c.joueur:GetAttribute("Cache") and not c.joueur:GetAttribute("Ombre") then
 				local h, d = chasseurVu(c)
 				c.menace, c.veutPeur = h and enVue(c, h) and h or nil, h and math.clamp((34 - d) / 20, 0, 1) or 0
@@ -3749,7 +3757,8 @@ do
 		if vise and c.cerf and math.abs(vise) >= 55 then
 			vise = nil -- derrière lui : il ne le voit pas
 		end
-		c.vers = vise and (c.vers or 0) + (vise - (c.vers or 0)) * math.min(dt * 7, 1) or c.vers and math.abs(c.vers) > 1 and c.vers * (1 - math.min(dt * 5, 1)) or nil
+		local de, repos = c.vers or c.cerf and c.guette or 0, c.cerf and c.ronde or 0 -- il part d'où il regardait, et il y revient : jamais d'à-coup
+		c.vers = vise and de + (vise - de) * math.min(dt * (c.cerf and 2.6 or 7), 1) or c.vers and math.abs(c.vers - repos) > 1 and c.vers + (repos - c.vers) * math.min(dt * 5, 1) or nil
 		if c.cerf then
 			return
 		end

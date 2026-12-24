@@ -252,6 +252,32 @@ brancherPas(function()
 		bot = manche.proprio
 		assert(type(bot) == "table" and bot.Character:HasTag("CerfBot") and manche.intrus[A] == "actif", "seul : le cerf est un bot")
 		assert(bot:GetAttribute("Role") == "proprio" and racine(bot), "il a un corps et un role")
+		-- Son niveau suit la moyenne des rangs, plus vite qu'eux.
+		assert(bot:GetAttribute("Niveau") == 1 and tableau:GetAttribute("Niveau") == 1, "débutant : niveau 1")
+		local N = CONFIG.niveauBot
+		assert(N({ 1 }) == 1 and N({ 7 }) == 10 and N({ 1, 7 }) == N({ 4 }) and N({}) == 1, "niveau : la moyenne")
+		for r = 2, 7 do
+			assert(N({ r }) - N({ r - 1 }) >= 1 and N({ r }) > r, "il monte plus vite que le joueur : rang " .. r)
+		end
+		-- Le culot : une emote sous son nez paie et l'attire ; pas deux fois de suite, pas depuis une cachette, pas quand il se tait.
+		manche.reveil = os.clock() - 1
+		teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
+		teleporter(bot, CFrame.new(centre(1) + V(20, 3, 0)))
+		local avantCulot = etat[A].pieces.Value
+		bot:SetAttribute("Embuscade", 1) Partie.narguer(A) bot:SetAttribute("Embuscade", nil)
+		assert(etat[A].pieces.Value == avantCulot, "il se tait : narguer ne le révèle pas")
+		local entendu
+		local vraie = bot.entendre
+		bot.entendre = function(nom) entendu = nom end
+		Partie.narguer(A) Partie.narguer(A)
+		assert(etat[A].pieces.Value == avantCulot + CONFIG.Culot.pieces, "narguer paie une fois : " .. etat[A].pieces.Value - avantCulot)
+		assert(entendu == "leurre", "narguer l'attire")
+		bot.entendre = vraie
+		racine(A).AssemblyLinearVelocity = V(12, 0, 0)
+		etat[A].endurance = 40
+		Partie.esquiver(A, racine(A).Position + V(9, 0, 0)) Partie.esquiver(A, racine(A).Position + V(9, 0, 0))
+		assert(etat[A].endurance == 40 + CONFIG.Esquive.souffle and etat[A].pieces.Value == avantCulot + CONFIG.Culot.pieces + CONFIG.Esquive.pieces, "l'esquive rend du souffle, une fois")
+		racine(A).AssemblyLinearVelocity = V(0, 0, 0)
 		manche.reveil, manche.prochaineFrappe = os.clock(), os.clock()
 		vitesse(bot, 17)
 		teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
@@ -271,7 +297,7 @@ brancherPas(function()
 		assert(manche.dejaCage[A] and manche.intrus[A] == "cage", "capture par le bot : " .. manche.intrus[A])
 		viderCage(A) -- la suite se joue libre
 		local marche, sprint, B = CONFIG.VitesseIntrus.marche, CONFIG.VitesseIntrus.sprint, CONFIG.BotCerf
-		assert(fin.pointe and math.abs(fin.pointe - sprint * B.poursuite) < 0.1 and fin.pointe < sprint, "il poursuit à 98 % du sprint : " .. tostring(fin.pointe))
+		assert(fin.pointe and math.abs(fin.pointe - sprint * B.poursuite[1]) < 0.1 and fin.pointe < sprint, "au niveau 1, il poursuit à 90 % du sprint : " .. tostring(fin.pointe))
 		local c, livres = centre(1), manche.livres
 		manche.butins, manche.intrus[A], manche.livres = {}, "actif", manche.quota
 		etat[A].cache, etat[A].invulnerable = nil, os.clock() + 99
@@ -300,7 +326,7 @@ brancherPas(function()
 			regarde, manche.finie = avant, nil
 			return vu
 		end
-		assert(voit(0, 20) and voit(30, 20), "il voit devant lui")
+		assert(voit(0, 20) and voit(25, 20), "il voit devant lui")
 		assert(not voit(180, 5) and not voit(90, 6) and not voit(50, 20), "rien dans le dos ni sur les côtés")
 		print("   perdu de vue, retrouve la bonne pièce en " .. essai.n / 10 .. " s")
 		racine(A).AssemblyLinearVelocity = Vector3.zero
@@ -496,7 +522,7 @@ for lieu, qui in { chateau = "chevalier", backrooms = "creature" } do
 	local r8, mz8 = maisonNeuve()
 	Partie.regler({ A }, mz8, r8)
 	local n, suivi, bas, haut, noires, bot8 = 0, nil, math.huge, 0, 0, nil
-	local G, sprint = CONFIG.BotCerf.gardiens[qui], CONFIG.VitesseIntrus.sprint * CONFIG.BotCerf.poursuite
+	local G, sprint = CONFIG.BotCerf.gardiens[qui], CONFIG.VitesseIntrus.sprint * CONFIG.BotCerf.poursuite[1]
 	brancherPas(function()
 		n += 1
 		if not manche or manche.finie then return end
@@ -516,7 +542,7 @@ for lieu, qui in { chateau = "chevalier", backrooms = "creature" } do
 			teleporter(A, CFrame.new(centre(1) + V(12, 3, 0)))
 			suivi = 0
 			local chances = CONFIG.BotCerf.crescendo.charge
-			CONFIG.BotCerf.crescendo.charge = { 0, 0 }
+			CONFIG.BotCerf.crescendo.charge = { 0, 0, 0, 0 }
 			piloter(bot8, manche, { centre(1) + V(40, 3, 0) })
 			CONFIG.BotCerf.crescendo.charge, suivi, manche.finie = chances, nil, nil
 			assert(math.abs(haut - sprint) < 0.1, "poursuite : " .. haut)
@@ -573,7 +599,7 @@ do
 				assert(manche.quota == CONFIG.Quotas[1] + (c.quota or 0), id .. " : quota " .. manche.quota)
 				assert(#manche.butins == manche.quota + (c.choix or 6), id .. " : objets " .. #manche.butins)
 				assert(math.abs(manche.fin - manche.debut - 300 - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
-				assert(math.abs(Partie.prime(A) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
+				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
 				if c.prix then
 					local b = manche.butins[2]
 					assert(b:GetAttribute("Valeur") % c.prix == 0 and b.ProximityPrompt.ActionText:find("commande", 1, true) and manche.commande == b:GetAttribute("Nom"), "commande")
@@ -688,8 +714,8 @@ do
 		A:SetAttribute("Allure", "sprint")
 		proche(Partie.vitesse(A), 22 * 1.045, "pattes agiles")
 		charger(3) proche(Partie.vitesse(A), 22 * 1.045 * (1 - 3 * 0.05 * 0.64 * 0.7), "dos solide et haltère")
-		assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite, "sac plein, le bot rattrape encore le meilleur raton : " .. Partie.vitesse(A)) charger(0)
-		A:SetAttribute("Classe", "Carry") charger(5) assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite, "le Costaud aussi : " .. Partie.vitesse(A)) charger(0) A:SetAttribute("Classe", "Brain")
+		assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite[2], "sac plein, le bot rattrape encore le meilleur raton : " .. Partie.vitesse(A)) charger(0)
+		A:SetAttribute("Classe", "Carry") charger(5) assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite[2], "le Costaud aussi : " .. Partie.vitesse(A)) charger(0) A:SetAttribute("Classe", "Brain")
 		proche(h.JumpHeight, CONFIG.Saut * 1.16, "ressorts") proche(A:GetAttribute("Griffes"), 0.7, "griffes")
 	end)
 	proche(A.Character:FindFirstChildOfClass("Humanoid").JumpHeight, CONFIG.Saut, "le saut redevient normal")
@@ -750,7 +776,7 @@ do
 		assert(lieu == "manoir" and n_changes == 0 or n_changes >= 8, lieu .. " : " .. n_changes .. " meubles à lui")
 		local bains_apres = 0
 		for _, a in mz.armoires do if a.ProximityPrompt.ObjectText == noms_bain[lieu] then bains_apres += 1 end end
-		assert(#mz.armoires == cachettes and bains_apres == bains, "les cachettes restent, sous leur nom")
+		assert(#mz.armoires == cachettes - (lieu == "backrooms" and 4 or 0) and bains_apres == bains, "les cachettes restent, sous leur nom (sauf les quatre de l'étage des Backrooms, retiré)")
 		local bati = 0
 		for _, x in mz.dossier:GetDescendants() do
 			if x.Name == "Rempart" or x.Name == "Niveau" then
