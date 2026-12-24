@@ -159,8 +159,6 @@ local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos 
 local CIEL = { -- derrière chaque lieu en miniature, le ciel de l'endroit
 	hasard = { Color3.fromRGB(74, 52, 116), Color3.fromRGB(34, 28, 58) },
 	manoir = { Color3.fromRGB(38, 46, 92), Color3.fromRGB(92, 66, 88) },
-	chalet = { Color3.fromRGB(34, 58, 96), Color3.fromRGB(116, 142, 178) },
-	abandonnee = { Color3.fromRGB(24, 28, 38), Color3.fromRGB(62, 70, 72) },
 	chateau = { Color3.fromRGB(44, 26, 60), Color3.fromRGB(116, 48, 60) },
 	backrooms = { Color3.fromRGB(58, 50, 26), Color3.fromRGB(122, 106, 56) },
 }
@@ -197,14 +195,14 @@ pages.jouer = { "JOUER", function(p)
 	end
 	for k, d in lieux do
 		local pris = d[1] == voulu
-		local b = bouton(p, "", C.OS, UDim2.fromOffset(132, 122), UDim2.fromOffset((k - 1) * 140.8, 188), function()
+		local b = bouton(p, "", C.OS, UDim2.fromOffset(200, 122), UDim2.fromOffset((k - 1) * 212, 188), function()
 			retenu.Text = "Envoi au serveur…" -- la page se redessine dès qu'il a répondu
 			action:FireServer("vote", { "Lieu", d[1] ~= "hasard" and d[1] })
 		end)
 		UI.degrade(b, CIEL[d[1]][1], CIEL[d[1]][2])
-		UI.objet(b, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromOffset(124, 92), UDim2.fromOffset(4, 2))
+		UI.objet(b, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromOffset(192, 92), UDim2.fromOffset(4, 2))
 		if d[1] ~= "hasard" and voix[d[1]] and #Players:GetPlayers() > 1 then -- qui d'autre le veut
-			texte(b, voix[d[1]] .. " voix", UDim2.fromOffset(60, 20), UDim2.fromOffset(68, 4), 17, C.JAUNE)
+			texte(b, voix[d[1]] .. " voix", UDim2.fromOffset(60, 20), UDim2.fromOffset(134, 4), 17, C.JAUNE)
 		end
 		texte(b, d[2], UDim2.new(0.94, 0, 0, 24), UDim2.new(0.03, 0, 0, 94), 20, pris and C.JAUNE or C.OS)
 		if pris then

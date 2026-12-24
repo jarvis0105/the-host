@@ -52,5 +52,5 @@ dire(!M.workspace.desc().concat(g.ecran?.desc?.()||[]).some(x=>x.c==="Highlight"
  const frappe=x=>{ch.h.pr.CFrame=new CF(new V(x,4,0));ch.h.pr.Position=ch.h.pr.CFrame.p;const f=F();ch.j.SetAttribute("Geste","coup"+Math.random());tic();return F()-f};dire(frappe(5)>4,"la hache siffle à côté");dire(Math.abs(frappe(40))<.01,"loin de lui, rien");T.delay=delay0;
  g.canal.FindFirstChild("Effet").ev.OnClientEvent.tirer("chute",new V(2,1,0));dire(true,"le gros lot retombe")}
 fs.writeFileSync("ecrans/S_visages.json",JSON.stringify(images));
-const rang=[];["manoir","chalet","abandonnee","chateau","backrooms"].forEach((n,k)=>{const T=G(n).GetAttribute("Taille");const bouge=new CF(new V(k*5.4,T.Y/2,0)).mul(M.G.t.CFrame.Angles(0,.5,0));for(const p of G(n).ch)sortie(rang,p,bouge.mul(p.pr.CFrame),0)});fs.writeFileSync("ecrans/S_gros.json",JSON.stringify(rang));
+const rang=[];["manoir","ours","chateau","backrooms"].forEach((n,k)=>{const T=G(n).GetAttribute("Taille");const bouge=new CF(new V(k*5.4,T.Y/2,0)).mul(M.G.t.CFrame.Angles(0,.5,0));for(const p of G(n).ch)sortie(rang,p,bouge.mul(p.pr.CFrame),0)});fs.writeFileSync("ecrans/S_gros.json",JSON.stringify(rang));
 fin();

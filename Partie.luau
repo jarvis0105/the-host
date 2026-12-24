@@ -5,12 +5,11 @@
 -- `o` : { maison, terrain, bloc, lattes, mur, boiserie, oublier } ; sans maison, on remet seulement le sol et l'air du manoir.
 local TERRE = {
 	manoir = { Grass = Color3.fromRGB(52, 62, 42), LeafyGrass = Color3.fromRGB(58, 58, 40), Ground = Color3.fromRGB(74, 62, 50), Mud = Color3.fromRGB(44, 36, 30) },
-	chalet = { Grass = Color3.fromRGB(196, 208, 226), LeafyGrass = Color3.fromRGB(182, 196, 218), Ground = Color3.fromRGB(156, 166, 186), Mud = Color3.fromRGB(116, 122, 138) },
+	neige = { Grass = Color3.fromRGB(196, 208, 226), LeafyGrass = Color3.fromRGB(182, 196, 218), Ground = Color3.fromRGB(156, 166, 186), Mud = Color3.fromRGB(116, 122, 138) },
 	chateau = { Grass = Color3.fromRGB(44, 50, 46), LeafyGrass = Color3.fromRGB(48, 48, 44), Ground = Color3.fromRGB(62, 60, 64), Mud = Color3.fromRGB(38, 36, 40) },
 	backrooms = { Grass = Color3.fromRGB(128, 116, 68), LeafyGrass = Color3.fromRGB(136, 122, 72), Ground = Color3.fromRGB(120, 106, 66), Mud = Color3.fromRGB(96, 84, 52) },
-	abandonnee = { Grass = Color3.fromRGB(62, 64, 44), LeafyGrass = Color3.fromRGB(74, 66, 40), Ground = Color3.fromRGB(58, 50, 42), Mud = Color3.fromRGB(34, 32, 28) },
 }
--- Le décor fixe (haies, portail, arbres…) que les Backrooms et le chalet retirent : rendu avant la maison suivante.
+-- Le décor fixe (haies, portail, arbres…) que les Backrooms retirent : rendu avant la maison suivante.
 local retires = {}
 local function rendre()
 	for _, q in retires do
@@ -47,7 +46,7 @@ local function chantier(o)
 	end
 	return B
 end
-local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng) : le château et les Backrooms ; le chalet et l'abandonnée sont dans `decorer`
+local LIEUX = {} -- [lieu] = fonction(maison, piece, est, o, rng)
 
 -- L'intérieur, commun à tous les lieux : papier rayé au-dessus d'un lambris crème à panneaux, plafonds clairs, damier de l'entrée au salon,
 -- tapis à médaillons. Chaque lieu le repeint ensuite à sa façon. Les motifs sont des formes simples, blanches, teintées ici.
@@ -67,14 +66,11 @@ end
 -- Les traces qui couvrent toute la largeur (« coulure ») restent très pâles : coupées net au bout d'un pan de mur, elles dessinaient des rectangles.
 LIEUX.PATINE = {
 	manoir = { 0.42, 0.1, 0.94, Color3.fromRGB(40, 24, 16), 0.2, 0.8, { "coulure" } },
-	chalet = { 0.5, 0.2, 0.94, Color3.fromRGB(52, 32, 20), 0.15, 0.84, { "coulure" } },
-	abandonnee = { 0.34, 0, 0.84, Color3.fromRGB(38, 34, 26), 0.75, 0.36, { "fissure", "fuite", "lezarde", "fuite" } },
 	chateau = { 0.34, 0, 0.88, Color3.fromRGB(24, 24, 28), 0.5, 0.5, { "fissure", "fuite", "lezarde" } },
 	backrooms = { 0.5, 0, 0.84, Color3.fromRGB(58, 42, 20), 0.45, 0.42, { "fuite", "humide", "fuite" } },
 }
 LIEUX.MURS = { PapierPeint = true, Mur = true, Pilier = true, Niveau = true }
 function LIEUX.patine(maison, id)
-	local ombre, bords, usure, terne, part, sale, salissures = table.unpack(LIEUX.PATINE[id])
 	local rng, F, BLANC = Random.new(), Enum.NormalId, Color3.new(1, 1, 1)
 	for n, p in maison.dossier:GetDescendants() do
 		if n % 1500 == 0 then
@@ -84,6 +80,7 @@ function LIEUX.patine(maison, id)
 			continue
 		end
 		local s, q = p.Size, p.Position
+		local ombre, bords, usure, terne, part, sale, salissures = table.unpack(LIEUX.PATINE[id])
 		if p.Name == "Sol" and s.X * s.Z > 100 or p.Name == "Niveau" and s.Y < 0.5 and s.X * s.Z > 300 then
 			local t = LIEUX.motif(p, F.Top, "usure", terne, 23, 23, usure)
 			t.OffsetStudsU, t.ZIndex = rng:NextNumber(0, 23), 3
@@ -239,7 +236,7 @@ end
 -- ni les cachettes ne bougent. LIEUX.MEUBLES[lieu][modèle] = fonction(b, r) ; b : bloc posé par son dessous, r : cylindre (axe « x », « z » ou debout).
 -- Repère du meuble : au sol, au milieu, le dos vers -Z.
 LIEUX.MEUBLES = {}
-LIEUX.BAIN = { chateau = "Auge de pierre", chalet = "Baquet", backrooms = "Bacs à linge" } -- le nom de la cachette, sinon « Baignoire »
+LIEUX.BAIN = { chateau = "Auge de pierre", manoir = "Baquet", backrooms = "Bacs à linge" } -- le nom de la cachette, sinon « Baignoire »
 do
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local FER, CHENE, OMBRE, OR, LAITON = C(44, 42, 48), C(72, 46, 32), C(44, 29, 22), C(176, 134, 58), C(150, 112, 54)
@@ -360,7 +357,7 @@ do
 			b(0.7, 0.7, 0.1, 0, 3.8, -0.16, OR, M.Metal, 0, 0, 45)
 		end,
 	}
-	LIEUX.MEUBLES.chalet = {
+	LIEUX.MEUBLES.manoir = { -- le mobilier de chalet qui se mêle à celui du manoir
 		Baignoire = function(b, r) -- un long baquet de douves, cerclé de cuivre
 			b(8, 0.4, 3.4, 0, 0.2, 0, SAPIN, M.WoodPlanks)
 			b(7.6, 0.1, 3, 0, 2, 0, C(92, 128, 132), M.Glass)
@@ -436,14 +433,6 @@ do
 			end
 			b(2.42, 0.42, 0.2, 0, 2.3, 0.5, C(222, 210, 186), M.Fabric)
 		end,
-		Plante = function(b, r) -- un jeune sapin dans un seau
-			r(1.7, 1.5, 0, 0, 0, C(120, 122, 130), M.Metal)
-			r(0.4, 1, 0, 1.4, 0, C(84, 56, 38), M.Wood)
-			for k = 0, 3 do
-				b(3.4 - k * 0.8, 0.8, 3.4 - k * 0.8, 0, 2 + k * 0.85, 0, C(34, 74, 48):Lerp(NOIR, k % 2 * 0.15), M.Grass, 0, k * 27, 0)
-				b(2.4 - k * 0.6, 0.14, 2.4 - k * 0.6, 0, 2.76 + k * 0.85, 0, C(222, 230, 242), M.Snow, 0, k * 27 + 12, 0)
-			end
-		end,
 		Gramophone = function(b, r) -- les skis de la maison
 			b(2.8, 0.3, 1.2, 0, 0, 0, OMBRE, M.Wood)
 			b(2.8, 0.3, 0.4, 0, 4, -0.7, OMBRE, M.Wood)
@@ -467,99 +456,6 @@ do
 			deux(function(s)
 				r(0.4, 0.16, 0.9 + s * 0.3, 2.6, 0.76, LAITON, M.Metal, "z")
 			end)
-		end,
-	}
-	LIEUX.MEUBLES.abandonnee = {
-		Baignoire = function(b, r)
-			local EMAIL = C(150, 144, 126)
-			b(8.6, 0.4, 3.8, 0, 0.4, 0, EMAIL, M.CorrodedMetal)
-			b(8, 0.1, 3.2, 0, 1.3, 0, C(34, 38, 26), M.Mud)
-			deux(function(s)
-				b(8.8, 1.9, 0.4, 0, 0.8, s * 1.8, EMAIL:Lerp(ROUILLE, 0.25 + s * 0.2), M.CorrodedMetal)
-				b(0.4, 1.9, 4, s * 4.2, 0.8, 0, EMAIL, M.CorrodedMetal)
-				b(0.5, 0.5, 0.5, s * 3.4, 0, 1.3, ROUILLE, M.CorrodedMetal)
-			end)
-			for k = 0, 3 do -- l'émail est parti par plaques
-				b(0.9 + k % 2 * 0.7, 0.7 + k % 3 * 0.3, 0.06, k * 2 - 3.2, 1 + k % 2 * 0.5, 2.02, ROUILLE:Lerp(NOIR, k % 2 * 0.3), M.CorrodedMetal, 0, 0, k * 23)
-			end
-			b(0.3, 3.4, 0.3, 2.6, 1.2, 0.2, C(74, 60, 46), M.Wood, 0, 0, 50)
-			b(0.2, 1.8, 0.2, 1.8, 2.4, 0.2, C(74, 60, 46), M.Wood, 20, 0, 12)
-			b(0.4, 1.4, 0.4, -3.8, 2.6, -0.4, ROUILLE, M.CorrodedMetal, 0, 0, 18)
-		end,
-		ChauffeEau = function(b, r) -- la cuve a lâché
-			r(2.5, 5, 0, 0.6, 0, C(112, 100, 88), M.CorrodedMetal)
-			r(2.6, 0.5, 0, 0.2, 0, ROUILLE, M.CorrodedMetal)
-			b(1, 1.8, 0.3, 0.3, 1.2, 1.12, NOIR, M.Slate, 0, 0, 12)
-			b(0.7, 1.7, 0.1, 1, 1, 1.4, C(112, 100, 88), M.CorrodedMetal, 0, 40, 0)
-			r(0.3, 3.4, -0.6, 5.6, 0, ROUILLE, M.CorrodedMetal)
-			b(0.3, 2, 0.3, 0.7, 5.4, 0.3, ROUILLE, M.CorrodedMetal, 30, 0, -28)
-			b(3.4, 0.06, 2.6, 0.4, 0.02, 1.6, C(40, 34, 28), M.Glass, 0, 20, 0)
-		end,
-		MachineLaver = function(b, r) -- la carcasse, le hublot arraché
-			b(3, 3.2, 2.8, 0, 0.2, 0, C(142, 138, 126), M.CorrodedMetal, 0, 5, 3)
-			r(2, 0.2, 0, 0.8, 1.4, NOIR, M.Slate, "z")
-			r(2, 0.3, 1.5, 0.2, 1.9, C(98, 96, 92), M.CorrodedMetal, "x")
-			b(2.4, 0.4, 1.2, -0.3, 0.1, 1.7, C(96, 88, 76), M.Fabric, 0, 24, 8)
-			b(1, 0.8, 0.1, -0.8, 0.8, 1.46, ROUILLE, M.CorrodedMetal, 0, 5, 16)
-		end,
-		Frigo = function(b, r) -- la porte pend, l'odeur est restée
-			b(3.8, 7, 2.6, 0, 0, -0.3, C(136, 132, 116), M.CorrodedMetal, 0, 4, 4)
-			b(3.2, 5.8, 0.1, 0.1, 0.6, 1.04, NOIR, M.Slate, 0, 4, 4)
-			for k = 0, 2 do
-				b(3, 0.12, 0.3, 0.1 - k * 0.1, 1.8 + k * 1.6, 1.1, C(110, 108, 100), M.Metal, 0, 4, 4 + k * 5)
-			end
-			b(0.3, 6, 2.6, -2, 0.2, 1.8, C(148, 142, 124), M.CorrodedMetal, 0, -34, 7)
-			b(1.4, 0.3, 0.9, 0.6, 0, 1.6, C(82, 90, 44), M.Mud, 0, 30, 0)
-		end,
-		Fauteuil = function(b, r) -- éventré, un ressort dehors
-			local TISSU = C(86, 66, 54)
-			b(3.8, 1.5, 3.4, 0, 0.3, 0, TISSU, M.Fabric, 0, 0, 3)
-			b(3.6, 3, 0.9, 0, 1.6, -1.2, TISSU:Lerp(NOIR, 0.2), M.Fabric, -8, 0, 3)
-			b(0.8, 2.4, 3.2, -1.6, 0.4, 0, TISSU, M.Fabric, 0, 0, 5)
-			b(0.8, 1.3, 3, 1.7, 0.2, 0.1, TISSU:Lerp(NOIR, 0.3), M.Fabric, 0, 0, -16) -- l'accoudoir a cédé
-			b(1.3, 0.5, 1.1, 0.2, 1.7, 0.4, C(196, 184, 150), M.Fabric, 0, 30, 6)
-			for k = 0, 3 do
-				r(0.5, 0.08, 0.3 + k * 0.06, 2.2 + k * 0.24, 0.4, ROUILLE, M.Metal)
-			end
-			b(0.7, 1.2, 0.1, -0.6, 2.8, -0.72, C(196, 184, 150), M.Fabric, -8, 0, 24)
-		end,
-		Plante = function(b, r) -- le pot est fendu, la plante est morte
-			r(1.8, 1.2, 0, 0, 0, C(120, 74, 54), M.Brick)
-			b(0.9, 0.9, 0.2, 1.3, 0, 0.7, C(120, 74, 54), M.Brick, 60, 30, 0)
-			b(2.2, 0.3, 1.8, 0.8, 0, 0.6, C(50, 38, 30), M.Mud, 0, 24, 0)
-			for k = 0, 4 do
-				b(0.16, 2.6 - k * 0.2, 0.16, math.cos(k * 1.3) * 0.5, 1, math.sin(k * 1.3) * 0.5, C(88, 72, 52), M.Wood, math.sin(k * 1.3) * 26, 0, math.cos(k * 1.3) * -26)
-				b(0.5, 0.08, 0.9, math.cos(k * 1.3) * 1.5, 0.06, math.sin(k * 1.3) * 1.5, C(104, 82, 48), M.Fabric, 0, k * 62, 0)
-			end
-		end,
-		Gramophone = function(b, r) -- tombé, le pavillon à côté
-			b(2, 1.4, 1.8, -0.4, 0, -0.2, C(80, 56, 42), M.Wood, 0, 16, 9)
-			r(1.6, 0.1, 0.8, 0.1, 0.8, NOIR, M.Metal)
-			for k = 0, 2 do
-				r(0.7 + k * 0.6, 0.6, 0.5 + k * 0.5, 0.2 - k * 0.05, -0.2, C(132, 100, 52):Lerp(ROUILLE, k * 0.3), M.CorrodedMetal, "x")
-			end
-			b(0.2, 0.2, 1.6, -0.6, 1.5, 0.2, ROUILLE, M.CorrodedMetal, 0, 30, 0)
-		end,
-		Tele = function(b, r) -- l'écran a éclaté
-			b(5.6, 1.8, 1.8, 0, 0, 0, C(80, 62, 48), M.WoodPlanks, 0, 0, 2)
-			b(3.6, 2.8, 1.8, -0.3, 1.9, 0, C(66, 58, 52), M.Wood, 0, 12, 3)
-			b(2.6, 2, 0.1, -0.2, 2.2, 0.98, NOIR, M.Slate, 0, 12, 3)
-			for k = 0, 4 do
-				b(0.5, 0.7, 0.05, -1.4 + k * 0.6, k % 2 == 0 and 2.2 or 3.5, 1.06, C(120, 134, 134), M.Glass, 0, 12, k * 40)
-			end
-			b(0.1, 2.4, 0.1, 0.5, 4.6, 0, C(130, 130, 134), M.Metal, 0, 0, -50)
-		end,
-		Canape = function(b, r) -- sous un drap que personne n'a retiré
-			local DRAP = C(142, 138, 124)
-			b(10, 2.2, 3.7, 0, 0.1, 0, DRAP, M.Fabric)
-			b(9.8, 2.2, 1.2, 0, 1.9, -1.2, DRAP:Lerp(NOIR, 0.06), M.Fabric, -6, 0, 0)
-			deux(function(s)
-				b(1.3, 1.1, 3.6, s * 4.4, 2, 0, DRAP:Lerp(NOIR, 0.1), M.Fabric, 0, 0, s * -5)
-			end)
-			for k = -4, 4 do
-				b(0.16, 2, 0.1, k * 1.1, 0.1, 1.88, DRAP:Lerp(NOIR, 0.3), M.Fabric, 0, 0, k % 3 * 3)
-			end
-			b(2.2, 0.05, 1.4, 1.6, 2.32, 0.6, C(84, 66, 46), M.Fabric, 0, 24, 0)
 		end,
 	}
 	local GRIS, BEIGE, TOILE = C(112, 114, 108), C(166, 156, 122), C(152, 142, 112)
@@ -737,213 +633,9 @@ function LIEUX.mobilier(maison, id, bloc, choix)
 		end
 	end
 end
--- Le chalet vu de dehors : un seul grand toit de neige dont le pignon regarde la rue, un balcon, des rondins croisés aux angles. Plus de tours.
-function LIEUX.chaletDehors(o, rng)
-	local C, V, M, A = Color3.fromRGB, Vector3.new, Enum.Material, CFrame.Angles
-	local B = chantier(o)
-	local bloc, decor, rond = B.bloc, B.decor, B.rond
-	local X, Z, HAUT, FAITE, DEBORD = 43.2, 57.2, 25, 29, 50.5
-	local RONDIN, SOMBRE, PIN, NEIGE, PIERRE = C(98, 62, 40), C(62, 40, 28), C(150, 102, 62), C(222, 230, 242), C(104, 98, 94)
-	B.raser({ Tour = true, Toit = true, Rive = true, OeilDeBoeuf = true, Cheminee = true }, function(p, bas)
-		local q = p.Position
-		return p.Name == "Croisee" and (bas > 24.4 and math.abs(q.X) > 14 or math.abs(q.X) > 43.6 and q.Z > 51) or p.Name == "Manoir" and (bas > 24.6 or math.abs(q.X) > 43.6 and q.Z > 51)
-			or p.Name == "Neige" and bas > 24 or (p.Name == "Feuille" or p.Name == "Lierre") and math.abs(q.X) > 41.6 and q.Z > 51 and bas > 0
-	end)
-	for _, q in workspace.Decor:GetChildren() do -- le lierre des tours n'a plus de tour : rangé, puis rendu avant la maison suivante
-		if q.Name == "Lierre" then
-			table.insert(retires, q)
-			q.Parent = nil
-		end
-	end
-	local pente = math.atan2(FAITE, DEBORD)
-	local long = math.sqrt(FAITE ^ 2 + DEBORD ^ 2)
-	local prof, milieu = Z * 2 + 19, 3 -- il avance de 12 studs au-dessus de la rue
-	local function haut(x) -- hauteur du dessous du toit
-		return HAUT + 0.6 + FAITE * (1 - math.abs(x) / DEBORD)
-	end
-	for _, s in { -1, 1 } do
-		local cf = CFrame.new(s * DEBORD / 2, haut(DEBORD / 2), milieu) * A(0, 0, -s * pente)
-		for k, q in { { 0.7, long + 0.6, prof, SOMBRE, M.WoodPlanks, 0.35 }, { 1.5, long + 1.4, prof + 0.8, NEIGE, M.Snow, 1.4 } } do
-			local pan = bloc(q[2], q[1], q[3], 0, 0, 0, q[4], q[5])
-			pan.CFrame, pan.CastShadow = cf * CFrame.new(0, q[6], 0), k == 1
-		end
-		for z = 0, 1 do -- la rive sculptée et les pannes qui dépassent
-			local zz = milieu + (z == 0 and 1 or -1) * (prof / 2 - 0.4)
-			decor(long + 0.6, 1.6, 0.8, 0, 0, 0, PIN, M.Wood).CFrame = CFrame.new(s * DEBORD / 2, haut(DEBORD / 2) - 0.6, zz) * A(0, 0, -s * pente)
-		end
-		for k = 1, 3 do
-			decor(1.4, 1.4, 11, s * k * 12, haut(k * 12) - 1.9, Z + 5, SOMBRE, M.Wood)
-		end
-		-- Les murs des deux pignons
-		for _, z in { Z - 0.6, -Z + 0.6 } do
-			local w = Instance.new("WedgePart")
-			local h = FAITE * X / DEBORD
-			w.Name, w.Size, w.Color, w.Material, w.Anchored, w.CastShadow = "Rempart", V(1, h, X), RONDIN, M.WoodPlanks, true, false
-			w.CFrame = CFrame.new(s * X / 2, HAUT + FAITE - h + h / 2 + 0.2 - FAITE * (1 - X / DEBORD), z) * A(0, -s * math.pi / 2, 0)
-			w.Parent = o.maison.dossier
-			bloc(X, FAITE * (1 - X / DEBORD) + 0.8, 1, s * X / 2, HAUT, z, RONDIN, M.WoodPlanks)
-		end
-		-- Deux fenêtres dans le pignon, de chaque côté de l'avancée
-		for _, x in { 22, 31 } do
-			local cf2 = CFrame.new(s * x, HAUT + 2 + (31 - x) * 0.12, Z + 0.1)
-			local function p(l, h, e, y, z, couleur, matiere)
-				decor(l, h, e, 0, 0, 0, couleur, matiere).CFrame = cf2 * CFrame.new(0, y, z)
-			end
-			p(4.4, 5.4, 0.4, 2.3, 0, PIN, M.Wood)
-			p(3.6, 4.6, 0.3, 2.3, 0.2, C(255, 178, 84), M.Neon)
-			p(0.3, 4.6, 0.3, 2.3, 0.34, PIN, M.Wood)
-			p(3.6, 0.3, 0.3, 2.6, 0.34, PIN, M.Wood)
-			for _, c in { -1, 1 } do -- les volets, un cœur découpé
-				decor(1.6, 5, 0.3, 0, 0, 0, C(120, 34, 32), M.WoodPlanks).CFrame = cf2 * CFrame.new(c * 3.1, 2.3, 0.1)
-				decor(0.5, 0.5, 0.1, 0, 0, 0, C(255, 178, 84), M.Neon).CFrame = cf2 * CFrame.new(c * 3.1, 3.4, 0.28) * A(0, 0, math.pi / 4)
-			end
-		end
-		-- Le balcon des ailes
-		local x1, x2 = 15.4, 42
-		local xm, l = s * (x1 + x2) / 2, x2 - x1
-		decor(l, 0.6, 5, xm, 13, Z + 2.6, PIN, M.WoodPlanks)
-		decor(l + 0.4, 1, 0.6, xm, 12.7, Z + 5, SOMBRE, M.Wood)
-		decor(l, 0.5, 0.5, xm, 16.4, Z + 4.8, SOMBRE, M.Wood)
-		decor(l, 0.3, 0.9, xm, 16.9, Z + 4.8, NEIGE, M.Snow)
-		for k = 0, 13 do -- des planches découpées, comme une dentelle
-			decor(1.2, 2.8, 0.24, s * (x1 + 1 + k * (l - 2) / 13), 13.6, Z + 4.8, k % 2 == 0 and PIN or RONDIN, M.Wood)
-		end
-		for k = 0, 2 do
-			local x = s * (x1 + 0.6 + k * (l - 1.2) / 2)
-			decor(0.9, 13, 0.9, x, 0, Z + 4.8, SOMBRE, M.Wood)
-			decor(0.6, 5, 0.6, x, 9.2, Z + 2.8, SOMBRE, M.Wood, A(math.rad(42), 0, 0))
-		end
-		-- Rondins croisés aux angles
-		for k = 0, 11 do
-			for _, z in { Z, -Z } do
-				local r = rond(1.7, 3.6, 0, 0, 0, k % 2 == 0 and RONDIN or RONDIN:Lerp(SOMBRE, 0.4), M.Wood)
-				r.CFrame = CFrame.new(s * (X + (k % 2 == 0 and 0.8 or 0)), 1.4 + k * 2, z + (k % 2 == 0 and 0 or (z > 0 and 0.8 or -0.8))) * A(0, k % 2 == 0 and 0 or math.pi / 2, 0)
-				r.CanCollide = false
-			end
-		end
-		-- À la place des tours : le bois de l'hiver, sous un appentis
-		local tx, tz = s * 49, 58
-		local boite = bloc(11, 9, 11, tx, 0, tz, SOMBRE, M.Wood)
-		boite.Transparency, boite.CastShadow = 1, false
-		for _, cx in { -1, 1 } do
-			for _, cz in { -1, 1 } do
-				decor(0.8, 9.4, 0.8, tx + cx * 5.2, 0, tz + cz * 5.2, SOMBRE, M.Wood)
-			end
-		end
-		decor(11, 9, 0.6, tx, 0, tz - 5.2, RONDIN, M.WoodPlanks)
-		decor(13.4, 0.6, 13.4, tx, 10, tz, SOMBRE, M.WoodPlanks, A(0, 0, -s * 0.16))
-		decor(13.8, 1, 13.8, tx, 10.6, tz, NEIGE, M.Snow, A(0, 0, -s * 0.16))
-		for y = 0, 3 do
-			for k = 0, 4 do
-				local r = rond(1.9, 9 + (k + y) % 3 * 0.5, 0, 0, 0, RONDIN:Lerp(SOMBRE, (k * 3 + y) % 4 * 0.15), M.Wood)
-				r.CFrame, r.CanCollide = CFrame.new(tx + (k - 2) * 1.95 + (y % 2) * 0.3, 1 + y * 1.75, tz) * A(0, math.pi / 2, 0), false
-				local coupe = rond(1.5, 0.1, 0, 0, 0, C(206, 164, 108), M.Wood)
-				coupe.CFrame, coupe.CanCollide = r.CFrame * CFrame.new(-r.Size.X / 2 - 0.02, 0, 0), false
-			end
-		end
-	end
-	for k = 0, 9 do -- le faîte arrondi de neige, et des stalactites au bord
-		local x = (k - 4.5) * 9
-		decor(0.5, 1.6 + k % 3 * 0.9, 0.5, x, haut(x) - 2.6 - k % 3 * 0.9, milieu + prof / 2, C(190, 214, 236), M.Ice)
-	end
-	-- L'avancée centrale monte jusqu'au toit ; un grand bois de cerf sous le faîte.
-	bloc(30, 11, 6, 0, HAUT + 10.6, Z + 2.6, RONDIN, M.WoodPlanks)
-	for _, s in { -1, 1 } do
-		decor(1.2, 14, 1, s * 7, HAUT + 11, Z + 6.2, SOMBRE, M.Wood, A(0, 0, s * 0.95))
-		for k, q in { { 1.6, 0.6, 3.4, -52 }, { 3.2, 2.4, 3, -18 }, { 4.4, 3.4, 2.6, -58 }, { 2.4, 3.2, 2, 14 } } do
-			decor(0.45, q[3], 0.45, s * q[1], HAUT + 13 + q[2], Z + 7, C(214, 200, 170), nil, A(0, 0, math.rad(s * q[4])))
-		end
-	end
-	decor(1.6, 2.2, 0.8, 0, HAUT + 12.4, Z + 6.6, PIN, M.Wood)
-	-- La cheminée, en grosses pierres, traverse le toit ; sa fumée monte droit.
-	bloc(6, 34, 6, -24, HAUT, Z - 18, PIERRE, M.Cobblestone)
-	bloc(7, 1, 7, -24, HAUT + 34, Z - 18, NEIGE, M.Snow)
-	local fumee = Instance.new("Smoke")
-	fumee.Color, fumee.Opacity, fumee.RiseVelocity, fumee.Parent = C(150, 150, 160), 0.18, 4, decor(2, 0.6, 2, -24, HAUT + 35, Z - 18, C(30, 28, 28), M.Slate)
-end
--- L'abandonnée vue de dehors : une tour décapitée, l'autre qui penche, le toit crevé, des murs à nu, le lierre partout.
-function LIEUX.ruine(o, rng)
-	local C, V, M, A = Color3.fromRGB, Vector3.new, Enum.Material, CFrame.Angles
-	local B = chantier(o)
-	local decor = B.decor
-	local X, Z, HAUT = 43.2, 57.2, 25
-	local GRIS, SOMBRE, TROU, LIERRE = C(88, 84, 76), C(54, 46, 42), C(12, 12, 14), { C(38, 54, 32), C(52, 66, 36), C(30, 42, 28), C(70, 62, 36) }
-	local d = o.maison.dossier
-	local COUPE = 22 -- hauteur où la tour de droite s'arrête
-	for _, p in d:GetChildren() do
-		if p:IsA("BasePart") and math.abs(p.Position.X) > 41.6 and p.Position.Z > 50 and p.Position.Z < 66 and (p.Name == "Tour" or p.Name == "Toit" or p.Name == "Croisee" or p.Name == "Manoir") then
-			local bas, s = p.Position.Y - p.Size.Y / 2, p.Size
-			if p.Position.X > 0 then
-				if bas > COUPE - 2 then
-					p:Destroy()
-				elseif p.Name == "Tour" and bas + s.Y > COUPE then
-					p.Size, p.CFrame = V(s.X, COUPE - bas, s.Z), CFrame.new(p.Position.X, (COUPE + bas) / 2, p.Position.Z)
-				end
-			elseif bas > 38 then -- la flèche de gauche a glissé
-				local pied = CFrame.new(-48, 40, 58)
-				p.CFrame = pied * A(0.1, 0.2, 0.17) * CFrame.new(-0.6, -0.6, 0) * pied:Inverse() * p.CFrame
-			end
-		elseif p.Name == "Cheminee" and p:IsA("BasePart") and p.Position.X > 0 then
-			p:Destroy() -- tombée à travers le toit
-		end
-	end
-	-- La tour décapitée : un trou noir bordé de planches cassées
-	decor(11, 0.3, 11, 48, COUPE - 0.1, 58, TROU, M.Slate)
-	for k = 0, 27 do
-		local cote, e = k % 4, (k // 4) * 1.9 - 5.7
-		local cf = CFrame.new(48, COUPE, 58) * A(0, cote * math.pi / 2, 0) * CFrame.new(e, 0, 5.8)
-		local h = rng:NextNumber(0.6, 5) * (cote == 0 and 0.6 or 1)
-		local p = decor(1.7, h, 0.5, 0, 0, 0, GRIS:Lerp(SOMBRE, rng:NextNumber(0, 0.6)), M.WoodPlanks)
-		p.CFrame = cf * CFrame.new(0, h / 2, 0) * A(rng:NextNumber(-0.1, 0.1), 0, rng:NextNumber(-0.12, 0.12))
-	end
-	for k = 0, 2 do
-		decor(0.9, 11, 0.9, 45 + k * 2.6, COUPE - 2, 56 + k, SOMBRE, M.Wood, A(rng:NextNumber(-0.5, 0.5), 0, rng:NextNumber(-0.7, 0.7)))
-	end
-	for k = 0, 11 do -- ce qui est tombé
-		decor(rng:NextNumber(0.6, 1.4), 0.4, rng:NextNumber(3, 6), 47 + rng:NextNumber(-7, 6), 0.2 + k * 0.08, 66.8 + rng:NextNumber(-1.6, 1.6), GRIS:Lerp(SOMBRE, rng:NextNumber(0, 0.7)), M.WoodPlanks, A(rng:NextNumber(-0.2, 0.2), rng:NextNumber(0, 6), 0))
-	end
-	-- Le toit : pente avant, de (Z + 1.5 ; HAUT + 0.7) à (Z - 20.5 ; HAUT + 15.7). Des trous, les chevrons dessous, des bâches.
-	local bas, sommet = V(0, HAUT + 0.8, Z + 1.2), V(0, HAUT + 15.8, Z - 20.8)
-	local pente = CFrame.lookAt((bas + sommet) / 2, sommet)
-	for _, t in { { 24, 1, 9, 10 }, { 36, -5, 7, 6 }, { -22, 3, 8, 8 }, { -36, -3, 6, 9 }, { 17.5, -8, 5, 5 } } do
-		local cf = pente * CFrame.new(t[1], 0.1, t[2])
-		for k = 0, 2 do -- un bord irrégulier : trois plaques tournées
-			decor(t[3] - k, 0.3, t[4] - k, 0, 0, 0, TROU, M.Slate).CFrame = cf * CFrame.new(k * 0.5, 0.02 * k, 0) * A(0, k * 0.5, 0)
-		end
-		for k = -1, 1 do
-			decor(0.5, 0.5, t[4] + 1, 0, 0, 0, C(126, 104, 82), M.Wood).CFrame = cf * CFrame.new(k * t[3] / 3.2, 0.3, 0) * A(rng:NextNumber(-0.06, 0.06), rng:NextNumber(-0.1, 0.1), 0)
-		end
-		for k = 1, 7 do
-			local a = k * 0.9
-			decor(1.7, 0.2, 1.3, 0, 0, 0, C(56, 60, 48), M.RoofShingles).CFrame = cf * CFrame.new(math.cos(a) * t[3] * 0.6, 0.34, math.sin(a) * t[4] * 0.6) * A(rng:NextNumber(-0.3, 0.3), a, rng:NextNumber(-0.2, 0.2))
-		end
-	end
-	decor(9, 0.16, 8, 0, 0, 0, C(58, 78, 92), M.Fabric).CFrame = pente * CFrame.new(-28, 0.7, -4) * A(0.03, 0.14, 0.05) -- une bâche, clouée il y a longtemps
-	-- Murs à nu : le bardage est parti, on voit l'ossature
-	for _, m in { { 26, 18, 7, 5 }, { -33, 17.4, 9, 4.4 }, { -20, 3.6, 5, 6 }, { 37, 3, 6, 5 } } do
-		decor(m[3], m[4], 0.2, m[1], m[2] - 0.4, Z + 0.1, TROU, M.Slate, A(0, 0, 0.05))
-		for k = -1, 1 do
-			decor(0.6, m[4] + 0.6, 0.3, m[1] + k * m[3] / 2.6, m[2] - 0.6, Z + 0.24, C(126, 104, 82), M.Wood)
-		end
-		for k = 1, 5 do
-			decor(rng:NextNumber(2, 5), 0.8, 0.24, m[1] + rng:NextNumber(-3, 3), m[2] + rng:NextNumber(-1, m[4]), Z + 0.4, GRIS:Lerp(SOMBRE, rng:NextNumber(0, 0.6)), M.WoodPlanks, A(0, 0, rng:NextNumber(-0.5, 0.5)))
-		end
-	end
-	-- La gouttière pend en travers de l'avancée
-	decor(17, 0.6, 0.6, -5, 21, Z + 7.6, C(82, 74, 66), M.CorrodedMetal, A(0, 0, 0.34))
-	decor(0.6, 9, 0.6, 14.4, 14, Z + 7.2, C(82, 74, 66), M.CorrodedMetal, A(0, 0, -0.1))
-	-- Le lierre monte en trois coulées
-	for _, l in { { -15.4, Z + 6.4, 30, 3 }, { -40, Z + 0.5, 25, 4 }, { 33, Z + 0.5, 21, 4 } } do
-		for k = 0, 24 do
-			local h = k / 24 * l[3]
-			local large = l[4] * (1.25 - k / 24)
-			decor(rng:NextNumber(1.2, 2.6), rng:NextNumber(1, 2.2), 0.3, l[1] + rng:NextNumber(-large, large), h, l[2] + rng:NextNumber(0, 0.3), LIERRE[rng:NextInteger(1, 4)], M.Grass, A(rng:NextNumber(-0.2, 0.2), 0, rng:NextNumber(-0.8, 0.8)))
-		end
-	end
-end
 local function decorer(id, o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
-	for nom, couleur in TERRE[id] do
+	for nom, couleur in TERRE[o.neige and "neige" or id] do
 		o.terrain:SetMaterialColor(M[nom], couleur)
 	end
 	local maison = o.maison
@@ -956,125 +648,11 @@ local function decorer(id, o)
 		p.CFrame, p.CanCollide, p.CanQuery, p.CastShadow = cf, false, false, false
 		return p
 	end
-	local chalet = id == "chalet"
-	local RONDINS, PIN, NEIGE = C(98, 62, 40), C(158, 108, 68), C(222, 230, 242)
 	local function est(p, couleur) -- même couleur, à l'arrondi près
 		return (p.Color.R - couleur.R) ^ 2 + (p.Color.G - couleur.G) ^ 2 + (p.Color.B - couleur.B) ^ 2 < 1e-4
 	end
-	if LIEUX[id] then
-		return LIEUX[id](maison, piece, est, o, rng)
-	end
-	local n = 0
-	for _, p in d:GetDescendants() do
-		n += 1
-		if n % 1500 == 0 then
-			task.wait() -- pas tout dans la même image
-		end
-		if p:IsA("Texture") then
-			if p.Name == "rayures" and chalet then -- du lambris de pin jusqu'au plafond
-				p:Destroy()
-			elseif p.Name == "rayures" then -- un papier fané
-				p.Texture, p.StudsPerTileU, p.StudsPerTileV = LIEUX.MOTIFS.relief, 4.6, 7.6
-				p.Color3, p.Transparency = p.Color3:Lerp(C(96, 100, 84), 0.7), 0.1
-			elseif p.Name == "damier" then
-				p.Color3 = chalet and C(176, 128, 82) or C(134, 126, 102)
-			end
-		elseif p:IsA("BasePart") then
-			local dessus = p.Position.Y + p.Size.Y / 2
-			if LIEUX.PEINTS[p.Name] and p.Material == M.SmoothPlastic then
-				if chalet then -- le bois nu, plus sombre que les murs
-					p.Color, p.Material = p.Name == "Moulure" and C(112, 72, 44) or C(92, 58, 36), M.Wood
-				else -- la peinture a jauni, par endroits elle est partie
-					p.Color = p.Color:Lerp(C(104, 98, 74), rng:NextNumber(0.35, 0.75))
-				end
-			elseif p.Name == "Plafond" or p.Name == "PlafondEtage" or p.Material == M.Plaster and p.Size.X > 50 then
-				p.Color, p.Material = chalet and C(126, 84, 52) or C(118, 112, 92), chalet and M.WoodPlanks or M.Plaster
-			elseif p.Material == M.Marble then
-				p.Color, p.Reflectance = chalet and C(96, 58, 34) or C(64, 44, 38), 0
-				p.Material = chalet and M.WoodPlanks or M.Slate
-			elseif est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25 then -- le bardage, les tours et les volets
-				p.Color = (chalet and RONDINS or C(94, 92, 84)):Lerp(Color3.new(), rng:NextNumber(0, 0.16))
-			elseif est(p, o.boiserie) then
-				p.Color = chalet and C(74, 46, 32) or C(142, 136, 120)
-			elseif p.Material == M.RoofShingles then
-				if chalet then
-					p.Color, p.Material = NEIGE, M.Snow
-				else
-					p.Color = C(56, 60, 48)
-				end
-			elseif p.Name == "PapierPeint" or p.Name == "Salon" and p:FindFirstChildWhichIsA("Texture") then
-				if chalet then
-					p.Color, p.Material = p.Color:Lerp(PIN, 0.75), M.WoodPlanks
-				else
-					p.Color = p.Color:Lerp(C(82, 86, 70), 0.62)
-				end
-			elseif p.Name == "Mur" and p.Material == M.SmoothPlastic then -- l'étage et le haut du grand salon
-				p.Color = chalet and p.Color:Lerp(PIN, 0.75) or p.Color:Lerp(C(82, 86, 70), 0.62)
-				p.Material = chalet and M.WoodPlanks or p.Material
-			elseif not chalet and p.Material == M.Neon and (p.Name == "Croisee" or p.Name == "Vitre" or p.Name == "VitreBow" or p.Name == "OeilDeBoeuf") then
-				if rng:NextNumber() < 0.85 then -- presque plus rien n'est allumé, et des planches barrent les vitres
-					p.Color, p.Material = C(20, 24, 28), M.Slate
-					local mince = p.Size.X < p.Size.Z
-					for k = 1, p.Name == "Croisee" and 2 or 0 do
-						local l = (mince and p.Size.Z or p.Size.X) + 0.8
-						piece(V(l, 0.6, p.Size[mince and "X" or "Z"] + 0.7), p.CFrame * CFrame.Angles(0, mince and math.pi / 2 or 0, 0) * CFrame.new(0, k * 1.5 - 2.2, 0) * CFrame.Angles(0, 0, rng:NextNumber(-0.35, 0.35)), C(96, 82, 68), M.WoodPlanks, "Planche")
-					end
-				end
-			elseif not chalet and (p.Name == "Rideau" or p.Name == "Salon" and p.Material == M.Fabric) then
-				p.Color = p.Color:Lerp(C(52, 48, 42), 0.7)
-			elseif chalet and (p.Name == "Palissade" or p.Name == "Soubassement") and p.Size.X * p.Size.Z > 1 then
-				piece(V(p.Size.X + 0.2, 0.35, p.Size.Z + 0.2), CFrame.new(p.Position.X, dessus + 0.1, p.Position.Z), NEIGE, M.Snow, "Neige")
-			end
-		end
-	end
-	if chalet then
-		-- Quatre rideaux de flocons autour de la maison, jamais dedans.
-		for _, r in { { 0, -78, 130, 34 }, { 0, 74, 130, 26 }, { -62, 0, 30, 120 }, { 62, 0, 30, 120 } } do
-			local nuage = piece(V(r[3], 1, r[4]), CFrame.new(r[1], 34, r[2]), NEIGE, nil, "Flocons")
-			nuage.Transparency = 1
-			local f = Instance.new("ParticleEmitter")
-			f.Size, f.Rate, f.EmissionDirection = NumberSequence.new(0.22), 70, Enum.NormalId.Bottom
-			f.Lifetime, f.Speed, f.SpreadAngle = NumberRange.new(7, 9), NumberRange.new(4, 5.5), Vector2.new(16, 16)
-			f.Color, f.LightInfluence, f.LightEmission = ColorSequence.new(NEIGE), 0.6, 0.25
-			f.Parent = nuage
-		end
-		LIEUX.chaletDehors(o, rng)
-		return
-	end
-	LIEUX.ruine(o, rng)
-	-- Abandonnée : une lampe sur deux est morte, un tiers des portes sont tombées, le plancher grince partout.
-	for k = #maison.lampes, 1, -1 do
-		local l = maison.lampes[k]
-		if #maison.lampes > 8 and rng:NextNumber() < 0.5 then
-			l.lumiere.Enabled, l.part.Color, l.part.Material = false, C(52, 48, 44), M.SmoothPlastic
-			table.remove(maison.lampes, k)
-		end
-	end
-	for _, p in d:GetChildren() do
-		if p.Name == "Porte" and p.Position.Y > 0 and rng:NextNumber() < 0.34 then
-			piece(V(p.Size.X, 0.35, p.Size.Y), CFrame.new(p.Position.X, p.Position.Y - p.Size.Y / 2 + 0.24, p.Position.Z) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), C(74, 56, 44), M.WoodPlanks, "PorteTombee")
-			o.oublier(p)
-			p:Destroy()
-		end
-	end
-	for _, m in maison.murs do -- { pied du mur, vers la pièce, le long de X, pièce } : lierre dehors, planches et toiles d'araignée dedans
-		local base, normale, long = m[1], m[2], m[3]
-		if typeof(m[4]) == "number" and rng:NextNumber() < 0.6 then
-			local x = rng:NextNumber(-9, 9)
-			local cf = CFrame.lookAlong(base + normale * 0.78 + (long and V(x, 0, 0) or V(0, 0, x)), normale)
-			for k = 1, 3 do -- le papier peint se décolle en lambeaux
-				piece(V(rng:NextNumber(0.7, 1.5), rng:NextNumber(1.6, 3.4), 0.06), cf * CFrame.new(k * 1.1 - 2, 9.4 - k * 0.5, -0.12) * CFrame.Angles(-0.12, 0, rng:NextNumber(-0.14, 0.14)), C(112, 106, 84), M.Fabric, "Lambeau")
-			end
-			for k = 1, 4 do
-				piece(V(rng:NextNumber(0.8, 2.2), 0.2, 0.5), cf * CFrame.new(rng:NextNumber(-3, 3), 0.12, -rng:NextNumber(0.6, 2.4)) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), C(70, 56, 46), M.WoodPlanks, "Gravats")
-			end
-		end
-	end
-	for _, l in table.clone(maison.lattes) do
-		o.lattes(maison, l.X + rng:NextNumber(-1, 1), l.Y, l.Z - 9)
-	end
+	LIEUX[id](maison, piece, est, o, rng)
 end
-
 -- Rend gene(pied) : vrai si un passage s'ouvre à moins de 7 studs.
 function LIEUX.passages(d)
 	local portes = {}
@@ -1134,6 +712,10 @@ function LIEUX.manoir(maison, _, est, o, rng)
 				p.Color, p.Material = C(78, 46, 30), M.Wood
 			elseif p.Material == M.Carpet and p.Size.Y < 0.2 and p.Name ~= "Medaillon" and p.Color.G < 0.5 then
 				p.Color = ROUGE:Lerp(C(58, 12, 18), p.Position.Y % 0.1 * 6)
+			elseif not dedans and (est(p, o.mur) or p.Material == M.WoodPlanks and p.Color.B > p.Color.R * 1.25) then -- dehors, du rondin sombre
+				p.Color = C(98, 62, 40):Lerp(Color3.new(), rng:NextNumber(0, 0.16))
+			elseif o.neige and p.Material == M.RoofShingles then
+				p.Color, p.Material = C(222, 230, 242), M.Snow
 			elseif dedans and (FONCES[p.Name] or est(p, o.boiserie)) then
 				p.Color, p.Material = FONCE:Lerp(BOIS, rng:NextNumber(0.1, 0.35)), M.Wood
 			end
@@ -1801,23 +1383,7 @@ return function(o)
 				table.insert(ours, { V(0.12, 0.12, 0.3), V(s * 1.35 + g * 0.24, 0.24, -1.66), ivoire })
 			end
 		end
-		GROS.chalet = { "Ours empaillé", 150, V(3.8, 3.6, 3.6), ours }
-		local acier, rouille = rgb(74, 84, 86), rgb(140, 78, 46)
-		local coffre = {
-			{ V(3.2, 2.9, 2.6), V(0, 0.1, 0.1), acier, M.Metal }, { V(3.36, 0.24, 2.76), V(0, 1.5, 0.1), rgb(58, 66, 70), M.Metal }, { V(3.36, 0.24, 2.76), V(0, -1.3, 0.1), rgb(58, 66, 70), M.Metal }, { V(2.6, 2.3, 0.26), V(0, 0.1, -1.24), rgb(92, 102, 102), M.Metal },
-			{ V(2.2, 1.9, 0.1), V(0, 0.1, -1.4), acier, M.Metal }, { V(0.3, 0.8, 0.8), V(0.42, 0.2, -1.5), FER, M.Metal, Cy, d90 }, { V(0.16, 0.56, 0.56), V(0.42, 0.2, -1.68), OR, M.Metal, Cy, d90 }, { V(0.2, 0.36, 0.36), V(-0.5, 0.2, -1.56), OR, M.Metal, Cy, d90 },
-			{ V(1.1, 0.7, 0.06), V(-1.1, 1.1, -1.4), rouille, M.CorrodedMetal, nil, R(0, 0, 0.2) }, { V(0.06, 1.2, 1.5), V(1.62, -0.4, 0.3), rouille, M.CorrodedMetal, nil, R(0.2, 0, 0) }, { V(0.06, 0.9, 1), V(-1.62, 0.6, -0.3), rouille, M.CorrodedMetal, nil, R(0.5, 0, 0) },
-			{ V(1.2, 0.3, 0.05), V(0, 0.92, -1.47), OR, M.Metal },
-		}
-		for _, s in { -1, 1 } do
-			table.insert(coffre, { V(0.26, 0.5, 0.26), V(-1.4, s * 0.7 + 0.1, -1.32), FER, M.Metal })
-			table.insert(coffre, { V(0.5, 0.3, 0.5), V(s * 1.2, -1.55, -0.8), FER, M.Metal })
-			table.insert(coffre, { V(0.5, 0.3, 0.5), V(s * 1.2, -1.55, 1), FER, M.Metal })
-		end
-		for k = 0, 2 do -- le volant : trois barres croisées
-			table.insert(coffre, { V(1.1, 0.12, 0.12), V(-0.5, 0.2, -1.68), OR, M.Metal, nil, R(0, 0, k * math.pi / 3) })
-		end
-		GROS.abandonnee = { "Coffre-fort rouillé", 150, V(3.4, 3.4, 3.2), coffre }
+		GROS.ours = { "Ours empaillé", 150, V(3.8, 3.6, 3.6), ours }
 		local velours, sombre = rgb(132, 24, 38), rgb(94, 16, 28)
 		local trone = {
 			{ V(3.2, 0.3, 2.9), V(0, -1.65, 0), rgb(86, 84, 94), M.Slate }, { V(2.6, 0.4, 2.2), V(0, -0.75, -0.05), OR, M.Metal }, { V(2.2, 0.36, 1.9), V(0, -0.45, -0.1), velours, M.Fabric },
@@ -2048,7 +1614,7 @@ return function(o)
 		end
 	end
 	local function semerGros(m, lieux, rng)
-		local def = GROS[m.lieu] or GROS.manoir
+		local def = GROS[m.lieu == "manoir" and rng:NextNumber() < 0.5 and "ours" or m.lieu]
 		rng:Shuffle(lieux)
 		local ici
 		for _, p in lieux do -- au rez-de-chaussée, là où il tient
@@ -2503,16 +2069,16 @@ return function(o)
 		local id, _, sur = voter(joueurs, "Lieu", CONFIG.Lieux, Random.new())
 		return sur and CONFIG.Lieux[id].nom or "Lieu au hasard"
 	end
-	P.lieu, P.diff, P.contrat = "manoir", CONFIG.Difficultes.normal, {}
+	P.lieu, P.diff, P.contrat, P.duree = "manoir", CONFIG.Difficultes.normal, {}, 14
 	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne
 		return CONFIG.chasseur(P.lieu)
 	end
 	P.chasseur = chasseur
-	function P.decorer(id, maison) -- sans maison, seulement le sol
+	function P.decorer(id, maison, meteo) -- sans maison, seulement le sol
 		if maison and P.plans then
 			P.plans.agencer(maison, id, o)
 		end
-		decorer(id, { maison = maison, terrain = workspace.Terrain, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, lattes = o.lattes, mur = o.BARDAGE, boiserie = o.BOISERIE,
+		decorer(id, { neige = meteo == "neige", maison = maison, terrain = workspace.Terrain, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, lattes = o.lattes, mur = o.BARDAGE, boiserie = o.BOISERIE,
 			oublier = function(p)
 				o.actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
 			end,
@@ -2567,10 +2133,12 @@ return function(o)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
 			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
-			P.decorer(maison.lieu, maison)
+			local meteo = CONFIG.meteo(P.lieu, math.random())
+			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes
+			P.decorer(maison.lieu, maison, meteo)
 			P.alleger(maison.dossier)
 			LIEUX.contraster(maison, CONFIG.Lampes[P.lieu])
-			tableau:SetAttribute("Meteo", CONFIG.meteo(P.lieu, math.random()))
+			tableau:SetAttribute("Meteo", meteo)
 		end
 		P.lieu = maison.lieu
 	end
@@ -2941,7 +2509,7 @@ return function(o)
 		o.jouerSon("renifle", h.Position, 1)
 		local points = {}
 		for _, t in m.traces do
-			if os.clock() - t[2] < CONFIG.Lieux[m.lieu].traces then
+			if os.clock() - t[2] < P.duree then
 				table.insert(points, t[1])
 			end
 		end
@@ -3943,7 +3511,7 @@ return function(o)
 		local tracer = t > prochaineTrace
 		if tracer then
 			prochaineTrace = t + 0.6
-			while m.traces[1] and t - m.traces[1][2] > CONFIG.Lieux[m.lieu].traces do
+			while m.traces[1] and t - m.traces[1][2] > P.duree do
 				table.remove(m.traces, 1)
 			end
 		end

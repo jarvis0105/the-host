@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "34 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "35 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -24,28 +24,24 @@ local CONFIG = {
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
-		manoir = { ordre = 1, nom = "Le manoir", traces = 14, detail = "Le cerf y chasse. Gros lot : un piano à queue." },
-		chalet = { ordre = 2, nom = "Le chalet", traces = 26, detail = "Dans la neige, le cerf suit tes traces plus longtemps. Gros lot : un ours empaillé." },
-		abandonnee = { ordre = 3, nom = "L'abandonnée", traces = 14, detail = "Plus noire, des portes tombées, un plancher qui grince. Gros lot : un coffre-fort." },
-		chateau = { ordre = 4, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier", detail = "Le Chevalier se cache parmi les armures. Gros lot : le trône du roi." },
-		backrooms = { ordre = 5, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là. Gros lot : un distributeur." },
+		manoir = { ordre = 1, nom = "Le manoir", traces = 14, neige = 26, detail = "Un manoir de chasse. S\'il neige, tes traces durent. Gros lot : un piano ou un ours." }, -- neige : durée des traces quand il neige
+		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier", detail = "Le Chevalier se cache parmi les armures. Gros lot : le trône du roi." },
+		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là. Gros lot : un distributeur." },
 	},
-	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle.
+	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle, sauf la neige : les traces y durent plus longtemps.
 	Meteos = {
-		manoir = { { "pluie", 0.5 }, { "brume", 0.3 } }, chalet = { { "neige", 1 } }, abandonnee = { { "brume", 0.45 }, { "pluie", 0.4 } },
+		manoir = { { "pluie", 0.35 }, { "neige", 0.3 }, { "brume", 0.2 } },
 		chateau = { { "pluie", 0.6 }, { "brume", 0.25 } }, backrooms = {},
 	},
 	-- La lumière de chaque lieu, en partie : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
 		manoir = { ambiante = Color3.fromRGB(50, 50, 66), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chalet = { ambiante = Color3.fromRGB(84, 74, 66), contraste = 0.1, saturation = 0.04, teinte = Color3.fromRGB(255, 246, 232) },
-		abandonnee = { ambiante = Color3.fromRGB(42, 58, 54), contraste = 0.16, saturation = -0.3, teinte = Color3.fromRGB(228, 246, 236), brume = { 26, 150, Color3.fromRGB(28, 40, 37) } },
 		chateau = { ambiante = Color3.fromRGB(40, 48, 88), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
 		backrooms = { ambiante = Color3.fromRGB(84, 77, 50), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
 	Lampes = {
-		manoir = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 }, chalet = { une = 5, reste = 0.25, force = 1.4, portee = 1.1 }, abandonnee = { une = 6, reste = 0.3, force = 1.5, portee = 1.15 },
+		manoir = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 },
 		chateau = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 }, backrooms = { une = 2, reste = 0.15, force = 1.25, portee = 1 },
 	},
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
@@ -264,7 +260,7 @@ local CONFIG = {
 		{ nom = "Batterie de cuisine", texte = "Touche le chasseur %d fois", raisons = { "coup", "lancer" }, paliers = { 5, 30, 100 }, icone = "casserole" },
 		{ nom = "Curieux", texte = "Fouille %d tiroirs", raisons = { "tiroir" }, paliers = { 20, 100, 300 }, icone = "piece" },
 		{ nom = "Gardien", texte = "Chasseur : attrape %d ratons", raisons = { "attrape" }, paliers = { 5, 25, 80 }, icone = "cerf" },
-		{ nom = "Tour du quartier", texte = "Lieux où tu as gagné : %d", raisons = { "lieu" }, paliers = { 1, 3, 5 }, icone = "ticket" },
+		{ nom = "Tour du quartier", texte = "Lieux où tu as gagné : %d", raisons = { "lieu" }, paliers = { 1, 2, 3 }, icone = "ticket" },
 		{ nom = "Même pas peur", texte = "Gagne %d parties en Cauchemar", raisons = { "cauchemar" }, paliers = { 2, 8, 25 }, icone = "boule" },
 	},
 	-- Le surnom de fin de partie : un par joueur, au meilleur de chaque ligne, dans l'ordre. `mot` : l'unité, écrite avec le compte.

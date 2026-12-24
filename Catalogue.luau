@@ -1817,50 +1817,6 @@ do
 		d("", V(0.9, 0.7, 0.6), V(1.6, 0.35, -2.9), rgb(44, 96, 58))
 		return l
 	end
-	function C.Miniatures.chalet() -- rondins, toit blanc, sapins, et des traces de pas jusqu'à la porte
-		local l, p = carnet()
-		p("", V(9.4, 0.4, 7), V(0, -0.2, 0), NEIGE)
-		for k = 0, 5 do
-			p("", V(4.6, 0.42, 3), V(0.3, 0.25 + k * 0.42, 0.4), k % 2 == 0 and rgb(138, 86, 50) or rgb(118, 72, 42))
-		end
-		toit(p, 0.3, 2.6, 0.4, 5.5, 4.2, 2, NEIGE)
-		p("", V(5.1, 0.16, 4), V(0.3, 2.62, 0.4), OMBRE)
-		p("", V(0.8, 1.6, 0.8), V(1.7, 4.2, 0.9), rgb(120, 110, 116))
-		p("", V(0.95, 0.2, 0.95), V(1.7, 5.05, 0.9), NEIGE)
-		p("", V(0.9, 1.6, 0.12), V(0.3, 0.8, -1.14), OMBRE)
-		for x = -1, 1, 2 do
-			p("", V(0.85, 0.75, 0.1), V(0.3 + x * 1.5, 1.5, -1.14), FENETRE, M.Neon)
-		end
-		for k = 0, 5 do
-			p("", V(0.26, 0.05, 0.4), V(0.3 + (k % 2 - 0.5) * 0.5 + k * 0.12, 0.01, -1.6 - k * 0.32), rgb(150, 168, 200))
-		end
-		sapin(p, -3.5, 0.4, 4, rgb(36, 84, 66), NEIGE)
-		sapin(p, 3.8, 1.3, 3.2, rgb(36, 84, 66), NEIGE)
-		sapin(p, -3.2, -2.3, 2.2, rgb(44, 96, 74), NEIGE)
-		return l
-	end
-	function C.Miniatures.abandonnee() -- de travers, planches aux fenêtres, un trou dans le toit, un arbre mort
-		local l, p = carnet()
-		local w = V(0, 0, 4)
-		p("", V(9.4, 0.4, 7), V(0, -0.2, 0), rgb(66, 64, 56))
-		p("", V(4.6, 3.4, 3), V(0.4, 1.7, 0.4), rgb(104, 100, 98), nil, w)
-		toit(p, 0.3, 3.3, 0.4, 5, 3.6, 1.4, rgb(60, 56, 64), V(0, 0, 7))
-		p("", V(1.2, 0.8, 1.2), V(1.4, 4.1, -0.8), rgb(18, 16, 22), nil, V(0, 0, 7))
-		p("", V(1, 1.7, 0.12), V(0.2, 0.85, -1.16), rgb(16, 14, 20), nil, w)
-		p("", V(1, 1.7, 0.12), V(-0.8, 0.12, -2.3), rgb(94, 62, 44), nil, V(84, 24, 0))
-		for x = -1, 1, 2 do
-			p("", V(0.9, 0.9, 0.1), V(0.25 + x * 1.5, 2.1 + x * 0.1, -1.16), rgb(20, 18, 26), nil, w)
-			p("", V(1.3, 0.22, 0.1), V(0.25 + x * 1.5, 2.25 + x * 0.1, -1.24), BOIS, nil, V(0, 0, 18))
-			p("", V(1.3, 0.22, 0.1), V(0.25 + x * 1.5, 1.95 + x * 0.1, -1.24), rgb(92, 60, 42), nil, V(0, 0, -14))
-		end
-		p("", V(0.4, 3.4, 0.4), V(-3.6, 1.7, -0.4), rgb(54, 44, 44), nil, V(0, 0, 6))
-		p("", V(0.24, 1.7, 0.24), V(-3.2, 3.3, -0.4), rgb(54, 44, 44), nil, V(0, 0, -44))
-		p("", V(0.24, 1.8, 0.24), V(-4.3, 3.6, -0.4), rgb(54, 44, 44), nil, V(0, 0, 40))
-		for k = 0, 4 do
-			p("", V(0.26, 1 - (k % 2) * 0.3, 0.12), V(1.4 + k * 0.62, 0.4, -2.9), rgb(92, 72, 58), nil, V(0, 0, (k * 37) % 22 - 11))
-		end
-		return l
-	end
 	function C.Miniatures.chateau() -- herse levée, tours rondes, vitraux et bannières
 		local l, p, d = carnet()
 		local PIERRE, SOMBRE = rgb(126, 124, 140), rgb(92, 90, 108)

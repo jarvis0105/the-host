@@ -81,7 +81,7 @@ do
 	E.quete(j, "attrape", 1) assert(primes == 300 and E.infos(j).carriere.points == 1140, "réputation du chasseur")
 	local partie = game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	if not partie then partie = Instance.new("Configuration") partie.Name = "PartieEnCours" partie.Parent = game:GetService("ReplicatedStorage") end
-	partie:SetAttribute("Lieu", "chalet") partie:SetAttribute("Diff", "cauchemar")
+	partie:SetAttribute("Lieu", "chateau") partie:SetAttribute("Diff", "cauchemar")
 	E.quete(j, "victoire", 1) E.quete(j, "victoire", 1)
 	assert(e.faits.lieu == 1 and e.faits.cauchemar == 2 and e.faits.victoire == 2, "lieux et cauchemar")
 	e.chargeOk = false E.quete(j, "objet", 5) assert(e.faits.objet == 212 and e.nuit.objet == 217, "rien dans la fiche avant qu'elle arrive") e.chargeOk = true

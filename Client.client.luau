@@ -3180,7 +3180,7 @@ task.spawn(function()
 		solPas.FilterDescendantsInstances = { c.racine.Parent }
 		local r = workspace:Raycast(c.racine.Position, V(0, -8, 0), solPas)
 		local nom = r and (SOL[r.Material.Name] or "pierre") or "bois"
-		if lieu == "chalet" and nom == "herbe" then
+		if meteo == "neige" and nom == "herbe" then
 			nom = "neige"
 		end
 		pas(c, nom, c.joueur == joueur and force * 0.7 or force)
@@ -3436,7 +3436,7 @@ task.spawn(function()
 		end
 	end
 
-	-- Dehors : flaques et chaussée luisante sous la pluie, haies blanches au chalet. Tout est rendu à la sortie.
+	-- Dehors : flaques et chaussée luisante sous la pluie, haies blanches sous la neige. Tout est rendu à la sortie.
 	local avant, flaques = {}, nil
 	local function repeindre(p, props)
 		avant[p] = avant[p] or { Color = p.Color, Material = p.Material, Reflectance = p.Reflectance }
@@ -3635,7 +3635,7 @@ task.spawn(function()
 		-- Le corps : hors d'haleine on halète, dans le froid on souffle de la buée.
 		local manque = role() == "intrus" and joueur:GetAttribute("Statut") == "actif" and math.clamp((40 - (joueur:GetAttribute("Endurance") or 100)) / 40, 0, 1) or 0
 		animer(halete, 0.35, { Volume = manque * 0.32 })
-		froid = lieu ~= "backrooms" and (not couvert or cave or lieu == "chalet")
+		froid = lieu ~= "backrooms" and (not couvert or cave or meteo == "neige")
 		if details and froid and os.clock() > prochainSouffle and not joueur:GetAttribute("Film") then
 			prochainSouffle = os.clock() + 3.1 - manque * 1.9
 			gerbe("haleine", (cf * CFrame.new(0, -0.9, -1.9)).Position)

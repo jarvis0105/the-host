@@ -1,4 +1,4 @@
-// Les cinq plans : chaque pièce, la cave, chaque cachette et chaque trou se rejoignent à pied (inondation, par pas d'un stud), et les Backrooms n'ont plus d'étage. GRAINES="1 2 3" pour choisir.
+// Les trois plans : chaque pièce, la cave, chaque cachette et chaque trou se rejoignent à pied (inondation, par pas d'un stud), et les Backrooms n'ont plus d'étage. GRAINES="1 2 3" pour choisir.
 import fs from"fs";import*as M from"./monde.mjs";
 M.modeles();const id=process.argv[2]||"backrooms",graines=(process.env.GRAINES||"1 2 3").split(" ");
 let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
@@ -19,7 +19,7 @@ for(const g of graines){const d=M.RS.FindFirstChild("Maison"+g),pcs=d.desc().fil
  const haut=pcs.filter(p=>p.pr.CFrame.p.Y-p.pr.Size.Y/2>5&&p.pr.CFrame.p.Y<13);
  const cach=d.ch.filter(p=>p.pr.Name==="Armoire"&&p.pr.CFrame.p.Y>0&&p.pr.CFrame.p.Y<13&&Math.abs(p.pr.CFrame.p.X)<42&&Math.abs(p.pr.CFrame.p.Z)<56),perdues=cach.filter(p=>!pres(p.pr.CFrame.p.X,p.pr.CFrame.p.Z,5));
  dire(!perdues.length,`graine ${g} : ${cach.length} cachettes du rez-de-chaussée atteignables`);
- dire(d.GetAttribute("Trous")===d.GetAttribute("Relies")||d.GetAttribute("Trous")%2===1&&!["backrooms","chateau","chalet","abandonnee"].includes(id),`graine ${g} : ${d.GetAttribute("Trous")} trous de raton, ${d.GetAttribute("Relies")} reliés, ${d.GetAttribute("Cachettes")} cachettes en tout, ${d.GetAttribute("Cloisons")} cloisons`);
+ dire(d.GetAttribute("Trous")===d.GetAttribute("Relies")||d.GetAttribute("Trous")%2===1&&!["backrooms","chateau","manoir"].includes(id),`graine ${g} : ${d.GetAttribute("Trous")} trous de raton, ${d.GetAttribute("Relies")} reliés, ${d.GetAttribute("Cachettes")} cachettes en tout, ${d.GetAttribute("Cloisons")} cloisons`);
  if(id==="backrooms"){const e=pcs.filter(p=>p.pr.CFrame.p.Y>14.3&&p.pr.Name!=="Niveau"&&Math.abs(p.pr.CFrame.p.X)<66);dire(!e.length,`graine ${g} : plus d'étage ${[...new Set(e.map(p=>p.pr.Name))].join()}`)}
  if(process.env.CARTE){let t="";for(let z=0;z<D;z+=2){for(let x=0;x<W;x++)t+=plein[z*W+x]?"#":vu[z*W+x]?" ":"x";t+="\n"}console.log(t)}}
 process.exit(ko);

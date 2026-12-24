@@ -412,7 +412,7 @@ for id in CONFIG.Lieux do
 	assert(vu and not manche, "fin par l'admin")
 	local temps = game:GetService("ReplicatedStorage").PartieEnCours:GetAttribute("Meteo")
 	assert(temps == "clair" or temps == "pluie" or temps == "brume" or temps == "neige", "météo : " .. tostring(temps))
-	assert((temps == "neige") == (id == "chalet") and (id ~= "backrooms" or temps == "clair"), id .. " sous " .. temps)
+	assert((temps ~= "neige" or id == "manoir") and (id ~= "backrooms" or temps == "clair"), id .. " sous " .. temps)
 	print("4. lieu " .. id .. " : bon")
 end
 A.Name, A.DisplayName = "Ana", "antoninbretaud" -- le nom affiché se choisit : il ne donne rien
@@ -764,12 +764,12 @@ do
 	brancherPas(nil)
 	A:SetAttribute("Classe", "Brain") B:SetAttribute("Classe", "Brain") etat[D].preference = "cerf"
 	for _, j in { A, B, D } do etat[j].talents = {} j:SetAttribute("Outil", nil) j:SetAttribute("Difficulte", "normal") end
-	local noms = { manoir = "Piano à queue", chalet = "Ours empaillé", abandonnee = "Coffre-fort rouillé", chateau = "Trône du roi", backrooms = "Distributeur" }
+	local noms = { manoir = "Piano à queue", chateau = "Trône du roi", backrooms = "Distributeur" }
 	local function decorPresent(nom)
 		for _, x in workspace.Decor:GetChildren() do if x.Name == nom then return true end end
 		return false
 	end
-	for _, lieu in { "manoir", "backrooms", "chateau", "chalet", "abandonnee" } do
+	for _, lieu in { "manoir", "backrooms", "chateau" } do
 		for _, j in { A, B, D } do j:SetAttribute("Lieu", lieu) end
 		local r, mz = maisonNeuve()
 		assert(decorPresent("Haie") and decorPresent("Lierre"), "le décor de la rue est revenu avant " .. lieu)
@@ -782,7 +782,7 @@ do
 		assert(bains > 0, "une baignoire au départ")
 		Partie.regler({ A, B, D }, mz, r)
 		assert(mz.lieu == lieu, "lieu voulu")
-		local changes, noms_bain = {}, { manoir = "Baignoire", abandonnee = "Baignoire", chateau = "Auge de pierre", chalet = "Baquet", backrooms = "Bacs à linge" }
+		local changes, noms_bain = {}, { manoir = "Baquet", chateau = "Auge de pierre", backrooms = "Bacs à linge" }
 		for _, m in mz.dossier:GetChildren() do
 			local suffixe = "_" .. lieu -- le simulateur ne connaît pas les motifs de `match`
 			local ancien = m:IsA("Model") and m.Name:sub(-#suffixe) == suffixe and m.Name:sub(1, #m.Name - #suffixe)
@@ -795,7 +795,7 @@ do
 		end
 		local n_changes = 0
 		for _ in changes do n_changes += 1 end
-		assert(lieu == "manoir" and n_changes == 0 or n_changes >= 8, lieu .. " : " .. n_changes .. " meubles à lui")
+		assert(n_changes >= 8, lieu .. " : " .. n_changes .. " meubles à lui")
 		local bains_apres = 0
 		for _, a in mz.armoires do if a.ProximityPrompt.ObjectText == noms_bain[lieu] then bains_apres += 1 end end
 		assert(#mz.armoires == cachettes - (lieu == "backrooms" and 4 or 0) and bains_apres == bains, "les cachettes restent, sous leur nom (sauf les quatre de l'étage des Backrooms, retiré)")
@@ -813,7 +813,7 @@ do
 		end
 		assert((bati > 100) == (lieu ~= "manoir"), lieu .. " : " .. bati .. " pièces dehors")
 		assert(decorPresent("Haie") == (lieu ~= "backrooms"), "haies retirées dans les Backrooms seulement")
-		assert(decorPresent("Lierre") == (lieu ~= "backrooms" and lieu ~= "chalet"), "le lierre des tours")
+		assert(decorPresent("Lierre") == (lieu ~= "backrooms"), "le lierre des tours")
 		local n, vu = 0, false
 		brancherPas(function()
 			n += 1
@@ -821,14 +821,14 @@ do
 			if n == 3 then
 				manche.reveil = os.clock() + 999
 				local g = manche.gros
-				assert(g and g.def[1] == noms[lieu], "gros lot de " .. lieu)
+				assert(g and (g.def[1] == noms[lieu] or lieu == "manoir" and g.def[1] == "Ours empaillé"), "gros lot de " .. lieu)
 				local p = g.objet.Position
 				assert(math.abs(p.X) < 42 and p.Z > -57 and p.Z < 57 and math.abs(p.Y - 1 - g.objet.Size.Y / 2) < 0.01, "posé dans la maison : " .. tostring(p))
 				assert(#manche.butins == manche.quota + 6 and not table.find(manche.butins, g.objet), "en plus du butin")
 				if lieu ~= "manoir" then vu = true manche.livres = manche.quota manche.finie = true return end
 				local prompt = g.objet.ProximityPrompt
 				teleporter(A, g.objet.CFrame) actions[prompt](A)
-				assert(etat[A].gros == g and A:GetAttribute("Porte") == "Piano à queue:150:1" and not g.objet.Anchored and g.objet:FindFirstChild("Lien"), "soulevé")
+				assert(etat[A].gros == g and A:GetAttribute("Porte") == g.def[1] .. ":150:1" and not g.objet.Anchored and g.objet:FindFirstChild("Lien"), "soulevé")
 				assert(prompt.ActionText == "Prendre l'autre bout", "un copain est invité")
 				changerAllure(A, "sprint")
 				assert(A:GetAttribute("Allure") ~= "sprint" and math.abs(Partie.vitesse(A) - 14 * CONFIG.GrosLot.seul) < 0.01, "seul, au pas : " .. Partie.vitesse(A))

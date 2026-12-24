@@ -41,7 +41,7 @@ j.SetAttribute("TorcheEteinte",true);for(let i=0;i<3;i++){T0+=.016;image(.016)}t
 // Réglage « Non » : plus rien ne se dessine. Puis chaque lieu, et la sortie rend tout.
 {interface_.set("details",false);jouer("manoir","pluie");aller(0,4,80);const d1=em("Averse")||em("Eclaboussures");aller(3,5,2);
  dit("détails coupés : rien ne se dessine, la pluie s'entend",!d1&&!em("Poussieres")&&rais()===0&&!ws.FindFirstChild("Flaques"));interface_.set("details",true)}
-jouer("chalet","neige");dit("chalet : chaussée enneigée, haies blanches",rue.pr.Material===E.Material.Snow&&haie.pr.Color.G>.6&&!ws.FindFirstChild("Flaques"));aller(0,4,80);dit("neige dehors",em("Averse")&&!em("Eclaboussures"));
+jouer("manoir","neige");dit("neige : chaussée enneigée, haies blanches",rue.pr.Material===E.Material.Snow&&haie.pr.Color.G>.6&&!ws.FindFirstChild("Flaques"));aller(0,4,80);dit("neige dehors",em("Averse")&&!em("Eclaboussures"));
 const neon=new M.Inst("Part");neon.pr.Name="NeonTest";const tube=new M.Inst("PointLight");tube.pr.Name="PointLight";tube.pr.Brightness=2;tube.ecrit("Parent",neon);neon.ecrit("Parent",ws);neon.AddTag("NeonFatigue");
 jouer("backrooms","clair");aller(3,5,2);const grain=g.ecran?.desc?.().find(x=>x.pr.Name==="Grain")||M.game.desc().find(x=>x.pr.Name==="Grain"),img=grain?.ch.find(x=>x.c==="ImageLabel"),lieu=L.FindFirstChild("Lieu");
 const bruit0=M.G.t.math.noise;M.G.t.math.noise=(a,b=0)=>Math.sin(a*3+b*5)*.5; // le simulateur rend toujours 0,1
