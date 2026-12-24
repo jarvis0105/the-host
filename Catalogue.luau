@@ -2024,6 +2024,7 @@ local function sculpter(corps, id, pieces, accrocher)
 		if pivot then -- le squelette du visage : mâchoire, oreilles, paupières tournent chacune sur la leur (UI.vivant)
 			local axe, w = racine.CFrame * (pivot.Rotation + grandir(pivot.Position)), Instance.new("Weld")
 			w.Name, w.C0, w.C1 = q[1] == "Machoire" and "Charniere" or "Pivot", membre.CFrame:ToObjectSpace(axe), p.CFrame:ToObjectSpace(axe)
+			w:SetAttribute("Repos", w.C0) -- UI.vivant la fait bouger ; le jumpscare repart de là (UI.redresser)
 			w.Part0, w.Part1, w.Parent = membre, p, p
 		else
 			local w = Instance.new("WeldConstraint")

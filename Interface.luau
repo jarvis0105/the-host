@@ -1226,16 +1226,16 @@ function UI.scene(parent, nom, echelle, taille, position)
 end
 
 -- Le jumpscare : des yeux dans le noir, puis plus rien, puis il est sur toi. Rend la vignette, cachée, réglée sur son ombre pour l'écran suivant.
--- Les six temps d'un chasseur sculpté : { instant, mâchoire, distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, tête penchée, décalage de côté, tête levée }.
+-- Les six temps d'un chasseur sculpté : { instant, mâchoire, distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, (deux colonnes de la planche, ignorées : il reste toujours de face), tête levée }.
 -- Les mêmes cadrages que la planche (outils/sculpture/corps/planche.py).
 UI.PLANS = {
 	cerf = {
 		{ 0, "Head", 8.21, -1.26, 0.36, 32.4, 0, 0, 0 },
 		{ 0.17, "Head", 4.61, -0.66, 0.14, 33.4, 3, 0.42, 0 },
-		{ 0.36, "Mi", 3.2, -0.6, -0.06, 34.5, 8, 0.42, 5 },
-		{ 0.62, "Cri", 2.92, -0.62, -0.24, 35.6, -5, 0.18, 10 },
-		{ 0.8, "Cri", 2.37, -0.56, -0.31, 38, -8, 0.12, 11 },
-		{ 1.12, "Cri", 1.97, -0.5, -0.26, 40, -10, 0.06, 8 },
+		{ 0.36, "Mi", 3.2, -0.88, -0.06, 43, 8, 0.42, 5 },
+		{ 0.62, "Cri", 2.92, -1.04, -0.24, 50, -5, 0.18, 10 },
+		{ 0.8, "Cri", 2.37, -0.98, -0.31, 55, -8, 0.12, 11 },
+		{ 1.12, "Cri", 1.97, -0.6, -0.26, 52, -10, 0.06, 8 },
 	},
 	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
@@ -1255,82 +1255,76 @@ UI.PLANS = {
 	},
 }
 -- Avant le cri, une fois sur cinq rien ; sinon une petite scène qui n'a aucun sens, jamais deux fois la même de suite. Chasseurs sculptés seulement.
--- Un temps : d durée · noir rien à l'écran · coupe saute au lieu de glisser · v gueule (0 à 1) · l distance · y visée depuis les yeux · h hauteur de la caméra · x décalage · a la caméra tourne autour · f champ
--- r image penchée · p tête levée · t tête tournée · i tête inclinée · yeux ouverts (0 à 1) · mache il mâche · tremble · son { numéro, volume, vitesse, début }. Ce qui n'est pas dit garde sa valeur.
+-- Un temps : d durée · noir rien à l'écran · coupe saute au lieu de glisser · v gueule (0 à 1) · l distance · y visée depuis les yeux · h hauteur de la caméra · f champ
+-- p tête levée · yeux ouverts (0 à 1) · mache il mâche · tremble · son { numéro, volume, vitesse, début }. Ce qui n'est pas dit garde sa valeur.
 local OS, GRELOT, HERBE, COUINE = 9119559518, 9113782484, 9120830503, 9125994570
-UI.SCENETTES = {
+UI.SCENETTES = { -- toujours de face, droit, les yeux vers toi (demande du créateur) : ni à l'envers, ni de dos, ni de côté. Contrôlé par test_scenettes.mjs
 	cerf = {
 		sieste = { -- il dort debout, il ronfle. Un œil s'ouvre
-			{ d = 0.95, coupe = true, l = 3.4, y = -0.75, h = -1.3, f = 38, p = -12, i = 9, yeux = 0, v = 0.1, son = { 9113985466, 1.6, 0.55 } },
-			{ d = 0.4, p = -15 },
+			{ d = 0.95, coupe = true, l = 3.4, y = -0.75, h = -0.7, f = 38, p = -10, yeux = 0, v = 0.1, son = { 9113985466, 1.6, 0.55 } },
+			{ d = 0.4, p = -13 },
 			{ d = 0.06, yeux = 1, borgne = true, son = { OS, 0.5, 1.5 } },
 			{ d = 0.5 },
-			{ d = 0.05, borgne = false, p = 2, i = 0, h = -0.4, l = 2.9 },
+			{ d = 0.05, borgne = false, p = 0, h = -0.2, l = 2.9 },
 			{ d = 0.12 },
 		},
-		broute = { -- il mâche tranquillement ta salade, s'arrête, et se tourne vers toi
-			{ d = 1, coupe = true, l = 4.4, y = -0.7, f = 36, p = -14, t = 58, v = 0.1, mache = 1, herbe = true, son = { HERBE, 1.4, 1.3 } },
+		broute = { -- il mâche tranquillement ta salade en te regardant, puis s'arrête net
+			{ d = 1.1, coupe = true, l = 4.4, y = -0.7, f = 36, p = -8, v = 0.1, mache = 1, herbe = true, son = { HERBE, 1.4, 1.3 } },
 			{ d = 0.35, mache = 0 },
-			{ d = 0.07, t = 0, p = 0, son = { OS, 1.4, 1.1 } },
-			{ d = 0.45, i = 14 },
+			{ d = 0.07, p = 0, l = 3.6, son = { OS, 1.4, 1.1 } },
+			{ d = 0.45 },
 		},
-		plafond = { -- la tête en bas, il descend du plafond comme une araignée, et te dit bonjour
-			{ d = 0, coupe = true, l = 4.2, y = -3.4, f = 40, r = 180, v = 0.15, son = { 9114039642, 1.2, 0.8, 1.5 } },
-			{ d = 0.85, y = -0.55 },
-			{ d = 0.3, i = 24 },
-			{ d = 0.14, r = 0, i = 0, l = 3.2, son = { OS, 1.5, 0.8 } },
+		monte = { -- sa ramure d'abord, puis ses yeux : il se relève devant toi, lentement
+			{ d = 0, coupe = true, l = 4.2, y = 3.2, f = 40, v = 0.1, son = { 9114039642, 1.2, 0.8, 1.5 } },
+			{ d = 1, y = -0.55 },
+			{ d = 0.35 },
+			{ d = 0.1, l = 3.1, son = { OS, 1.5, 0.8 } },
 		},
-		coin = { -- il passe la tête par le bord de l'écran, puis repart sur la pointe des sabots
-			{ d = 0, coupe = true, l = 4, y = -0.5, f = 36, x = -3.2, r = -34 },
-			{ d = 0.5, x = -1.1, son = { 9113985466, 1.2, 0.8 } },
-			{ d = 0.35, i = -10 },
-			{ d = 0.22, x = -3.4, son = { COUINE, 0.4, 0.7 } },
-			{ d = 0.4, noir = true },
+		clins = { -- il cligne des yeux ; à chaque fois qu'il les rouvre, il est plus près
+			{ d = 0.4, coupe = true, l = 7.5, y = -0.8, f = 36, son = { 9113985466, 1, 0.7 } }, { d = 0.12, yeux = 0 }, { d = 0.16, noir = true },
+			{ d = 0.36, coupe = true, yeux = 1, l = 4.9, y = -0.65 }, { d = 0.1, yeux = 0 }, { d = 0.14, noir = true },
+			{ d = 0.32, coupe = true, yeux = 1, l = 3, y = -0.45, v = 0.2, son = { OS, 1.2, 0.9 } },
 		},
 	},
 	bouffon = {
-		boite = { -- le diable à ressort : trois notes, puis il jaillit et se balance
+		boite = { -- le diable à ressort : trois notes, puis il jaillit et rebondit, bien en face
 			{ d = 0.24, noir = true, son = { GRELOT, 0.8, 0.8 } },
 			{ d = 0.24, noir = true, son = { GRELOT, 0.9, 1 } },
 			{ d = 0.42, noir = true, son = { GRELOT, 1, 1.25 } },
 			{ d = 0, coupe = true, l = 4.6, y = 3.2, f = 40, son = { GRELOT, 2, 0.7 } },
-			{ d = 0.1, y = -1.1, i = 22 },
-			{ d = 0.12, y = 0.2, i = -20 },
-			{ d = 0.12, y = -0.7, i = 13 },
-			{ d = 0.12, y = -0.3, i = -7 },
-			{ d = 0.3, i = 0 },
+			{ d = 0.1, y = -1.1 }, { d = 0.12, y = 0.2 }, { d = 0.12, y = -0.7 }, { d = 0.12, y = -0.3 },
+			{ d = 0.3 },
 		},
-		toupie = { -- sa tête fait un tour complet, cran par cran, comme une boîte à musique. Le corps, lui, ne bouge pas
-			{ d = 0.3, coupe = true, l = 4.6, y = -0.7, f = 38 },
-			{ d = 0.12, t = 90, son = { OS, 1, 1.3 } }, { d = 0.12 },
-			{ d = 0.12, t = 180, son = { OS, 1.1, 1.2 } }, { d = 0.3 },
-			{ d = 0.12, t = 270, son = { OS, 1.2, 1.1 } }, { d = 0.1 },
-			{ d = 0.1, t = 360, son = { OS, 1.6, 0.8 } },
-			{ d = 0.3, l = 3.6 },
+		sourire = { -- immobile. Son sourire grandit, cran par cran, comme une boîte à musique
+			{ d = 0.45, coupe = true, l = 4.6, y = -0.7, f = 38 },
+			{ d = 0.1, v = 0.25, son = { OS, 1, 1.3 } }, { d = 0.3 },
+			{ d = 0.1, v = 0.5, l = 4.1, son = { OS, 1.1, 1.15 } }, { d = 0.3 },
+			{ d = 0.1, v = 0.75, l = 3.6, son = { OS, 1.4, 0.95 } },
+			{ d = 0.25 },
 		},
 		soleil = { -- un, deux, trois : à chaque noir il est plus près, et il sourit plus
 			{ d = 0.36, coupe = true, l = 9, y = -1.2, f = 34, son = { GRELOT, 0.6, 1 } }, { d = 0.24, noir = true },
-			{ d = 0.3, coupe = true, l = 5.4, y = -0.7, i = 12, v = 0.25, son = { GRELOT, 1, 0.9 } }, { d = 0.2, noir = true },
-			{ d = 0.26, coupe = true, l = 2.9, y = -0.3, i = -16, v = 0.5, son = { GRELOT, 1.5, 0.75 } }, { d = 0.3, noir = true },
+			{ d = 0.3, coupe = true, l = 5.4, y = -0.7, v = 0.25, son = { GRELOT, 1, 0.9 } }, { d = 0.2, noir = true },
+			{ d = 0.26, coupe = true, l = 2.9, y = -0.3, v = 0.5, son = { GRELOT, 1.5, 0.75 } }, { d = 0.3, noir = true },
 		},
 	},
 	creature = {
-		dos = { -- elle pleure, de dos. Sa tête se retourne ; son corps, non
-			{ d = 1.05, coupe = true, l = 5.4, y = -0.9, f = 36, a = 180, p = -20, tremble = 1, son = { 9113983944, 5, 0.9 } },
-			{ d = 0.35, tremble = 0, p = -6 },
-			{ d = 0.16, t = 180, p = 0, son = { OS, 1.8, 0.75 } },
-			{ d = 0.45, l = 4.2 },
+		pleurs = { -- elle pleure, la tête basse. Elle s'arrête d'un coup, et te regarde
+			{ d = 1.05, coupe = true, l = 4.8, y = -0.8, f = 36, p = -14, tremble = 1, son = { 9113983944, 5, 0.9 } },
+			{ d = 0.35, tremble = 0 },
+			{ d = 0.12, p = 0, son = { OS, 1.8, 0.75 } },
+			{ d = 0.45, l = 3.8 },
 		},
-		plafond = { -- elle est déjà au-dessus de toi, à l'envers, et sa bouche s'allonge sans un bruit
-			{ d = 0.5, coupe = true, l = 4, y = -0.5, f = 40, r = 180 },
+		silence = { -- elle est déjà là, et sa bouche s'allonge sans un bruit
+			{ d = 0.5, coupe = true, l = 4, y = -0.5, f = 40 },
 			{ d = 0.9, v = 1, l = 3.2, son = { 9114039642, 1.2, 0.6, 1.5 } },
 			{ d = 0.2, noir = true },
 		},
 		couloir = { -- on suit son cou, trop long, jusqu'à un visage qui regardait déjà
-			{ d = 0, coupe = true, l = 2.8, y = -3.4, f = 44, p = -22 },
+			{ d = 0, coupe = true, l = 2.8, y = -3.4, f = 44, p = -12 },
 			{ d = 1.05, y = -0.7, son = { 9113983944, 4, 0.7 } },
-			{ d = 0.3, p = -24, i = 10 },
-			{ d = 0.08, p = 0, i = 0, l = 2.4, son = { OS, 1.4, 1 } },
+			{ d = 0.3 },
+			{ d = 0.08, p = 0, l = 2.4, son = { OS, 1.4, 1 } },
 			{ d = 0.12 },
 		},
 	},
@@ -1347,6 +1341,45 @@ function UI.scenette(qui) -- UI.essai : en imposer une (outils/test_scenettes.mj
 	return derniere and UI.SCENETTES[qui][derniere]
 end
 local OUVERTS = { Head = 0, Quart = 0.25, Mi = 0.5, Trois = 0.75, Cri = 1 }
+-- Le corps qu'on copie est celui de la partie : penché, le bras levé, la tête tournée ailleurs. On le remet debout, droit, tête devant : sinon son visage arrive de côté, voire à l'envers.
+function UI.redresser(double)
+	local racine, liens = double:FindFirstChild("HumanoidRootPart"), {}
+	local function lier(a, b, ecart)
+		if a and b and a:IsDescendantOf(double) and b:IsDescendantOf(double) then
+			liens[a], liens[b] = liens[a] or {}, liens[b] or {}
+			table.insert(liens[a], { b, ecart })
+			table.insert(liens[b], { a, ecart:Inverse() })
+		end
+	end
+	for _, l in double:GetDescendants() do
+		if l:IsA("AnimationConstraint") then
+			if l.Attachment0 and l.Attachment1 then
+				lier(l.Attachment0.Parent, l.Attachment1.Parent, l.Attachment0.CFrame * l.Attachment1.CFrame:Inverse())
+			end
+		elseif l:IsA("WeldConstraint") then
+			if l.Part0 and l.Part1 then
+				lier(l.Part0, l.Part1, l.Part0.CFrame:ToObjectSpace(l.Part1.CFrame))
+			end
+		elseif l:IsA("Weld") then
+			l.C0 = l:GetAttribute("Repos") or l.C0 -- mâchoire, oreilles, paupières : comme au repos
+			lier(l.Part0, l.Part1, l.C0 * l.C1:Inverse())
+		end
+	end
+	if not racine then
+		return
+	end
+	local places, file = { [racine] = CFrame.identity }, { racine }
+	while #file > 0 do
+		local p = table.remove(file)
+		p.CFrame = places[p]
+		for _, l in liens[p] or {} do
+			if not places[l[1]] then
+				places[l[1]] = places[p] * l[2]
+				table.insert(file, l[1])
+			end
+		end
+	end
+end
 function UI.jumpscare(scene, source, sons, f, secouer)
 	local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1.2, 1.2), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = Color3.new(), ZIndex = 5, Ambient = Color3.new(), LightColor = Color3.new(), LightDirection = Vector3.new(0.25, 1, 0.7) })
 	local monde = Instance.new("WorldModel")
@@ -1358,7 +1391,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 			p.Transparency = p:GetAttribute("Avant") or p.Transparency
 		end
 	end
-	double:PivotTo(CFrame.new())
+	UI.redresser(double)
 	if not double:GetAttribute("Sculpte") then
 		UI.gueule(double)
 	end
@@ -1393,9 +1426,9 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 	cam.FieldOfView = 62
 	cam.Parent = vue
 	vue.CurrentCamera = cam
-	-- Dans le noir, il ne reste que ses yeux : loin d'un côté, puis plus près de l'autre, la tête penchée… puis plus rien. C'est ce vide qui fait peur.
+	-- Dans le noir, il ne reste que ses yeux : de face, tout près… puis plus rien. C'est ce vide qui fait peur.
 	-- Une fois sur trois, il n'y a qu'un seul regard : on ne peut pas s'y habituer.
-	local face, cote = tete.Position + Vector3.yAxis * haut, math.random() < 0.5 and -1 or 1
+	local face = tete.Position + Vector3.yAxis * haut
 	local yeux, paire = {}, {}
 	for _, p in double:GetDescendants() do
 		if p.Name == "Eyes" then
@@ -1411,9 +1444,9 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 	end
 	local droit, axe = face, CFrame.new(tete.Position - Vector3.yAxis * taille * 0.5)
 	local tourne = CFrame.identity
-	local function poser(p, t, i) -- la tête, tout ce qu'elle porte compris : levée, tournée, inclinée
+	local function poser(p) -- la tête, tout ce qu'elle porte compris, levée ou baissée. Jamais tournée : il te regarde
 		leve = p
-		tourne = axe * CFrame.Angles(0, math.rad(t or 0), 0) * CFrame.Angles(math.rad(p), 0, math.rad(i or 0)) * axe:Inverse()
+		tourne = axe * CFrame.Angles(math.rad(p), 0, 0) * axe:Inverse()
 		face = tourne * droit
 		for piece, place in portes do
 			piece.CFrame = tourne * place
@@ -1425,7 +1458,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 		end
 	end
 	local function jouer(scenette) -- la petite scène d'avant le cri
-		local e = { v = 0, l = 4, y = -0.5, h = 0, x = 0, a = 0, f = 36, r = 0, p = 0, t = 0, i = 0, yeux = 1, mache = 0, tremble = 0 }
+		local e = { v = 0, l = 4, y = -0.5, h = 0, f = 36, p = 0, yeux = 1, mache = 0, tremble = 0 }
 		local borgne, brins, instant = false, {}, 0
 		vue.Ambient, vue.LightColor = Color3.fromRGB(124, 102, 98), Color3.fromRGB(222, 190, 172)
 		for _, pas in scenette do
@@ -1456,7 +1489,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 					return de[cle] + (e[cle] - de[cle]) * u
 				end
 				instant += 0.016
-				poser(v("p") + v("tremble") * math.sin(instant * 26) * 2.4, v("t"), v("i"))
+				poser(v("p") + v("tremble") * math.sin(instant * 26) * 2.4)
 				UI.visage(visages, v("v"))
 				mordre(2 + v("v") * 38 + v("mache") * (5 + 5 * math.sin(instant * 13)))
 				for p, ouvert in yeux do
@@ -1464,14 +1497,10 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 					p.Size = ouvert * Vector3.new(1, math.max(o, 0.02), 1)
 					p.Transparency = o < 0.05 and 1 or 0
 				end
-				local vise = droit + Vector3.new(v("x"), v("y"), 0)
-				local autour = CFrame.Angles(0, math.rad(v("a")), 0)
-				vue.LightDirection = autour * Vector3.new(0.25, 1, 0.7) -- d'en dessous, comme une lampe tenue sous le menton
-				if v("a") > 90 then -- de dos, c'est le crâne qu'on vise
-					vise = Vector3.new(tete.Position.X, vise.Y, tete.Position.Z)
-				end
+				local vise = droit + Vector3.new(pente, 1, 0) * v("y")
+				vue.LightDirection = Vector3.new(0.25, 1, 0.7) -- d'en dessous, comme une lampe tenue sous le menton
 				cam.FieldOfView = v("f")
-				cam.CFrame = CFrame.lookAt(vise + autour * Vector3.new(0, v("h"), -v("l")), vise) * CFrame.Angles(0, 0, math.rad(v("r")))
+				cam.CFrame = CFrame.lookAt(vise + Vector3.new(0, v("h"), -v("l")), vise) * CFrame.Angles(0, 0, math.atan(pente))
 				task.wait()
 			until os.clock() - t0 >= pas.d
 			if UI.temoin then
@@ -1490,8 +1519,8 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 		poser(0)
 		mordre(2)
 	end
-	local function regard(distance, decalage, penche, duree)
-		cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * distance, face) * CFrame.Angles(0, math.rad(decalage), math.rad(penche))
+	local function regard(distance, duree)
+		cam.CFrame = CFrame.lookAt(face - Vector3.zAxis * taille * distance, face) * CFrame.Angles(0, 0, math.atan(pente))
 		vue.Visible = true
 		for p, ouvert in yeux do
 			p.Size = Vector3.new(ouvert.X, 0.02, ouvert.Z)
@@ -1509,7 +1538,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 	else
 		local aspire = UI.son(f.attente[1], f.attente[2], f.attente[3], f.attente[4])
 		if sort < 0.75 then
-			regard(plans and 2.6 or 5, cote * -9, cote * 24, 0.3)
+			regard(plans and 2.6 or 5, 0.3)
 			aspire:Destroy() -- coupé net
 			task.wait(0.22)
 		else
@@ -1538,7 +1567,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 		end
 		vue.Visible = doux or t < 0.56 or t > 0.62 -- l'image saute, une seule fois : pas de clignotement, dangereux pour les épileptiques
 		local force = doux and 0 or mordu and 5 * (1 - mord * 0.5) or 4.5 * math.max(1 - t * 2.2, 0.18) -- le choc, puis un tremblement : il te fixe
-		local tordu = doux and 0 or mordu and -9 * cote or t < 0.24 and 7 * cote or 19 * cote -- la tête se casse d'un coup sur le côté
+		local tordu = math.deg(math.atan(pente)) -- bien en face, du premier instant au dernier
 		local cible, oeil
 		local champ = 78 + (doux and 4 or 22) * (mordu and mord or 1 - a)
 		if plans then -- les six temps de la planche : il est loin, il approche, son visage se défait, la mâchoire s'ouvre, il est sur toi
@@ -1565,8 +1594,8 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 				mordre(n)
 			end
 			cible = face + Vector3.new(pente, 1, 0) * entre(4)
-			oeil = cible + Vector3.new(entre(8) * cote, entre(5), -entre(3))
-			champ, tordu = entre(6), doux and 0 or math.abs(pente) > 0.15 and math.deg(math.atan(pente)) * math.min(t / 0.5, 1) or entre(7) * cote -- une tête déjà penchée : l'image se redresse pendant qu'il crie, il finit bien en face
+			oeil = cible + Vector3.new(0, entre(5), -entre(3))
+			champ = entre(6)
 		else
 			cible = face - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
 			oeil = cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -taille * (3.4 - 1.55 * a - 0.55 * mord))
