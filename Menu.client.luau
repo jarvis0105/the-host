@@ -19,7 +19,7 @@ local pieces = joueur:WaitForChild("leaderstats"):WaitForChild("Pièces")
 local hub = UI.ecran("Hub", 5)
 UI.adapter(hub)
 local pages, ouverte = {}, nil -- [nom] = { titre, construire(corps) }
-local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = true, tuto = false, vocal = "ouvert" }
+local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, vocal = "ouvert" }
 
 ---------------------------------------------------------------- Accueil : argent et niveau, en haut à droite
 
@@ -614,6 +614,7 @@ end, "h_quete" }
 ---------------------------------------------------------------- Réglages
 
 local function appliquer()
+	UI.parler(joueur:GetAttribute("Langue") or reglages.langue)
 	UI.musique.Volume, UI.effets.Volume, UI.secousses, UI.details = reglages.musique, reglages.effets, reglages.secousses, reglages.details
 end
 local function regler(nom, valeur)
@@ -641,6 +642,10 @@ pages.reglages = { "PARAMÈTRES", function(p)
 	end)
 	choix(p, 150, "Détails d'ambiance", { { true, "Oui" }, { false, "Non" } }, reglages.details, function(v) -- « Non » : pour un appareil qui rame
 		regler("details", v)
+		rafraichir("reglages")
+	end)
+	UI.choix(p, { { "fr", "Français" }, { "en", "English" } }, UI.langue, UDim2.fromOffset(232, 42), UDim2.fromOffset(598, 102), function(v)
+		regler("langue", v)
 		rafraichir("reglages")
 	end)
 	gauche(texte(p, "Touches", UDim2.fromOffset(300, 28), UDim2.fromOffset(4, 206), 26, C.JAUNE))
@@ -948,6 +953,7 @@ end
 local menu = cadre(pied, { Size = UDim2.fromOffset(230, 304), BackgroundTransparency = 1 })
 local echelleMenu, neuf = Instance.new("UIScale"), nil
 echelleMenu.Parent = menu
+local lignes = {}
 for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutique" }, { "Inventaire", "h_sacados", "inventaire" }, { "Quêtes", "h_quete", "quetes" }, { "Paramètres", "h_rouage", "reglages" } } do
 	local b = cadre(menu, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(0, (k - 1) * 62), Size = UDim2.fromOffset(230, 56), BackgroundColor3 = k == 1 and C.JAUNE or C.CUIR, BackgroundTransparency = k == 1 and 0 or 0.06 })
 	lisere(b)
@@ -966,11 +972,25 @@ for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutiq
 		end
 		basculerPage(d[3])
 	end)
+	lignes[k] = b
 	if d[3] == "boutique" then -- jusqu'à la première visite
 		neuf = cadre(b, { Position = UDim2.new(1, -22, 0.5, -6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.SANG })
 		arrondir(neuf, 6, 0)
 	end
 end
+-- Avant le premier objet livré : jouer, la boutique, les paramètres. Inventaire et quêtes arrivent ensuite, quand ils veulent dire quelque chose.
+local function trierMenu()
+	local rang = 0
+	for k, b in lignes do
+		b.Visible = total.Value > 0 or k ~= 3 and k ~= 4
+		if b.Visible then
+			b.Position = UDim2.fromOffset(0, rang * 62)
+			rang += 1
+		end
+	end
+end
+total.Changed:Connect(trierMenu)
+trierMenu()
 -- Le micro, à côté du nom. Point vert : on t'entend ; gris : coupé ou absent.
 local voixBouton = bouton(pied, "", C.CUIR, UDim2.fromOffset(46, 46), UDim2.fromOffset(354, 14), function()
 	basculerPage("vocal")

@@ -1437,9 +1437,14 @@ return function(o)
 		end
 		return n
 	end
+	function P.plein(joueur)
+		local e = etat[joueur]
+		return e ~= nil and #e.sac > 0 and places(e) >= P.capacite(joueur, e)
+	end
 	local function capacite(joueur, e)
 		return CONFIG.Places + (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PlacesCostaud or 0) + (joueur:GetAttribute("Outil") == "outil_sacoche" and CONFIG.PlacesSacoche or 0)
 	end
+	P.capacite = capacite
 	-- Le sac se voit sur le dos : plus il est gros, plus le raton vaut la peine d'être poursuivi.
 	local function majSac(joueur)
 		local e = etat[joueur]
@@ -2260,7 +2265,7 @@ return function(o)
 		local novice = false -- la première partie se joue sans règle en plus
 		for _, j in joueurs do
 			local e = etat[j]
-			novice = novice or e.total.Value == 0 and (e.faits.manche or 0) == 0
+			novice = novice or (e.faits.manche or 0) < 3 -- d'abord les règles, les surprises ensuite
 		end
 		if not novice and rng:NextNumber() < CONFIG.ChanceContrat then
 			local noms = {}
@@ -2474,6 +2479,7 @@ return function(o)
 		end
 		-- Chargée, la camionnette file vers l'horizon. À la dernière livraison, tout le convoi part, les ratons libres à l'arrière : c'est le film de fin.
 		local dernier = m.livres >= m.quota
+		P.troubler(CONFIG.Sommeil.livraison, ZONE) -- un moteur qui démarre
 		local partants, equipage, cerf = ranger(e.sac, dernier, joueur), {}, nil
 		if dernier then
 			m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
@@ -2505,7 +2511,7 @@ return function(o)
 			total = math.floor(total * 1.25)
 			o.alerte({ joueur }, "Travail d'équipe : +25 % !", VERT, 2)
 		end
-		e.endurance, e.vie = 100, math.min(e.vie + (m.contrat.soin or 1), CONFIG.Vies)
+		e.endurance, e.vie = 100, math.min(e.vie + 1, CONFIG.Vies)
 		joueur:SetAttribute("Vie", e.vie)
 		m.argent += total
 		tableau:SetAttribute("Livres", m.livres)
@@ -3070,6 +3076,101 @@ return function(o)
 		etat[bot] = { equipe = {}, stock = {}, passes = {}, endurance = 100, prochainBruit = 0, etape = 99 }
 		return bot
 	end
+	-- Le sommeil. `m.sommeil` : { jauge, dernier bruit, réveil au plus tard } tant qu'il dort, sinon rien.
+	local SOMMEIL = CONFIG.Sommeil
+	function P.endormir(m, jauge)
+		local c, joue = m.proprio, typeof(m.proprio) == "Instance"
+		local limite = joue and SOMMEIL.joueur - (o.consommer(c, "cafe") and SOMMEIL.cafe or 0) or nil
+		m.couche = m.couche or o.manche().apparitionProprio.Position
+		m.reveil, m.sommeil = math.huge, { jauge or 0, os.clock(), limite and os.clock() + limite }
+		m.ronfle = os.clock() + 2
+		c:SetAttribute("Reveil", workspace:GetServerTimeNow() + (limite or 9999))
+		P.pose(c, "dort")
+		tableau:SetAttribute("Sommeil", jauge or 0)
+		o.vitesseProprio()
+	end
+	function P.reveiller()
+		local m = o.manche()
+		if not (m and m.sommeil and m.proprio) then
+			return
+		end
+		m.sommeil, m.reveil = nil, os.clock() + SOMMEIL.lever
+		m.prochaineFrappe = m.reveil
+		m.proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + SOMMEIL.lever)
+		m.proprio:SetAttribute("Pose", nil)
+		tableau:SetAttribute("Sommeil", nil)
+		for j, s in m.intrus do
+			if s ~= "parti" then
+				o.alerte({ j }, chasseur().nom .. " est réveillé… COUREZ !", ROUGE, 2.5)
+			end
+		end
+		local h = racine(m.proprio)
+		if h then
+			o.rugir(h.Position)
+		end
+		task.delay(SOMMEIL.lever + 0.05, function()
+			if o.manche() == m and not m.finie then
+				o.vitesseProprio()
+			end
+		end)
+	end
+	-- Un bruit pendant son sommeil. À plusieurs, chacun pèse un peu moins. Rend vrai s'il dormait.
+	function P.troubler(force, ou)
+		local m = o.manche()
+		local h = m and m.sommeil and not m.finie and racine(m.proprio)
+		if not h then
+			return false
+		end
+		m.sommeil[1] += force * (m.contrat.sommeil or 1) * math.clamp(1.5 - (ou - h.Position).Magnitude / 80, 0.5, 1.5) / math.sqrt(math.max(#m.ordre, 1))
+		m.sommeil[2] = os.clock()
+		if m.sommeil[1] >= 100 then
+			P.reveiller()
+			o.effetClient:FireClient(m.proprio, "leurre", ou) -- il sait d'où venait le bruit de trop
+		end
+		return true
+	end
+	local function dormir(m, t) -- dix fois par seconde
+		local z, h = m.sommeil, racine(m.proprio)
+		if t > z[2] + SOMMEIL.calme then
+			z[1] = math.max(z[1] - SOMMEIL.baisse * 0.1, 0)
+		end
+		tableau:SetAttribute("Sommeil", math.floor(z[1] / 4) * 4)
+		if z[3] and t > z[3] then
+			P.reveiller()
+		elseif h and t > m.ronfle then -- son ronflement dit où il est ; il s'accélère quand il va se réveiller
+			m.ronfle = t + 4.6 - z[1] * 0.025
+			o.jouerSon("renifle", h.Position, 0.9, 0.42 + z[1] * 0.002, 90)
+		end
+	end
+	-- Éliminé, on hante : un placard claque loin des copains, et le chasseur y va.
+	function P.hanter(joueur)
+		local m, e, t = o.manche(), etat[joueur], os.clock()
+		if not (m and e and m.proprio) or m.finie or m.intrus[joueur] ~= "attrape" or t < (e.hante or 0) then
+			return
+		elseif m.sommeil then
+			o.alerte({ joueur }, "Il dort : ne le réveille pas !", nil, 1.6)
+			return
+		end
+		local choix, loin = nil, 0
+		for _, a in m.maison.armoires do
+			local pres = 60
+			for j, s in m.intrus do
+				local h = s == "actif" and racine(j)
+				pres = h and math.min(pres, (h.Position - a.Position).Magnitude) or pres
+			end
+			pres += math.random() * 25
+			if pres > loin then
+				choix, loin = a, pres
+			end
+		end
+		if choix then
+			e.hante = t + CONFIG.Hanter
+			joueur:SetAttribute("Hante", workspace:GetServerTimeNow() + CONFIG.Hanter)
+			o.jouerSon("porte", choix.Position, 1.2, 0.8)
+			o.effetClient:FireClient(m.proprio, "leurre", choix.Position)
+			o.alerte({ joueur }, "Un placard claque : il va voir", nil, 1.8)
+		end
+	end
 	function P.retirerBot(bot)
 		etat[bot] = nil
 		tableau:SetAttribute("Niveau", nil)
@@ -3150,9 +3251,11 @@ return function(o)
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge = nil, nil, nil, 0
 		local guet = 1.4 -- combien de temps il reste à écouter
+		local calme = os.clock() -- la dernière fois qu'il a entendu quelque chose
 		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
 		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
 		bot.entendre = function(nom, a)
+			calme = os.clock()
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
 			if p then -- un bruit donne une direction, pas une position exacte
 				-- Les bruits se font concurrence : il garde sa piste, sauf si c'est le même raton, un bruit plus proche, ou s'il n'entend plus rien depuis un moment.
@@ -3480,6 +3583,29 @@ return function(o)
 			end
 
 			allure("marche", RONDE)
+			-- Plus rien à entendre, personne à garder : il retourne se coucher.
+			if not m.alarme and (m.siestes or 0) < SOMMEIL.siestes and t > math.max(calme, vueA) + SOMMEIL.rendort then
+				local libreEncore = true
+				for _, s in m.intrus do
+					libreEncore = libreEncore and s ~= "cage" and s ~= "aterre"
+				end
+				local arrive = libreEncore and aller(m.couche)
+				if arrive then
+					m.siestes, ronde = (m.siestes or 0) + 1, nil
+					humain:MoveTo(h.Position)
+					P.endormir(m, 30)
+					for j, s in m.intrus do
+						if s == "actif" then
+							o.alerte({ j }, chasseur().nom .. " se rendort… Plus un bruit.", VERT, 2.5)
+						end
+					end
+				elseif arrive == false then
+					calme = t -- le chemin est coupé, ou il a quelqu'un à garder
+				end
+				if arrive ~= false then
+					return
+				end
+			end
 			-- 4. Sa ronde : souvent vers ce qu'il reste à voler, parfois vers les cages.
 			if not ronde then
 				local restes, enCage = {}, false
@@ -3666,6 +3792,7 @@ return function(o)
 			for _, x in m.intrus do
 				aTerre = aTerre or x == "aterre"
 			end
+			aider(j, "sommeil", m.sommeil ~= nil and m.sommeil[1] > 12)
 			aider(j, "poursuite", t < (e.poursuite or 0))
 			aider(j, "proche", d < 40 and t > m.reveil and j:GetAttribute("Allure") ~= "discret")
 			aider(j, "copain", aTerre)
@@ -3717,7 +3844,7 @@ return function(o)
 			end
 			o.alerte(tous, c.nom .. ". " .. (m.commande and c.effet:format(m.commande) or c.effet), rgb(255, 190, 60), 5)
 		end
-		if c.coupures and t > m.reveil + 6 then
+		if c.coupures and m.diff.duree - m.fin + t > 25 then
 			if m.noir and t > m.noir then
 				m.noir = nil
 				o.couperCourant(m.maison, false)
@@ -3743,6 +3870,9 @@ return function(o)
 		if hp and hp.Position.Z < LIMITE and hp.Position.Y > -60 then -- les camionnettes sont aux ratons
 			m.proprio.Character:PivotTo(CFrame.new(math.clamp(hp.Position.X, -38, 38), hp.Position.Y, LIMITE + 5) * hp.CFrame.Rotation)
 			o.alerte({ m.proprio }, "Ça pue trop par là. Garde ta maison !", nil, 1.6)
+		end
+		if m.sommeil and m.proprio then
+			dormir(m, t)
 		end
 		local tracer = t > prochaineTrace
 		if tracer then

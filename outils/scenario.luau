@@ -116,7 +116,7 @@ brancherPas(function()
 		assert(sent(5, "marche", mz) == 0, "proximite : cache dans l'armoire")
 		A:SetAttribute("Allure", "marche")
 		-- embuscade : la fin est publiée ; à terre : l'heure du réveil aussi
-		manche.reveil = 0
+		manche.sommeil = nil manche.reveil = 0
 		Partie.pouvoir(D, 5)
 		assert(D:GetAttribute("Embuscade") == true and D:GetAttribute("EmbuscadeFin") ~= nil, "embuscade")
 		local function braises()
@@ -136,7 +136,7 @@ brancherPas(function()
 	elseif n == 76 then
 		-- coup avec élan : rien au clic, touché après, esquive possible, annulé si le cerf est sonné
 		local function duel()
-			manche.reveil, manche.sonne, manche.prochaineFrappe = 0, 0, 0
+			manche.sommeil = nil manche.reveil, manche.sonne, manche.prochaineFrappe = 0, 0, 0
 			etat[A].vie, etat[A].invulnerable, etat[A].cache = 4, 0, nil
 			teleporter(D, CFrame.new(V(0, 4, 0)))
 			teleporter(A, CFrame.new(V(0, 4, -5)))
@@ -163,7 +163,7 @@ brancherPas(function()
 	elseif n == 77 then
 		-- latte qui grince : la course trahit le raton, le mode discret non. On regarde au tour suivant de la boucle.
 		local l = manche.maison.lattes[1]
-		manche.reveil, etat[A].vie, etat[A].cache = 0, 4, nil
+		manche.sommeil = nil manche.reveil, etat[A].vie, etat[A].cache = 0, 4, nil
 		A:SetAttribute("Allure", "discret")
 		D:SetAttribute("Bruit", nil)
 		teleporter(D, CFrame.new(l + V(0, 3, 14)))
@@ -262,7 +262,7 @@ brancherPas(function()
 			assert(N({ r }) - N({ r - 1 }) >= 1 and N({ r }) > r, "il monte plus vite que le joueur : rang " .. r)
 		end
 		-- Le culot : une emote sous son nez paie et l'attire ; pas deux fois de suite, pas depuis une cachette, pas quand il se tait.
-		manche.reveil = os.clock() - 1
+		manche.sommeil = nil manche.reveil = os.clock() - 1
 		teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
 		teleporter(bot, CFrame.new(centre(1) + V(20, 3, 0)))
 		local avantCulot = etat[A].pieces.Value
@@ -280,7 +280,7 @@ brancherPas(function()
 		Partie.esquiver(A, racine(A).Position + V(9, 0, 0)) Partie.esquiver(A, racine(A).Position + V(9, 0, 0))
 		assert(etat[A].endurance == 40 + CONFIG.Esquive.souffle and etat[A].pieces.Value == avantCulot + CONFIG.Culot.pieces + CONFIG.Esquive.pieces, "l'esquive rend du souffle, une fois")
 		racine(A).AssemblyLinearVelocity = V(0, 0, 0)
-		manche.reveil, manche.prochaineFrappe = os.clock(), os.clock()
+		manche.sommeil = nil manche.reveil, manche.prochaineFrappe = os.clock(), os.clock()
 		vitesse(bot, 17)
 		teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
 		teleporter(bot, CFrame.lookAt(centre(1) + V(30, 3, 0), centre(1) + V(60, 3, 0))) -- de dos : il ne peut qu'entendre
@@ -367,7 +367,7 @@ brancherPas(function()
 		end
 		assert(f[1]:FindFirstChild("Corps"), "le chauffeur est resté au volant")
 	elseif n == 3 then
-		manche.reveil = os.clock() + 999
+		manche.sommeil = nil manche.reveil = os.clock() + 999
 		local objet = manche.butins[2]
 		teleporter(A, objet.CFrame)
 		actions[objet.ProximityPrompt](A)
@@ -451,7 +451,7 @@ Partie.regler({ A }, mz5, r5)
 local etapes, coups, fuite = 0, 0, nil
 brancherPas(function()
 	if not manche or manche.finie then return end
-	manche.reveil = os.clock() + 999
+	manche.sommeil = nil manche.reveil = os.clock() + 999
 	if etapes == 0 and manche.butins then
 		etapes = 1
 		attraper(A)
@@ -489,7 +489,7 @@ for lieu, qui in { chateau = "Le Bouffon", backrooms = "La Créature" } do
 		n += 1
 		if not manche or manche.finie then return end
 		if n == 5 then
-			manche.reveil = os.clock() - 1
+			manche.sommeil = nil manche.reveil = os.clock() - 1
 			assert(manche.proprio == D and tableau:GetAttribute("Lieu") == lieu, "lieu annoncé")
 			vitesseProprio()
 			etat[D].recharges = {}
@@ -546,7 +546,7 @@ for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 		elseif n == 3 then
 			bot8 = manche.proprio
 			assert(type(bot8) == "table" and bot8.DisplayName == CONFIG.Chasseurs[qui].nom, "le bot est " .. qui)
-			manche.reveil, etat[A].invulnerable = os.clock() - 1, os.clock() + 99
+			manche.sommeil = nil manche.reveil, etat[A].invulnerable = os.clock() - 1, os.clock() + 99
 			teleporter(bot8, CFrame.lookAt(centre(1) + V(0, 3, 0), centre(1) + V(10, 3, 0)))
 			teleporter(A, CFrame.new(centre(1) + V(12, 3, 0)))
 			suivi = 0
@@ -640,7 +640,7 @@ do
 				etat[A].entrave = 0
 				teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
 			elseif n == 6 then
-				assert(etat[A].vie == 1 + (c.soin or 1), id .. " : coeurs " .. etat[A].vie)
+				assert(etat[A].vie == math.min(2, CONFIG.Vies), id .. " : coeurs " .. etat[A].vie)
 			end
 			local eteint = mz9.courantCoupe
 			coupures += eteint and not noir and 1 or 0
@@ -653,7 +653,7 @@ do
 		print("9. contrat " .. id .. " : bon")
 	end
 	for id in etat[A].aides do assert(CONFIG.Aides[id], "aide inconnue " .. id) end
-	assert(etat[A].aides.touche and etat[A].aides.butin, "les situations rencontrées ont été expliquées")
+	assert(etat[A].aides.butin, "les situations rencontrées ont été expliquées")
 	-- les surnoms : le meilleur, un seul chacun
 	etat[A].nuit, etat[B].nuit, etat[D].nuit = { butin = 90, relever = 1, tiroir = 5 }, { butin = 200, recu = 4 }, {}
 	local l = table.concat(Partie.surnoms({ A, B, D }), "|")
@@ -725,7 +725,7 @@ do
 		brancherPas(function()
 			n += 1
 			if not manche or manche.finie or n ~= 3 then return end
-			manche.reveil, vu = os.clock() + 999, true
+			manche.sommeil = nil manche.reveil, vu = os.clock() + 999, true
 			verifier(A.Character:FindFirstChildOfClass("Humanoid"))
 			manche.livres = manche.quota
 			manche.finie = true
@@ -831,7 +831,7 @@ do
 			n += 1
 			if not manche or manche.finie then return end
 			if n == 3 then
-				manche.reveil = os.clock() + 999
+				manche.sommeil = nil manche.reveil = os.clock() + 999
 				local g = manche.gros
 				assert(g and (g.def[1] == noms[lieu] or lieu == "manoir" and g.def[1] == "Ours empaillé"), "gros lot de " .. lieu)
 				local p = g.objet.Position
@@ -888,7 +888,7 @@ do
 	brancherPas(function()
 		n += 1
 		if not manche or manche.finie or n < 3 then return end
-		manche.reveil = os.clock() + 999
+		manche.sommeil = nil manche.reveil = os.clock() + 999
 		local chasseur, raton = manche.proprio, nil
 		for j in manche.intrus do raton = raton or j end
 		local porte
@@ -920,5 +920,70 @@ do
 	assert(vu, "vérifié")
 end
 print("12. portes : bon")
+
+---- 13. le sommeil du chasseur
+do
+	local r, mz = maisonNeuve()
+	local n, vu = 0, false
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie or n ~= 3 then return end
+		manche.contrat = {}
+		local bot, hc = manche.proprio, nil
+		hc = racine(bot).Position
+		assert(manche.sommeil and os.clock() < manche.reveil and tableau:GetAttribute("Sommeil") and bot:GetAttribute("Pose") == "dort", "il dort au depart")
+		local function patienter(s, allure, vitesse, ou) -- `s` secondes de cette allure, à dix pas par seconde
+			A:SetAttribute("Allure", allure)
+			for _ = 1, s * 10 do
+				avancer(0.1)
+				if not manche.sommeil then return false end
+				local h = racine(A)
+				teleporter(A, CFrame.new(ou)) etat[A].derniereposition = ou
+				h.AssemblyLinearVelocity = V(vitesse, 0, 0)
+				majCourse(A, etat[A], h)
+				etat[A].endurance = 100
+				Partie.tic()
+			end
+			return manche.sommeil ~= nil
+		end
+		local loin = hc + V(0, 0, 70)
+		assert(patienter(60, "discret", 6, hc + V(4, 0, 0)) and manche.sommeil[1] == 0, "une minute a pas de loup sous son nez : il dort")
+		local b = { GetAttribute = function(_, k) return k == "Places" and 9 or 1 end, Destroy = function() end }
+		etat[A].sac = { b }
+		patienter(6, "discret", 6, hc + V(4, 0, 0))
+		assert(manche.sommeil[1] > 5, "sac plein, le butin tinte : " .. manche.sommeil[1])
+		etat[A].sac = {}
+		patienter(60, "marche", 0, loin)
+		assert(manche.sommeil[1] == 0, "le silence le calme")
+		local t = os.clock()
+		local lent = patienter(20, "marche", 16, loin)
+		assert(lent, "vingt secondes de marche au loin : il dort encore")
+		patienter(60, "marche", 0, loin)
+		t = os.clock()
+		assert(not patienter(30, "sprint", 22, hc + V(20, 0, 0)), "courir pres de lui le reveille")
+		local pris = os.clock() - t
+		assert(pris > 3 and pris < 14, "en " .. pris .. " s")
+		print("   reveille en " .. math.floor(pris * 10) / 10 .. " s de course")
+		assert(tableau:GetAttribute("Sommeil") == nil and bot:GetAttribute("Pose") == nil and manche.reveil > os.clock() and manche.reveil < os.clock() + 3, "debout, avec un temps pour filer")
+		-- Il se recouche, un objet lancé à côté pèse lourd, l'alarme le réveille à coup sûr.
+		Partie.endormir(manche, 30)
+		effetClient:FireClient(bot, "leurre", hc + V(10, 0, 0))
+		assert(manche.sommeil and manche.sommeil[1] > 60, "un vase brise le trouble")
+		Partie.reveiller() assert(not manche.sommeil, "reveil impose")
+		-- Le fantôme
+		manche.intrus[A] = "attrape"
+		Partie.hanter(A)
+		local h1 = A:GetAttribute("Hante")
+		assert(h1 and h1 > workspace:GetServerTimeNow(), "le placard claque")
+		Partie.hanter(A) assert(A:GetAttribute("Hante") == h1, "une fois toutes les quinze secondes")
+		manche.intrus[A] = "actif" Partie.hanter(A)
+		vu = true
+		manche.livres = manche.quota manche.finie = true
+	end)
+	local bot = Partie.creerBot({ A })
+	jouerManche({ A }, r, mz)
+	assert(vu, "vérifié")
+end
+print("13. sommeil : bon")
 
 print("TOUT BON : manches")

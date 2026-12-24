@@ -91,9 +91,11 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre, sans bruit en marche discrète ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
+**Langue** : français ou anglais, d'après le compte Roblox, à changer dans Paramètres. Les scripts s'écrivent en français ; le dictionnaire est `MOTS`, à la fin de `Interface.luau`. La fête de fin se saute avec la touche de saut, si tout le monde le fait.
+
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
-**Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de moins, courant qui saute, chasseur à l'oreille fine, pièges mortels, maison vidée, livraisons qui soignent mieux). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs fait sa première partie. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
+**Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de moins, courant qui saute, chasseur à l'oreille fine, pièges mortels, maison vidée, chasseur au sommeil lourd). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs a fait moins de trois parties. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
 
 **Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
 
@@ -122,7 +124,9 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
  **V** sert à parler si tu as choisi « Touche V ».
 
 ## Règles
-- Manche de 5 min, de 1 à 5 joueurs. Le compte à rebours dure 15 s, 5 s si l'équipe est complète. Seul, on attend 18 s un autre joueur, puis la partie part avec le cerf bot.
+- **Ne réveillez pas le cerf** : le chasseur dort à genoux au fond de la maison. Chaque bruit remplit sa jauge, sous le temps, plus fort de près : courir près de lui le réveille en six secondes environ, marcher prend bien plus longtemps, la marche discrète ne compte pas (sauf sac plein : le butin tinte). Un objet lancé ou une camionnette qui part comptent aussi ; l'alarme du dernier objet le réveille toujours. Deux secondes de silence, et la jauge redescend. Le bot, s'il n'entend ni ne voit plus rien pendant 40 s, retourne se coucher, deux fois au plus. Un vrai joueur chasseur dort 25 s au plus. Réglages : `Sommeil`.
+- **Éliminé** : on regarde la partie, et on fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
+- Manche de 5 min, de 1 à 5 joueurs. Le compte à rebours dure 10 s, 5 s si l'équipe est complète. Seul, on attend 5 s un autre joueur, puis la partie part avec le cerf bot.
 - À plusieurs, le cerf est parfois un bot (30 % des parties, si personne ne demande le rôle). Réglages : `BotCerf` dans `Config.luau`.
 - **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs des ratons : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), sans jamais rattraper un raton qui sprinte sac vide ; un sac plein ou un souffle à bout suffisent à se faire prendre. Une ronde sur cinq passe par le jardin ou la rue (`dehors`). Il voit plus loin, cherche plus longtemps et ruse davantage à mesure que son niveau monte, et les ratons gagnent 4 % de pièces en plus par niveau. Il s'affine aussi pendant la partie, jamais sa vitesse. Il voit devant lui, rien dans le dos ni à travers les murs ; sa tête pivote avant son corps. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
 - Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
@@ -133,7 +137,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison soigne une blessure et rend tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
-- **Un seul coup du chasseur (hache ou charge) met à terre** (`CoupMortel` dans `Config.luau` ; `false` rend l'ancienne règle, deux coups). Un piège à loup blesse ; à la quatrième blessure, on tombe. Les cœurs à l'écran sont l'équipe : un par raton, rouge à terre, éteint en cage ou éliminé. À terre, le raton a 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
+- **Un seul coup du chasseur (hache ou charge) met à terre** (`CoupMortel` dans `Config.luau` ; `false` rend l'ancienne règle, deux coups). Un piège à loup blesse ; à la deuxième blessure, on tombe. Les cœurs à l'écran sont l'équipe : un par raton, rouge à terre, éteint en cage ou éliminé. À terre, le raton a 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.

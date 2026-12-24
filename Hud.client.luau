@@ -114,7 +114,7 @@ local function majEtape()
 		-- Toujours une phrase : à l'essai, la flèche seule ne suffisait pas à comprendre quoi faire.
 		t = pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : tu brilles ! File à la camionnette" or pris > 0 and "Porte ton butin aux camionnettes, derrière la maison" or "Cherche ce qui brille en or sous ta lampe"
 	end
-	if etape.Text ~= t then
+	if UI.lu(etape) ~= t then
 		etape.Text = t
 		tailleObjectif()
 		montrerObjectif()
@@ -280,7 +280,7 @@ end
 ---------------------------------------------------------------- HUD des ratons
 
 local raton = ecranHud("HudRaton")
-local vies = groupe(raton, UDim2.fromOffset(CONFIG.Vies * 20, 18), UDim2.new(), CENTRE)
+local vies = groupe(raton, UDim2.fromOffset(80, 18), UDim2.new(), CENTRE)
 -- Une ombre fondue sous les cœurs et les noms : ils restent lisibles devant une lampe, sans plaque.
 UI.voile(vies, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 14), ZIndex = 0 }, 0, { { 0, 1 }, { 0.3, 0.42 }, { 0.7, 0.42 }, { 1, 1 } })
 -- Un cœur par raton de l'équipe : clair, il est libre ; rouge, à terre ; éteint, en cage, éliminé ou parti. Les blessures des pièges sont à soi, écrites dessous.
@@ -301,17 +301,37 @@ local function majEquipe(liste)
 	equipeVue = cle
 	for k, c in coeurs do
 		c.Visible = vue[k] ~= nil
-		c.Position = UDim2.fromOffset(CONFIG.Vies * 10 + (k - (#liste + 1) / 2) * 20, 9)
+		c.Position = UDim2.fromOffset(40 + (k - (#liste + 1) / 2) * 20, 9)
 		UI.dessiner(c, "h_coeur", vue[k] == "actif" and H.OS or vue[k] == "aterre" and H.ROUGE or H.ETEINT)
 		if vue[k] and vue[k] ~= "actif" then
 			bond(c, 1.8)
 		end
 	end
 end
+-- Le sommeil du chasseur, sous le temps : l'œil s'ouvre à mesure que la jauge monte. Réveillé, elle disparaît.
+local sommeil = groupe(raton, UDim2.fromOffset(230, 40), UDim2.new(0.5, 0, 0, 92), Vector2.new(0.5, 0))
+local sommeilMot = mot(sommeil, "", UDim2.fromOffset(230, 18), UDim2.new(), PETIT, H.OS)
+local sommeilPlein = jauge(sommeil, 190, 5, UDim2.fromOffset(115, 27), CENTRE, H.OS)
+local sommeilVu = 0
+local function majSommeil()
+	local z = tableau:GetAttribute("Sommeil")
+	sommeil.Visible = z ~= nil
+	if z then
+		sommeilMot.Text = z < 34 and "Il dort" or z < 68 and "Il remue…" or "Il va se réveiller !"
+		sommeilMot.TextColor3 = z < 34 and H.CENDRE or z < 68 and H.JAUNE or H.ROUGE
+		animer(sommeilPlein, 0.15, { Size = UDim2.fromScale(z / 100, 1), BackgroundColor3 = sommeilMot.TextColor3 })
+		if z > sommeilVu + 5 then
+			bond(sommeil, 1.12)
+		end
+		sommeilVu = z
+	end
+end
+tableau:GetAttributeChangedSignal("Sommeil"):Connect(majSommeil)
+majSommeil()
 local vieVue = CONFIG.Vies
 au("Vie", function()
 	vieVue = joueur:GetAttribute("Vie") or CONFIG.Vies
-	blesse.Text = vieVue > 0 and vieVue < CONFIG.Vies and "Blessé " .. CONFIG.Vies - vieVue .. " / " .. CONFIG.Vies or ""
+	blesse.Text = vieVue > 0 and vieVue < CONFIG.Vies and "Blessé : encore un piège et tu tombes" or ""
 end)
 -- Les copains, en haut à gauche : leur nom, puis ce qui leur arrive.
 local bande = groupe(raton, UDim2.fromOffset(300, 120), UDim2.new(), Vector2.zero)
@@ -416,7 +436,7 @@ local function majSac()
 	if gros then
 		local q = gros:split(":")
 		local copie = "Dans les pattes : " .. q[1] .. ", $" .. q[2]
-		if nomPris.Text ~= copie then
+		if UI.lu(nomPris) ~= copie then
 			nomPris.Text = copie
 			bond(nomPris, 1.15)
 		end
@@ -780,13 +800,13 @@ local paupieres = {}
 for y = 0, 1 do -- opaque au bord de l'écran, transparent vers le milieu
 	paupieres[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, 0) }, y == 0 and 90 or -90, { { 0, 0 }, { 0.6, 0.1 }, { 1, 1 } })
 end
-local reveil = mot(cerf, "", UDim2.fromOffset(500, 40), UDim2.fromScale(0.5, 0.42), GROS, H.OS, CENTRE)
+local reveil = mot(cerf, "", UDim2.fromOffset(620, 32), UDim2.fromScale(0.5, 0.42), GROS, H.OS, CENTRE)
 local dormait = false
 local function majCapacites()
 	local maintenant = workspace:GetServerTimeNow()
 	local reste = (joueur:GetAttribute("Reveil") or 0) - maintenant
 	local dort = reste > 0
-	reveil.Text = dort and "Tu te réveilles dans " .. math.ceil(reste) or ""
+	reveil.Text = dort and (reste > CONFIG.Sommeil.lever and "Tu dors. Un bruit de trop te réveillera (" .. math.ceil(reste) .. " s au plus)" or "Debout !") or ""
 	if dort ~= dormait then
 		dormait = dort
 		for y = 0, 1 do
@@ -868,9 +888,10 @@ local function basculer()
 	-- Une seule grille pour tous les écrans : l'équipe en haut à gauche, le temps au centre, le plan à droite, le sac en bas.
 	-- Au doigt, les boutons prennent le bas à droite : le sac se range sous le plan, et la consigne passe sous le temps.
 	bande.Position = tactile and UDim2.fromOffset(MARGE + 10, 38) or UDim2.fromOffset(MARGE, MARGE - 6)
-	vies.Position = tactile and UDim2.fromOffset(MARGE + 10 + CONFIG.Vies * 10, 22) or UDim2.new(0.5, 0, 1, -MARGE - 108)
+	vies.Position = tactile and UDim2.fromOffset(MARGE + 50, 22) or UDim2.new(0.5, 0, 1, -MARGE - 108)
 	blesse.Position = UDim2.new(0.5, -110, 0, tactile and 18 or -20) -- au-dessus des cœurs : dessous, c'est la barre de souffle
 	legendeFin = dedans and os.clock() + (role == "proprio" and CONFIG.DelaiProprio + 12 or 16) or 0
+	sommeil.Position = UDim2.new(0.5, 0, 0, tactile and 112 or 92)
 	aide.Position = UDim2.new(0.5, 0, 1, tactile and -40 or -MARGE - 96)
 	local e = plan:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent, e.Scale = plan, tactile and 0.66 or 0.84

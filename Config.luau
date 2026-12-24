@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "54 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "55 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -11,7 +11,7 @@ local CONFIG = {
 	},
 	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
 	-- duree et quota s'ajoutent, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
-	-- coupures : secondes entre deux pannes ; mortel : un piège met à terre comme la hache ; choix : objets en plus du quota (6 d'habitude) ; soin : cœurs par livraison.
+	-- coupures : secondes entre deux pannes ; mortel : un piège met à terre comme la hache ; choix : objets en plus du quota (6 d'habitude) ; sommeil : ce que vaut un bruit pour le réveiller.
 	ChanceContrat = 0.7,
 	Contrats = {
 		commande = { nom = "Commande spéciale", effet = "%s : payé triple", prix = 3 },
@@ -20,7 +20,7 @@ local CONFIG = {
 		oreilles = { nom = "Oreilles fines", effet = "On entend les ratons de plus loin, ratons payés x1,3", ouie = 1.35, gains = 1.3 },
 		perces = { nom = "Pièges mortels", effet = "Un piège à loup met à terre, ratons payés x1,25", mortel = true, gains = 1.25 },
 		videe = { nom = "Maison vidée", effet = "Un objet de moins à livrer, mais bien moins de choix", quota = -1, choix = 2 },
-		cassecroute = { nom = "Casse-croûte", effet = "Chaque livraison soigne deux blessures, ratons payés x0,8", soin = 2, gains = 0.8 },
+		lourd = { nom = "Sommeil lourd", effet = "Il faut deux fois plus de bruit pour le réveiller, ratons payés x0,8", sommeil = 0.5, gains = 0.8 },
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
@@ -88,6 +88,15 @@ local CONFIG = {
 	},
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	DureeAlarme = 90, -- temps restant (au plus) quand il ne manque plus qu'un objet
+	-- Le titre du jeu : le chasseur dort, et c'est le bruit des ratons qui le réveille. Chaque bruit remplit une jauge de 0 à 100, plus fort de près ; le silence la vide.
+	Sommeil = {
+		parStud = 0.15, -- ce que vaut un bruit, par stud de portée (PorteeBruit) : courir remplit la jauge en huit secondes environ
+		leurre = 34, livraison = 20, -- un objet lancé, le diadème pris, un cadenas forcé ; le moteur d'une camionnette
+		calme = 2, baisse = 3, -- après deux secondes de silence, trois points de moins par seconde
+		joueur = 25, cafe = 8, -- un vrai joueur ne dort jamais plus longtemps ; le café noir l'avance
+		lever = 1.6, -- entre le cri et le premier pas : le temps de filer
+		rendort = 40, siestes = 2, -- le bot, s'il n'entend ni ne voit plus rien pendant ce temps, retourne se coucher
+	},
 	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
 	VitesseHub = 16,
 	VitesseIntrus = { discret = 8, marche = 14, sprint = 22 },
@@ -95,7 +104,7 @@ local CONFIG = {
 	PorteeFrappe = 8,
 	RechargeFrappe = 0.9,
 	ElanFrappe = 0.34, -- il s'arme, on le voit venir, puis il frappe : les dégâts tombent quand le coup arrive. Plus long = plus facile à esquiver
-	PorteeBruit = { sprint = 60, marche = 14, porte = 42, latte = 34, tiroir = 26 }, -- distance à laquelle le propriétaire repère le bruit
+	PorteeBruit = { sprint = 60, marche = 14, porte = 42, latte = 34, tiroir = 26, tinte = 16 }, -- distance à laquelle le propriétaire repère le bruit
 	Colonnes = 3,
 	Rangees = 4,
 	TailleCase = 28,
@@ -143,11 +152,12 @@ local CONFIG = {
 	Haltere = 0.7, -- part du poids qui reste
 	PlacesSacoche = 1,
 	CoupMortel = true, -- un seul coup du chasseur (hache, charge) met à terre ; false : un cœur par coup, comme avant
-	Vies = 4,
+	Hanter = 15, -- secondes entre deux bruits d'un raton éliminé
+	Vies = 2, -- deux pièges à loup : blessé, puis à terre
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
-		attenteSeul = 18, -- secondes à attendre un autre joueur avant de lancer une partie seul
+		attenteSeul = 5, -- secondes à attendre un autre joueur avant de lancer une partie seul
 		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
 		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
@@ -238,11 +248,11 @@ local CONFIG = {
 		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin. G : le butin à travers les murs" },
 		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille en silence. G : trois faux bruits" },
 	},
-	CompteARebours = 15, -- dans le cercle de lumière
+	CompteARebours = 10, -- dans le cercle de lumière
 	PiecesTiroir = 15,
 	DureeCapture = 3.8, -- jumpscare, avant le retour à la place
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
-	DureeFete = 12, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
+	DureeFete = 8, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
 	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton discret ou caché. 0 = jamais
 	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir
 	RechargeCourant = 45,
@@ -263,10 +273,11 @@ local CONFIG = {
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
+		sommeil = "Sous le temps : son sommeil. Arrête de courir, la jauge redescend. Pleine, il se lève.",
 		butin = "Le butin brille en or sous ta lampe ({lampe}). Pour le voler, {tenir}.",
 		gros = "Trop gros pour ton sac ! Seul, on avance au pas et tout craque. À deux, ça roule.",
 		sac = "Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.",
-		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit.",
+		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit, sauf sac plein.",
 		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
 		touche = "Un piège te blesse et fait tomber du butin. Une livraison soigne une blessure.",
 		narguer = "Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.",
@@ -278,11 +289,11 @@ local CONFIG = {
 	},
 	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
 	Tuto = {
-		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entrez dans la maison et volez assez d'objets avant la fin du temps." }, { "oeil", "Un chasseur dort au fond. Il se réveille quelques secondes après votre arrivée." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
+		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entrez dans la maison et volez assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
 		{ "1. Trouve le butin", "raton3", { "lampe", "Allume ta lampe ({lampe}) : ce qui se vole brille en or." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
-		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit ; il faut quatre pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
+		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
+		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit, ou deux pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },

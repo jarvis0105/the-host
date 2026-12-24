@@ -2274,6 +2274,9 @@ end
 local effetClient = { evenement = Instance.new("RemoteEvent") }
 effetClient.evenement.Name = "Effet"
 function effetClient:FireClient(joueur, ...)
+	if ... == "leurre" and manche and joueur == manche.proprio and Partie.troubler(CONFIG.Sommeil.leurre, select(2, ...)) then
+		return -- il dormait : le bruit va dans sa jauge
+	end
 	if type(joueur) == "table" then
 		joueur.entendre(...)
 	else
@@ -2996,7 +2999,7 @@ do
 	local function libre(joueur) -- sur la place, pas dans une manche en cours
 		return joueur:GetAttribute("EnPartie") ~= true
 	end
-	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", vocal = "string" }
+	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", vocal = "string", langue = "string" }
 	local ACTIONS = {
 		article = function(joueur, id)
 			if type(id) == "string" and libre(joueur) then
@@ -3022,6 +3025,12 @@ do
 			if type(nom) == "string" then
 				Economie.passe(joueur, nom)
 			end
+		end,
+		passer = function(joueur)
+			joueur:SetAttribute("Passe", true)
+		end,
+		hanter = function(joueur)
+			Partie.hanter(joueur)
 		end,
 		boule = function(joueur)
 			utiliserPouvoir(joueur)
@@ -3156,7 +3165,9 @@ function bruit(joueur, portee)
 		return -- il a l'habitude de fouiller
 	end
 	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
-	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
+	if h and Partie.troubler(portee * CONFIG.Sommeil.parStud, h.Position) then
+		effetClient:FireClient(joueur, "entendu")
+	elseif h and pp and (h.Position - pp.Position).Magnitude <= portee then
 		effetClient:FireClient(manche.proprio, "bruit", joueur.Character)
 		manche.proprio:SetAttribute("Bruit", os.clock())
 		effetClient:FireClient(joueur, "entendu")
@@ -3188,9 +3199,12 @@ local function majCourse(joueur, e, h)
 			jouerSon("couine", h.Position, 0.35) -- il panique
 		end
 		bruit(joueur, CONFIG.PorteeBruit.sprint)
-	elseif v.Magnitude > 10 and os.clock() > e.prochainBruit and type(manche.proprio) == "table" then -- la marche : seul le bot l'entend, de tout près
+	elseif v.Magnitude > 10 and os.clock() > e.prochainBruit and (manche.sommeil or type(manche.proprio) == "table") then -- la marche : seul le bot l'entend, de tout près
 		e.prochainBruit = os.clock() + 1
 		bruit(joueur, CONFIG.PorteeBruit.marche)
+	elseif v.Magnitude > 3 and os.clock() > e.prochainBruit and joueur:GetAttribute("Allure") == "discret" and Partie.plein(joueur) then -- sac plein, le butin tinte
+		e.prochainBruit = os.clock() + 1.4
+		bruit(joueur, CONFIG.PorteeBruit.tinte)
 	end
 end
 
@@ -3707,6 +3721,7 @@ end
 -- Il ne manque qu'un objet : lampes rouges, sirène, le cerf s'énerve et le temps qui reste fond d'un coup.
 local function alarmer(maison)
 	manche.alarme = true
+	Partie.reveiller()
 	manche.fin = math.min(manche.fin, os.clock() + CONFIG.DureeAlarme)
 	tableau:SetAttribute("Alarme", true)
 	maison.teinteLampe = rgb(255, 40, 46)
@@ -3810,7 +3825,17 @@ local function feter(gagnants, perdants, proprio, contreBot)
 	for _, j in presents do
 		effetClient:FireClient(j, "fete", o, chasseurGagne and "LA CHASSE EST BONNE" or "ILS ONT TOUT PRIS !", table.concat(noms, "  •  "), CONFIG.DureeFete, cerf)
 	end
+	for _, j in presents do
+		j:SetAttribute("Passe", nil)
+	end
 	for _ = 1, CONFIG.DureeFete do
+		local restent = false -- tout le monde a sauté la scène ?
+		for _, j in presents do
+			restent = restent or j.Parent and not j:GetAttribute("Passe")
+		end
+		if not restent then
+			break
+		end
 		if not chasseurGagne then
 			eclat(o + V(math.random(-12, 12), 17, 2), { COULEURS.or_, OCRE }, 14, { vitesse = 5, taille = 0.25, duree = 3 })
 		end
@@ -3857,7 +3882,7 @@ local function jouerManche(joueurs, rng, maison)
 		maison = maison,
 		essai = #joueurs == 0, -- le cerf seul en Studio : la manche dure quand même
 		prochaineFrappe = os.clock() + CONFIG.DelaiProprio,
-		reveil = os.clock() + CONFIG.DelaiProprio,
+		reveil = 0,
 		sonne = -math.huge, -- jusqu'à quand le cerf est sonné
 		repit = -math.huge, -- jusqu'à quand il ne peut plus l'être
 		pause = 0, -- laisse finir le dernier jumpscare avant le bilan
@@ -3901,19 +3926,7 @@ local function jouerManche(joueurs, rng, maison)
 		direRole(proprio, "")
 		etape(proprio, 2, "Premiere manche lancee")
 		effetClient:FireClient(proprio, "role", Partie.chasseur().nom:upper(), Partie.chasseur().accueil)
-		local m, delai = manche, CONFIG.DelaiProprio - (consommer(proprio, "cafe") and 3 or 0)
-		m.reveil, m.prochaineFrappe = os.clock() + delai, os.clock() + delai
-		proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + delai)
-		task.delay(delai + 0.05, function()
-			if manche == m then
-				vitesseProprio()
-				alerte(tousLesJoueurs(), Partie.chasseur().nom .. " se réveille… COUREZ !", SANG, 2.5)
-				if racine(proprio) then
-					local cri = Partie.chasseur().cri
-					jouerSon(cri[1], racine(proprio).Position, 2, cri[2], 400)
-				end
-			end
-		end)
+		Partie.endormir(manche)
 	end
 	ambiance(maison)
 
@@ -3993,7 +4006,7 @@ local function jouerManche(joueurs, rng, maison)
 			if e and h and s == "actif" then
 				majCourse(j, e, h)
 				-- Bord rouge : de plus en plus vif quand il approche (paliers, pour ne pas inonder le réseau).
-				local niveau = distance < CONFIG.PorteeDanger and 0.3 + math.floor(distance / CONFIG.PorteeDanger * 7) / 10 or 1
+				local niveau = distance < CONFIG.PorteeDanger and not manche.sommeil and 0.3 + math.floor(distance / CONFIG.PorteeDanger * 7) / 10 or 1
 				j:SetAttribute("Danger", niveau)
 			end
 		end

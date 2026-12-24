@@ -17,7 +17,7 @@ Un manoir plein de trésors. Un cerf qui déteste les visiteurs. 5 minutes pour 
 
 RATONS
 - Vole le butin et charge-le dans la camionnette
-- Marche doucement : le cerf t'entend
+- Il dort : chaque bruit le réveille un peu plus
 - Cache-toi, relève tes copains, ouvre leur cage
 - 4 classes : Costaud, Ombre, Cerveau, Chaos
 - Ose le Diadème maudit : il compte double, mais le cerf est prévenu
@@ -31,6 +31,31 @@ Seul ? Un cerf joué par l'ordinateur t'attend.
 Quêtes chaque jour, cadeau quotidien, salons privés entre amis.
 
 Premier jeu, encore en test : dis-nous ce qui cloche !
+```
+
+**Description en anglais** (à mettre en premier : le public de Roblox est surtout anglophone ; miniatures `-en`) :
+
+```
+He's asleep. Keep it that way.
+
+1 to 4 raccoon burglars. 1 hunter in the house. Every sound you make fills his gauge.
+Fill it up, and he wakes.
+
+RACCOONS
+- Steal the loot and load the van
+- Sneak, don't run: he hears you
+- Hide, revive your friends, open their cage
+- Out? Slam a cupboard to lure him away
+
+HUNTER
+- Wake up, listen, follow the tracks
+- Charge, set traps, ambush
+- Catch them all before time runs out
+
+3 places, 3 hunters: the Deer, the Jester, the Creature.
+Playing alone? A computer hunter is waiting.
+
+First game, still in testing: tell us what's wrong!
 ```
 
 **Texte promotionnel** (à partager) :

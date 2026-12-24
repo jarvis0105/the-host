@@ -31,8 +31,8 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  for(const[k,v]of[["Marteau",true],["Projectile",true],["Marteau",undefined],["Projectile",undefined],["Recharge1",n()+5]]){A(k,v);pas()}
  // fin, place, puis cerf
  A("EnPartie",false);for(const k of["Vie","Sac","SacMax","Statut","Recharge1","Classe"])A(k,undefined);pas();T("Livres",0);
- joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+13);A("EnPartie",true);pas();veut("HudCerf","Tu te réveilles");veut("HudCerf","Flair :");veut("Hud","Protège ton butin");
- A("Reveil",n()-20);pas();veut("HudCerf","Tu te réveilles",false);veut("HudCerf","Flair :",false);
+ joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+13);A("EnPartie",true);pas();veut("HudCerf","Tu dors");veut("HudCerf","Flair :");veut("Hud","Protège ton butin");
+ A("Reveil",n()-20);pas();veut("HudCerf","Tu dors",false);veut("HudCerf","Flair :",false);
  for(const p of[1,2,3,0]){A("Proximite",p);pas();for(const m of["COUCOU","Un raton est proche"])veut("HudCerf",m,false)}A("Bruit",1);ev.tirer("leurre",new M.V(0,4,-60));pas();t+=5;pas();
  joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","cage");pas();joueurs[1].SetAttribute("Statut","actif");joueurs[2].SetAttribute("Statut","attrape");pas();veut("HudCerf","éliminé");veut("HudCerf","en cage",false);veut("HudCerf","à terre, 9 s");
  {const o=joueurs[0],p=new M.Inst("Model"),q=new M.Inst("Part");q.pr.Name="HumanoidRootPart";q.pr.CFrame=new M.CF(new M.V(20,4,0));q.ecrit("Parent",p);o.ecrit("Character",p);const L=()=>p.FindFirstChild("Lueur")?.pr.Enabled===true,test=(q,v)=>{pas();if(L()!==v)throw Error("lueur : "+q)};

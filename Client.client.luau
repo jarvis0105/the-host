@@ -339,6 +339,7 @@ local POSES = {
 		return { Waist = A(-8), Neck = A(-16, math.sin(t * 2.2) * 26), LeftShoulder = A(42, 0, 30), RightShoulder = A(52, 0, -30), LeftElbow = A(96), RightElbow = A(88), RightAnkle = A(math.max(math.sin(t * 9), 0) * 24) }
 	end },
 	pleure = { math.huge, UI.pleurer },
+	dort = { math.huge, UI.dormir },
 }
 -- Les danses de la bande, à 120 battements par minute : (temps, corps) -> angles. Tous sur le même temps, et le même refrain toutes les quatre mesures.
 local function flechir(p, c, a, bassin)
@@ -1898,6 +1899,7 @@ for a, sens in { [vuePrecedente] = -1, [vueSuivante] = 1 } do
 		end
 	end)
 end
+UI.fantome(barreVue, action)
 regarder(nil)
 task.spawn(function()
 	while true do
@@ -2088,6 +2090,7 @@ function EFFETS.fete(o, titre, noms, duree, cerf)
 	local v = Vector3.new
 	sens.gagne = nil
 	UI.deFace(encore)
+	UI.passer(encore, action)
 	UI.air(cerf and "raton" or "chasseur", function() -- les gagnants la gardent jusqu'au bout du bilan
 		if joueur:GetAttribute("Film") or sens.gagne and bilan.Visible then
 			return true
