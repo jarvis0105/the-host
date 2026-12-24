@@ -79,12 +79,14 @@ Notes et avis du 23 décembre 2026 (à modifier, à supprimer, à ajouter) : [BI
 - **Boucle complète :** vol, transport, dépôt, mise à terre, capture, cage, sauvetage, résultats. Une manche dure 6 minutes.
 - **Jouable seul :** après 18 s d'attente, la partie part avec un cerf joué par l'ordinateur.
 - **Le serveur décide de tout :** butin, coups, captures, gains, achats, quêtes.
-- **Sauvegarde :** réparée à l'étape 17, jamais essayée dans Roblox. Un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
+- **Sauvegarde :** réparée à l'étape 17, **vérifiée en ligne par le créateur le 24 décembre 2026** (version 56). Un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
 - **Achats :** rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche.
 - **Contenu :** 5 capacités par chasseur, 3 chasseurs, 3 lieux avec chacun son gros lot (deux au manoir), 4 classes de ratons, 7 contrats, 146 articles dont 15 en réserve, 3 titres, 6 points de talent et 4 outils à gagner, 7 rangs, 8 succès, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
+**Confirmé en ligne par le créateur le 24 décembre 2026, version 56 :** la sauvegarde des pièces ; une arme du rayon « Chasseur » en main pendant un coup et les quatre cris ; le hub et le manoir fluides sur téléphone. Ces points sont à retirer des listes qui suivent. Le château et les Backrooms sur téléphone ne sont pas encore confirmés.
+
 Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien depuis l'étape 7, sauf la fluidité de l'étape 12, n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
 - la marche des ratons, qui se faisait à quatre pattes ;
 - le cerf bot dans les portes, les escaliers et la cave : son chemin dépend de Roblox, le simulateur ne le teste pas ;
@@ -153,7 +155,7 @@ De l'étape 13 : la luminosité, les contours de la lampe, le complice à la cav
 
 De l'étape 12 : les danses et les larmes, la montée du mirador, la durée réelle d'une partie, le son de la cloche.
 
-Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à plusieurs, la voix, la sauvegarde.
+Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 
 ### Risques, du plus grave au moins grave
 | # | Risque | Détail |
@@ -191,9 +193,8 @@ Restent aussi à voir : la fluidité, le téléphone, la manette, une partie à 
 - Le seul avantage du VIP est « Pièces gagnées x2, pour toujours ».
 
 ## Reste à faire
-1. **Vérifier la sauvegarde dans le jeu publié** : gagner des pièces, quitter, revenir. Il faut l'accès aux API (README). Avant tout achat en Robux.
 1. **Regarder un chasseur et un tableau dans Roblox** : neuf modèles et huit peintures sont en ligne (version 33.1). S'il reste en cubes, Roblox a renommé les pièces : lire l'avertissement dans la console (F9).
-1. **Ouvrir la place dans Roblox** et regarder la fluidité, la luminosité et le téléphone. Corriger ça avant toute nouveauté.
+1. **Ouvrir la place dans Roblox** et regarder la luminosité, puis le château et les Backrooms sur téléphone. Corriger ça avant toute nouveauté.
 2. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
 3. **Régler le cerf bot** (risque 2).
 4. **Créer les 3 passes et les 5 produits** dans le Creator Hub, puis recopier leurs numéros dans `Config.luau`. À 0, le jeu affiche « Bientôt ».
