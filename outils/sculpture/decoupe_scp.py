@@ -27,7 +27,7 @@ def pose(P,N,X0):
     P,N=P.copy(),N.copy()
     for s,c in((1,'G'),(-1,'D')):
         k=np.where(X0[:,2]>.35,X0[:,0]*s,-1)  # les bras seulement
-        for piv,ang,w,ax in((J0['coude'+c],-9,ss((k-CO+.03)/.06),0),(J0['epaule'+c],79*s,ss((k-.085)/.125),1)):
+        for piv,ang,w,ax in((J0['coude'+c],-9,ss((k-CO+.03)/.06),0),(J0['epaule'+c],79*s,ss((k-.085)/.125)*np.maximum(ss((X0[:,2]-.43)/.08),k>.17),1)):
             t=np.radians(ang)*w;co,si=np.cos(t),np.sin(t)
             if ax==0:t=np.radians(ang)*w;t=-t;co,si=np.cos(t),np.sin(t)
             for A,p in((P,piv),(N,0*piv)):
@@ -43,10 +43,10 @@ jeu=lambda p:np.stack([-p[...,0]*ech,(p[...,2]-bas)*ech-3.64,(p[...,1]-cy)*ech],
 G,Gn=jeu(V),tour(N)
 NOMS=['Head','UpperTorso','LowerTorso']+[c+m for c in('Left','Right') for m in('UpperArm','LowerArm','Hand','UpperLeg','LowerLeg','Foot')];ix={k:i for i,k in enumerate(NOMS)}
 L=np.where(z>TA,ix['UpperTorso'],ix['LowerTorso'])
-L[((a<.062)&(z>.612+.55*(y-.02)))|((z>.66)&(a<.12))]=ix['Head']
+L[((a<.062)&(z>.637+.55*(y-.02)))|((z>.66)&(a<.12))]=ix['Head']
 for c,s in(('Left',1),('Right',-1)):
     k=x*s
-    for h,m_ in((HA,'UpperLeg'),(GE,'LowerLeg'),(CH,'Foot')):L[(z<h)&(k>=0)&(a<.15)]=ix[c+m_]
+    for h,m_ in((HA,'UpperLeg'),(GE,'LowerLeg'),(CH,'Foot')):L[(z<h)&(k>=0)]=ix[c+m_]  # orteils compris
     for h,m_ in((EP,'UpperArm'),(CO,'LowerArm'),(PO,'Hand')):L[(k>h)&(z>.4)]=ix[c+m_]
 tl=np.array([np.bincount(q,minlength=len(NOMS)).argmax() for q in L[T]])
 bv=BVHTree.FromPolygons([Vector(p) for p in G],T.tolist());cf=G[T].mean(1);nf=np.cross(G[T[:,1]]-G[T[:,0]],G[T[:,2]]-G[T[:,0]]);nf/=np.linalg.norm(nf,axis=1)[:,None]+1e-12;nf*=np.sign((nf*Gn[T].mean(1)).sum(1))[:,None]
@@ -56,8 +56,9 @@ def visage(P,s):  # la bouche s'allonge ou se referme : ce qui est entre les lè
     zh,zb=.730,.640;f=ss((-.045-P[:,1])/.045)*ss((.075-abs(P[:,0]))/.02)*ss((P[:,2]-.585)/.02);d=np.where(P[:,2]>zh,0,np.where(P[:,2]>zb,(zh-P[:,2]),zh-zb))
     d=np.where(P[:,2]>zh,0,d);return P+np.array((0,0,1))*(d*(1-s)*f)[:,None]+np.array((1,0,0))*(-P[:,0]*np.clip(s-1,0,1)*.45*f*ss((zh-P[:,2])/.03))[:,None]
 for i,k in enumerate(NOMS):
-    moi=tl==i;mv=np.unique(T[moi]);bord=np.intersect1d(mv,np.unique(T[~moi]));d=cKDTree(G[bord]).query(G)[0];ext=(~moi)&(d[T].max(1)<(.13 if k in('UpperTorso','Head') else .20))&epais
-    G2=G-Gn*np.minimum(.008+.12*d,.04)[:,None];f1,f2=T[moi],T[ext];u=np.unique(f2);re=np.full(len(V),-1);re[mv]=np.arange(len(mv));r2=np.full(len(V),-1);r2[bord]=re[bord];q=u[r2[u]<0];r2[q]=len(mv)+np.arange(len(q))
+    moi=tl==i;mv=np.unique(T[moi]);bord=np.intersect1d(mv,np.unique(T[~moi]));d=cKDTree(G[bord]).query(G)[0];ext=(~moi)&(d[T].max(1)<(.13 if k in('UpperTorso','Head') else .17))&((k!='Head')|(a[T].max(1)<.055))&epais
+    cou=(k=='Head')|((k=='UpperTorso')&(z>.60)&(a<.07));G2=G-Gn*np.where(cou,np.minimum(.02+.6*d,.075),np.minimum(.015+.28*d,.07))[:,None];  # au cou, le débord rentre franchement : la tête peut faire demi-tour
+    f1,f2=T[moi],T[ext];u=np.unique(f2);re=np.full(len(V),-1);re[mv]=np.arange(len(mv));r2=np.full(len(V),-1);r2[bord]=re[bord];q=u[r2[u]<0];r2[q]=len(mv)+np.arange(len(q))
     idx=np.concatenate([mv,q]);Vk,Nk,Fk=np.concatenate([G[mv],G2[q]]),Gn[idx],np.concatenate([re[f1],r2[f2]]);REPOS[k]=(B[idx],BN[idx],len(Fk));nb=len(Fk)
     b=bmesh.new();vs=[b.verts.new(p) for p in Vk];b.verts.index_update();peau=[]  # le bouchon
     for f in Fk:
@@ -65,6 +66,7 @@ for i,k in enumerate(NOMS):
         except ValueError:pass
     r=bmesh.ops.holes_fill(b,edges=[e for e in b.edges if e.is_boundary],sides=0)['faces'];r=bmesh.ops.triangulate(b,faces=r)['faces'];bmesh.ops.recalc_face_normals(b,faces=b.faces);b.normal_update();sens=sum(1 if f.normal.dot(Vector(Nk[f.verts[0].index]))>0 else -1 for f in peau);Fc=np.array([[v.index for v in f.verts][::1 if sens>0 else -1] for f in r],int).reshape(-1,3);b.free()
     if k in('Head','UpperTorso'):Fc=Fc[:0]  # au cou, un bouchon ressortirait
+    if k=='LowerTorso' and len(Fc):Fc=Fc[Vk[Fc].mean(1)[:,1]<jeu(J0['hancheD'])[1]+.1]  # ni à la taille
     if len(Fc):W=Vk[Fc];n_=np.cross(W[:,1]-W[:,0],W[:,2]-W[:,0]);n_/=np.linalg.norm(n_,axis=1)[:,None]+1e-12;Fk=np.concatenate([Fk,len(Vk)+np.arange(len(Fc)*3).reshape(-1,3)]);Vk=np.concatenate([Vk,W.reshape(-1,3)]);Nk=np.concatenate([Nk,np.repeat(n_,3,0)])
     Uk=np.zeros((len(Fk),3,2),'f4')
     if k!='Head':MO.append((k,Vk,Nk,Uk,Fk,0));continue

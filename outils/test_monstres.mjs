@@ -30,6 +30,7 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
  for(const n of MEMBRES)if(!((m.FindFirstChild(n).pr.Transparency??0)>=1))E.push(n+" en cube encore visible");
  for(const n in PARENT){const d=ecart(boite(P.get(n)),boite(P.get(PARENT[n])));if(d>0)E.push(`${n} détaché de ${PARENT[n]} (${d.toFixed(2)})`)}
  const bas=Math.min(...["LeftFoot","RightFoot"].map(n=>boite(P.get(n))[0][1]))-rac.Y,attendu=-m.GetAttribute("Bas");if(Math.abs(bas-attendu)>.12)E.push(`pieds à ${bas.toFixed(2)} au lieu de ${attendu.toFixed(2)}`);
+ for(const n of MEMBRES){const h=boite(P.get(n))[1][1]-boite(P.get(n))[0][1],max=/Arm|Leg/.test(n)?4:/Hand|Foot/.test(n)?2.2:n==="Head"?6:n==="UpperTorso"?6.2:3.6; /* la cape du Chevalier */ if(h>max)E.push(`${n} haut de ${h.toFixed(1)} : un bout d'un autre membre y est resté`)}
  const yeux=A.filter(([x])=>x.pr.Name==="Eyes");if(yeux.length!==2||yeux.some(y=>ecart(boite(y),boite(P.get("Head")))>0))E.push("yeux hors de la tête");
  const h=m.FindFirstChild("Hache",true),H=new Map(A),manche=h.ch.filter(x=>x.pr.Size).sort((a,b)=>b.pr.Size.Y-a.pr.Size.Y)[0];if(ecart(boite([manche,H.get(manche)]),boite(P.get("RightHand")))>0)E.push("hache hors de la main");
  dire(!E.length,`${nom} : ${E.join(" ; ")||`${P.size} membres, ${Math.max(...[...P.values()].map(x=>boite(x)[1][1]-rac.Y-attendu)).toFixed(1)} studs de haut`}`)});

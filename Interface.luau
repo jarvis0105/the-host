@@ -1233,9 +1233,9 @@ UI.PLANS = {
 		{ 0, "Head", 8.21, -1.26, 0.36, 32.4, 0, 0, 0 },
 		{ 0.17, "Head", 4.61, -0.66, 0.14, 33.4, 3, 0.42, 0 },
 		{ 0.36, "Mi", 3.2, -0.6, -0.06, 34.5, 8, 0.42, 5 },
-		{ 0.62, "Cri", 2.92, -0.72, -0.24, 35.6, -5, 0.18, 10 },
-		{ 0.8, "Cri", 2.37, -0.8, -0.31, 42.7, -8, 0.12, 11 },
-		{ 1.12, "Cri", 1.97, -0.82, -0.26, 46.4, -10, 0.06, 8 },
+		{ 0.62, "Cri", 2.92, -0.62, -0.24, 35.6, -5, 0.18, 10 },
+		{ 0.8, "Cri", 2.37, -0.56, -0.31, 38, -8, 0.12, 11 },
+		{ 1.12, "Cri", 1.97, -0.5, -0.26, 40, -10, 0.06, 8 },
 	},
 	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
@@ -1243,15 +1243,15 @@ UI.PLANS = {
 		{ 0.36, "Head", 2.66, -0.22, -0.06, 34.5, -14, -0.3, 0 },
 		{ 0.62, "Trois", 2.19, -0.34, -0.06, 38.2, -16, -0.12, 0 },
 		{ 0.8, "Cri", 1.73, -0.38, -0.07, 42.7, -18, 0, 3 },
-		{ 1.12, "Cri", 1.08, -0.46, -0.06, 53.1, -22, 0, 4 },
+		{ 1.12, "Cri", 1.14, -0.36, -0.06, 53.1, -22, 0, 4 },
 	},
 	creature = {
 		{ 0, "Head", 8.21, -1.38, 0.3, 32.4, 0, 0, 0 },
 		{ 0.17, "Head", 4.8, -0.96, 0.12, 33.4, 5, 0.36, 0 },
 		{ 0.36, "Mi", 3.29, -0.55, 0, 34.5, 11, 0.36, 0 },
-		{ 0.62, "Cri", 2.64, -0.62, -0.06, 35.6, 7, 0.12, 0 },
-		{ 0.8, "Cri", 1.87, -0.66, -0.1, 42.7, -6, 0, 0 },
-		{ 1.12, "Cri", 1.05, -0.67, -0.07, 55.8, -9, 0, 0 },
+		{ 0.62, "Cri", 2.4, -0.46, -0.06, 35.6, 7, 0.12, 0 },
+		{ 0.8, "Cri", 1.8, -0.42, -0.1, 42.7, -6, 0, 0 },
+		{ 1.12, "Cri", 1.25, -0.36, -0.07, 46, -9, 0, 0 },
 	},
 }
 -- Avant le cri, une fois sur cinq rien ; sinon une petite scène qui n'a aucun sens, jamais deux fois la même de suite. Chasseurs sculptés seulement.
@@ -1574,6 +1574,9 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 		cam.FieldOfView = champ
 		cam.CFrame = CFrame.lookAt(oeil, cible)
 			* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
+		if UI.temoin then
+			UI.temoin(double, cam, vue.Visible, t)
+		end
 		task.wait()
 	end
 	-- Noir. Ensuite, son ombre dans le rouge : il ne reste que ses yeux.
@@ -1889,10 +1892,10 @@ local function auSol(c, p, pieds) -- `pieds` : sans compter les genoux
 	return bas
 end
 -- La Créature a les genoux pliés au repos : le calcul des jambes droites la laissait flotter. On la pose sur son pied le plus bas.
-function UI.ancrer(p, c)
+function UI.ancrer(p, c, creux) -- `creux` : de combien on peut le descendre (accroupi, bien plus qu'en marchant)
 	if c.genre == "creature" and p.Root and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle and (c.air or 0) < 0.05 then
 		c.auSol = c.auSol or auSol(c)
-		p.Root = CFrame.new(0, math.clamp(c.auSol - auSol(c, p, true), -0.6, 0.4), 0) * p.Root
+		p.Root = CFrame.new(0, math.clamp(c.auSol - auSol(c, p, true), -(creux or 0.6), 0.4), 0) * p.Root
 	end
 end
 -- { hanche, genou } de chaque jambe ; `c` : le corps animé, pour la longueur de ses jambes. `genoux` (0 à 1) : de debout à agenouillé.

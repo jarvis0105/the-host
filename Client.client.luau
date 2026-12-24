@@ -1274,8 +1274,8 @@ do
 				local geste, t, force = gesteDe(c.joueur)
 				if geste then
 					local p = geste[2](t, c)
-					if c.genre == "creature" and p.LeftHip and geste[1] == math.huge then
-						UI.ancrer(p, c)
+					if c.genre == "creature" and p.Root and p.LeftHip and geste ~= POSES.mur then
+						UI.ancrer(p, c, 2)
 					elseif p.Root and p.LeftHip and geste[1] < math.huge then
 						p.Root += Vector3.yAxis * (2.29 - c.l1 - c.l2) * (1 - p.LeftHip.UpVector.Y) -- `plier` compte sur des jambes de 2,29 ; celles des sculptures sont plus longues
 					end
