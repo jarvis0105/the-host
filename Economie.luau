@@ -544,5 +544,78 @@ return function(o)
 			end
 		end
 	end)
+	-- Une tache de sang sous le point `ici` : un cerne noir, une flaque, des gouttes étirées qui rayonnent, un reflet. `poser(longueur, largeur, cadre, couleur)`.
+	-- Chaque goutte cherche le vrai sol sous ses deux bouts, et disparaît s'il n'y en a pas : au bord d'une marche ou contre un meuble, rien ne flotte.
+	function E.sang(ici, ampleur, poser)
+		local V, rng, n = Vector3.new, Random.new(), 0
+		local function solSous(x, z, y, fond) -- la hauteur du sol, ou nil
+			local filtre = RaycastParams.new()
+			for _ = 1, 8 do
+				local r = workspace:Raycast(V(x, y, z), V(0, -fond, 0), filtre)
+				if not r then
+					return nil
+				end
+				local p = r.Instance
+				-- Ni une boîte de collision invisible, ni un corps, ni ce qui bouge ou s'emporte (butin, porte, objet à lancer) : on regarde dessous.
+				if p.Transparency < 0.9 and p.Anchored and not p.Parent:FindFirstChildOfClass("Humanoid") and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 3 and p.Name ~= "Morceau" then
+					return r.Normal.Y > 0.96 and r.Position.Y or nil
+				end
+				filtre:AddToFilter(p)
+			end
+			return nil
+		end
+		local sol = solSous(ici.X, ici.Z, ici.Y, 9)
+		if not sol then
+			return
+		end
+		local function goutte(g, bord, couleur, y)
+			n += 1
+			poser((g[3] + bord) * ampleur, (g[4] + bord) * ampleur, CFrame.new(ici.X + g[1] * ampleur, y + 0.03 + n * 0.0015, ici.Z + g[2] * ampleur) * CFrame.Angles(0, g[5], 0), couleur)
+		end
+		local function tient(g) -- le même sol sous le milieu et sous les bords
+			local c, s, y = math.cos(g[5]), math.sin(g[5]), nil
+			for _, b in { { 0, 0 }, { 0.5, 0 }, { -0.5, 0 }, { 0, 0.5 }, { 0, -0.5 } } do
+				local l, w = b[1] * g[3], b[2] * g[4]
+				local h = solSous(ici.X + (g[1] + l * c + w * s) * ampleur, ici.Z + (g[2] - l * s + w * c) * ampleur, sol + 1.5, 2)
+				if not h or math.abs(h - sol) > 0.3 or y and math.abs(h - y) > 0.06 then
+					return nil
+				end
+				y = h
+			end
+			return y
+		end
+		local candidates, gardees = {}, {}
+		for k = 1, 11 do
+			local a = k * math.pi * 2 / 11 + rng:NextNumber(-0.2, 0.2)
+			local d, l = rng:NextNumber(1.5, 2), rng:NextNumber(1, 2.4)
+			table.insert(candidates, { math.cos(a) * d, math.sin(a) * d, l, rng:NextNumber(0.5, 0.8), -a })
+			if k % 2 == 0 then
+				local loin = d + l + rng:NextNumber(0, 0.9)
+				table.insert(candidates, { math.cos(a) * loin, math.sin(a) * loin, 0.6, 0.5, -a })
+			end
+		end
+		for _, taille in { 1, 0.6, 0.3 } do -- la flaque rapetisse jusqu'à tenir
+			local g = { 0, 0, 3.4 * taille, 3 * taille, 0 }
+			local y = tient(g)
+			if y then
+				table.insert(gardees, { g, y, taille })
+				break
+			end
+		end
+		for _, g in candidates do
+			local y = tient(g)
+			if y then
+				table.insert(gardees, { g, y })
+			end
+		end
+		for passe, couleur in { o.rgb(34, 2, 6), o.rgb(142, 8, 16) } do
+			for _, d in gardees do
+				goutte(d[1], passe == 1 and 0.22 or 0, couleur, d[2])
+			end
+		end
+		if gardees[1] and gardees[1][3] == 1 then
+			goutte({ -0.6, -0.5, 0.9, 0.4, 0.6 }, 0, o.rgb(214, 66, 66), gardees[1][2])
+		end
+	end
 	return E
 end

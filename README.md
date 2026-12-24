@@ -88,7 +88,8 @@ Les skins de cerf ne se voient que sur le cerf.
 **Boutique** : 134 articles, dont 13 traînées et effets gardés en réserve (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), douze rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Véhicules* : celui de chaque raton prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur raton se cache ou marche discrètement.
-- *Traînées et effets* : à la décharge seulement, ils trahiraient les ratons.
+- *Traînées et effets* : à la décharge, et à la fête de fin pour les vainqueurs. Jamais en partie, ils trahiraient les ratons.
+- *Titres* : au-dessus des têtes à la décharge, et à côté du nom des vainqueurs dans le film de fin.
 
 **Surnoms** : l'écran de fin dit ce que chacun a fait (« Aimant à hache », « Ange gardien »…). Liste : `Surnoms`.
 
@@ -121,7 +122,8 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du raton sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid. En Embuscade, rien de tout cela ne le trahit.
 - **Peur** : un grondement sourd pendant toute la partie, des bruits au loin quand le chasseur n'est pas là (jamais ses pas ni une latte : ils ne trompent pas), sa respiration à moins de 40 studs, un coup quand il te voit, cinq secondes de silence quand tu l'as semé. En Embuscade, on ne l'entend pas respirer. Sons et volumes : `Frayeurs` dans `Config.luau`.
 - **Image** : chaque lieu a sa pénombre, son contraste et sa teinte ; les Backrooms ont une brume qui cache tout au-delà de 120 studs, et quelques néons qui faiblissent, toujours les mêmes, sans rapport avec le chasseur. Un léger grain couvre l'image en partie. « Secousses et flashs : Doux » fige le grain et les néons, « Détails d'ambiance : Non » enlève le grain. Réglages : `Ambiances` et `GrainImage` dans `Config.luau`.
-- **Jumpscare** : ses yeux dans le noir, un souffle qu'on aspire, une demi-seconde de vide, il est sur toi, puis plus un son. Le cerf ouvre la gueule et t'avale ([images](apercus/jumpscare.jpg)).
+- **Coup de hache** : la vue bascule mais reste dans ta tête. À terre, la caméra sort et suit ton raton là où il a roulé.
+- **Jumpscare** : jamais deux fois le même départ (tout de suite, un regard dans le noir, ou un silence), puis il est sur toi, il mord, et plus un son. Le cerf ouvre la gueule et t'avale ([images](apercus/jumpscare.jpg)).
 - **Détails d'ambiance** (Paramètres) : « Non » coupe tout ce qui se dessine (pluie, poussière, clair de lune, lustres), pour un appareil qui rame. Les sons restent.
 - **Visages** : les ratons clignent des yeux, regardent autour d'eux, remuent les oreilles et la queue. Quand le chasseur est à moins de 34 studs, leurs yeux s'arrondissent et la queue se hérisse ; s'ils le voient, ils tournent la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le raton est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du raton part par saccades. « Secousses et flashs : Doux » la supprime.

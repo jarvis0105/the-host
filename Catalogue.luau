@@ -1436,15 +1436,15 @@ C.Articles = {
 	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, effet = "Touche B" },
 
 	-- Visibles à la décharge et sur le podium, jamais pendant la partie : ils trahiraient les ratons.
-	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "À la décharge" },
-	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "À la décharge", reserve = true },
-	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "À la décharge" },
-	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), effet = "À la décharge" },
+	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "À la décharge et à la fête" },
+	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "À la décharge et à la fête", reserve = true },
+	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "À la décharge et à la fête" },
+	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), anime = "billets", effet = "À la décharge et à la fête" },
 
-	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", effet = "À la décharge" },
-	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "À la décharge", reserve = true },
-	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "À la décharge", reserve = true },
-	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge", reserve = true },
+	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", effet = "À la décharge et à la fête" },
+	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "À la décharge et à la fête", reserve = true },
+	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "À la décharge et à la fête", reserve = true },
+	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
 	-- Traînées : semées derrière soi, à la décharge seulement (en partie, elles mèneraient le chasseur droit au raton).
 	{ id = "trainee_poussiere", onglet = "trainees", dessin = "nuage", nom = "Plâtre du plafond", prix = 100, slot = "trainee", couleur = rgb(196, 176, 148), anime = "poussiere", effet = "Pour les départs en trombe", reserve = true },
@@ -1473,8 +1473,8 @@ C.Articles = {
 	{ id = "vehicule_raton", onglet = "vehicules", nom = "Raton-mobile", prix = 2200, slot = "vehicule", vehicule = ratonMobile, couleur = rgb(128, 120, 140), effet = "Entièrement recouverte de poils" },
 	{ id = "vehicule_neon", onglet = "vehicules", nom = "Enseigne sur roues", prix = 2800, slot = "vehicule", vehicule = bolide, decouvert = true, couleur = rgb(60, 236, 255), effet = "Pas plus rapide. Mais regarde-le." },
 	{ id = "vehicule_or", onglet = "vehicules", nom = "Camion en or", prix = 5000, slot = "vehicule", vehicule = camionOr, couleur = rgb(248, 196, 66), effet = "Discret, comme toujours" },
-	{ id = "titre_butin", onglet = "effets", nom = "Maître du butin", passe = "collection", slot = "titre", dessin = "sac", effet = "Titre : à la décharge et en fin de partie" },
-	{ id = "titre_cauchemar", onglet = "effets", nom = "Cauchemar des bois", passe = "collection", slot = "titre", dessin = "cerf", effet = "Titre : à la décharge et en fin de partie" },
+	{ id = "titre_butin", onglet = "effets", nom = "Maître du butin", passe = "collection", slot = "titre", dessin = "sac", effet = "Au-dessus de ta tête, et au générique" },
+	{ id = "titre_cauchemar", onglet = "effets", nom = "Cauchemar des bois", passe = "collection", slot = "titre", dessin = "cerf", effet = "Au-dessus de ta tête, et au générique" },
 
 	-- Gagnés en jouant : le rang les donne (Rangs, dans Config). Ni pièces ni Robux.
 	{ id = "titre_rang3", onglet = "effets", nom = "Monte-en-l'air", rang = 3, slot = "titre", dessin = "couronne", effet = "Titre offert au rang Monte-en-l'air" },
@@ -1928,7 +1928,7 @@ function C.annoncer(joueur, perso, equipe, calme)
 	if effet.fumee then
 		pe.Texture, pe.Size, pe.Transparency = "rbxasset://textures/particles/smoke_main.dds", NumberSequence.new(0.5), NumberSequence.new(0.55)
 	end
-	pe.Acceleration = V(0, effet.fumee and -1 or effet.id == "effet_billets" and -4 or 2, 0)
+	pe.Acceleration = V(0, effet.fumee and -1 or 2, 0)
 	pe.Parent = perso.UpperTorso
 end
 -- Le corps d'un chasseur : { ce que deviennent les membres : { échelle, couleur, matière }, costume, haut du crâne, hauteur des yeux, manche et gant vus à la première personne }.

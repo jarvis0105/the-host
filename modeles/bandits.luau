@@ -52,6 +52,7 @@ local function squelette(nom, echelles)
 	end
 	for _, l in liens do
 		local a = Instance.new("AnimationConstraint")
+		a.IsKinematic = true
 		a.Name, a.Attachment0, a.Attachment1, a.Parent = l[1], l[4], l[5], l[3]
 		if l[1] ~= "Root" then
 			local b = Instance.new("BallSocketConstraint")

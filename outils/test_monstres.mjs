@@ -26,5 +26,6 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
  const h=m.FindFirstChild("Hache",true),H=new Map(A),manche=h.ch.filter(x=>x.pr.Size).sort((a,b)=>b.pr.Size.Y-a.pr.Size.Y)[0];if(ecart(boite([manche,H.get(manche)]),boite(P.get("RightHand")))>0)E.push("hache hors de la main");
  dire(!E.length,`${nom} : ${E.join(" ; ")||`${P.size} membres, ${Math.max(...[...P.values()].map(x=>boite(x)[1][1]-rac.Y-attendu)).toFixed(1)} studs de haut`}`)});
 for(let i=1;i<=3;i++){const m=M.workspace.FindFirstChild("Cubes"+i),n=m.desc().filter(x=>x.pr.Size&&(x.pr.Transparency??0)<1);dire(n.length>60&&!n.some(x=>x.pr.Maille),`sans modèle : corps en cubes, ${n.length} pièces`)}
+{const l=M.workspace.desc().filter(x=>x.c==="AnimationConstraint");dire(l.length>100&&l.every(x=>x.pr.IsKinematic===true),`${l.length} articulations suivent les poses (IsKinematic)`)}
 const gal=M.RS.FindFirstChild("PortraitsPasChezMoi");dire(noms.filter(n=>/^cerf_|gueule/.test(n)).every(n=>gal.FindFirstChild(n)),"un mannequin par skin sculpté, et la gueule");
 console.log(faux?faux+" ECART":"TOUT BON : monstres");

@@ -2557,6 +2557,8 @@ local function retoucher(corps)
 	for _, p in corps:GetDescendants() do
 		if p:IsA("BallSocketConstraint") then
 			p.Enabled = false -- rotules du corps mou : vivantes, elles luttent contre l'animation (corpsMou les rallume)
+		elseif p:IsA("AnimationConstraint") then
+			p.IsKinematic = true -- sinon c'est la physique du serveur qui tient les membres, et les poses jouées ici ne s'y voient pas : il glisse, raide, en se balançant
 		elseif p:IsA("BasePart") and p.Material == M.SmoothPlastic then
 			local lien = p:FindFirstChildOfClass("WeldConstraint")
 			local membre = lien and lien.Part0 and lien.Part0.Name or p.Name
@@ -2729,32 +2731,13 @@ local function corpsDe(joueur)
 	return d and d:FindFirstChild("Corps")
 end
 
--- Tache de sang façon dessin animé : un cerne noir, une flaque ronde, des gouttes étirées qui rayonnent, un reflet.
-local function eclabousser(sol, dossier, ampleur)
-	local rng, n = Random.new(), 0
-	local function goutte(dx, dz, lx, lz, angle, couleur)
-		n += 1
-		local p = bloc(dossier, V(0.05, lx, lz), Vector3.zero, couleur, M.SmoothPlastic, "Tache", Cy)
+-- Tache de sang façon dessin animé. Le tracé est dans Economie (il reste de la place) : chaque goutte cherche le sol sous elle.
+local function eclabousser(ici, dossier, ampleur)
+	Economie.sang(ici, ampleur, function(l, h, cf, couleur)
+		local p = bloc(dossier, V(0.05, l, h), Vector3.zero, couleur, M.SmoothPlastic, "Tache", Cy)
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
-		p.CFrame = CFrame.new(sol + V(dx, 0.03 + n * 0.0015, dz)) * CFrame.Angles(0, angle, 0) * DEBOUT
-	end
-	local gouttes = { { 0, 0, 3.4, 3, 0 } }
-	for k = 1, 11 do
-		local a = k * math.pi * 2 / 11 + rng:NextNumber(-0.2, 0.2)
-		local d, l = rng:NextNumber(1.5, 2), rng:NextNumber(1, 2.4)
-		table.insert(gouttes, { math.cos(a) * d, math.sin(a) * d, l, rng:NextNumber(0.5, 0.8), -a })
-		if k % 2 == 0 then
-			local loin = d + l + rng:NextNumber(0, 0.9)
-			table.insert(gouttes, { math.cos(a) * loin, math.sin(a) * loin, 0.6, 0.5, -a })
-		end
-	end
-	for passe, couleur in { rgb(34, 2, 6), rgb(142, 8, 16) } do
-		for _, g in gouttes do
-			local bord = passe == 1 and 0.22 or 0
-			goutte(g[1] * ampleur, g[2] * ampleur, (g[3] + bord) * ampleur, (g[4] + bord) * ampleur, g[5], couleur)
-		end
-	end
-	goutte(-0.6 * ampleur, -0.5 * ampleur, 0.9 * ampleur, 0.4 * ampleur, 0.6, rgb(214, 66, 66))
+		p.CFrame = cf * DEBOUT
+	end)
 end
 
 local function ajouterTorche(joueur)
@@ -3442,13 +3425,7 @@ local function attraper(joueur, copainDehors) -- copainDehors : force la mise en
 				Partie.pose(manche.proprio, "prise")
 			end
 		end
-		local filtre = RaycastParams.new()
-		filtre.FilterDescendantsInstances = { joueur.Character }
-		filtre.RespectCanCollide = true
-		local sol = workspace:Raycast(h.Position, Vector3.new(0, -12, 0), filtre)
-		if sol then
-			eclabousser(sol.Position, manche.maison.dossier, 1.5)
-		end
+		eclabousser(h.Position, manche.maison.dossier, 1.5)
 	end
 	joueur:SetAttribute("Danger", 1)
 	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, enCage)
@@ -3766,6 +3743,9 @@ local function feter(gagnants, perdants, proprio, contreBot)
 		j:SetAttribute("Cache", nil) -- la manche peut finir pendant qu'il est caché
 		table.insert(presents, j)
 		j:SetAttribute("Danse", danse)
+		if (j == proprio) == chasseurGagne and corpsDe(j) and etat[j] then -- les vainqueurs fêtent ça avec leur effet
+			Catalogue.annoncer(j, corpsDe(j), etat[j].equipe, true)
+		end
 		if pose then
 			Partie.pose(j, pose)
 		end
@@ -3807,7 +3787,8 @@ local function feter(gagnants, perdants, proprio, contreBot)
 		end
 	end
 	for _, j in gagnants do
-		table.insert(noms, j.DisplayName)
+		local titre = j:GetAttribute("Titre")
+		table.insert(noms, j.DisplayName .. (titre and ", " .. titre or ""))
 	end
 	for _, j in presents do
 		effetClient:FireClient(j, "fete", o, chasseurGagne and "LA CHASSE EST BONNE" or "ILS ONT TOUT PRIS !", table.concat(noms, "  •  "), CONFIG.DureeFete, cerf)

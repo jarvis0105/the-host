@@ -1244,7 +1244,7 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 	local taille = tete.Size.Y
 	local haut = double:GetAttribute("Visage") or taille * 0.5 -- la Créature a la tête bien plus haut
 	-- Sculpté : distance de la caméra une fois qu'il est là, puis quand il mord ; de combien elle passe sous ses yeux ; et où elle vise.
-	local plan = double:GetAttribute("Sculpte") and (qui == "chevalier" and { 1.75, 1, 0.1, -0.12 } or qui == "creature" and { 1.6, 0.8, 0.3, -0.25 } or { 2.15, 1.7, 0.55, -0.15 })
+	local plan = double:GetAttribute("Sculpte") and (qui == "chevalier" and { 1.4, 0.95, 0.1, -0.12 } or qui == "creature" and { 1.3, 0.8, 0.25, -0.25 } or { 1.75, 1.5, 0.2, -0.15 })
 	gueule = plan and not qui and gueule and gueule:Clone()
 	local cam = Instance.new("Camera")
 	cam.FieldOfView = 62
@@ -1269,49 +1269,60 @@ function UI.jumpscare(scene, source, gueule, sons, f, secouer)
 		task.wait(duree)
 		vue.Visible = false
 	end
-	local aspire = UI.son(f.attente[1], f.attente[2], f.attente[3], f.attente[4])
-	if math.random() > 0.34 then
-		regard(plan and 5 or 11, cote * 17, 0, 0.42)
-		task.wait(0.12)
+	-- Jamais le même temps avant le cri : d'un coup, après un regard tout près, ou après un silence trop long. On ne peut pas s'y préparer.
+	local sort = math.random()
+	if sort < 0.4 then
+		task.wait(0.15)
+	else
+		local aspire = UI.son(f.attente[1], f.attente[2], f.attente[3], f.attente[4])
+		if sort < 0.75 then
+			regard(plan and 2.6 or 5, cote * -9, cote * 24, 0.3)
+			aspire:Destroy() -- coupé net
+			task.wait(0.22)
+		else
+			task.wait(0.3)
+			aspire:Destroy()
+			task.wait(0.5)
+		end
 	end
-	UI.son(sons.craquement, 0.5)
-	regard(plan and 2.6 or 5, cote * -9, cote * 24, 0.38)
-	aspire:Destroy() -- coupé net
-	task.wait(0.5)
-	-- Il est là. Il surgit en deux images, le grand-angle lui déforme la gueule, sa tête se tord par à-coups.
-	vue.Ambient, vue.LightColor, vue.Visible = rgb(74, 34, 32), rgb(255, 170, 130), true
+	-- Il est là, plein cadre dès la première image. Il te regarde une demi-seconde. Puis l'image saute, et il mord.
+	vue.Ambient, vue.LightColor, vue.Visible = qui == "chevalier" and rgb(168, 112, 104) or rgb(124, 78, 72), rgb(255, 230, 208), true
 	for _, q in f.cri[qui or "cerf"] do -- un rugissement rauque, un cri aigu, un coup grave
 		UI.son(q[1], q[2], q[3], q[4])
 	end
 	UI.son(sons.os, 0.9)
 	secouer()
 	local doux = not UI.secousses
-	local t0, t = os.clock(), 0
-	while t < 1.05 do
+	local t0, t, mordu = os.clock(), 0, false
+	while t < 1.12 do
 		t = os.clock() - t0
-		local a = math.min(t / (doux and 0.3 or 0.07), 1)
-		local mord = math.clamp((t - 0.88) / 0.17, 0, 1) -- à la fin, il se jette sur toi
-		local force = doux and 0 or 5.5 * (1 - t * 0.6)
-		local tordu = doux and 0 or ({ 0, -13, 9, -20, 6 })[math.min(math.floor(t / 0.19) + 1, 5)] * cote
-		local cible = face - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
-		local oeil = cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -taille * (6.2 - 4.35 * a - 0.2 * t - 0.45 * mord))
-		if gueule and t > 0.52 then -- la gueule s'ouvre en grand, et on tombe dedans
-			if gueule.Parent ~= monde then
+		local a = math.min(t / (doux and 0.3 or 0.05), 1)
+		local mord = math.clamp((t - 0.62) / 0.4, 0, 1)
+		if t > 0.56 and not mordu then
+			mordu = true
+			if gueule then
 				gueule.Parent, double.Parent = monde, nil
-				secouer()
 			end
-			local fond = math.min((t - 0.52) / 0.5, 1)
-			cible = Vector3.new(0, gueule.Position.Y - 0.05 - 0.08 * fond, 0)
-			oeil, tordu = Vector3.new(0, gueule.Position.Y - 0.13, gueule.Position.Z - gueule.Size.Z / 2 - 1.15 + 0.8 * fond * fond), tordu * 0.4
-		elseif plan then
-			local pres = gueule and 0 or math.clamp((t - 0.6) / 0.42, 0, 1)
-			cible = face + Vector3.yAxis * (plan[4] - 0.2 * pres)
-			oeil = Vector3.new(face.X, face.Y - plan[3] * (1 - 0.4 * pres), -(8 + (plan[1] - 8) * a + (plan[2] - plan[1]) * pres * pres))
+			UI.son(f.morsure[1], f.morsure[2], f.morsure[3], f.morsure[4])
+			secouer()
 		end
-		cam.FieldOfView = 62 + (doux and 6 or 26) * a
+		vue.Visible = doux or t < 0.56 or t > 0.62 -- l'image saute, une seule fois : pas de clignotement, dangereux pour les épileptiques
+		local force = doux and 0 or mordu and 5 * (1 - mord * 0.5) or 4.5 * math.max(1 - t * 2.2, 0.18) -- le choc, puis un tremblement : il te fixe
+		local tordu = doux and 0 or mordu and -9 * cote or t < 0.24 and 7 * cote or 19 * cote -- la tête se casse d'un coup sur le côté
+		local cible, oeil
+		if gueule and mordu then -- la gueule s'ouvre en grand, et on tombe dedans
+			cible = Vector3.new(0, gueule.Position.Y - 0.05 - 0.08 * mord, 0)
+			oeil, tordu = Vector3.new(0, gueule.Position.Y - 0.13, gueule.Position.Z - gueule.Size.Z / 2 - 1.05 + 0.85 * mord * mord), tordu * 0.4
+		elseif plan then
+			cible = face + Vector3.yAxis * (plan[4] - 0.2 * mord)
+			oeil = Vector3.new(face.X, face.Y - plan[3], -(plan[1] + (1 - a) * 0.8 - 0.12 * math.min(t / 0.56, 1) + (plan[2] - plan[1]) * (mordu and 0.4 + 0.6 * mord * mord or 0)))
+		else
+			cible = face - Vector3.yAxis * taille * (0.3 * a + 0.16 * mord) -- des yeux vers la gueule : à la fin, il t'avale
+			oeil = cible + Vector3.new(0, taille * 0.28 * a * (1 - mord), -taille * (3.4 - 1.55 * a - 0.55 * mord))
+		end
+		cam.FieldOfView = (plan and 66 or 78) + (doux and 4 or 22) * (mordu and mord or 1 - a)
 		cam.CFrame = CFrame.lookAt(oeil, cible)
 			* CFrame.Angles(math.rad((math.random() - 0.5) * force), math.rad((math.random() - 0.5) * force), math.rad(tordu + (math.random() - 0.5) * force))
-		vue.ImageColor3 = not doux and t > 0.5 and t < 0.6 and rgb(255, 40, 30) or C.BLANC -- un seul éclair rouge : pas de clignotement rapide, dangereux pour les épileptiques
 		task.wait()
 	end
 	-- Noir. Ensuite, son ombre dans le rouge : il ne reste que ses yeux.
@@ -1366,6 +1377,199 @@ function UI.voler(corps, c, vy, dt)
 	c.vole, c.vy = vole, (c.vy or 0) + (vy - (c.vy or 0)) * math.min(dt * 14, 1)
 	c.air = math.clamp((c.air or 0) + (vole and dt * 9 or -dt * 11), 0, 1)
 	c.recu = math.max((c.recu or 0) - dt * 4.5, 0)
+end
+
+---------------------------------------------------------------- Coups reçus
+
+-- Touché, on roule dans sa tête à soi : le corps mou (`mou`), lui, part plus loin, et on se voyait d'en haut se prendre le coup.
+function UI.tituber(mou)
+	for _, p in mou and mou:GetDescendants() or {} do
+		if p:IsA("BasePart") then
+			p.LocalTransparencyModifier = 1
+		end
+	end
+	if not (mou and UI.secousses) then
+		return
+	end
+	local RunService, t0, cote = game:GetService("RunService"), os.clock(), math.random() < 0.5 and -1 or 1
+	RunService:BindToRenderStep("Tituber", Enum.RenderPriority.Camera.Value + 3, function() -- du roulis seulement : la visée ne bouge pas
+		local t = os.clock() - t0
+		local camera = workspace.CurrentCamera
+		if t > 0.8 or camera.CameraType ~= Enum.CameraType.Custom then
+			RunService:UnbindFromRenderStep("Tituber")
+			return
+		end
+		camera.CFrame *= CFrame.Angles(0, 0, cote * math.rad(32) * math.sin(math.sqrt(t / 0.8) * math.pi))
+	end)
+end
+-- À terre : la caméra sort du corps et suit le raton là où il a roulé. On peut tourner autour, et voir venir les copains ou le chasseur.
+function UI.suivre(joueur, mou)
+	local camera, buste = workspace.CurrentCamera, mou and mou:WaitForChild("UpperTorso", 2)
+	if not buste or camera.CameraType ~= Enum.CameraType.Custom then
+		return
+	end
+	local loin, debut = joueur.CameraMaxZoomDistance, os.clock()
+	UI.dehors = true
+	joueur.CameraMode = Enum.CameraMode.Classic
+	joueur.CameraMaxZoomDistance, joueur.CameraMinZoomDistance = 9, 7
+	camera.CameraSubject = buste
+	while buste:IsDescendantOf(workspace) and (os.clock() - debut < 1 or joueur:GetAttribute("Statut") == "aterre") do
+		task.wait()
+	end
+	UI.dehors = nil
+	joueur.CameraMinZoomDistance, joueur.CameraMaxZoomDistance = 0.5, loin
+	joueur.CameraMode = joueur:GetAttribute("EnPartie") == true and Enum.CameraMode.LockFirstPerson or Enum.CameraMode.Classic
+	local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+	if humain and (camera.CameraSubject == buste or camera.CameraSubject == nil) then
+		camera.CameraSubject = humain
+	end
+end
+
+---------------------------------------------------------------- La fête de fin
+
+local function fondu(a, b, t) -- 0 avant `a`, 1 après `b`, en douceur
+	local u = math.clamp((t - a) / (b - a), 0, 1)
+	return u * u * (3 - 2 * u)
+end
+-- { hanche, genou } de chaque jambe ; `c` : le corps animé, pour la longueur de ses jambes. `genoux` (0 à 1) : de debout à agenouillé.
+local function agenouiller(p, c, genoux, bassin)
+	local h, k = 8 + 14 * genoux, 14 + 98 * genoux
+	local l1, l2 = c and c.l1 or 1.145, c and c.l2 or 1.145
+	p.Root = CFrame.new(0, l1 * math.cos(math.rad(h)) + l2 * math.cos(math.rad(h - k)) - l1 - l2 + 0.4 * genoux, 0) * (bassin or CFrame.identity)
+	for _, cote in { "Left", "Right" } do
+		p[cote .. "Hip"], p[cote .. "Knee"], p[cote .. "Ankle"] = A(h, 0, cote == "Left" and -4 or 4), A(-k), A((k - h) * (1 - genoux) - 30 * genoux)
+	end
+	return p
+end
+-- Le chasseur en cage : il secoue les barreaux et hurle, ses genoux lâchent, il sanglote dans ses mains, puis il frappe le sol des deux poings.
+function UI.pleurer(t, c)
+	local u = t % 10.5
+	local tombe = fondu(3, 3.7, u) * (1 - fondu(9.7, 10.5, u))
+	local cache, frappe = fondu(3.6, 4.2, u) * (1 - fondu(6.8, 7.2, u)), fondu(6.9, 7.3, u) * (1 - fondu(9.4, 9.8, u))
+	local debout = 1 - tombe
+	local sanglot = math.max(math.sin(t * 7.4), 0) ^ 2 * (0.55 + 0.45 * math.sin(t * 1.9))
+	local secoue, coup = math.sin(t * 17) * debout, math.abs(math.sin(t * 4.6)) * frappe
+	local p = {
+		Waist = A(-6 * debout + secoue * 4 - 24 * cache - sanglot * 9 - (34 - coup * 30) * frappe, 0, secoue * 2),
+		Neck = A((30 - sanglot * 12) * debout - (26 - sanglot * 14) * cache + (20 + coup * 14) * frappe, math.sin(t * 1.4) * 14 * debout + math.sin(t * 9) * 5 * cache, math.sin(t * 2.1) * 6),
+	}
+	for nom, cote in { Left = -1, Right = 1 } do
+		p[nom .. "Shoulder"] = A((86 + secoue * 9 * cote) * debout + (92 + sanglot * 6) * cache + (52 + coup * 96) * frappe, 0, (10 * debout - 30 * cache + 8 * frappe) * cote)
+		p[nom .. "Elbow"] = A((26 - secoue * 14 * cote) * debout + 104 * cache + (14 + coup * 44) * frappe)
+	end
+	return agenouiller(p, c, tombe)
+end
+-- Le chasseur a gagné : il se ramasse, il rugit les bras ouverts, puis il rit en montrant la cage du doigt.
+function UI.triompher(t, c)
+	local u = t % 7
+	local ramasse = fondu(0, 0.7, u) * (1 - fondu(0.9, 1.15, u))
+	local rugit = fondu(0.95, 1.2, u) * (1 - fondu(3, 3.5, u))
+	local rit = fondu(3.2, 3.7, u) * (1 - fondu(6.4, 7, u))
+	local tremble, eclat = math.sin(t * 38) * 2.2 * rugit, math.abs(math.sin(t * 8)) * rit
+	local p = {
+		Waist = A(-8 - 30 * ramasse + 26 * rugit + tremble + (8 - eclat * 12) * rit, -14 * rit),
+		Neck = A(4 - 14 * ramasse + 26 * rugit + tremble + (10 - eclat * 10) * rit, 46 * rit),
+		LeftShoulder = A(12 + 26 * ramasse + 22 * rugit + 24 * rit, 0, -(12 + 78 * rugit + 82 * rit)), LeftElbow = A(18 + 50 * ramasse + 16 * rugit - 12 * rit),
+		RightShoulder = A(12 + 26 * ramasse + 34 * rugit + eclat * 8, 0, 12 + 82 * rugit + 6 * rit), RightElbow = A(18 + 50 * ramasse + 12 * rugit + 30 * rit),
+	}
+	return agenouiller(p, c, 0.28 * ramasse, A(0, 0, tremble * 0.3))
+end
+-- Les larmes : un filet sous chaque œil, des gouttes qui jaillissent à chaque sanglot, une flaque qui s'étale. Les yeux sont ceux du corps, en cubes ou sculpté.
+function UI.larmes(piece, sol, corps, encore, couine)
+	local decor, eau = Instance.new("Folder"), Color3.fromRGB(176, 222, 250)
+	decor.Name, decor.Parent = "Larmes", workspace
+	local BOULE, V = Enum.PartType.Ball, Vector3.new
+	local function goutte(taille, forme)
+		local p = piece(taille, eau, Enum.Material.Glass, forme, decor)
+		p.Transparency, p.Reflectance = 0.1, 0.25
+		return p
+	end
+	local filets, gouttes = {}, {}
+	for k = 1, 2 do
+		filets[k] = goutte(V(0.2, 1, 0.1))
+		for n = 0, 9 do
+			table.insert(gouttes, { goutte(Vector3.one * (0.1 + n % 3 * 0.05), BOULE), k, n / 10, 0.8 + n * 37 % 10 / 10 })
+		end
+	end
+	local flaque, places = goutte(V(0.06, 1, 1), Enum.PartType.Cylinder), nil
+	local debut, prochain, lien = os.clock(), 0, nil
+	lien = game:GetService("RunService").Heartbeat:Connect(function()
+		if not encore() or not corps:IsDescendantOf(workspace) then
+			lien:Disconnect()
+			decor:Destroy()
+			return
+		end
+		local t, tete = os.clock() - debut, corps:FindFirstChild("Head", true)
+		local double = corps:FindFirstChild("Corps", true) -- un joueur : sa vraie tête est invisible, c'est celle du corps qui compte
+		tete = double and double:FindFirstChild("Head") or tete
+		if tete and not places then
+			local g, d
+			for _, p in (double or corps):GetDescendants() do
+				if p.Name == "Eyes" and p:IsA("BasePart") then
+					local ici = tete.CFrame:PointToObjectSpace(p.Position) - V(0, p.Size.Y * 0.5, p.Size.Z * 0.5)
+					g, d = (not g or ici.X < g.X) and ici or g, (not d or ici.X > d.X) and ici or d
+				end
+			end
+			places = g and { g, d }
+		end
+		if not places then
+			return
+		end
+		if t > prochain then -- un sanglot, plus ou moins grave
+			prochain = t + 0.85 + math.random() * 0.5
+			local s = Instance.new("Sound")
+			s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.Parent = "rbxassetid://" .. couine, 0.6, 0.46 + math.random() * 0.14, UI.effets, flaque
+			s:Play()
+			game:GetService("Debris"):AddItem(s, 4)
+		end
+		for k, f in filets do
+			local long = 0.75 + 0.2 * math.sin(t * 5 + k * 2)
+			f.Size = V(0.13, long, 0.06)
+			f.CFrame = tete.CFrame * CFrame.new(places[k] - V(0, long / 2, 0.02))
+		end
+		for _, g in gouttes do -- chacune part de l'œil en cloche, sur le côté, et retombe : tout dépend du temps
+			local u, cote = (t * 1.05 + g[3]) % 1 * 1.05, g[2] == 1 and -1 or 1
+			local p = tete.CFrame * places[g[2]] + tete.CFrame.RightVector * cote * 1.9 * g[4] * u + tete.CFrame.LookVector * 0.8 * u + V(0, 4 * g[4] * u - 11 * u * u, 0)
+			g[1].Position = V(p.X, math.max(p.Y, sol.Y), p.Z)
+		end
+		local large = math.min(1 + t * 0.55, 6.4)
+		flaque.Size = V(0.06, large, large * 0.8)
+		flaque.CFrame = CFrame.new(sol + V(0, 0, 0.8)) * CFrame.Angles(0, 0.4, math.rad(90))
+	end)
+end
+-- De vrais billets : un papier vert, son cadre clair, un médaillon. Trois pièces chacun. `tombe` : où il en est de sa chute.
+local BILLET = { { Vector3.new(0.95, 0.03, 0.44), Color3.fromRGB(92, 142, 88) }, { Vector3.new(0.82, 0.045, 0.31), Color3.fromRGB(188, 208, 160) }, { Vector3.new(0.24, 0.06, 0.22), Color3.fromRGB(58, 98, 62) } }
+local function billet(p, part, k, t, ou)
+	local plane = math.sin(t * 2.6 + k * 1.7) -- il glisse d'un côté, puis de l'autre, comme une feuille
+	p.Size, p.Color = BILLET[part][1], BILLET[part][2]
+	p.CFrame = CFrame.new(ou + Vector3.new(plane * 0.5, math.abs(plane) * 0.16, 0)) * CFrame.Angles(0, k * 2.1 + t * 0.7, 0) * CFrame.Angles(plane * 0.35, 0, plane * 0.75)
+end
+function UI.billets(p, n, corps, t) -- l'effet « Pluie de billets » : neuf billets autour du raton
+	local k = (n - 1) // 3
+	local u, a = (t * 0.21 + k * 0.618) % 1, k * 2.4 + t * 0.25
+	local r = 1.3 + k % 3 * 0.45
+	billet(p, (n - 1) % 3 + 1, k, t, corps.UpperTorso.Position + Vector3.new(math.sin(a) * r, 3.8 - u * 6.2, math.cos(a) * r))
+end
+function UI.pluie(piece, o, encore) -- la fête des ratons : trente billets tombent sur la piste
+	local d = Instance.new("Folder")
+	d.Name, d.Parent = "PluieDeBillets", workspace
+	local l = {}
+	for n = 1, 90 do
+		l[n] = piece(Vector3.one * 0.1, BILLET[1][2], nil, nil, d)
+	end
+	local lien
+	lien = game:GetService("RunService").Heartbeat:Connect(function()
+		if not encore() then
+			lien:Disconnect()
+			d:Destroy()
+			return
+		end
+		local t = os.clock()
+		for n, p in l do
+			local k = (n - 1) // 3
+			billet(p, (n - 1) % 3 + 1, k, t, o + Vector3.new(k * 7.3 % 25 - 12.5, 15 - (t * 0.16 + k * 0.618) % 1 * 14.8, k * 4.7 % 11 - 3.4))
+		end
+	end)
 end
 
 return UI

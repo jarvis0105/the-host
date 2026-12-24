@@ -3363,10 +3363,13 @@ local function convoi(o)
 		for n, objet in objets do
 			local rang = (n - 1) % 6
 			objet.CFrame = choisi.cf * CFrame.new(rang % 3 * 1.95 - 1.95, 2.9 + (n - 1) // 6 * 1.7, 0.2 + rang // 3 * 2.4) * CFrame.Angles(0, math.rad(n * 37 % 50 - 25), 0)
-			if objet:GetAttribute("Gros") then -- au milieu, posé sur le plancher
-				objet.CFrame = choisi.cf * CFrame.new(0, 1.9 + objet.Size.Y / 2, 3.4)
+			if dernier then -- au fond, contre la cabine : l'équipage s'assoit derrière, et la caméra regarde par-dessus
+				objet.CFrame = choisi.cf * CFrame.new(rang % 3 * 1.7 - 1.7, 2.8, -0.9 + (n - 1) // 3 * 0.9) * CFrame.Angles(0, math.rad(n * 37 % 30 - 15), 0)
 			end
-			objet.ProximityPrompt.Enabled, objet.Parent = false, choisi.van
+			if objet:GetAttribute("Gros") then -- au milieu, posé sur le plancher ; à la fuite, sur le toit du voisin : il cachait les ratons
+				objet.CFrame = dernier and vehicules[2].cf * CFrame.new(0, (vehicules[2].decouvert and 1.9 or 8.8) + objet.Size.Y / 2, 1.6) or choisi.cf * CFrame.new(0, 1.9 + objet.Size.Y / 2, 3.4)
+			end
+			objet.ProximityPrompt.Enabled, objet.Parent = false, dernier and objet:GetAttribute("Gros") and vehicules[2].van or choisi.van
 			if not dernier then
 				game:GetService("Debris"):AddItem(objet, r.absence / 2) -- parti derrière la crête
 			end
@@ -3385,7 +3388,7 @@ local function convoi(o)
 			local article = Catalogue.ParId[j:GetAttribute("Vehicule") or ""]
 			if article and vehicules[k + 1] then
 				k += 1
-				vehicules[k].joueur = j
+				vehicules[k].joueur, vehicules[k].decouvert = j, article.decouvert
 				carrosser(vehicules[k], article)
 			end
 		end

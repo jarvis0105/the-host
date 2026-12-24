@@ -6,6 +6,14 @@ s+=`
 local rng = Random.new(4)
 local mz = construireMaison(genererPlan(rng), rng)
 Partie.decharge(mz)
+local sac = {} -- la dernière livraison : cinq objets et le gros lot
+for k = 1, 6 do
+	local b = creerPart({ Name = "Butin", Size = k == 6 and V(4.8, 3.2, 4.4) or V(1.8, 1.7, 1.6), Color = Color3.fromRGB(k * 30, 120, 60), Position = V(0, 0, 0) }, workspace)
+	b:SetAttribute("Gros", k == 6 or nil)
+	local pp = Instance.new("ProximityPrompt")
+	pp.Parent = b
+	table.insert(sac, b)
+end
 for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" }, { "intrus", "Chaos" }, { "proprio" } } do
 	local perso = Instance.new("Model")
 	perso.Name, perso.Parent = "Essai" .. k, workspace
@@ -14,6 +22,7 @@ end
 `;
 // VEHICULES="vehicule_neon vehicule_or" node test_film.mjs : le film avec les véhicules des ratons.
 if(process.env.VEHICULES)s+="\nPartie.garer({"+process.env.VEHICULES.split(" ").map(v=>`{ GetAttribute = function() return "${v}" end }`).join(",")+"})\n";
+s+="\nPartie.charger(sac, true)\n";
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const g=await import("./gui.mjs");
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};

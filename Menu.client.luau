@@ -925,15 +925,20 @@ task.spawn(function()
 			local p = plaques[j]
 			if tete and not p then
 				local g = Instance.new("BillboardGui")
-				g.Size, g.StudsOffset, g.MaxDistance, g.ResetOnSpawn, g.Parent = UDim2.fromOffset(190, 30), Vector3.new(0, 4.2, 0), 60, false, joueur.PlayerGui
-				local fond = UI.panneau(g, UDim2.fromOffset(186, 26), UDim2.fromOffset(2, 2), nil, 13)
-				fond.UIStroke.Color, fond.UIStroke.Transparency = C.JAUNE, 0.45
-				p = { g, texte(fond, "", UDim2.fromOffset(166, 20), UDim2.fromOffset(10, 3), 17, C.JAUNE) }
+				g.Size, g.StudsOffset, g.MaxDistance, g.ResetOnSpawn, g.Parent = UDim2.fromOffset(250, 38), Vector3.new(0, 4.4, 0), 90, false, joueur.PlayerGui
+				local fond = UI.panneau(g, UDim2.fromOffset(246, 34), UDim2.fromOffset(2, 2), nil, 16)
+				fond.UIStroke.Color, fond.UIStroke.Transparency, fond.UIStroke.Thickness = C.JAUNE, 0.45, 2
+				p = { g, texte(fond, "", UDim2.fromOffset(226, 26), UDim2.fromOffset(10, 4), 22, C.JAUNE), fond.UIStroke }
+				local reflet = Instance.new("UIGradient") -- un reflet traverse le titre
+				reflet.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, Color3.new(1, 0.86, 0.6)), ColorSequenceKeypoint.new(0.5, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.new(1, 0.86, 0.6)) })
+				reflet.Rotation, reflet.Offset, reflet.Parent = 20, Vector2.new(-1, 0), p[2]
+				game:GetService("TweenService"):Create(reflet, TweenInfo.new(1.8, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1), { Offset = Vector2.new(1, 0) }):Play()
 				plaques[j] = p
 			end
 			if p then
 				p[1].Enabled, p[1].Adornee = tete ~= nil and tete ~= false, tete or nil
 				p[2].Text, p[2].TextColor3 = titre or "", j:GetAttribute("Titre") and C.JAUNE or C.OS
+				p[3].Transparency = j:GetAttribute("Titre") and 0.1 or 0.7
 			end
 		end
 	end

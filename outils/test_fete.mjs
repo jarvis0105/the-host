@@ -21,7 +21,7 @@ hu.Name, hu.HipHeight, hu.Parent = "Humanoid", 2, perso
 perso.Parent = workspace
 j.Character = perso
 j:SetAttribute("Classe", "Carry")
-lancerFete(function() feter({ j }, {}, {}, true) end)
+lancerFete(function() ${process.env.CHASSEUR ? "feter({ j }, {}, j)" : "feter({ j }, {}, {}, true)"} end)
 `;
 const g=await import("./gui.mjs");const j=g.joueur;Object.assign(j.pr,{Name:"Eve",DisplayName:"Eve",UserId:9});M.hooks.joueurs=[];
 M.Inst.prototype.SetNetworkOwner=()=>{};
@@ -42,14 +42,14 @@ function image(dt){T0+=dt;for(const m of corps())for(const d of m.desc())if(d.c=
  RS.ev?.Heartbeat?.tirer(dt);RS.pr.Heartbeat?.tirer?.(dt);(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(dt);for(const m of corps())for(const[x,q]of assembler(m))x.pr.CFrame=q;animations.at(-1)?.(T0)}
 function photo(){const t=T0-debut;if(vus.length>=QUAND.length||t<QUAND[vus.length])return;
  const L=corps(),pose=new Map();for(const m of L)for(const[x,q]of assembler(m))pose.set(x,q);
- const cerf=L.filter(m=>m.GetAttribute("Role")==="proprio");if(L.length!==5||cerf.length!==1)erreurs.add(`acteurs : ${L.length}, dont ${cerf.length} cerf`);
+ const cerf=L.filter(m=>m.GetAttribute("Role")==="proprio");if(process.env.CHASSEUR?L.length!==1:L.length!==5||cerf.length!==1)erreurs.add(`acteurs : ${L.length}, dont ${cerf.length} cerf`);
  for(const m of L){const bas=Math.min(...assembler(m).filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y))+300;if(bas<-.2||bas>1.9)erreurs.add(`pieds à ${bas.toFixed(2)} (${m.GetAttribute("Role")})`)}
  // les larmes suivent la tête posée, comme en jeu
  const l=[];
  const tout=M.workspace.desc().filter(x=>x.pr.CFrame&&x.pr.Size&&(x.pr.Transparency??0)<=.9&&x.pr.CFrame.p.Y<-200);
  for(const x of tout){const q=pose.get(x)||x.pr.CFrame,s=x.pr.Size,lu=x.ch.find(y=>/Light$/.test(y.c)&&y.c!=="SpotLight"),e=x.ch.find(y=>y.c==="SurfaceGui")?.ch.find(y=>y.c==="TextLabel");
-  if(Math.abs(q.p.Z)>40)continue;l.push({n:x.pr.Name,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y+300,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0,txt:e?.pr.Text,tc:e&&[e.pr.TextColor3.R,e.pr.TextColor3.G,e.pr.TextColor3.B],l:lu?[lu.pr.Range??8,lu.pr.Brightness??1,lu.pr.Color?[lu.pr.Color.R,lu.pr.Color.G,lu.pr.Color.B]:[1,1,1]]:undefined})}
- const eau=M.workspace.FindFirstChild("Larmes")?.ch.length||0;if(eau!==17)erreurs.add("larmes : "+eau);
+  if(Math.abs(q.p.Z-cam.pr.CFrame.p.Z)>60||Math.abs(q.p.X-cam.pr.CFrame.p.X)>60)continue;l.push({n:x.pr.Name,g:x.pr.Maille,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y+300,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0,txt:e?.pr.Text,tc:e&&[e.pr.TextColor3.R,e.pr.TextColor3.G,e.pr.TextColor3.B],l:lu?[lu.pr.Range??8,lu.pr.Brightness??1,lu.pr.Color?[lu.pr.Color.R,lu.pr.Color.G,lu.pr.Color.B]:[1,1,1]]:undefined})}
+ const eau=M.workspace.FindFirstChild("Larmes")?.ch.length||0;if(!process.env.CHASSEUR&&eau!==23)erreurs.add("larmes : "+eau);
  const k=vus.length,o=cam.pr.CFrame,av=new V(-o.r[2],-o.r[5],-o.r[8]),f=p=>[p.X,p.Y+300,p.Z];fs.writeFileSync(`ecrans/fete_${k}.json`,JSON.stringify(l));vus.push({oeil:f(o.p),vise:f(o.p.add(av.mul(10)))})}
 M.G.t.TweenInfo.new=(t,style,sens)=>({t,doux:sens?.Name==="InOut"});
 // Le serveur envoie le film ; pendant qu'il attend, le client le joue en entier.

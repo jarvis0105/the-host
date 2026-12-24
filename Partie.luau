@@ -64,12 +64,13 @@ function LIEUX.motif(p, face, nom, couleur, u, v, transparence)
 end
 -- La patine : ce que les années laissent. L'ombre s'amasse au pied des murs et dans les coins, l'eau coule du plafond, le sol s'use au milieu. Aucune pièce de plus, seulement des images posées sur les faces.
 -- { ombre du pied des murs, bords des sols et plafonds, usure du sol, couleur de l'usure, part des murs salis, leur transparence, ce qui les salit }. Plus c'est grand, moins ça se voit.
+-- Les traces qui couvrent toute la largeur (« coulure ») restent très pâles : coupées net au bout d'un pan de mur, elles dessinaient des rectangles.
 LIEUX.PATINE = {
-	manoir = { 0.42, 0.1, 0.86, Color3.fromRGB(40, 24, 16), 0.4, 0.62, { "coulure", "moisi" } },
-	chalet = { 0.5, 0.2, 0.86, Color3.fromRGB(52, 32, 20), 0.3, 0.72, { "coulure", "moisi" } },
-	abandonnee = { 0.34, 0, 0.6, Color3.fromRGB(38, 34, 26), 0.95, 0.12, { "coulure", "fissure", "moisi", "fuite", "lezarde" } },
-	chateau = { 0.34, 0, 0.74, Color3.fromRGB(24, 24, 28), 0.8, 0.34, { "ruissellement", "fissure", "coulure", "lezarde" } },
-	backrooms = { 0.5, 0, 0.5, Color3.fromRGB(58, 42, 20), 0.72, 0.24, { "coulure", "humide", "moisi", "ruissellement", "fuite" } },
+	manoir = { 0.42, 0.1, 0.94, Color3.fromRGB(40, 24, 16), 0.2, 0.8, { "coulure" } },
+	chalet = { 0.5, 0.2, 0.94, Color3.fromRGB(52, 32, 20), 0.15, 0.84, { "coulure" } },
+	abandonnee = { 0.34, 0, 0.84, Color3.fromRGB(38, 34, 26), 0.75, 0.36, { "fissure", "fuite", "lezarde", "fuite" } },
+	chateau = { 0.34, 0, 0.88, Color3.fromRGB(24, 24, 28), 0.5, 0.5, { "fissure", "fuite", "lezarde" } },
+	backrooms = { 0.5, 0, 0.84, Color3.fromRGB(58, 42, 20), 0.45, 0.42, { "fuite", "humide", "fuite" } },
 }
 LIEUX.MURS = { PapierPeint = true, Mur = true, Pilier = true, Niveau = true }
 function LIEUX.patine(maison, id)
@@ -111,7 +112,7 @@ function LIEUX.patine(maison, id)
 				LIEUX.motif(p, face, "ombre", BLANC, long, s.Y, ombre).ZIndex = 4
 				if rng:NextNumber() < part then -- les traces partent du haut : l'image fait toute la hauteur du mur
 					local nom = salissures[rng:NextInteger(1, #salissures)]
-					local brise = nom == "fissure" or nom == "lezarde"
+					local brise = nom ~= "coulure" and nom ~= "humide" -- une seule image par pan, ses bords sont vides
 					local t = LIEUX.motif(p, face, nom, BLANC, brise and math.max(long, 11) or rng:NextNumber(9, 15), s.Y, math.min(sale + (brise and 0.2 or rng:NextNumber(0, 0.2)), 0.9))
 					t.ZIndex = 3
 					t.OffsetStudsU = brise and 0 or rng:NextNumber(0, 9)
@@ -193,6 +194,8 @@ function LIEUX.interieur(maison, bloc)
 	end
 end
 -- Fluidité : une pièce plus petite qu'une assiette ne projette pas d'ombre utile, et rien de fixe n'a besoin de surveiller les contacts.
+LIEUX.SAILLIE = { Cadre = 0.05, Lambris = 0.03, Plinthe = 0.05, Moulure = 0.07 }
+LIEUX.RETRAIT = { Piece = true, Rempart = true, Camionnette = true, Pilier = true, MurGarage = true, Armoire = true, PlafondEtage = true }
 function LIEUX.alleger(d)
 	for n, p in d:GetDescendants() do
 		if n % 1500 == 0 then
@@ -201,6 +204,11 @@ function LIEUX.alleger(d)
 		if p:IsA("BasePart") then
 			local s = p.Size
 			local petit = math.min(s.X, s.Y, s.Z)
+			-- Deux faces exactement au même niveau scintillent quand on bouge. Les meubles rentrent d'un cheveu, chacun le sien ; les cadres ressortent de leur mur.
+			local cran = p.Anchored and (LIEUX.SAILLIE[p.Name] or LIEUX.RETRAIT[p.Name] and petit > 0.12 and -0.014 * (n % 5 + 1)) or 0
+			if cran ~= 0 then
+				p.Size = s + Vector3.one * cran
+			end
 			local moyen = s.X + s.Y + s.Z - petit - math.max(s.X, s.Y, s.Z)
 			if p.CastShadow and moyen * math.max(s.X, s.Y, s.Z) < 2.5 then
 				p.CastShadow = false
@@ -2492,6 +2500,7 @@ return function(o)
 		end
 	end
 	local reperer
+	P.alleger = LIEUX.alleger
 	function P.regler(joueurs, maison, rng, secours) -- secours : le lieu imposé quand celui des joueurs n'a pas pu se construire
 		reperer(joueurs)
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
@@ -2519,7 +2528,7 @@ return function(o)
 			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
 			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
 			P.decorer(maison.lieu, maison)
-			LIEUX.alleger(maison.dossier)
+			P.alleger(maison.dossier)
 			tableau:SetAttribute("Meteo", CONFIG.meteo(P.lieu, math.random()))
 		end
 		P.lieu = maison.lieu
@@ -2651,6 +2660,9 @@ return function(o)
 		end })
 	end
 
+	function P.charger(...)
+		return ranger(...)
+	end
 	function P.garer(equipe)
 		garer(equipe)
 	end
@@ -2845,15 +2857,16 @@ return function(o)
 		e.invulnerable = os.clock() + CONFIG.Invulnerable
 		joueur:SetAttribute("Vie", e.vie)
 		e.nuit.recu = (e.nuit.recu or 0) + 1
-		o.effetClient:FireClient(joueur, "touche")
 		o.jouerSon("bonk", h.Position, 1)
 		o.jouerSon("couine", h.Position, 0.8)
 		o.eclat(h.Position, { rgb(150, 10, 20) }, 22, { taille = 0.4, vitesse = 14 })
-		o.eclabousser(V(h.Position.X, hauteurSol(h.Position), h.Position.Z), m.maison.dossier, 0.8)
+		o.eclabousser(h.Position, m.maison.dossier, 0.8)
 		local fuite = origine and (h.Position - origine) * V(1, 0, 1) or V(0, 0, 1)
 		local elan = (fuite.Magnitude > 0.1 and fuite.Unit or Vector3.xAxis) * 30 + V(0, 20, 0)
 		if e.vie == 0 then
+			o.effetClient:FireClient(joueur, "touche")
 			mettreATerre(joueur, h, elan)
+			o.effetClient:FireClient(joueur, "aterre", e.mou)
 			return true
 		end
 		-- Culbute : le corps roule une seconde, un objet tombe du sac, puis il détale.
@@ -2861,10 +2874,10 @@ return function(o)
 			P.lacher(joueur, true)
 		end
 		e.entrave, e.elan = os.clock() + 0.6, os.clock() + 3
-		local corps = o.corpsDe(joueur)
+		local corps, mou = o.corpsDe(joueur), nil
 		if corps then
 			o.voiler(corps, false)
-			o.corpsMou(corps:Clone(), corps:GetPivot(), m.maison.dossier, elan, 0.9)
+			mou = o.corpsMou(corps:Clone(), corps:GetPivot(), m.maison.dossier, elan, 0.9)
 			o.voiler(corps, true)
 			task.delay(0.9, function()
 				if corps.Parent and m.intrus[joueur] ~= "aterre" then
@@ -2872,6 +2885,7 @@ return function(o)
 				end
 			end)
 		end
+		o.effetClient:FireClient(joueur, "touche", mou)
 		return true
 	end
 
