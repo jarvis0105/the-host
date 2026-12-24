@@ -278,7 +278,7 @@ local ICONE_SLOT = { emote = "danse", effet = "etincelles", demarche = "courir",
 local ICONE_ID = { chapeau_haut = "chapeau" }
 local EN_OBJET = { tete = true, visage = true, cou = true, dos = true, tenue = true, compagnon = true, vehicule = true } -- l'article lui-même, en 3D, plutôt qu'un dessin
 local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }
-local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", trainees = "comete", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", pratique = "cafe", robux = "couronne" }
+local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", trainees = "comete", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", chasseur = "cerf", pratique = "cafe", robux = "couronne" }
 -- La boutique et l'inventaire sont le même rayon ; `mien` ne garde que ce que le joueur possède.
 local function aMoi(i, a)
 	return i.possede[a.id] or a.passe and i.passes[a.passe].possede or (i.stock[a.id] or 0) > 0
@@ -305,14 +305,15 @@ local function rayon(p, mien)
 			onglet, rang = rayons[1] and rayons[1][1] or "skins", 1
 		end
 	end
+	local haut = math.min(86.6, 519 / math.ceil(#rayons / 2))
 	for k, o in rayons do -- le rayon choisi est en jaune
 		local ici = o[1] == onglet
-		local b = bouton(p, "", ici and C.JAUNE or C.CUIR, UDim2.fromOffset(78, 78), UDim2.fromOffset((k - 1) % 2 * 84, (k - 1) // 2 * 86.6), function()
+		local b = bouton(p, "", ici and C.JAUNE or C.CUIR, UDim2.fromOffset(78, haut - 8), UDim2.fromOffset((k - 1) % 2 * 84, (k - 1) // 2 * haut), function()
 			onglet, rang = o[1], 1
 			ouvrir(ouverte)
 		end)
-		icone(b, ONGLET_ICONE[o[1]], 38, UDim2.fromScale(0.5, 0.38))
-		local mot = texte(b, o[2], UDim2.fromOffset(74, 18), UDim2.fromOffset(2, 56), 13, ici and C.NUIT or C.OS)
+		icone(b, ONGLET_ICONE[o[1]], haut < 80 and 32 or 38, UDim2.fromScale(0.5, 0.38))
+		local mot = texte(b, o[2], UDim2.fromOffset(74, 18), UDim2.fromOffset(2, haut - 30), 13, ici and C.NUIT or C.OS)
 		mot.UIStroke.Enabled = not ici
 	end
 	i = i or demander()
@@ -321,8 +322,8 @@ local function rayon(p, mien)
 	end
 	-- À gauche l'article choisi tourne dans la lumière ; à droite sa fiche et tout le rayon en vignettes.
 	local fiches = {}
-	local function carte(nom, detail, prix, etat, surClic, dessiner, vignette, rarete, essayer, cout)
-		table.insert(fiches, { nom = nom, detail = detail, prix = prix, etat = etat, surClic = surClic, dessiner = dessiner, vignette = vignette, rarete = rarete, essayer = essayer, cout = cout })
+	local function carte(nom, detail, prix, etat, surClic, dessiner, vignette, rarete, essayer, cout, sonne)
+		table.insert(fiches, { son = sonne, nom = nom, detail = detail, prix = prix, etat = etat, surClic = surClic, dessiner = dessiner, vignette = vignette, rarete = rarete, essayer = essayer, cout = cout })
 	end
 	local vitrine = cadre(p, { Position = UDim2.fromOffset(174, 0), Size = UDim2.fromOffset(666, 511), BackgroundColor3 = C.BLANC, ClipsDescendants = true })
 	UI.degrade(vitrine, C.FOND, C.NUIT)
@@ -368,7 +369,7 @@ local function rayon(p, mien)
 		local couleur = a.etat == "equipe" and C.MOUSSE or a.etat == "indisponible" and C.ETEINT or C.JAUNE
 		bouton(fiche, a.prix, couleur, UDim2.fromOffset(268, 58), UDim2.fromOffset(0, 388), a.surClic)
 		if a.essayer then
-			bouton(fiche, "Essayer", C.CUIR, UDim2.fromOffset(268, 44), UDim2.fromOffset(0, 453), a.essayer)
+			bouton(fiche, a.son and "Écouter" or "Essayer", C.CUIR, UDim2.fromOffset(268, 44), UDim2.fromOffset(0, 453), a.essayer)
 		end
 	end
 	local function ranger() -- toutes les vignettes, puis l'article en cours
@@ -435,7 +436,7 @@ local function rayon(p, mien)
 		local prix = equipe and "Équipé" or possede and "Équiper" or a.passe and CONFIG.Passes[a.passe].nom or a.rang and "Rang " .. a.rang or "Acheter"
 		local dessin = a.dessin or a.id == "ticket" and "cerf" or ICONE_ID[a.id] or ICONE_SLOT[a.slot] or a.id
 		local function dessiner(f, y)
-			local cerf = a.slot == "cerf" or a.slot == "arme" or a.slot == "coiffe"
+			local cerf = a.slot == "cerf" or a.slot == "arme" or a.slot == "coiffe" or a.slot == "bouffon"
 			local taille, position = y and UDim2.new(1, -12, 0, 190) or UDim2.fromOffset(370, 470), y and UDim2.fromOffset(6, y) or UDim2.fromOffset(0, 20)
 			if a.slot == "sac" then
 				UI.portrait(f, "raton2", taille, position, nil, a, true)
@@ -463,7 +464,9 @@ local function rayon(p, mien)
 		end, dessiner, { a.slot == "pelage" and "raton" or a.slot == "cerf" and "cerf" or dessin, a.couleur, EN_OBJET[a.slot or ""] and a or nil }, Catalogue.rarete(a), Catalogue.Essai[a.slot or ""] and not possede and function()
 			action:FireServer("essayer", a.id)
 			fermer() -- pour se voir
-		end, not possede and a.prix)
+		end or a.son and function()
+			UI.son(a.son[1], a.son[2] * 0.5, a.son[3])
+		end, not possede and a.prix, a.son)
 	end
 	if #fiches == 0 then
 		icone(vitrine, ONGLET_ICONE[onglet], 120, UDim2.fromOffset(333, 170), nil, C.ETEINT)

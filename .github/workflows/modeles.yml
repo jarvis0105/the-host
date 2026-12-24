@@ -25,7 +25,7 @@ jobs:
         run: |
           [ -n "$CLE" ] || { echo "::error::Le secret ROBLOX_API_KEY manque."; exit 1; }
           api() { curl -sS --fail-with-body --max-time 120 -H "x-api-key: $CLE" "$@"; }
-          [ "$NOMS" = tous ] && NOMS="cerf bouffon creature cerf_cendre cerf_vert cerf_blanc cerf_noel cerf_hante cerf_demon"
+          [ "$NOMS" = tous ] && NOMS="cerf bouffon creature cerf_cendre cerf_vert cerf_blanc cerf_noel cerf_hante cerf_demon bouffon_nuit bouffon_or armes"
           [ "$NOMS" = tableaux ] && NOMS=$(cd modeles/tableaux && ls *.jpg | sed "s/^/tableau_/;s/\.jpg$//")
           [ "$NOMS" = ecrans ] && NOMS=$(cd modeles/ecrans && ls *.jpg | sed "s/^/ecran_/;s/\.jpg$//")
           rate=0

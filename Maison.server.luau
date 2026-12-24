@@ -192,7 +192,7 @@ local SONS = {
 -- shortcut: objets Sound (simples) au lieu de la nouvelle Audio API (AudioPlayer + Emitter + Wire) ; passer à l'Audio API si on veut des effets audio.
 local function jouerSon(nom, ou, volume, vitesse, portee)
 	local s = Instance.new("Sound")
-	local ids = SONS[nom]
+	local ids = SONS[nom] or nom
 	s.SoundId = "rbxassetid://" .. (type(ids) == "table" and ids[math.random(#ids)] or ids)
 	s.Volume = volume or 0.8
 	s.PlaybackSpeed = (type(ids) == "table" and 0.9 + math.random() * 0.2 or 1) * (vitesse or 1)
@@ -2552,12 +2552,12 @@ local function decorer(perso, role, equipe, enJeu)
 	end
 	Catalogue.vetir(perso, role, equipe, accrocher, enJeu)
 	if role == "proprio" then
-		if equipe.arme == "poele" then
+		if equipe.arme == "poele" and not Catalogue.Sculptures.armes then
 			local prise = CFrame.new(0, -0.2, -0.6)
 			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.25, 2.2, 2.2), Color = rgb(34, 32, 34), Material = M.CorrodedMetal, Shape = Cy }, prise * CFrame.new(0, 0, -1.6) * CFrame.Angles(0, 0, math.rad(90)))
 			poser(MAIN, { Name = "Skin", Size = Vector3.new(0.3, 0.3, 1.4), Color = COULEURS.bois, Material = M.Wood }, prise)
 		else
-			Catalogue.armer(perso, accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05)) -- le tranchant vers le bas
+			Catalogue.armer(perso, accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05), equipe.arme) -- le tranchant vers le bas
 		end
 	else
 		accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -perso.LeftHand.Size.Y * 0.3, -0.5), 0.8)
@@ -2675,7 +2675,8 @@ local function creerCorps(role, numero, equipe, enJeu, chasseur)
 	corps.Name = "Corps"
 	corps:SetAttribute("Role", role)
 	if role == "proprio" and (enJeu or chasseur) then
-		Catalogue.deguiser(corps, chasseur or select(2, Partie.chasseur()), accrocher, equipe and equipe.cerf)
+		local qui = chasseur or select(2, Partie.chasseur())
+		Catalogue.deguiser(corps, qui, accrocher, equipe and equipe[qui])
 	end
 	decorer(corps, role, equipe or {}, enJeu)
 	return corps
@@ -2845,7 +2846,8 @@ local function habiller(joueur, role)
 	local autre = chasseur and Catalogue.Chasseurs[select(2, Partie.chasseur())]
 	joueur:SetAttribute("Manche", autre and autre.manche or chasseur and (skin and skin.chemise or rgb(126, 18, 26)) or skin and skin.couleur or rgb(128, 120, 140))
 	joueur:SetAttribute("Gants", autre and autre.gants or chasseur and rgb(44, 28, 26) or rgb(28, 24, 34))
-	joueur:SetAttribute("Arme", equipe.arme == "poele" and "poele" or "hache")
+	joueur:SetAttribute("Arme", equipe.arme == "poele" and not Catalogue.Sculptures.armes and "poele" or "hache")
+	joueur:SetAttribute("Empreinte", chasseur and equipe.empreinte or nil)
 	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
 	changerTenue(joueur, { role, joueur:GetAttribute("Classe") })
 end
@@ -2926,7 +2928,7 @@ local function ambiance(maison)
 				prochainRugit = os.clock() + rng:NextNumber(26, 48)
 				local pp = manche.proprio and os.clock() > manche.reveil and not manche.proprio:GetAttribute("Embuscade") and racine(manche.proprio)
 				local a = rng:NextNumber(0, math.pi * 2)
-				local cri = pp and Partie.chasseur().cri or { "rugit", 0.62 }
+				local cri = pp and Partie.cri() or { "rugit", 0.62 }
 				jouerSon(cri[1], pp and pp.Position or Vector3.new(math.cos(a) * 130, 12, math.sin(a) * 130), pp and 1.6 or 1, cri[2], 420)
 			end
 			if os.clock() > prochainCraquement then
@@ -3749,7 +3751,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 		Economie.quete(...)
 	end,
 	frapper = frapper, surArmoire = surArmoire, actions = actions, rugir = function(ou)
-		local cri = Partie.chasseur().cri
+		local cri = Partie.cri()
 		jouerSon(cri[1], ou, 2, cri[2], 400)
 	end,
 	teleporter = teleporter, lattes = lattes, BARDAGE = BARDAGE, BOISERIE = BOISERIE,

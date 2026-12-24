@@ -1306,6 +1306,9 @@ do
 		if not c.cerf or v < 6 then
 			return
 		end
+		if pied and j:GetAttribute("Empreinte") then
+			UI.empreinte(j:GetAttribute("Empreinte"), pied)
+		end
 		if not c.sonPas then
 			local s = Instance.new("Sound")
 			s.SoundId, s.RollOffMaxDistance, s.SoundGroup, s.Parent = "rbxassetid://" .. SONS.pas, 120, UI.effets, c.racine

@@ -1342,7 +1342,7 @@ local function fleurs() -- un sac à dos bleu semé de fleurs, sangles violettes
 	return l
 end
 
-C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "trainees", "Traînées" }, { "effets", "Effets, titres" }, { "emotes", "Emotes" }, { "animations", "Démarches" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
+C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "trainees", "Traînées" }, { "effets", "Effets, titres" }, { "emotes", "Emotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
 
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 -- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
@@ -1366,12 +1366,12 @@ C.Articles = {
 	{ id = "pelage_renard", onglet = "skins", nom = "Renard", prix = 650, slot = "pelage", couleur = rgb(234, 112, 34), clair = 0.15, ventre = rgb(255, 246, 232), nuit = rgb(48, 32, 32), costume = renard, effet = "Rusé, donc à sa place" },
 	{ id = "pelage_panda", onglet = "skins", nom = "Panda roux", prix = 800, slot = "pelage", couleur = rgb(182, 68, 30), clair = 0.12, ventre = rgb(255, 240, 220), nuit = rgb(56, 30, 32), costume = panda, effet = "Avec sa tige de bambou" },
 	{ id = "pelage_neon", onglet = "skins", nom = "Bandit néon", prix = 1500, slot = "pelage", couleur = rgb(40, 38, 58), clair = 0.12, ventre = rgb(58, 54, 84), nuit = rgb(24, 22, 34), costume = neon, effet = "Ses tubes s'éteignent en partie" },
-	{ id = "cerf_cendre", onglet = "skins", nom = "Cerf de cendre", prix = 350, slot = "cerf", couleur = rgb(84, 82, 92), chemise = rgb(52, 58, 74), effet = "Quand tu es le cerf" },
-	{ id = "cerf_vert", onglet = "skins", nom = "Bûcheron vert", prix = 200, slot = "cerf", couleur = rgb(92, 58, 42), chemise = rgb(22, 92, 40), effet = "Quand tu es le cerf" },
-	{ id = "cerf_blanc", onglet = "skins", nom = "Cerf blanc", prix = 700, slot = "cerf", couleur = rgb(214, 208, 214), chemise = rgb(96, 30, 130), yeux = rgb(190, 110, 255), effet = "Quand tu es le cerf" },
-	{ id = "cerf_noel", onglet = "skins", nom = "Rodolf", prix = 600, slot = "cerf", couleur = rgb(124, 82, 52), chemise = rgb(30, 92, 56), costume = renne, effet = "Quand tu es le cerf : joyeux Noël" },
-	{ id = "cerf_hante", onglet = "skins", nom = "Bûcheron hanté", prix = 1200, slot = "cerf", couleur = rgb(74, 68, 62), chemise = rgb(118, 62, 44), costume = hante, ramure = true, yeux = rgb(196, 255, 226), effet = "Quand tu es le cerf : il ne cligne jamais" },
-	{ id = "cerf_demon", onglet = "skins", nom = "Cerf des braises", passe = "fourrures", slot = "cerf", couleur = rgb(34, 24, 28), chemise = rgb(214, 74, 16), yeux = rgb(255, 36, 8), effet = "Avec la Garde-robe" },
+	{ id = "cerf_cendre", onglet = "chasseur", nom = "Cerf de cendre", prix = 350, slot = "cerf", couleur = rgb(84, 82, 92), chemise = rgb(52, 58, 74), effet = "Quand tu es le cerf" },
+	{ id = "cerf_vert", onglet = "chasseur", nom = "Bûcheron vert", prix = 200, slot = "cerf", couleur = rgb(92, 58, 42), chemise = rgb(22, 92, 40), effet = "Quand tu es le cerf" },
+	{ id = "cerf_blanc", onglet = "chasseur", nom = "Cerf blanc", prix = 700, slot = "cerf", couleur = rgb(214, 208, 214), chemise = rgb(96, 30, 130), yeux = rgb(190, 110, 255), effet = "Quand tu es le cerf" },
+	{ id = "cerf_noel", onglet = "chasseur", nom = "Rodolf", prix = 600, slot = "cerf", nez = true, couleur = rgb(124, 82, 52), chemise = rgb(30, 92, 56), costume = renne, effet = "Quand tu es le cerf : joyeux Noël" },
+	{ id = "cerf_hante", onglet = "chasseur", nom = "Bûcheron hanté", prix = 1200, slot = "cerf", couleur = rgb(74, 68, 62), chemise = rgb(118, 62, 44), costume = hante, ramure = true, yeux = rgb(196, 255, 226), effet = "Quand tu es le cerf : il ne cligne jamais" },
+	{ id = "cerf_demon", onglet = "chasseur", nom = "Cerf des braises", passe = "fourrures", slot = "cerf", couleur = rgb(34, 24, 28), chemise = rgb(214, 74, 16), yeux = rgb(255, 36, 8), effet = "Avec la Garde-robe" },
 
 	{ id = "chapeau_haut", onglet = "chapeaux", nom = "Haut-de-forme", prix = 150, slot = "tete", partout = true, costume = hautdeforme, effet = "Sur ta tête, partout" },
 	{ id = "couronne", onglet = "chapeaux", nom = "Couronne", prix = 800, slot = "tete", partout = true, costume = couronne, effet = "Roi des poubelles" },
@@ -1406,7 +1406,20 @@ C.Articles = {
 	{ id = "chapeau_fete", onglet = "chapeaux", nom = "Chapeau de fête", prix = 90, slot = "tete", costume = fete, dessin = "cone", effet = "Bon anniversaire. Cours." },
 	{ id = "bois_guirlande", onglet = "accessoires", nom = "Guirlande abîmée", prix = 250, slot = "coiffe", costume = guirlande, dessin = "ampoule", effet = "Dans les bois du cerf" },
 	{ id = "bois_noel", onglet = "accessoires", nom = "Bonnet de Noël", prix = 350, slot = "coiffe", costume = noel, dessin = "noel", effet = "Sur la tête du cerf" },
-	{ id = "poele", onglet = "accessoires", nom = "Poêle en fonte", prix = 300, slot = "arme", effet = "Remplace la hache du cerf" },
+	-- Le rayon du chasseur. arme : `piece` est son nom dans modeles/monstres/armes.glb. cri : { son, volume, vitesse }. empreinte : { couleur, matière, combien d'éclats }. Rien de tout cela ne change la portée, la force ni le bruit.
+	{ id = "bouffon_nuit", onglet = "chasseur", nom = "Bouffon de minuit", prix = 800, slot = "bouffon", couleur = rgb(35, 64, 124), effet = "Quand tu es le Bouffon, au château" },
+	{ id = "bouffon_or", onglet = "chasseur", nom = "Bouffon du trésor", prix = 1400, slot = "bouffon", couleur = rgb(184, 136, 42), effet = "Quand tu es le Bouffon : il a tout dépensé en tissu" },
+	{ id = "poele", onglet = "chasseur", nom = "Poêle en fonte", prix = 300, slot = "arme", piece = "Poele", effet = "Remplace ton arme. La Créature garde ses griffes" },
+	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", effet = "Le raton a apporté la balle" },
+	{ id = "arme_panneau", onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
+	{ id = "arme_guitare", onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", effet = "Le dernier concert s'est mal fini" },
+	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "megaphone", effet = "Il se réveille, il souffle, il tue l'ambiance" },
+	{ id = "cri_camion", onglet = "chasseur", nom = "Cri : dix-huit roues", prix = 400, slot = "cri", son = { 9114075649, 1.5, 0.85 }, dessin = "megaphone", effet = "Un klaxon, et il n'a pas de camion" },
+	{ id = "cri_elephant", onglet = "chasseur", nom = "Cri : éléphant", prix = 500, slot = "cri", son = { 9114300941, 2.4, 0.75 }, dessin = "megaphone", effet = "Personne ne sait d'où ça sort" },
+	{ id = "cri_brume", onglet = "chasseur", nom = "Cri : corne de brume", prix = 700, slot = "cri", son = { 9119077419, 1.3, 0.8 }, dessin = "megaphone", effet = "Toute la maison vibre" },
+	{ id = "pas_feuilles", onglet = "chasseur", nom = "Pas : feuilles mortes", prix = 250, slot = "empreinte", trace = { rgb(150, 84, 34), M.Fabric, 4 }, dessin = "patte", effet = "Il traîne la forêt derrière lui" },
+	{ id = "pas_sang", onglet = "chasseur", nom = "Pas : semelles rouges", prix = 450, slot = "empreinte", trace = { rgb(120, 8, 14), M.SmoothPlastic, 1 }, dessin = "patte", effet = "Du jus de tomate. Sans doute" },
+	{ id = "pas_braises", onglet = "chasseur", nom = "Pas : braises", prix = 800, slot = "empreinte", trace = { rgb(255, 96, 20), M.Neon, 5 }, dessin = "patte", effet = "Le parquet n'a rien demandé" },
 
 	{ id = "sac_jute", onglet = "sacs", nom = "Butin de ferme", prix = 180, slot = "sac", couleur = rgb(190, 158, 108), motif = jute, effet = "Toile de jute et bretelles de cuir" },
 	{ id = "sac_explorateur", onglet = "sacs", nom = "Sac de survie", prix = 380, slot = "sac", couleur = rgb(78, 74, 50), motif = paquetage, effet = "Gourde vide, couverture râpée" },
@@ -1705,7 +1718,9 @@ function C.costumer(corps, a, accrocher, enJeu)
 	SCULPTE = sculpte
 	for _, q in a.costume and a.costume() or {} do
 		local membre = corps:FindFirstChild(q[1])
-		if sculpte and a.ramure and (q[1] ~= T or q[3].Y < 1.2 or q[5] == M.Grass) then
+		if sculpte and a.slot == "cerf" then
+			continue -- tout est peint sur la sculpture
+		elseif sculpte and a.ramure and (q[1] ~= T or q[3].Y < 1.2 or q[5] == M.Grass) then
 			continue -- le visage, la chemise et la mousse sont déjà peints sur la sculpture
 		elseif sculpte and bois then
 			local r, buste = q[7] or Vector3.zero, q[1] == B
@@ -1899,9 +1914,6 @@ C.Chasseurs = {
 local STATURES = {
 	cerf = { Waist = V(0.003, 0.935, 0.085), Neck = V(0.042, 2.62, 0.05), Left = { V(-0.59, 2.51, 0.424), V(-0.825, 1.069, 0.424), V(-0.907, -0.38, 0.352), V(-0.274, 0.128, 0.049), V(-0.378, -1.29, 0.049), V(-0.419, -2.975, 0.049) }, Right = { V(0.963, 2.327, 0.288), V(1.201, 0.866, 0.288), V(1.28, -0.508, 0.22), V(0.315, 0.128, -0.128), V(0.417, -1.262, -0.128), V(0.458, -2.957, -0.128) },
 		yeux = { V(0.181, 3.422, -1.124), V(-0.251, 3.431, -1.151) }, rayon = 0.034, couleur = rgb(255, 26, 10), machoire = V(-0.054, 2.935, -0.286), oreille = V(0.38, 3.727, -0.685) },
-	-- les six skins du cerf, sculptés par nos scripts : d'autres proportions que le cerf lui-même
-	peaux = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
-		yeux = { V(0.136, 2.59, -0.638), V(-0.136, 2.59, -0.638) }, rayon = 0.043, couleur = rgb(255, 26, 10), machoire = V(0, 2.602, -0.278), oreille = V(0.205, 2.883, -0.293), paupiere = V(-0.584, -0.446, -0.678) },
 	bouffon = { Waist = V(0, 1.599, 0.037), Neck = V(0.047, 2.915, -0.429), Left = { V(-0.552, 2.614, -0.751), V(-0.799, 1.379, -0.751), V(-0.88, 0.223, -0.82), V(-0.184, 0.713, -0.295), V(-0.322, -0.818, -0.295), V(-0.373, -2.876, -0.274) }, Right = { V(0.564, 2.579, -0.335), V(0.789, 1.454, -0.335), V(0.861, 0.41, -0.436), V(0.277, 0.713, -0.148), V(0.404, -0.707, -0.148), V(0.478, -2.729, -0.131) },
 		yeux = { V(0.349, 3.544, -1.296), V(0.152, 3.544, -1.296) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
 	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
@@ -1984,8 +1996,8 @@ local CHARNIERES = {
 	OreilleD = oreille(1), OreilleG = oreille(-1), PaupiereD = paupiere(1, 1), PaupiereG = paupiere(2, -1),
 }
 -- Habille un corps de chasseur : ses articulations vont là où sont celles de la sculpture, ses membres deviennent invisibles et portent chacun leur morceau.
-local function sculpter(corps, id, pieces, accrocher)
-	local d, racine, liens = id == "cerf" and pieces ~= C.Sculptures.cerf and STATURES.peaux or STATURES[id], corps.HumanoidRootPart, {}
+local function sculpter(corps, id, pieces, accrocher, nez)
+	local d, racine, liens = STATURES[id], corps.HumanoidRootPart, {}
 	local centre = { [racine] = Vector3.zero }
 	for _, l in corps:GetDescendants() do
 		if l:IsA("AnimationConstraint") then
@@ -2039,19 +2051,24 @@ local function sculpter(corps, id, pieces, accrocher)
 	for _, y in pieces.yeux or d.yeux do
 		accrocher(corps, { T }, { Name = "Eyes", Size = Vector3.one * d.rayon * 2 * STATURE, Color = d.couleur, Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(y) - tete), "Details")
 	end
+	if nez then -- Rodolf : le nez rouge, au bout du museau
+		accrocher(corps, { T }, { Name = "Nez", Size = Vector3.one * 0.34, Color = rgb(255, 34, 30), Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(V(-0.06, 2.84, -2.12)) - tete), "Details")
+	end
 	return grandir((pieces.yeux or d.yeux)[1]).Y - tete.Y
 end
 function C.deguiser(corps, id, accrocher, skin)
 	local d = C.Chasseurs[id]
 	id = d and id or "cerf"
-	local pieces = C.Sculptures[id == "cerf" and skin or id] or C.Sculptures[id]
+	local a = C.ParId[skin or ""]
+	skin = a and a.slot == id and C.Sculptures[skin] and skin or nil -- un skin ne va qu'à son chasseur
+	local pieces = C.Sculptures[skin or id]
 	if pieces then
 		corps:SetAttribute("Chasseur", d and id)
-		corps:SetAttribute("Visage", sculpter(corps, id, pieces, accrocher))
-		corps:SetAttribute("Sculpte", C.Sculptures[id == "cerf" and skin or id] and id == "cerf" and skin or id)
+		corps:SetAttribute("Visage", sculpter(corps, id, pieces, accrocher, skin and a.nez))
+		corps:SetAttribute("Sculpte", skin or id)
 		for _, p in corps.Details:GetChildren() do
 			if p.Name == "Eyes" then
-				p.Color = C.ParId[skin] and C.ParId[skin].yeux or p.Color
+				p.Color = skin and a.yeux or p.Color
 				local lueur = Instance.new("PointLight")
 				lueur.Range, lueur.Brightness, lueur.Color, lueur.Parent = 5, 0.4, p.Color, p
 			end
@@ -2082,7 +2099,7 @@ function C.deguiser(corps, id, accrocher, skin)
 	end
 end
 -- L'arme sculptée d'un chasseur remplace les cubes de `hache`, dans le même modèle : ce qui cache la hache les cache ensemble. La Créature n'a que ses griffes.
-function C.armer(corps, hache)
+function C.armer(corps, hache, arme) -- `arme` : celle de la boutique, si le lot est chargé
 	local place, nom = corps:GetAttribute("Arme"), corps:GetAttribute("Sculpte")
 	if not (nom and hache) then
 		return
@@ -2092,8 +2109,16 @@ function C.armer(corps, hache)
 			p.Transparency = 1
 		end
 	end
-	for _, q in ipairs(place and C.Sculptures[nom] or {}) do
-		if q[1] == "Arme" then
+	local autre = place and C.ParId[arme or ""] and C.Sculptures.armes and C.ParId[arme].piece
+	if autre then -- la poigne est à l'origine du modèle : elle va dans la paume, l'arme pointe devant
+		place = CFrame.new(corps:GetAttribute("Paume") or Vector3.zero) * CFrame.Angles(math.rad(-78), 0, 0) * CFrame.new(-grandir(Vector3.zero))
+	end
+	for _, q in ipairs(place and C.Sculptures[autre and "armes" or nom] or {}) do
+		if q[1] == (autre or "Arme") then
+			if autre then
+				place *= q[3]
+				corps:SetAttribute("Arme", place) -- la vue à la première personne la reprend
+			end
 			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
 			p.CFrame = corps.RightHand.CFrame * place
 			w.Part0, w.Part1, w.Parent = corps.RightHand, p, p
@@ -2103,18 +2128,22 @@ function C.armer(corps, hache)
 end
 -- Dans la galerie des portraits : un mannequin par skin sculpté (la boutique).
 function C.vestiaire(galerie, mannequin)
-	for nom, pieces in C.Sculptures do
-		if C.ParId[nom] then
-			local m = mannequin("proprio", 1, { cerf = nom }, "cerf")
-			m.Name, m.Parent = nom, galerie
+	for _, a in C.Articles do
+		if a.slot == "arme" and C.Sculptures.armes or (a.slot == "cerf" or a.slot == "bouffon") and C.Sculptures[a.id] then
+			local vieux = galerie:FindFirstChild(a.id)
+			if vieux then
+				vieux:Destroy()
+			end
+			local m = mannequin("proprio", 1, { [a.slot] = a.id }, a.slot == "bouffon" and "bouffon" or "cerf")
+			m.Name, m.Parent = a.id, galerie
 		end
 	end
 end
 C.ParId = {}
 for _, a in C.Articles do
 	C.ParId[a.id] = a
-	if a.slot == "cerf" or a.slot == "coiffe" or a.slot == "arme" then
-		a.reserve = true -- rien pour les chasseurs dans la boutique : le créateur les reprendra lui-même. Qui en a déjà un le garde.
+	if a.slot == "coiffe" then
+		a.reserve = true -- faites pour les anciens bois en cubes : elles flottent à côté des vrais. Qui en a déjà une la garde.
 	end
 end
 return C

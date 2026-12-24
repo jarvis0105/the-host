@@ -2215,6 +2215,12 @@ return function(o)
 		return CONFIG.chasseur(P.lieu)
 	end
 	P.chasseur = chasseur
+	function P.cri() -- le sien, ou celui qu'un joueur a acheté : { son, vitesse }
+		local m = o.manche()
+		local e = m and m.proprio and etat[m.proprio]
+		local a = e and Catalogue.ParId[e.equipe.cri or ""]
+		return a and { a.son[1], a.son[3] } or chasseur().cri
+	end
 	function P.decorer(id, maison, meteo) -- sans maison, seulement le sol
 		if maison and P.plans then
 			P.plans.agencer(maison, id, o)

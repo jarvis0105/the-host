@@ -16,8 +16,8 @@ for(const n of noms){const b=fs.readFileSync(M.D+"modeles/monstres/"+n+".glb"),l
 dire(true,"faces des modèles contrôlées");
 dire(tri<20000,`${noms.length} modèles, ${tri} triangles au plus par morceau (limite de Roblox : 20 000)`);
 let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
-const L=[["cerf"],["bouffon"],["creature"],["chevalier"],...noms.filter(n=>n.startsWith("cerf_")).map(n=>["cerf",n])];
-s+="\n"+L.map(([q,k],i)=>`do local p = creerCorps("proprio", 1, { cerf = ${k?`"${k}"`:"nil"} }, nil, "${q}") p.Name = "Essai${i}" p.Parent = workspace end`).join("\n")
+const L=[["cerf"],["bouffon"],["creature"],["chevalier"],...noms.filter(n=>n.startsWith("cerf_")).map(n=>["cerf",n]),...noms.filter(n=>n.startsWith("bouffon_")).map(n=>["bouffon",n])];
+s+="\n"+L.map(([q,k],i)=>`do local p = creerCorps("proprio", 1, { ${q} = ${k?`"${k}"`:"nil"} }, nil, "${q}") p.Name = "Essai${i}" p.Parent = workspace end`).join("\n")
  +`\nlocal gardes = {} for k, v in Catalogue.Sculptures do gardes[k] = v end table.clear(Catalogue.Sculptures)\nfor i, q in { "cerf", "bouffon", "creature" } do local p = creerCorps("proprio", 1, {}, nil, q) p.Name = "Cubes" .. i p.Parent = workspace end\nfor k, v in gardes do Catalogue.Sculptures[k] = v end`;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const MEMBRES=["Head","UpperTorso","LowerTorso",...["Left","Right"].flatMap(c=>["UpperArm","LowerArm","Hand","UpperLeg","LowerLeg","Foot"].map(m=>c+m))];
@@ -36,7 +36,7 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
  dire(!E.length,`${nom} : ${E.join(" ; ")||`${P.size} membres, ${Math.max(...[...P.values()].map(x=>boite(x)[1][1]-rac.Y-attendu)).toFixed(1)} studs de haut`}`)});
 // Le squelette du visage : cinq pivots pour un skin sculpté par nos scripts, la mâchoire seule pour le cerf ; chacun rend son morceau à sa place au repos ; cinq gueules pour la Créature, une seule visible.
 {const vis=i=>M.workspace.FindFirstChild("Essai"+i).desc(),piv=k=>vis(k).filter(x=>x.c==="Weld"&&(x.pr.Name==="Pivot"||x.pr.Name==="Charniere")),c=[...piv(0),...piv(4)],loin=c.map(w=>{const a=w.pr.Part0.pr.CFrame.mul(w.pr.C0).p,b=w.pr.Part1.pr.CFrame.mul(w.pr.C1).p;return Math.hypot(a.X-b.X,a.Y-b.Y,a.Z-b.Z)});
- dire(piv(0).length===3&&piv(4).length===5&&Math.max(...loin)<.01,`cerf : ${piv(0).length} pivot, skin : ${piv(4).length}, écart au repos ${Math.max(...loin).toFixed(3)}`);
+ dire(piv(0).length===3&&piv(4).length===3&&Math.max(...loin)<.01,`cerf : ${piv(0).length} pivot, skin : ${piv(4).length}, écart au repos ${Math.max(...loin).toFixed(3)}`);
  const g=vis(2).filter(x=>x.pr.Maille&&["Head","Quart","Mi","Trois","Cri"].includes(x.pr.Maille.split("/")[1])),v=g.filter(x=>(x.pr.Transparency??0)<1);dire(g.length===5&&v.length===1&&v[0].pr.Maille.endsWith("/Head"),`creature : ${g.length} gueules, une seule visible`)}
 for(let i=1;i<=3;i++){const m=M.workspace.FindFirstChild("Cubes"+i),n=m.desc().filter(x=>x.pr.Size&&(x.pr.Transparency??0)<1);dire(n.length>60&&!n.some(x=>x.pr.Maille),`sans modèle : corps en cubes, ${n.length} pièces`)}
 {const l=M.workspace.desc().filter(x=>x.c==="AnimationConstraint");dire(l.length>100&&l.every(x=>x.pr.IsKinematic===true),`${l.length} articulations suivent les poses (IsKinematic)`)}

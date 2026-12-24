@@ -183,6 +183,37 @@ function UI.air(nom, encore) -- joue tant que `encore` répond oui (trois second
 		end
 	end)
 end
+-- Les pas d'un chasseur qui s'est payé une trace : quelques éclats au ras du sol, trois secondes, repris à tour de rôle.
+local eclats, tourEclat = {}, 0
+function UI.empreinte(id, pied)
+	local a = Catalogue.ParId[id]
+	if not (a and a.trace) then
+		return
+	end
+	local filtre = RaycastParams.new()
+	filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { pied.Parent }, true
+	local sol = workspace:Raycast(pied.Position + Vector3.new(0, 1, 0), Vector3.new(0, -4, 0), filtre)
+	if not sol then
+		return
+	end
+	local couleur, matiere, n = table.unpack(a.trace)
+	for k = 1, n do
+		tourEclat = tourEclat % 60 + 1
+		local p = eclats[tourEclat]
+		if not (p and p.Parent) then
+			p = Instance.new("Part")
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "Empreinte", true, false, false, false, false
+			p.Parent = workspace
+			eclats[tourEclat] = p
+		end
+		local sens = pied.CFrame.LookVector
+		local angle, ecart = math.atan2(-sens.X, -sens.Z) + (n > 1 and math.random() * 6 or 0), n > 1 and Vector3.new(math.random() - 0.5, 0, math.random() - 0.5) * 1.5 or Vector3.zero
+		p.Size, p.Color, p.Material = n > 1 and Vector3.new(0.22 + math.random() * 0.2, 0.03, 0.3 + math.random() * 0.24) or Vector3.new(0.62, 0.03, 1.35), couleur:Lerp(Color3.new(), math.random() * 0.3), matiere
+		p.CFrame = CFrame.new(sol.Position + ecart + Vector3.new(0, 0.02 + tourEclat * 0.0006, 0)) * CFrame.Angles(0, angle, 0)
+		p.Transparency = n > 1 and 0 or 0.2
+		TweenService:Create(p, TweenInfo.new(3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
+	end
+end
 -- La fête se saute : une fois tout le monde d'accord, le serveur passe au bilan.
 function UI.passer(encore, action)
 	local gui = UI.ecran("Passer", 21)
@@ -2103,7 +2134,6 @@ end
 local J = Vector3.new
 local JOUES = {
 	cerf = { J(-0.03, -0.03, -0.18), J(-0.01, -0.08, -0.03), J(-0.06, -0.14, -0.11), J(-0.06, -0.19, -0.02), J(-0.07, -0.25, -0), J(-0.1, -0.3, -0.11), J(-0.11, -0.36, -0.42) },
-	peaux = { J(0, -0.04, -0.08), J(-0.01, -0.13, -0.1), J(-0.02, -0.22, -0.19), J(-0.03, -0.32, -0.32), J(-0.03, -0.41, -0.47), J(-0.04, -0.51, -0.6) },
 	bouffon = { J(0, -0.03, -0.04), J(-0.01, -0.11, -0.07), J(-0.02, -0.2, 0.12), J(-0.03, -0.29, 0.01), J(-0.04, -0.38, 0.02), J(-0.04, -0.46, 0.24), J(-0.05, -0.55, 0.36) },
 	creature = { J(0, -0.02, -0), J(-0.01, -0.1, -0.13), J(-0.01, -0.18, -0.13), J(-0.02, -0.26, -0.11), J(-0.01, -0.34, 0.03), J(-0.03, -0.42, 0.02), J(-0.03, -0.5, 0.05) },
 }
@@ -2128,7 +2158,7 @@ function UI.larmier(piece, dossier, corps)
 		Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
 		return p
 	end
-	local joue = corps:GetAttribute("Sculpte") and JOUES[corps:GetAttribute("Chasseur") or corps:GetAttribute("Sculpte") == "cerf" and "cerf" or "peaux"]
+	local joue = corps:GetAttribute("Sculpte") and JOUES[corps:GetAttribute("Chasseur") or "cerf"]
 	local e = joue and 0.5 or 0.95 -- des filets fins sur une sculpture, plus gros sur un visage en cubes
 	local coulees = {}
 	for cote, o in yeux do
@@ -3233,6 +3263,32 @@ Langue|Language
 Couper le contact|Turn off
 Bas|Low
 Passer|Skip
+Bouffon de minuit|Midnight Jester
+Quand tu es le Bouffon, au château|When you are the Jester, at the castle
+Bouffon du trésor|Treasure Jester
+Quand tu es le Bouffon : il a tout dépensé en tissu|When you are the Jester: he spent it all on fabric
+Remplace ton arme. La Créature garde ses griffes|Replaces your weapon. The Creature keeps its claws
+Batte cloutée|Spiked bat
+Le raton a apporté la balle|The raccoon brought the ball
+Panneau arraché|Torn-off road sign
+Il est écrit STOP. Personne ne l'a lu|It says STOP. Nobody read it
+Guitare cassée|Broken guitar
+Le dernier concert s'est mal fini|The last gig ended badly
+Cri : cotillon|Roar: party horn
+Il se réveille, il souffle, il tue l'ambiance|He wakes up, he blows, he kills the mood
+Cri : dix-huit roues|Roar: eighteen-wheeler
+Un klaxon, et il n'a pas de camion|A truck horn, and he has no truck
+Cri : éléphant|Roar: elephant
+Personne ne sait d'où ça sort|Nobody knows where it comes from
+Cri : corne de brume|Roar: foghorn
+Toute la maison vibre|The whole house shakes
+Pas : feuilles mortes|Steps: dead leaves
+Il traîne la forêt derrière lui|He drags the forest behind him
+Pas : semelles rouges|Steps: red soles
+Du jus de tomate. Sans doute|Tomato juice. Probably
+Pas : braises|Steps: embers
+Le parquet n'a rien demandé|The floor did nothing wrong
+Écouter|Listen
 {n} sauvetages|{n} saves
 {n} sauvetage|{n} save
 {n} gros lots|{n} jackpots
