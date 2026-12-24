@@ -75,9 +75,13 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Arrière-cour** : au fond de la décharge, sous le néon. Le musée du casse montre du vrai butin, sa valeur et sa place dans le sac ; la piste s'allume sous les pas ; le mirador se grimpe palier par palier, avec une cloche en haut.
 
+**Habitants** : à la décharge, E fait parler les ratons (Marcel, Boulon, Mirza, Gaston, Le Vieux, DJ Poubelle, Bébert). Toucher quatre fois le cerf du portail est une mauvaise idée. Le pickup du hall klaxonne, et sa radio capte quelque chose. Textes : `Pnj` dans `Config.luau`.
+
+**Le break du cerf** : dans la rue, secouer sa voiture (E) lance son alarme trois secondes plus tard. Elle attire le chasseur dehors ; une fois par minute. Réglages : `Break`.
+
 **Lampe (F)** : elle éclaire loin et entoure ce que son faisceau touche, le butin en or, les pièges à loup en rouge, jamais à travers un mur. Le cerf la voit.
 
-**Portes** : toutes fermées au départ. Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
+**Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre, sans bruit en marche discrète ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 

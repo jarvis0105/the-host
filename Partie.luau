@@ -1650,7 +1650,44 @@ return function(o)
 		end
 		majGros(m.gros)
 	end
-	-- Dix fois par seconde : qui le tient encore, les portes qu'on pousse avec, et le vacarme.
+	-- Une porte fermée s'ouvre quand on marche dessus, raton ou chasseur : pas de touche à chercher en pleine fuite. E sert à la refermer.
+	local function pousser(m)
+		if not CONFIG.PortesPoussees then
+			return
+		end
+		if not m.portes then
+			m.portes = {}
+			for _, p in m.maison.dossier:GetChildren() do
+				if p.Name == "Porte" and p:FindFirstChildOfClass("ProximityPrompt") then
+					table.insert(m.portes, p)
+				end
+			end
+		end
+		local function essayer(j)
+			local h = racine(j)
+			local v = h and not h.Anchored and h.AssemblyLinearVelocity * V(1, 0, 1)
+			if not v or v.Magnitude < 2 then
+				return
+			end
+			local sens, portee = v.Unit, 4 + v.Magnitude * 0.15 -- plus on court, plus tôt elle s'ouvre
+			for _, porte in m.portes do
+				local prompt, d = porte:FindFirstChildOfClass("ProximityPrompt"), porte.Position - h.Position
+				local avant = (d * V(1, 0, 1)):Dot(sens)
+				if math.abs(d.Y) < 5 and avant > 0 and avant < portee and ((d - sens * avant) * V(1, 0, 1)).Magnitude < 3 and prompt and prompt.ActionText == "Ouvrir" and o.actions[prompt] then
+					o.actions[prompt](j)
+				end
+			end
+		end
+		for j, s in m.intrus do
+			if s == "actif" and not etat[j].cache then
+				essayer(j)
+			end
+		end
+		if typeof(m.proprio) == "Instance" and os.clock() > m.reveil then
+			essayer(m.proprio)
+		end
+	end
+	-- Dix fois par seconde : qui le tient encore, et le vacarme.
 	local function ticGros(m, t)
 		local g = m.gros
 		for _, j in table.clone(g.porteurs) do
@@ -1670,12 +1707,6 @@ return function(o)
 		local v = h and h.AssemblyLinearVelocity * V(1, 0, 1) or V(0, 0, 0)
 		if v.Magnitude < 2 then
 			return
-		end
-		for _, porte in g.portes do
-			local prompt = porte:FindFirstChildOfClass("ProximityPrompt")
-			if prompt and prompt.ActionText == "Ouvrir" and (porte.Position - h.Position).Magnitude < 7 and (porte.Position - h.Position):Dot(v) > 0 and o.actions[prompt] then
-				o.actions[prompt](a)
-			end
 		end
 		if t > g.prochain then
 			g.prochain = t + CONFIG.GrosLot.cadence
@@ -2004,7 +2035,7 @@ return function(o)
 		local phare = Instance.new("SpotLight")
 		phare.Range, phare.Brightness, phare.Angle, phare.Color, phare.Face = 30, 1.8, 58, C(255, 214, 150), Enum.NormalId.Front
 		local source = q(0.3, 0.3, 0.3, 2.5, 3.3, -7.6, NOIR)
-		source.Transparency, phare.Parent = 1, source
+		source.Name, source.Transparency, phare.Parent = "PhareDuPickup", 1, source
 	end
 
 	-- Le musée du hub : le vrai butin, sur un socle. Rend le nom, la valeur et les places ; k = 0 : le diadème.
@@ -3518,6 +3549,7 @@ return function(o)
 				table.remove(m.traces, 1)
 			end
 		end
+		pousser(m)
 		if m.gros then
 			ticGros(m, t)
 		end

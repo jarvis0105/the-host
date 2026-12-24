@@ -505,7 +505,7 @@ local function porteBattante(dossier, base, leLongDeX, rng, angle)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "Porte"
 	prompt.ActionText = estOuverte and "Fermer" or "Ouvrir"
-	prompt.MaxActivationDistance = 8
+	prompt.MaxActivationDistance = 6
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = battant
 	local libre = 0
@@ -519,6 +519,10 @@ local function porteBattante(dossier, base, leLongDeX, rng, angle)
 		libre = os.clock() + 0.5
 		estOuverte = not estOuverte
 		prompt.ActionText = estOuverte and "Fermer" or "Ouvrir"
+		battant.CanCollide = false -- ni en pivotant, ni ouverte : elle ne coince personne. Solide une fois refermée.
+		task.delay(0.4, function()
+			battant.CanCollide = not estOuverte
+		end)
 		local cerf = manche and joueur == manche.proprio -- il pousse la porte d'un coup d'épaule : on sait que c'est lui
 		TweenService:Create(battant, TweenInfo.new(cerf and 0.22 or 0.35, cerf and Enum.EasingStyle.Back or Enum.EasingStyle.Quad), { CFrame = estOuverte and ouverte or fermee }):Play()
 		if cerf and estOuverte and not joueur:GetAttribute("Embuscade") then
@@ -4308,6 +4312,7 @@ end
 ---------------------------------------------------------------- Place : la décharge (module Hub) et la file (module Salon)
 
 place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, hall = Partie.hall, jouerSon = jouerSon })
+Salon.animer(decor, effetClient, jouerSon)
 
 ---------------------------------------------------------------- Boucle des manches
 

@@ -869,4 +869,42 @@ do
 end
 print("11. gros lot et dehors : bon")
 
+---- 12. les portes qu'on pousse
+do
+	local r, mz = maisonNeuve()
+	local n, vu = 0, false
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie or n < 3 then return end
+		manche.reveil = os.clock() + 999
+		local porte
+		for _, p in mz.dossier:GetChildren() do
+			porte = porte or p.Name == "Porte" and p.Position.Y > 0 and p.Position.Y < 10 and p:FindFirstChildOfClass("ProximityPrompt") and p or nil
+		end
+		local prompt, axe = porte:FindFirstChildOfClass("ProximityPrompt"), porte.CFrame.LookVector
+		local function essai(recul, vitesse, allure)
+			B:SetAttribute("Allure", allure)
+			teleporter(B, CFrame.new(porte.Position - axe * recul))
+			etat[B].derniereposition = racine(B).Position
+			racine(B).AssemblyLinearVelocity = vitesse
+			Partie.tic()
+			return prompt.ActionText == "Fermer"
+		end
+		assert(porte.CanCollide and prompt.ActionText == "Ouvrir", "fermée et solide au départ")
+		assert(not essai(5, V(0, 0, 0)), "à l'arrêt : elle ne bouge pas")
+		assert(not essai(5, axe * -16), "en s'éloignant : non plus")
+		assert(not essai(12, axe * 16), "trop loin : non plus")
+		teleporter(A, CFrame.new(porte.Position - axe * 5)) racine(A).AssemblyLinearVelocity = axe * 16
+		racine(B).AssemblyLinearVelocity = V(0, 0, 0) Partie.tic()
+		assert(prompt.ActionText == "Ouvrir", "le chasseur endormi n'ouvre rien")
+		assert(essai(5, axe * 16) and not porte.CanCollide, "on marche dessus : elle s'ouvre et ne bloque plus")
+		vu = true
+		racine(B).AssemblyLinearVelocity = V(0, 0, 0)
+		manche.livres = manche.quota manche.finie = true
+	end)
+	jouerManche({ A, B, D }, r, mz)
+	assert(vu, "vérifié")
+end
+print("12. portes : bon")
+
 print("TOUT BON : manches")

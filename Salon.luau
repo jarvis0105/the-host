@@ -1020,5 +1020,140 @@ return function(o)
 			suivi:Disconnect()
 		end)
 	end
+	-- 5. Ceux de la décharge parlent : une bulle, un couinement par syllabe. Et deux voitures qui répondent.
+	function S.animer(decor, effetClient, jouerSon)
+		local function invite(part, objet, action, portee)
+			local p = Instance.new("ProximityPrompt")
+			p.ObjectText, p.ActionText, p.Style = objet, action, Enum.ProximityPromptStyle.Custom
+			p.MaxActivationDistance, p.RequiresLineOfSight, p.Parent = portee, false, part
+			return p
+		end
+		local function emettre(part, id, volume, vitesse, portee)
+			local s = Instance.new("Sound")
+			s.SoundId, s.Volume, s.PlaybackSpeed, s.RollOffMinDistance, s.RollOffMaxDistance, s.Parent = "rbxassetid://" .. id, volume, vitesse, 6, portee or 60, part
+			s:Play()
+			game:GetService("Debris"):AddItem(s, 8)
+		end
+		local function bulle(part, hauteur)
+			local g, t = Instance.new("BillboardGui"), Instance.new("TextLabel")
+			g.Name, g.Size, g.StudsOffsetWorldSpace, g.MaxDistance, g.LightInfluence, g.Enabled = "Bulle", UDim2.fromOffset(290, 120), Vector3.new(0, hauteur, 0), 40, 0, false
+			t.AnchorPoint, t.Position, t.Size, t.AutomaticSize = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1), UDim2.new(), Enum.AutomaticSize.XY
+			t.BackgroundColor3, t.BackgroundTransparency, t.TextColor3, t.TextSize = Color3.fromRGB(16, 19, 26), 0.15, Color3.fromRGB(239, 230, 210), 19
+			t.FontFace, t.TextWrapped, t.Text = Font.fromEnum(Enum.Font.DenkOne), true, ""
+			local marge, limite, coin = Instance.new("UIPadding"), Instance.new("UISizeConstraint"), Instance.new("UICorner")
+			marge.PaddingLeft, marge.PaddingRight, marge.PaddingTop, marge.PaddingBottom, marge.Parent = UDim.new(0, 12), UDim.new(0, 12), UDim.new(0, 8), UDim.new(0, 8), t
+			limite.MaxSize, limite.Parent = Vector2.new(280, 120), t
+			coin.CornerRadius, coin.Parent = UDim.new(0, 8), t
+			t.Parent, g.Parent = g, part
+			return function(phrase, syllabe) -- mot à mot ; rend la main quand la bulle s'efface
+				t.Text, t.MaxVisibleGraphemes, g.Enabled = phrase, 0, true
+				local n = utf8.len(phrase) or #phrase
+				for k = 1, n + 2, 3 do
+					t.MaxVisibleGraphemes = math.min(k + 2, n)
+					if syllabe and k % 2 == 1 then
+						syllabe()
+					end
+					task.wait(0.07)
+				end
+				task.wait(1.6 + n * 0.035)
+				g.Enabled = false
+			end
+		end
+		local function habiter(part, def, hauteur, dire) -- une phrase à la fois, dans l'ordre
+			local dit, occupe, k = bulle(part, hauteur), false, 0
+			local function parler(joueur)
+				if occupe then
+					return
+				end
+				occupe = true
+				k = k % #def + 1
+				local phrase = def[k]
+				dire(dit, phrase, function(t)
+					return (t:gsub("{nom}", function()
+						return joueur.DisplayName
+					end))
+				end, joueur)
+				occupe = false
+			end
+			invite(part, def.nom, def.action or "Parler", 9).Triggered:Connect(parler)
+		end
+		for _, m in decor:GetDescendants() do
+			local id = m:IsA("Model") and m:GetAttribute("Pnj")
+			local def, tete = id and CONFIG.Pnj[id], m:IsA("Model") and m:FindFirstChild("Head")
+			if not (def and tete) then
+				continue
+			elseif id ~= "cerf" then
+				habiter(tete, def, 2.6, function(dit, phrase, nommer)
+					dit(nommer(phrase), function()
+						emettre(tete, 9125994570, 0.16, def.ton * (1.25 + math.random() * 0.4), 34)
+					end)
+				end)
+				continue
+			end
+			habiter(tete, def, 5, function(dit, q, nommer, joueur)
+				jouerSon(q[2], tete.Position, q[3], q[4], 90)
+				if q.reveil then -- la quatrième fois, il ouvre les yeux
+					for _, l in m:GetDescendants() do
+						if l:IsA("PointLight") then
+							local avant = l.Brightness
+							l.Brightness = 5
+							task.delay(1.6, function()
+								l.Brightness = avant
+							end)
+						end
+					end
+					for _, j in Players:GetPlayers() do
+						local h = o.racine(j)
+						if h and (h.Position - tete.Position).Magnitude < 32 then
+							effetClient:FireClient(j, "sursaut")
+						end
+					end
+				end
+				dit(nommer(q[1]))
+			end)
+		end
+		local phare = decor:FindFirstChild("PhareDuPickup", true)
+		if phare then
+			habiter(phare, CONFIG.Pnj.pickup, 3.4, function(dit, q)
+				emettre(phare, q[2], q[3], q[4], 90)
+				local l = phare:FindFirstChildOfClass("SpotLight")
+				for n = 1, l and 6 or 0 do
+					l.Enabled = n % 2 == 0
+					task.wait(0.06 + math.random() * 0.08)
+				end
+				dit(q[1])
+			end)
+		end
+		-- Le break du cerf, dans la rue : un leurre pour toute l'équipe, à condition de ne pas rester à côté.
+		local auto, regle, libre = decor:FindFirstChild("Voiture", true), CONFIG.Break, 0
+		if not auto then
+			return
+		end
+		local klaxon = invite(auto, "Le break du cerf", "Secouer la voiture", 10)
+		klaxon.HoldDuration = 0.6
+		klaxon.Triggered:Connect(function(joueur)
+			local m = o.manche()
+			if not (m and not m.finie and m.intrus[joueur] == "actif") or os.clock() < libre then
+				return
+			end
+			libre = os.clock() + regle.repos
+			klaxon.Enabled = false
+			o.alerte({ joueur }, "L'alarme part dans " .. regle.attente .. " secondes : cours !", Color3.fromRGB(255, 181, 71), 2.4)
+			task.delay(regle.repos, function()
+				klaxon.Enabled = true
+			end)
+			task.wait(regle.attente)
+			for _ = 1, regle.coups do
+				if o.manche() ~= m or m.finie then
+					return
+				end
+				emettre(auto, 9114402481, 1.3, 0.9, 260)
+				if m.proprio then
+					effetClient:FireClient(m.proprio, "leurre", auto.Position)
+				end
+				task.wait(0.9)
+			end
+		end)
+	end
 	return S
 end

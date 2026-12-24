@@ -515,12 +515,13 @@ local function place(o)
 		sansCorps(neon(V(0.16, 4.6, 4.6), cf * CFrame.new(0, 0.86, 0) * DEBOUT, couleur)).Shape = Cy
 		b(V(0.1, 4, 4), cf * CFrame.new(0, 0.92, 0) * DEBOUT, rgb(58, 52, 70), M.Metal, Cy)
 	end
-	local function statue(role, numero, cf, taille)
+	local function statue(role, numero, cf, taille, pnj) -- pnj : qui il est dans CONFIG.Pnj, donc ce qu'il raconte
 		local m = o.creerCorps(role, numero)
 		if m then -- seul le bassin est fixé : le script client les fait respirer
 			m:ScaleTo(m:GetScale() * taille)
 			m.HumanoidRootPart.Anchored = true
 			m:AddTag("Statue")
+			m:SetAttribute("Pnj", pnj)
 			m:PivotTo(cf * CFrame.new(0, m:GetAttribute("Bas") * taille, 0))
 			m.Parent = d
 		end
@@ -550,7 +551,7 @@ local function place(o)
 		for k, c in { rgb(255, 176, 60), rgb(168, 84, 255), rgb(255, 60, 60) } do
 			socle(cf * CFrame.new(-6.4 + (k - 1) * 5.6, 0.4, 3), c)
 		end
-		statue("intrus", "Carry", cf * CFrame.new(-0.8, 1.4, 3), 1.15)
+		statue("intrus", "Carry", cf * CFrame.new(-0.8, 1.4, 3), 1.15, "marchand")
 		b(V(3, 0.7, 0.7), cf * CFrame.new(-6.4, 2.8, 3) * DEBOUT, POUTRE, M.Wood, Cy)
 		b(V(0.24, 2.8, 2.8), cf * CFrame.new(-6.4, 4.4, 3) * DEBOUT, NOIR, M.Fabric, Cy)
 		b(V(2, 1.8, 1.8), cf * CFrame.new(-6.4, 5.5, 3) * DEBOUT, NOIR, M.Fabric, Cy)
@@ -617,7 +618,7 @@ local function place(o)
 			b(V(0.4, 6.2, 1), cf * CFrame.new(8.2 + k % 2 * 0.25, 5.2, 0.8 + k), k % 2 == 0 and rgb(120, 34, 42) or rgb(92, 26, 34), M.Fabric)
 		end
 		socle(cf * CFrame.new(5, 0.4, 1), rgb(255, 150, 40))
-		statue("intrus", "Chaos", cf * CFrame.new(5, 1.4, 1), 1.15)
+		statue("intrus", "Chaos", cf * CFrame.new(5, 1.4, 1), 1.15, "bricoleur")
 		-- Moteur pendu au palan, bidons, portant de tenues.
 		b(V(0.16, 4.4, 0.16), cf * CFrame.new(-7.4, 8, -2.6), rgb(150, 146, 152), M.Metal)
 		b(V(3, 1.6, 2), cf * CFrame.new(-7.4, 5, -2.6) * CFrame.Angles(0, 0.4, 0.1), rgb(78, 76, 84), M.DiamondPlate)
@@ -634,7 +635,7 @@ local function place(o)
 		local cf = lieu("club", -90)
 		batiment(cf, 18, 8, 8.8, VIOLET_C, M.CorrodedMetal, rgb(222, 160, 220))
 		neonMot(cf * CFrame.new(0, 11, -4.2) * CFrame.Angles(0, math.pi, 0), 12, 2.9, "CLUB PRIVÉ", rgb(255, 84, 190), 100)
-		statue("intrus", "Sneak", cf * CFrame.new(-1, 0.5, 1), 1.2)
+		statue("intrus", "Sneak", cf * CFrame.new(-1, 0.5, 1), 1.2, "videuse")
 		for _, c in { -1, 1 } do
 			for k = 0, 3 do
 				b(V(0.8, 7, 0.5), cf * CFrame.new(c * (8 - k * 0.72), 4.2, -3.6 - k % 2 * 0.25), k % 2 == 0 and rgb(84, 44, 108) or rgb(62, 34, 82), M.Fabric)
@@ -805,8 +806,8 @@ local function place(o)
 	trait(1.2, 0.18, 0, -2.3, 0.62, 0, NOIR)
 	-- Le cerf garde le portail, dressé sur une voiture pressée ; la bande se réchauffe au feu.
 	cube(ici(-12.4, 0, -21, 20), ROUILLE)
-	statue("proprio", nil, CFrame.lookAt(HUB + V(-12.4, 3.2, -21), HUB + V(0, 3.2, 10)), 1.15)
-	statue("intrus", "Brain", CFrame.lookAt(HUB + V(9.6, 0.1, -13.4), HUB + V(4, 0.1, 10)), 1.35)
+	statue("proprio", nil, CFrame.lookAt(HUB + V(-12.4, 3.2, -21), HUB + V(0, 3.2, 10)), 1.15, "cerf")
+	statue("intrus", "Brain", CFrame.lookAt(HUB + V(9.6, 0.1, -13.4), HUB + V(4, 0.1, 10)), 1.35, "ancien")
 
 	---------------------------------------------------------------- Au loin : la grue, l'éolienne, les poteaux électriques
 
@@ -969,7 +970,7 @@ local function place(o)
 		b(V(3.8, 0.3, 0.5), cf * CFrame.new(-6.6, 0.6, -1.1) * CFrame.Angles(0, math.rad(-20), 0), BOIS[2], M.Wood)
 		o.lumiere(neon(V(1.2, 0.5, 0.5), cf * CFrame.new(0, 8.5, -0.4), CHAUD), 24, 1.6, CHAUD)
 		b(V(5, 1.4, 2.6), cf * CFrame.new(0.4, 0.7, 4), BOIS[1], M.WoodPlanks) -- une palette, pour dépasser du comptoir
-		statue("intrus", "Chaos", cf * CFrame.new(0.4, 1.4, 4), 1.05)
+		statue("intrus", "Chaos", cf * CFrame.new(0.4, 1.4, 4), 1.05, "cuisinier")
 	end
 
 	-- Le salon des tricheurs : une bobine de chantier, des pneus à coussin, une partie de cartes en cours.
@@ -1271,6 +1272,7 @@ local function place(o)
 					corps.HumanoidRootPart.Anchored = true
 					corps:AddTag("Statue")
 					corps:SetAttribute("Danse", q[5])
+					corps:SetAttribute("Pnj", k == 1 and "dj" or "danseur")
 					corps:PivotTo(cf * CFrame.new(q[2], q[4] + corps:GetAttribute("Bas"), q[3]) * CFrame.Angles(0, k == 1 and math.pi or 2.4, 0))
 					corps.Parent = d
 				end

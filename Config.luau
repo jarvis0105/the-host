@@ -39,6 +39,21 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(40, 48, 88), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
 		backrooms = { ambiante = Color3.fromRGB(84, 77, 50), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
 	},
+	-- Les habitants de la décharge (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
+	Pnj = {
+		marchand = { nom = "Marcel", ton = 0.85, "Tout est tombé d'un camion, {nom}. Le mien.", "Satisfait ou satisfait. Je rembourse pas.", "Un chapeau, ça protège de rien. Mais on meurt élégant.", "Tu me ramènes le trône du château, je te fais un prix." },
+		bricoleur = { nom = "Boulon", ton = 1.2, "Le moteur ? Il marche. C'est la voiture qui manque.", "Essaie devant le miroir. Lui, il ment pas.", "J'ai réparé la lampe. Enfin, elle clignote moins.", "Si ça fait « clic », recule." },
+		videuse = { nom = "Mirza", ton = 1.05, "T'es sur la liste ? Moi non plus.", "Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.", "Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs." },
+		cuisinier = { nom = "Gaston", ton = 0.95, "Le plat du jour, c'est hier.", "C'est du poulet. Je crois. Ça a eu des plumes.", "Mange, {nom}. On court mieux le ventre plein que le sac plein." },
+		ancien = { nom = "Le Vieux", ton = 0.62, "J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.", "Quand la maison se tait, compte jusqu'à trois. Puis cours.", "Il ne chasse pas pour manger. Il chasse pour que ça se taise.", "Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore." },
+		dj = { nom = "DJ Poubelle", ton = 1.35, "Quoi ? PARLE PLUS FORT !", "Celui-là, je l'ai samplé dans un broyeur.", "Danse, {nom} ! Même lui, ça l'énerve. Et ça paie !" },
+		danseur = { nom = "Bébert", ton = 0.78, "Je m'arrête quand la musique s'arrête.", "J'ai plus de genoux depuis mardi." },
+		-- Le cerf du portail : dans l'ordre, puis il se rendort. `son` : { nom dans SONS (Maison), volume, vitesse }.
+		cerf = { nom = "Il dort", action = "Toucher", { "…", "renifle", 0.8, 0.6 }, { "Hmmf.", "grogne", 1, 0.7 }, { "…{nom}.", "grogne", 1.4, 0.5 }, { "NE. ME. RÉVEILLE. PAS.", "rugit", 2.2, 0.6, reveil = true } },
+		-- Le pickup du hall : klaxon, démarreur, puis la radio, toute seule.
+		pickup = { nom = "Vieux pickup", action = "Klaxonner", { "TUUUT", 9114402481, 0.9, 0.8 }, { "…rrr… rrr… clonk.", 9125345489, 1, 0.75 }, { "« …kkrr… si vous m'entendez… il est déjà dans la… kkrr… »", 9118027586, 0.9, 0.8 }, { "Batterie à plat. La radio, elle, continue.", 9118027586, 0.5, 0.6 } },
+	},
+	Break = { attente = 3, coups = 5, repos = 60 }, -- la voiture du cerf, dans la rue : son alarme part après `attente` secondes et l'attire ; puis `repos` secondes
 	-- Ce qu'on entend près des choses : { son, volume, portée, vitesse }. `courant` : se tait quand le courant est coupé. `une` : un meuble (ou une lampe) sur `une`.
 	-- `glas` : ce qui sonne quand il reste une minute ; sans lui, le courant du lieu faiblit.
 	Voix = {
@@ -87,6 +102,7 @@ local CONFIG = {
 	HauteurMur = 12,
 	LargeurPorte = 7,
 	HauteurPorte = 8,
+	PortesPoussees = true, -- une porte fermée s'ouvre quand on marche vers elle ; false : il faut appuyer sur E à chacune
 	PortesEnPlus = 3, -- ouvertures en plus du strict nécessaire : des boucles pour semer le propriétaire
 	Gains = { Victoire = 40, Attrape = 25, Objet = 10, ProprioGagne = 50, Assomme = 15, Dernier = 30, Liberer = 15 }, -- Dernier : si le dernier raton libre gagne, en plus
 	BonusAmi = 0.2, -- jouer avec au moins un ami Roblox dans la partie : 20 % de pièces en plus, pour les deux
