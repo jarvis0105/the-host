@@ -13,7 +13,7 @@ P.FindFirstAncestorWhichIsA=function(c){let p=this.par;while(p&&!p.IsA(c))p=p.pa
 // Comme Roblox, PivotTo garde les écarts de départ : sinon les arrondis s'ajoutent à chaque image.
 P.PivotTo=function(cf){const l=this.parts();if(this.ecarts?.length!==l.length||this.ecarts.ec!==this.ec){const i=this.GetPivot().Inverse();this.ecarts=l.map(x=>[x,i.mul(x.pr.CFrame)]);this.ecarts.ec=this.ec}for(const[x,d]of this.ecarts)x.pr.CFrame=cf.mul(d);this.pv=cf};
 // Chaque membre depuis son parent, comme Roblox.
-function assembler(m){const L=new Map(),W=new Map(),fait=new Map(),ou=m.FindFirstChild("HumanoidRootPart").pr.CFrame;for(const d of m.desc()){if(d.c==="AnimationConstraint")L.set(d.pr.Attachment1.par,d);if(d.c==="WeldConstraint"&&d.pr.Part0&&d.pr.Part1)W.set(d.pr.Part1,[d.pr.Part0,d.pr.Part0.pr.CFrame.Inverse().mul(d.pr.Part1.pr.CFrame)])}
+function assembler(m){const L=new Map(),W=new Map(),fait=new Map(),ou=m.FindFirstChild("HumanoidRootPart").pr.CFrame;for(const d of m.desc()){if(d.c==="AnimationConstraint")L.set(d.pr.Attachment1.par,d);if(d.c==="Weld"&&(d.pr.Name==="Charniere"||d.pr.Name==="Pivot"))W.set(d.pr.Part1,[d.pr.Part0,d.pr.C0.mul(A(d.pr.Name==="Charniere"?-(m.machoire||0):0)).mul(d.pr.C1.Inverse())]);if(d.c==="WeldConstraint"&&d.pr.Part0&&d.pr.Part1)W.set(d.pr.Part1,[d.pr.Part0,d.pr.Part0.pr.CFrame.Inverse().mul(d.pr.Part1.pr.CFrame)])}
  const pl=x=>{if(fait.has(x))return fait.get(x);const l=L.get(x),w=W.get(x);const r=l?pl(l.pr.Attachment0.par).mul(l.pr.Attachment0.pr.CFrame).mul(l.pr.Transform).mul(l.pr.Attachment1.pr.CFrame.Inverse()):w?pl(w[0]).mul(w[1]):ou;fait.set(x,r);return r};
  return m.parts().map(x=>[x,pl(x)])}
 
@@ -36,7 +36,7 @@ const A=(x,y=0,z=0)=>M.G.t.CFrame.Angles(x*Math.PI/180,y*Math.PI/180,z*Math.PI/1
 const E=k=>M.workspace.FindFirstChild("Essai"+k).FindFirstChild("Corps",true);
 const sortie=(x,q)=>{const s=x.pr.Size,lu=x.ch.find(y=>/Light$/.test(y.c)&&y.c!=="SpotLight");return{n:x.pr.Name,g:x.pr.Maille,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.ch.some(y=>y.c==="SpecialMesh")?"Ball":x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0}};
 // k : numéro du corps (1 à 4 ratons, 5 à 7 les chasseurs, sculptés avec SCULPTURES=1) ; ou : place des pieds et angle ; pose : angles des articulations ; tient : modèle tenu dans la main droite.
-function acteur(k,[x,y,z,angle],pose,tient){const m=E(k);for(const d of m.desc())if(d.c==="AnimationConstraint")d.pr.Transform=pose[d.pr.Name]?A(...pose[d.pr.Name]):new CF();
+function acteur(k,[x,y,z,angle],pose,tient){const m=E(k);m.machoire=pose.Machoire;for(const d of m.desc())if(d.c==="AnimationConstraint")d.pr.Transform=pose[d.pr.Name]?A(...pose[d.pr.Name]):new CF();
  const L=assembler(m),sol=L.filter(([x])=>/Foot$/.test(x.pr.Maille||"")),B=(sol.length?sol:L.filter(([x])=>/Foot$/.test(x.pr.Name))).map(([x,c])=>c.p.Y-(Math.abs(c.r[3])*x.pr.Size.X+Math.abs(c.r[4])*x.pr.Size.Y+Math.abs(c.r[5])*x.pr.Size.Z)/2),bas=Math.min(...B),rac=m.FindFirstChild("HumanoidRootPart").pr.CFrame;
  const place=new CF(new V(x,y,z)).mul(A(0,angle)).mul(new CF(new V(-rac.p.X,-bas,-rac.p.Z)));
  const l=L.filter(([x])=>(x.pr.Transparency??0)<.9).map(([x,c])=>sortie(x,place.mul(c)));
