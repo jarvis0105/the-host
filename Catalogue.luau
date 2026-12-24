@@ -1877,7 +1877,7 @@ function C.costumer(corps, a, accrocher, enJeu)
 			if p:IsA("BasePart") then
 				local pelage, chemise = p:GetAttribute("Pelage"), a.chemise and p:GetAttribute("Chemise")
 				if pelage then
-					p.Color = a.couleur:Lerp(Color3.new(1, 1, 1), pelage * (a.clair or 1))
+					p.Color = pelage < 0 and a.couleur:Lerp(Color3.new(), -pelage * 1.3) or a.couleur:Lerp(Color3.new(1, 1, 1), pelage * (a.clair or 1))
 					p.Material = a.matiere or p.Material
 				elseif chemise then
 					p.Color = a.chemise:Lerp(Color3.new(), chemise)
@@ -2397,7 +2397,7 @@ do
 			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
 			local pelage = type(couleur) == "number" and couleur
 			p.Name, p.Size = nom, taille or q[2].Size / STATURE * echelle
-			p.Color, p.Material = pelage and poil:Lerp(Color3.new(1, 1, 1), pelage) or couleur, matiere or M.Carpet
+			p.Color, p.Material = pelage and (pelage < 0 and poil:Lerp(Color3.new(), -pelage * 1.3) or poil:Lerp(Color3.new(1, 1, 1), pelage)) or couleur, matiere or M.Carpet
 			p.CFrame = membre.CFrame * CFrame.new(taille and place or (q[3].Position - origine) / STATURE * echelle + place)
 			p.CastShadow = nom ~= "Meche" and nom ~= "Moustache" and not taille
 			p:SetAttribute("Patte", nom == "Masque" and membre.Name or nil) -- la vue à la première personne la reprend
