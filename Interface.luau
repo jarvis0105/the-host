@@ -3195,6 +3195,11 @@ Pas encore… ({x})|Not yet… ({x})
 Plus de boule puante (boutique)|Out of stink bombs (shop)
 Vide…|Empty…
 Caché ! Saute, Maj ou E pour sortir|Hidden! Jump, Shift or E to get out
+Une mèche d'argent et le col relevé|A silver lock and a turned-up collar
+L'abeille est comprise dans le prix|The bee is included in the price
+Rayé jusqu'au bout de la queue|Striped right down to the tail
+Volé dans une tombe, jamais rendu|Stolen from a tomb, never returned
+Tombé dans le fût. Il a gardé le fût|Fell in the barrel. Kept the barrel
 ALARME ! Finissez vite !|ALARM! Finish up, fast!
 LA CHASSE EST BONNE|A GOOD HUNT
 ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!

@@ -109,7 +109,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 - *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), poids du butin (-12 %). Réglages : `Talents`.
 - *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers le plus beau butin que le sac peut prendre), balle de baseball (rang 3, lancers plus forts), haltère (rang 4, butin 30 % plus léger), sacoche (rang 5, une place de plus).
 
-**Boutique** : 146 articles, dont 15 gardés en réserve (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), treize rayons ([skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
+**Boutique** : 146 articles, dont 15 gardés en réserve (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), treize rayons ([skins de raton](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Véhicules* : celui de chaque raton prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur raton se cache ou marche discrètement.
 - *Traînées et effets* : à la décharge, et à la fête de fin pour les vainqueurs. Jamais en partie, ils trahiraient les ratons.

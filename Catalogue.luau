@@ -43,29 +43,6 @@ local function gilet() -- gilet et casque de chantier (le casque s'efface si on 
 	end
 	return l
 end
-local function medaille()
-	local OR, OR2 = rgb(255, 206, 74), rgb(176, 112, 22)
-	return {
-		{ B, V(0.2, 0.9, 0.06), V(-0.27, 0.36, -0.74), rgb(108, 44, 168), M.Fabric, nil, V(0, 0, 30) }, { B, V(0.2, 0.9, 0.06), V(0.27, 0.36, -0.74), rgb(108, 44, 168), M.Fabric, nil, V(0, 0, -30) },
-		{ B, V(0.12, 0.86, 0.86), V(0, -0.22, -0.78), OR, M.Metal, Cy, FACE }, { B, V(0.14, 0.62, 0.62), V(0, -0.22, -0.79), OR2, M.Metal, Cy, FACE },
-		{ B, V(0.3, 0.3, 0.06), V(0, -0.22, -0.86), OR, M.Metal, nil, V(0, 0, 45) },
-	}
-end
-local function radioactif() -- le trèfle, noir sur le ventre, et quelques touffes qui brillent
-	local VERT, NOIR = rgb(158, 255, 46), rgb(14, 26, 12)
-	local l = { { B, V(0.1, 0.3, 0.3), V(0, -0.02, -0.72), NOIR, nil, Cy, FACE } }
-	for k = 0, 2 do
-		local a = math.rad(k * 120)
-		table.insert(l, { B, V(0.34, 0.2, 0.06), V(math.sin(a) * 0.32, -0.02 + math.cos(a) * 0.32, -0.72), NOIR, nil, nil, V(0, 0, -k * 120) })
-		table.insert(l, { B, V(0.5, 0.2, 0.06), V(math.sin(a) * 0.5, -0.02 + math.cos(a) * 0.5, -0.72), NOIR, nil, nil, V(0, 0, -k * 120) })
-		table.insert(l, { T, V(0.2, 0.1, 0.44), V((k - 1) * 0.42, 1.31, 0.1 + k % 2 * 0.2), VERT, M.Neon }) -- la crête
-	end
-	for _, s in { -1, 1 } do
-		table.insert(l, { T, V(0.08, 0.3, 0.26), V(s * 0.96, 0.7, -0.4), VERT, M.Neon, nil, V(20, 0, 0) })
-		table.insert(l, { s < 0 and "LeftUpperArm" or "RightUpperArm", V(0.1, 0.34, 0.34), V(s * 0.6, 0.2, 0), VERT, M.Neon, nil, V(24, 0, 0) })
-	end
-	return l
-end
 local function passoire() -- une vraie passoire : des trous, deux anses, une jugulaire en métal
 	local FER, CLAIR, TROU = rgb(158, 162, 168), rgb(186, 190, 196), rgb(58, 60, 68)
 	local l = { { T, V(0.16, 3, 3), V(0, 1.08, 0), CLAIR, M.Metal, Cy, V(0, 0, 90) } }
@@ -356,203 +333,366 @@ local function etoile(p, membre, centre, t, couleur, matiere) -- deux carrés cr
 	p(membre, V(t * 0.44, t * 0.44, 0.07), centre, couleur, matiere, COIN)
 end
 
-local function galaxie() -- une planète sur le ventre, des nébuleuses et des étoiles partout
-	local l, p, d = carnet()
-	local BLANC, CYAN, ROSE, MAUVE = rgb(255, 250, 255), rgb(130, 236, 255), rgb(255, 122, 214), rgb(168, 84, 236)
-	p(B, V(0.76, 0.76, 0.3), V(0, 0.02, -0.68), rgb(255, 158, 120), nil, nil, Bo)
-	p(B, V(1.3, 0.09, 0.12), V(0, 0.02, -0.86), rgb(255, 226, 170), nil, V(0, 0, 20))
-	p(B, V(0.9, 0.12, 0.05), V(-0.5, 0.52, -0.66), MAUVE, nil, V(0, 0, 24)) p(B, V(0.7, 0.1, 0.05), V(0.52, -0.5, -0.66), ROSE, nil, V(0, 0, 24))
-	d("UpperArm", V(0.05, 0.5, 0.8), V(0.62, 0.1, 0), MAUVE, nil, V(24, 0, 0)) d("LowerArm", V(0.05, 0.4, 0.9), V(0.64, 0.05, 0), ROSE, nil, V(-20, 0, 0))
-	p(T, V(1.52, 0.1, 0.5), V(0, 1.31, 0.1), MAUVE, nil, V(0, 20, 0))
-	for k, q in { { B, -0.55, 0.3, -0.67 }, { B, 0.6, 0.42, -0.67 }, { B, -0.7, -0.45, -0.67 }, { B, 0.62, -0.2, -0.67 }, { "LeftUpperArm", -0.2, 0.2, -0.62 }, { "RightUpperArm", 0.2, 0.05, -0.62 }, { "LeftLowerArm", 0.1, 0.1, -0.67 },
-		{ "RightLowerArm", -0.15, -0.1, -0.67 }, { "LeftUpperLeg", 0.1, 0, -0.58 }, { "RightLowerLeg", -0.1, 0.1, -0.58 }, { T, -0.72, 0.98, -0.8 }, { T, 0.78, 0.98, -0.8 }, { T, 0.3, 1.12, -0.8 } } do
-		etoile(p, q[1], V(q[2], q[3], q[4]), 0.2 + k % 3 * 0.07, k % 3 == 0 and CYAN or k % 4 == 0 and ROSE or BLANC, M.Neon)
+-- Les skins des ratons (redessinés en version 58). La règle : on doit reconnaître chacun à sa silhouette, de loin, sans lire son nom.
+-- Trois couleurs et un accent, une grande forme sur la tête ou les épaules, jamais un simple dessin collé sur le ventre.
+local function pic(f, membre, place, h, large, couleurs, matiere, rx, rz) -- une pointe en trois morceaux qui s'amincissent
+	local axe = CFrame.Angles(math.rad(rx), 0, math.rad(rz))
+	for k, c in couleurs do
+		f(membre, V(large * (1.2 - k * 0.32), h * 0.46, large * (1.2 - k * 0.32)), place + axe * V(0, h * (k - 1) * 0.36, 0), c, matiere, V(rx, 45, rz))
 	end
-	for _, q in { { 0.94, 0.5, 0.3 }, { 0.94, 0.1, -0.3 }, { 0.94, 0.78, -0.1 } } do
-		d(T, V(0.06, 0.13, 0.13), V(q[1], q[2], q[3]), BLANC, M.Neon, V(45, 0, 0))
-	end
-	return l
 end
-local function diamant() -- des cristaux sur la tête et les épaules, une pierre taillée sur le ventre
-	local l, p, d = carnet()
-	local CLAIR, BLEU, BLANC = rgb(206, 246, 255), rgb(86, 190, 240), rgb(255, 255, 255)
-	local function cristal(membre, x, y, z, h, rx, rz, pair)
-		local f = pair and d or p
-		f(membre, V(0.34, h, 0.34), V(x, y, z), CLAIR, M.Glass, V(rx, 45, rz)) f(membre, V(0.2, h * 1.35, 0.2), V(x, y + h * 0.1, z), BLEU, M.Glass, V(rx, 45, rz)) f(membre, V(0.08, h * 0.7, 0.36), V(x, y, z), BLANC, M.Glass, V(rx, 45, rz))
+local function coulures(p, couleurs, matiere, haut, avant) -- ce qui dégouline du crâne : la nappe, puis des gouttes de longueurs inégales
+	p(T, V(2.14, 0.3, 1.94), V(0, haut, 0.04), couleurs[1], matiere) p(T, V(1.6, 0.24, 1.4), V(-0.08, haut + 0.24, 0), couleurs[2], matiere)
+	for k, h in { 0.62, 0.34, 0.24, 0.42, 0.86 } do
+		p(T, V(0.3, h, 0.18), V(-1.2 + k * 0.4, haut - h / 2, avant), couleurs[1 + k % 2], matiere)
+		p(T, V(0.34, 0.2, 0.22), V(-1.2 + k * 0.4, haut - h, avant), couleurs[1 + k % 2], matiere)
+		p(T, V(0.18, h * 1.3, 0.3), V(k % 2 * 2.2 - 1.1, haut - h * 0.65, -0.8 + k * 0.32), couleurs[1 + (k + 1) % 2], matiere)
 	end
-	cristal(T, 0, 1.85, 0.05, 1.1, 0, 0) cristal(T, 0.5, 1.68, 0.1, 0.8, 0, -20, true) cristal(T, 0.92, 1.42, 0.15, 0.55, 0, -44, true) cristal(T, 0, 1.6, -0.6, 0.55, -26, 0)
-	cristal("UpperArm", 0.1, 0.8, 0, 0.8, 0, -18, true) cristal("UpperArm", 0.45, 0.62, 0.3, 0.55, 20, -40, true) cristal("UpperArm", 0.4, 0.62, -0.32, 0.5, -20, -34, true)
-	p(B, V(0.86, 0.36, 0.14), V(0, 0.22, -0.72), CLAIR, M.Glass) p(B, V(0.61, 0.61, 0.13), V(0, 0.02, -0.72), BLEU, M.Glass, COIN) p(B, V(0.42, 0.2, 0.18), V(0, 0.24, -0.73), BLANC, M.Glass) p(B, V(0.26, 0.26, 0.18), V(0, -0.02, -0.73), CLAIR, M.Glass, COIN)
-	for k, q in { { B, 0.62, 0.58 }, { B, -0.72, -0.42 }, { T, -0.72, 0.9 } } do
-		etoile(p, q[1], V(q[2], q[3], q[1] == T and -0.84 or -0.72), 0.3 + k % 2 * 0.1, BLANC, M.Neon)
-	end
-	d("LowerLeg", V(0.5, 0.5, 0.1), V(0, 0.1, -0.56), CLAIR, M.Glass, COIN)
-	return l
 end
-local function flamme() -- chaque flamme : rouge à la base, orange, puis une pointe jaune
+local function minuit() -- le chat noir du quartier : une grande mèche d'argent, un col relevé, la queue baguée
 	local l, p, d = carnet()
-	local ROUGE, ORANGE, JAUNE = rgb(226, 48, 18), rgb(255, 128, 26), rgb(255, 222, 84)
-	local function feu(membre, x, y, z, h, rx, rz, pair)
-		local f, pied = pair and d or p, V(x, y, z)
-		local axe = CFrame.Angles(math.rad(rx), 0, math.rad(rz))
-		f(membre, V(0.46, h * 0.5, 0.46) * 1, pied, ROUGE, M.Neon, V(rx, 45, rz))
-		f(membre, V(0.32, h * 0.5, 0.32), pied + axe * V(0, h * 0.36, 0), ORANGE, M.Neon, V(rx, 45, rz))
-		f(membre, V(0.17, h * 0.46, 0.17), pied + axe * V(0, h * 0.72, 0), JAUNE, M.Neon, V(rx, 45, rz))
+	local ARGENT, BLEU, NOIR = rgb(204, 214, 240), rgb(84, 92, 158), rgb(24, 24, 44)
+	for k = 0, 3 do -- la mèche retombe sur un œil
+		p(T, V(0.5, 0.26, 0.7 - k * 0.08), V(0.5 - k * 0.32, 1.56 - k * 0.1 + (k == 0 and 0.06 or 0), -0.5 - k * 0.16), k % 2 == 0 and ARGENT or ARGENT:Lerp(BLEU, 0.35), M.Carpet, V(-18, 0, 16 + k * 10))
 	end
-	feu(T, 0, 1.55, -0.1, 1.5, 6, 0) feu(T, 0.42, 1.5, 0.05, 1.1, 4, -14, true) feu(T, 0.86, 1.32, 0.1, 0.8, 0, -30, true) feu(T, 0, 1.4, 0.62, 1, 34, 0) feu(T, 0.2, 1.4, -0.6, 0.6, -14, -10)
-	feu("UpperArm", 0.16, 0.72, 0, 0.9, 0, -14, true) feu("UpperArm", 0.5, 0.5, 0.2, 0.7, 16, -44, true)
-	feu("LowerArm", 0.6, 0.1, 0, 0.6, 0, -52, true)
+	p(T, V(0.3, 0.62, 0.16), V(-0.62, 1.0, -0.98), ARGENT, M.Carpet, V(0, 0, 20))
+	d(B, V(0.95, 0.62, 0.16), V(0.6, 0.92, -0.62), NOIR, M.Fabric, V(-16, -14, 24)) p(B, V(2.2, 0.72, 0.18), V(0, 1.0, 0.66), NOIR, M.Fabric, V(14, 0, 0)) d(B, V(0.16, 0.7, 1.2), V(1.12, 0.96, 0.02), NOIR, M.Fabric, V(0, 0, -10))
+	d(B, V(0.95, 0.09, 0.18), V(0.6, 1.2, -0.68), BLEU, M.Fabric, V(-16, -14, 24))
+	p(B, V(0.34, 0.34, 0.12), V(0, 0.5, -0.76), ARGENT, M.Metal, COIN)
 	for k = 0, 2 do
-		feu(BAS, 0, 0.1 - k * 0.12, 1.4 + k * 0.75, 0.7 + k * 0.16, 30, 0)
+		p(BAS, V(1.02, 1.02, 0.3), V(0, 0.02 - k * 0.04, 1.5 + k * 0.72), k % 2 == 0 and ARGENT or BLEU, M.Carpet)
 	end
-	p(B, V(0.5, 0.5, 0.06), V(0, -0.12, -0.67), ROUGE, M.Neon, COIN) p(B, V(0.2, 0.5, 0.07), V(0.04, 0.24, -0.67), ROUGE, M.Neon, V(0, 0, -14)) p(B, V(0.34, 0.34, 0.08), V(0, -0.16, -0.68), ORANGE, M.Neon, COIN) p(B, V(0.16, 0.16, 0.1), V(0, -0.2, -0.69), JAUNE, M.Neon, COIN)
-	d("LowerLeg", V(1.14, 0.16, 1.12), V(0, 0.28, 0), ORANGE, M.Neon)
+	return l
+end
+local function miel() -- le pot renversé sur la tête, des alvéoles, et une abeille qui ne lâche pas l'affaire
+	local l, p, d = carnet()
+	local MIEL, CLAIR, CIRE, NOIR = rgb(238, 158, 24), rgb(255, 200, 70), rgb(196, 110, 20), rgb(38, 30, 26)
+	coulures(p, { MIEL, CLAIR }, M.Glass, 1.36, -0.98)
+	for k, q in { { 0, 0.08 }, { 0.48, 0.34 }, { 0.48, -0.2 }, { -0.48, 0.34 }, { -0.48, -0.2 }, { 0, -0.46 }, { 0, 0.62 } } do -- une alvéole : trois barres croisées
+		for a = 0, 2 do
+			p(B, V(0.48, 0.28, 0.08 + a * 0.004), V(q[1], q[2], -0.69), k % 3 == 1 and CLAIR or k % 3 == 2 and MIEL or CIRE, nil, V(0, 0, a * 60))
+		end
+	end
+	p(T, V(0.36, 0.34, 0.56), V(0.5, 1.98, -0.1), CLAIR, M.Carpet, V(0, 24, 0)) -- l'abeille
+	for k = -1, 1, 2 do
+		p(T, V(0.38, 0.36, 0.1), V(0.5 - k * 0.05, 1.98, -0.1 + k * 0.12), NOIR, M.Carpet, V(0, 24, 0)) p(T, V(0.4, 0.05, 0.24), V(0.5 + k * 0.28, 2.24, -0.06), rgb(226, 240, 250), M.Glass, V(0, 24, k * 28))
+	end
+	p(T, V(0.26, 0.26, 0.16), V(0.36, 2, -0.42), NOIR, nil, V(0, 24, 0))
+	d("UpperArm", V(1.36, 0.24, 1.32), V(0, 0.56, 0), MIEL, M.Glass) d("UpperArm", V(0.26, 0.7, 0.14), V(0.2, 0.2, -0.62), CLAIR, M.Glass) d("LowerArm", V(1.38, 0.5, 1.38), V(0, -0.36, 0), MIEL, M.Glass)
+	return l
+end
+local function bonbon() -- sucre d'orge : des rayures qui s'enroulent, deux sucettes pour oreilles
+	local l, p, d = carnet()
+	local BLANC, ROSE, FRAISE = rgb(255, 248, 250), rgb(255, 140, 190), rgb(224, 40, 96)
+	d(T, V(0.16, 0.6, 0.16), V(0.72, 1.6, 0.1), BLANC, nil, V(0, 0, -10))
+	for k, r in { 1.3, 0.98, 0.66, 0.32 } do -- la spirale : quatre disques, décalés
+		d(T, V(0.26 + k * 0.05, r, r), V(0.86 - k * 0.02, 2.24 + k % 2 * 0.05, 0.1), k % 2 == 1 and FRAISE or BLANC, nil, FACE, Cy)
+	end
+	for k = 0, 2 do
+		for _, m in { "UpperArm", "LowerArm" } do
+			d(m, V(1.5, 0.2, 1.36), V(0, 0.42 - k * 0.42, 0), BLANC, nil, V(0, 0, 14))
+		end
+		d("LowerLeg", V(1.24, 0.16, 1.18), V(0, 0.28 - k * 0.32, 0), BLANC, nil, V(0, 0, 14))
+		p(BAS, V(1.04, 1.04, 0.28), V(0, -0.02 - k * 0.02, 1.5 + k * 0.72), BLANC, M.Carpet)
+	end
+	d(B, V(0.62, 0.62, 0.24), V(0.46, 0.66, -0.76), FRAISE, M.Fabric, V(0, 0, 45)) d(B, V(0.26, 0.6, 0.12), V(0.22, 0.16, -0.72), FRAISE, M.Fabric, V(0, 0, 14)) p(B, V(0.36, 0.36, 0.34), V(0, 0.66, -0.8), ROSE, M.Fabric) -- le papier noué en gros nœud
+	for k = 0, 8 do -- vermicelles de sucre sur le crâne
+		p(T, V(0.26, 0.08, 0.08), V(-0.8 + k * 0.2, 1.34, -0.6 + k * 5 % 7 * 0.19), ({ FRAISE, rgb(120, 214, 230), rgb(255, 220, 96) })[k % 3 + 1], nil, V(0, k * 50, 0))
+	end
+	return l
+end
+local function radioactif() -- pelage de suie, côtes qui luisent, masque à gaz et piquants sur l'échine
+	local l, p, d = carnet()
+	local VERT, PALE, NOIR, JAUNE, GOMME = rgb(140, 255, 40), rgb(214, 255, 140), rgb(18, 24, 18), rgb(246, 206, 30), rgb(44, 50, 46)
+	p(T, V(1.06, 0.72, 0.8), V(0, -0.12, -1.06), GOMME, M.Rubber) p(T, V(0.2, 0.62, 0.62), V(0, -0.14, -1.52), rgb(120, 126, 120), M.Metal, FACE, Cy) p(T, V(0.24, 0.4, 0.4), V(0, -0.14, -1.55), NOIR, nil, FACE, Cy)
+	d(T, V(0.56, 0.62, 0.62), V(0.72, -0.26, -1.12), JAUNE, M.Metal, V(0, -30, 0), Cy) d(T, V(0.6, 0.4, 0.4), V(0.74, -0.26, -1.13), VERT, M.Neon, V(0, -30, 0), Cy)
+	d(T, V(0.14, 0.24, 1.5), V(1.03, 0.1, -0.2), GOMME, M.Rubber)
+	for k, q in { { 0, 1.42, -0.62, -24, 0.8 }, { 0, 1.52, 0, 0, 1.15 }, { 0, 1.36, 0.6, 26, 0.95 } } do
+		pic(p, T, V(q[1], q[2], q[3]), q[5], 0.46, { rgb(40, 92, 26), VERT, PALE }, M.Neon, q[4], 0)
+	end
+	for k = 0, 2 do -- l'échine, puis les côtes
+		pic(p, B, V(0, 0.66 - k * 0.56, 0.7), 0.9 - k * 0.14, 0.42, { rgb(40, 92, 26), VERT, PALE }, M.Neon, 62, 0)
+		d(B, V(0.76 - k * 0.1, 0.15, 0.1), V(0.52 - k * 0.04, 0.46 - k * 0.38, -0.7), VERT, M.Neon, V(0, 0, 16))
+	end
+	p(B, V(0.18, 1.3, 0.1), V(0, 0.02, -0.71), VERT, M.Neon)
+	pic(d, "UpperArm", V(0.46, 0.5, 0.1), 0.8, 0.4, { rgb(40, 92, 26), VERT, PALE }, M.Neon, 10, -48)
+	d("LowerArm", V(1.38, 0.3, 1.38), V(0, 0.1, 0), JAUNE, M.Metal) d("LowerArm", V(0.34, 0.31, 1.4), V(0.2, 0.1, 0), NOIR, M.Metal)
+	return l
+end
+local function pharaon() -- l'idole volée dans une tombe : la coiffe rayée, le grand collier, le cobra
+	local l, p, d = carnet()
+	local CLAIR, OCRE, BLEU, ROUGE, TURQUOISE = rgb(255, 208, 84), rgb(176, 112, 24), rgb(28, 62, 150), rgb(196, 30, 44), rgb(44, 186, 178)
+	p(T, V(2.2, 0.4, 2.02), V(0, 1.24, 0.06), CLAIR, M.Metal) p(T, V(1.9, 0.34, 1.7), V(0, 1.56, 0.12), BLEU, M.Metal) p(T, V(1.4, 0.26, 1.3), V(0, 1.82, 0.16), CLAIR, M.Metal)
+	for k = 0, 5 do -- les pans du némès s'évasent jusqu'aux épaules
+		d(T, V(0.36, 0.38, 1.24 + k * 0.05), V(1.14 + k * 0.07, 1.06 - k * 0.36, 0.2), k % 2 == 0 and BLEU or CLAIR, M.Metal)
+	end
+	p(T, V(0.24, 0.7, 0.2), V(0, 1.7, -1.02), CLAIR, M.Metal) p(T, V(0.52, 0.4, 0.16), V(0, 1.98, -1.08), CLAIR, M.Metal) p(T, V(0.3, 0.22, 0.42), V(0, 2.2, -1.18), OCRE, M.Metal) d(T, V(0.08, 0.08, 0.06), V(0.1, 2.24, -1.4), ROUGE, M.Neon)
+	p(T, V(0.26, 0.8, 0.26), V(0, -0.86, -1.02), BLEU, M.Metal, V(-12, 0, 0)) p(T, V(0.3, 0.14, 0.3), V(0, -0.7, -1.02), CLAIR, M.Metal, V(-12, 0, 0)) -- la fausse barbe
+	for k, q in { { 2.42, 0.3, CLAIR }, { 2.1, 0.26, TURQUOISE }, { 1.7, 0.24, ROUGE }, { 1.24, 0.22, BLEU }, { 0.76, 0.2, CLAIR } } do -- le collier, rang par rang
+		p(B, V(q[1], q[2], 0.16 + (5 - k) * 0.02), V(0, 0.86 - k * 0.22, -0.7), q[3], M.Metal)
+	end
+	p(B, V(0.44, 0.44, 0.2), V(0, -0.42, -0.74), ROUGE, M.Glass, COIN) p(B, V(0.6, 0.6, 0.14), V(0, -0.42, -0.73), CLAIR, M.Metal, COIN)
+	d("UpperArm", V(1.4, 0.34, 1.36), V(0, 0.42, 0), BLEU, M.Metal) d("UpperArm", V(1.42, 0.12, 1.38), V(0, 0.64, 0), CLAIR, M.Metal)
+	d("LowerArm", V(1.4, 0.56, 1.4), V(0, 0, 0), CLAIR, M.Metal) d("LowerArm", V(1.42, 0.16, 1.42), V(0, 0, 0), TURQUOISE, M.Metal)
+	p(BAS, V(0.8, 0.9, 0.14), V(0, -0.5, -0.66), BLEU, M.Metal) p(BAS, V(0.3, 0.92, 0.16), V(0, -0.5, -0.67), CLAIR, M.Metal) p(BAS, V(2.36, 0.24, 1.3), V(0, 0.02, 0), CLAIR, M.Metal)
+	return l
+end
+local function galaxie() -- l'anneau d'une planète autour de la tête, des lunes en orbite, la nuit dans la fourrure
+	local l, p, d = carnet()
+	local MAUVE, ROSE, CYAN, BLANC, SABLE = rgb(126, 72, 220), rgb(255, 122, 214), rgb(120, 230, 255), rgb(255, 250, 255), rgb(255, 206, 150)
+	local axe = CFrame.Angles(math.rad(16), 0, math.rad(-16))
+	for k = 0, 17 do -- l'anneau : deux bandes de couleurs, penchées, avec un vide entre elles
+		local a = k * math.pi / 9
+		local rx, ry, rz = (axe * CFrame.Angles(0, a, 0)):ToEulerAnglesXYZ()
+		for q, r in { 1.98, 2.34 } do
+			p(T, V(q == 1 and 0.72 or 0.86, 0.07, q == 1 and 0.26 or 0.2), V(0, 0.98, 0.05) + axe * V(math.sin(a) * r, 0, math.cos(a) * r), q == 1 and SABLE or k % 3 == 0 and CYAN or ROSE, M.Neon, V(math.deg(rx), math.deg(ry), math.deg(rz)))
+		end
+	end
+	for _, q in { { 0.4, 2.7, 0.62, rgb(255, 150, 110) }, { 3.7, 2.62, 0.42, CYAN }, { 5.3, 2.7, 0.3, BLANC } } do
+		p(T, V(q[3], q[3], q[3]), V(0, 1.02, 0.05) + axe * V(math.sin(q[1]) * q[2], 0, math.cos(q[1]) * q[2]), q[4], nil, nil, Bo)
+	end
+	d(T, V(0.5, 0.36, 0.5), V(0.62, 1.4, 0.1), MAUVE, M.Carpet) p(T, V(1.4, 0.3, 1.2), V(0, 1.4, 0.1), MAUVE:Lerp(ROSE, 0.3), M.Carpet)
+	for k = 0, 4 do -- la voie lactée traverse le ventre en biais
+		p(B, V(0.62, 0.34 - math.abs(k - 2) * 0.07, 0.08), V(-0.84 + k * 0.42, 0.44 - k * 0.24, -0.69), k % 2 == 0 and ROSE or MAUVE, M.Neon, V(0, 0, -30))
+		p(B, V(0.1, 0.1, 0.1), V(-0.7 + k * 0.36, 0.62 - k * 0.32, -0.75), BLANC, M.Neon, COIN)
+	end
+	for k, q in { { "UpperArm", 0.3, 0.2 }, { "LowerArm", 0.1, -0.2 }, { "UpperLeg", 0.2, 0.1 }, { "LowerLeg", -0.1, 0.1 } } do
+		d(q[1], V(0.15, 0.15, 0.08), V(q[2], q[3], q[1]:find("Arm") and -0.66 or -0.58), k % 2 == 0 and CYAN or BLANC, M.Neon, COIN) d(q[1], V(0.09, 0.09, 0.08), V(-q[2], -q[3] - 0.2, q[1]:find("Arm") and -0.66 or -0.58), BLANC, M.Neon, COIN)
+	end
+	for k = 0, 2 do
+		p(BAS, V(1.04, 1.04, 0.24), V(0, -0.02, 1.5 + k * 0.72), ({ ROSE, MAUVE, CYAN })[k + 1], M.Neon)
+	end
+	return l
+end
+local function diamant() -- une armure de cristaux : de grands éclats sur la tête, les épaules et l'échine
+	local l, p, d = carnet()
+	local FOND, BLEU, BLANC = rgb(48, 128, 200), rgb(110, 208, 250), rgb(236, 252, 255)
+	local TROIS = { FOND, BLEU, BLANC }
+	pic(p, T, V(0, 1.5, -0.1), 1.9, 0.56, TROIS, M.Glass, -4, 0) pic(d, T, V(0.5, 1.4, 0), 1.35, 0.48, TROIS, M.Glass, 0, -20) pic(d, T, V(0.92, 1.22, 0.1), 1, 0.42, TROIS, M.Glass, 4, -46) pic(p, T, V(0, 1.3, 0.7), 1.2, 0.46, TROIS, M.Glass, 40, 0)
+	pic(d, "UpperArm", V(0.14, 0.62, 0), 1.35, 0.56, TROIS, M.Glass, 0, -16) pic(d, "UpperArm", V(0.52, 0.44, 0.2), 1.1, 0.46, TROIS, M.Glass, 14, -52) pic(d, "UpperArm", V(0.42, 0.44, -0.34), 0.8, 0.38, TROIS, M.Glass, -26, -36)
+	pic(d, "LowerArm", V(0.6, 0.2, 0), 0.8, 0.4, TROIS, M.Glass, 0, -34)
+	for k = 0, 2 do
+		pic(p, B, V(0, 0.7 - k * 0.56, 0.7), 1.2 - k * 0.2, 0.5, TROIS, M.Glass, 58, 0)
+	end
+	p(B, V(1.16, 1.16, 0.12), V(0, 0.04, -0.7), FOND, M.Glass, COIN) p(B, V(0.88, 0.88, 0.2), V(0, 0.04, -0.72), BLEU, M.Glass, COIN) p(B, V(0.62, 0.62, 0.28), V(0, 0.04, -0.74), BLEU:Lerp(BLANC, 0.5), M.Glass, COIN) p(B, V(0.3, 0.3, 0.34), V(0, 0.04, -0.75), BLANC, M.Neon, COIN)
+	d(B, V(0.7, 0.2, 0.2), V(0.72, 0.66, -0.7), BLEU, M.Glass, V(0, 0, 24)) d(B, V(0.6, 0.2, 0.2), V(0.72, -0.56, -0.7), BLEU, M.Glass, V(0, 0, -24))
+	d("LowerLeg", V(0.62, 0.62, 0.2), V(0, 0.2, -0.56), BLEU, M.Glass, COIN) d("LowerLeg", V(0.34, 0.34, 0.28), V(0, 0.2, -0.57), BLANC, M.Glass, COIN)
+	return l
+end
+local function flamme() -- un raton de charbon : la braise court dans ses fissures, le feu lui sert de crinière
+	local l, p, d = carnet()
+	local ROUGE, ORANGE, JAUNE = rgb(214, 40, 14), rgb(255, 122, 22), rgb(255, 226, 96)
+	local TROIS = { ROUGE, ORANGE, JAUNE }
+	pic(p, T, V(0, 1.4, -0.3), 1.9, 0.6, TROIS, M.Neon, 10, 0) pic(d, T, V(0.44, 1.34, -0.1), 1.45, 0.54, TROIS, M.Neon, 8, -14) pic(d, T, V(0.88, 1.1, 0.1), 1.1, 0.48, TROIS, M.Neon, 8, -34)
+	pic(p, T, V(0, 1.3, 0.5), 1.6, 0.6, TROIS, M.Neon, 34, 0) pic(d, T, V(0.5, 1.0, 0.8), 1.1, 0.46, TROIS, M.Neon, 48, -14)
+	pic(d, "UpperArm", V(0.1, 0.58, 0), 1.2, 0.54, TROIS, M.Neon, 4, -14) pic(d, "UpperArm", V(0.5, 0.4, 0.1), 0.95, 0.46, TROIS, M.Neon, 12, -46) pic(d, "LowerArm", V(0.6, 0, 0.2), 0.75, 0.38, TROIS, M.Neon, 20, -40)
+	for k = 0, 2 do
+		pic(p, BAS, V(0, 0.2, 1.3 + k * 0.7), 1 + k * 0.2, 0.62, TROIS, M.Neon, 34, 0)
+	end
+	for k, q in { { 0, 0.5, 0.7, 12 }, { -0.16, 0.06, 0.6, -34 }, { 0.12, -0.3, 0.56, 30 }, { 0.52, 0.2, 0.56, -62 }, { -0.62, -0.24, 0.5, 58 }, { 0.62, -0.4, 0.44, 48 }, { -0.62, 0.5, 0.48, -50 } } do -- les fissures partent du cœur
+		p(B, V(0.13, q[3], 0.08), V(q[1], q[2], -0.7), k % 2 == 0 and JAUNE or ORANGE, M.Neon, V(0, 0, q[4]))
+	end
+	p(B, V(0.5, 0.5, 0.16), V(0, 0.04, -0.7), ORANGE, M.Neon, COIN) p(B, V(0.28, 0.28, 0.2), V(0, 0.04, -0.71), JAUNE, M.Neon, COIN)
+	for _, m in { "LowerArm", "LowerLeg" } do
+		local z = m == "LowerArm" and -0.67 or -0.57
+		d(m, V(0.1, 0.6, 0.08), V(0.12, 0.1, z), ORANGE, M.Neon, V(0, 0, 24)) d(m, V(0.1, 0.44, 0.08), V(-0.14, -0.2, z), ROUGE, M.Neon, V(0, 0, -40))
+	end
 	return l
 end
 local OR, OR_SOMBRE = rgb(248, 196, 66), rgb(186, 126, 28)
-local function roi() -- la couronne s'efface si on porte un autre chapeau
+local function roi() -- couronne fermée sur velours, col d'hermine, collier de l'ordre des Poubelles
 	local l, p, d = carnet()
-	local NUIT, LUNE = rgb(26, 30, 74), rgb(255, 238, 178)
-	p(T, V(2.12, 0.42, 1.9), V(0, 1.32, 0.02), OR, M.Metal, nil, nil, "Casque") p(T, V(2.18, 0.12, 1.96), V(0, 1.12, 0.02), OR_SOMBRE, M.Metal, nil, nil, "Casque") p(T, V(1.7, 0.36, 1.5), V(0, 1.46, 0.02), rgb(70, 34, 128), M.Fabric, nil, nil, "Casque")
+	local VELOURS, HERMINE, TACHE = rgb(120, 22, 52), rgb(246, 242, 232), rgb(30, 26, 30)
+	p(T, V(2.2, 0.4, 1.98), V(0, 1.28, 0.02), HERMINE, M.Carpet, nil, nil, "Casque") p(T, V(2.04, 0.26, 1.84), V(0, 1.58, 0.02), OR, M.Metal, nil, nil, "Casque") p(T, V(1.7, 0.66, 1.5), V(0, 1.9, 0.02), VELOURS, M.Fabric, nil, nil, "Casque")
 	for k = -1, 1 do
-		for _, z in { -0.88, 0.9 } do
-			p(T, V(0.36, 0.62 + (k == 0 and 0.3 or 0), 0.12), V(k * 0.76, 1.76 + (k == 0 and 0.12 or 0), z), OR, M.Metal, nil, nil, "Casque")
+		for _, z in { -0.9, 0.94 } do
+			p(T, V(0.34, 0.5, 0.14), V(k * 0.78, 1.92, z), OR, M.Metal, nil, nil, "Casque") p(T, V(0.24, 0.24, 0.18), V(k * 0.78, 2.2, z), OR, M.Metal, COIN, nil, "Casque")
 		end
 	end
-	d(T, V(0.12, 0.62, 0.36), V(1, 1.76, 0.02), OR, M.Metal, nil, nil, "Casque")
-	p(T, V(0.3, 0.3, 0.1), V(0, 1.76, -0.96), rgb(120, 190, 255), M.Glass, COIN, nil, "Casque")
-	p(B, V(1.9, 0.2, 1.5), V(0, 0.84, 0), OR, M.Metal) p(B, V(1.62, 0.12, 0.1), V(0, 0.68, -0.72), OR_SOMBRE, M.Metal)
-	for k = -2, 2 do
-		p(B, V(0.26, 0.34, 0.09), V(k * 0.34, 0.56 - math.abs(k) * -0.05, -0.72), k % 2 == 0 and OR or rgb(92, 70, 190), M.Metal)
+	p(T, V(0.2, 0.18, 1.9), V(0, 2.3, 0.02), OR, M.Metal, nil, nil, "Casque") p(T, V(1.9, 0.18, 0.2), V(0, 2.3, 0.02), OR, M.Metal, nil, nil, "Casque") p(T, V(0.42, 0.42, 0.42), V(0, 2.58, 0.02), rgb(90, 160, 255), M.Glass, nil, Bo, "Casque")
+	for k = -1, 1 do
+		p(T, V(0.24, 0.24, 0.12), V(k * 0.52, 1.58, -0.92), k == 0 and rgb(90, 160, 255) or rgb(222, 40, 60), M.Glass, COIN, nil, "Casque")
 	end
-	croissant(p, B, V(0.06, -0.08, -0.72), 0.42, 0.24, LUNE, M.Neon, 70)
-	etoile(p, B, V(0.2, -0.02, -0.72), 0.24, LUNE, M.Neon)
-	d("UpperArm", V(1.4, 0.18, 1.36), V(0, 0.62, 0), OR, M.Metal) d("UpperArm", V(1.34, 0.3, 0.12), V(0, 0.44, -0.64), NUIT, M.Fabric) d("LowerArm", V(1.36, 0.24, 1.36), V(0, -0.2, 0), OR, M.Metal) d("LowerLeg", V(1.18, 0.16, 1.16), V(0, 0.3, 0), OR, M.Metal)
+	p(B, V(2.7, 0.52, 1.66), V(0, 0.76, 0), HERMINE, M.Carpet) d(B, V(0.62, 1.1, 0.2), V(0.56, 0.28, -0.76), HERMINE, M.Carpet, V(0, 0, -18)) -- le col retombe devant
+	for k, q in { { 0.4, 0.8 }, { 1.0, 0.7 }, { 0.66, 0.4 }, { 0.46, 0.04 } } do
+		d(B, V(0.1, 0.24, 0.1), V(q[1], q[2], k < 3 and -0.86 or -0.87), TACHE, M.Carpet)
+	end
+	d("UpperArm", V(1.5, 0.36, 1.46), V(0, 0.56, 0), HERMINE, M.Carpet) d("UpperArm", V(0.1, 0.22, 0.1), V(0.1, 0.56, -0.72), TACHE, M.Carpet) d("UpperArm", V(0.1, 0.22, 0.1), V(0.74, 0.56, 0.2), TACHE, M.Carpet)
+	d("LowerArm", V(1.4, 0.3, 1.4), V(0, 0.2, 0), OR, M.Metal) d("LowerLeg", V(1.22, 0.2, 1.2), V(0, 0.3, 0), OR, M.Metal)
+	p(B, V(0.2, 0.66, 0.66), V(0, -0.18, -0.8), OR, M.Metal, FACE, Cy) p(B, V(0.24, 0.42, 0.42), V(0, -0.18, -0.81), OR_SOMBRE, M.Metal, FACE, Cy) p(B, V(0.24, 0.24, 0.3), V(0, -0.18, -0.82), rgb(222, 40, 60), M.Glass, COIN)
+	p(BAS, V(2.46, 0.3, 1.36), V(0, 0.06, 0), VELOURS, M.Fabric) p(BAS, V(0.5, 0.4, 0.16), V(0, 0.06, -0.7), OR, M.Metal)
 	return l
 end
-local function lune() -- un croissant derrière la tête, un autre sur le ventre, des cratères
+local function lune() -- gris de lune et cratères ; un grand croissant dans le dos, d'où pendent trois étoiles
 	local l, p, d = carnet()
-	local LUEUR, CRATERE = rgb(255, 246, 206), rgb(146, 160, 204)
-	croissant(p, T, V(0, 0.66, 0.98), 1.86, 0.62, LUEUR, M.Neon, 156)
-	croissant(p, B, V(0.02, 0.02, -0.7), 0.5, 0.3, LUEUR, M.Neon, 60)
-	etoile(p, B, V(0.28, 0.1, -0.69), 0.26, LUEUR, M.Neon) etoile(p, B, V(-0.62, 0.46, -0.69), 0.18, LUEUR, M.Neon) etoile(p, B, V(0.6, -0.46, -0.69), 0.2, LUEUR, M.Neon)
-	etoile(p, T, V(0, 1.1, -0.74), 0.34, LUEUR, M.Neon)
-	for _, q in { { 0.1, 0.2, 0.44 }, { -0.3, -0.16, 0.26 }, { 0.32, -0.24, 0.2 } } do
-		d("UpperArm", V(0.05, q[3], q[3]), V(0.62, q[2], q[1]), CRATERE, nil, nil, Cy) d("LowerLeg", V(0.05, q[3], q[3]), V(0.56, q[2], q[1]), rgb(112, 126, 178), nil, nil, Cy)
+	local LUEUR, CRATERE, FOND = rgb(255, 244, 190), rgb(140, 150, 186), rgb(108, 116, 156)
+	for k = -7, 7 do -- le croissant s'ouvre vers le haut, plus épais en bas
+		local a = math.rad(k * 15)
+		local e = 0.86 * math.cos(a * 0.8) ^ 0.7 + 0.08
+		p(T, V(0.62, e, 0.3), V(math.sin(a) * (2.05 - e / 2), 0.96 - math.cos(a) * (2.05 - e / 2), 1.15), LUEUR, M.Neon, V(0, 0, math.deg(a)))
+	end
+	for k, q in { { -1.9, 0.5 }, { 1.9, 0.76 } } do
+		p(T, V(0.05, q[2], 0.05), V(q[1], 0.9 - q[2] / 2, 1.1), rgb(210, 214, 236)) etoile(p, T, V(q[1], 0.8 - q[2], 1.1), 0.5, LUEUR, M.Neon)
+	end
+	etoile(p, T, V(0, 1.52, -0.92), 0.56, LUEUR, M.Neon) -- celle du front
+	local function cratere(membre, x, y, z, t, face) -- un anneau clair, un fond sombre
+		local cote = face and FACE or nil
+		p(membre, V(0.1, t, t), V(x, y, z), rgb(236, 240, 255), nil, cote, Cy) p(membre, V(0.12, t * 0.68, t * 0.68), V(x, y, z), CRATERE, nil, cote, Cy) p(membre, V(0.13, t * 0.36, t * 0.36), V(x, y - t * 0.08, z), FOND, nil, cote, Cy)
+	end
+	cratere(B, -0.42, 0.3, -0.68, 0.72, true) cratere(B, 0.46, -0.1, -0.68, 0.94, true) cratere(B, -0.4, -0.46, -0.68, 0.46, true) cratere(B, 0.5, 0.58, -0.68, 0.34, true)
+	for s = -1, 1, 2 do
+		local c = s < 0 and "Left" or "Right"
+		cratere(c .. "UpperArm", s * 0.62, 0.16, -0.12 * s, 0.7) cratere(c .. "UpperArm", s * 0.1, 0.2, -0.6, 0.5, true) cratere(c .. "UpperLeg", s * 0.16, 0, -0.55, 0.5, true) cratere(T, s * 1.0, 0.9, 0.3, 0.5)
 	end
 	return l
 end
-local function dechet() -- le fond du fût lui coule dessus, une arête sur la tête
+local function dechet() -- il est tombé dans le fût : il porte le fût
 	local l, p, d = carnet()
-	local BAVE, BAVE2, JAUNE, NOIR, OS_ = rgb(150, 232, 40), rgb(108, 188, 24), rgb(246, 204, 40), rgb(28, 26, 24), rgb(232, 226, 206)
-	p(T, V(2.14, 0.34, 1.94), V(0, 1.4, 0.04), BAVE, M.Glass) p(T, V(1.5, 0.24, 1.3), V(0.1, 1.64, 0), BAVE, M.Glass) p(T, V(2.2, 0.16, 2), V(0, 1.2, 0.04), BAVE2, M.Glass)
-	for k, h in { 0.5, 0.9, 0.36, 0.66, 0.42 } do
-		p(T, V(0.3, h, 0.16), V(-1.2 + k * 0.4, 1.2 - h / 2, k == 3 and 1.02 or -1), k % 2 == 0 and BAVE or BAVE2, M.Glass)
-		p(T, V(0.16, h * 1.1, 0.3), V(k % 2 == 0 and 1.12 or -1.12, 1.2 - h / 2, -0.8 + k * 0.3), k % 2 == 0 and BAVE2 or BAVE, M.Glass)
+	local BAVE, BAVE2, JAUNE, NOIR, OS_ = rgb(160, 240, 44), rgb(112, 196, 26), rgb(232, 176, 28), rgb(30, 27, 24), rgb(232, 226, 206)
+	p(B, V(1.9, 2.72, 2.72), V(0, -0.1, 0.06), JAUNE, M.CorrodedMetal, PLAT, Cy)
+	for k = -1, 1 do -- trois cercles de tôle
+		p(B, V(0.16, 2.86, 2.86), V(0, -0.1 + k * 0.86, 0.06), k == 0 and rgb(176, 122, 22) or NOIR, M.Metal, PLAT, Cy)
 	end
-	p(T, V(0.07, 0.07, 1.2), V(0.1, 1.86, 0), OS_, nil, V(0, 62, 0)) p(T, V(0.3, 0.3, 0.12), V(-0.5, 1.88, -0.26), OS_, nil, V(0, 62, 0)) -- l'arête
+	for k = 0, 5 do -- le danger : un triangle noir, un point d'exclamation
+		p(B, V(0.96 - k * 0.17, 0.15, 0.1), V(0, -0.52 + k * 0.14, -1.32), NOIR)
+	end
+	p(B, V(0.12, 0.3, 0.12), V(0, -0.14, -1.34), JAUNE) p(B, V(0.12, 0.11, 0.12), V(0, -0.4, -1.34), JAUNE)
+	for k, h in { 0.7, 0.3, 0.52, 0.24, 0.6 } do -- ça déborde
+		local a = (k - 3) * 0.5
+		p(B, V(0.42, h, 0.2), V(math.sin(a) * 1.38, 0.86 - h / 2, 0.06 - math.cos(a) * 1.38), k % 2 == 0 and BAVE2 or BAVE, M.Glass, V(0, -math.deg(a), 0))
+	end
+	p(B, V(0.24, 2.6, 2.6), V(0, 0.84, 0.06), BAVE, M.Glass, PLAT, Cy)
+	coulures(p, { BAVE2, BAVE }, M.Glass, 1.36, -0.98)
+	p(T, V(0.1, 0.1, 1.5), V(0.1, 1.84, -0.1), OS_, nil, V(0, 66, 0)) p(T, V(0.46, 0.14, 0.4), V(-0.66, 1.86, -0.42), OS_, nil, V(0, 66, 0)) p(T, V(0.1, 0.18, 0.1), V(-0.74, 1.88, -0.5), NOIR) p(T, V(0.6, 0.1, 0.3), V(0.86, 1.84, 0.26), OS_, nil, V(0, -24, 0)) -- l'arête et sa tête
 	for k = 0, 2 do
-		p(T, V(0.44 - k * 0.1, 0.06, 0.07), V(-0.12 + k * 0.24, 1.9, -0.1 + k * 0.13), OS_, nil, V(0, -28, 0))
+		p(T, V(0.62 - k * 0.12, 0.08, 0.1), V(-0.2 + k * 0.32, 1.85, -0.24 + k * 0.14), OS_, nil, V(0, -24, 0))
 	end
-	d("UpperArm", V(1.36, 0.26, 1.32), V(0, 0.56, 0), BAVE, M.Glass) d("UpperArm", V(0.26, 0.56, 0.12), V(-0.2, 0.2, -0.62), BAVE2, M.Glass) d("UpperArm", V(0.24, 0.8, 0.12), V(0.22, 0.12, -0.62), BAVE, M.Glass) d("UpperArm", V(0.12, 0.6, 0.3), V(0.64, 0.2, 0.2), BAVE, M.Glass)
-	for k = 0, 5 do -- le panneau de danger : un triangle jaune, un point d'exclamation
-		p(B, V(0.96 - k * 0.17, 0.16, 0.06), V(0, -0.36 + k * 0.15, -0.69), JAUNE)
-	end
-	p(B, V(0.13, 0.34, 0.05), V(0, 0.04, -0.73), NOIR) p(B, V(0.13, 0.12, 0.05), V(0, -0.27, -0.73), NOIR)
-	d("Foot", V(1.02, 0.12, 1.06), V(0, -0.06, 0), BAVE2, M.Glass)
+	d("LowerArm", V(1.38, 0.4, 1.38), V(0, -0.4, 0), BAVE2, M.Glass) d("Foot", V(1.06, 0.2, 1.24), V(0, -0.04, 0), BAVE2, M.Glass)
 	return l
 end
-local function ombre() -- un raton découpé dans la fumée ; ses contours pâles le montrent autant qu'un autre
+local function ombre() -- une capuche vide, deux yeux, et des lambeaux qui flottent
 	local l, p, d = carnet()
-	local FUMEE, PALE = rgb(74, 66, 98), rgb(148, 132, 190)
-	d(T, V(0.36, 0.22, 0.07), V(0.43, 0.44, -0.92), rgb(250, 246, 255), M.Neon, V(0, 0, 14))
-	for k, q in { { 0.4, 1.62, 0.1, 0.8, -8 }, { 0.84, 1.4, 0.2, 0.7, -26 }, { 1.12, 0.9, 0.3, 0.6, -58 } } do
-		d(T, V(0.3, q[4], 0.3), V(q[1], q[2], q[3]), FUMEE, nil, V(18, 45, q[5])) d(T, V(0.14, q[4] * 1.3, 0.14), V(q[1] * 1.06, q[2] + 0.14 - k * 0.03, q[3] + 0.06), PALE, nil, V(18, 45, q[5]))
+	local TISSU, BORD, PALE = rgb(30, 27, 42), rgb(62, 54, 88), rgb(140, 122, 196)
+	p(T, V(2.3, 0.4, 2.3), V(0, 1.44, 0.12), TISSU, M.Fabric) p(T, V(1.7, 0.4, 1.8), V(0, 1.76, 0.28), TISSU, M.Fabric) p(T, V(0.9, 0.5, 1), V(0, 2.06, 0.66), TISSU, M.Fabric, V(-24, 0, 0)) p(T, V(0.44, 0.44, 0.8), V(0, 2.04, 1.2), TISSU, M.Fabric, V(24, 0, 0)) -- la pointe retombe
+	d(T, V(0.24, 2.3, 2.2), V(1.16, 0.4, 0.16), TISSU, M.Fabric, V(0, 0, 4)) p(T, V(2.3, 2.2, 0.24), V(0, 0.4, 1.22), TISSU, M.Fabric)
+	p(T, V(2.44, 0.22, 0.2), V(0, 1.34, -1.06), BORD, M.Fabric) d(T, V(0.22, 2.1, 0.22), V(1.18, 0.34, -1), BORD, M.Fabric, V(0, 0, 4))
+	p(T, V(1.98, 0.62, 0.14), V(0, 0.5, -0.92), rgb(8, 7, 12)) d(T, V(0.46, 0.2, 0.1), V(0.44, 0.5, -1.02), rgb(244, 238, 255), M.Neon, V(0, 0, 16)) d(T, V(0.2, 0.1, 0.1), V(0.76, 0.62, -1.02), PALE, M.Neon, V(0, 0, 40)) -- rien, sauf un regard
+	p(B, V(2.6, 0.5, 1.6), V(0, 0.78, 0), TISSU, M.Fabric) p(B, V(0.34, 0.34, 0.16), V(0, 0.66, -0.84), PALE, M.Metal, COIN)
+	for k = -2, 2 do -- la cape en lambeaux, devant et derrière
+		local h = 1.1 + (k + 2) * 7 % 4 * 0.22
+		p(B, V(0.5, h + 0.7, 0.12), V(k * 0.5, 0.6 - h / 2, 0.8 + math.abs(k) * 0.04), k % 2 == 0 and TISSU or BORD, M.Fabric, V(10, 0, k * 4))
+		if k ~= 0 then
+			p(B, V(0.46, h, 0.12), V(k * 0.5, 0.74 - h / 2, -0.76), k % 2 == 0 and TISSU or BORD, M.Fabric, V(-4, 0, k * 4))
+		end
 	end
 	for k = 0, 2 do
-		d("UpperArm", V(0.26, 0.7 - k * 0.12, 0.26), V(0.3 + k * 0.16, 0.6 - k * 0.34, 0.34), FUMEE, nil, V(40, 45, -40)) d("UpperArm", V(0.12, 0.8 - k * 0.12, 0.12), V(0.38 + k * 0.16, 0.68 - k * 0.34, 0.42), PALE, nil, V(40, 45, -40))
-		d("LowerArm", V(0.1, 0.5 - k * 0.1, 0.1), V(0.6, 0.3 - k * 0.3, 0.3), PALE, nil, V(50, 45, -30))
-		p(BAS, V(0.14, 0.7, 0.14), V((k - 1) * 0.3, 0.2, 2.2 + k * 0.5), PALE, nil, V(50, 45, 0))
+		d("LowerArm", V(0.42, 0.7 + k % 2 * 0.3, 0.12), V(-0.4 + k * 0.42, -0.2, 0.68), k % 2 == 0 and TISSU or BORD, M.Fabric, V(24, 0, 0)) p(BAS, V(0.3, 0.74 - k * 0.12, 0.3), V((k - 1) * 0.36, 0.4 + k * 0.1, 1.7 + k * 0.7), BORD, M.Fabric, V(40, 45, 0))
 	end
-	p(B, V(1.5, 0.08, 0.05), V(0, -0.44, -0.66), PALE, nil, V(0, 0, 6)) p(B, V(1.1, 0.07, 0.05), V(0.1, -0.24, -0.66), FUMEE, nil, V(0, 0, -8))
 	return l
 end
-local function epice() -- biscuit, glaçage et trois boutons
+local function epice() -- la maison en pain d'épice : le toit sur la tête, un croc dans l'oreille, des boutons en bonbon
 	local l, p, d = carnet()
-	local GLACE, ROUGE, VERT = rgb(255, 250, 240), rgb(222, 44, 52), rgb(60, 170, 82)
+	local GLACE, ROUGE, VERT, BISCUIT = rgb(255, 250, 240), rgb(222, 44, 52), rgb(60, 170, 82), rgb(150, 86, 40)
+	for s = -1, 1, 2 do -- le toit : deux pans, leurs tuiles de sucre
+		p(T, V(1.7, 0.2, 2.4), V(s * 0.66, 1.84, 0.04), BISCUIT, M.Sandstone, V(0, 0, s * -42)) p(T, V(1.74, 0.14, 2.5), V(s * 0.72, 1.95, 0.04), GLACE, nil, V(0, 0, s * -42))
+		for k = 0, 2 do
+			p(T, V(0.3, 0.2, 0.3), V(s * (0.34 + k * 0.42), 2.36 - k * 0.38, -0.7 + k % 2 * 0.9), ({ ROUGE, VERT, rgb(255, 206, 70) })[(k + s + 2) % 3 + 1], M.Glass, V(0, 0, s * -42))
+		end
+		for k = 0, 3 do -- la neige pend au bord
+			p(T, V(0.2, 0.3 + k % 2 * 0.2, 0.18), V(s * (0.3 + k * 0.34), 2.16 - k * 0.32, -1.2), GLACE)
+		end
+	end
+	p(T, V(1.4, 0.9, 1.7), V(0, 1.5, 0.04), BISCUIT, M.Sandstone) p(T, V(0.44, 0.44, 0.1), V(0, 1.66, -0.86), rgb(255, 206, 90), M.Neon) p(T, V(0.08, 0.46, 0.14), V(0, 1.66, -0.88), GLACE) p(T, V(0.46, 0.08, 0.14), V(0, 1.66, -0.88), GLACE)
+	p(T, V(0.4, 0.86, 0.4), V(0.72, 2.3, 0.5), ROUGE, M.Brick) p(T, V(0.5, 0.18, 0.5), V(0.72, 2.74, 0.5), GLACE)
 	for k = -3, 3 do -- le glaçage en zigzag
-		local z = k % 2 == 0 and 26 or -26
-		d("LowerArm", V(0.32, 0.09, 0.06), V(k * 0.19, 0.12, -0.65), GLACE, nil, V(0, 0, z)) d("LowerLeg", V(0.28, 0.09, 0.06), V(k * 0.16, -0.12, -0.56), GLACE, nil, V(0, 0, z))
-		d("LowerArm", V(0.06, 0.09, 0.32), V(0.65, 0.12, k * 0.19), GLACE, nil, V(z, 0, 0)) d("LowerLeg", V(0.06, 0.09, 0.28), V(0.57, -0.12, k * 0.16), GLACE, nil, V(z, 0, 0))
-		p(T, V(0.4, 0.12, 0.08), V(k * 0.27, 1.32, -0.84), GLACE, nil, V(0, 0, z))
+		local z = k % 2 == 0 and 30 or -30
+		d("LowerArm", V(0.34, 0.12, 0.1), V(k * 0.19, 0.12, -0.66), GLACE, nil, V(0, 0, z)) d("LowerLeg", V(0.3, 0.12, 0.1), V(k * 0.16, 0, -0.56), GLACE, nil, V(0, 0, z)) p(B, V(0.42, 0.13, 0.1), V(k * 0.34, -0.62, -0.68), GLACE, nil, V(0, 0, z))
 	end
-	p(T, V(2.06, 0.2, 1.78), V(0, 1.5, 0.05), GLACE)
-	for k, q in { { -0.6, -0.4 }, { 0.2, 0.3 }, { 0.66, -0.2 }, { -0.2, 0.6 }, { -0.7, 0.4 }, { 0.1, -0.5 } } do -- les perles de sucre
-		p(T, V(0.2, 0.16, 0.12), V(q[1], 1.62, q[2]), ({ ROUGE, VERT, rgb(255, 206, 70) })[k % 3 + 1], nil, V(0, k * 40, 0))
+	d("LowerArm", V(0.1, 0.12, 1.3), V(0.66, 0.12, 0), GLACE)
+	for k = 0, 1 do
+		p(B, V(0.26, 0.46, 0.46), V(0, 0.22 - k * 0.52, -0.74), k == 1 and VERT or ROUGE, M.Glass, FACE, Cy)
 	end
+	d(B, V(0.66, 0.5, 0.24), V(0.42, 0.72, -0.78), ROUGE, M.Fabric, V(0, 0, 16)) p(B, V(0.3, 0.34, 0.3), V(0, 0.7, -0.82), GLACE, M.Fabric)
+	return l
+end
+local function ecureuil() -- une cupule de gland pour béret, les joues pleines, et une queue plus grande que lui
+	local l, p, d = carnet()
+	local ROUX, CLAIR, CREME, BOIS_ = rgb(182, 84, 34), rgb(226, 138, 72), rgb(250, 230, 192), rgb(104, 66, 36)
+	d(T, V(0.6, 0.8, 0.34), V(0.78, 1.6, 0.08), ROUX, M.Carpet, V(0, 0, -10)) d(T, V(0.3, 0.5, 0.1), V(0.78, 1.56, -0.12), CREME, M.Carpet, V(0, 0, -10)) d(T, V(0.3, 0.6, 0.2), V(0.92, 2.2, 0.1), rgb(96, 46, 26), M.Carpet, V(0, 0, -14))
+	p(T, V(2.04, 0.5, 1.76), V(0, 1.2, 0.05), ROUX, M.Carpet)
+	p(T, V(0.36, 1.3, 1.3), V(0, 1.6, -0.1), BOIS_, M.Fabric, PLAT, Cy) p(T, V(0.3, 0.96, 0.96), V(0, 1.86, -0.1), BOIS_:Lerp(CLAIR, 0.2), M.Fabric, PLAT, Cy) p(T, V(0.16, 0.42, 0.16), V(0.06, 2.14, -0.1), BOIS_, M.Wood, V(0, 0, -16))
+	d(T, V(0.5, 0.5, 0.6), V(0.8, -0.16, -0.86), CREME, M.Carpet, V(0, -24, 0)) d(T, V(0.17, 0.3, 0.1), V(0.1, -0.5, -1.28), rgb(255, 252, 240)) -- il a des provisions
+	for k, q in { { -0.1, 2.2, 1.1 }, { 0.5, 2.8, 1.4 }, { 1.3, 3.1, 1.7 }, { 2.2, 3.1, 1.9 }, { 3.1, 3, 1.9 }, { 3.9, 3.2, 1.7 }, { 4.3, 3.9, 1.3 }, { 4.1, 4.6, 0.9 } } do -- le panache monte plus haut que la tête, puis s'enroule
+		p(BAS, V(q[3], 1.06, q[3] * 0.84), V(0, q[1], q[2]), k % 2 == 0 and CLAIR or ROUX, M.Carpet, V(k * 7, 0, 0)) p(BAS, V(q[3] * 0.46, 0.9, 0.24), V(0, q[1], q[2] + q[3] * 0.44), CREME, M.Carpet, V(k * 7, 0, 0))
+	end
+	for k = -1, 1 do -- le plastron
+		p(B, V(0.52, 0.7, 0.16), V(k * 0.42, 0.52 - math.abs(k) * 0.02, -0.7), CREME, M.Carpet, V(-8, 0, k * -16))
+	end
+	p(B, V(0.66, 0.74, 0.56), V(0, -0.24, -0.94), rgb(206, 138, 62), M.Wood) p(B, V(0.82, 0.3, 0.72), V(0, 0.2, -0.94), BOIS_, M.Fabric) p(B, V(0.14, 0.24, 0.14), V(0, 0.44, -0.94), BOIS_, M.Wood) p(B, V(0.24, 0.2, 0.24), V(0, -0.68, -0.94), BOIS_, M.Wood) -- son gland
+	return l
+end
+local function renard() -- grandes oreilles noires, collerette blanche, écharpe de chasseur volée au chasseur
+	local l, p, d = carnet()
+	local ROUX, BLANC, NOIR, VERT, VERT2 = rgb(234, 108, 30), rgb(255, 246, 232), rgb(46, 30, 30), rgb(36, 84, 62), rgb(214, 176, 92)
+	p(T, V(2.04, 0.5, 1.76), V(0, 1.2, 0.05), ROUX, M.Carpet)
+	for k, c in { ROUX, ROUX, NOIR, NOIR } do -- l'oreille, en quatre marches
+		d(T, V(0.86 - k * 0.17, 0.36, 0.4), V(0.7 + k * 0.05, 1.36 + k * 0.3, 0.1), c, M.Carpet, V(0, 0, -6))
+	end
+	d(T, V(0.4, 0.66, 0.1), V(0.76, 1.76, -0.14), BLANC, M.Carpet, V(0, 0, -6))
+	p(T, V(0.62, 0.4, 0.8), V(0, -0.06, -1.44), BLANC, M.Carpet) p(T, V(0.54, 0.16, 0.84), V(0, 0.2, -1.42), ROUX, M.Carpet) p(T, V(0.32, 0.24, 0.18), V(0, 0.14, -1.92), NOIR)
+	d(T, V(0.5, 0.36, 0.6), V(1.16, 0.12, -0.3), BLANC, M.Carpet, V(0, 0, -20)) d(T, V(0.44, 0.34, 0.5), V(1.12, -0.24, -0.34), BLANC, M.Carpet, V(0, 0, -36))
+	for k, q in { { 1.6, 0.9 }, { 2.2, 1.3 }, { 2.9, 1.46 }, { 3.5, 1.24 } } do
+		p(BAS, V(q[2], q[2], 0.8), V(0, -0.2 + k * 0.12, q[1]), k == 4 and BLANC or ROUX, M.Carpet, V(-8, 0, 0))
+	end
+	p(BAS, V(0.9, 0.9, 0.5), V(0, 0.36, 4), BLANC, M.Carpet) p(BAS, V(0.5, 0.5, 0.4), V(0, 0.42, 4.4), BLANC, M.Carpet)
+	p(B, V(2.44, 0.46, 1.5), V(0, 0.76, 0), VERT, M.Fabric) p(B, V(2.46, 0.1, 1.52), V(0, 0.78, 0), VERT2, M.Fabric) -- l'écharpe
+	p(B, V(0.56, 1.2, 0.18), V(0.5, 0.14, -0.78), VERT, M.Fabric, V(-3, 0, 6)) p(B, V(0.58, 0.12, 0.2), V(0.55, -0.22, -0.79), VERT2, M.Fabric, V(-3, 0, 6)) p(B, V(0.58, 0.12, 0.2), V(0.52, 0.02, -0.79), VERT2, M.Fabric, V(-3, 0, 6)) p(B, V(0.6, 0.5, 0.3), V(0.42, 0.68, -0.8), VERT, M.Fabric, V(0, 0, 20))
+	for k = -1, 1 do
+		p(B, V(0.14, 0.24, 0.12), V(0.58 + k * 0.18, -0.56, -0.8), VERT2, M.Fabric)
+	end
+	return l
+end
+local function panda() -- panda roux : oreilles blanches, masque, bavoir sombre, et une branche de bambou dans le dos
+	local l, p, d = carnet()
+	local ROUX, CREME, SOMBRE, VERT, FEUILLE = rgb(188, 70, 30), rgb(255, 240, 220), rgb(54, 28, 30), rgb(112, 168, 62), rgb(142, 204, 84)
+	p(T, V(2.04, 0.5, 1.76), V(0, 1.2, 0.05), ROUX, M.Carpet)
+	d(T, V(0.9, 0.62, 0.4), V(0.94, 1.36, 0.1), CREME, M.Carpet, V(0, 0, -18)) d(T, V(0.62, 0.3, 0.38), V(1.02, 1.78, 0.1), CREME, M.Carpet, V(0, 0, -18)) d(T, V(0.5, 0.56, 0.1), V(0.96, 1.42, -0.12), SOMBRE, M.Carpet, V(0, 0, -18))
+	d(T, V(0.46, 0.3, 0.14), V(0.46, 0.92, -0.86), CREME, M.Carpet, V(0, 0, 10)) d(T, V(0.24, 0.9, 0.16), V(0.8, 0.0, -0.82), ROUX, M.Carpet, V(0, 0, 14)) d(T, V(0.56, 0.62, 0.5), V(1.14, -0.02, -0.34), CREME, M.Carpet, V(0, 0, -22))
+	for k = 0, 2 do -- le bavoir sombre, en pointe et ébouriffé
+		d(B, V(0.62, 1.5 - k * 0.4, 0.14), V(0.26 + k * 0.32, 0.14 + k * 0.18, -0.68), SOMBRE, M.Carpet, V(0, 0, k * -8))
+	end
+	for k = 0, 5 do
+		local t = ({ 0.94, 1.16, 1.3, 1.36, 1.24, 0.9 })[k + 1]
+		p(BAS, V(t, t, 0.54), V(0, -0.24 + k * 0.09, 1.3 + k * 0.52), k == 5 and SOMBRE or k % 2 == 0 and ROUX or CREME:Lerp(ROUX, 0.3), M.Carpet)
+	end
+	for k = 0, 3 do -- le bambou, en travers du dos, noué par une corde
+		p(B, V(0.28, 1.08, 0.28), V(-1.42 + k * 0.9, -0.3 + k * 0.86, 0.96), VERT, nil, V(0, 0, -46)) p(B, V(0.36, 0.12, 0.36), V(-1.05 + k * 0.9, 0.08 + k * 0.86, 0.96), FEUILLE, nil, V(0, 0, -46))
+	end
+	for k, q in { { 1.9, 2.5, 20 }, { 1.2, 2.5, -50 }, { 2.1, 2, 70 } } do
+		p(B, V(0.24, 0.9, 0.07), V(q[1], q[2], 0.96 + k * 0.05), FEUILLE, M.Fabric, V(0, 0, q[3]))
+	end
+	p(B, V(0.2, 2.2, 0.1), V(0, 0.1, -0.78), rgb(206, 176, 120), M.Fabric, V(0, 0, -52))
+	return l
+end
+local function neon() -- une crête de tubes, un casque audio, une visière d'un bord à l'autre
+	local l, p, d = carnet()
+	local ROSE, CYAN, NOIR = rgb(255, 60, 190), rgb(60, 236, 255), rgb(22, 20, 32)
+	for k = 0, 5 do -- la crête
+		local h = ({ 0.7, 1.1, 1.36, 1.3, 1, 0.66 })[k + 1]
+		p(T, V(0.3, h, 0.2), V(0, 1.24 + h / 2, -0.82 + k * 0.34), k % 2 == 0 and ROSE or CYAN, M.Neon, V(-16 + k * 9, 0, 0))
+	end
+	p(T, V(0.5, 0.2, 2), V(0, 1.32, 0.04), NOIR, M.Metal)
+	d(T, V(0.42, 1.06, 1.06), V(1.16, 0.54, 0.12), NOIR, M.Metal, nil, Cy) d(T, V(0.46, 0.8, 0.8), V(1.17, 0.54, 0.12), CYAN, M.Neon, nil, Cy) d(T, V(0.5, 0.56, 0.56), V(1.17, 0.54, 0.12), NOIR, M.Metal, nil, Cy) d(T, V(0.18, 0.8, 0.3), V(1.1, 1.1, 0.12), NOIR, M.Metal)
+	p(T, V(2.08, 0.62, 0.3), V(0, 0.5, -0.9), NOIR, M.Glass) p(T, V(1.94, 0.13, 0.08), V(0, 0.62, -1.08), CYAN, M.Neon) p(T, V(1.5, 0.09, 0.08), V(-0.12, 0.42, -1.08), ROSE, M.Neon) p(T, V(0.16, 0.09, 0.08), V(0.82, 0.42, -1.08), ROSE, M.Neon)
+	d(B, V(0.11, 1.4, 0.1), V(0.98, 0.02, -0.68), CYAN, M.Neon) p(B, V(2.06, 0.11, 0.1), V(0, -0.68, -0.68), CYAN, M.Neon)
+	for k = 0, 4 do -- l'égaliseur, sur le ventre
+		local h = ({ 0.4, 0.86, 0.6, 1.02, 0.5 })[k + 1]
+		p(B, V(0.22, h, 0.1), V(-0.6 + k * 0.3, -0.5 + h / 2, -0.7), k % 2 == 0 and ROSE or CYAN, M.Neon)
+	end
+	d("UpperArm", V(1.4, 0.13, 1.36), V(0, 0.4, 0), ROSE, M.Neon) d("UpperArm", V(1.4, 0.13, 1.36), V(0, 0.14, 0), CYAN, M.Neon) d("LowerArm", V(1.4, 0.6, 1.4), V(0, 0, 0), NOIR, M.Metal) d("LowerArm", V(1.44, 0.12, 1.44), V(0, 0.2, 0), CYAN, M.Neon) d("LowerArm", V(1.44, 0.12, 1.44), V(0, -0.2, 0), ROSE, M.Neon)
+	d("LowerLeg", V(1.24, 0.13, 1.22), V(0, 0.24, 0), CYAN, M.Neon) d("Foot", V(1.06, 0.14, 1.24), V(0, -0.1, 0), ROSE, M.Neon)
 	for k = 0, 2 do
-		p(B, V(0.12, 0.3, 0.3), V(0, 0.34 - k * 0.42, -0.7), k == 1 and VERT or ROUGE, nil, FACE, Cy) p(B, V(0.13, 0.1, 0.1), V(0, 0.34 - k * 0.42, -0.71), GLACE, nil, FACE, Cy)
-	end
-	d(B, V(0.5, 0.4, 0.2), V(0.34, 0.76, -0.76), ROUGE, nil, V(0, 0, 16)) p(B, V(0.24, 0.28, 0.24), V(0, 0.74, -0.78), GLACE) -- le nœud
-	for k = -2, 2 do
-		p(T, V(0.16, 0.08, 0.06), V(k * 0.14, -0.28 + math.abs(k) * 0.06, -1.25), GLACE, nil, V(0, 0, k * 16))
-	end
-	d(T, V(0.06, 0.24, 0.24), V(0.74, 0.02, -0.5), rgb(240, 130, 130), nil, FACE, Cy)
-	return l
-end
-local function ecureuil() -- les pinceaux des oreilles, deux grandes dents, un gland, et la queue en panache
-	local l, p, d = carnet()
-	local ROUX, CLAIR, CREME = rgb(182, 88, 38), rgb(222, 132, 70), rgb(250, 230, 192)
-	d(T, V(0.6, 0.8, 0.34), V(0.68, 1.7, 0.08), ROUX, M.Carpet) d(T, V(0.3, 0.5, 0.1), V(0.68, 1.66, -0.12), CREME, M.Carpet) d(T, V(0.3, 0.5, 0.24), V(0.74, 2.24, 0.1), ROUX, M.Carpet, V(0, 0, -8)) d(T, V(0.14, 0.4, 0.14), V(0.8, 2.6, 0.12), rgb(96, 46, 26), M.Carpet, V(0, 0, -10))
-	p(T, V(2.04, 0.56, 1.76), V(0, 1.22, 0.05), ROUX, M.Carpet)
-	d(T, V(0.16, 0.26, 0.06), V(0.09, -0.4, -1.22), rgb(255, 252, 240))
-	for k, q in { { -0.1, 3.1, 1 }, { 0.6, 3.5, 1.3 }, { 1.4, 3.5, 1.5 }, { 2.2, 3.2, 1.5 }, { 2.9, 3.1, 1.3 }, { 3.4, 3.6, 0.9 } } do -- le panache : il monte, puis s'enroule vers l'arrière
-		p(BAS, V(q[3], 0.95, q[3] * 0.9), V(0, q[1], q[2]), k % 2 == 0 and CLAIR or ROUX, M.Carpet, V(k * 5, 0, 0)) p(BAS, V(q[3] * 0.5, 0.8, 0.2), V(0, q[1], q[2] + q[3] * 0.46), CREME, M.Carpet)
-	end
-	p(B, V(0.42, 0.46, 0.34), V(0, -0.1, -0.84), rgb(196, 128, 58), M.Wood) p(B, V(0.56, 0.22, 0.46), V(0, 0.2, -0.84), rgb(104, 64, 34), M.Fabric) p(B, V(0.1, 0.18, 0.1), V(0, 0.38, -0.84), rgb(84, 52, 30), M.Wood) p(B, V(0.16, 0.16, 0.16), V(0, -0.36, -0.84), rgb(150, 94, 44), M.Wood, V(0, 0, 45))
-	return l
-end
-local function renard()
-	local l, p, d = carnet()
-	local ROUX, BLANC, NOIR = rgb(234, 112, 34), rgb(255, 246, 232), rgb(46, 30, 30)
-	p(T, V(2.04, 0.56, 1.76), V(0, 1.22, 0.05), ROUX, M.Carpet)
-	d(T, V(0.72, 0.5, 0.36), V(0.68, 1.62, 0.08), ROUX, M.Carpet, V(0, 0, -6)) d(T, V(0.5, 0.42, 0.34), V(0.74, 1.98, 0.08), ROUX, M.Carpet, V(0, 0, -6)) d(T, V(0.3, 0.36, 0.32), V(0.79, 2.3, 0.08), NOIR, M.Carpet, V(0, 0, -6)) d(T, V(0.34, 0.6, 0.08), V(0.7, 1.72, -0.12), BLANC, M.Carpet, V(0, 0, -6))
-	p(T, V(0.56, 0.36, 0.56), V(0, -0.04, -1.36), BLANC, M.Carpet) p(T, V(0.5, 0.14, 0.6), V(0, 0.2, -1.32), ROUX, M.Carpet) p(T, V(0.3, 0.22, 0.16), V(0, 0.14, -1.68), NOIR) -- un museau plus long
-	d(T, V(0.4, 0.5, 0.5), V(1.16, -0.14, -0.3), BLANC, M.Carpet, V(0, 0, -24))
-	for k, q in { { 1.9, 1.1 }, { 2.5, 1.3 }, { 3.1, 1.2 } } do
-		p(BAS, V(q[2], q[2], 0.72), V(0, -0.2 + k * 0.04, q[1]), ROUX, M.Carpet)
-	end
-	p(BAS, V(1.02, 1.02, 0.6), V(0, 0, 3.66), BLANC, M.Carpet) p(BAS, V(0.62, 0.62, 0.4), V(0, 0.06, 4.1), BLANC, M.Carpet)
-	for k = -2, 2 do -- le plastron ébouriffé
-		p(B, V(0.34, 0.6 - math.abs(k) * 0.1, 0.16), V(k * 0.27, 0.6 - math.abs(k) * -0.04, -0.7), BLANC, M.Carpet, V(-10, 0, k * -14))
-	end
-	return l
-end
-local function panda() -- panda roux : le ventre sombre, le masque blanc, la queue à grands anneaux
-	local l, p, d = carnet()
-	local ROUX, CREME, SOMBRE, VERT = rgb(182, 68, 30), rgb(255, 240, 220), rgb(54, 28, 30), rgb(104, 164, 60)
-	p(B, V(2.36, 1.62, 0.12), V(0, 0, -0.62), SOMBRE, M.Carpet) p(T, V(2.04, 0.56, 1.76), V(0, 1.22, 0.05), ROUX, M.Carpet)
-	d(T, V(0.72, 0.66, 0.34), V(0.86, 1.5, 0.08), CREME, M.Carpet, V(0, 0, -16)) d(T, V(0.42, 0.4, 0.1), V(0.85, 1.48, -0.12), SOMBRE, M.Carpet, V(0, 0, -16))
-	d(T, V(0.44, 0.26, 0.1), V(0.44, 0.88, -0.86), CREME, M.Carpet, V(0, 0, 10)) d(T, V(0.3, 0.7, 0.12), V(0.86, 0.02, -0.8), ROUX, M.Carpet, V(0, 0, 18))
-	for k = 0, 4 do
-		p(BAS, V(1.14, 1.14, 0.52), V(0, -0.24 + k * 0.05, 1.3 + k * 0.52), k % 2 == 0 and ROUX or rgb(236, 158, 96), M.Carpet)
-	end
-	p(BAS, V(0.8, 0.8, 0.4), V(0, 0.02, 3.9), SOMBRE, M.Carpet)
-	p(T, V(0.16, 0.16, 1.5), V(0.3, -0.24, -1.3), VERT, nil, V(0, 90, 8)) p(T, V(0.4, 0.06, 0.2), V(1.1, -0.06, -1.3), rgb(134, 196, 78), nil, V(0, 0, 30)) p(T, V(0.4, 0.06, 0.2), V(0.9, -0.42, -1.34), rgb(134, 196, 78), nil, V(0, 0, -34)) -- sa tige de bambou
-	return l
-end
-local function neon() -- des tubes le long du corps et une visière ; éteints en partie
-	local l, p, d = carnet()
-	local ROSE, CYAN = rgb(255, 60, 190), rgb(60, 236, 255)
-	d(B, V(0.09, 1.5, 0.08), V(1.12, 0, -0.62), CYAN, M.Neon) p(B, V(2.3, 0.09, 0.08), V(0, -0.76, -0.62), CYAN, M.Neon)
-	for k = 0, 2 do -- trois chevrons
-		d(B, V(0.6, 0.1, 0.07), V(0.24, 0.42 - k * 0.32, -0.68), k == 1 and CYAN or ROSE, M.Neon, V(0, 0, 34))
-	end
-	d("UpperArm", V(1.27, 0.09, 1.23), V(0, 0.2, 0), ROSE, M.Neon) d("LowerArm", V(1.32, 0.09, 1.32), V(0, 0.26, 0), CYAN, M.Neon) d("LowerArm", V(0.08, 0.9, 0.09), V(0.62, 0, -0.62), ROSE, M.Neon)
-	d("UpperLeg", V(0.08, 0.9, 0.08), V(0.54, 0, -0.53), ROSE, M.Neon) d("LowerLeg", V(1.16, 0.09, 1.14), V(0, 0.1, 0), CYAN, M.Neon) d("Foot", V(1, 0.1, 1), V(0, -0.1, 0), ROSE, M.Neon)
-	p(T, V(2, 0.42, 0.24), V(0, 0.44, -0.88), rgb(20, 18, 30), M.Glass) p(T, V(1.8, 0.1, 0.06), V(0, 0.52, -1.02), CYAN, M.Neon) p(T, V(1.3, 0.07, 0.06), V(-0.1, 0.36, -1.02), ROSE, M.Neon) d(T, V(0.1, 0.3, 1.2), V(1, 0.44, -0.2), rgb(34, 32, 48))
-	for k = 0, 2 do
-		p(BAS, V(0.86, 0.09, 0.09), V(0, 0.16 - k * 0.12, 1.5 + k * 0.7), k % 2 == 0 and CYAN or ROSE, M.Neon)
+		p(BAS, V(1.06, 1.06, 0.14), V(0, -0.02 - k * 0.02, 1.5 + k * 0.72), k % 2 == 0 and CYAN or ROSE, M.Neon)
 	end
 	return l
 end
@@ -1347,19 +1487,19 @@ C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires",
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 -- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
 C.Articles = {
-	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(44, 40, 66), effet = "Pelage de ton raton" },
-	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), effet = "Pelage de ton raton" },
-	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 100, slot = "pelage", couleur = rgb(232, 120, 176), effet = "Pelage de ton raton" },
-	{ id = "pelage_toxique", onglet = "skins", nom = "Raton radioactif", prix = 900, slot = "pelage", couleur = rgb(84, 214, 26), clair = 0.16, ventre = rgb(122, 240, 44), nuit = rgb(18, 66, 14), costume = radioactif, effet = "Il brille à la décharge, pas en partie" }, -- l'ancien « Raton toxique » : même identifiant, ceux qui l'ont le gardent
-	{ id = "pelage_or", onglet = "skins", nom = "Raton doré", prix = 3000, slot = "pelage", couleur = rgb(238, 178, 52), matiere = M.Metal, clair = 0.18, ventre = rgb(250, 208, 96), nuit = rgb(172, 112, 28), costume = medaille, effet = "Pour ceux qui ont tout volé" },
+	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(40, 40, 78), costume = minuit, clair = 0.3, ventre = rgb(150, 158, 204), nuit = rgb(18, 18, 34), effet = "Une mèche d'argent et le col relevé" },
+	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), costume = miel, clair = 0.3, ventre = rgb(255, 226, 150), nuit = rgb(82, 46, 20), effet = "L'abeille est comprise dans le prix" },
+	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 100, slot = "pelage", couleur = rgb(240, 124, 178), costume = bonbon, clair = 0.3, ventre = rgb(255, 226, 238), nuit = rgb(150, 40, 92), effet = "Rayé jusqu'au bout de la queue" },
+	{ id = "pelage_toxique", onglet = "skins", nom = "Raton radioactif", prix = 900, slot = "pelage", couleur = rgb(46, 62, 44), clair = 0.16, ventre = rgb(30, 42, 30), nuit = rgb(20, 28, 20), costume = radioactif, effet = "Il brille à la décharge, pas en partie" }, -- l'ancien « Raton toxique » : même identifiant, ceux qui l'ont le gardent
+	{ id = "pelage_or", onglet = "skins", nom = "Raton doré", prix = 3000, slot = "pelage", couleur = rgb(238, 178, 52), matiere = M.Metal, clair = 0.18, ventre = rgb(250, 208, 96), nuit = rgb(172, 112, 28), costume = pharaon, effet = "Volé dans une tombe, jamais rendu" },
 	{ id = "tenue_eboueur", onglet = "accessoires", nom = "Gilet d'éboueur", prix = 300, slot = "tenue", plat = true, costume = gilet, dessin = "gilet", effet = "Se porte par-dessus ton pelage" },
 	{ id = "tete_carton", onglet = "chapeaux", nom = "Carton sur la tête", prix = 450, slot = "tete", costume = carton, dessin = "carton", effet = "Personne ici. Juste un carton." },
-	{ id = "pelage_galaxie", onglet = "skins", nom = "Raton galaxie", passe = "fourrures", slot = "pelage", couleur = rgb(74, 40, 158), clair = 0.3, ventre = rgb(142, 104, 232), nuit = rgb(22, 14, 58), costume = galaxie, effet = "Avec la Garde-robe : une planète rien qu'à lui" },
+	{ id = "pelage_galaxie", onglet = "skins", nom = "Raton galaxie", passe = "fourrures", slot = "pelage", couleur = rgb(38, 24, 92), clair = 0.2, ventre = rgb(26, 16, 66), nuit = rgb(14, 10, 38), costume = galaxie, effet = "Avec la Garde-robe : une planète rien qu'à lui" },
 	{ id = "pelage_diamant", onglet = "skins", nom = "Bandit de diamant", prix = 4000, slot = "pelage", couleur = rgb(140, 218, 246), matiere = M.Glass, clair = 0.5, ventre = rgb(222, 246, 255), nuit = rgb(62, 134, 186), costume = diamant, effet = "Volé pièce par pièce, porté d'un coup" },
-	{ id = "pelage_flamme", onglet = "skins", nom = "Bandit de flammes", prix = 1500, slot = "pelage", couleur = rgb(204, 60, 20), clair = 0.25, ventre = rgb(255, 170, 60), nuit = rgb(74, 16, 12), costume = flamme, effet = "Il brille à la décharge, pas en partie" },
-	{ id = "pelage_roi", onglet = "skins", nom = "Roi de minuit", prix = 1800, slot = "pelage", couleur = rgb(44, 50, 112), clair = 0.25, ventre = rgb(132, 142, 206), nuit = rgb(22, 22, 52), costume = roi, effet = "La couronne s'efface sous un autre chapeau" },
-	{ id = "pelage_lune", onglet = "skins", nom = "Lumière de la lune", prix = 1200, slot = "pelage", couleur = rgb(170, 184, 224), clair = 0.6, ventre = rgb(244, 246, 255), nuit = rgb(76, 88, 142), costume = lune, effet = "Un croissant derrière la tête" },
-	{ id = "pelage_dechet", onglet = "skins", nom = "Déchet toxique", prix = 700, slot = "pelage", couleur = rgb(112, 122, 62), clair = 0.25, ventre = rgb(176, 192, 104), nuit = rgb(58, 46, 66), costume = dechet, effet = "Le fond du fût lui coule dessus" },
+	{ id = "pelage_flamme", onglet = "skins", nom = "Bandit de flammes", prix = 1500, slot = "pelage", couleur = rgb(56, 34, 32), clair = 0.14, ventre = rgb(38, 24, 24), nuit = rgb(24, 16, 18), costume = flamme, effet = "Il brille à la décharge, pas en partie" },
+	{ id = "pelage_roi", onglet = "skins", nom = "Roi de minuit", prix = 1800, slot = "pelage", couleur = rgb(44, 50, 112), clair = 0.25, ventre = rgb(168, 176, 220), nuit = rgb(22, 22, 52), costume = roi, effet = "La couronne s'efface sous un autre chapeau" },
+	{ id = "pelage_lune", onglet = "skins", nom = "Lumière de la lune", prix = 1200, slot = "pelage", couleur = rgb(186, 194, 222), clair = 0.3, ventre = rgb(214, 220, 240), nuit = rgb(58, 66, 112), costume = lune, effet = "Un croissant derrière la tête" },
+	{ id = "pelage_dechet", onglet = "skins", nom = "Déchet toxique", prix = 700, slot = "pelage", couleur = rgb(112, 122, 62), clair = 0.25, ventre = rgb(176, 192, 104), nuit = rgb(58, 46, 66), costume = dechet, effet = "Tombé dans le fût. Il a gardé le fût" },
 	{ id = "pelage_ombre", onglet = "skins", nom = "Ombre", prix = 900, slot = "pelage", couleur = rgb(56, 50, 74), clair = 0.4, ventre = rgb(100, 92, 124), nuit = rgb(30, 27, 38), costume = ombre, effet = "L'air invisible. Seulement l'air." },
 	{ id = "pelage_epice", onglet = "skins", nom = "Pain d'épice", prix = 600, slot = "pelage", couleur = rgb(172, 104, 52), clair = 0.12, ventre = rgb(196, 126, 68), nuit = rgb(132, 76, 38), costume = epice, effet = "Glaçage maison, ne pas croquer" },
 	{ id = "pelage_ecureuil", onglet = "skins", nom = "Écureuil", prix = 650, slot = "pelage", couleur = rgb(178, 86, 38), clair = 0.2, ventre = rgb(250, 230, 192), nuit = rgb(108, 52, 28), costume = ecureuil, effet = "Un raton très bien déguisé" },
@@ -1694,7 +1834,7 @@ function C.costumer(corps, a, accrocher, enJeu)
 					p.Color = a.chemise:Lerp(Color3.new(), chemise)
 				elseif a.ventre and p.Color == rgb(232, 228, 238) then -- le ventre et les joues, puis le masque et les pattes
 					p.Color = a.ventre
-				elseif a.nuit and p.Color == rgb(26, 23, 32) then
+				elseif a.nuit and (p.Color == rgb(26, 23, 32) or p.Color == rgb(84, 52, 30)) then -- et les bretelles du Costaud
 					p.Color = a.nuit
 				end
 			end
