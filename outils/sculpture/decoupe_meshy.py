@@ -1,4 +1,4 @@
-# decoupe_meshy.py cerf|bouffon dossier_travail dossier_greffe sortie (bouffon : le masque se fend le long du sourire, dossier_greffe = ses images couleur, relief, rugosité)
+# decoupe_meshy.py cerf|bouffon dossier_travail dossier_greffe sortie (bouffon : cinq visages, du sourire au cri, sans rien déchirer ; dossier_greffe = ses images couleur, relief, rugosité)
 # : le modèle à os devient les morceaux du jeu (mêmes noms que sort.py), debout et droit, avec la mâchoire et le palais sculptés par cerf.py (GREFFE=1, couleurs « meshy »)
 import bpy,sys,os,math,json,pickle,numpy as np,bmesh
 from mathutils import Vector,Matrix
@@ -33,25 +33,28 @@ G=jeu(V);Gn=np.stack([-N[:,0],N[:,2],N[:,1]],-1)
 nom_=np.array([sorted(set(P_)).index(P_[l]) for l in L]);NP=sorted(set(P_));MT=PB['Head'].matrix@A.data.bones['Head'].matrix_local.inverted()
 if BOUF:  # le repère du visage, penché : r vers sa gauche, u vers le front ; la mâchoire est ce qui est sous le sourire
     BR=np.array([v.co for v in o.data.vertices]);EY=np.array((.0035,0,.7635));rr=np.array((.806,0,.592));uu=np.array((-.592,0,.806));fr_=lambda p:((p-EY)@rr,(p-EY)@uu)
-    r_,u_=fr_(BR);sour=lambda x:np.interp(x,(-.060,-.045,-.035,-.020,-.005,.010,.025,.040,.055,.065),(-.004,-.022,-.033,-.047,-.053,-.053,-.047,-.036,-.019,-.008))  # le milieu de la gueule, relevé sur le visage vu de face
-    ma=(nom_==NP.index('Head'))&(u_<sour(r_))&(BR[:,1]<-.183)&(u_>-.16)&(abs(r_-.005)<.072);NP.append('Machoire');nom_=np.where(ma,len(NP)-1,nom_)
+    r_,u_=fr_(BR);LH=lambda x:np.interp(x,(-.060,-.045,-.035,-.020,-.005,.010,.025,.040,.055,.065),(-.004,-.020,-.029,-.040,-.044,-.044,-.040,-.030,-.016,-.006))  # la lèvre du haut, relevée de face
 TV=LV[T];tl=np.array([np.bincount(x,minlength=len(NP)).argmax() for x in nom_[TV]])
 from mathutils.bvhtree import BVHTree as BV_
 bvg=BV_.FromPolygons([Vector(p) for p in G],[list(map(int,x)) for x in TV]);cf=G[TV].mean(1);nf_=np.cross(G[TV[:,1]]-G[TV[:,0]],G[TV[:,2]]-G[TV[:,0]]);nf_/=np.linalg.norm(nf_,axis=1)[:,None]+1e-12
 if (nf_*Gn[TV[:,0]]).sum()<0:nf_=-nf_
 def ep(i):h=bvg.ray_cast(Vector(cf[i]-nf_[i]*.004),Vector(-nf_[i]),.11);return h[0] is None
 epais=np.array([ep(i) for i in range(len(TV))])  # un tissu mince ne déborde pas : rentré, il ressortirait de l'autre côté
-NOIR=None
-if BOUF:  # le fond de la gueule prend un point noir de la texture
-    im_=bpy.data.images.load(GR+'/bouffon_couleur.png');px=np.array(im_.pixels[:],'f4').reshape(2048,2048,4)[...,:3].sum(-1);from scipy.ndimage import uniform_filter
-    a,b=np.unravel_index((uniform_filter(px,15)+9*(uniform_filter((px>0).astype('f4'),15)<.99)).argmin(),px.shape);NOIR=((b+.5)/2048,(a+.5)/2048)
+NOIR=None;VIDE=np.zeros(len(TV),bool)
+if BOUF:  # les yeux et la gueule : un seul point de la texture, noir et mat. Rien ne s'y reflète
+    from PIL import Image;im_=Image.open(GR+'/bouffon_couleur.png').convert('RGB');px=np.asarray(im_).astype('f4')/255;lu=px.mean(-1);uvi=lambda q:(np.clip(((1-q[...,1])*2048).astype(int),0,2047),np.clip((q[...,0]*2048).astype(int),0,2047));ld=lu[uvi(UV[T])].max(1)
+    R3,U3=r_[TV],u_[TV];oeil=((abs(R3+.024)<.0165)|(abs(R3-.029)<.0165)).all(1)&(U3>-.013).all(1)&(U3<.018).all(1);bou=(R3>-.040).all(1)&(R3<.057).all(1)&(U3<LH(R3)+.004).all(1)&(U3>-.068).all(1);prof=BR[TV][:,:,1].max(1)<-.12
+    VIDE=prof&(tl==NP.index('Head'))&((oeil&(ld<.45))|(bou&((ld<.30)|(BR[TV][:,:,1].mean(1)>np.interp(abs(R3.mean(1)-.008),(0,.05),(-.231,-.203))))))
+    from scipy.ndimage import uniform_filter;a,b=np.unravel_index(uniform_filter(lu,41).argmin(),lu.shape);a,b=np.clip(a,24,2023),np.clip(b,24,2023);NOIR=((b+.5)/2048,1-(a+.5)/2048)
+    for q,c in(('couleur',(0,0,0)),('relief',(128,128,255)),('mr',(255,255,0))):
+        i_=Image.open(GR+'/bouffon_%s.png'%q).convert('RGB');i_.paste(c,(int(b)-20,int(a)-20,int(b)+20,int(a)+20));i_.save(OUT+'/bouffon_%s.png'%q)
+    print('VIDE',VIDE.sum())
 MO=[]  # (membre, V, N, uv par coin, F, matière)
 for i,k in enumerate(NP):
     moi=tl==i;mv=np.unique(TV[moi]);bord=np.intersect1d(mv,np.unique(TV[~moi]));d=np.full(len(V),9.);kd=cKDTree(G[bord]) if len(bord) else None
     if kd:d=kd.query(G)[0]
-    ext=(~moi)&(d[TV].max(1)<(.10 if k in('Arme','UpperTorso') else 0 if k=='Machoire' else .20))  # le morceau déborde chez son voisin, un peu rentré : pas de trou quand l'articulation plie
+    ext=(~moi)&(d[TV].max(1)<(.10 if k in('Arme','UpperTorso') else .20))  # le morceau déborde chez son voisin, un peu rentré : pas de trou quand l'articulation plie
     if k!='Head' and k!='Arme':ext&=tl!=NP.index('Arme') if 'Arme' in NP else True
-    if k=='Head' and BOUF:ext&=~((tl==NP.index('Machoire'))&True)
     ext&=epais
     G2=G-Gn*np.minimum(.010+.20*d,.06)[:,None]*(d<9)[:,None]
     f1=TV[moi];f2=TV[ext];u=np.unique(f2) if len(f2) else np.array([],int);re=np.full(len(V),-1);re[mv]=np.arange(len(mv));r2=np.full(len(V),-1);r2[bord]=re[bord];q=u[r2[u]<0];r2[q]=len(mv)+np.arange(len(q))
@@ -66,20 +69,28 @@ for i,k in enumerate(NP):
     if BOUF and k in('UpperTorso','LeftUpperArm','RightUpperArm'):Fc=Fc[:0]  # sous la collerette, un bouchon ressortirait
     if BOUF and k=='Head' and len(Fc):Fc=Fc[Vk[Fc].mean(1)[:,1]>jeu(np.array(PB['Neck'].head))[1]+.35]  # ni au bas du cou
     if len(Fc):  # ses propres points, pour qu'il ait ses propres normales
-        W=Vk[Fc];nf=np.cross(W[:,1]-W[:,0],W[:,2]-W[:,0]);nf/=np.linalg.norm(nf,axis=1)[:,None]+1e-12;Uk=np.concatenate([Uk,np.array([[NOIR if NOIR and k in('Head','Machoire') else uvv.get(int(a),(0,0)) for a in f] for f in Fc])]);Fk=np.concatenate([Fk,len(Vk)+np.arange(len(Fc)*3).reshape(-1,3)]);Vk=np.concatenate([Vk,W.reshape(-1,3)]);Nk=np.concatenate([Nk,np.repeat(nf,3,0)])
+        W=Vk[Fc];nf=np.cross(W[:,1]-W[:,0],W[:,2]-W[:,0]);nf/=np.linalg.norm(nf,axis=1)[:,None]+1e-12;Uk=np.concatenate([Uk,np.array([[NOIR if NOIR and k=='Head' else uvv.get(int(a),(0,0)) for a in f] for f in Fc])]);Fk=np.concatenate([Fk,len(Vk)+np.arange(len(Fc)*3).reshape(-1,3)]);Vk=np.concatenate([Vk,W.reshape(-1,3)]);Nk=np.concatenate([Nk,np.repeat(nf,3,0)])
+    if BOUF and k=='Head':  # du sourire au cri : le bas du visage descend, les joues se creusent, les orbites s'élargissent ; la peau s'étire, rien ne s'ouvre
+        Uk[:moi.sum()][VIDE[moi]]=NOIR;mi=np.array(MT.inverted());src=np.concatenate([BR[mv],BR[q]]);ncap=len(Vk)-len(src)
+        if ncap:pw=np.stack([-Vk[len(src):,0]/ech+cx,Vk[len(src):,2]/ech+cy,(Vk[len(src):,1]+3.64)/ech+bas],-1);src=np.concatenate([src,pw@mi[:3,:3].T+mi[:3,3]])
+        ss=lambda t:(lambda t:t*t*(3-2*t))(np.clip(t,0,1));R0,U0=fr_(src);LR=np.interp(abs(R0-.008),(0,.030,.052,.07),(.013,.020,.044,.06));w=ss((LH(R0)-U0)/LR)*ss((-.128-src[:,1])/.05)*ss((.085-abs(R0-.008))/.035);mt=np.array(MT)
+        for nom,g in(('Head',0.),('Quart',.25),('Mi',.5),('Trois',.75),('Cri',1.)):
+            P=src-uu*(w*g*.082)[:,None]-rr*((R0-.008)*w*g*.26)[:,None]+np.array((0,1,0))*(w*g*.010)[:,None]
+            for ox in(-.024,.029):d2=((R0-ox)/.017)**2+((U0-.003)/.017)**2;z=np.exp(-d2*.55)*g*(src[:,1]<-.12);P=P+rr*((R0-ox)*z*.34)[:,None]+uu*((U0-.003)*z*.50)[:,None]
+            Vg=Vk+(jeu(P@mt[:3,:3].T+mt[:3,3])-jeu(src@mt[:3,:3].T+mt[:3,3]));Ng=Nk.copy()
+            if g:
+                fn=lambda A:np.cross(A[Fk[:,1]]-A[Fk[:,0]],A[Fk[:,2]]-A[Fk[:,0]])
+                a0,a1=np.zeros_like(Vk),np.zeros_like(Vk)
+                for c in range(3):np.add.at(a0,Fk[:,c],fn(Vk));np.add.at(a1,Fk[:,c],fn(Vg))
+                un=lambda x:x/(np.linalg.norm(x,axis=1)[:,None]+1e-12);sg=np.sign((un(a0)*Nk).sum(1))[:,None];Ng=un(Nk+sg*un(a1)-sg*un(a0))
+            MO.append((nom,Vg,Ng,Uk,Fk,0))
+        continue
     MO.append((k,Vk,Nk,Uk,Fk,0))
 if BOUF:
     from mathutils.bvhtree import BVHTree
     t0=LV[T];bv=BVHTree.FromPolygons([Vector(p) for p in BR],[list(map(int,x)) for x in t0]);
     def devant(r,u,rec):
         p=EY+rr*r+uu*u;h=bv.ray_cast(Vector((p[0],-1,p[2])),Vector((0,1,0)));return np.array((p[0],(h[0].y if h[0] else -.23)+rec,p[2]))
-    # le fond de la gueule : un noyau noir dans la tête, qu'on ne voit que quand le masque se fend
-    a_,b_=np.meshgrid(np.linspace(0,math.pi,8),np.linspace(0,2*math.pi,13)[:-1],indexing='ij');q=np.stack([np.sin(a_)*np.cos(b_),np.cos(a_),np.sin(a_)*np.sin(b_)],-1).reshape(-1,3)
-    W=EY+q[:,:1]*.040*rr+(q[:,1:2]*.046-.046)*uu+np.array((.004,-.158,0))+q[:,2:]*np.array((0,.036,0));Fq=[]
-    for x in range(7):
-        for y in range(12):z=(y+1)%12;Fq+=[(x*12+y,x*12+z,x*12+12+z),(x*12+y,x*12+12+z,x*12+12+y)]
-    i=[x for x,m in enumerate(MO) if m[0]=='Head'][0];_,Vk,Nk,Uk,Fk,m=MO[i];mt=np.array(MT);W=jeu(W@mt[:3,:3].T+mt[:3,3]);c=W.mean(0);nn=W-c;nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9
-    Fq=np.array([t if np.cross(W[t[1]]-W[t[0]],W[t[2]]-W[t[0]])@(W[list(t)].mean(0)-c)>=0 else t[::-1] for t in Fq]);MO[i]=('Head',np.concatenate([Vk,W]),np.concatenate([Nk,nn]),np.concatenate([Uk,np.tile(np.array(NOIR),(len(Fq),3,1))]),np.concatenate([Fk,Fq+len(Vk)]),m)
 else:
     # la greffe : mâchoire et palais
     sys.path[:0]=[GR];os.environ['GREFFE']='1';import importlib;os.chdir(GR);C=importlib.import_module('cerf');ECH=1.35
@@ -93,9 +104,9 @@ else:
 pt=lambda p:[float(x) for x in jeu(np.array(MT@Vector(p)))];os_=lambda b:[float(x) for x in jeu(np.array(PB[b].head))]
 y1,y2=(pt(devant(-.0265,.0,-.002)),pt(devant(.0265,.0,-.002))) if BOUF else (pt((.0413,-.1715,.5690)),pt((.1505,-.1625,.5625)));yeux=[y1,y2] if y1[0]>0 else [y2,y1]
 if yeux[0][0]<0:yeux=yeux[::-1]
-J={'machoire':pt(EY+uu*-.045+np.array((0,-.150,0))) if BOUF else pt(HI),'taille':os_('UpperTorso'),'cou':os_('Neck')};J['taille'][0]=0.
+J={**({} if BOUF else {'machoire':pt(HI)}),'taille':os_('UpperTorso'),'cou':os_('Neck')};J['taille'][0]=0.
 for a,b in(('epaule','UpperArm'),('coude','LowerArm'),('poignet','Hand'),('hanche','UpperLeg'),('genou','LowerLeg'),('cheville','Foot')):J[a+'D'],J[a+'G']=os_('Right'+b),os_('Left'+b)
-COUL=[1,.80,.42] if BOUF else [1,.07,.02];RAY_=.030 if BOUF else .034
+COUL=[0,0,0] if BOUF else [1,.07,.02];RAY_=.030 if BOUF else .034
 if not BOUF:im=bpy.data.images[0];im.filepath_raw=OUT+'/%s_meshy_tex.png'%n;im.file_format='PNG';im.save()
 bpy.ops.wm.read_factory_settings(use_empty=True)
 def mat(nom,tex,nor=None,mr=None):
@@ -105,7 +116,7 @@ def mat(nom,tex,nor=None,mr=None):
     if nor:q=t.nodes.new('ShaderNodeNormalMap');t.links.new(im(nor,0),q.inputs['Color']);t.links.new(q.outputs[0],b.inputs['Normal'])
     if mr:s=t.nodes.new('ShaderNodeSeparateColor');t.links.new(im(mr,0),s.inputs[0]);t.links.new(s.outputs[1],b.inputs['Roughness']);t.links.new(s.outputs[2],b.inputs['Metallic'])
     return m
-MA=[mat('Peau_bouffon',GR+'/bouffon_couleur.png',GR+'/bouffon_relief.png',GR+'/bouffon_mr.png')] if BOUF else [mat('Peau',OUT+'/%s_meshy_tex.png'%n),mat('Gueule','meshy_tex.png','cerf_nor.png','cerf_mr.png')]
+MA=[mat('Peau_bouffon',OUT+'/bouffon_couleur.png',OUT+'/bouffon_relief.png',OUT+'/bouffon_mr.png')] if BOUF else [mat('Peau',OUT+'/%s_meshy_tex.png'%n),mat('Gueule','meshy_tex.png','cerf_nor.png','cerf_mr.png')]
 for nom,p in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,1,0)),('RepOeilD',yeux[0]),('RepOeilG',yeux[1])):
     v=np.array([[a*.02+p[0],b_*.02+p[1],c*.02+p[2]] for a in(-1,1) for b_ in(-1,1) for c in(-1,1)]);f=np.array([[0,1,3],[0,3,2],[4,7,5],[4,6,7],[0,5,1],[0,4,5],[2,3,7],[2,7,6],[0,2,6],[0,6,4],[1,5,7],[1,7,3]]);MO.append((nom,v,v,np.full((12,3,2),.001),f,0))
 Rj=[];tot=0

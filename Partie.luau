@@ -2117,7 +2117,9 @@ return function(o)
 			armure = function(poele) -- le même corps que le vrai, les yeux éteints
 				local corps = o.creerCorps("proprio", 1, poele and { arme = "poele" } or {}, true)
 				for _, p in corps and corps:GetDescendants() or {} do
-					if p:IsA("BasePart") then
+					if p:IsA("BasePart") and p:GetAttribute("Membre") and p.Transparency == 1 then
+						p:Destroy() -- les visages qui crient : un pantin n'en a pas besoin
+					elseif p:IsA("BasePart") then
 						p.Anchored, p.CanCollide = true, false
 						if p.Name == "Eyes" then
 							p.Color, p.Material = NOIR, M.SmoothPlastic

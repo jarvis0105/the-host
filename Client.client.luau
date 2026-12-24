@@ -1321,9 +1321,9 @@ do
 		if corps:GetAttribute("Chasseur") == "bouffon" then -- ses grelots, à chaque pas
 			if not c.ferraille then
 				c.ferraille = c.sonPas:Clone()
-				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9113782484", 0.5, 90, c.racine
+				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9114826043", 0.5, 90, c.racine
 			end
-			c.ferraille.PlaybackSpeed = 1.6 + math.random() * 0.4
+			c.ferraille.PlaybackSpeed = 0.95 + math.random() * 0.25
 			c.ferraille:Play()
 		end
 		if j ~= joueur and enPartie() then

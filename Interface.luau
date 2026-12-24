@@ -1240,10 +1240,10 @@ UI.PLANS = {
 	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
 		{ 0.17, "Head", 4.51, -0.72, 0.06, 33.4, -3, -0.3, 0 },
-		{ 0.36, "Head", 2.66, -0.19, -0.06, 34.5, -14, -0.3, 0 },
-		{ 0.62, "Mi", 2.1, -0.17, -0.1, 38.2, -16, -0.12, 3 },
-		{ 0.8, "Cri", 1.64, -0.22, -0.12, 42.7, -18, 0, 5 },
-		{ 1.12, "Cri", 1.17, -0.24, -0.1, 50.7, -22, 0, 5 },
+		{ 0.36, "Head", 2.66, -0.22, -0.06, 34.5, -14, -0.3, 0 },
+		{ 0.62, "Trois", 2.19, -0.34, -0.06, 38.2, -16, -0.12, 0 },
+		{ 0.8, "Cri", 1.73, -0.38, -0.07, 42.7, -18, 0, 3 },
+		{ 1.12, "Cri", 1.08, -0.46, -0.06, 53.1, -22, 0, 4 },
 	},
 	creature = {
 		{ 0, "Head", 8.21, -1.38, 0.3, 32.4, 0, 0, 0 },
@@ -1385,7 +1385,6 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 			if mors then
 				local OUVRE = { Head = 2, Mi = 20, Cri = 40 }
 				local n = OUVRE[p[2]] + (OUVRE[q[2]] - OUVRE[p[2]]) * r + (doux and 0 or math.sin(t * 60) * (mordu and 1.6 or 0.7))
-				n *= qui == "bouffon" and 0.45 or 1
 				if mordu and t > 0.98 then -- il referme : c'est ça, la morsure
 					n = 40 * (1 - math.clamp((t - 0.98) / 0.1, 0, 1)) + 3
 				end
@@ -1452,6 +1451,9 @@ function UI.vivant(p, c, t, pas)
 	local corps = tete and tete.Parent and tete.Parent.Parent
 	local details = corps and corps:FindFirstChild("Details")
 	if not details or c.joueur and c.joueur:GetAttribute("Embuscade") then
+		if c.ferraille and c.ferraille.IsPlaying then
+			c.ferraille:Stop() -- ses grelots se taisent d'un coup
+		end
 		return -- en Embuscade, rien ne bouge
 	end
 	if not c.pieces then
@@ -1479,7 +1481,7 @@ function UI.vivant(p, c, t, pas)
 			c.ouvre = c.ouvre or 0
 			c.ouvre += (but - c.ouvre) * math.clamp((t - (c.ouvreA or t)) * (but > c.ouvre and 16 or 9), 0, 1)
 			c.ouvreA = t
-			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre * (c.genre == "bouffon" and 0.45 or 1)), 0, 0) -- son masque se fend, il ne se décroche pas
+			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre), 0, 0)
 		end
 	end
 	if c.pieces.PaupiereD then -- le reste du visage : il cligne, plisse les yeux quand il te fixe, couche les oreilles quand il attaque
@@ -1515,7 +1517,7 @@ function UI.vivant(p, c, t, pas)
 	end
 	if c.genre == "bouffon" and pas < 0.1 and math.abs(c.casse or 0) > 9 and t > (c.tinteA or 0) and c.ferraille then
 		c.tinteA = t + 3 -- immobile, un grelot tinte, à peine
-		c.ferraille.PlaybackSpeed = 1.7 + math.random() * 0.4
+		c.ferraille.PlaybackSpeed = 1.1 + math.random() * 0.2
 		c.ferraille:Play()
 	end
 end

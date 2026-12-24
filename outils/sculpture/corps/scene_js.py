@@ -10,7 +10,7 @@ for o in list(bpy.data.objects):
 w=bpy.data.worlds.new('w');s.world=w;w.use_nodes=True;b=w.node_tree.nodes['Background'].inputs;b[0].default_value=(.0065,.0055,.0065,1) if fiche else (.010,.006,.007,1);b[1].default_value=1
 cou=K(d['joints']['cou']);par=bpy.data.objects.new('par',None);s.collection.objects.link(par);par.location=cou
 em=bpy.data.materials.new('oeil');em.use_nodes=True;t=em.node_tree;t.nodes.clear();e=t.nodes.new('ShaderNodeEmission');lw=t.nodes.new('ShaderNodeLayerWeight');lw.inputs[0].default_value=.35;r=t.nodes.new('ShaderNodeValToRGB');c=d['coul']
-r.color_ramp.elements[0].color=(min(1,c[0]*1.0+.06),c[1]*1.0+(.10 if c[1]<.5 else .02),c[2]+(.07 if c[2]<.5 else 0),1);r.color_ramp.elements[1].position=.85;r.color_ramp.elements[1].color=(c[0]*.62,c[1]*.45,c[2]*.55,1);t.links.new(lw.outputs['Facing'],r.inputs[0]);t.links.new(r.outputs[0],e.inputs[0]);e.inputs[1].default_value=1.15;m=t.nodes.new('ShaderNodeOutputMaterial');t.links.new(e.outputs[0],m.inputs[0])
+r.color_ramp.elements[0].color=(min(1,c[0]*1.0+.06),c[1]*1.0+(.10 if c[1]<.5 else .02),c[2]+(.07 if c[2]<.5 else 0),1);r.color_ramp.elements[1].position=.85;r.color_ramp.elements[1].color=(c[0]*.62,c[1]*.45,c[2]*.55,1);t.links.new(lw.outputs['Facing'],r.inputs[0]);t.links.new(r.outputs[0],e.inputs[0]);e.inputs[1].default_value=1.15 if max(c)>0 else 0;m=t.nodes.new('ShaderNodeOutputMaterial');t.links.new(e.outputs[0],m.inputs[0])
 yeux=[]
 if os.environ.get('LARMES'): # les gouttes d'outils/larmes.mjs, remises à l'échelle de la sculpture
     import json
@@ -22,7 +22,7 @@ if os.environ.get('LARMES'): # les gouttes d'outils/larmes.mjs, remises à l'éc
         r=p['r'];x,y,z=p['p'];M=mathutils.Matrix(((r[0],r[1],r[2],x/1.2),(r[3],r[4],r[5],(y+3.64)/1.2-3.64),(r[6],r[7],r[8],z/1.2),(0,0,0,1)));o.matrix_world=KI_@M@mathutils.Matrix.Diagonal((*[v/1.2 for v in p['s']],1))
 for y in d['yeux']:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=d['ray'],segments=48,ring_count=24,location=K(y));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(em);o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou);yeux.append(o)
-    l=bpy.data.lights.new('y','POINT');l.energy=.55 if c[2]<.5 else .35;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='bouffon' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
+    l=bpy.data.lights.new('y','POINT');l.energy=(.55 if c[2]<.5 else .35) if max(c)>0 else 0;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='bouffon' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
 T={x:bpy.data.objects[x] for x in('Head','Quart','Mi','Trois','Cri') if x in bpy.data.objects}
 PORTES=[bpy.data.objects[x] for x in('Machoire','Palais','OreilleD','OreilleG','PaupiereD','PaupiereG') if x in bpy.data.objects]
 for o in [*T.values(),*PORTES]:o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
@@ -40,7 +40,7 @@ for a in sys.argv[6:]:
     v_=q.get('v','Head')
     for k,o in T.items():o.hide_render=k!=(v_ if v_ in T else 'Head')
     if 'Machoire' in bpy.data.objects:
-        j_=K(d['joints']['machoire'])-cou;o=bpy.data.objects['Machoire'];o.matrix_parent_inverse=mathutils.Matrix.Translation(j_)@mathutils.Matrix.Rotation(math.radians(-dict(Head=2,Mi=20,Cri=40)[v_]*(.45 if fam=='bouffon' else 1)),4,'X')@mathutils.Matrix.Translation(-j_-cou)
+        j_=K(d['joints']['machoire'])-cou;o=bpy.data.objects['Machoire'];o.matrix_parent_inverse=mathutils.Matrix.Translation(j_)@mathutils.Matrix.Rotation(math.radians(-dict(Head=2,Mi=20,Cri=40)[v_]),4,'X')@mathutils.Matrix.Translation(-j_-cou)
     par.rotation_euler=mathutils.Euler((math.radians(g('p',0)),math.radians(g('r',0)),math.radians(g('l',0))),'XYZ');bpy.context.view_layer.update()
     for o in yeux:k=g('y',1);o.scale=(k,k,k)
     mil=(yeux[0].matrix_world.translation+yeux[1].matrix_world.translation)/2;an=math.radians(g('a',0));dr=V((math.sin(an),math.cos(an),0));ct=V((dr.y,-dr.x,0));vis=(V((0,0,g('h',0))) if fiche else mil+V((g('x',0),0,g('h',0))));D=g('d',4);cam.lens=g('f',50);cam.clip_start=.01
