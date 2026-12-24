@@ -30,7 +30,7 @@ def visage(o):
      (p_,paire(ell(OEC,(.074,.063,.061),RC_)),.020),('-',paire(ell(OEC+NC*.060+V3(0,-.002,0),(.058,.0335,.08),RC_)),.009),('orbite',paire(ell(OEC-NC*.010,(.054,.050,.048),RC_)),0),
      (p_,paire(chaine([OEC+V3(-.060,-.030,-.020),OEC+V3(-.010,-.055,-.022),OEC+V3(.050,-.036,.010)],[.010,.015,.010])),.022),
      # les lèvres, puis le trou
-     (p_,ell((0,yb,-.262+.02*o),(.100+.012*o,hb+.030,.085)),.045),('-',B,.012),('gueule',ell((0,yb,-.02),(.115,hb+.05,.07)),0),('gueule',paire(ell((.112,yb,-.13),(.020,hb+.02,.12))),0)]
+     (p_,ell((0,yb,-.262+.02*o),(.100+.012*o,hb+.030,.085)),.045),('-',B,.012),(p_,paire(ell((.142,yb,-.205),(.027,hb+.035,.095),rot(0,14,0))),.020),('gueule',ell((0,yb,-.02),(.115,hb+.05,.07)),0),('gueule',paire(ell((.112,yb,-.13),(.020,hb+.02,.12))),0)]
     # gencives et dents : une vraie arcade, chaque dent plantée dans la chair
     R=(.074,.092);n=6
     for h,y,s in((1,HAUT+.004,-1),(0,b-.002,1)):

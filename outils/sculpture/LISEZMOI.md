@@ -16,7 +16,7 @@ Depuis la version 29, le cerf, le Chevalier et la Créature sont sculptés en vo
 | `python voirt.py cerf Cri vue.jpg "0,2.5,4,60,0"` | Un coup d'œil rapide sur une tête |
 | `python photo.py cerf vue.jpg 420 560 10 "0,0.5,9,50"` | Photographie (angle, hauteur visée, distance, focale) |
 
-Chaque tête existe trois fois, `Head`, `Mi`, `Cri` : même crâne, mâchoire de plus en plus ouverte. La pièce `Arme` (hache, épée) remplace les cubes de la hache dans le jeu. Si une articulation bouge, recopier `joints` et `yeux` du `.json` dans `STATURES` (`Catalogue.luau`).
+Le cerf a un crâne (`Head`) et une mâchoire (`Machoire`) sur charnière (`joints.machoire`). Pour le Chevalier et la Créature, chaque tête existe trois fois, `Head`, `Mi`, `Cri` : même crâne, mâchoire de plus en plus ouverte. La pièce `Arme` (hache, épée) remplace les cubes de la hache dans le jeu. Si une articulation bouge, recopier `joints` et `yeux` du `.json` dans `STATURES` (`Catalogue.luau`).
 
 ## La gueule du jumpscare : les autres scripts
 Ceux-là partent du dessin (`maquettes/reference-monstres.webp`, `maquettes/reference-tetes.webp`), et ne servaient que pour `gueule`, que le jeu n'utilise plus depuis la version 33.
