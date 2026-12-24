@@ -5,7 +5,7 @@ const V=M.V,CF=M.CF,cam=M.workspace.pr.CurrentCamera;
 const j=new M.Inst("Player");j.pr.Name="Ana";j.pr.UserId=5;const pj=mk("Model","Ana",M.workspace),hj=mk("Part","HumanoidRootPart",pj);hj.pr.CFrame=new CF(new V(-9,4,-12));hj.pr.Position=hj.pr.CFrame.p;j.pr.Character=pj;
 M.hooks.joueurs=[g.joueur,j];M.Inst.prototype.GetPlayerByUserId=i=>[g.joueur,j].find(x=>x.pr.UserId===i);
 g.joueur.pr.UserId=9;g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","intrus");g.joueur.SetAttribute("Statut","actif");cam.pr.CFrame=new CF(new V(0,5,14));
-for(const qui of["cerf","creature","chevalier"]){
+for(const qui of["cerf","creature","bouffon"]){
  const bot=mk("Model","CerfBot",M.workspace),h=mk("Part","HumanoidRootPart",bot);bot.AddTag("CerfBot");h.pr.CFrame=new CF(new V(0,4,0));h.pr.Position=h.pr.CFrame.p;h.pr.Anchored=false;h.pr.AssemblyLinearVelocity=new V();
  const c=modeles.FindFirstChild("CorpsChasseur").Clone();c.pr.Name="Corps";c.SetAttribute("Role","proprio");if(qui!=="cerf")c.SetAttribute("Chasseur",qui);const d=c.FindFirstChild("Details");
  const morceau=(n,t)=>{const p=mk("MeshPart","Sculpture",d);p.SetAttribute("Membre",n);p.pr.Size=new V(2,2,1);p.pr.Transparency=t;return p};
@@ -13,7 +13,7 @@ for(const qui of["cerf","creature","chevalier"]){
  const cou=()=>{const l=c.desc().find(x=>x.c==="AnimationConstraint"&&x.pr.Name==="Neck");return Math.atan2(l.pr.Transform.r[2],l.pr.Transform.r[8])*57.3};
  cam.pr.CFrame=new CF(c.FindFirstChild("Head").pr.CFrame.p.add(new V(0,0,8)));
  let X=[];for(let i=0;i<200;i++){tic();X.push(buste.pr.Size.Z)}const souffle=Math.max(...X)-Math.min(...X);
- dire(qui==="chevalier"?souffle===0:souffle>.02&&souffle<.3,`${qui} : la cage bouge de ${souffle.toFixed(3)}`);
+ dire(souffle>.02&&souffle<.3,`${qui} : la cage bouge de ${souffle.toFixed(3)}`);
  if(cri)dire(cri.pr.Transparency===1&&tete.pr.Transparency===0,"creature : bouche presque fermée tant qu'elle attend");
  let y0=cou(),saut=0;const d0=Math.abs(y0-37);bot.SetAttribute("Vise",5);let n=0,quart=null,change=null;for(;n<120;n++){tic();if(cri&&change===null&&cri.pr.Transparency===0)change=n*.03;const y=cou();saut=Math.max(saut,Math.abs(y-y0));y0=y;if(quart===null&&Math.abs(y-37)<d0*.35)quart=n*.03}
  dire(cou()>22&&cou()<48&&saut<7,`${qui} : la tête pivote vers lui sans à-coup, hors tics (${saut.toFixed(1)}° par image au plus), aux deux tiers en ${quart?.toFixed(2)} s, ${cou().toFixed(0)}° à la fin`);
@@ -35,7 +35,7 @@ workspace:SetAttribute("Doux", UI.apparaitre(k, { nom = "Le cerf" }, cam) == nil
 UI.secousses = true
 workspace:SetAttribute("Une", UI.apparaitre(k, { nom = "Le cerf" }, cam) ~= nil)
 workspace:SetAttribute("Deux", UI.apparaitre(k, { nom = "Le cerf" }, cam) == nil)
-for _, n in { "Le Chevalier", "La Créature" } do mz:SetAttribute("Apparue", nil) UI.apparaitre(k, { nom = n }, cam) end`,M.scr);
+for _, n in { "Le Bouffon", "La Créature" } do mz:SetAttribute("Apparue", nil) UI.apparaitre(k, { nom = n }, cam) end`,M.scr);
  const o=M.workspace.desc().filter(x=>x.pr.Name==="Apparition"),dans=o.every(f=>f.ch.length>=7&&f.ch.every(p=>Math.abs(p.pr.CFrame.p.X)<3.2&&p.pr.CFrame.p.Y>2.9&&p.pr.CFrame.p.Y<9.4&&p.pr.CFrame.p.Z>-14&&p.pr.CanCollide===false));
  dire(M.workspace.GetAttribute("Doux")===true,"apparition : jamais en « Doux »");dire(M.workspace.GetAttribute("Une")===true&&M.workspace.GetAttribute("Deux")===true,"apparition : une seule par partie");dire(o.length===3&&dans,`apparition : ${o.length} ombres, dans la vitre`)}
 fin();

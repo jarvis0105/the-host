@@ -49,7 +49,7 @@ Les corps en cubes sont dans `ServerStorage.Modeles` ; `modeles/bandits.luau` le
 **Chasseurs** : le cerf au manoir. Mêmes force, vitesse et touches pour les autres ; seules les touches 2 et 5 changent (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
 | | 2 | 5 |
 |---|---|---|
-| **Le Chevalier** (château) | Charge de garde : tout droit, à grand bruit | Fausse statue : figé comme les armures du décor, 10 s au plus |
+| **Le Bouffon** (château) | Révérence : tout droit, à grand bruit de grelots | Pantin : figé et muet comme les pantins du décor, 10 s au plus |
 | **La Créature** (Backrooms) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s |
 
 Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs n'est en vente : le créateur les reprendra lui-même ; qui en a déjà un le garde.

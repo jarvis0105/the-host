@@ -11,5 +11,5 @@ bot.SetAttribute("Embuscade",true);va(10);veut("embuscade : plus un bruit",!sons
 va(20);t+=60;va(20);veut("rien au loin tant qu'il est là",!loin().length);va(90);t+=60;va(90);const l=loin();veut("un bruit au loin",l.length>=1&&l.length<=2&&l.every(p=>{const q=p.pr.CFrame.p,d=Math.hypot(q.X,q.Z);return d>45&&d<55&&q.Z>-12}));
 const n=UI.get("son");let vus=[];const fond=()=>M.modules;H.get("poursuite")(true);H.get("poursuite")(true);const n1=loin().length;t+=120;va(90);veut("poursuivi : rien au loin",loin().length===n1);H.get("poursuite")(false);va(90);
 H.get("entrer")("creature",true);va(20);veut("la Créature a son souffle",sons(h).length===1&&sons(h)[0].pr.SoundId.endsWith("9113983944"));H.get("entrer")("cerf",false);va(20);veut("le chasseur ne s'entend pas lui-même",!sons(h).length);
-H.get("entrer")("chevalier",true);va(20);H.get("sortir")();veut("sorti : plus rien",!sons(h).length);const m=loin().length;t+=200;va(200);veut("sorti : rien au loin",loin().length===m);
+H.get("entrer")("bouffon",true);va(20);H.get("sortir")();veut("sorti : plus rien",!sons(h).length);const m=loin().length;t+=200;va(200);veut("sorti : rien au loin",loin().length===m);
 console.log(ko?ko+" ÉCART(S)":"TOUT BON : frayeur");process.exit(ko?1:0);

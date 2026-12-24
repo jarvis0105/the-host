@@ -21,7 +21,11 @@ OS=dict(cerf=[  # nom, parent, départ, arrivée, rayon (repère Blender : il re
  ('RightUpperLeg','LowerTorso',(.075,.22,.16),(.02,.09,-.20),.08),('RightLowerLeg','RightUpperLeg',(.02,.09,-.20),(.11,.23,-.70),.06),('RightFoot','RightLowerLeg',(.11,.24,-.72),(-.04,.10,-.91),.07),
  ('LeftUpperLeg','LowerTorso',(.20,.18,.16),(.19,-.03,-.20),.08),('LeftLowerLeg','LeftUpperLeg',(.19,-.03,-.20),(.265,.08,-.72),.06),('LeftFoot','LeftLowerLeg',(.265,.09,-.74),(.23,-.16,-.91),.07)])[n]
 bpy.ops.wm.open_mainfile(filepath=D+'/meshy/%s.blend'%n);o=bpy.data.objects[n];C=bpy.context;C.view_layer.objects.active=o;o.select_set(True)
-m=o.modifiers.new('d','DECIMATE');m.ratio=CIBLE/len(o.data.polygons);bpy.ops.object.modifier_apply(modifier='d');bpy.ops.object.shade_smooth()
+m=o.modifiers.new('d','DECIMATE');m.ratio=CIBLE/len(o.data.polygons)
+if n=='bouffon':  # le visage garde ses détails : c'est lui qu'on voit en gros plan
+    vg=o.vertex_groups.new(name='visage');vg.add([v.index for v in o.data.vertices if v.co.z>.66 and v.co.y<-.10 and -.10<v.co.x<.12],1.,'REPLACE');m.vertex_group='visage';m.invert_vertex_group=True;m.vertex_group_factor=20
+bpy.ops.object.modifier_apply(modifier='d');bpy.ops.object.shade_smooth()
+o.vertex_groups.clear()
 a=bpy.data.armatures.new('Squelette');A=bpy.data.objects.new('Squelette',a);C.collection.objects.link(A);C.view_layer.objects.active=A;bpy.ops.object.mode_set(mode='EDIT')
 for nom,p,d,f,r in OS:
     e=a.edit_bones.new(nom);e.head,e.tail=d,f
@@ -47,10 +51,13 @@ if n=='cerf':
         Q[(z<.02)&((x-.03)*s>au_)&(z>-.45)]+=np.array([0 if k in(c+'LowerArm',c+'Hand','Hache') else 9 for k in N])
 elif n=='bouffon':
     x,y,z=V.T;dm,tm=dist((-.255,-.262,.60),(-.03,-.105,-.87));sc=((dm<.030)&(z<.52)&(z>-.90))|((z>.49)&(x<-.175)&(y<-.12)&(z<.78)&~((z>.74)&(x>-.19)))
+    sc|=(np.linalg.norm(V-np.array((-.265,-.28,.68)),axis=1)<.118)&(x<-.168)
     main_=(z>.265)&(z<.385)&(x<-.13)&(y<-.12);Q[:,ix['Marotte']]=np.where(sc&~main_,0,99);q=sc&~main_;Q[q]+=9;Q[q,ix['Marotte']]=0;Q[main_]+=5;Q[main_,ix['RightHand']]=0
-    q=(z>.60)&(y<-.085)&(x<.13)&~sc;Q[q]+=9;Q[q,ix['Head']]=0
+    dc,tc=dist((.05,-.17,.72),(.10,-.02,.68));tete_=(((y<-.13)&(z>.635)&(x<.14))|((z>.747)&(x<.13))|((x<-.066)&(y<-.07)&(z>.60)))&~sc&(x>-.20);cou_=(dc<.058)&(y>=-.13)&(y<-.03)&(z>.62)&(z<.747)  # la collerette reste au buste
+    q=tete_|cou_;Q[q]+=9;Q[tete_,ix['Head']]=0;Q[cou_&~tete_,ix['Neck']]=0;q=~q&~sc;Q[q,ix['Head']]+=9;Q[q,ix['Neck']]+=9
     for c,s in(('Right',-1),('Left',1)):
         for k in('UpperLeg','LowerLeg','Foot'):Q[(x-np.where(z<-.55,.19,.12))*s<-.02,ix[c+k]]+=9
+    for c in('Right','Left'):Q[z<-.225,ix[c+'UpperLeg']]+=9;Q[z>=-.225,ix[c+'LowerLeg']]+=9  # au-dessus de l'ourlet : une coupe nette
     q=z<-.745;Q[q]+=np.array([0 if 'Foot' in k or k=='Marotte' else 9 for k in N]);q=(z<.40)&(z>-.03)&(x>-.10)&~((x>.235)&(y<.02))&~((x<.0)&(z>.22));Q[q]+=np.array([9 if 'Arm' in k or 'Hand' in k else 0 for k in N])
 else:
     im=bpy.data.images[0];px=np.array(im.pixels[:],'f4').reshape(im.size[1],im.size[0],-1)[...,:3].mean(2);uv=np.empty(len(me.loops)*2,'f4');me.uv_layers.active.data.foreach_get('uv',uv);uv=uv.reshape(-1,2);vi=np.empty(len(me.loops),'i4');me.loops.foreach_get('vertex_index',vi)
@@ -63,6 +70,12 @@ else:
 L=Q.argmin(1)
 G0=coo_matrix((np.ones(len(E)*2),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(nv,nv)).tocsr()+diags(np.full(nv,1.5))
 for _ in range(12):L=np.asarray(G0@np.eye(len(N))[L]).argmax(1)  # chacun suit la majorité de ses voisins : plus d'îlots
+from scipy.sparse.csgraph import connected_components
+for _ in range(3):  # un îlot trop petit rejoint le morceau qui l'entoure
+    k=L[E[:,0]]==L[E[:,1]];nc,lc=connected_components(coo_matrix((np.ones(k.sum()),(E[k,0],E[k,1])),shape=(nv,nv)),False);ta=np.bincount(lc)
+    for c in np.where(ta<40)[0]:
+        q=lc==c;v=np.r_[L[E[q[E[:,0]]&~q[E[:,1]],1]],L[E[q[E[:,1]]&~q[E[:,0]],0]]]
+        if len(v):L[q]=np.bincount(v).argmax()
 W=np.eye(len(N),dtype='f8')[L]
 # entre deux os qui ne se touchent pas, la peau est coupée : sinon elle s'étire comme du chewing-gum
 par={x[0]:x[1] for x in OS};vois=lambda i,j:i==j or par[N[i]]==N[j] or par[N[j]]==N[i] or (par[N[i]] and par[N[i]]==par[N[j]] and 'Hand' not in N[i]+N[j])

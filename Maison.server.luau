@@ -173,6 +173,7 @@ local SONS = {
 	os = { 9119559518, 9119560180 },
 	verre = { 9114614830, 9114615010 },
 	metal = { 9125719520, 9113860586 },
+	grelot = 9113782484,
 	grogne = { 9114630281, 9114628818, 9114628620 }, -- le chasseur marmonne
 	renifle = { 9114850355, 9114850608, 9114850358 },
 	frisson = { 1842051776, 1842051779 },
@@ -2856,7 +2857,7 @@ do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
 	Catalogue.charger(CONFIG.Modeles3D, 12)
-	for nom, def in { chasseur = { "proprio", 1 }, chevalier = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" }, poele = { "proprio", 1, { arme = "poele" } } } do
+	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
 			m.Name, m.Parent = nom, d

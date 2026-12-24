@@ -469,7 +469,7 @@ assert(etapes == 3 and coups > CONFIG.DelaiComplice - 1 and coups < CONFIG.Delai
 print("5. seconde chance en solo : bon")
 
 ---- 7. Les autres chasseurs : leurs deux capacités à eux, et rien ne reste coincé après
-for lieu, qui in { chateau = "Le Chevalier", backrooms = "La Créature" } do
+for lieu, qui in { chateau = "Le Bouffon", backrooms = "La Créature" } do
 	brancherPas(nil)
 	A:SetAttribute("Lieu", lieu) D:SetAttribute("Lieu", lieu) etat[D].preference = "cerf" etat[D].dernierCerf = nil
 	local r7, mz7 = maisonNeuve()
@@ -515,8 +515,8 @@ for lieu, qui in { chateau = "Le Chevalier", backrooms = "La Créature" } do
 end
 A:SetAttribute("Lieu", nil) D:SetAttribute("Lieu", nil)
 
----- 8. L'ordinateur en Chevalier et en Créature : il poursuit, vire plus ou moins large, charge à sa façon, et les néons sautent
-for lieu, qui in { chateau = "chevalier", backrooms = "creature" } do
+---- 8. L'ordinateur en Bouffon et en Créature : il poursuit, vire plus ou moins large, charge à sa façon, et les néons sautent
+for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 	brancherPas(nil)
 	A:SetAttribute("Lieu", lieu) A:SetAttribute("Difficulte", "normal")
 	local r8, mz8 = maisonNeuve()

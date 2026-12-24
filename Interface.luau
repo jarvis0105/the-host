@@ -967,7 +967,7 @@ function UI.gueule(m)
 		hache:Destroy()
 	end
 	poser(m, { BrasG = CFrame.Angles(math.rad(78), 0, math.rad(24)), BrasD = CFrame.Angles(math.rad(78), 0, math.rad(-24)) })
-	if m:GetAttribute("Chasseur") then -- le Chevalier relève sa visière (il n'y a personne dedans) ; la mâchoire de la Créature se décroche
+	if m:GetAttribute("Chasseur") then -- sans sculpture : la visière se relève ; la mâchoire de la Créature se décroche
 		local pivot = m.Head.CFrame * CFrame.new(0, 1.1, -0.2)
 		for _, p in m:GetDescendants() do
 			if p.Name == "Visiere" then
@@ -1237,13 +1237,13 @@ UI.PLANS = {
 		{ 0.8, "Cri", 2.37, -0.8, -0.31, 42.7, -8, 0.12, 11 },
 		{ 1.12, "Cri", 1.97, -0.82, -0.26, 46.4, -10, 0.06, 8 },
 	},
-	chevalier = {
+	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
-		{ 0.17, "Head", 4.51, -0.74, 0.06, 33.4, -3, -0.3, 0 },
-		{ 0.36, "Head", 2.84, -0.26, -0.06, 34.5, -9, -0.3, 0 },
-		{ 0.62, "Mi", 2.1, -0.12, -0.12, 38.2, -9, -0.12, 0 },
-		{ 0.8, "Cri", 1.6, -0.11, -0.14, 42.7, -11, 0, 0 },
-		{ 1.12, "Cri", 1.1, -0.08, -0.14, 53.1, -13, 0, 0 },
+		{ 0.17, "Head", 4.51, -0.72, 0.06, 33.4, -3, -0.3, 0 },
+		{ 0.36, "Head", 2.66, -0.19, -0.06, 34.5, -14, -0.3, 0 },
+		{ 0.62, "Mi", 2.1, -0.17, -0.1, 38.2, -16, -0.12, 3 },
+		{ 0.8, "Cri", 1.64, -0.22, -0.12, 42.7, -18, 0, 5 },
+		{ 1.12, "Cri", 1.17, -0.24, -0.1, 50.7, -22, 0, 5 },
 	},
 	creature = {
 		{ 0, "Head", 8.21, -1.38, 0.3, 32.4, 0, 0, 0 },
@@ -1385,6 +1385,7 @@ function UI.jumpscare(scene, source, sons, f, secouer)
 			if mors then
 				local OUVRE = { Head = 2, Mi = 20, Cri = 40 }
 				local n = OUVRE[p[2]] + (OUVRE[q[2]] - OUVRE[p[2]]) * r + (doux and 0 or math.sin(t * 60) * (mordu and 1.6 or 0.7))
+				n *= qui == "bouffon" and 0.45 or 1
 				if mordu and t > 0.98 then -- il referme : c'est ça, la morsure
 					n = 40 * (1 - math.clamp((t - 0.98) / 0.1, 0, 1)) + 3
 				end
@@ -1445,7 +1446,7 @@ function UI.visage(visages, ouvre)
 		end
 	end
 end
--- Ce qui les rend vivants, par-dessus leur démarche : la cage qui se gonfle, le visage de la Créature, le fer du Chevalier.
+-- Ce qui les rend vivants, par-dessus leur démarche : la cage qui se gonfle, le visage de la Créature, les grelots du Bouffon.
 function UI.vivant(p, c, t, pas)
 	local tete = c.articulations.Neck and c.articulations.Neck.Attachment1
 	local corps = tete and tete.Parent and tete.Parent.Parent
@@ -1463,7 +1464,7 @@ function UI.vivant(p, c, t, pas)
 		end
 		c.taille = c.pieces.UpperTorso and c.pieces.UpperTorso.Size
 	end
-	if c.taille and c.genre ~= "chevalier" and t > (c.gonfleA or 0) then -- douze fois par seconde : assez pour l'œil
+	if c.taille and t > (c.gonfleA or 0) then -- douze fois par seconde : assez pour l'œil
 		c.gonfleA = t + 0.08
 		local g = (c.souffle or 0) * (c.genre == "creature" and 0.045 or 0.028) * (1 + c.fixe)
 		c.pieces.UpperTorso.Size = c.taille * Vector3.new(1 + g, 1, 1 + g * 1.6)
@@ -1478,7 +1479,7 @@ function UI.vivant(p, c, t, pas)
 			c.ouvre = c.ouvre or 0
 			c.ouvre += (but - c.ouvre) * math.clamp((t - (c.ouvreA or t)) * (but > c.ouvre and 16 or 9), 0, 1)
 			c.ouvreA = t
-			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre), 0, 0)
+			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre * (c.genre == "bouffon" and 0.45 or 1)), 0, 0) -- son masque se fend, il ne se décroche pas
 		end
 	end
 	if c.pieces.PaupiereD then -- le reste du visage : il cligne, plisse les yeux quand il te fixe, couche les oreilles quand il attaque
@@ -1512,8 +1513,8 @@ function UI.vivant(p, c, t, pas)
 		c.gueule += math.clamp(but - c.gueule, -dt * 2.4, dt * 4.5)
 		UI.visage(c.pieces, c.gueule)
 	end
-	if c.genre == "chevalier" and pas < 0.1 and math.abs(c.casse or 0) > 9 and t > (c.tinteA or 0) and c.ferraille then
-		c.tinteA = t + 3 -- immobile, une plaque joue : un tintement, à peine
+	if c.genre == "bouffon" and pas < 0.1 and math.abs(c.casse or 0) > 9 and t > (c.tinteA or 0) and c.ferraille then
+		c.tinteA = t + 3 -- immobile, un grelot tinte, à peine
 		c.ferraille.PlaybackSpeed = 1.7 + math.random() * 0.4
 		c.ferraille:Play()
 	end
@@ -1534,7 +1535,7 @@ function UI.coup(t, genre, e)
 			RightShoulder = A(96 * a + (112 - suite * 30) * f, 0, 52 * a - 12 * f), RightElbow = A(92 * a + (12 + suite * 26) * f),
 			LeftWrist = A(34 * a - 22 * f), RightWrist = A(38 * a - 26 * f),
 		}
-	elseif genre == "chevalier" then -- l'épée part de l'épaule et fauche en travers
+	elseif genre == "bouffon" then -- la marotte part de l'épaule et fauche en travers, comme une pirouette
 		return {
 			Waist = A(4 * a - 16 * f, -38 * a + (34 + suite * 10) * f, tremble), Neck = A(0, 30 * a - 22 * f),
 			RightShoulder = A(118 * a + (72 - suite * 24) * f, 0, 46 * a - (26 + suite * 14) * f), RightElbow = A(82 * a + 12 * f), RightWrist = A(20 * a - 40 * f, -20, 0),
@@ -1550,7 +1551,7 @@ end
 -- Une fois par partie au plus, un éclair dessine une ombre sur une vitre : le chasseur, dehors, qui regarde. Il n'y est pas : elle ne renseigne sur rien.
 local OMBRES = { -- { largeur, hauteur, x, y, penché }, en studs, depuis le bas de la vitre
 	cerf = { { 2.3, 2, 0, 0.6 }, { 0.8, 1, 0, 2 }, { 0.9, 0.9, 0, 2.7 }, { 0.16, 1.3, 0.7, 3.6, -48 }, { 0.14, 1, 1.2, 4.2, -8 }, { 0.12, 0.6, 0.8, 4.1, 14 }, { 0.16, 1.1, -0.7, 3.5, 56 }, { 0.14, 0.7, -1.1, 4, -16 }, { 0.5, 0.2, 0.65, 2.9, 10 }, { 0.5, 0.2, -0.65, 2.9, -10 } },
-	chevalier = { { 2.9, 1.7, 0, 0.6 }, { 1.2, 0.9, 1.1, 1.5, 12 }, { 1, 0.7, -1.1, 1.3, -10 }, { 0.8, 1.1, 0, 2.3 }, { 0.6, 0.18, 0.6, 2.7, 14 }, { 0.16, 0.9, 0.95, 3.2, -6 }, { 0.5, 0.18, -0.55, 2.6, -8 } },
+	bouffon = { { 1.1, 1.8, 0, 0.6 }, { 0.8, 0.8, 0.75, 1.6, 14 }, { 0.8, 0.8, -0.75, 1.6, -14 }, { 1.7, 0.3, 0, 2.3 }, { 0.75, 1, 0.1, 2.9, 14 }, { 0.3, 0.9, 0.55, 3.5, -46 }, { 0.3, 0.9, -0.45, 3.6, 40 }, { 0.2, 0.2, 0.95, 3.1 }, { 0.2, 0.2, -0.85, 3.2 } },
 	creature = { { 1.3, 1.8, 0, 0.7 }, { 0.36, 0.7, 0, 1.9 }, { 0.72, 1.3, 0.06, 2.7, 9 }, { 0.2, 3, 1, 1.4, 16 }, { 0.2, 2.6, -1, 1.1, -10 }, { 0.09, 0.8, 1.55, 3.1, 24 }, { 0.09, 0.8, 1.35, 3.2, 6 }, { 0.09, 0.7, 1.7, 2.9, 44 } },
 }
 function UI.apparaitre(carreaux, reglages, camera)
@@ -1558,7 +1559,7 @@ function UI.apparaitre(carreaux, reglages, camera)
 	if not (partie and carreaux and UI.secousses) or partie:GetAttribute("Apparue") or math.random() < 0.35 then
 		return -- « Doux » : jamais
 	end
-	local qui = reglages and (reglages.nom == "Le Chevalier" and "chevalier" or reglages.nom == "La Créature" and "creature") or "cerf"
+	local qui = reglages and (reglages.nom == "Le Bouffon" and "bouffon" or reglages.nom == "La Créature" and "creature") or "cerf"
 	local oeil = camera.CFrame.Position
 	for _, k in carreaux do
 		local d = k.haut - oeil
@@ -1728,7 +1729,7 @@ local J = Vector3.new
 local JOUES = {
 	cerf = { J(0, -0.03, -0.03), J(-0.01, -0.13, -0.08), J(-0.01, -0.24, -0.12), J(-0.02, -0.34, -0.18), J(-0.06, -0.45, -0.41), J(-0.08, -0.56, -0.62) },
 	peaux = { J(0, -0.04, -0.08), J(-0.01, -0.13, -0.1), J(-0.02, -0.22, -0.19), J(-0.03, -0.32, -0.32), J(-0.03, -0.41, -0.47), J(-0.04, -0.51, -0.6) },
-	chevalier = { J(0.01, -0.05, -0.05), J(-0.01, -0.13, -0.08), J(-0.02, -0.22, -0.08), J(-0.02, -0.3, -0.06), J(-0.03, -0.38, -0.06), J(-0.04, -0.47, -0.04), J(-0.05, -0.55, -0.02) },
+	bouffon = { J(0, -0.03, -0.03), J(-0.02, -0.1, -0.04), J(-0.04, -0.18, 0.11), J(-0.06, -0.27, 0.23), J(-0.07, -0.34, 0.23), J(-0.09, -0.42, 0.29), J(-0.15, -0.5, 0.45) },
 	creature = { J(0, -0.03, -0.01), J(-0.01, -0.15, -0.04), J(-0.01, -0.27, -0.03), J(-0.02, -0.39, -0.03), J(-0.03, -0.51, -0.04), J(-0.03, -0.62, -0.01), J(-0.04, -0.74, 0.01) },
 }
 -- Une larme gonfle à la paupière, glisse par à-coups sur la joue en laissant une trace mouillée, pend au menton, tombe et s'écrase.

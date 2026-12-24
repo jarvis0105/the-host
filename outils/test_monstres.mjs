@@ -16,9 +16,9 @@ for(const n of noms){const b=fs.readFileSync(M.D+"modeles/monstres/"+n+".glb"),l
 dire(true,"faces des modèles contrôlées");
 dire(tri<20000,`${noms.length} modèles, ${tri} triangles au plus par morceau (limite de Roblox : 20 000)`);
 let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
-const L=[["cerf"],["chevalier"],["creature"],...noms.filter(n=>n.startsWith("cerf_")).map(n=>["cerf",n])];
+const L=[["cerf"],["bouffon"],["creature"],...noms.filter(n=>n.startsWith("cerf_")).map(n=>["cerf",n])];
 s+="\n"+L.map(([q,k],i)=>`do local p = creerCorps("proprio", 1, { cerf = ${k?`"${k}"`:"nil"} }, nil, "${q}") p.Name = "Essai${i}" p.Parent = workspace end`).join("\n")
- +`\nlocal gardes = {} for k, v in Catalogue.Sculptures do gardes[k] = v end table.clear(Catalogue.Sculptures)\nfor i, q in { "cerf", "chevalier", "creature" } do local p = creerCorps("proprio", 1, {}, nil, q) p.Name = "Cubes" .. i p.Parent = workspace end\nfor k, v in gardes do Catalogue.Sculptures[k] = v end`;
+ +`\nlocal gardes = {} for k, v in Catalogue.Sculptures do gardes[k] = v end table.clear(Catalogue.Sculptures)\nfor i, q in { "cerf", "bouffon", "creature" } do local p = creerCorps("proprio", 1, {}, nil, q) p.Name = "Cubes" .. i p.Parent = workspace end\nfor k, v in gardes do Catalogue.Sculptures[k] = v end`;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const MEMBRES=["Head","UpperTorso","LowerTorso",...["Left","Right"].flatMap(c=>["UpperArm","LowerArm","Hand","UpperLeg","LowerLeg","Foot"].map(m=>c+m))];
 const PARENT={Head:"UpperTorso",UpperTorso:"LowerTorso"};for(const c of["Left","Right"]){PARENT[c+"UpperArm"]="UpperTorso";PARENT[c+"LowerArm"]=c+"UpperArm";PARENT[c+"Hand"]=c+"LowerArm";PARENT[c+"UpperLeg"]="LowerTorso";PARENT[c+"LowerLeg"]=c+"UpperLeg";PARENT[c+"Foot"]=c+"LowerLeg"}

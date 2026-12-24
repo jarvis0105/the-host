@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "41 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "42 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -25,7 +25,7 @@ local CONFIG = {
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
 		manoir = { ordre = 1, nom = "Le manoir", traces = 14, neige = 26, detail = "Un manoir de chasse. S\'il neige, tes traces durent. Gros lot : un piano ou un ours." }, -- neige : durée des traces quand il neige
-		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "chevalier", detail = "Le Chevalier se cache parmi les armures. Gros lot : le trône du roi." },
+		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "bouffon", detail = "Le Bouffon se cache parmi les pantins. Gros lot : le trône du roi." },
 		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là. Gros lot : un distributeur." },
 	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle, sauf la neige : les traces y durent plus longtemps.
@@ -173,7 +173,7 @@ local CONFIG = {
 		-- couloir : il ne charge que si la voie est libre sur cette longueur ; neons : distance où les lampes sautent à son passage.
 		gardiens = {
 			cerf = { charge = { 1.2, 1.04 } },
-			chevalier = { charge = { 2.6, 1.08 }, virage = 0.85 },
+			bouffon = { charge = { 2.6, 1.08 }, virage = 0.85 },
 			creature = { charge = { 2, 1.04 }, couloir = 36, neons = 24 },
 		},
 	},
@@ -195,10 +195,10 @@ local CONFIG = {
 	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? } ; jouée par l'ordinateur, elle est dans BotCerf.gardiens. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
 	Chasseurs = {
 		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.5 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {} },
-		chevalier = {
-			nom = "Le Chevalier", un = "un chevalier très susceptible", accueil = "On touche à ton argenterie. L'honneur du gîte est en jeu.", victoire = "Le Chevalier a sauvé l'argenterie !",
-			charge = { 1.7, 44, 1.5, true }, sons = { "metal", "grince" }, cri = { "metal", 0.5 },
-			capacites = { [2] = { nom = "Charge de garde", court = "Garde", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Fausse statue", court = "Statue", effet = "Figé comme une armure, puis tu frappes. 5 pour en sortir", duree = 10 } },
+		bouffon = { -- on l'entend toujours arriver : le danger, c'est quand ses grelots se taisent
+			nom = "Le Bouffon", un = "un bouffon qui joue encore", accueil = "Le roi est mort, le spectacle continue. Trouve ton public.", victoire = "Le Bouffon a eu le dernier mot !",
+			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
+			capacites = { [2] = { nom = "Révérence", court = "Salut", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Pantin", court = "Pantin", effet = "Figé comme un pantin, puis tu frappes. 5 pour en sortir", duree = 10 } },
 		},
 		creature = {
 			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
@@ -212,13 +212,13 @@ local CONFIG = {
 		loin = { { 9116638811, 0.5, 0.72 }, { 9116637317, 2.2, 0.8 }, { 9114039516, 2, 0.7 }, { 9114039101, 1.6, 0.62 }, { 9113988064, 1.5, 0.5 } }, -- rien à voir avec lui : ni ses pas, ni une latte
 		tous = { 24, 55 }, -- secondes entre deux bruits au loin
 		vu = { 9041752524, 0.75 }, -- il vient de te voir
-		souffle = { cerf = { 9113985466, 0.6, 0.85 }, chevalier = { 9113985451, 0.7, 0.62 }, creature = { 9113983944, 3.2, 0.7 } }, -- sa respiration, collée à lui
+		souffle = { cerf = { 9113985466, 0.6, 0.85 }, bouffon = { 9113985451, 0.7, 0.8 }, creature = { 9113983944, 3.2, 0.7 } }, -- sa respiration, collée à lui
 		portee = 40, -- au-delà, on ne l'entend plus respirer
 		morsure = { 9125474518, 1.7, 0.62, 0.4 }, -- le second choc, quand il mord
 		attente = { 9114039642, 1.5, 1, 1.5 }, -- le souffle qu'on aspire, dans le noir, avant le cri
 		cri = {
 			cerf = { { 9113985604, 2.2, 0.86 }, { 9125474518, 1.6, 0.8, 0.4 }, { 9041752524, 1.1 } },
-			chevalier = { { 9113985717, 2.3, 0.66 }, { 9116638811, 1.2, 1.2, 1 }, { 9041752524, 1.1 } },
+			bouffon = { { 9113985717, 2.3, 0.82 }, { 9116638811, 1.2, 1.2, 1 }, { 9041752524, 1.1 } },
 			creature = { { 9125474518, 2.1, 1.08, 0.4 }, { 9113980319, 2.3, 0.8, 0.2 }, { 9041752524, 1.1 } },
 		},
 	},
@@ -347,7 +347,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Modeles3D = {
-	cerf = 91774503247000, chevalier = 113176842592691, creature = 114270304750234,
+	cerf = 91774503247000, bouffon = 0, creature = 114270304750234,
 	cerf_cendre = 109571594377117, cerf_vert = 72600896958623, cerf_blanc = 118472294114602, cerf_noel = 112893147887506, cerf_hante = 95276947868710, cerf_demon = 120710287855468,
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.

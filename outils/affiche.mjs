@@ -24,7 +24,7 @@ s+=`
 local rng = Random.new(4)
 local mz = construireMaison(genererPlan(rng), rng)
 Partie.decharge(mz)
-for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" }, { "intrus", "Chaos" }, { "proprio", 1, "cerf" }, { "proprio", 1, "chevalier" }, { "proprio", 1, "creature" } } do
+for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" }, { "intrus", "Chaos" }, { "proprio", 1, "cerf" }, { "proprio", 1, "bouffon" }, { "proprio", 1, "creature" } } do
 	local perso = Instance.new("Model")
 	perso.Name, perso.Parent = "Essai" .. k, workspace
 	creerCorps(d[1], d[2], nil, nil, d[3]).Parent = perso

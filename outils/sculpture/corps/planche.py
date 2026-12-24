@@ -2,7 +2,7 @@
 import sys,os,subprocess,math
 P=dict(  # visage, distance, visée, hauteur de caméra, focale, tête penchée, décalage de côté, tête levée
  cerf=[('Head',7.6,-1.05,.30,62,0,0,0),('Head',4.8,-.55,.12,60,3,.35,0),('Mi',3.6,-.50,-.05,58,8,.35,5),('Cri',3.2,-.72,-.20,56,-5,.15,10),('Cri',2.6,-.78,-.26,46,-8,.10,11),('Cri',2.1,-.80,-.22,42,-10,.05,8)],
- chevalier=[('Head',7.6,-1.05,.25,62,0,0,0),('Head',4.7,-.62,.05,60,-3,-.25,0),('Head',3.2,-.22,-.05,58,-9,-.25,0),('Mi',2.3,-.10,-.10,52,-9,-.10,0),('Cri',1.75,-.09,-.12,46,-11,0,0),('Cri',1.18,-.07,-.12,36,-13,0,0)],
+ bouffon=[('Head',7.6,-1.05,.25,62,0,0,0),('Head',4.7,-.60,.05,60,-3,-.25,0),('Head',3.0,-.16,-.05,58,-14,-.25,0),('Mi',2.3,-.14,-.08,52,-16,-.10,3),('Cri',1.8,-.18,-.10,46,-18,0,5),('Cri',1.25,-.20,-.08,38,-22,0,5)],
  creature=[('Head',7.6,-1.15,.25,62,0,0,0),('Head',5.0,-.80,.10,60,5,.30,0),('Mi',3.7,-.46,.0,58,11,.30,0),('Cri',2.9,-.52,-.05,56,7,.10,0),('Cri',2.05,-.55,-.08,46,-6,0,0),('Cri',1.12,-.56,-.06,34,-9,0,0)])
 T=(0,.17,.36,.62,.80,1.12)
 if sys.argv[1:]==['plans']:
@@ -18,7 +18,7 @@ LARG=(280,290,292,272,268,360)
 def lots(q,e,k=1):
     L=[]
     for i,l in enumerate(P[q]):L.append(([q,'js/%s_'%q,str(int(LARG[i]*k)),str(int(530*k)),str(e),f'{i+1}={cles(l)}'],{}))
-    for i,a in enumerate((0,90,180)):L.append(([q,'js/%s_f'%q,str(int(400*k)),str(int(640*k)),str(e),f'{i+1}=a:{a};d:19;h:{dict(cerf=.42,chevalier=-.0,creature=-.25)[q]};f:{dict(cerf=76,chevalier=84,creature=88)[q]};c:.5'],{'FICHE':'1'}))
+    for i,a in enumerate((0,90,180)):L.append(([q,'js/%s_f'%q,str(int(400*k)),str(int(640*k)),str(e),f'{i+1}=a:{a};d:19;h:{dict(cerf=.42,bouffon=-.0,creature=-.25)[q]};f:{dict(cerf=76,bouffon=84,creature=88)[q]};c:.5'],{'FICHE':'1'}))
     return L
 if __name__=='__main__' and sys.argv[1:2]==['rendre']:
     from multiprocessing.pool import ThreadPool
@@ -36,7 +36,7 @@ if __name__=='__main__' and sys.argv[1:2]==['monter']:
     def poser(im,x,y,w,h):R.paste(im.resize((w,h),1),(x,y))
     def vignette(im):
         w,h=im.size;y,x=np.mgrid[0:h,0:w];v=np.clip(1.12-.75*((x/w-.5)**2*1.3+(y/h-.48)**2*1.6)*2,.0,1);return Image.fromarray((np.asarray(im,float)*v[...,None]).clip(0,255).astype('u1'))
-    for k,(q,nom) in enumerate((('cerf','CERF'),('chevalier','CHEVALIER'),('creature','CRÉATURE'))):
+    for k,(q,nom) in enumerate((('cerf','CERF'),('bouffon','BOUFFON'),('creature','CRÉATURE'))):
         y=k*HR
         for i in range(3):
             im=halo(Image.open(f'js/{q}_f{i+1}.png').convert('RGB'),q);w=250*K;h=int(w*1.6);ma=Image.new('L',(w,h),255);z=np.minimum(1,np.minimum(np.arange(w),np.arange(w)[::-1])/(26*K));zz=np.minimum(1,np.minimum(np.arange(h)+1,np.arange(h)[::-1])/(20*K));ma=Image.fromarray((np.outer(zz,z)*255).astype('u1'));R.paste(im.resize((w,h),1),((10+240*i)*K,y+118*K),ma)

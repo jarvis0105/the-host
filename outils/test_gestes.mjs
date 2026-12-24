@@ -24,7 +24,7 @@ const pelage=()=>{const h=fs.readFileSync(M.D+"Hub.luau","utf8");return h.slice(
 local BLANC, MODELES = Color3.new(1, 1, 1), workspace.ModelesTest
 `+cut("local function creerPart","\nend")+"\nend\n"+cut("local function accrocher(","\nlocal TETE")+"\nlocal DEHORS, Catalogue = {}, require(game:GetService(\"ReplicatedStorage\"):WaitForChild(\"Catalogue\"))\n"+pelage()+"DEHORS.pelage = pelage\n"+cut("local function retoucher","\n-- Un corps sur mesure")+(process.env.SCULPTURES?`
 Catalogue.charger(require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).Modeles3D, 1)
-Catalogue.deguiser(MODELES.CorpsChasseur, "${process.env.QUI||"cerf"}", accrocher)`:""))} // SCULPTURES=1 QUI=chevalier : les mêmes gestes sur la sculpture
+Catalogue.deguiser(MODELES.CorpsChasseur, "${process.env.QUI||"cerf"}", accrocher)`:""))} // SCULPTURES=1 QUI=bouffon : les mêmes gestes sur la sculpture
 const pret=n=>{const x=modeles.FindFirstChild(n).Clone();return x};
 const cerf=pret("CorpsChasseur");cerf.pr.Name="Corps";cerf.SetAttribute("Role","proprio");cerf.ecrit("Parent",mk("Folder","Deguisement",pe));
 M.hooks.joueurs=[g.joueur];g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","proprio");

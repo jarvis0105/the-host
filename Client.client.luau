@@ -314,7 +314,7 @@ local POSES = {
 	embuscade = { 1.2, function(t) -- il se tasse et se cache derrière ses mains
 		return plier({ Waist = A(-30), Neck = A(-4, math.sin(t * 4) * 14), LeftShoulder = A(74, 0, 26), RightShoulder = A(74, 0, -26), LeftElbow = A(105), RightElbow = A(105) }, 34)
 	end, CFrame.new(-0.9, 0.5, 0.5) * A(15, 0, 28) },
-	statue = { 10, function() -- au garde-à-vous, exactement comme les armures du décor
+	statue = { 10, function() -- sans un geste, exactement comme les pantins du décor
 		local p = {}
 		for _, nom in { "Root", "Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle" } do
 			p[nom] = CFrame.identity
@@ -435,16 +435,16 @@ DANSES.allures = {
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
 		p.RightWrist = A(-56 + pas * 26, -10 - pas * 24, 0) -- à l'arrêt, la hache pend ; en marche, la lame de biais : on la voit de face
 	end,
-	chevalier = function(p, c, s, k, pas, t) -- droit, lourd, d'un bloc : tout le poids du fer sur chaque pas
-		local choc = math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas * 1.5
+	bouffon = function(p, c, s, k, pas, t) -- un pantin qui danse : il rebondit, tout pend et suit en retard, la tête ballotte
+		local saut, retard = math.abs(k) * pas, math.sin((c.phase or 0) - 0.9)
 		local function jambe(sens)
-			return { 5 + s * sens * 25 * pas, 9 + math.max(k * sens, 0) * 34 * pas, nil, -sens * 3 }
+			return { 7 + s * sens * 29 * pas, 9 + math.max(k * sens, 0) * 58 * pas, nil, -sens * 5 }
 		end
-		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 5 * pas, k * 4 * pas), -choc * 0.14)
-		p.Waist, p.Neck = A(-6 - choc * 6 - c.souffle * 2, -s * 9 * pas, -k * 3 * pas), A(1 + choc * 6 + c.souffle, c.guette * 0.8 + s * 4 * pas, 0)
-		p.LeftShoulder, p.LeftElbow = A(4 - s * 17 * pas, 0, -13 - c.souffle * 2), A(20)
-		p.RightShoulder, p.RightElbow = A(2 + s * 7 * pas, 0, 14 + c.souffle * 2), A(6 + pas * 8) -- l'épée basse, pointe devant
-		p.RightWrist = A(-26, -34, 0)
+		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 9 * pas, k * 3 * pas), -0.1 * pas - (1 - saut) * 0.12 * pas)
+		p.Waist, p.Neck = A(-13 - c.souffle * 2, -s * 15 * pas, -k * 9 * pas), A(9 + c.souffle, c.guette * 0.8 + s * 7 * pas, retard * 13 * pas)
+		p.LeftShoulder, p.LeftElbow = A(9 - retard * 27 * pas, 0, -15 - saut * 14 - c.souffle * 2), A(24 + retard * 16 * pas)
+		p.RightShoulder, p.RightElbow = A(6 + retard * 12 * pas, 0, 13 + saut * 6 + c.souffle * 2), A(22 + pas * 10)
+		p.RightWrist = A(-24, -26, 0)
 	end,
 	creature = function(p, c, s, k, pas, t) -- elle marche les bras ballants ; en course, le buste se tord et les épaules lancent les bras
 		local course, choc = math.clamp((c.v - 13) / 6, 0, 1), math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas
@@ -1318,12 +1318,12 @@ do
 		if sens.ebranler and pied then
 			sens.ebranler(pied.Position, math.min(v / 16, 1.6))
 		end
-		if corps:GetAttribute("Chasseur") == "chevalier" then -- l'armure cliquette dans le vide
+		if corps:GetAttribute("Chasseur") == "bouffon" then -- ses grelots, à chaque pas
 			if not c.ferraille then
 				c.ferraille = c.sonPas:Clone()
-				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9125719520", 0.4, 90, c.racine
+				c.ferraille.SoundId, c.ferraille.Volume, c.ferraille.RollOffMaxDistance, c.ferraille.Parent = "rbxassetid://9113782484", 0.5, 90, c.racine
 			end
-			c.ferraille.PlaybackSpeed = 1.15 + math.random() * 0.3
+			c.ferraille.PlaybackSpeed = 1.6 + math.random() * 0.4
 			c.ferraille:Play()
 		end
 		if j ~= joueur and enPartie() then
@@ -1381,7 +1381,7 @@ do
 			else
 				c.leve = 0
 			end
-			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.genre == "chevalier" and 1.3 or c.cerf and 1.05 or 1.2)
+			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.genre == "bouffon" and 1 or c.cerf and 1.05 or 1.2)
 			c.phase += dt * (v > 0.6 and (c.air or 0) < 0.5 and math.clamp(v / foulee * math.pi * 2, 3, 17) or 0) * (c.recule and -1 or 1)
 			if math.floor(c.phase / math.pi - 0.5) ~= avant then -- la jambe est au bout de sa course avant
 				poserPied(double, c, v)

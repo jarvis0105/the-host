@@ -727,7 +727,7 @@ function LIEUX.manoir(maison, _, est, o, rng)
 		l.part.Color, l.lumiere.Color = C(255, 214, 156), C(255, 172, 96)
 	end
 end
-function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannières… et des armures vides. Presque toutes.
+function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannières… et des pantins sans fils. Presque tous.
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PIERRE, SOMBRE, VITRAUX = C(112, 108, 114), C(66, 62, 70), { C(132, 34, 44), C(44, 62, 132), C(168, 118, 44), C(52, 104, 72) }
 	local d = maison.dossier
@@ -783,7 +783,7 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 		l.teinte = C(255, 150, 74)
 		l.part.Color, l.lumiere.Color = l.teinte, l.teinte
 	end
-	-- Le long des murs : une armure là où il y a la place, une bannière entre deux. Rien ne dit laquelle respire.
+	-- Le long des murs : un pantin là où il y a la place, une bannière entre deux. Rien ne dit lequel respire.
 	local armures, gene = 0, LIEUX.passages(d)
 	for k, m in table.clone(maison.murs) do
 		local base, normale, long = m[1], m[2], m[3]
@@ -2169,7 +2169,7 @@ return function(o)
 		tableau:SetAttribute("Diff", diff)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
 			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
-			P.lieu = maison.lieu -- avant le décor : les armures du château ont le corps de son chasseur
+			P.lieu = maison.lieu -- avant le décor : les pantins du château ont le corps de son chasseur
 			local meteo = CONFIG.meteo(P.lieu, math.random())
 			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes
 			P.decorer(maison.lieu, maison, meteo)
@@ -2555,7 +2555,7 @@ return function(o)
 		o.alerte({ joueur }, #points > 0 and "Des traces fraîches…" or "Rien. Ils se terrent.", ROUGE, 1.8)
 		return true
 	end
-	local function devant(joueur, h, m) -- où il fonce : la Créature file droit sur le raton qu'elle voit, le Chevalier devant lui
+	local function devant(joueur, h, m) -- où il fonce : la Créature file droit sur le raton qu'elle voit, le Bouffon devant lui
 		local droit = (h.CFrame.LookVector * V(1, 0, 1)).Unit
 		if select(2, chasseur()) ~= "creature" then
 			return droit
@@ -2604,7 +2604,7 @@ return function(o)
 			local c = CONFIG.BotCerf.gardiens[id].charge
 			duree, allure = c[1], c[2] * CONFIG.VitesseIntrus.sprint
 		end
-		o.jouerSon(id == "cerf" and "grogne" or id == "chevalier" and "metal" or "coupure", h.Position, 1)
+		o.jouerSon(id == "cerf" and "grogne" or id == "bouffon" and "grelot" or "coupure", h.Position, 1)
 		P.pose(joueur, "charge")
 		o.effetClient:FireAllClients("charge", joueur.Character, duree)
 		if id == "creature" then
@@ -2637,12 +2637,12 @@ return function(o)
 					o.sonner(joueur, h, { duree = assomme, repit = 4 }) -- le mur a gagné : la tête reste plantée dedans, puis sort d'un coup
 					P.pose(joueur, "mur")
 					task.delay(1, o.jouerSon, "couine", h.Position, 1)
-					o.jouerSon(id == "chevalier" and "metal" or "os", h.Position, 1)
+					o.jouerSon(id == "bouffon" and "grelot" or "os", h.Position, 1)
 					return
 				end
-				if id == "chevalier" and os.clock() > cliquetis then
+				if id == "bouffon" and os.clock() > cliquetis then
 					cliquetis = os.clock() + 0.24
-					o.jouerSon("metal", h.Position, 0.9, 1.2, 200)
+					o.jouerSon("grelot", h.Position, 1.1, 1.5, 200)
 				end
 				for j, s in m.intrus do
 					local hj = racine(j)
@@ -2742,8 +2742,8 @@ return function(o)
 			end
 		end
 	end
-	function P.statue(joueur) -- le Chevalier joue les armures décoratives
-		return joueur ~= nil and joueur:GetAttribute("Embuscade") == true and select(2, chasseur()) == "chevalier"
+	function P.statue(joueur) -- le Bouffon joue les pantins du décor
+		return joueur ~= nil and joueur:GetAttribute("Embuscade") == true and select(2, chasseur()) == "bouffon"
 	end
 	local function figer(joueur, oui)
 		local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
@@ -2769,9 +2769,9 @@ return function(o)
 		joueur:SetAttribute("EmbuscadeFin", workspace:GetServerTimeNow() + duree)
 		joueur:SetAttribute("Embuscade", true)
 		local _, id = chasseur()
-		P.pose(joueur, id == "chevalier" and "statue" or "embuscade")
+		P.pose(joueur, id == "bouffon" and "statue" or "embuscade")
 		regard(joueur, false)
-		if id == "chevalier" then
+		if id == "bouffon" then
 			figer(joueur, true)
 		elseif id == "creature" then
 			o.jouerSon("coupure", h.Position, 0.7)
@@ -3184,7 +3184,7 @@ return function(o)
 				end
 				proie, vueA, piste, cachette, ronde, balaie = vu, t, nil, nil, nil, nil
 				poursuivre()
-				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de jouer les armures
+				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de jouer les pantins
 					P.pouvoir(bot, 5)
 				end
 				local cible = racine(vu).Position

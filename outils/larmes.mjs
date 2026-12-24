@@ -4,7 +4,7 @@ let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("--
 M.charger("Larmes",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface"))
 local G = game:GetService("ReplicatedStorage").PortraitsPasChezMoi
 local function piece(taille, couleur, materiau, forme, parent) local p = Instance.new("Part") p.Size, p.Color, p.Material, p.Shape, p.Parent = taille, couleur, materiau or Enum.Material.SmoothPlastic, forme or Enum.PartType.Block, parent return p end
-for _, qui in { "chasseur", "chevalier", "creature", "raton1" } do
+for _, qui in { "chasseur", "bouffon", "creature", "raton1" } do
 	local m = G:FindFirstChild(qui):Clone() m:PivotTo(CFrame.new()) m.Name = "L_" .. qui m.Parent = workspace
 	local f = Instance.new("Folder") f.Name = "Pleurs" f.Parent = m
 	local anime = UI.larmier(piece, f, m)

@@ -22,7 +22,7 @@ if os.environ.get('LARMES'): # les gouttes d'outils/larmes.mjs, remises à l'éc
         r=p['r'];x,y,z=p['p'];M=mathutils.Matrix(((r[0],r[1],r[2],x/1.2),(r[3],r[4],r[5],(y+3.64)/1.2-3.64),(r[6],r[7],r[8],z/1.2),(0,0,0,1)));o.matrix_world=KI_@M@mathutils.Matrix.Diagonal((*[v/1.2 for v in p['s']],1))
 for y in d['yeux']:
     bpy.ops.mesh.primitive_uv_sphere_add(radius=d['ray'],segments=48,ring_count=24,location=K(y));o=bpy.context.object;bpy.ops.object.shade_smooth();o.data.materials.append(em);o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou);yeux.append(o)
-    l=bpy.data.lights.new('y','POINT');l.energy=.55 if c[2]<.5 else .35;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='chevalier' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
+    l=bpy.data.lights.new('y','POINT');l.energy=.55 if c[2]<.5 else .35;l.color=c;l.shadow_soft_size=.02;q=bpy.data.objects.new('y',l);s.collection.objects.link(q);q.location=K(y)+V((0,.13 if fam!='bouffon' else .16,0));q.parent=par;q.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
 T={x:bpy.data.objects[x] for x in('Head','Quart','Mi','Trois','Cri') if x in bpy.data.objects}
 PORTES=[bpy.data.objects[x] for x in('Machoire','Palais','OreilleD','OreilleG','PaupiereD','PaupiereG') if x in bpy.data.objects]
 for o in [*T.values(),*PORTES]:o.parent=par;o.matrix_parent_inverse=mathutils.Matrix.Translation(-cou)
@@ -33,14 +33,14 @@ def lampe(e,col,r):l=bpy.data.lights.new('l','AREA');l.energy=e;l.color=col;l.si
 G=(lampe(1,(1,.80,.66),.8),lampe(1,(1,.30,.22) if fam!='creature' else (.62,.70,1),1.),lampe(1,(1,.62,.50) if fam!='creature' else (1,.70,.66),1.),lampe(1,(1,.75,.68),2.5))
 if fiche:
     bpy.ops.mesh.primitive_plane_add(size=80,location=(0,0,-3.64));p=bpy.data.materials.new('sol');p.use_nodes=True;q=p.node_tree.nodes['Principled BSDF'].inputs;q[0].default_value=(.030,.027,.030,1);q['Roughness'].default_value=.75;bpy.context.object.data.materials.append(p)
-FORCE=dict(cerf=2.2,chevalier=2.2,creature=1.55)[fam]
+FORCE=dict(cerf=2.2,bouffon=2.2,creature=1.55)[fam]
 def vers(o,p):o.rotation_euler=(p-o.location).to_track_quat('-Z','Y').to_euler()
 for a in sys.argv[6:]:
     nom,q=a.split('=');q=dict(x.split(':') for x in q.split(';'));g=lambda k,z:float(q.get(k,z))
     v_=q.get('v','Head')
     for k,o in T.items():o.hide_render=k!=(v_ if v_ in T else 'Head')
     if 'Machoire' in bpy.data.objects:
-        j_=K(d['joints']['machoire'])-cou;o=bpy.data.objects['Machoire'];o.matrix_parent_inverse=mathutils.Matrix.Translation(j_)@mathutils.Matrix.Rotation(math.radians(-dict(Head=2,Mi=20,Cri=40)[v_]),4,'X')@mathutils.Matrix.Translation(-j_-cou)
+        j_=K(d['joints']['machoire'])-cou;o=bpy.data.objects['Machoire'];o.matrix_parent_inverse=mathutils.Matrix.Translation(j_)@mathutils.Matrix.Rotation(math.radians(-dict(Head=2,Mi=20,Cri=40)[v_]*(.45 if fam=='bouffon' else 1)),4,'X')@mathutils.Matrix.Translation(-j_-cou)
     par.rotation_euler=mathutils.Euler((math.radians(g('p',0)),math.radians(g('r',0)),math.radians(g('l',0))),'XYZ');bpy.context.view_layer.update()
     for o in yeux:k=g('y',1);o.scale=(k,k,k)
     mil=(yeux[0].matrix_world.translation+yeux[1].matrix_world.translation)/2;an=math.radians(g('a',0));dr=V((math.sin(an),math.cos(an),0));ct=V((dr.y,-dr.x,0));vis=(V((0,0,g('h',0))) if fiche else mil+V((g('x',0),0,g('h',0))));D=g('d',4);cam.lens=g('f',50);cam.clip_start=.01
