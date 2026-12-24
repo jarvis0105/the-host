@@ -1232,10 +1232,10 @@ UI.PLANS = {
 	cerf = {
 		{ 0, "Head", 8.21, -1.26, 0.36, 32.4, 0, 0, 0 },
 		{ 0.17, "Head", 4.61, -0.66, 0.14, 33.4, 3, 0.42, 0 },
-		{ 0.36, "Mi", 3.2, -0.88, -0.06, 43, 8, 0.42, 5 },
-		{ 0.62, "Cri", 2.92, -1.04, -0.24, 50, -5, 0.18, 10 },
-		{ 0.8, "Cri", 2.37, -0.98, -0.31, 55, -8, 0.12, 11 },
-		{ 1.12, "Cri", 1.97, -0.6, -0.26, 52, -10, 0.06, 8 },
+		{ 0.36, "Mi", 3.2, -0.88, 0.06, 43, 8, 0.42, 2 },
+		{ 0.62, "Cri", 2.92, -1.04, 0.05, 50, -5, 0.18, 4 },
+		{ 0.8, "Cri", 2.37, -0.98, 0.05, 55, -8, 0.12, 4 },
+		{ 1.12, "Cri", 1.97, -0.6, 0.02, 52, -10, 0.06, 3 },
 	},
 	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
@@ -1689,7 +1689,7 @@ function UI.vivant(p, c, t, pas)
 			c.charniere.C0 = c.repos * CFrame.Angles(math.rad(-c.ouvre), 0, 0)
 		end
 	end
-	if c.pieces.PaupiereD then -- le reste du visage : il cligne, plisse les yeux quand il te fixe, couche les oreilles quand il attaque
+	if c.pieces.PaupiereD or c.pieces.OreilleD then -- le reste du visage : il cligne, plisse les yeux quand il te fixe, couche les oreilles quand il attaque
 		if not c.pivots then
 			c.pivots = {}
 			for _, nom in { "PaupiereD", "PaupiereG", "OreilleD", "OreilleG" } do

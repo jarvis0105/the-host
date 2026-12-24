@@ -1898,12 +1898,12 @@ C.Chasseurs = {
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
 	cerf = { Waist = V(0, 0.802, 0.083), Neck = V(0.046, 2.364, 0.213), Left = { V(-0.706, 2.331, 0.477), V(-0.986, 0.932, 0.477), V(-1.084, -0.475, 0.393), V(-0.33, 0.018, 0.041), V(-0.454, -1.358, 0.041), V(-0.503, -2.994, 0.041) }, Right = { V(1.143, 2.153, 0.319), V(1.426, 0.735, 0.319), V(1.52, -0.599, 0.239), V(0.371, 0.018, -0.165), V(0.493, -1.331, -0.165), V(0.542, -2.977, -0.165) },
-		yeux = { V(0.127, 3.007, -1.117), V(-0.324, 2.974, -1.093) }, rayon = 0.034, couleur = rgb(255, 26, 10), machoire = V(-0.101, 2.47, -0.483) },
+		yeux = { V(0.195, 2.977, -1.094), V(-0.257, 2.994, -1.113) }, rayon = 0.034, couleur = rgb(255, 26, 10), machoire = V(-0.091, 2.5, -0.385), oreille = V(0.385, 3.208, -0.656) },
 	-- les six skins du cerf, sculptés par nos scripts : d'autres proportions que le cerf lui-même
 	peaux = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
 		yeux = { V(0.136, 2.59, -0.638), V(-0.136, 2.59, -0.638) }, rayon = 0.043, couleur = rgb(255, 26, 10), machoire = V(0, 2.602, -0.278), oreille = V(0.205, 2.883, -0.293), paupiere = V(-0.584, -0.446, -0.678) },
 	bouffon = { Waist = V(0, 1.599, 0.037), Neck = V(0.047, 2.915, -0.429), Left = { V(-0.552, 2.614, -0.751), V(-0.799, 1.379, -0.751), V(-0.88, 0.223, -0.82), V(-0.184, 0.713, -0.295), V(-0.322, -0.818, -0.295), V(-0.373, -2.876, -0.274) }, Right = { V(0.564, 2.579, -0.335), V(0.789, 1.454, -0.335), V(0.861, 0.41, -0.436), V(0.277, 0.713, -0.148), V(0.404, -0.707, -0.148), V(0.478, -2.729, -0.131) },
-		yeux = { V(0.304, 3.508, -1.349), V(0.123, 3.558, -1.287) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
+		yeux = { V(0.349, 3.544, -1.296), V(0.152, 3.544, -1.296) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
 	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
 		yeux = { V(0.128, 2.232, -0.262), V(-0.128, 2.232, -0.262) }, rayon = 0.058, couleur = rgb(255, 13, 5) },
 	creature = { Waist = V(0.001, 0.794, 0.028), Neck = V(-0, 2.251, -0.056), Left = { V(-0.505, 2.045, 0.042), V(-0.809, 0.614, 0.07), V(-0.963, -0.163, -0.108), V(-0.228, 0.272, 0.073), V(-0.294, -1.32, -0.079), V(-0.325, -3.11, 0.208) }, Right = { V(0.505, 2.031, 0.038), V(0.819, 0.601, 0.07), V(0.973, -0.175, -0.103), V(0.242, 0.272, 0.078), V(0.308, -1.32, -0.079), V(0.34, -3.109, 0.211) },
@@ -1963,7 +1963,7 @@ function C.charger(numeros, patience)
 	end
 end
 -- Les morceaux portés par la tête. VISAGES : une seule tête visible à la fois. CHARNIERES : { ce qu'il faut dans STATURES, le pivot, axe de rotation vers X }.
-local PORTES = { Palais = true } -- simplement fixés à la tête
+local PORTES = { Palais = true, Crocs = true } -- simplement fixés à la tête
 local VISAGES = { Quart = true, Mi = true, Trois = true, Cri = true }
 local function oreille(cote)
 	return { "oreille", function(d)
