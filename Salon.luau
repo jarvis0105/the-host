@@ -1567,7 +1567,7 @@ return function(o)
 			end
 		end
 		for _, p in id ~= "manoir" and d:GetChildren() or {} do
-			local nom = id == "backrooms" and math.abs(p:IsA("BasePart") and p.Position.X or 99) < 42.6 and "casier" or "armoire"
+			local nom = id == "backrooms" and p:IsA("BasePart") and math.abs(p.Position.X) < 42.6 and math.abs(p.Position.Z) < 56.6 and "casier" or "armoire"
 			if p.Name == "Armoire" and p.Size.Y > 8 and p.Transparency < 1 and (PROPS[nom] or PIECES3D[nom]) then
 				rhabiller(p, nom, d)
 			end
