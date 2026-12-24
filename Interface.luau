@@ -512,6 +512,14 @@ local ICONES = {
 	casserole = { { 88, 48, 32, 10, NUIT, 0.4 }, { 44, 52, 66, 50, GRIS_CLAIR, 0.45 }, { 44, 70, 78, 12, GRIS, 0.4 }, { 30, 46, 8, 8, NUIT }, { 44, 42, 8, 8, NUIT }, { 58, 46, 8, 8, NUIT } },
 	lunettes = { { 50, 42, 92, 10, GRIS, 0.3 }, { 27, 54, 40, 34, NUIT, 0.3 }, { 73, 54, 40, 34, NUIT, 0.3 }, { 19, 48, 12, 6, OS, 0.5, -30 }, { 65, 48, 12, 6, OS, 0.5, -30 } },
 	bouffon = { { 28, 30, 30, 46, C.VIOLET, 0.4, -34 }, { 72, 30, 30, 46, C.VIOLET, 0.4, 34 }, { 12, 48, 13, 13, JAUNE }, { 88, 48, 13, 13, JAUNE }, { 50, 60, 48, 60, OS, 0.45 }, { 40, 54, 11, 15, NUIT }, { 60, 54, 11, 15, NUIT }, { 50, 74, 26, 6, NUIT }, { 38, 71, 6, 10, NUIT, 0.5, 30 }, { 62, 71, 6, 10, NUIT, 0.5, -30 } },
+	poubelle = { { 50, 58, 58, 66, GRIS_CLAIR, 0.12 }, { 50, 24, 72, 12, GRIS, 0.3 }, { 50, 14, 24, 10, GRIS, 0.4 }, { 36, 60, 6, 42, GRIS, 0.4 }, { 50, 60, 6, 42, GRIS, 0.4 }, { 64, 60, 6, 42, GRIS, 0.4 } },
+	feuille = { rot = 40, { 50, 42, 46, 62, rgb(236, 142, 40), 0.5 }, { 50, 52, 6, 80, rgb(150, 70, 30), 0.4 }, { 40, 44, 24, 5, rgb(150, 70, 30), 0.4, 35 }, { 60, 44, 24, 5, rgb(150, 70, 30), 0.4, -35 } },
+	note = { { 32, 76, 34, 26, rgb(84, 186, 246), 0.5, -16 }, { 46, 46, 9, 64, rgb(84, 186, 246), 0.2 }, { 62, 22, 38, 14, rgb(84, 186, 246), 0.3, 24 } },
+	champignon = { { 50, 70, 26, 46, OS, 0.3 }, { 50, 38, 82, 46, SANG, 0.5 }, { 34, 34, 15, 15, OS }, { 60, 28, 13, 13, OS }, { 70, 44, 11, 11, OS } },
+	fantome = { { 50, 44, 66, 70, OS, 0.5 }, { 50, 64, 66, 44, OS, 0.15 }, { 38, 42, 12, 18, NUIT }, { 62, 42, 12, 18, NUIT }, { 50, 62, 13, 11, NUIT } },
+	cristal = { { 50, 50, 28, 86, rgb(110, 200, 250), 0.2 }, { 26, 62, 20, 56, rgb(180, 232, 255), 0.2, -20 }, { 74, 62, 20, 56, rgb(180, 232, 255), 0.2, 20 }, { 45, 44, 6, 50, C.BLANC, 0.4 } },
+	ruban = { rot = -16, { 50, 50, 96, 30, JAUNE, 0.08 }, { 22, 50, 12, 30, NUIT, 0.1, 24 }, { 50, 50, 12, 30, NUIT, 0.1, 24 }, { 78, 50, 12, 30, NUIT, 0.1, 24 } },
+	anneau = { { 50, 50, 84, 84, rgb(70, 236, 255) }, { 50, 50, 62, 62, C.VIOLET }, { 50, 50, 42, 42, NUIT } },
 	batte = { rot = 40, { 50, 32, 24, 56, MIEL, 0.4 }, { 50, 70, 13, 40, MIEL, 0.3 }, { 50, 91, 20, 8, CUIR, 0.4 }, { 34, 18, 16, 5, GRIS_CLAIR }, { 66, 26, 16, 5, GRIS_CLAIR }, { 34, 36, 16, 5, GRIS_CLAIR }, { 66, 44, 16, 5, GRIS_CLAIR } },
 	panneau = { { 50, 72, 9, 54, GRIS_CLAIR, 0.2 }, { 50, 32, 56, 56, SANG, 0.3 }, { 50, 32, 38, 9, OS, 0.2 } },
 	guitare = { rot = 38, { 50, 74, 50, 42, SANG }, { 50, 54, 38, 32, SANG }, { 50, 30, 10, 52, CUIR, 0.2 }, { 50, 7, 20, 13, NUIT, 0.3 }, { 50, 76, 22, 6, GRIS_CLAIR, 0.3 }, { 50, 62, 22, 6, GRIS_CLAIR, 0.3 } },
@@ -2309,1004 +2317,423 @@ function UI.pluie(piece, o, encore) -- la fête des ratons : trente billets tomb
 end
 
 
+---------------------------------------------------------------- Traînées (slot « trainee ») : à chaque foulée, un groupe de pièces naît au ras du sol et vit quelques instants.
+
+-- { pièces, par groupe, vie en secondes, matière, forme, mouvement(pièce, n dans le groupe, âge 0 à 1, naissance, graine, temps, foulée) }. `naissance` regarde dans le sens de la marche.
+-- La règle : ça se voit depuis l'autre bout de la place. Une grande forme lisible, puis un détail ; jamais des miettes seules.
+UI.TRAINEES = {}
+do
+	local ARC = { rgb(236, 66, 66), rgb(250, 146, 48), rgb(252, 220, 70), rgb(92, 200, 96), rgb(70, 150, 240), rgb(150, 92, 222) }
+	local FETE = { rgb(236, 66, 76), rgb(255, 206, 70), rgb(84, 186, 246), rgb(120, 214, 104), rgb(250, 130, 200) }
+	local AUTOMNE = { rgb(206, 72, 28), rgb(236, 142, 40), rgb(178, 44, 34), rgb(240, 190, 70), rgb(132, 82, 42) }
+	local BLEU, NUIT_, BLANC_ = rgb(96, 190, 255), rgb(70, 60, 200), Color3.new(1, 1, 1)
+	local BOULE, CYLINDRE, BLOC, TOUR = Enum.PartType.Ball, Enum.PartType.Cylinder, Enum.PartType.Block, CFrame.Angles(0, 0, math.pi / 2)
+	local function semis(g, i) -- un nombre stable entre -1 et 1 pour ce groupe
+		return math.sin(g * 12.9898 + i * 78.233) * 43758.5453 % 1 * 2 - 1
+	end
+	local function ruban(p, ne, pas, x, y, l, h) -- un morceau de bande, collé au suivant
+		p.Size = Vector3.new(math.max(l, 0.02), math.max(h, 0.02), pas + 0.12)
+		p.CFrame = ne * CFrame.new(x, y, 0)
+	end
+	local function eclore(u, entre, sortir) -- grandit vite, puis s'efface
+		return math.min(u * entre, 1) * math.min((1 - u) * sortir, 1)
+	end
+	local function forme(p, f, couleur)
+		p.Shape, p.Color = f, couleur
+	end
+	UI.TRAINEES = {
+		poussiere = { 42, 3, 1, "SmoothPlastic", BOULE, function(p, n, u, ne, g) -- un nuage de dessin animé : trois boules qui roulent
+			p.Size = Vector3.one * (0.6 + u * 1.3) * eclore(u, 8, 2) * (1 - n * 0.14)
+			p.Color, p.Transparency = rgb(226, 206, 176):Lerp(rgb(150, 132, 112), semis(g, n) * 0.5 + 0.5), u * 0.6
+			p.CFrame = ne * CFrame.new((n - 2) * 0.7 + semis(g, 3) * 0.3, 0.45 + u * (0.8 + n * 0.3), u * 0.6)
+		end },
+		slime = { 66, 3, 2, "Glass", nil, function(p, n, u, ne, g) -- une flaque qui s'étale, et deux gouttes qui sautent
+			p.Color = n == 1 and rgb(104, 206, 48) or rgb(176, 250, 96)
+			if n == 1 then
+				local t = math.min(u * 9, 1) * math.min((1 - u) * 2.5, 1)
+				p.Size, p.CFrame = Vector3.new((2.1 + semis(g, 1) * 0.5) * t, 0.1, (1.5 + semis(g, 2) * 0.3) * t), ne * CFrame.new(semis(g, 2) * 0.3, 0.06 + g % 5 * 0.014, 0) * CFrame.Angles(0, semis(g, 3) * 0.6, 0)
+			else
+				local v = u * 3.4 - n * 0.2
+				p.Size, p.CFrame = Vector3.one * (v > 0 and v < 1 and 0.5 - n * 0.07 or 0), ne * CFrame.new((n == 2 and 1 or -1) * (0.4 + v * 1.2), 0.2 + 7 * v * (1 - v), v * 0.8) * CFrame.Angles(v * 4, g, 0)
+			end
+		end },
+		argent = { 72, 4, 1.1, "Neon", nil, function(p, n, u, ne, g, t, pas) -- un cœur blanc, deux fils qui s'enroulent autour, une étincelle
+			local e = (1 - u) ^ 1.2
+			if n == 1 then
+				p.Color, p.Transparency = BLANC_:Lerp(rgb(140, 156, 200), u), u * 0.7
+				ruban(p, ne, pas, 0, 2.5, 0.8 * e, 0.8 * e)
+			elseif n < 4 then
+				local a = g * 0.55 + (n - 2) * math.pi
+				p.Color, p.Transparency = rgb(186, 204, 246), 0.15 + u * 0.7
+				ruban(p, ne, pas, math.cos(a) * 1.05 * e, 2.5 + math.sin(a) * 1.05 * e, 0.2 * e, 0.2 * e)
+			else
+				p.Color, p.Size = BLANC_, Vector3.one * 0.34 * (1 - u)
+				p.CFrame = ne * CFrame.new(semis(g, 1) * (0.7 + u), 2.5 + semis(g, 2) * (0.7 + u) - u * u * 2, 0) * CFrame.Angles(t * 6, g, 0.8)
+			end
+		end },
+		etoile = { 60, 5, 1.3, "Neon", nil, function(p, n, u, ne, g, t) -- une vraie étoile à cinq branches, qui tourne en montant
+			local e = eclore(u, 8, 3) * (0.9 + semis(g, 1) * 0.3)
+			p.Size, p.Color = Vector3.new(0.4, 0.86, 0.16) * e, g % 3 == 0 and rgb(255, 246, 200) or rgb(255, 202, 54)
+			p.CFrame = ne * CFrame.new(semis(g, 2) * 1.2, 0.9 + (semis(g, 3) + 1) * 0.9 + u, 0) * CFrame.Angles(0, t * 2.4 + g, u * 1.6) * CFrame.Angles(0, 0, n * math.pi * 0.4) * CFrame.new(0, 0.36 * e, 0)
+		end },
+		arc = { 108, 6, 1.2, "Neon", nil, function(p, n, u, ne, g, t, pas) -- un arc-en-ciel qu'on pourrait traverser : six bandes en voûte
+			local a = (n - 0.5) / 6 * math.pi
+			local k = math.min((1 - u) * 2.4, 1)
+			p.Color, p.Transparency = ARC[n], (1 - k) * 0.8
+			p.Size = Vector3.new(0.96 * k, 0.16, pas + 0.12)
+			p.CFrame = ne * CFrame.new(math.cos(a) * 1.7 * k, 0.4 + (math.sin(a) * 2.2 + math.sin(t * 4 + g * 0.5) * 0.1) * k, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
+		end },
+		feu = { 60, 4, 1, "Neon", nil, function(p, n, u, ne, g, t) -- un tapis de braise, trois langues qui dansent
+			if n == 4 then
+				p.Color, p.Transparency = rgb(255, 120, 30):Lerp(rgb(90, 20, 14), u), u * 0.6
+				p.Size, p.CFrame = Vector3.new(1.8 * (1 - u * 0.5), 0.08, 1.4), ne * CFrame.new(0, 0.05 + g % 4 * 0.012, 0) * CFrame.Angles(0, semis(g, 5), 0)
+				return
+			end
+			local e = (1.5 - n * 0.34) * (1 - u) * math.min(u * 9, 1) * (0.9 + semis(g, n) * 0.25)
+			p.Size, p.Color = Vector3.new(e, e * 1.9, e), n == 1 and rgb(255, 96, 24):Lerp(rgb(170, 24, 14), u) or n == 2 and rgb(255, 168, 44):Lerp(rgb(230, 60, 20), u) or rgb(255, 238, 130)
+			p.CFrame = ne * CFrame.new((n - 2) * 0.34 + semis(g, 3) * 0.3 + math.sin(t * 9 + g + n) * 0.14, 0.5 + e * 0.6 + u * (0.8 + n * 0.5), 0) * CFrame.Angles(0, g + u * 2, math.sin(t * 7 + g) * 0.2)
+		end },
+		confetti = { 96, 4, 1.6, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- lancés haut, ils retombent en tournoyant
+			local v = u * 1.6
+			p.Size, p.Color = Vector3.new(0.62, 0.05, 0.4) * math.min((1 - u) * 4, 1), FETE[(g * 2 + n) % 5 + 1]
+			p.CFrame = ne * CFrame.new(semis(g, n) * (0.5 + u * 2), math.max(0.6 + 7 * v - 4.9 * v * v, 0.06), semis(g, n + 4) * 0.9) * CFrame.Angles(t * 7 + g + n, g, t * 5 + n)
+		end },
+		comete = { 88, 4, 1.4, "Neon", nil, function(p, n, u, ne, g, t, pas) -- un noyau blanc dans un halo bleu, et des éclats qui s'en détachent
+			local x, e = math.sin(t * 4 - u * 7) * 0.4 * u, (1 - u) ^ 1.3
+			if n < 3 then
+				p.Color, p.Transparency = n == 1 and BLANC_:Lerp(BLEU, math.min(u * 2.4, 1)) or BLEU:Lerp(NUIT_, u), n == 1 and u * 0.7 or 0.62 + u * 0.38
+				ruban(p, ne, pas, x, 2.4, (n == 1 and 0.9 or 1.9) * e, (n == 1 and 0.9 or 1.9) * e)
+			else
+				p.Color, p.Size = rgb(196, 226, 255), Vector3.one * 0.3 * (1 - u)
+				p.CFrame = ne * CFrame.new(semis(g, n) * (0.9 + u * 1.4), 2.4 + semis(g, n + 3) * (0.9 + u * 1.4), 0) * CFrame.Angles(g, t * 5, 0.8)
+			end
+		end },
+		eclair = { 60, 4, 0.8, "Neon", nil, function(p, n, u, ne, g, t, pas) -- deux zigzags croisés, un cyan, un rose ; ils sautent quinze fois par seconde
+			local second = n > 2
+			local cote = (n % 2 == 1 and 1 or -1) * (second and -1 or 1)
+			local haut = second and 0.9 or 2.2
+			local de = ne * Vector3.new(-0.85 * cote, haut + semis(g, n) * 0.4, pas * (n % 2 == 1 and 0.5 or 0))
+			local vers = ne * Vector3.new(0.85 * cote, haut + semis(g + 1, n) * 0.4, pas * (n % 2 == 1 and 0 or -0.5))
+			local e = 0.3 * (1 - u)
+			p.Size, p.Color = Vector3.new(e, e, (vers - de).Magnitude + e), second and rgb(255, 80, 214) or rgb(80, 240, 255)
+			p.Transparency = math.floor(t * 15 + g * 3 + n) % 5 == 0 and 1 or u * 0.4
+			p.CFrame = CFrame.lookAt((de + vers) / 2, vers)
+		end },
+		coeur = { 39, 3, 1.5, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- un carré sur la pointe et deux lobes, qui battent
+			local e = eclore(u, 7, 3) * (1.25 + semis(g, 1) * 0.35) * (1 + math.max(math.sin(t * 8 + g), 0) * 0.14)
+			forme(p, n == 3 and BLOC or CYLINDRE, g % 3 == 0 and rgb(255, 150, 180) or rgb(240, 44, 84))
+			p.Size = n == 3 and Vector3.new(0.6, 0.6, 0.26) * e or Vector3.new(0.26, 0.6, 0.6) * e
+			p.CFrame = ne * CFrame.new(semis(g, 2) * 1.2 + math.sin(t * 2.4 + g) * 0.3, 1 + (semis(g, 3) + 1) * 0.6 + u * 2.2, 0) * CFrame.Angles(0, t * 1.4 + g, math.sin(t * 2.4 + g) * 0.25)
+				* (n == 3 and CFrame.Angles(0, 0, math.pi / 4) or CFrame.new((n == 1 and -0.21 or 0.21) * e, 0.21 * e, 0) * CFrame.Angles(0, math.pi / 2, 0))
+		end },
+		aurore = { 90, 3, 1.9, "Neon", nil, function(p, n, u, ne, g, t, pas) -- trois rideaux qui ondulent l'un derrière l'autre
+			local vague = math.sin(t * 2.2 + g * 0.45 + n * 1.3)
+			local h = (3.4 - n * 0.5 + vague * 0.9) * math.min(u * 6, 1) * (1 - u * 0.5)
+			p.Color = (n == 1 and rgb(80, 240, 160) or n == 2 and rgb(80, 200, 250) or rgb(230, 100, 220)):Lerp(rgb(150, 80, 240), math.clamp(u * 0.9 + vague * 0.15, 0, 1))
+			p.Transparency = 0.5 + u * 0.5
+			ruban(p, ne, pas, (n - 2) * 0.7 + vague * 0.35, 0.5 + h / 2, 0.08, h)
+		end },
+		bulle = { 60, 3, 2, "Glass", BOULE, function(p, n, u, ne, g, t) -- grosses et petites ; elles éclatent d'un coup
+			local e = (n == 1 and 1 or 0.42) + (semis(g, n) + 1) * 0.2
+			p.Size = Vector3.one * e * math.min(u * 6, 1) * (u > 0.94 and 1.3 or 1)
+			p.Color, p.Transparency = rgb(150, 214, 255):Lerp(rgb(255, 170, 240), semis(g, n + 2) * 0.5 + 0.5), u > 0.97 and 1 or u > 0.94 and 0.8 or 0.4
+			p.CFrame = ne * CFrame.new(semis(g, n + 3) * 1.2 + math.sin(t * 2 + g + n) * 0.35, 0.7 + (semis(g, n + 4) + 1) * 0.6 + u * 3.4, 0)
+		end },
+		neige = { 96, 4, 1.8, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- un flocon à six pointes, un autre au loin, et la neige qui reste par terre
+			p.Color = n == 4 and rgb(226, 238, 252) or BLANC_
+			if n == 4 then
+				local e = eclore(u, 3, 2.4)
+				p.Size, p.CFrame = Vector3.new((1.7 + semis(g, 1) * 0.4) * e, 0.12, (1.4 + semis(g, 2) * 0.3) * e), ne * CFrame.new(semis(g, 3) * 0.5, 0.07 + g % 4 * 0.014, 0) * CFrame.Angles(0, g, 0)
+			else
+				local chute = math.min(u * 1.25, 1)
+				p.Size = Vector3.new(0.72, 0.13, 0.1) * eclore(chute, 8, 6)
+				p.CFrame = ne * CFrame.new(semis(g, 5) * 1.6 + math.sin(t * 1.6 + g) * 0.3, 4.8 * (1 - chute) + 0.2, semis(g, 6) * 0.7) * CFrame.Angles(0.3, g + t, t * 1.4) * CFrame.Angles(0, 0, n * math.pi / 3)
+			end
+		end },
+		---- Ajoutées en version 59
+		butin = { 80, 4, 1.7, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- le sac est percé : pièces qui rebondissent, billets qui planent
+			local v = u * 1.7
+			if n < 4 then
+				local w = (v * 1.5 + n * 0.13) % 1
+				local haut = (1.9 - v * 1.05) * 4 * w * (1 - w)
+				forme(p, CYLINDRE, n == 2 and rgb(222, 226, 236) or rgb(255, 198, 50))
+				p.Material = Enum.Material.Metal
+				p.Size = Vector3.new(0.12, 0.6, 0.6) * math.min((1 - u) * 5, 1)
+				p.CFrame = ne * CFrame.new(semis(g, n) * (0.4 + v * 0.9), 0.32 + math.max(haut, 0), semis(g, n + 5) * 0.5 + v * 0.3) * CFrame.Angles(0, g + n + v * 5, 0) * CFrame.Angles(0, 0, math.max(1 - v, 0) * 5)
+			else
+				p.Color, p.Size = rgb(104, 172, 100), Vector3.new(1.1, 0.05, 0.56) * math.min((1 - u) * 5, 1)
+				p.CFrame = ne * CFrame.new(semis(g, 9) + math.sin(t * 3 + g) * 0.6, 0.1 + 2.6 * (1 - u), 0) * CFrame.Angles(math.sin(t * 5 + g) * 0.6, g, math.cos(t * 4 + g) * 0.5)
+			end
+		end },
+		pattes = { 60, 5, 2.2, "Neon", CYLINDRE, function(p, n, u, ne, g) -- des empreintes de raton, une à gauche, une à droite
+			local cote = g % 2 == 0 and 1 or -1
+			p.Color, p.Transparency = rgb(255, 214, 96):Lerp(rgb(190, 84, 255), u), u * u
+			local t = n == 1 and 0.86 or 0.36
+			p.Size = Vector3.new(0.06, t, t) * math.min(u * 12, 1)
+			p.CFrame = ne * CFrame.Angles(0, -cote * 0.16, 0) * CFrame.new(cote * 0.75 + (n == 1 and 0 or (n - 3.5) * 0.34), 0.06, n == 1 and 0.16 or -0.46 + math.abs(n - 3.5) * 0.14) * TOUR
+		end },
+		ordures = { 60, 4, 2, "SmoothPlastic", nil, function(p, n, u, ne, g) -- peau de banane, arête, canette : la poubelle fuit
+			local v = u * 4.4
+			local e = math.min((1 - u) * 5, 1) * math.min(u * 14, 1)
+			local base = ne * CFrame.new(semis(g, 1) * 1.1, 0.22 + math.max(v * (1 - v) * 5, 0), 0) * CFrame.Angles(v < 1 and v * 6.28 or 0, g * 2, 0)
+			if g % 3 == 0 then -- la banane : trois lanières et le trognon
+				p.Color = n == 4 and rgb(120, 84, 40) or rgb(250, 212, 60)
+				p.Size = (n == 4 and Vector3.new(0.22, 0.34, 0.22) or Vector3.new(0.34, 0.14, 1)) * e
+				p.CFrame = n == 4 and base * CFrame.new(0, 0.36, 0) or base * CFrame.Angles(0, n * math.pi * 2 / 3, 0) * CFrame.new(0, 0.06, 0.44) * CFrame.Angles(0.42, 0, 0)
+			elseif g % 3 == 1 then -- l'arête
+				p.Color = rgb(240, 236, 220)
+				p.Size = (n == 1 and Vector3.new(0.12, 0.12, 1.4) or n == 2 and Vector3.new(0.5, 0.16, 0.42) or Vector3.new(0.72 - n * 0.06, 0.1, 0.12)) * e
+				p.CFrame = base * CFrame.new(0, 0, n == 2 and -0.76 or n > 2 and (n - 3) * 0.4 or 0)
+			else -- la canette
+				p.Shape, p.Color = CYLINDRE, n % 2 == 1 and rgb(206, 50, 44) or rgb(196, 200, 208)
+				p.Size = Vector3.new(n == 1 and 0.7 or n == 3 and 0.2 or 0.86 - (n == 4 and 0.76 or 0), n == 3 and 0.52 or n == 4 and 0.2 or 0.5, n == 3 and 0.52 or n == 4 and 0.2 or 0.5) * e
+				p.CFrame = base * CFrame.new(n == 4 and 0.44 or 0, 0.06, 0)
+			end
+			if g % 3 ~= 2 then
+				p.Shape = BLOC
+			end
+		end },
+		police = { 78, 3, 1.3, "SmoothPlastic", nil, function(p, n, u, ne, g, t, pas) -- le ruban jaune et noir se déroule, le gyrophare clignote de chaque côté
+			if n == 1 then
+				p.Color = g % 2 == 0 and rgb(255, 206, 30) or rgb(26, 24, 26)
+				ruban(p, ne, pas, math.sin(g * 0.5 + t * 2) * 0.24, 1.5 + math.sin(g * 0.7 + t * 3) * 0.3 * (0.3 + u), 0.07, 0.8 * math.min((1 - u) * 4, 1))
+			else
+				local cote = n == 2 and 1 or -1
+				p.Material = Enum.Material.Neon
+				p.Color = n == 2 and rgb(255, 36, 48) or rgb(44, 96, 255)
+				p.Transparency = math.floor(t * 6) % 2 == n % 2 and 0.05 + u * 0.8 or 0.8 + u * 0.2
+				ruban(p, ne, pas, cote * 1.15, 0.12, 0.62 * (1 - u * 0.6), 0.1)
+			end
+		end },
+		fantomes = { 50, 5, 1.8, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- un petit drap, deux yeux, une bouche ronde ; ils se balancent en montant
+			local e = eclore(u, 6, 3) * (1 + semis(g, 1) * 0.25)
+			local base = ne * CFrame.new(semis(g, 2) * 1.1 + math.sin(t * 2.6 + g) * 0.4, 0.9 + u * 2.8, 0) * CFrame.Angles(0, math.pi + semis(g, 3) * 0.8, math.sin(t * 2.6 + g) * 0.2)
+			forme(p, n == 1 and BOULE or n > 2 and BLOC or BLOC, n > 2 and rgb(24, 20, 34) or rgb(236, 240, 255))
+			p.Transparency = u * 0.6
+			p.Size = (n == 1 and Vector3.one * 1.1 or n == 2 and Vector3.new(1.04, 0.72, 0.9) or n == 5 and Vector3.new(0.2, 0.24, 0.1) or Vector3.new(0.18, 0.3, 0.1)) * e
+			p.CFrame = base * CFrame.new((n == 1 and Vector3.new(0, 0.3, 0) or n == 2 and Vector3.new(0, -0.14, 0) or n == 5 and Vector3.new(0, 0.02, -0.54) or Vector3.new((n == 3 and -1 or 1) * 0.24, 0.36, -0.54)) * e)
+		end },
+		musique = { 48, 4, 1.6, "Neon", nil, function(p, n, u, ne, g, t) -- des croches : une tête, une hampe, un crochet, et une portée qui ondule au sol
+			local teinte = FETE[g % 5 + 1]
+			if n == 4 then
+				p.Color, p.Transparency = teinte, 0.3 + u * 0.7
+				p.Size, p.CFrame = Vector3.new(2 * (1 - u), 0.06, 0.16), ne * CFrame.new(0, 0.05, 0)
+				return
+			end
+			local e = eclore(u, 7, 3) * 1.25
+			forme(p, n == 1 and BOULE or BLOC, teinte)
+			p.Size = (n == 1 and Vector3.one * 0.56 or n == 2 and Vector3.new(0.13, 1.2, 0.13) or Vector3.new(0.5, 0.2, 0.13)) * e
+			p.CFrame = ne * CFrame.new(semis(g, 2) * 1.2 + math.sin(t * 3 + g) * 0.3, 0.8 + u * 2.6 + math.abs(math.sin(t * 6 + g)) * 0.3, 0) * CFrame.Angles(0, math.sin(t + g) * 0.8, math.sin(t * 3 + g) * 0.3)
+				* CFrame.new((n == 1 and Vector3.zero or n == 2 and Vector3.new(0.22, 0.6, 0) or Vector3.new(0.44, 1.06, 0)) * e) * CFrame.Angles(0, 0, n == 3 and -0.5 or 0)
+		end },
+		champignons = { 55, 5, 2.2, "SmoothPlastic", nil, function(p, n, u, ne, g) -- ils sortent d'un coup, rebondissent, puis se ratatinent
+			local v = math.min(u * 7, 1)
+			local e = (v + math.sin(v * math.pi) * 0.35) * math.min((1 - u) * 5, 1) * (1 + semis(g, 1) * 0.35)
+			local base = ne * CFrame.new((g % 2 == 0 and 1 or -1) * (0.5 + semis(g, 2) * 0.3), 0, semis(g, 3) * 0.3) * CFrame.Angles(semis(g, 4) * 0.2, g, semis(g, 5) * 0.2)
+			forme(p, CYLINDRE, n == 1 and rgb(242, 228, 200) or n < 4 and (g % 3 == 0 and rgb(120, 70, 200) or rgb(218, 44, 40)) or rgb(255, 250, 240))
+			p.Size = (n == 1 and Vector3.new(0.7, 0.36, 0.36) or n == 2 and Vector3.new(0.3, 1.16, 1.16) or n == 3 and Vector3.new(0.26, 0.78, 0.78) or Vector3.new(0.1, 0.28, 0.28)) * e
+			p.CFrame = base * CFrame.new((n == 1 and Vector3.new(0, 0.35, 0) or n == 2 and Vector3.new(0, 0.78, 0) or n == 3 and Vector3.new(0, 1.04, 0) or n == 4 and Vector3.new(0.12, 1.16, 0.1) or Vector3.new(-0.42, 0.92, -0.14)) * e) * TOUR
+		end },
+		feuilles = { 80, 4, 1.7, "Fabric", nil, function(p, n, u, ne, g, t) -- une bourrasque d'automne, en spirale
+			local a, r = g * 0.7 + n * math.pi / 2 + u * 5, 0.5 + u * 1.7
+			p.Size, p.Color = Vector3.new(0.74, 0.06, 0.5) * eclore(u, 8, 4), AUTOMNE[(g + n * 2) % 5 + 1]
+			p.CFrame = ne * CFrame.new(math.cos(a) * r, 1.5 + math.sin(a) * r * 0.8 + math.sin(t * 2 + g) * 0.2, 0) * CFrame.Angles(t * 3 + n, a, t * 2 + g)
+		end },
+		givre = { 56, 4, 1.4, "Glass", nil, function(p, n, u, ne, g) -- des cristaux percent le sol de chaque côté, puis se rétractent
+			local v = math.min(u * 6, 1) * math.min((1 - u) * 3, 1)
+			if n == 4 then
+				p.Color, p.Size = rgb(206, 238, 255), Vector3.new(2.3 * v, 0.08, 1.5)
+				p.CFrame = ne * CFrame.new(0, 0.05 + g % 4 * 0.012, 0) * CFrame.Angles(0, semis(g, 7) * 0.5, 0)
+				return
+			end
+			local h = ({ 2, 1.4, 1 })[n] * (1 + semis(g, n) * 0.3) * v
+			local x = (g % 2 == 0 and 1 or -1) * ({ 0.9, 1.3, 0.45 })[n]
+			p.Color = n == 1 and rgb(110, 200, 250) or n == 2 and rgb(180, 232, 255) or BLANC_
+			p.Size = Vector3.new(0.5 - n * 0.08, h, 0.5 - n * 0.08)
+			p.CFrame = ne * CFrame.new(x, 0, semis(g, n + 3) * 0.5) * CFrame.Angles(semis(g, n + 6) * 0.3, 0, -x * 0.34) * CFrame.new(0, h / 2, 0) * CFrame.Angles(0, math.pi / 4, 0)
+		end },
+		anneaux = { 112, 8, 1.1, "Neon", nil, function(p, n, u, ne, g, t) -- des portails : un anneau par foulée, qui s'ouvre et change de couleur
+			local a = n * math.pi / 4 + t * 1.6 + g * 0.2
+			local r = (0.7 + u * 1.5) * math.min(u * 10, 1)
+			p.Color, p.Transparency = rgb(70, 236, 255):Lerp(rgb(200, 60, 255), u), u * u
+			p.Size = Vector3.new(r * 0.84, 0.22 * (1 - u * 0.6), 0.22 * (1 - u * 0.6))
+			p.CFrame = ne * CFrame.new(math.cos(a) * r, 2.3 + math.sin(a) * r, 0) * CFrame.Angles(0, 0, a + math.pi / 2)
+		end },
+	}
+end
+
+---------------------------------------------------------------- Les compagnons ajoutés en version 59 : mêmes règles que ceux du Catalogue (posés sur le sol, museau vers -Z), dessinés seulement chez les joueurs.
+
+-- Groupes animés : Corps, Tete, Queue, Avant, Arriere (pattes), Aile (elles battent). `vol` : hauteur de croisière.
+do
+	local V, M, carnet, regard = Vector3.new, Enum.Material, Catalogue.carnet, Catalogue.regard
+	local CY, PLAT, BO, NOIR, OS_ = Enum.PartType.Cylinder, Vector3.new(0, 0, 90), Enum.PartType.Ball, rgb(16, 12, 14), rgb(244, 236, 216)
+	local function pattes(d, x, za, zb, l, h, couleur, bout) -- quatre pattes droites et leurs pieds ; rend leurs pivots
+		for nom, z in { Avant = za, Arriere = zb } do
+			d(nom, V(l, h, l), V(x, h / 2, z), couleur, M.Carpet) d(nom, V(l + 0.05, 0.12, l + 0.12), V(x, 0.06, z - 0.05), bout)
+		end
+		return { LeftAvant = V(-x, h, za), RightAvant = V(x, h, za), LeftArriere = V(-x, h, zb), RightArriere = V(x, h, zb) }
+	end
+	local B = Catalogue.BETES
+	function B.faon() -- le fils du patron, en bonnet de nuit : il dort debout, et il a sa lanterne
+		local l, p, d = carnet()
+		local POIL, CLAIR, BLEU = rgb(158, 102, 62), rgb(238, 212, 176), rgb(62, 78, 148)
+		p("Corps", V(0.72, 0.66, 1.2), V(0, 1.06, 0.2), POIL, M.Carpet) p("Corps", V(0.56, 0.14, 1), V(0, 0.7, 0.2), CLAIR, M.Carpet) p("Corps", V(0.4, 0.66, 0.4), V(0, 1.44, -0.42), POIL, M.Carpet, V(-14, 0, 0))
+		for k, q in { { 0.2, -0.1 }, { -0.16, 0.16 }, { 0.14, 0.42 }, { -0.2, 0.62 }, { 0.02, 0.24 } } do
+			p("Corps", V(0.13, 0.04, 0.13), V(q[1], 1.4, q[2]), CLAIR) d("Corps", V(0.04, 0.12, 0.12), V(0.37, 1.02 + k % 2 * 0.18, -0.2 + k * 0.18), CLAIR)
+		end
+		p("Tete", V(0.72, 0.62, 0.62), V(0, 1.96, -0.68), POIL, M.Carpet) p("Tete", V(0.42, 0.34, 0.4), V(0, 1.82, -1.12), CLAIR, M.Carpet) p("Tete", V(0.22, 0.16, 0.1), V(0, 1.9, -1.33), NOIR)
+		d("Tete", V(0.5, 0.24, 0.12), V(0.56, 2.06, -0.56), POIL, M.Carpet, V(0, 0, -14)) d("Tete", V(0.34, 0.12, 0.05), V(0.56, 2.05, -0.64), rgb(240, 170, 150), nil, V(0, 0, -14))
+		d("Tete", V(0.22, 0.05, 0.05), V(0.2, 1.98, -1.01), NOIR) d("Tete", V(0.06, 0.09, 0.05), V(0.3, 1.94, -1.01), NOIR) -- les yeux clos
+		p("Tete", V(0.78, 0.22, 0.68), V(0, 2.32, -0.66), OS_, M.Carpet) p("Tete", V(0.62, 0.34, 0.54), V(0.02, 2.56, -0.62), BLEU, M.Fabric) p("Tete", V(0.44, 0.32, 0.4), V(0.12, 2.82, -0.5), BLEU, M.Fabric, V(20, 0, -24)) p("Tete", V(0.26, 0.4, 0.26), V(0.36, 2.9, -0.32), BLEU, M.Fabric, V(20, 0, -70)) p("Tete", V(0.28, 0.28, 0.28), V(0.6, 2.8, -0.26), OS_, M.Carpet, nil, BO)
+		p("Tete", V(0.12, 0.06, 0.06), V(0.62, 2.5, -0.98), OS_, nil, V(0, 0, 20)) -- un premier ronflement
+		p("Queue", V(0.26, 0.4, 0.2), V(0, 1.3, 0.88), CLAIR, M.Carpet, V(24, 0, 0))
+		local pivots = pattes(d, 0.24, -0.24, 0.62, 0.2, 0.74, POIL, NOIR)
+		pivots.Tete, pivots.Queue = V(0, 1.6, -0.46), V(0, 1.2, 0.8)
+		return l, pivots
+	end
+	function B.chat() -- le chat de gouttière : une oreille mordue, un œil bandé, un grelot
+		local l, p, d = carnet()
+		local POIL, OMBRE, JAUNE = rgb(38, 36, 48), rgb(66, 62, 84), rgb(250, 208, 60)
+		p("Corps", V(0.7, 0.62, 1.24), V(0, 0.82, 0.2), POIL, M.Carpet) p("Corps", V(0.5, 0.12, 1.04), V(0, 1.16, 0.22), OMBRE, M.Carpet) p("Corps", V(0.4, 0.34, 0.1), V(0, 0.76, -0.46), OS_, M.Carpet)
+		p("Corps", V(0.76, 0.16, 0.2), V(0, 1.02, -0.4), rgb(206, 44, 50), M.Fabric) p("Corps", V(0.24, 0.24, 0.24), V(0, 0.84, -0.56), JAUNE, M.Metal, nil, BO)
+		p("Tete", V(0.92, 0.74, 0.68), V(0, 1.44, -0.62), POIL, M.Carpet) p("Tete", V(0.42, 0.28, 0.2), V(0, 1.24, -0.98), OS_, M.Carpet) p("Tete", V(0.16, 0.1, 0.06), V(0, 1.36, -1.08), rgb(240, 150, 160)) d("Tete", V(0.06, 0.14, 0.04), V(0.1, 1.06, -1.04), OS_)
+		p("Tete", V(0.3, 0.44, 0.16), V(-0.3, 1.94, -0.56), POIL, M.Carpet, V(0, 0, 12)) p("Tete", V(0.16, 0.24, 0.05), V(-0.3, 1.9, -0.65), rgb(240, 150, 160), nil, V(0, 0, 12)) p("Tete", V(0.3, 0.24, 0.16), V(0.3, 1.86, -0.56), POIL, M.Carpet, V(0, 0, -12)) p("Tete", V(0.12, 0.16, 0.15), V(0.4, 2, -0.56), POIL, M.Carpet, V(0, 0, -30))
+		p("Tete", V(0.26, 0.26, 0.05), V(-0.22, 1.5, -0.97), JAUNE, M.Neon) p("Tete", V(0.08, 0.24, 0.05), V(-0.22, 1.5, -0.99), NOIR) p("Tete", V(0.32, 0.28, 0.06), V(0.22, 1.5, -0.97), rgb(22, 18, 24), M.Leather) p("Tete", V(0.98, 0.07, 0.72), V(0, 1.66, -0.62), rgb(22, 18, 24), M.Leather, V(0, 0, 14))
+		for k = -1, 1, 2 do
+			d("Tete", V(0.42, 0.025, 0.025), V(0.4, 1.26 + k * 0.05, -1.04), OS_, nil, V(0, 0, k * 10))
+		end
+		for k = 0, 5 do -- la queue en point d'interrogation
+			p("Queue", V(0.2, 0.34, 0.2), V(0, 1.06 + k * 0.27, 0.92 + ({ 0, 0.12, 0.16, 0.1, -0.06, -0.26 })[k + 1]), k == 5 and OS_ or k % 2 == 0 and POIL or OMBRE, M.Carpet, V(({ 40, 20, 0, -24, -48, -80 })[k + 1], 0, 0))
+		end
+		local pivots = pattes(d, 0.24, -0.2, 0.62, 0.22, 0.52, POIL, OS_)
+		pivots.Tete, pivots.Queue = V(0, 1.2, -0.34), V(0, 0.98, 0.8)
+		return l, pivots
+	end
+	function B.crapaud() -- un prince, dit-il. La couronne est en capsules de bouteille
+		local l, p, d = carnet()
+		local VERT, CLAIR, VENTRE, OR = rgb(82, 146, 66), rgb(128, 190, 86), rgb(232, 224, 160), rgb(250, 196, 56)
+		p("Corps", V(1.24, 0.6, 1.2), V(0, 0.5, 0.16), VERT, M.Slate) p("Corps", V(1.04, 0.34, 0.92), V(0, 0.94, 0.24), VERT, M.Slate) p("Corps", V(1.02, 0.4, 0.14), V(0, 0.42, -0.46), VENTRE)
+		for k, q in { { 0.3, 0 }, { -0.34, 0.2 }, { 0.1, 0.5 }, { -0.1, -0.08 }, { 0.42, 0.42 } } do
+			p("Corps", V(0.2, 0.12, 0.2), V(q[1], 1.13, q[2] + 0.1), CLAIR, nil, V(0, k * 30, 0))
+		end
+		p("Tete", V(1.3, 0.44, 0.74), V(0, 1.06, -0.46), VERT, M.Slate) p("Tete", V(1.34, 0.2, 0.72), V(0, 0.8, -0.5), VENTRE) p("Tete", V(1.14, 0.05, 0.05), V(0, 0.92, -0.86), rgb(48, 84, 40))
+		d("Tete", V(0.44, 0.44, 0.44), V(0.4, 1.42, -0.5), CLAIR, nil, nil, BO) d("Tete", V(0.32, 0.3, 0.06), V(0.4, 1.44, -0.72), rgb(255, 206, 70), M.Neon) d("Tete", V(0.26, 0.1, 0.06), V(0.4, 1.44, -0.75), NOIR) d("Tete", V(0.05, 0.05, 0.04), V(0.13, 1.18, -0.85), NOIR)
+		p("Tete", V(0.22, 0.6, 0.6), V(0, 1.42, -0.2), OR, M.Metal, PLAT, CY)
+		for k = 0, 4 do
+			local a = k * math.pi * 0.4
+			p("Tete", V(0.16, 0.3, 0.1), V(math.sin(a) * 0.27, 1.62, -0.2 - math.cos(a) * 0.27), OR, M.Metal, V(0, -math.deg(a), 0)) p("Tete", V(0.09, 0.09, 0.09), V(math.sin(a) * 0.27, 1.8, -0.2 - math.cos(a) * 0.27), rgb(222, 44, 56), nil, nil, BO)
+		end
+		d("Avant", V(0.28, 0.44, 0.28), V(0.56, 0.24, -0.3), VERT) d("Avant", V(0.44, 0.1, 0.44), V(0.6, 0.05, -0.42), CLAIR) d("Arriere", V(0.4, 0.5, 0.74), V(0.68, 0.32, 0.5), VERT) d("Arriere", V(0.46, 0.1, 0.66), V(0.72, 0.05, 0.3), CLAIR)
+		return l, { Tete = V(0, 0.9, -0.2), LeftAvant = V(-0.56, 0.4, -0.3), RightAvant = V(0.56, 0.4, -0.3), LeftArriere = V(-0.68, 0.4, 0.6), RightArriere = V(0.68, 0.4, 0.6) }
+	end
+	function B.poubelle() -- une petite poubelle vivante : le couvercle est sa mâchoire, elle a déjà mangé une chaussette
+		local l, p, d = carnet()
+		local TOLE, BORD, SOMBRE = rgb(132, 140, 148), rgb(94, 100, 110), rgb(34, 30, 36)
+		p("Corps", V(1, 1.06, 1.06), V(0, 0.86, 0), TOLE, M.Metal, PLAT, CY)
+		for _, y in { 0.42, 0.9, 1.34 } do
+			p("Corps", V(0.1, 1.16, 1.16), V(0, y, 0), BORD, M.Metal, PLAT, CY)
+		end
+		p("Corps", V(0.06, 0.94, 0.94), V(0, 1.4, 0), SOMBRE, nil, PLAT, CY) d("Corps", V(0.12, 0.34, 0.12), V(0.62, 0.92, 0), BORD, M.Metal)
+		for k = -2, 2 do -- les dents du bas, puis celles du couvercle
+			p("Corps", V(0.15, 0.24, 0.1), V(k * 0.19, 1.48, -0.5 + math.abs(k) * 0.09), OS_, nil, V(0, k * 14, 0)) p("Tete", V(0.15, 0.22, 0.1), V(k * 0.19 + 0.09, 1.74, -0.6 + math.abs(k) * 0.08), OS_, nil, V(24, k * 14, 0))
+		end
+		p("Corps", V(0.34, 0.1, 0.6), V(0.1, 1.5, -0.44), rgb(224, 70, 90), nil, V(-16, 8, 0)) p("Corps", V(0.3, 0.42, 0.1), V(-0.36, 1.24, -0.56), rgb(110, 170, 214), M.Fabric, V(0, 0, 10)) p("Corps", V(0.31, 0.1, 0.11), V(-0.36, 1.3, -0.565), OS_, M.Fabric, V(0, 0, 10)) -- sa langue, la chaussette
+		p("Tete", V(0.14, 1.26, 1.26), V(0, 1.98, -0.04), BORD, M.Metal, V(24, 0, 90), CY) p("Tete", V(0.16, 1, 1), V(0, 2.08, -0.02), TOLE, M.Metal, V(24, 0, 90), CY) p("Tete", V(0.44, 0.12, 0.14), V(0, 2.3, 0), BORD, M.Metal, V(24, 0, 0))
+		d("Tete", V(0.4, 0.4, 0.4), V(0.27, 2.24, -0.34), OS_, nil, nil, BO) d("Tete", V(0.14, 0.18, 0.08), V(0.25, 2.24, -0.55), NOIR)
+		d("Avant", V(0.2, 0.36, 0.2), V(0.28, 0.2, -0.04), SOMBRE) d("Avant", V(0.3, 0.14, 0.44), V(0.28, 0.07, -0.12), rgb(206, 50, 46), M.Rubber)
+		return l, { Tete = V(0, 1.5, 0.5), LeftAvant = V(-0.28, 0.4, 0), RightAvant = V(0.28, 0.4, 0) }
+	end
+	function B.canard() -- le canard à lancer, évadé : bottes de pluie et bouée
+		local l, p, d = carnet()
+		local JAUNE, CLAIR, BEC = rgb(255, 208, 52), rgb(255, 230, 120), rgb(244, 126, 34)
+		p("Corps", V(0.92, 0.66, 1.1), V(0, 0.86, 0.14), JAUNE) p("Corps", V(0.74, 0.2, 0.9), V(0, 1.24, 0.18), JAUNE)
+		for k = 0, 7 do -- la bouée rayée
+			local a = k * math.pi / 4
+			p("Corps", V(0.62, 0.34, 0.32), V(math.sin(a) * 0.62, 0.86, 0.14 - math.cos(a) * 0.68), k % 2 == 0 and rgb(222, 48, 52) or OS_, nil, V(0, -math.deg(a), 0))
+		end
+		p("Tete", V(0.72, 0.68, 0.68), V(0, 1.72, -0.32), JAUNE) p("Tete", V(0.54, 0.14, 0.5), V(0, 2.1, -0.3), CLAIR) p("Tete", V(0.12, 0.3, 0.12), V(0, 2.28, -0.22), JAUNE, nil, V(24, 0, 0))
+		p("Tete", V(0.5, 0.13, 0.42), V(0, 1.64, -0.82), BEC) p("Tete", V(0.44, 0.09, 0.32), V(0, 1.52, -0.78), BEC:Lerp(NOIR, 0.2))
+		regard(p, d, 0.2, 1.84, -0.68, 0.15)
+		d("Aile", V(0.14, 0.42, 0.7), V(0.52, 1.14, 0.24), CLAIR, nil, V(10, 0, 8)) p("Queue", V(0.4, 0.3, 0.34), V(0, 1.16, 0.78), CLAIR, nil, V(34, 0, 0))
+		d("Avant", V(0.14, 0.3, 0.14), V(0.24, 0.42, 0.06), BEC) d("Avant", V(0.32, 0.34, 0.32), V(0.24, 0.19, 0.04), rgb(52, 120, 200), M.Rubber) d("Avant", V(0.34, 0.14, 0.52), V(0.24, 0.07, -0.06), rgb(52, 120, 200), M.Rubber)
+		return l, { Tete = V(0, 1.36, -0.2), Queue = V(0, 1.1, 0.64), LeftAile = V(-0.5, 1.32, 0.2), RightAile = V(0.5, 1.32, 0.2), LeftAvant = V(-0.24, 0.56, 0.06), RightAvant = V(0.24, 0.56, 0.06) }
+	end
+	function B.renardeau() -- roulé dans une couverture trop longue
+		local l, p, d = carnet()
+		local ROUX, BLANC, BRUN = rgb(232, 118, 40), rgb(255, 246, 232), rgb(58, 36, 32)
+		p("Corps", V(0.74, 0.62, 1.1), V(0, 0.78, 0.2), ROUX, M.Carpet) p("Corps", V(0.44, 0.44, 0.12), V(0, 0.8, -0.38), BLANC, M.Carpet)
+		p("Tete", V(0.94, 0.72, 0.66), V(0, 1.36, -0.56), ROUX, M.Carpet) p("Tete", V(0.4, 0.3, 0.42), V(0, 1.18, -1), BLANC, M.Carpet) p("Tete", V(0.36, 0.1, 0.42), V(0, 1.36, -1), ROUX, M.Carpet) p("Tete", V(0.18, 0.14, 0.08), V(0, 1.34, -1.22), BRUN) d("Tete", V(0.26, 0.4, 0.4), V(0.44, 1.2, -0.66), BLANC, M.Carpet, V(0, 0, -16))
+		for k = 0, 2 do -- de très grandes oreilles
+			d("Tete", V(0.46 - k * 0.13, 0.28, 0.18), V(0.32 + k * 0.05, 1.82 + k * 0.26, -0.48), k == 2 and BRUN or ROUX, M.Carpet, V(0, 0, -8))
+		end
+		d("Tete", V(0.24, 0.4, 0.05), V(0.34, 1.9, -0.59), BLANC, M.Carpet, V(0, 0, -8)) regard(p, d, 0.23, 1.44, -0.9, 0.16)
+		for k, t in { 0.4, 0.58, 0.7, 0.62, 0.36 } do
+			p("Queue", V(t, t, 0.34), V(0, 0.9 + k * 0.1, 0.78 + k * 0.3), k > 3 and BLANC or ROUX, M.Carpet, V(-k * 5, 0, 0))
+		end
+		local pivots = pattes(d, 0.24, -0.16, 0.56, 0.22, 0.5, BRUN, BRUN)
+		pivots.Tete, pivots.Queue = V(0, 1.1, -0.34), V(0, 0.9, 0.74)
+		return l, pivots
+	end
+	function B.chouette() -- elle a volé les lunettes du professeur
+		local l, p, d = carnet()
+		local PLUME, CLAIR, BEC = rgb(120, 88, 64), rgb(226, 204, 168), rgb(246, 166, 44)
+		p("Corps", V(0.9, 1.06, 0.8), V(0, 0.9, 0.1), PLUME, M.Carpet) p("Corps", V(0.66, 0.8, 0.12), V(0, 0.84, -0.32), CLAIR, M.Carpet)
+		for k = 0, 2 do
+			for q = -1, 1 do
+				p("Corps", V(0.13, 0.1, 0.05), V(q * 0.19 + k % 2 * 0.08, 0.62 + k * 0.2, -0.39), PLUME, nil, V(0, 0, 45))
+			end
+		end
+		p("Tete", V(1.06, 0.8, 0.82), V(0, 1.74, 0.02), PLUME, M.Carpet) d("Tete", V(0.14, 0.52, 0.52), V(0.25, 1.78, -0.4), CLAIR, nil, V(0, 90, 0), CY) d("Tete", V(0.16, 0.36, 0.36), V(0.25, 1.78, -0.42), rgb(255, 206, 60), M.Neon, V(0, 90, 0), CY) d("Tete", V(0.18, 0.2, 0.2), V(0.25, 1.78, -0.43), NOIR, nil, V(0, 90, 0), CY)
+		for k = 0, 7 do -- les montures rondes
+			local a = k * math.pi / 4
+			d("Tete", V(0.25, 0.06, 0.08), V(0.25 + math.cos(a) * 0.28, 1.78 + math.sin(a) * 0.28, -0.5), rgb(30, 26, 30), nil, V(0, 0, math.deg(a) + 90))
+		end
+		p("Tete", V(0.16, 0.24, 0.16), V(0, 1.6, -0.46), BEC, nil, V(-16, 0, 0)) d("Tete", V(0.2, 0.4, 0.2), V(0.4, 2.22, 0), PLUME, M.Carpet, V(0, 0, -26)) d("Tete", V(0.4, 0.1, 0.08), V(0.24, 2.1, -0.4), PLUME:Lerp(NOIR, 0.4), M.Carpet, V(0, 0, 16))
+		d("Aile", V(0.16, 0.9, 0.62), V(0.52, 0.94, 0.12), PLUME:Lerp(NOIR, 0.2), M.Carpet) d("Aile", V(0.14, 0.4, 0.4), V(0.53, 0.44, 0.24), CLAIR, M.Carpet) p("Queue", V(0.5, 0.5, 0.14), V(0, 0.42, 0.52), PLUME:Lerp(NOIR, 0.2), M.Carpet, V(-24, 0, 0)) d("Corps", V(0.24, 0.14, 0.34), V(0.2, 0.32, -0.12), BEC)
+		return l, { Tete = V(0, 1.4, 0.04), Queue = V(0, 0.6, 0.44), LeftAile = V(-0.48, 1.34, 0.1), RightAile = V(0.48, 1.34, 0.1) }, 1.9
+	end
+	function B.souris() -- une chauve-souris qui a peur du noir : elle tient une veilleuse
+		local l, p, d = carnet()
+		local POIL, AILE, ROSE = rgb(74, 58, 96), rgb(116, 78, 150), rgb(240, 158, 178)
+		p("Corps", V(0.66, 0.7, 0.6), V(0, 0.9, 0.06), POIL, M.Carpet) p("Corps", V(0.44, 0.46, 0.1), V(0, 0.86, -0.26), rgb(150, 126, 176), M.Carpet)
+		p("Tete", V(0.84, 0.7, 0.68), V(0, 1.5, -0.04), POIL, M.Carpet) p("Tete", V(0.24, 0.16, 0.08), V(0, 1.42, -0.4), ROSE) d("Tete", V(0.09, 0.16, 0.05), V(0.12, 1.22, -0.39), OS_) d("Tete", V(0.36, 0.62, 0.12), V(0.34, 2.02, 0), POIL, M.Carpet, V(0, 0, -16)) d("Tete", V(0.2, 0.42, 0.05), V(0.34, 1.98, -0.08), ROSE, nil, V(0, 0, -16)) regard(p, d, 0.22, 1.6, -0.39, 0.19)
+		for k, h in { 0.86, 0.7, 0.46 } do -- la voilure, en trois panneaux
+			d("Aile", V(0.44, h, 0.06), V(0.14 + k * 0.42, 1.08 - (0.86 - h) * 0.2, 0.14), k % 2 == 1 and AILE or AILE:Lerp(POIL, 0.35), M.Fabric) d("Aile", V(0.46, 0.09, 0.12), V(0.14 + k * 0.42, 1.52 - (0.86 - h) * 0.6, 0.14), POIL, nil, V(0, 0, -k * 5))
+		end
+		d("Corps", V(0.1, 0.26, 0.1), V(0.14, 0.46, 0), POIL) p("Corps", V(0.4, 0.07, 0.07), V(0, 0.34, -0.04), rgb(60, 56, 62), M.Metal) p("Corps", V(0.34, 0.36, 0.34), V(0, 0.08, -0.04), rgb(255, 214, 110), M.Neon) p("Corps", V(0.42, 0.1, 0.42), V(0, 0.28, -0.04), rgb(60, 56, 62), M.Metal) p("Corps", V(0.42, 0.08, 0.42), V(0, -0.12, -0.04), rgb(60, 56, 62), M.Metal)
+		return l, { Tete = V(0, 1.24, 0), LeftAile = V(-0.3, 1.3, 0.14), RightAile = V(0.3, 1.3, 0.14) }, 2.3
+	end
+	function B.fantome() -- un drap, un nœud papillon, et un pied de biche qu'il ne sait pas tenir
+		local l, p, d = carnet()
+		local DRAP, OMBRE = rgb(238, 242, 255), rgb(196, 206, 236)
+		p("Corps", V(1.1, 1.1, 1.1), V(0, 1.3, 0), DRAP, nil, nil, BO) p("Corps", V(1.06, 0.8, 1), V(0, 0.92, 0), DRAP)
+		for k = -1, 1 do -- l'ourlet, plus bas une fois sur deux
+			for _, z in { -0.36, 0.36 } do
+				p("Queue", V(0.35, 0.36 + k % 2 * 0.2, 0.3), V(k * 0.35, 0.42 - k % 2 * 0.08, z), k % 2 == 0 and OMBRE or DRAP)
+			end
+		end
+		d("Corps", V(0.2, 0.34, 0.06), V(0.22, 1.42, -0.53), NOIR) d("Corps", V(0.07, 0.1, 0.04), V(0.26, 1.5, -0.57), Color3.new(1, 1, 1)) p("Corps", V(0.2, 0.18, 0.06), V(0, 1.12, -0.53), NOIR) d("Corps", V(0.16, 0.08, 0.05), V(0.38, 1.2, -0.51), rgb(255, 170, 190))
+		d("Corps", V(0.3, 0.28, 0.12), V(0.2, 0.86, -0.54), rgb(206, 40, 56), M.Fabric, V(0, 0, 16)) p("Corps", V(0.14, 0.18, 0.16), V(0, 0.86, -0.56), rgb(150, 26, 42), M.Fabric)
+		d("Aile", V(0.42, 0.26, 0.26), V(0.66, 1.06, -0.12), DRAP, nil, V(0, 14, -14)) p("RightAile", V(0.11, 1.3, 0.11), V(0.92, 1.3, -0.24), rgb(70, 74, 84), M.Metal, V(0, 0, -12)) p("RightAile", V(0.36, 0.11, 0.11), V(0.92, 1.94, -0.24), rgb(70, 74, 84), M.Metal, V(0, 0, 24))
+		return l, { Queue = V(0, 0.6, 0), LeftAile = V(-0.5, 1.06, -0.1), RightAile = V(0.5, 1.06, -0.1) }, 1.2
+	end
+	function B.aspirateur() -- un robot aspirateur reprogrammé : deux yeux à l'écran, un chat en peluche dessus
+		local l, p, d = carnet()
+		local COQUE, SOMBRE, CYAN = rgb(232, 234, 240), rgb(40, 42, 52), rgb(80, 232, 255)
+		p("Corps", V(0.4, 1.7, 1.7), V(0, 0.34, 0), COQUE, nil, PLAT, CY) p("Corps", V(0.16, 1.78, 1.78), V(0, 0.24, 0), SOMBRE, nil, PLAT, CY) p("Corps", V(0.08, 1.2, 1.2), V(0, 0.56, 0), SOMBRE, nil, PLAT, CY) p("Corps", V(0.1, 0.4, 0.4), V(0, 0.6, 0.4), CYAN, M.Neon, PLAT, CY)
+		p("Tete", V(0.98, 0.62, 0.2), V(0, 0.94, -0.46), SOMBRE, nil, V(-10, 0, 0)) d("Tete", V(0.18, 0.28, 0.06), V(0.22, 0.98, -0.58), CYAN, M.Neon, V(-10, 0, 0)) p("Tete", V(0.3, 0.06, 0.06), V(0, 0.78, -0.56), CYAN, M.Neon, V(-10, 0, 0)) p("Tete", V(0.05, 0.5, 0.05), V(0.38, 1.44, -0.4), SOMBRE) p("Tete", V(0.16, 0.16, 0.16), V(0.38, 1.72, -0.4), rgb(255, 64, 70), M.Neon, nil, BO)
+		for k = 0, 2 do -- les brosses balaient devant
+			d("Avant", V(0.5, 0.05, 0.08), V(0.66, 0.06, -0.62), rgb(250, 190, 60), nil, V(0, k * 60, 0))
+		end
+		p("Queue", V(0.12, 0.12, 0.9), V(0, 0.4, 1.1), SOMBRE, M.Rubber) p("Queue", V(0.3, 0.24, 0.3), V(0, 0.4, 1.6), COQUE) d("Queue", V(0.06, 0.06, 0.2), V(0.08, 0.4, 1.82), rgb(214, 170, 70), M.Metal)
+		return l, { Tete = V(0, 0.6, -0.4), Queue = V(0, 0.4, 0.7), LeftAvant = V(-0.66, 0.06, -0.62), RightAvant = V(0.66, 0.06, -0.62), brosses = true }
+	end
+end
+
 ---------------------------------------------------------------- L'anglais. Le jeu s'écrit en français ; chaque texte affiché passe par ici. Une ligne : français|anglais. {n} : un nombre ; {autre} : n'importe quoi, traduit à son tour.
 
-local MOTS = [==[
-Facile|Easy
-Normal|Normal
-Cauchemar|Nightmare
-Commande spéciale|Special order
-{x} : payé triple|{x}: pays triple
-Livraison express|Express delivery
-Une minute de moins, ratons payés x1,5|One minute less, raccoons earn x1.5
-Quartier en panne|Blackout
-Le courant saute souvent, ratons payés x1,25|The power keeps failing, raccoons earn x1.25
-Oreilles fines|Sharp ears
-On entend les ratons de plus loin, ratons payés x1,3|Raccoons are heard from farther, they earn x1.3
-Pièges mortels|Deadly traps
-Un piège à loup met à terre, ratons payés x1,25|One bear trap knocks you down, raccoons earn x1.25
-Maison vidée|Empty house
-Un objet de moins à livrer, mais bien moins de choix|One item less to deliver, but far less to pick from
-Sommeil lourd|Heavy sleeper
-Il faut deux fois plus de bruit pour le réveiller, ratons payés x0,8|It takes twice the noise to wake him, raccoons earn x0.8
-Le manoir|The Manor
-Un manoir de chasse. S'il neige, tes traces durent. Gros lot : un piano ou un ours.|A hunting manor. If it snows, your tracks last. Jackpot: a piano or a bear.
-Le château hanté|The Haunted Castle
-Le château|The Castle
-Des armures vides veillent. Le Bouffon, lui, n'est pas vide. Gros lot : le trône du roi.|Empty armors stand guard. The Jester is not empty. Jackpot: the king's throne.
-Les Backrooms|The Backrooms
-Quand les néons sautent, la Créature est là. Gros lot : un distributeur.|When the lights flicker, the Creature is here. Jackpot: a vending machine.
-Tout est tombé d'un camion, {nom}. Le mien.|It all fell off a truck, {nom}. Mine.
-Satisfait ou satisfait. Je rembourse pas.|Satisfaction or satisfaction. No refunds.
-Un chapeau, ça protège de rien. Mais on meurt élégant.|A hat protects you from nothing. But you die stylish.
-Tu me ramènes le trône du château, je te fais un prix.|Bring me the castle's throne and I'll cut you a deal.
-Le moteur ? Il marche. C'est la voiture qui manque.|The engine? Works fine. It's the car that's missing.
-Essaie devant le miroir. Lui, il ment pas.|Try it in the mirror. The mirror doesn't lie.
-J'ai réparé la lampe. Enfin, elle clignote moins.|I fixed the lamp. Well, it flickers less.
-Si ça fait « clic », recule.|If it goes "click", step back.
-T'es sur la liste ? Moi non plus.|You on the list? Me neither.
-Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.|Walk softly, {nom}. Runners get heard. The ones who get heard never get found.
-Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs.|No full bags inside. They glow, and he sees through walls.
-Le plat du jour, c'est hier.|Today's special is yesterday's.
-C'est du poulet. Je crois. Ça a eu des plumes.|It's chicken. I think. It had feathers once.
-Mange, {nom}. On court mieux le ventre plein que le sac plein.|Eat, {nom}. You run better with a full belly than a full bag.
-Le Vieux|The Old One
-J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.|There were five of us on my crew. I still have the van key.
-Quand la maison se tait, compte jusqu'à trois. Puis cours.|When the house goes quiet, count to three. Then run.
-Il ne chasse pas pour manger. Il chasse pour que ça se taise.|He doesn't hunt to eat. He hunts to make it quiet.
-Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore.|The Backrooms? I left a shoe there. It's still walking.
-DJ Poubelle|DJ Trashcan
-Quoi ? PARLE PLUS FORT !|What? SPEAK UP!
-Celui-là, je l'ai samplé dans un broyeur.|I sampled this one from a garbage crusher.
-Danse, {nom} ! Même lui, ça l'énerve. Et ça paie !|Dance, {nom}! It even annoys him. And it pays!
-Je m'arrête quand la musique s'arrête.|I stop when the music stops.
-J'ai plus de genoux depuis mardi.|My knees have been gone since Tuesday.
-Il dort|He's asleep
-Il remue…|He's stirring…
-Il va se réveiller !|He's about to wake up!
-Toucher|Touch
-NE. ME. RÉVEILLE. PAS.|DON'T. WAKE. ME.
-Vieux pickup|Old pickup
-Klaxonner|Honk
-TUUUT|HOOONK
-« …kkrr… si vous m'entendez… il est déjà dans la… kkrr… »|"…kkrr… if you can hear me… he's already in the… kkrr…"
-Batterie à plat. La radio, elle, continue.|Dead battery. The radio keeps going anyway.
-Pattes agiles|Quick paws
-Vitesse|Speed
-Ressorts|Springs
-Hauteur de saut|Jump height
-Griffes|Claws
-Prise|Grip
-Dos solide|Strong back
-Poids du butin|Loot weight
-Flair|Scent
-Montre les traces fraîches|Shows fresh tracks
-Charge|Charge
-Fonce. Attention aux murs|Rush. Mind the walls
-Piège|Trap
-Immobilise un raton|Pins a raccoon
-Cadenas|Padlock
-Enchaîne le butin proche|Chains nearby loot
-Embuscade|Ambush
-Silence total : il ne t'entend pas venir|Total silence: they won't hear you coming
-Le cerf|The Deer
-un cerf affamé|a starving deer
-Des bandits fouillent ta maison. Écoute, traque, capture.|Bandits are in your house. Listen, hunt, capture.
-Le cerf a défendu sa maison !|The Deer defended his home!
-Le Bouffon|The Jester
-un bouffon qui joue encore|a jester who still performs
-Le roi est mort, le spectacle continue. Trouve ton public.|The king is dead, the show goes on. Find your audience.
-Le Bouffon a eu le dernier mot !|The Jester had the last laugh!
-Révérence|Bow
-Salut|Bow
-Tout droit, à grand bruit|Straight ahead, loudly
-Pantin|Puppet
-Figé et muet, puis tu frappes. 5 pour en sortir|Frozen and silent, then strike. 5 to exit
-La Créature|The Creature
-quelque chose de trop grand|something too tall
-Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.|They came in. They don't know yet that nobody leaves.
-La Créature garde tout le monde.|The Creature keeps everyone.
-Glissement|Glide
-Glisse|Glide
-File droit sur un raton en vue|Darts straight at a raccoon in sight
-Grésillement|Static
-Néons|Lights
-Les néons sautent, on ne te situe plus|The lights fail, nobody can place you
-LE COSTAUD|THE TANK
-Coup de rein|Heave
-5 places, pas 3. G : 6 s sans poids|5 slots, not 3. G: 6 s without weight
-L'OMBRE|THE SHADOW
-Disparaître|Vanish
-On t'entend de bien moins loin. G : invisible 5 s|Heard from much closer only. G: invisible 5 s
-LE CERVEAU|THE BRAIN
-Repérage|Scout
-Voit les prix de loin. G : le butin à travers les murs|Sees prices from afar. G: loot through walls
-LE CHAOS|CHAOS
-Mégaphone|Megaphone
-Fouille en silence. G : trois faux bruits|Searches silently. G: three fake noises
-Charge 4 objets dans la camionnette|Load 4 items into the van
-Relève ou libère 2 copains|Revive or free 2 friends
-Joue 3 parties|Play 3 rounds
-Fouille 4 tiroirs|Search 4 drawers
-Livre un gros lot|Deliver a jackpot
-Vole pour 250 $ de butin|Steal $250 of loot
-Touche le cerf 3 fois|Hit the deer 3 times
-Gagne une partie|Win a round
-Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
-Sous le temps : son sommeil. Arrête de courir, la jauge redescend. Pleine, il se lève.|Under the timer: his sleep. Stop running and it goes down. If it fills up, he gets up.
-Le butin brille en or sous ta lampe ({lampe}). Pour le voler, {tenir}.|Loot glows gold under your flashlight ({lampe}). To steal it, {tenir}.
-Trop gros pour ton sac ! Seul, on avance au pas et tout craque. À deux, ça roule.|Too big for your bag! Alone you crawl and everything creaks. With two, it rolls.
-Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.|The heavier your bag, the slower you are. Make several trips.
-Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit, sauf sac plein.|He hears you run from afar. Sneaking ({discret}) is silent, unless your bag is full.
-Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.|Break his sight: turn, go through a door, hide in a wardrobe.
-Un piège te blesse et fait tomber du butin. Une livraison soigne une blessure.|A trap wounds you and drops loot. A delivery heals a wound.
-Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.|A friend is loaded? Dance in the hunter's face: he follows you, and it pays.
-À bout de souffle ! Marche un instant, il revient vite.|Out of breath! Walk a moment, it comes back fast.
-Un copain est à terre. Va près de lui et {tenir} pour le relever.|A friend is down. Get close and {tenir} to revive them.
-Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.|Throw it ({frapper}). It stuns the hunter; anywhere else, the noise lures him.
-Un point rouge sur ton cadran, à gauche : un bruit vient de là.|A red dot on your dial, on the left: a noise came from there.
-Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.|They hide in wardrobes, under beds, in bathtubs. Search.
-Tu es un raton voleur|You are a raccoon burglar
-Entrez dans la maison et volez assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
-Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille.|The hunter is asleep. Every noise fills his gauge: when it's full, he wakes up.
-En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
-1. Trouve le butin|1. Find the loot
-Allume ta lampe ({lampe}) : ce qui se vole brille en or.|Turn on your flashlight ({lampe}): what you can steal glows gold.
-Approche-toi, puis {tenir} pour le prendre.|Get close, then {tenir} to grab it.
-Sac plein, tu es lent et le chasseur te voit briller. Va livrer.|With a full bag you're slow and the hunter sees you glow. Go deliver.
-2. Livre-le|2. Deliver it
-Les camionnettes attendent derrière la maison. Le plan les montre.|The vans wait behind the house. The map shows them.
-Va jusqu'à elles avec ton butin : il se charge tout seul.|Walk up to them with your loot: it loads by itself.
-Chaque livraison soigne une blessure.|Each delivery heals a wound.
-3. Échappe au chasseur|3. Escape the hunter
-Courir ({courir}) s'entend de loin.|Running ({courir}) is heard from afar.
-Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte.|Sneaking ({discret}) is silent, unless your bag is full: it jingles.
-Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire.|Is he chasing you? Break his sight, then hide: wardrobe, bed, bathtub.
-4. Reste en vie|4. Stay alive
-Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit, ou deux pièges.|One heart per raccoon: it turns red when one of you is down. One hit from the hunter is enough, or two traps.
-Un copain à terre ? Va près de lui et {tenir} pour le relever.|Friend down? Get close and {tenir} to revive them.
-Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir.|If captured, you go to a cage in the basement. A friend can open it.
-croix, haut|D-pad up
-bouton lampe|flashlight button
-bouton des pas|footsteps button
-bouton du poing|fist button
-clic|click
-Maj|Shift
-stick gauche enfoncé|press left stick
-bouton courir|run button
-maintiens E|hold E
-maintiens X|hold X
-garde le doigt dessus|keep your finger on it
-Fouille-poubelles|Trash digger
-Chapardeur|Pilferer
-Monte-en-l'air|Cat burglar
-Cambrioleur|Burglar
-Perceur de coffres|Safecracker
-Cerveau du casse|Heist mastermind
-Légende des poubelles|Trash legend
-Déménageur|Mover
-Livre {n} objets|Deliver {n} items
-Bande gagnante|Winning crew
-Gagne {n} parties|Win {n} rounds
-Ange gardien|Guardian angel
-Relève ou libère {n} copains|Revive or free {n} friends
-Batterie de cuisine|Kitchen drummer
-Touche le chasseur {n} fois|Hit the hunter {n} times
-Curieux|Nosy
-Fouille {n} tiroirs|Search {n} drawers
-Gardien|Keeper
-Chasseur : attrape {n} ratons|Hunter: catch {n} raccoons
-Tour du quartier|Around the block
-Lieux où tu as gagné : {n}|Places where you won: {n}
-Même pas peur|Not even scared
-Gagne {n} parties en Cauchemar|Win {n} rounds on Nightmare
-Gros bras|Big arms
-Roi du butin|Loot king
-Gardien féroce|Fierce keeper
-Main lourde|Heavy hand
-Aimant à hache|Axe magnet
-Vide-tiroirs|Drawer raider
-Petites mains|Small paws
-Touriste|Tourist
-Passe VIP|VIP Pass
-Pièces gagnées x2, pour toujours|Coins earned x2, forever
-Garde-robe|Wardrobe
-Raton galaxie et Poussière d'étoiles|Galaxy raccoon and Stardust
-Pack Collectionneur|Collector's Pack
-Titre Maître du butin, titre Cauchemar des bois et Couvercle de poubelle|Loot Master title, Nightmare of the Woods title and Trash can lid
-Petit sac de pièces|Small bag of coins
-Coffre de pièces|Chest of coins
-Montagne de pièces|Mountain of coins
-Être le chasseur|Be the hunter
-Tu es le chasseur à la prochaine partie|You're the hunter next round
-Panier du voleur|Burglar's basket
-2 boules puantes et 2 fromages|2 stink bombs and 2 cheeses
-Skins|Skins
-Chapeaux|Hats
-Accessoires|Accessories
-Sacs|Bags
-Compagnons|Pets
-Véhicules|Vehicles
-Traînées|Trails
-Effets, titres|Effects, titles
-Démarches|Walks
-Pratique|Useful
-Raton minuit|Midnight raccoon
-Pelage de ton raton|Your raccoon's fur
-Raton miel|Honey raccoon
-Raton bonbon|Candy raccoon
-Raton radioactif|Radioactive raccoon
-Il brille à la décharge, pas en partie|Glows at the junkyard, not in rounds
-Raton doré|Golden raccoon
-Pour ceux qui ont tout volé|For those who stole it all
-Gilet d'éboueur|Garbage vest
-Se porte par-dessus ton pelage|Worn over your fur
-Carton sur la tête|Box on the head
-Personne ici. Juste un carton.|Nobody here. Just a box.
-Raton galaxie|Galaxy raccoon
-Avec la Garde-robe : une planète rien qu'à lui|With the Wardrobe: a planet of his own
-Bandit de diamant|Diamond bandit
-Volé pièce par pièce, porté d'un coup|Stolen piece by piece, worn all at once
-Bandit de flammes|Flame bandit
-Roi de minuit|Midnight king
-La couronne s'efface sous un autre chapeau|The crown hides under another hat
-Lumière de la lune|Moonlight
-Un croissant derrière la tête|A crescent behind the head
-Déchet toxique|Toxic waste
-Le fond du fût lui coule dessus|The bottom of the barrel drips on him
-Ombre|Shadow
-L'air invisible. Seulement l'air.|Looks invisible. Only looks.
-Pain d'épice|Gingerbread
-Glaçage maison, ne pas croquer|Homemade icing, do not bite
-Écureuil|Squirrel
-Un raton très bien déguisé|A very well disguised raccoon
-Renard|Fox
-Rusé, donc à sa place|Sly, so he fits right in
-Panda roux|Red panda
-Avec sa tige de bambou|Comes with bamboo
-Bandit néon|Neon bandit
-Ses tubes s'éteignent en partie|His tubes go dark during rounds
-Cerf de cendre|Ash deer
-Quand tu es le cerf|When you are the deer
-Bûcheron vert|Green lumberjack
-Cerf blanc|White deer
-Rodolf|Rodolf
-Quand tu es le cerf : joyeux Noël|When you are the deer: merry Christmas
-Bûcheron hanté|Haunted lumberjack
-Quand tu es le cerf : il ne cligne jamais|When you are the deer: he never blinks
-Cerf des braises|Ember deer
-Avec la Garde-robe|With the Wardrobe
-Haut-de-forme|Top hat
-Sur ta tête, partout|On your head, everywhere
-Couronne|Crown
-Roi des poubelles|King of trash
-Chapeau de voleur|Burglar hat
-En feutre mou, comme au cinéma|Soft felt, like in the movies
-Chapeau d'explorateur|Explorer hat
-Il a vu plus de greniers que toi|It has seen more attics than you
-Bonnet de cambriolage|Heist beanie
-Avec une lampe frontale… éteinte|With a headlamp… switched off
-Casquette de rue|Street cap
-L'autocollant est resté dessus|The sticker is still on
-Pot de cuisine|Cooking pot
-La louche est comprise|Ladle included
-Halo de beignet|Donut halo
-Un ange, mais glacé à la fraise|An angel, but strawberry-glazed
-Casquette à hélice|Propeller cap
-Ne vole pas. On a essayé.|Doesn't fly. We tried.
-Casque viking|Viking helmet
-Pour les pillages sérieux|For serious looting
-Chapeau de magicien|Magician hat
-Fait disparaître l'argenterie|Makes silverware disappear
-Peau de banane|Banana peel
-Trouvée au fond du bac|Found at the bottom of the bin
-Bonnet de nuit|Nightcap
-Le vol était prévu à minuit|The heist was planned for midnight
-Capuche grenouille|Frog hood
-Coâ ? Rien. Circulez.|Ribbit? Nothing. Move along.
-Canard en caoutchouc|Rubber duck
-Dans sa mousse|In its bubbles
-Bonnet du Père Noël|Santa hat
-Le raton, cette fois, pas le cerf|The raccoon this time, not the deer
-Cornes de Noël|Christmas antlers
-Pour vexer le chasseur|To annoy the hunter
-Casque passoire|Colander helmet
-Protection symbolique|Symbolic protection
-Couvercle|Trash can lid
-Avec le Pack Collectionneur|With the Collector's Pack
-Lunettes noires|Sunglasses
-Sur ton nez, partout|On your nose, everywhere
-Torchon rouge|Red dishcloth
-Pris sur la porte du four, noué au cou|Taken off the oven door, tied around the neck
-Torchon bleu|Blue dishcloth
-Il sent encore la vaisselle|Still smells like dishes
-Pyjama de prison|Prison pajamas
-Boulet compris, il ne ralentit pas|Ball and chain included, no slowdown
-Costume du patron|Boss suit
-Cravate rouge, chaîne en or|Red tie, gold chain
-Tenue de baroudeur|Adventurer outfit
-Raccommodée quatre fois|Patched up four times
-Tenue du Père Noël|Santa outfit
-Il entre aussi par la cheminée|He also comes in through the chimney
-Rideau du salon|Living room curtain
-Décroché avec sa tringle|Taken down with its rod
-Tapis volant|Flying carpet
-Volé, pas volant : tenu par deux pinces|Stolen, not flying: held by two clips
-Extincteurs jumeaux|Twin extinguishers
-En cas de feu aux fesses. Cachés quand ton sac est plein.|In case your tail is on fire. Hidden when your bag is full.
-Bonnet trop bas|Beanie too low
-Cambrioleur mal réveillé|Half-awake burglar
-Chapeau de fête|Party hat
-Bon anniversaire. Cours.|Happy birthday. Run.
-Guirlande abîmée|Broken string lights
-Dans les bois du cerf|In the deer's antlers
-Bonnet de Noël|Christmas hat
-Sur la tête du cerf|On the deer's head
-Poêle en fonte|Cast iron pan
-Remplace la hache du cerf|Replaces the deer's axe
-Butin de ferme|Farm loot
-Toile de jute et bretelles de cuir|Burlap and leather straps
-Sac de survie|Survival pack
-Gourde vide, couverture râpée|Empty flask, worn blanket
-Casier à bouteilles|Bottle crate
-Emprunté à la supérette|Borrowed from the corner shop
-Sac rayé|Striped bag
-Rayé, comme dans les films|Striped, like in the movies
-Cartable fleuri|Flowery schoolbag
-Quelqu'un le cherche encore|Someone is still looking for it
-Sac-poubelle|Trash bag
-Noué deux fois, percé une fois|Tied twice, torn once
-Sac violet|Purple bag
-Une bourse de velours, taille raton|A velvet purse, raccoon size
-Sac doré|Golden bag
-Discrétion zéro|Zero discretion
-Coucou|Hello
-Touche B|Press B
-Fou rire|Laughing fit
-Hourra|Hooray
-C'est lui !|It was him!
-Gros chagrin|Big cry
-Touche B : de vraies larmes|Press B: real tears
-Trémoussement|Wiggle
-Allez, les poubelles !|Go trash cans!
-Touche B : allez, allez !|Press B: go, go!
-Pas du voleur|Thief step
-Touche B : il court sur place, vite|Press B: running in place, fast
-Grille-pain possédé|Possessed toaster
-Touche B : bip|Press B: beep
-Révérence royale|Royal bow
-Touche B : mes hommages|Press B: my respects
-Cyclone d'ordures|Garbage cyclone
-Touche B : les déchets suivent|Press B: the trash follows
-Cabriole de gouttière|Gutter flip
-Touche B : et il retombe dessus|Press B: and sticks the landing
-Solo de poêle|Frying pan solo
-Touche B : une guitare de récup'|Press B: a scrap guitar
-Sieste flottante|Floating nap
-Touche B : il médite au-dessus du sol|Press B: meditates above the ground
-Danse du bac|Bin dance
-Danse du butin|Loot dance
-Nuage de mouches|Cloud of flies
-À la décharge et à la fête|At the junkyard and the party
-Étincelles violettes|Purple sparks
-Braises|Embers
-Pluie de billets|Raining cash
-Miettes de biscuit|Cookie crumbs
-Cendres du grenier|Attic ashes
-Électricité statique|Static electricity
-Étoiles du choc|Dizzy stars
-Poussière d'étoiles|Stardust
-Plâtre du plafond|Ceiling plaster
-Pour les départs en trombe|For quick getaways
-Gelée oubliée|Forgotten jelly
-Ça colle un peu|A bit sticky
-Comète d'argent|Silver comet
-Elle suit chaque foulée|Follows every stride
-Étoiles de sapin|Christmas stars
-Une par enjambée|One per step
-Pots de peinture|Paint cans
-Les six couleurs, bien rangées|All six colors, neatly lined up
-Boîte d'allumettes|Matchbox
-Ne brûle pas la pelouse|Doesn't burn the lawn
-Factures déchirées|Torn bills
-La fête, tout le temps|Party all the time
-Phare cassé|Broken headlight
-Une longue queue bleue|A long blue tail
-Éclair néon|Neon lightning
-Un zigzag qui grésille|A crackling zigzag
-Ils montent en se balançant|They sway as they rise
-Aurore|Aurora
-Un rideau de lumière ondule derrière toi|A curtain of light ripples behind you
-Bulles|Bubbles
-Une odeur de lessive|Smells like laundry
-Neige|Snow
-Il neige, mais seulement sur toi|It's snowing, but only on you
-Il garde son fromage pour lui|Keeps his cheese to himself
-Mini raton|Mini raccoon
-Le petit frère. Il apprend vite.|The little brother. Learns fast.
-Pelote à épingles|Pincushion
-Tout reste accroché à ses piquants|Everything sticks to his spikes
-Tortue|Turtle
-Sa carapace vient d'une poubelle|Its shell comes from a trash can
-Glaces tièdes|Lukewarm ice cream
-Garé dans le convoi, il part avec ton butin|Parked in the convoy, it leaves with your loot
-Beignets d'hier|Yesterday's donuts
-Quelqu'un a déjà croqué l'enseigne|Someone already bit the sign
-Traîneau|Sleigh
-Le renne de bois n'est pas d'accord|The wooden reindeer disagrees
-Camion requin|Shark truck
-Il mord la poussière, puis la route|Bites the dust, then the road
-Raton-mobile|Raccoon-mobile
-Entièrement recouverte de poils|Entirely covered in fur
-Enseigne sur roues|Sign on wheels
-Pas plus rapide. Mais regarde-le.|Not faster. But look at it.
-Camion en or|Golden truck
-Discret, comme toujours|Subtle, as always
-Maître du butin|Loot Master
-Au-dessus de ta tête, et au générique|Above your head, and in the credits
-Cauchemar des bois|Nightmare of the Woods
-Titre offert au rang {x}|Title given at rank {x}
-Pointe des pattes|Tiptoes
-Faux furtif : même vitesse, même bruit|Fake sneak: same speed, same noise
-Dandinement lourd|Heavy waddle
-Même vitesse, l'air plus fatigué|Same speed, looks more tired
-Pantin de bois|Wooden puppet
-Raide comme un piquet, même vitesse|Stiff as a board, same speed
-Survivant|Survivor
-Il boite, mais ne ralentit pas|He limps, but doesn't slow down
-Démarche zombie|Zombie walk
-Repos, marche et course|Idle, walk and run
-Démarche ninja|Ninja walk
-Démarche robot|Robot walk
-Démarche cartoon|Cartoon walk
-Œil au trésor|Treasure eye
-Raton : une flèche dorée vers le plus beau butin que ton sac peut prendre|Raccoon: a golden arrow to the best loot your bag can take
-Balle de baseball|Baseball
-Raton : tu arrives avec, et tout ce que tu lances part plus fort|Raccoon: you arrive with it, and everything you throw flies harder
-Haltère|Dumbbell
-Raton : le butin te ralentit 30 % de moins|Raccoon: loot slows you 30% less
-Sacoche|Satchel
-Raton : une place de plus dans le sac|Raccoon: one more slot in the bag
-Chaussettes|Socks
-Raton : tes pas s'entendent 40 % moins loin|Raccoon: your steps carry 40% less
-Boisson volée|Stolen drink
-Raton : tu cours 40 % plus longtemps|Raccoon: you run 40% longer
-Fromage|Cheese
-Raton (touche H) : soigne une blessure|Raccoon (press H): heals a wound
-Crochet|Lockpick
-Raton : ouvre ta propre cage, une fois|Raccoon: opens your own cage, once
-Boule puante|Stink bomb
-Raton (touche T) : le chasseur s'étouffe 2 s|Raccoon (press T): the hunter chokes for 2 s
-Café noir|Black coffee
-Chasseur : réveillé 8 s plus tôt|Hunter: wakes up 8 s earlier
-Rôle : le chasseur|Role: the hunter
-COMMUN|COMMON
-RARE|RARE
-ÉPIQUE|EPIC
-LÉGENDAIRE|LEGENDARY
-Saute pour passer|Jump to skip
-On attend les autres…|Waiting for the others…
-Encore {n} s|{n} s left
-Faire claquer un placard|Slam a cupboard
-Télé|TV
-Tableau de maître|Old master painting
-Sac de billets|Bag of cash
-Coffret à bijoux|Jewelry box
-Console|Game console
-Jerrican|Jerrycan
-Meule de fromage|Cheese wheel
-Grille-pain|Toaster
-Vase Ming|Ming vase
-Gramophone|Gramophone
-Pendule|Clock
-Trophée de bowling|Bowling trophy
-Lingots d'or|Gold bars
-Violon|Violin
-Œuf de tsar|Tsar's egg
-Chandelier d'argent|Silver candlestick
-Nain de jardin|Garden gnome
-Appareil photo|Camera
-Jambon entier|Whole ham
-Poisson qui chante|Singing fish
-Diadème maudit|Cursed Tiara
-Piano à queue|Grand piano
-Ours empaillé|Stuffed bear
-Trône du roi|King's throne
-Distributeur|Vending machine
-À toi !|Yours!
-Dans ta réserve|In your stash
-Il t'a déjà vu|He has already seen you
-Ma maison. Pas la tienne.|My house. Not yours.
-Nature morte (très morte)|Still life (very still)
-Le Radeau de la Poubelle|The Raft of the Trashcan
-La Cène des ratons|The Raccoons' Supper
-Le maître des lieux|The master of the house
-Un objet de plus et ils gagnent|One more item and they win
-Protège ton butin|Protect your loot
-Sac plein : tu brilles ! File à la camionnette|Full bag: you glow! Get to the van
-Porte ton butin aux camionnettes, derrière la maison|Take your loot to the vans, behind the house
-Cherche ce qui brille en or sous ta lampe|Look for what glows gold under your flashlight
-à terre, {n} s|down, {n} s
-à terre|down
-en cage|caged
-éliminé|out
-Blessé : encore un piège et tu tombes|Wounded: one more trap and you're down
-Pouvoir|Power
-Clic|Click
-Frapper|Hit
-Boule|Bomb
-Lancer|Throw
-Trop lourd, tout craque|Too heavy, everything creaks
-On t'entend|They hear you
-Silencieux|Silent
-{a}, ${b}, {n} places|{a}, ${b}, {n} slots
-Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
-Camionnette|Van
-Repéré !|Spotted!
-Tu es à terre|You're down
-Un copain peut te relever avant la capture|A friend can revive you before you're captured
-Tu dors. Un bruit de trop te réveillera ({n} s au plus)|You're asleep. One noise too many will wake you ({n} s at most)
-Debout !|Up!
-DÉPART DANS {n} · {x}|STARTING IN {n} · {x}
-Partie en cours : la prochaine arrive|Round in progress: the next one is coming
-Trésor|Treasure
-En haut|Up
-En bas|Down
-Ici|Here
-Il vient te chercher|He's coming for you
-Debout dans {n} s|Up in {n} s
-Niveau {n}|Level {n}
-JOUER|PLAY
-Au hasard|Random
-Lieu au hasard|Random place
-Choisis le lieu|Pick the place
-Aucun choix : ce sera au hasard|No pick: it will be random
-Ton choix : {x}|Your pick: {x}
-Envoi au serveur…|Sending…
-{n} voix|{n} votes
-Peu importe|Any role
-Plutôt raton|Raccoon
-Plutôt chasseur|Hunter
-Quitter la file|Leave the queue
-Trouver une partie|Find a round
-Le lieu le plus demandé l'emporte, sinon c'est le hasard.|The most requested place wins, otherwise it's random.
-Avec un ami : +{n} % de pièces. Sans joueur chasseur : ordinateur niveau {a} sur {b}, il monte avec vos rangs.|With a friend: +{n}% coins. No player hunter: computer level {a} of {b}, it rises with your ranks.
-Salon privé|Private room
-Salon privé {x}|Private room {x}
-Retour au public|Back to public
-Créer un salon privé|Create a private room
-Rejoindre|Join
-Essayer|Try on
-Voir le prix|See price
-Bientôt|Soon
-{n} pièces|{n} coins
-Équipé|Equipped
-Équiper|Equip
-Rang {n}|Rank {n}
-Acheter|Buy
-En réserve : {n}|In stash: {n}
-Ton inventaire est encore vide|Your inventory is still empty
-Voir la boutique|Visit the shop
-BOUTIQUE|SHOP
-INVENTAIRE|INVENTORY
-{n} de réputation|{n} reputation
-Dernier rang. Respect.|Top rank. Respect.
-Ensuite : {x}|Next: {x}
-Terminé|Done
-{n} points à placer|{n} points to spend
-{n} point à placer|{n} point to spend
-Prochain point au prochain rang|Next point at next rank
-Un point et des outils viennent avec les rangs. Rien ne s'achète.|Ranks give a point and tools. None of it can be bought.
-{x} par niveau|{x} per level
-Porté|Worn
-Prendre|Take
-Tout reprendre|Take all back
-QUÊTES|QUESTS
-Du jour|Daily
-Carrière|Career
-Talents|Talents
-Talents ({n})|Talents ({n})
-Payée|Paid
-Ta fiche se charge encore.|Your profile is still loading.
-Ta fiche se charge encore…|Your profile is still loading…
-Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans {x}|Paid automatically as soon as they're done. Three new ones in {x}
-Muet|Mute
-Moyen|Medium
-Fort|Loud
-PARAMÈTRES|SETTINGS
-Musique|Music
-Bruitages|Sounds
-Secousses et flashs|Shakes and flashes
-Oui|Yes
-Doux|Soft
-Détails d'ambiance|Ambient details
-Non|No
-Touches|Controls
-Raton|Raccoon
-Chasseur|Hunter
-Maj : courir    Ctrl / C : discret|Shift: run    Ctrl / C: sneak
-Clic : frapper ou lancer    E : agir|Click: hit or throw    E: act
-G : capacité    T : boule puante    H : fromage|G: ability    T: stink bomb    H: cheese
-F : lampe    B : emote|F: flashlight    B: emote
-Clic : coup de hache    E : capturer, ouvrir|Click: axe    E: capture, open
-1 Flair   2 Charge   3 Piège|1 Scent   2 Charge   3 Trap
-4 Cadenas   5 Embuscade|4 Padlock   5 Ambush
-M : menu et pause    V : parler|M: menu and pause    V: talk
-Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.|Gamepad: press left stick to run, R2 to hit, Y for the ability, D-pad up for the flashlight.
-Comment jouer|How to play
-COMMENT JOUER|HOW TO PLAY
-Chat vocal|Voice chat
-CHAT VOCAL|VOICE CHAT
-Crédits|Credits
-Compris|Got it
-Jouer|Play
-Suivant|Next
-Retour|Back
-Pas de partie en cours|No round in progress
-{n} en ligne, version {x}|{n} online, version {x}
-{a} / {b} objets    {c}|{a} / {b} items    {c}
-{n} en file|{n} in queue
-Joueurs|Players
-en file|in queue
-décharge|junkyard
-libre|free
-chasseur|hunter
-{x} (toi)|{x} (you)
-Pour toi|For you
-Pour {x}|For {x}
-+1000 pièces|+1000 coins
-Prochain chasseur|Next hunter
-Soigner, relever|Heal, revive
-Aller à lui|Go to them
-L'amener ici|Bring here
-Sûr ? Expulser|Sure? Kick
-Expulser|Kick
-La partie|The round
-+1 minute|+1 minute
-Dégeler|Unfreeze
-Geler le bot|Freeze bot
-Courant|Power
-Ratons gagnent|Raccoons win
-Chasseur gagne|Hunter wins
-Prochain lieu : ton choix l'emporte|Next place: your pick wins
-Toi, en partie|You, in the round
-Invincible|Invincible
-Aller au butin|Go to loot
-Aller au camion|Go to van
-Aller au chasseur|Go to hunter
-Vérification…|Checking…
-Mon micro|My mic
-Ouvert|Open
-Touche V|Press V
-Coupé|Off
-La voix est de proximité : plus on est loin, moins on s'entend. Le chasseur t'entend aussi… Sur manette, garde R3 enfoncé pour parler ; sur téléphone, touche le micro en bas à droite.|Voice is by proximity: the farther you are, the less you're heard. The hunter hears you too… On gamepad, hold R3 to talk; on phone, tap the mic at the bottom right.
-Qui a le micro|Who has a mic
-Pour bloquer ou signaler quelqu'un, passe par le menu de Roblox (Échap).|To block or report someone, use the Roblox menu (Esc).
-Micro prêt|Mic ready
-Voix permise pour toi, mais pas active sur ce serveur|Voice is allowed for you, but not active on this server
-Voix indisponible : active-la dans les réglages de ton compte Roblox|Voice unavailable: turn it on in your Roblox account settings
-CADEAU DU JOUR|DAILY GIFT
-Reviens chaque jour : le cadeau grossit pendant sept jours. Un jour manqué, et on repart au premier.|Come back every day: the gift grows for seven days. Miss one and it starts over.
-Jour {n}|Day {n}
-Jour {n} d'affilée. Reviens demain, il grossira.|Day {n} in a row. Come back tomorrow, it will grow.
-Cadeau d'aujourd'hui déjà dans ta poche.|Today's gift is already in your pocket.
-Ta fiche se charge encore : le cadeau arrive avec elle.|Your profile is still loading: the gift comes with it.
-Un code ne sert qu'une fois par joueur. On les annonce sur la page du jeu.|Each code works once per player. They're announced on the game page.
-Ton code|Your code
-Valider|Confirm
-TOP VOLEURS|TOP THIEVES
-CRÉDITS|CREDITS
-Idée et direction : Ryaan4980|Idea and direction: Ryaan4980
-Code, décors et interface : fabriqués avec Claude|Code, sets and interface: made with Claude
-Sons, musiques et animations : bibliothèque Roblox|Sounds, music and animations: Roblox library
-La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0|The Creature: based on "SCP-096" by Dr Dan, SCP Foundation, CC BY-SA 3.0 license
-Aucun raton laveur n'a été empaillé pendant le développement.|No raccoon was stuffed during development.
-Le cerf, lui, n'a pas voulu répondre à nos questions.|The deer declined to answer our questions.
-Boutique|Shop
-Inventaire|Inventory
-Quêtes|Quests
-Paramètres|Settings
-Voir|View
-Classement|Leaderboard
-Rang|Rank
-Récompense du jour|Daily reward
-Quitter|Leave
-Quitter la partie|Leave the round
-Reprendre|Resume
-Sûr ? Ton butin tombe|Sure? You drop your loot
-La partie continue pendant la pause|The round goes on while paused
-Contrat|Contract
-Contrat : {x}|Contract: {x}
-Parler|Talk
-RECHERCHÉ|WANTED
-MORT OU EMPAILLÉ|DEAD OR STUFFED
-Courir|Run
-Discret|Sneak
-Danser|Dance
-Poser|Drop
-Regarder la partie|Watch the round
-Il ne reste que toi…|You're the only one left…
-DERNIER SURVIVANT|LAST SURVIVOR
-Tu le vois à travers les murs. Bonne chance.|You see him through walls. Good luck.
-Minuit. La maison dort encore…|Midnight. The house is still asleep…
-Des griffes sur ton parquet…|Claws on your floorboards…
-CAPTURÉ|CAPTURED
-ÉLIMINÉ|ELIMINATED
-En cage, à la cave|Caged in the basement
-{x} t'a eu pour de bon|{x} got you for good
-Un copain peut t'ouvrir. Seul, un complice viendra une fois.|A friend can open it. Alone, an accomplice comes once.
-Tu peux regarder la fin de la partie.|You can watch the end of the round.
-Il ne manquait qu'un objet !|Only one item short!
-Il manquait {n} objets|{n} items short
-Continuer|Continue
-Nouveau rang : {x} !|New rank: {x}!
-{x} : encore {n}|{x}: {n} to go
-{x} : à ta portée !|{x}: you can afford it!
-Avec le VIP : +{n}|With VIP: +{n}
-Studio : sauvegarde coupée, rien ne sera gardé|Studio: saving is off, nothing will be kept
-Sauvegarde injoignable : reviens plus tard, rien n'est perdu|Saving is unreachable: come back later, nothing is lost
-Il te manque {n} pièces. Va voler quelque chose !|You're {n} coins short. Go steal something!
-Tes poches sont pleines : {n} au maximum|Your pockets are full: {n} max
-Offert au rang {x} : vole encore un peu|Given at rank {x}: steal a little more
-Rang {x} ! Un point de talent à placer (menu, Quêtes). Le chasseur progresse aussi|Rank {x}! One talent point to spend (menu, Quests). The hunter improves too
-Succès : {x}|Achievement: {x}
-Quête finie : {x}|Quest done: {x}
-Ce code n'existe pas|This code doesn't exist
-Tu as déjà utilisé ce code|You already used this code
-Code accepté : +${n}|Code accepted: +${n}
-Bientôt disponible !|Coming soon!
-Achats impossibles tant que ta fiche n'est pas chargée|You can't buy until your profile is loaded
-{x} : c'est à toi, merci !|{x}: it's yours, thank you!
-{x} ! Merci pour ton soutien|{x}! Thanks for your support
-Le voyage a raté. Réessaie dans un instant.|The trip failed. Try again in a moment.
-Un autre raton attend : on te l'amène…|Another raccoon is waiting: bringing you together…
-Les parties privées marchent une fois le jeu publié|Private rounds work once the game is published
-Pas de place privée libre. Réessaie.|No private room available. Try again.
-Un code fait 6 lettres ou chiffres|A code has 6 letters or digits
-Aucune partie privée avec ce code|No private round with this code
-Le break du cerf|The deer's station wagon
-Secouer la voiture|Shake the car
-L'alarme part dans {n} secondes : cours !|The alarm goes off in {n} seconds: run!
-SORTIE|EXIT
-{x}  (compte double)|{x}  (counts double)
-On force un de tes cadenas !|Someone is forcing one of your padlocks!
-Tu as les pattes prises !|Your paws are full!
-Sac plein ! File à la camionnette|Bag full! Get to the van
-On vole le Diadème maudit !|The Cursed Tiara is being stolen!
-Prendre l'autre bout|Grab the other end
-Soulever : {x}|Lift: {x}
-À deux, ça roule !|With two, it rolls!
-{x} porte le gros lot : va l'aider !|{x} is carrying the jackpot: go help!
-Trop loin l'un de l'autre !|Too far apart!
-{x}  (commande)|{x}  (order)
-LA DÉCHARGE|THE JUNKYARD
-LE HALL|THE HALL
-Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
-Départ dans un instant|Starting in a moment
-Victoire des ratons|Raccoons win
-Victoire du cerf|Hunter wins
-De nouveau mortel|Mortal again
-Cerf bot gelé|Bot frozen
-Cerf bot libéré|Bot unfrozen
-1000 pièces pour {x}|1000 coins for {x}
-{x} sera le chasseur|{x} will be the hunter
-{x} est expulsé|{x} was kicked
-À la camionnette|At the van
-Une minute de plus|One more minute
-Courant coupé|Power off
-Courant rétabli|Power back on
-Près de {x}|Next to {x}
-{x} est là|{x} is here
-Il est juste devant toi|He's right in front of you
-Impossible maintenant|Not possible right now
-Travail d'équipe : +25 % !|Teamwork: +25%!
-Ils ont sorti du butin : {x}|They got loot out: {x}
-Capturer / Relever|Capture / Revive
-Debout ! On file !|Up! Let's go!
-À terre ! Un copain peut te relever…|You're down! A friend can revive you…
-Il est à terre : capture-le ! (maintiens E)|He's down: capture him! (hold E)
-Tu te relèves de justesse !|You get back up just in time!
-{x} est en pleine forme|{x} is in great shape
-Tu es déjà en pleine forme|You're already in great shape
-Plus de fromage (boutique)|Out of cheese (shop)
-Des traces fraîches…|Fresh tracks…
-Rien. Ils se terrent.|Nothing. They're hiding.
-Tous tes pièges sont posés ({x})|All your traps are set ({x})
-Piège à loup|Bear trap
-Désamorcer|Disarm
-Aucun objet à enchaîner ici|Nothing to chain here
-{x} est réveillé… COUREZ !|{x} is awake… RUN!
-Il dort : ne le réveille pas !|He's asleep: don't wake him!
-Un placard claque : il va voir|A cupboard slams: he goes to look
-{x} se rendort… Plus un bruit.|{x} goes back to sleep… Not a sound.
-Quel culot !{x}|What nerve!{x}
-Esquivé !{x}|Dodged!{x}
-Ça pue trop par là. Garde ta maison !|It stinks too much over there. Guard your house!
-CLAC ! Un piège à loup|SNAP! A bear trap
-Un raton est pris dans ton piège !|A raccoon is caught in your trap!
-Se cacher / fouiller|Hide / search
-Armoire|Wardrobe
-Trou de raton|Raccoon hole
-Se faufiler|Squeeze through
-Petit tiroir|Small drawer
-Tiroir|Drawer
-Fouiller|Search
-Ouvrir|Open
-Fermer|Close
-Porte|Door
-Toilettes du jardin|Outhouse
-Sous le lit|Under the bed
-Baignoire|Bathtub
-JARDIN  >|GARDEN  >
-<  JARDIN|<  GARDEN
-JARDIN|GARDEN
-MAISON|HOUSE
-Cage|Cage
-Libérer|Free
-PENSION POUR RATONS|RACCOON BOARDING HOUSE
-Placard sous l'escalier|Cupboard under the stairs
-DÉFENSE D'ENTRER !|KEEP OUT!
-Tu as déjà un marteau !|You already have a hammer!
-Un marteau ! {n} coups avant qu'il casse|A hammer! {n} hits before it breaks
-Un reste de pizza : une blessure en moins|Leftover pizza: one wound less
-Un plan ! Le butin le plus proche brille à travers les murs|A map! The nearest loot glows through the walls
-{n} pièces au fond du tiroir|{n} coins at the bottom of the drawer
-Réveil|Alarm clock
-Casserole|Saucepan
-Canard|Duck
-Citrouille|Pumpkin
-Marteau|Hammer
-Lance d'abord ce que tu tiens (clic)|Throw what you're holding first (click)
-La hache est tombée.|The axe has fallen.
-Attrapé par la queue !|Caught by the tail!
-Le chasseur t'a flairé !|The hunter sniffed you out!
-Une place de plus au-dessus de la cheminée.|One more spot above the fireplace.
-Tableau électrique|Fuse box
-Couper le courant|Cut the power
-Pas touche, c'est le tableau du chasseur !|Hands off, that's the hunter's fuse box!
-Le tableau recharge… ({x})|The fuse box is recharging… ({x})
-Le courant est coupé…|The power is out…
-Lieu demandé : {x}|Requested place: {x}
-Essai : {x}|Trying on: {x}
-Attrapé ! Regarde la fin de la partie avec le bouton du bas|Caught! Watch the end of the round with the button below
-Psst ! Ton complice crochète la serrure…|Psst! Your accomplice is picking the lock…
-Il ne reviendra pas une deuxième fois|He won't come a second time
-En cage ! Un complice est en route, tiens bon|Caged! An accomplice is on the way, hang on
-En cage ! Un autre raton peut te libérer|Caged! Another raccoon can free you
-{x} est en cage à la cave ! {n} s pour le libérer|{x} is caged in the basement! {n} s to free them
-Impossible seul. Ton complice arrive…|You can't alone. Your accomplice is coming…
-Il te faudrait un crochet (boutique) ou un copain…|You'd need a lockpick (shop) or a friend…
-{x} : libéré par un complice !|{x}: freed by an accomplice!
-{x} s'est échappé de sa cage !|{x} escaped from the cage!
-Trop gros pour passer !|Too big to fit!
-Ça ne passera jamais là-dedans !|That will never fit in there!
-Reprends ton souffle… ({x})|Catch your breath… ({x})
-{x} : EN CAGE|{x}: CAGED
-{x} : ÉLIMINÉ|{x}: ELIMINATED
-Raton attrapé ! +{n}|Raccoon caught! +{n}
-Il ne reste que {x}|Only {x} is left
-Il est sur ses gardes : fuis !|He's on guard: run!
-BONK ! Encore un coup|BONK! One more hit
-BONK ! Le marteau a cassé|BONK! The hammer broke
-En pleine tête !|Right in the head!
-COUIC ! En pleine tête|SQUEAK! Right in the head
-DRRRING ! En pleine tête|RIIING! Right in the head
-Pas encore… ({x})|Not yet… ({x})
-Plus de boule puante (boutique)|Out of stink bombs (shop)
-Vide…|Empty…
-Caché ! Saute, Maj ou E pour sortir|Hidden! Jump, Shift or E to get out
-Une mèche d'argent et le col relevé|A silver lock and a turned-up collar
-L'abeille est comprise dans le prix|The bee is included in the price
-Rayé jusqu'au bout de la queue|Striped right down to the tail
-Volé dans une tombe, jamais rendu|Stolen from a tomb, never returned
-Tombé dans le fût. Il a gardé le fût|Fell in the barrel. Kept the barrel
-ALARME ! Finissez vite !|ALARM! Finish up, fast!
-LA CHASSE EST BONNE|A GOOD HUNT
-ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!
-Entrez par la porte. Les camionnettes attendent derrière.|Go in through the front door. The vans wait out back.
-{x}. Volez {n} objets, chargez la camionnette.{y}|{x}. Steal {n} items, load the van.{y}
-Les ratons gagnent !|The raccoons win!
-{x} gagne !|{x} wins!
-VICTOIRE !|VICTORY!
-DÉFAITE|DEFEAT
-Les ratons ont réussi leur cambriolage !|The raccoons pulled off the heist!
-Butin volé : {a} / {b} objets, ${c}|Loot stolen: {a} / {b} items, ${c}
-Un souci a coupé la partie. On repart !|Something broke the round. Starting again!
-Ce lieu est en panne : on joue au manoir|This place is broken: playing at the Manor
-TROUVER UNE PARTIE  {x}|FIND A ROUND  {x}
-TROUVER UNE PARTIE|FIND A ROUND
-Appuie sur Jouer ou entre dans le portail|Press Play or step into the portal
-Appuie sur JOUER ou entre dans le portail|Press PLAY or step into the portal
-En attente d'un autre bandit…|Waiting for another bandit…
-DÉPART DANS {n}  ({x})|STARTING IN {n}  ({x})
-Seul contre le chasseur : départ dans {n} s|Alone against the hunter: starting in {n} s
-La partie commence dans {n} s|The round starts in {n} s
-PARTIE EN COURS…|ROUND IN PROGRESS…
-ATELIER|WORKSHOP
-CLUB PRIVÉ|PRIVATE CLUB
-CLASSEMENT|LEADERBOARD
-CHAPEAUX|HATS
-SACS|BAGS
-PAS DE|NO
-CRÉDIT|CREDIT
-QUÊTES DU JOUR|DAILY QUESTS
-Trois missions,|Three missions,
-trois récompenses|three rewards
-MIDI|LUNCH
-SOIR|DINNER
-les restes|leftovers
-du midi|from lunch
-ARRIÈRE-COUR|BACKYARD
-MUSÉE DU CASSE|HEIST MUSEUM
-compte double|counts double
-LA PISTE|DANCE FLOOR
-TOUCHE B|PRESS B
-pour danser|to dance
-Armoire de jardin|Garden cabinet
-PAS TOUCHE À MON CAMION|HANDS OFF MY TRUCK
-Casier du garage|Garage locker
-PAS SUSPECTE|NOT SUSPICIOUS
-PLOMBIER|NIGHT
-DE NUIT|PLUMBER
-IL NE RESTE RIEN.|NOTHING LEFT.
-ENFIN LA PAIX.|PEACE AT LAST.
-GLACES|ICE CREAM
-TIÈDES|LUKEWARM
-BEIGNETS|DONUTS
-D'HIER|FROM YESTERDAY
-PLACE RÉSERVÉE|RESERVED
-AU RATON|FOR RACCOON
-VOISIN|NEIGHBOR
-(non mais)|(seriously)
-RATONS : 0|RACCOONS: 0
-MOI : 0|ME: 0
-DEMAIN, ÇA CHANGE|TOMORROW WILL BE DIFFERENT
-Butin|Loot
-Pièces|Coins
-Langue|Language
-Couper le contact|Turn off
-Bas|Low
-Passer|Skip
-Bouffon de minuit|Midnight Jester
-Quand tu es le Bouffon, au château|When you are the Jester, at the castle
-Bouffon du trésor|Treasure Jester
-Quand tu es le Bouffon : il a tout dépensé en tissu|When you are the Jester: he spent it all on fabric
-Remplace ton arme. La Créature garde ses griffes|Replaces your weapon. The Creature keeps its claws
-Batte cloutée|Spiked bat
-Le raton a apporté la balle|The raccoon brought the ball
-Panneau arraché|Torn-off road sign
-Il est écrit STOP. Personne ne l'a lu|It says STOP. Nobody read it
-Guitare cassée|Broken guitar
-Le dernier concert s'est mal fini|The last gig ended badly
-Cri : cotillon|Roar: party horn
-Il se réveille, il souffle, il tue l'ambiance|He wakes up, he blows, he kills the mood
-Cri : dix-huit roues|Roar: eighteen-wheeler
-Un klaxon, et il n'a pas de camion|A truck horn, and he has no truck
-Cri : éléphant|Roar: elephant
-Personne ne sait d'où ça sort|Nobody knows where it comes from
-Cri : corne de brume|Roar: foghorn
-Toute la maison vibre|The whole house shakes
-Pas : feuilles mortes|Steps: dead leaves
-Il traîne la forêt derrière lui|He drags the forest behind him
-Pas : semelles rouges|Steps: red soles
-Du jus de tomate. Sans doute|Tomato juice. Probably
-Pas : braises|Steps: embers
-Le parquet n'a rien demandé|The floor did nothing wrong
-Écouter|Listen
-{n} sauvetages|{n} saves
-{n} sauvetage|{n} save
-{n} gros lots|{n} jackpots
-{n} gros lot|{n} jackpot
-{n} captures|{n} captures
-{n} coups|{n} hits
-{n} coup|{n} hit
-{n} tiroirs|{n} drawers
-{n} tiroir|{n} drawer
-+{n} et un titre|+{n} and a title
-Encore {n} de réputation|{n} reputation to go
-Pièces gagnées x2|Coins earned x2
-{a} : {b} ({c})|{a}: {b} ({c})
-]==]
+local MOTS = CONFIG.Mots -- au bas de Config
 local exacts, capitales, modeles, faits = {}, {}, {}, {}
 for ligne in MOTS:gmatch("[^\n]+") do
 	local fr, en = ligne:match("^(.-)|(.*)$")

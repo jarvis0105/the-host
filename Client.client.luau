@@ -626,105 +626,7 @@ do
 			p.CFrame = corps.UpperTorso.CFrame * CFrame.new(0.35, -0.55, -1.05) * CFrame.Angles(0, 0, -math.rad(20 + math.sin(t * 5.4) * 3)) * CFrame.new(q[2] * Vector3.new(-1, 1, 1)) * (q[4] and CFrame.Angles(0, math.rad(90), 0) or CFrame.identity)
 		end },
 	}
-	-- Traînées (slot « trainee ») : à chaque foulée, un groupe de pièces naît au ras du sol et vit quelques instants.
-	-- { pièces, par groupe, vie en secondes, matière, forme, mouvement(pièce, n dans le groupe, âge 0 à 1, naissance, graine, temps, foulée) }. `naissance` regarde dans le sens de la marche.
-	local ARC = { rgb(236, 66, 66), rgb(250, 146, 48), rgb(252, 220, 70), rgb(92, 200, 96), rgb(70, 150, 240), rgb(150, 92, 222) }
-	local FETE = { rgb(236, 66, 76), rgb(255, 206, 70), rgb(84, 186, 246), rgb(120, 214, 104), rgb(250, 130, 200) }
-	local BLEU, NUIT_ = rgb(96, 190, 255), rgb(70, 60, 200)
-	local function semis(g, i) -- un nombre stable entre -1 et 1 pour ce groupe
-		return math.sin(g * 12.9898 + i * 78.233) * 43758.5453 % 1 * 2 - 1
-	end
-	local function ruban(p, u, ne, pas, x, y, l, h) -- un morceau de bande, collé au suivant
-		p.Size = Vector3.new(l, h, pas + 0.1)
-		p.CFrame = ne * CFrame.new(x, y, 0)
-	end
-	DANSES.trainees = {
-		poussiere = { 16, 1, 0.9, "SmoothPlastic", nil, function(p, _, u, ne, g)
-			local t = (0.3 + u * 0.8) * math.min((1 - u) * 2.4, 1) * (0.8 + semis(g, 1) * 0.2)
-			p.Size, p.Color = Vector3.new(t, t * 0.8, t), rgb(196, 176, 148):Lerp(rgb(150, 132, 112), semis(g, 2) * 0.5 + 0.5)
-			p.CFrame = ne * CFrame.new(semis(g, 3) * 0.5, 0.2 + u * 1.1, u * 0.6) * CFrame.Angles(u * 2, g, u * 1.4)
-		end },
-		slime = { 26, 2, 2.2, "Glass", nil, function(p, n, u, ne, g) -- une flaque qui s'étale, et sa goutte
-			p.Color = n == 1 and rgb(112, 214, 54) or rgb(170, 246, 92)
-			if n == 1 then
-				local t = math.min(u * 9, 1) * math.min((1 - u) * 2.5, 1)
-				p.Size, p.CFrame = Vector3.new(1.15 * t, 0.07, (0.8 + semis(g, 1) * 0.25) * t), ne * CFrame.new(semis(g, 2) * 0.35, 0.05 + g % 5 * 0.012, 0) * CFrame.Angles(0, semis(g, 3), 0)
-			else
-				local v = u * 5
-				local h = 0.2 + 1.5 * v * (1 - v)
-				p.Size, p.CFrame = Vector3.one * (v < 1 and 0.24 or 0), ne * CFrame.new(semis(g, 4) * (0.4 + v * 0.7), h, v * 0.8) * CFrame.Angles(v * 4, g, 0)
-			end
-		end },
-		argent = { 32, 2, 0.9, "Neon", nil, function(p, n, u, ne, g, t, pas)
-			if n == 1 then
-				p.Color, p.Transparency = rgb(255, 255, 255):Lerp(rgb(150, 164, 200), u), u * 0.7
-				ruban(p, u, ne, pas, 0, 2.6, 0.6 * (1 - u), 0.6 * (1 - u))
-			else
-				p.Color, p.Size = rgb(222, 230, 250), Vector3.one * 0.16 * (1 - u)
-				p.CFrame = ne * CFrame.new(semis(g, 1) * (0.5 + u), 2.6 + semis(g, 2) * (0.4 + u) - u * u * 1.6, 0) * CFrame.Angles(t * 6, g, 0)
-			end
-		end },
-		etoile = { 36, 3, 1.1, "SmoothPlastic", nil, function(p, n, u, ne, g, t)
-			local e = math.min(u * 8, 1) * math.min((1 - u) * 3, 1) * (0.8 + semis(g, 1) * 0.25)
-			p.Size, p.Color = n == 3 and Vector3.new(0.34, 0.34, 0.16) * e or Vector3.new(n == 1 and 0.86 or 0.26, n == 1 and 0.26 or 0.86, 0.12) * e, n == 3 and rgb(255, 244, 190) or rgb(255, 206, 62)
-			p.CFrame = ne * CFrame.new(semis(g, 2) * 0.9, 0.7 + (semis(g, 3) + 1) * 0.9 + u * 0.8, 0) * CFrame.Angles(0, t * 3 + g, 0) * CFrame.Angles(0, 0, u * 2 + (n == 3 and math.pi / 4 or 0))
-		end },
-		arc = { 96, 6, 0.95, "SmoothPlastic", nil, function(p, n, u, ne, g, t, pas)
-			local k = math.min((1 - u) * 3, 1)
-			p.Color, p.Transparency = ARC[n], (1 - k) * 0.6
-			ruban(p, u, ne, pas, 0, 0.7 + (6 - n) * 0.3 * k + math.sin(t * 5 + g) * 0.06, 0.34 * k, 0.3 * k)
-		end },
-		feu = { 40, 2, 1, "Neon", nil, function(p, n, u, ne, g, t)
-			local e = (n == 1 and 1.15 or 0.7) * (1 - u) * (0.85 + semis(g, n) * 0.25)
-			p.Size, p.Color = Vector3.new(e, e * 1.5, e), n == 1 and rgb(255, 140, 36):Lerp(rgb(190, 30, 16), u) or rgb(255, 232, 110):Lerp(rgb(255, 110, 30), u)
-			p.CFrame = ne * CFrame.new(semis(g, 3) * 0.4 + math.sin(t * 9 + g) * 0.1, 0.3 + u * (n == 1 and 1.5 or 2.1), 0) * CFrame.Angles(0, g + u * 2, 0)
-		end },
-		confetti = { 40, 2, 1.5, "SmoothPlastic", nil, function(p, n, u, ne, g, t)
-			local v = u * 1.5
-			p.Size, p.Color = Vector3.new(0.34, 0.04, 0.22) * math.min((1 - u) * 4, 1), FETE[(g * 2 + n) % 5 + 1]
-			p.CFrame = ne * CFrame.new(semis(g, n) * (0.4 + u * 1.6), math.max(0.6 + 5.4 * v - 4.6 * v * v, 0.06), semis(g, n + 4) * 0.6) * CFrame.Angles(t * 7 + g, g, t * 5 + n)
-		end },
-		comete = { 48, 2, 1.3, "Neon", nil, function(p, n, u, ne, g, t, pas)
-			if n == 1 then
-				p.Color, p.Transparency = u < 0.3 and rgb(255, 255, 255):Lerp(BLEU, u / 0.3) or BLEU:Lerp(NUIT_, (u - 0.3) / 0.7), 0.1 + u * 0.75
-				ruban(p, u, ne, pas, math.sin(t * 4 - u * 7) * 0.2 * u, 2.4, 0.95 * (1 - u) ^ 1.4, 0.95 * (1 - u) ^ 1.4)
-			else
-				p.Color, p.Size = rgb(196, 226, 255), Vector3.one * 0.13 * (1 - u)
-				p.CFrame = ne * CFrame.new(semis(g, 1) * (0.7 + u * 0.8), 2.4 + semis(g, 2) * (0.7 + u * 0.8), 0) * CFrame.Angles(g, t * 5, 0)
-			end
-		end },
-		eclair = { 40, 2, 0.75, "Neon", nil, function(p, n, u, ne, g, t, pas) -- une brisure à gauche, une à droite ; il saute quinze fois par seconde
-			local cote = n == 1 and 1 or -1
-			local de, vers = ne * Vector3.new(-0.5 * cote, 1.6 + semis(g, 1) * 0.3, pas * (n == 1 and 0.5 or 0)), ne * Vector3.new(0.5 * cote, 1.6 + semis(g + n - 1, 2) * 0.3, pas * (n == 1 and 0 or -0.5))
-			local e = 0.2 * (1 - u)
-			p.Size, p.Color = Vector3.new(e, e, (vers - de).Magnitude + e), g % 2 == 0 and rgb(80, 240, 255) or rgb(255, 80, 214)
-			p.Transparency = math.floor(t * 15 + g * 3) % 5 == 0 and 1 or u * 0.4
-			p.CFrame = CFrame.lookAt((de + vers) / 2, vers)
-		end },
-		coeur = { 36, 3, 1.4, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- un carré sur la pointe et deux lobes
-			local e = math.min(u * 7, 1) * math.min((1 - u) * 3, 1) * (0.75 + semis(g, 1) * 0.2)
-			p.Size, p.Color = (n == 3 and Vector3.new(0.5, 0.5, 0.2) or Vector3.new(0.36, 0.36, 0.2)) * e, g % 3 == 0 and rgb(255, 150, 180) or rgb(240, 52, 88)
-			p.CFrame = ne * CFrame.new(semis(g, 2) * 0.8 + math.sin(t * 2.4 + g) * 0.2, 0.8 + (semis(g, 3) + 1) * 0.5 + u * 1.9, 0) * CFrame.Angles(0, t * 1.4 + g, math.sin(t * 2.4 + g) * 0.25) * CFrame.new(n == 3 and 0 or (n == 1 and -0.19 or 0.19) * e, n == 3 and 0 or 0.17 * e, 0) * CFrame.Angles(0, 0, math.pi / 4)
-		end },
-		aurore = { 48, 2, 1.8, "Neon", nil, function(p, n, u, ne, g, t, pas) -- deux rideaux, un vert devant, un mauve derrière
-			local vague = math.sin(t * 2.2 + g * 0.55 + n)
-			local h = (2.2 + vague * 0.6) * math.min(u * 6, 1) * (1 - u * 0.5)
-			p.Color = (n == 1 and rgb(80, 240, 160) or rgb(90, 200, 250)):Lerp(rgb(170, 90, 240), math.clamp(u * 0.9 + vague * 0.15, 0, 1))
-			p.Transparency = 0.45 + u * 0.55
-			ruban(p, u, ne, pas, (n == 1 and -0.35 or 0.35) + vague * 0.25, 0.8 + h / 2, 0.06, h)
-		end },
-		bulle = { 20, 1, 1.9, "Glass", BOULE, function(p, _, u, ne, g, t)
-			p.Size = Vector3.one * (0.3 + (semis(g, 1) + 1) * 0.24) * math.min(u * 6, 1)
-			p.Color, p.Transparency = rgb(176, 224, 255):Lerp(rgb(255, 190, 240), semis(g, 2) * 0.5 + 0.5), u > 0.96 and 1 or 0.45
-			p.CFrame = ne * CFrame.new(semis(g, 3) + math.sin(t * 2 + g) * 0.25, 0.6 + (semis(g, 4) + 1) * 0.6 + u * 2.6, 0)
-		end },
-		neige = { 44, 2, 1.7, "SmoothPlastic", nil, function(p, n, u, ne, g, t) -- elle tombe, puis fond
-			local sol = math.clamp((u - 0.55) / 0.45, 0, 1)
-			p.Size = (sol > 0 and Vector3.new(0.3, 0.05, 0.3) or Vector3.one * 0.17) * (1 - sol) * math.min(u * 8, 1)
-			p.Color = rgb(240, 248, 255)
-			p.CFrame = ne * CFrame.new(semis(g, n) * 1.3 + math.sin(t * 1.6 + g + n) * 0.2 * (1 - sol), sol > 0 and 0.05 or 4.4 * (1 - u / 0.55) + 0.05, semis(g, n + 3) * 0.7) * CFrame.Angles(sol > 0 and 0 or t * 2, g, 0)
-		end },
-	}
+	DANSES.trainees = UI.TRAINEES -- décrites dans Interface
 	-- Un nuage de pièces accroché à un corps (effet, traînée, décor d'une emote) : refait quand `nom` change, détruit quand il n'y en a plus.
 	function DANSES.nuee(c, cle, nom, modele)
 		local n = c[cle]
@@ -776,6 +678,7 @@ do
 		end
 	end
 	-- Le compagnon : une pièce maîtresse par groupe (corps, tête, queue, pattes), le reste soudé dessus ; il ne coûte que sept déplacements par image.
+	local GABARIT = 1.25 -- dessinés tout petits, montrés un peu plus grands
 	function DANSES.apprivoiser(corps, c, t, dt)
 		local j = c.joueur
 		local nom = not c.cerf and j and j:GetAttribute("Compagnon") or nil
@@ -790,10 +693,13 @@ do
 			end
 			local a = Catalogue.ParId[nom or ""]
 			if a and a.animal then
-				local liste, pivots = a.animal()
+				local liste, pivots, vol = a.animal()
 				local modele, poses = Catalogue.monter(liste, "Compagnon")
-				b = { nom = nom, modele = modele, pivots = pivots, groupes = {}, phase = 0, v = 0 }
+				b = { nom = nom, modele = modele, pivots = pivots, vol = vol, groupes = {}, phase = 0, v = 0, graine = j.UserId % 7 }
 				for _, q in poses do
+					q[1].Size *= GABARIT
+					q[3] = CFrame.new(q[3].Position * (GABARIT - 1)) * q[3]
+					q[1].CFrame = q[3]
 					local maitre = b.groupes[q[2]]
 					if maitre then
 						local w = Instance.new("WeldConstraint")
@@ -835,15 +741,39 @@ do
 		local allure = math.clamp(b.v / 6, 0, 1)
 		local s, k = math.sin(b.phase), math.cos(b.phase)
 		local souffle = math.sin(t * 2.6) * 0.02
-		local base = CFrame.new(ici + Vector3.new(0, math.abs(k) * 0.14 * allure, 0)) * CFrame.Angles(s * 0.06 * allure, b.cap, k * 0.05 * allure)
+		local haut, tour, roulis, pique = math.abs(k) * 0.16 * allure, 0, k * 0.05 * allure, s * 0.06 * allure
+		if b.vol then -- il plane à hauteur d'épaule, penché vers l'avant quand il file
+			haut, roulis, pique = b.vol + math.sin(t * 2.2 + b.graine) * 0.2, math.clamp(-tourne, -1, 1) * 0.5, -0.32 * allure
+		elseif b.pivots.brosses then
+			haut, roulis, pique = 0, 0, 0
+		end
+		if c.mime then -- son raton danse : lui aussi
+			haut += math.abs(math.sin(t * 7)) * 0.7
+			tour, roulis = t * 5, math.sin(t * 7) * 0.2
+		elseif allure < 0.1 then -- toutes les huit secondes : une pirouette, ou il s'ébroue
+			local u, fois = (t + b.graine) % 8, (t + b.graine) // 8 % 2
+			if u < 0.8 and fois == 0 then
+				local e = u / 0.8
+				haut += math.sin(e * math.pi) * 0.9
+				tour = e * e * (3 - 2 * e) * math.pi * 2
+			elseif u < 0.7 and fois == 1 then
+				roulis = math.sin(u * 48) * 0.2 * (1 - u / 0.7)
+			end
+		end
+		local base = CFrame.new(ici + Vector3.new(0, haut, 0)) * CFrame.Angles(0, b.cap + tour, 0) * CFrame.Angles(pique, 0, roulis)
+		local aile = b.vol and math.sin(t * (b.vol < 1.5 and 4 or 13 + allure * 5)) * (b.vol < 1.5 and 0.3 or 0.6) or math.abs(math.sin(t * 16)) * (c.mime and 0.8 or allure * 0.7)
 		local tours = {
 			Corps = CFrame.new(0, souffle, 0),
 			Tete = CFrame.Angles((1 - allure) * (0.16 + math.sin(t * 0.9) * 0.1) - s * 0.08 * allure, (1 - allure) * math.clamp(math.sin(t * 0.6) * 2, -1, 1) * 0.45, (1 - allure) * math.sin(t * 0.37) * 0.14),
 			Queue = CFrame.Angles(math.sin(t * 1.3) * 0.08 * (1 - allure), math.sin(t * 3.4 + b.phase) * (0.18 + 0.2 * allure), 0),
+			LeftAile = CFrame.Angles(0, 0, -aile), RightAile = CFrame.Angles(0, 0, aile),
 			LeftAvant = CFrame.Angles(s * 0.75 * allure, 0, 0), RightAvant = CFrame.Angles(-s * 0.75 * allure, 0, 0), LeftArriere = CFrame.Angles(-s * 0.75 * allure, 0, 0), RightArriere = CFrame.Angles(s * 0.75 * allure, 0, 0),
 		}
+		if b.pivots.brosses then
+			tours.LeftAvant, tours.RightAvant = CFrame.Angles(0, -t * 9, 0), CFrame.Angles(0, t * 9, 0)
+		end
 		for groupe, q in b.groupes do
-			local pivot = CFrame.new(b.pivots[groupe] or Vector3.zero)
+			local pivot = CFrame.new((b.pivots[groupe] or Vector3.zero) * GABARIT)
 			q[1].CFrame = base * pivot * (tours[groupe] or CFrame.identity) * pivot:Inverse() * q[2]
 		end
 	end

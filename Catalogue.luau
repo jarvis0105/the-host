@@ -305,7 +305,7 @@ end
 ---------------------------------------------------------------- Le grand vestiaire
 -- Carnet de pièces. p(membre, taille, place, couleur, matière, rotation, forme, nom) en ajoute une ; d(…) la pose des deux côtés, en miroir :
 -- « UpperArm », « LowerLeg »… y deviennent Left puis Right.
-local PAIRES = { UpperArm = true, LowerArm = true, Hand = true, UpperLeg = true, LowerLeg = true, Foot = true, Avant = true, Arriere = true }
+local PAIRES = { UpperArm = true, LowerArm = true, Hand = true, UpperLeg = true, LowerLeg = true, Foot = true, Avant = true, Arriere = true, Aile = true }
 local function carnet()
 	local l = {}
 	local function p(membre, taille, place, couleur, matiere, r, forme, nom)
@@ -1037,6 +1037,12 @@ local function regard(p, d, x, y, z, t) -- deux yeux noirs et leur reflet
 		p("Tete", V(t * 0.36, t * 0.36, 0.04), V(x * s + t * 0.18, y + t * 0.24, z - 0.03), BLANC_OEIL)
 	end
 end
+C.carnet, C.regard, C.BETES = carnet, regard, {} -- BETES : celles que seuls les joueurs dessinent, remplies par Interface
+local function bete(nom)
+	return function()
+		return C.BETES[nom]()
+	end
+end
 local function rat() -- brun, les oreilles trop grandes, un bout de fromage qu'il ne lâche pas
 	local l, p, d = carnet()
 	local POIL, CLAIR, ROSE, FROMAGE = rgb(112, 94, 88), rgb(168, 150, 138), rgb(236, 150, 150), rgb(255, 204, 72)
@@ -1600,24 +1606,44 @@ C.Articles = {
 	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
 	-- Traînées : semées derrière soi, à la décharge seulement (en partie, elles mèneraient le chasseur droit au raton).
-	{ id = "trainee_poussiere", onglet = "trainees", dessin = "nuage", nom = "Plâtre du plafond", prix = 100, slot = "trainee", couleur = rgb(196, 176, 148), anime = "poussiere", effet = "Pour les départs en trombe", reserve = true },
-	{ id = "trainee_slime", onglet = "trainees", dessin = "boule", nom = "Gelée oubliée", prix = 200, slot = "trainee", couleur = rgb(120, 220, 60), anime = "slime", effet = "Ça colle un peu", reserve = true },
+	{ id = "trainee_poussiere", onglet = "trainees", dessin = "nuage", nom = "Plâtre du plafond", prix = 100, slot = "trainee", couleur = rgb(196, 176, 148), anime = "poussiere", effet = "Pour les départs en trombe" },
+	{ id = "trainee_slime", onglet = "trainees", dessin = "boule", nom = "Gelée oubliée", prix = 200, slot = "trainee", couleur = rgb(120, 220, 60), anime = "slime", effet = "Ça colle un peu" },
 	{ id = "trainee_argent", onglet = "trainees", dessin = "liasse", nom = "Comète d'argent", prix = 450, slot = "trainee", couleur = rgb(214, 222, 240), anime = "argent", effet = "Elle suit chaque foulée" },
-	{ id = "trainee_etoile", onglet = "trainees", dessin = "etoile", nom = "Étoiles de sapin", prix = 300, slot = "trainee", couleur = rgb(255, 214, 84), anime = "etoile", effet = "Une par enjambée", reserve = true },
-	{ id = "trainee_arc", onglet = "trainees", dessin = "arc", nom = "Pots de peinture", prix = 800, slot = "trainee", couleur = rgb(255, 120, 160), anime = "arc", effet = "Les six couleurs, bien rangées", reserve = true },
-	{ id = "trainee_feu", onglet = "trainees", dessin = "flamme", nom = "Boîte d'allumettes", prix = 500, slot = "trainee", couleur = rgb(255, 118, 30), anime = "feu", effet = "Ne brûle pas la pelouse", reserve = true },
-	{ id = "trainee_confetti", onglet = "trainees", dessin = "confetti", nom = "Factures déchirées", prix = 250, slot = "trainee", couleur = rgb(244, 98, 120), anime = "confetti", effet = "La fête, tout le temps", reserve = true },
-	{ id = "trainee_comete", onglet = "trainees", dessin = "comete", nom = "Phare cassé", prix = 600, slot = "trainee", couleur = rgb(96, 170, 255), anime = "comete", effet = "Une longue queue bleue", reserve = true },
+	{ id = "trainee_etoile", onglet = "trainees", dessin = "etoile", nom = "Étoiles de sapin", prix = 300, slot = "trainee", couleur = rgb(255, 214, 84), anime = "etoile", effet = "Une par enjambée" },
+	{ id = "trainee_arc", onglet = "trainees", dessin = "arc", nom = "Pots de peinture", prix = 800, slot = "trainee", couleur = rgb(255, 120, 160), anime = "arc", effet = "Les six couleurs, bien rangées" },
+	{ id = "trainee_feu", onglet = "trainees", dessin = "flamme", nom = "Boîte d'allumettes", prix = 500, slot = "trainee", couleur = rgb(255, 118, 30), anime = "feu", effet = "Ne brûle pas la pelouse" },
+	{ id = "trainee_confetti", onglet = "trainees", dessin = "confetti", nom = "Factures déchirées", prix = 250, slot = "trainee", couleur = rgb(244, 98, 120), anime = "confetti", effet = "La fête, tout le temps" },
+	{ id = "trainee_comete", onglet = "trainees", dessin = "comete", nom = "Phare cassé", prix = 600, slot = "trainee", couleur = rgb(96, 170, 255), anime = "comete", effet = "Une longue queue bleue" },
 	{ id = "trainee_eclair", onglet = "trainees", dessin = "eclair", nom = "Éclair néon", prix = 700, slot = "trainee", couleur = rgb(80, 240, 255), anime = "eclair", effet = "Un zigzag qui grésille" },
-	{ id = "trainee_coeur", onglet = "trainees", dessin = "coeur", nom = "Cœurs", prix = 300, slot = "trainee", couleur = rgb(255, 84, 120), anime = "coeur", effet = "Ils montent en se balançant", reserve = true },
-	{ id = "trainee_aurore", onglet = "trainees", dessin = "aurore", nom = "Aurore", prix = 900, slot = "trainee", couleur = rgb(96, 240, 176), anime = "aurore", effet = "Un rideau de lumière ondule derrière toi", reserve = true },
+	{ id = "trainee_coeur", onglet = "trainees", dessin = "coeur", nom = "Cœurs", prix = 300, slot = "trainee", couleur = rgb(255, 84, 120), anime = "coeur", effet = "Ils montent en se balançant" },
+	{ id = "trainee_aurore", onglet = "trainees", dessin = "aurore", nom = "Aurore", prix = 900, slot = "trainee", couleur = rgb(96, 240, 176), anime = "aurore", effet = "Un rideau de lumière ondule derrière toi" },
 	{ id = "trainee_bulle", onglet = "trainees", dessin = "bulle", nom = "Bulles", prix = 220, slot = "trainee", couleur = rgb(170, 220, 255), anime = "bulle", effet = "Une odeur de lessive" },
 	{ id = "trainee_neige", onglet = "trainees", dessin = "flocon", nom = "Neige", prix = 350, slot = "trainee", couleur = rgb(236, 246, 255), anime = "neige", effet = "Il neige, mais seulement sur toi" },
+	{ id = "trainee_pattes", onglet = "trainees", dessin = "patte", nom = "Pattes de voleur", prix = 350, slot = "trainee", couleur = rgb(255, 214, 96), anime = "pattes", effet = "Des empreintes qui brillent. Mauvaise idée, pour un voleur" },
+	{ id = "trainee_ordures", onglet = "trainees", dessin = "poubelle", nom = "Poubelle trouée", prix = 300, slot = "trainee", couleur = rgb(250, 212, 60), anime = "ordures", effet = "Bananes, arêtes et canettes" },
+	{ id = "trainee_feuilles", onglet = "trainees", dessin = "feuille", nom = "Bourrasque d'automne", prix = 350, slot = "trainee", couleur = rgb(236, 142, 40), anime = "feuilles", effet = "Le vent te suit partout" },
+	{ id = "trainee_musique", onglet = "trainees", dessin = "note", nom = "Fanfare", prix = 450, slot = "trainee", couleur = rgb(84, 186, 246), anime = "musique", effet = "On t'entend venir, sans un bruit" },
+	{ id = "trainee_champignons", onglet = "trainees", dessin = "champignon", nom = "Champignons", prix = 500, slot = "trainee", couleur = rgb(218, 44, 40), anime = "champignons", effet = "Ne pas goûter" },
+	{ id = "trainee_fantomes", onglet = "trainees", dessin = "fantome", nom = "Petits fantômes", prix = 650, slot = "trainee", couleur = rgb(236, 240, 255), anime = "fantomes", effet = "Les anciens cambrioleurs" },
+	{ id = "trainee_givre", onglet = "trainees", dessin = "cristal", nom = "Pas de givre", prix = 700, slot = "trainee", couleur = rgb(110, 200, 250), anime = "givre", effet = "La glace pousse sous tes pattes" },
+	{ id = "trainee_police", onglet = "trainees", dessin = "ruban", nom = "Scène de crime", prix = 850, slot = "trainee", couleur = rgb(255, 206, 30), anime = "police", effet = "Ils te suivent, mais de loin" },
+	{ id = "trainee_butin", onglet = "trainees", dessin = "liasse", nom = "Sac percé", prix = 1100, slot = "trainee", couleur = rgb(255, 198, 50), anime = "butin", effet = "Tu perds tout ce que tu voles" },
+	{ id = "trainee_anneaux", onglet = "trainees", dessin = "anneau", nom = "Portails", prix = 1300, slot = "trainee", couleur = rgb(70, 236, 255), anime = "anneaux", effet = "Un par foulée. Ils ne mènent nulle part" },
 	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache ou marche discrètement.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
 	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
 	{ id = "compagnon_herisson", onglet = "compagnons", nom = "Pelote à épingles", prix = 700, slot = "compagnon", animal = herisson, effet = "Tout reste accroché à ses piquants" },
 	{ id = "compagnon_tortue", onglet = "compagnons", nom = "Tortue", prix = 900, slot = "compagnon", animal = tortue, effet = "Sa carapace vient d'une poubelle" },
+	{ id = "compagnon_canard", onglet = "compagnons", nom = "Canard en cavale", prix = 600, slot = "compagnon", animal = bete("canard"), effet = "Il en a eu assez d'être lancé" },
+	{ id = "compagnon_renardeau", onglet = "compagnons", nom = "Renardeau", prix = 800, slot = "compagnon", animal = bete("renardeau"), effet = "Tout en oreilles" },
+	{ id = "compagnon_chat", onglet = "compagnons", nom = "Chat de gouttière", prix = 900, slot = "compagnon", animal = bete("chat"), effet = "Un œil en moins, sept vies en plus" },
+	{ id = "compagnon_crapaud", onglet = "compagnons", nom = "Prince crapaud", prix = 1000, slot = "compagnon", animal = bete("crapaud"), effet = "Couronné, mais personne ne l'embrasse" },
+	{ id = "compagnon_aspirateur", onglet = "compagnons", nom = "Aspirateur évadé", prix = 1300, slot = "compagnon", animal = bete("aspirateur"), effet = "Il nettoie derrière toi. Les preuves aussi" },
+	{ id = "compagnon_chouette", onglet = "compagnons", nom = "Chouette à lunettes", prix = 1500, slot = "compagnon", animal = bete("chouette"), effet = "Elle vole, dans les deux sens du mot" },
+	{ id = "compagnon_souris", onglet = "compagnons", nom = "Chauve-souris peureuse", prix = 1600, slot = "compagnon", animal = bete("souris"), effet = "Elle a peur du noir. Elle vole avec sa lanterne" },
+	{ id = "compagnon_poubelle", onglet = "compagnons", nom = "Poubelle affamée", prix = 1800, slot = "compagnon", animal = bete("poubelle"), effet = "Elle mord. Elle a déjà mangé une chaussette" },
+	{ id = "compagnon_fantome", onglet = "compagnons", nom = "Fantôme stagiaire", prix = 2000, slot = "compagnon", animal = bete("fantome"), effet = "Il flotte et tient mal son pied de biche" },
+	{ id = "compagnon_faon", onglet = "compagnons", nom = "Le petit du patron", prix = 2500, slot = "compagnon", animal = bete("faon"), effet = "Il dort debout. Surtout, ne pas le réveiller" },
 	-- Véhicules : celui de chaque raton prend une place du convoi, pour tout le monde. Même coffre, même vitesse.
 	{ id = "vehicule_glace", onglet = "vehicules", nom = "Glaces tièdes", prix = 900, slot = "vehicule", vehicule = glacier, mots = "GLACES\nTIÈDES", couleur = rgb(222, 104, 132), effet = "Garé dans le convoi, il part avec ton butin" },
 	{ id = "vehicule_beignet", onglet = "vehicules", nom = "Beignets d'hier", prix = 900, slot = "vehicule", vehicule = beignetier, mots = "BEIGNETS\nD'HIER", couleur = rgb(236, 112, 164), effet = "Quelqu'un a déjà croqué l'enseigne" },
