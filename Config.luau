@@ -405,13 +405,13 @@ CONFIG.Modeles3D = {
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
-	victoire = 130705996914022,
+	victoire = 101075010379028,
 	defaite_cerf = 134625851468037,
 	defaite_bouffon = 90476384519764,
 	defaite_creature = 131780885737018,
-	capture_cerf = 133912088287895,
-	capture_bouffon = 126096655427837,
-	capture_creature = 125899842997716,
+	capture_cerf = 124352443180195,
+	capture_bouffon = 76923850881344,
+	capture_creature = 133961910995784,
 	elimine_cerf = 81237424566546,
 	elimine_bouffon = 88546311458715,
 	elimine_creature = 138046417682994,
