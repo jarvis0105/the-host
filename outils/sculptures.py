@@ -12,3 +12,12 @@ def maille(nom):
                 vus[modele][o.name.split('.')[0]]=m;m.use_fake_user=True
             bpy.data.objects.remove(o)
     return vus[modele][membre]
+
+peints={}
+def poil(t,c): # l'image transparente des ratons par-dessus la couleur de la pièce, comme MeshPart.TextureID
+    k=t.name
+    if k in peints:return peints[k]
+    m=peints[k]=t.copy();N=m.node_tree.nodes;L=m.node_tree.links.new;b=N['Principled BSDF'];i=N.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(DOSSIER,'ratons_poil.png'),check_existing=True);i.image.alpha_mode='CHANNEL_PACKED'
+    x=N.new('ShaderNodeMix');x.data_type='RGBA';L(i.outputs['Alpha'],x.inputs[0]);q=b.inputs['Base Color'];x.inputs[6].default_value=q.default_value
+    if q.is_linked:L(q.links[0].from_socket,x.inputs[6])
+    L(i.outputs['Color'],x.inputs[7]);L(x.outputs[2],q);return m

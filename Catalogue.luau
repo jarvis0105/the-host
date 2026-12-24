@@ -1951,7 +1951,9 @@ function C.costumer(corps, a, accrocher, enJeu)
 		end
 		if membre and not ((q[8] == "Casque" or a.slot == "pelage" and q[1] == T and q[3].Y > 1.3) and corps:GetAttribute("Coiffe")) then
 			local e, r = bois and Vector3.one or perche and Vector3.one * (sculpte and 0.48 or 0.72) or membre.Size / RATON[q[1]], q[7] or Vector3.zero
-			if rond and q[1] ~= T and not q[1]:find("Torso") then
+			if rond and q[1] == T then
+				e *= 1.1 -- une plus grosse tête que celle des cubes
+			elseif rond and not q[1]:find("Torso") then
 				e *= V(0.92, 1, 0.92) -- des pattes rondes : ce qui les serre se resserre
 			end
 			local place = q[3] * e + (q[8] == "Dorsal" and recul * e or perche and V(0, sculpte and 0.78 or (corps:GetAttribute("Sommet") or 1) - 0.72, sculpte and -0.2 or 0) or q[1] == B and q[3].Z < -0.5 and q[3].Y < 0.5 and V(0, 0, -avance) or rond and q[1] == T and q[3].Y > 1.2 and V(0, a.bas or a.slot == "pelage" and -0.17 or 0, 0) or Vector3.zero) -- le crâne sculpté est plus bas que la casquette qu'il portait
@@ -2354,14 +2356,14 @@ end
 -- Les ratons sculptés (modeles/monstres/ratons.glb, fait par outils/sculpture/ratons.py), à la place des cubes de C.raton, sur les mêmes articulations.
 -- Aucune texture : une pièce par zone de couleur, que les skins repeignent. Sans le lot, les cubes restent.
 do
-	local GRIS, MASQUE, CREME, CUIR = 0, rgb(38, 33, 36), rgb(222, 214, 204), rgb(84, 52, 30)
+	local GRIS, MASQUE, CREME, CUIR = 0, rgb(44, 36, 40), rgb(196, 170, 140), rgb(84, 52, 30)
 	-- Cotes du membre dans le modèle ; la tête, elle, garde ses proportions.
 	local COTES = { UpperTorso = V(1.7, 1.45, 0.9), LowerTorso = V(1.75, 0.36, 0.9), UpperArm = V(0.75, 1.1, 0.76), LowerArm = V(0.68, 1, 0.74), Hand = V(0.7, 0.28, 0.8), UpperLeg = V(0.88, 0.88, 0.86), LowerLeg = V(0.7, 0.83, 0.74), Foot = V(0.7, 0.28, 0.92) }
 	-- { nom dans le jeu, couleur ou part de pelage, matière, « Vie » }
 	local ZONES = {
 		Poil = { "Rond", GRIS }, MecheA = { "Meche", 0.07 }, MecheB = { "Meche", -0.13 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
 		Truffe = { "Truffe", rgb(22, 19, 22), M.SmoothPlastic }, Bouche = { "Museau", rgb(30, 22, 24), M.SmoothPlastic }, Croc = { "Croc", rgb(240, 232, 212), M.SmoothPlastic }, Moustache = { "Moustache", rgb(206, 200, 196), M.SmoothPlastic }, Griffe = { "Griffe", rgb(92, 80, 72), M.SmoothPlastic },
-		Sourcil = { "Sourcil", CREME, nil, "Sourcil" }, Oreille = { "Oreille", -0.3, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(196, 178, 168), nil, "Oreille" },
+		Sourcil = { "Sourcil", CREME, nil, "Sourcil" }, Oreille = { "Oreille", -0.45, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(150, 62, 70), nil, "Oreille" },
 	}
 	-- { lot, zone, membre, couleur, matière } ; sur la tête, à l'échelle du crâne ; ailleurs, en studs
 	local CLASSES = {
@@ -2370,11 +2372,13 @@ do
 		CorpsBrain = { { "Loupes_Sangle", T, rgb(60, 44, 36), M.Leather, "Coiffe" }, { "Loupes_Bague", T, rgb(118, 92, 58), M.Metal, "Coiffe" }, { "Loupes_Verre", T, rgb(128, 96, 200), M.Glass, "Coiffe" } },
 		CorpsChaos = { { "Casquette_Calotte", T, rgb(176, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(140, 18, 26), M.Fabric, "Coiffe" }, { "Casquette_Ecusson", T, rgb(232, 224, 210), M.Fabric, "Coiffe" }, { "Megaphone_Corps", "RightHand", rgb(226, 220, 208), M.SmoothPlastic }, { "Megaphone_Pavillon", "RightHand", rgb(180, 28, 34), M.SmoothPlastic }, { "Megaphone_Fond", "RightHand", rgb(40, 34, 40), M.SmoothPlastic } },
 	}
+	local PEINTS = { Rond = true, Masque = true, Joue = true, Ventre = true, Oreille = true, Pavillon = true, Queue = true }
 	-- { « Vie », taille, place, couleur }, en crâne : l'œil est une bille enfoncée dans l'orbite
-	local YEUX = { { "Oeil", V(0.33, 0.31, 0.26), V(0.4, 0.43, -0.77), rgb(74, 44, 24) }, { "Pupille", V(0.23, 0.24, 0.16), V(0.395, 0.43, -0.835), rgb(12, 9, 10) }, { "Reflet", V(0.07, 0.07, 0.05), V(0.36, 0.485, -0.9), rgb(255, 255, 255) } }
-	local QUEUE = { { 0.72, 0.66, -0.13 }, { 0.92, 1.1, -0.17 }, { 1.06, 1.55, -0.28 }, { 1.1, 2.02, -0.4 }, { 1.04, 2.48, -0.44 }, { 0.9, 2.92, -0.4 }, { 0.72, 3.3, -0.3 } } -- { grosseur, recul, hauteur }, en crâne
+	local YEUX = { { "Oeil", V(0.43, 0.52, 0.26), V(0.45, 0.41, -0.75), rgb(238, 236, 244) }, { "Pupille", V(0.36, 0.47, 0.2), V(0.42, 0.41, -0.8), rgb(16, 12, 18) }, { "Reflet", V(0.11, 0.13, 0.06), V(0.385, 0.48, -0.895), rgb(255, 255, 255) } }
+	local QUEUE = { { 0.8, 0.6, -0.1 }, { 1.05, 0.98, -0.12 }, { 1.24, 1.38, -0.2 }, { 1.3, 1.8, -0.28 }, { 1.2, 2.2, -0.3 }, { 0.98, 2.58, -0.26 }, { 0.76, 2.9, -0.18 } } -- { grosseur, recul, hauteur }, en crâne
 	function C.modeler(corps)
-		local lot = {}
+		local lot, poils = {}, require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).PoilRatons or 0
+		local POIL = poils > 0 and "rbxassetid://" .. poils or ""
 		for _, q in C.Sculptures.ratons or {} do
 			lot[q[1]] = q
 		end
@@ -2385,9 +2389,9 @@ do
 			local b = lot.Bloc[2]:Clone()
 			b.Name, b.Parent = "BlocDoux", game:GetService("ReplicatedStorage")
 		end
-		local u, origine = corps.Head.Size.X * 0.866, grandir(Vector3.zero)
+		local u, origine = corps.Head.Size.X * 0.97, grandir(Vector3.zero)
 		local gris = corps.UpperTorso.Color
-		local poil = Color3.new(gris.R, gris.G * 0.94, gris.B * 0.86) -- le gris brun d'un vrai raton
+		local poil = Color3.new(gris.R * 0.78, gris.G * 0.74, gris.B * 0.82) -- un gris ardoise, à peine violet
 		local function mettre(nom, piece, membre, echelle, place, couleur, matiere, vie, taille)
 			local q = lot[piece]
 			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
@@ -2400,12 +2404,15 @@ do
 			p:SetAttribute("Pelage", pelage or nil)
 			p:SetAttribute("Teint", couleur == MASQUE and "nuit" or couleur == CUIR and "nuit" or couleur == CREME and "ventre" or nil)
 			p:SetAttribute("Vie", vie)
+			if PEINTS[nom] and p:IsA("MeshPart") then
+				p.TextureID = POIL -- une image transparente : la couleur du skin se voit au travers
+			end
 			w.Part0, w.Part1, w.Parent = membre, p, p
 			p.Parent = corps.Details
 		end
 		corps.Details:ClearAllChildren()
 		for cote, sens in { Left = 1, Right = -1 } do -- des épaules tombantes de bête : les bras partent de plus près du cou, et de plus bas
-			local pas = V(sens * corps[cote .. "UpperArm"].Size.X * 0.5, corps.UpperTorso.Size.Y * -0.1, 0)
+			local pas = V(sens * corps[cote .. "UpperArm"].Size.X * 0.4, corps.UpperTorso.Size.Y * -0.1, 0)
 			for _, nom in { "UpperArm", "LowerArm", "Hand" } do
 				corps[cote .. nom].CFrame += pas
 			end

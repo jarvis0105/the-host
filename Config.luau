@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "61 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "62 (24/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -395,6 +395,7 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
+CONFIG.PoilRatons = 0 -- l'image transparente du pelage (modeles/monstres/ratons_poil.png), envoyée par la même action (« ratons_poil »). À 0, le poil est uni ; à remettre à 0 si Roblox l'affiche opaque.
 CONFIG.Modeles3D = {
 	cerf = 98560928311067, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
 	cerf_cendre = 128967786312727, cerf_vert = 111567437630031, cerf_blanc = 122049648821495, cerf_noel = 107208749539072, cerf_hante = 120838639469539, cerf_demon = 118302413225943,

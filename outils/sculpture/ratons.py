@@ -1,7 +1,7 @@
 # ratons.py : le corps des ratons, sculpté par formules et poil par poil → modeles/monstres/ratons.glb (« ratons » dans Modeles3D).
-# Aucune texture : une pièce par zone de couleur, teintée dans le jeu, sinon les skins de la boutique ne pourraient plus repeindre le pelage.
+# Une pièce par zone de couleur, teintée dans le jeu, sinon les skins de la boutique ne pourraient plus repeindre le pelage ; par-dessus, une seule image transparente (ratons_poil.png) dessine mèches et ombres.
 # Chaque pièce est posée autour du centre de son membre, aux cotes REF ci-dessous ; C.modeler (Catalogue.luau) la met à l'échelle de chaque classe.
-import bpy,os,sys,math,json,numpy as np
+import bpy,os,re,sys,math,json,numpy as np
 from mathutils import Vector
 from skimage.measure import marching_cubes
 ICI=os.path.dirname(os.path.abspath(__file__));sys.path.append(ICI)
@@ -104,60 +104,51 @@ def vers(*d):
     return f
 ton=lambda a,b=None:(lambda p:(a if math.sin(p[0]*9.1+p[1]*13.7+p[2]*7.3)>0 else b or a))
 # --- la tête, en unités de crâne (la moitié de sa largeur) ; l'origine est le centre du membre
+sym=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)
+def pointe(P,a,b,c,r): # une grosse mèche : deux tronçons qui s'amincissent et se courbent, fondus dans la peau
+    return np.minimum(cap(P,a,b,r,r*.62),cap(P,b,c,r*.62,.012))
+def crane(P):
+    A=sym(P);m=uni(.2,sup(A,(0,.4,.04),(1.03,.84,.88),2.25),sup(A,(.62,.02,-.12),(.5,.44,.6),2.1),sup(P,(0,-.03,-.78),(.43,.31,.48),2.1))
+    t=.3;B=(A-V(.46,.7,-.76))@np.array([[math.cos(t),-math.sin(t),0],[math.sin(t),math.cos(t),0],[0,0,1]]);m=uni(.07,m,sup(B,(0,0,0),(.42,.13,.26),2.2)) # l'arcade : lourde, basse vers le nez, elle coupe le haut de l'œil
+    m=uni(.05,m,pointe(A,(.86,.12,.2),(1.12,.02,.3),(1.3,-.1,.42),.17),pointe(A,(.8,-.1,.18),(1.04,-.24,.28),(1.16,-.4,.36),.16),pointe(A,(.88,.34,.24),(1.08,.32,.36),(1.24,.27,.52),.13)) # les joues
+    return uni(.05,m,pointe(P,(0,1.12,-.1),(.02,1.4,-.12),(.13,1.56,.02),.13),pointe(P,(.17,1.1,-.02),(.27,1.28,.02),(.4,1.36,.14),.11),pointe(P,(-.16,1.1,0),(-.23,1.27,.04),(-.2,1.38,.18),.1)) # l'épi
+def surface(f,x,y,de=-2):
+    z=np.linspace(de,0,900);P=np.stack([z*0+x,z*0+y,z],-1);return z[np.argmax(f(P)<0)]
 def tete():
-    def f(P):
-        A=P.copy();A[...,0]=np.abs(P[...,0])
-        m=uni(.22,sup(A,(0,.36,.08),(.93,.8,.84),2.2),sup(A,(.66,.0,-.0),(.42,.42,.5),2),cap(A,(0,.2,-.5),(0,.05,-1.34),.46,.17),cap(A,(0,-.14,-.5),(0,-.11,-1.14),.26,.12))
-        m=uni(.14,m,sup(A,(.42,.68,-.6),(.34,.1,.2),2)) # l'arcade
-        m=moins(.16,m,sup(A,(.4,.44,-.95),(.2,.17,.16),2)) # l'orbite
-        m=moins(.05,m,sup(A,(0,-.075,-1.3),(.3,.014,.36),2)) # la fente de la bouche
-        return m+bruit(P,3.2)*.022*np.clip((P[...,2]+1.05)*3,0,1)
-    def zone(c): # 0 gris, 1 noir, 2 blanc
-        x,y,z=np.abs(c[:,0]),c[:,1],c[:,2];g=bruit(c,7,2)*.05;y=y+g;x=x+g;m=np.zeros(len(c),int)
-        haut=.62-.34*np.clip(x-.45,0,1);bas=.22-.62*np.clip(x-.38,0,1);sourcil=(z<-.1)&(y>=haut)&(y<haut+.2-.1*np.clip(x-.5,0,1))&(x>.12)
-        joue=(y<bas+.02)&(y>-.45)&(x>.5)&(z<.42);mus=(z<-.62)&(y<.27-.35*np.clip(x-.2,0,1))|(z<-.45)&(y<.0)
-        masque=(z<-.12)&(y>bas)&(y<haut);raie=(x<.1+.05*np.clip(y,0,1))&(z<-.35)&(y>.18)&(y<1.02)
-        m[sourcil|joue|mus]=2;m[masque&~((z<-.95)&(y<.22))]=1;m[raie]=1;return m
-    v,t,n=volume(('Head.Poil','Head.Noir','Head.Blanc'),f,(-1.5,-.75,-1.65),(1.5,1.4,1.1),.032,2500,zone)
-    zz=lambda k:(lambda c:(zone(c)==k)*1.)
-    arr=lambda p,m:vers(p[0]*.35,-.25,1)(p,m)
-    semer(v,t,n,150,lambda c:(zone(c)==0)*((c[:,2]>-.55)|(c[:,1]>.9))*(c[:,1]>-.3),arr,ton('Head.MecheA','Head.MecheB'),(.28,.46),(.09,.14),graine=2)
-    semer(v,t,n,46,lambda c:(zone(c)==2)*(np.abs(c[:,0])>.62)*(c[:,1]<.32),lambda p,m:V(np.sign(p[0])*1,-.5,.35),['Head.Blanc'],(.28,.5),(.1,.16),graine=3)
-    semer(v,t,n,30,lambda c:(zone(c)==1)*(np.abs(c[:,0])>.66),lambda p,m:vers(np.sign(p[0])*.6,-.5,.8)(p,m),['Head.Noir'],(.16,.28),(.1,.15),graine=4)
-    semer(v,t,n,12,lambda c:(c[:,1]<-.28)*(c[:,2]<-.35)*(c[:,2]>-1),vers(0,-.8,.6),['Head.Blanc'],(.14,.22),(.09,.13),graine=5) # le menton
-    for k in range(5):a=(k-2)*.3;meche('Head.MecheB' if k%2 else 'Head.MecheA',V(math.sin(a)*.22,1.16,-.32+.05*(k%2)),V(0,1,-.2),V(math.sin(a)*.8,.75,.35+.1*(k%2)),.36-.04*abs(k-2),.13,.1) # l'épi
-    # la truffe : deux ailes, deux narines luisantes
-    f2=lambda P:moins(.03,uni(.07,sup(P,(0,.12,-1.5),(.15,.1,.12),2.2),cap(np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1),(.09,.09,-1.48),(.11,.08,-1.43),.07,.05)),sup(np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1),(.075,.085,-1.6),(.034,.026,.06),2))
-    volume(('Head.Truffe',),f2,(-.35,-.05,-1.65),(.35,.4,-1.1),.02,260)
-    tube('Head.Bouche',[(0,.04,-1.55),(0,-.03,-1.52),(0,-.07,-1.5)],[.01,.011,.01]);tube('Head.Bouche',[(-.3,-.1,-1.0),(-.25,-.1,-1.2),(-.12,-.075,-1.43),(0,-.07,-1.5),(.12,-.075,-1.43),(.25,-.1,-1.2),(.3,-.1,-1.0)],[.006,.012,.013,.013,.013,.012,.006])
-    for s in(-1,1):
-        for k in range(4):y=.06-k*.045;tube('Head.Moustache',[(s*.16,y,-1.32+k*.03),(s*.6,y+.03-k*.05,-1.26+k*.05),(s*(1.0-k*.06),y-.08-k*.12,-1.02+k*.05)],[.007,.005,.0015],3)
-    # sourcils : une touffe blanche, animée ; dessinée à droite puis en miroir
-    fs=lambda P:cap(P,(.2,.71,-.8),(.74,.6,-.6),.055,.035)+bruit(P,8)*.012;v,t,n=volume(('Head.SourcilD',),fs,(0,.6,-1),(1.1,1.05,-.4),.022,150)
-    semer(v,t,n,13,lambda c:(c[:,2]<-.6)*1.,lambda p,m:V(.75,.28,-.18),['Head.SourcilD'],(.16,.28),(.05,.08),graine=6)
-    # oreilles : un cornet arrondi, le creux devant, la frange claire
-    ho=lambda P:(P-V(.64,1.02,.1))@np.array([[math.cos(.26),math.sin(.26),0],[-math.sin(.26),math.cos(.26),0],[0,0,1]])
-    def fo(P):
-        q=ho(P);return moins(.05,sup(q,(0,.18,0),(.3,.4,.15),2.1),sup(q,(0,.2,-.15),(.2,.29,.13),2.1))
-    v,t,n=volume(('Head.OreilleD',),fo,(.1,.6,-.3),(1.4,2,.5),.026,230)
-    semer(v,t,n,16,lambda c:(ho(c)[:,1]<.42)*(c[:,1]>.9)*1.,lambda p,m:vers(.2,1,.25)(p,m),['Head.OreilleD'],(.16,.27),(.08,.13),graine=7)
-    fp=lambda P:sup(ho(P),(0,.2,-.04),(.2,.29,.05),2.1);v,t,n=volume(('Head.PavillonD',),fp,(.1,.6,-.3),(1.4,2,.3),.026,70)
-    for k in range(6):a=-1+k*.4;meche('Head.PavillonD',V(.59+a*.13,.92+abs(a)*.05,-.04),V(0,.1,-1),V(-a*.2-.12,1,-.3),.3,.09,.1)
-    for q in('Sourcil','Oreille','Pavillon'):miroir('Head.'+q+'D','Head.'+q+'G')
-    boule('Boule',(0,0,0),(1,1,1),12)
+    dents=lambda u,n,a:a*(np.abs((u*n)%1-.5)*2-.5) # les bords de couleur finissent en pointes de poil
+    def zone(c): # 0 gris, 1 noir, 2 beige
+        x,y,z=np.abs(c[:,0]),c[:,1],c[:,2];m=np.zeros(len(c),int);cl=lambda v:np.clip(v,0,1)
+        haut=.76-.42*cl(x-.55);bas=.1-.5*cl(x-.42);y2=y+dents(x,5.5,.07)
+        sourcil=(z<-.12)&(y>=haut)&(y2<haut+.27-.22*cl(x-.55))&(x>.1)
+        museau=(z<-.5)&(y<.13+.12*cl(.3-x));joue=(y<bas+.02)&(y>-.5)&(z+dents(y,6,.12)<-.3)
+        masque=(z+dents(y,5,.16)<-.02)&(y>bas)&(y<haut);raie=(x<.085+.06*cl(y-.5)-.22*cl(y-1.0))&(z<-.2)&(y>.2)&(y<1.32)
+        m[sourcil|joue|museau]=2;m[masque]=1;m[(z<-.72)&(y<.2)&(x<.42)]=2;m[raie&~(y<.24)]=1;return m
+    volume(('Head.Poil','Head.Noir','Head.Blanc'),crane,(-1.5,-.7,-1.5),(1.5,1.75,1.2),.03,3000,zone)
+    A=sym
+    volume(('Head.Truffe',),lambda P:uni(.06,sup(P,(0,.2,-1.24),(.18,.12,.13),2.1),sup(P,(0,.12,-1.23),(.09,.09,.09),2)),(-.35,-.05,-1.5),(.35,.45,-.9),.022,240)
+    L=[]
+    for x,y in((-.27,-.095),(-.2,-.11),(-.12,-.115),(-.04,-.09),(0,-.06),(.04,-.09),(.12,-.115),(.2,-.105),(.28,-.06)):L.append((x,y,surface(crane,x,y)-.004))
+    tube('Head.Bouche',L,[.004,.009,.012,.013,.013,.013,.012,.01,.005]);tube('Head.Bouche',[(0,.1,surface(crane,0,.1)-.004),(0,-.05,surface(crane,0,-.05)-.004)],[.012,.012])
+    # oreilles : grandes, rondes, le creux rose et deux mèches dedans
+    ho=lambda P:(P-V(.68,1.08,.1))@np.array([[math.cos(.3),math.sin(.3),0],[-math.sin(.3),math.cos(.3),0],[0,0,1]])
+    def fo(P):q=ho(P);return moins(.05,sup(q,(0,.2,0),(.36,.44,.19),2.2),sup(q,(0,.2,-.19),(.25,.32,.16),2.1))
+    volume(('Head.OreilleD',),fo,(.1,.6,-.3),(1.5,2,.5),.026,360)
+    volume(('Head.PavillonD',),lambda P:uni(.02,sup(ho(P),(0,.2,-.05),(.255,.325,.05),2.1),pointe(ho(P),(-.12,-.05,-.1),(-.06,.12,-.15),(.02,.3,-.13),.07),pointe(ho(P),(.06,-.05,-.1),(.08,.08,-.15),(.12,.2,-.13),.06)),(.1,.6,-.35),(1.5,2,.3),.022,260)
+    for q in('Oreille','Pavillon'):miroir('Head.'+q+'D','Head.'+q+'G')
+    boule('Boule',(0,0,0),(1,1,1),16)
 # --- ce que porte chaque classe : casquettes, lunettes noires, loupes, mégaphone, ballot
 def classes():
     ab=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);inter=np.maximum
-    visiere=lambda P:inter(sup(P+np.stack([P[...,0]*0,P[...,0]**2*.22+np.clip(-P[...,2]-.8,0,1)*.1,P[...,0]*0],-1),(0,.9,-.9),(.66,.035,.5),2.3),P[...,2]+.56)
-    lo,hi=(-1.25,.6,-1.7),(1.25,1.85,1.15);dome('Casquette.Calotte',(0,.82,.1),(.97,.6,.9),[(1.0,.06),(1.045,.05),(1.045,.2),(1.0,.21),(.985,.34),(.93,.52),(.82,.69),(.64,.83),(.42,.93),(.2,.985),(.11,.99),(.1,1.05),(.0,1.06)]);volume(('Casquette.Visiere',),visiere,lo,hi,.022,260)
-    dome('Casquette.Ecusson',(0,.82,.1),(.985,.612,.913),[(1.0,.2),(.99,.34),(.935,.52),(.83,.68),(.72,.77)],(-2.12,-1.02),8)
-    verre=lambda P:sup(ab(P)-V(0,0,1)*(np.abs(P[...,0:1])*.12),(.4,.44,-1.02),(.34,.22,.05),2.7)
+    visiere=lambda P:inter(sup(P+np.stack([P[...,0]*0,P[...,0]**2*.22+np.clip(-P[...,2]-.8,0,1)*.1,P[...,0]*0],-1),(0,1.01,-.9),(.66,.035,.5),2.3),P[...,2]+.56)
+    lo,hi=(-1.25,.6,-1.7),(1.25,1.85,1.15);dome('Casquette.Calotte',(0,.93,.1),(.97,.6,.9),[(1.0,.06),(1.045,.05),(1.045,.2),(1.0,.21),(.985,.34),(.93,.52),(.82,.69),(.64,.83),(.42,.93),(.2,.985),(.11,.99),(.1,1.05),(.0,1.06)]);volume(('Casquette.Visiere',),visiere,lo,hi,.022,260)
+    dome('Casquette.Ecusson',(0,.93,.1),(.985,.612,.913),[(1.0,.2),(.99,.34),(.935,.52),(.83,.68),(.72,.77)],(-2.12,-1.02),8)
+    verre=lambda P:sup(ab(P)-V(0,0,1)*(np.abs(P[...,0:1])*.12),(.44,.43,-1.0),(.4,.28,.05),2.7)
     volume(('Lunettes.Verres',),verre,(-1.1,.1,-1.3),(1.1,.9,-.8),.022,240)
     for q in(-1,1):tube('Lunettes.Monture',[(q*.72,.54,-.95),(q*.92,.53,-.68),(q*.97,.5,-.15),(q*.93,.4,.1)],[.035,.035,.03,.025],6)
-    tube('Lunettes.Monture',[(-.13,.55,-1.05),(0,.58,-1.07),(.13,.55,-1.05)],[.03,.028,.03],6)
-    dome('Loupes.Sangle',(0,.86,.08),(.86,1,.8),[(.95,-.1),(1.03,-.09),(1.0,.09),(.92,.1)])
-    x_=lambda P:ab(P)-V(.36,.94,-.78);cy=lambda P,r,h:inter(np.hypot(x_(P)[...,0],x_(P)[...,1]+x_(P)[...,2]*-.2)-r*.86,np.abs(x_(P)[...,2])-h)
-    volume(('Loupes.Bague',),lambda P:moins(.02,cy(P,.33,.15)-.02,cy(P+V(0,0,.14),.245,.13)),(-.95,.5,-1.3),(.95,1.5,-.6),.024,460);volume(('Loupes.Verre',),lambda P:sup(ab(P),(.36,.925,-.86),(.225,.225,.06),2),(-.95,.5,-1.3),(.95,1.5,-.6),.024,200)
+    tube('Lunettes.Monture',[(-.13,.55,-1.05),(0,.58,-1.07),(.1,.55,-1.03)],[.03,.028,.03],6)
+    dome('Loupes.Sangle',(0,.97,.08),(.86,1,.8),[(.95,-.1),(1.03,-.09),(1.0,.09),(.92,.1)])
+    x_=lambda P:ab(P)-V(.36,1.05,-.76);cy=lambda P,r,h:inter(np.hypot(x_(P)[...,0],x_(P)[...,1]+x_(P)[...,2]*-.2)-r*.86,np.abs(x_(P)[...,2])-h)
+    volume(('Loupes.Bague',),lambda P:moins(.02,cy(P,.33,.15)-.02,cy(P+V(0,0,.14),.245,.13)),(-.95,.5,-1.3),(.95,1.5,-.6),.024,460);volume(('Loupes.Verre',),lambda P:sup(ab(P),(.36,1.035,-.84),(.225,.225,.06),2),(-.95,.5,-1.3),(.95,1.5,-.6),.024,200)
     # le mégaphone, depuis la main droite, en studs ; le ballot et les bretelles du Costaud, depuis son buste
     def tour(nom,pr,sens=1,seg=16):
         A=[(r*math.cos(a*2*math.pi/seg),-.1+r*math.sin(a*2*math.pi/seg),z) for r,z in pr for a in range(seg)];T=[]
@@ -183,48 +174,45 @@ def classes():
 REF=dict(Head=(2,2,2),UpperTorso=(1.7,1.45,.9),LowerTorso=(1.75,.36,.9),UpperArm=(.75,1.1,.76),LowerArm=(.68,1.0,.74),Hand=(.7,.28,.8),UpperLeg=(.88,.88,.86),LowerLeg=(.7,.83,.74),Foot=(.7,.28,.92))
 def buste():
     def f(P):
-        A=P.copy();A[...,0]=np.abs(P[...,0])
-        m=uni(.34,sup(P,(0,-.42,-.1),(.88,.66,.62),2),sup(P,(0,.12,.02),(.6,.62,.46),2),sup(A,(.42,.2,.03),(.3,.36,.33),2),sup(P,(0,.72,-.02),(.45,.42,.4),2),sup(P,(0,.28,.24),(.5,.55,.3),2))
-        return m+bruit(P,3.4,1)*.02
-    lo,hi=(-1.3,-1.2,-1),(1.3,1.3,.9);v,t,n=volume(('UpperTorso.Poil',),f,lo,hi,.04,760)
-    ventre=lambda c:(c[:,2]<-.12)&(((np.abs(c[:,0])+bruit(c,7,3)*.05)/.5)**2+((c[:,1]+.25)/.74)**2<1)
-    g=lambda P:f(P)-.018;w,s,_=tirer(g,lo,hi,.04);s=s[ventre(w[s].mean(1))];u,i=np.unique(s,return_inverse=True);w,s=w[u],i.reshape(-1,3);w,s,_=maigrir(w,s,np.zeros(len(s),int),240);ajoute('UpperTorso.Ventre',w,s,normales(g,w,.04))
-    semer(w,s,normales(g,w,.04),44,lambda c:np.ones(len(c)),vers(0,-1,-.1),['UpperTorso.Ventre'],(.24,.4),(.08,.13),graine=11)
-    for k in range(9):a=(k-4)*.3;meche('UpperTorso.Ventre',V(math.sin(a)*.36,.58-abs(k-4)*.03,-.38-.07*math.cos(a)),V(math.sin(a),.2,-1),V(math.sin(a)*.5,-1,-.45),.36-.03*abs(k-4),.16,.2) # le jabot
-    for q in(-1,1):ruban('UpperTorso.Bretelles',f,lambda h:q*(.56-.1*h),-1.0,2.6,.17,.085)
-    hors=lambda c:(~ventre(c))*(c[:,1]<.75)*(c[:,1]>-.8)*1.
-    semer(v,t,n,230,hors,vers(0,-1,.12),ton('UpperTorso.MecheA','UpperTorso.MecheB'),(.3,.52),(.09,.14),graine=12)
+        A=sym(P);return uni(.3,sup(P,(0,-.46,-.08),(1.02,.86,.76),2.1),sup(P,(0,.2,-.02),(.7,.62,.5),2.1),sup(A,(.52,.26,.02),(.34,.38,.38),2),sup(P,(0,.72,.0),(.5,.4,.42),2))
+    lo,hi=(-1.3,-1.5,-1.1),(1.3,1.3,1);volume(('UpperTorso.Poil',),f,lo,hi,.045,900)
+    def ventre(c):a=np.arctan2(c[:,0],-(c[:,1]+.4));return (c[:,2]<-.1)&((c[:,0]/.68)**2+((c[:,1]+.4)/.92)**2+.13*(np.abs((a*3.6)%1-.5)*2-.5)<1)
+    g=lambda P:f(P)-.014;w,q,_=tirer(g,lo,hi,.03);q=q[ventre(w[q].mean(1))];u,i=np.unique(q,return_inverse=True);w,q=w[u],i.reshape(-1,3);w,q,_=maigrir(w,q,np.zeros(len(q),int),420);ajoute('UpperTorso.Ventre',w,q,normales(g,w,.04))
+    for q in(-1,1):ruban('UpperTorso.Bretelles',f,lambda h:q*(.56-.1*h),-1.0,2.6,.17,.035)
 def bassin():
-    f=lambda P:uni(.25,sup(P,(0,-.02,.0),(.9,.58,.62),2),sup(P,(0,-.02,.28),(.62,.5,.48),2))+bruit(P,3.4,4)*.018
-    v,t,n=volume(('LowerTorso.Poil',),f,(-1.2,-.9,-1),(1.2,.9,1.1),.045,340);semer(v,t,n,80,lambda c:(c[:,1]<.25)*(c[:,1]>-.3)*1.,vers(0,-1,.1),ton('LowerTorso.MecheA','LowerTorso.MecheB'),(.26,.42),(.09,.14),graine=13)
+    def ventre(c):y=c[:,1]*.94-.89;a=np.arctan2(c[:,0],-(y+.4));return (c[:,2]<-.1)&((c[:,0]/.68)**2+((y+.4)/.92)**2+.13*(np.abs((a*3.6)%1-.5)*2-.5)<1)
+    f=lambda P:uni(.25,sup(P,(0,-.02,-.06),(1.01,.76,.75),2.1),sup(P,(0,0,.24),(.66,.6,.5),2))
+    volume(('LowerTorso.Poil',),f,(-1.2,-.9,-1),(1.2,.9,1.1),.05,420)
+    g=lambda P:f(P)-.014;w,q,_=tirer(g,(-1.2,-.9,-1),(1.2,.9,1.1),.03);q=q[ventre(w[q].mean(1))];u,i=np.unique(q,return_inverse=True);w,q=w[u],i.reshape(-1,3);w,q,_=maigrir(w,q,np.zeros(len(q),int),220);ajoute('LowerTorso.Ventre',w,q,normales(g,w,.04))
 def membres():
-    def m(nom,f,lo,hi,cible,nb,ou,noms,l=(.22,.38),w=(.07,.11),g=20,dire=vers(0,-1,.25)):
-        v,t,n=volume((nom,),f,lo,hi,.032,cible);semer(v,t,n,nb,ou,dire,noms,l,w,graine=g)
-    rond=lambda c,r,n=2.4,k=0:(lambda P:sup(P,c,r,n)+bruit(P,4,k)*.014)
-    f=lambda P:cap(P,(0,.26,0),(0,-.5,0),.235,.185)+bruit(P,4,5)*.014
-    m('RightUpperArm.Poil',f,(-.6,-1,-.6),(.6,.8,.6),240,80,lambda c:(c[:,1]>-.62)*(c[:,1]<.5)*1.,ton('RightUpperArm.MecheA','RightUpperArm.MecheB'))
-    f=lambda P:cap(P,(0,.42,0),(0,-.45,-.01),.165,.125)+bruit(P,4.4,6)*.012
-    m('RightLowerArm.Noir',f,(-.5,-.9,-.5),(.5,.9,.5),220,26,lambda c:((c[:,2]>.0)|(c[:,0]>.08))*(c[:,1]>-.35)*(c[:,1]<.4),['RightLowerArm.Noir'],(.18,.3),(.07,.1),21)
-    f=lambda P:uni(.2,sup(P,(0,.12,.02),(.46,.5,.5),2),cap(P,(0,0,.03),(0,-.42,.03),.34,.2))+bruit(P,4,7)*.016
-    m('RightUpperLeg.Poil',f,(-.7,-1,-.7),(.7,.8,.7),240,60,lambda c:(c[:,1]>-.55)*(c[:,0]>-.2)*1.,ton('RightUpperLeg.MecheA','RightUpperLeg.MecheB'),(.24,.38),(.08,.12),22)
-    f=lambda P:cap(P,(0,.34,.02),(0,-.36,.04),.18,.14)+bruit(P,4.4,8)*.012
-    m('RightLowerLeg.Noir',f,(-.6,-.8,-.6),(.6,.8,.6),220,24,lambda c:((c[:,2]>.0)|(c[:,0]>.08))*(c[:,1]>-.25)*1.,['RightLowerLeg.Noir'],(.18,.3),(.08,.11),23)
-    # la main : une paume, quatre longs doigts et un pouce, comme celle d'un vrai raton
-    doigts=[((x*.8,-.02,-.12),(x,-.12,-.4+abs(x+.02)*.35),(x*1.06,-.3,-.53+abs(x+.02)*.4)) for x in(-.19,-.065,.065,.19)]+[((-.13,0,.05),(-.28,-.1,-.06),(-.31,-.2,-.16))]
-    f=lambda P:uni(.05,sup(P,(0,.03,.02),(.2,.13,.25),2.2),cap(P,(0,.05,.04),(0,.3,.02),.13,.125),*[uni(.02,cap(P,a,b,.062,.052),cap(P,b,c,.052,.04)) for a,b,c in doigts])
-    volume(('RightHand.Noir',),f,(-.65,-.6,-.85),(.65,.6,.6),.022,520)
-    for a,b,c in doigts:b,c=V(*b),V(*c);d=(c-b)/np.linalg.norm(c-b);tube('RightHand.Griffe',[c+d*.02,c+d*.09+V(0,-.005,-.01),c+d*.16+V(0,-.03,.02)],[.034,.026,.004],5)
-    ort=[(x,-.03,-.42+abs(x)*.25) for x in(-.2,-.07,.07,.2)]
-    f=lambda P:uni(.07,sup(P,(0,-.02,-.02),(.24,.12,.46),2.2),sup(P,(0,.12,.2),(.16,.22,.18),2),*[cap(P,(x*.85,-.01,z+.2),(x,-.06,z-.12),.075,.055) for x,_,z in ort])
-    volume(('RightFoot.Noir',),f,(-.6,-.35,-.9),(.6,.55,.7),.026,360)
-    for x,_,z in ort:tube('RightFoot.Griffe',[(x,-.03,z-.14),(x,-.05,z-.24),(x,-.11,z-.31)],[.036,.027,.004],5)
+    def m(nom,f,cible,r=.8):volume((nom,),f,(-r,-1.1,-r),(r,.95,r),.034,cible)
+    # le bras, court et dodu, finit en pointes de poil au-dessus de la patte noire
+    m('RightUpperArm.Poil',lambda P:uni(.05,uni(.12,cap(P,(0,.2,0),(0,-.4,0),.33,.37),sup(P,(0,-.42,0),(.41,.28,.41),2)),*[pointe(P,(.24*math.cos(a),-.42,.24*math.sin(a)),(.36*math.cos(a),-.6,.36*math.sin(a)),(.44*math.cos(a),-.8,.44*math.sin(a)),.13) for a in(.1,1.0,1.9,-.8,2.9)]),520)
+    m('RightLowerArm.Noir',lambda P:cap(P,(0,.2,0),(0,-.45,-.01),.23,.22),200,.6)
+    m('RightUpperLeg.Poil',lambda P:uni(.05,uni(.2,sup(P,(0,.12,0),(.48,.5,.52),2),cap(P,(0,0,.0),(0,-.4,.0),.38,.33)),*[pointe(P,(.2*math.cos(a),-.45,.2*math.sin(a)),(.32*math.cos(a),-.6,.32*math.sin(a)),(.38*math.cos(a),-.74,.38*math.sin(a)),.11) for a in(.2,1.2,2.1)]),460)
+    m('RightLowerLeg.Noir',lambda P:cap(P,(0,.16,.02),(0,-.36,.04),.26,.25),200,.6)
+    # la patte : une moufle à quatre doigts ronds et un pouce
+    doigts=[((x*.8,-.06,-.1),(x,-.16,-.3+abs(x)*.25),.115) for x in(-.2,-.02,.17)]+[((-.2,.0,.02),(-.33,-.1,-.12),.09)]
+    volume(('RightHand.Noir',),lambda P:uni(.045,sup(P,(0,.02,.0),(.3,.22,.3),2.2),cap(P,(0,.05,.0),(0,.3,0),.22,.21),*[cap(P,a,b,r,r*.85) for a,b,r in doigts]),(-.65,-.5,-.7),(.65,.65,.6),.026,420)
+    volume(('RightFoot.Noir',),lambda P:uni(.05,sup(P,(0,.02,-.02),(.36,.17,.46),2.3),sup(P,(0,.14,.14),(.27,.24,.28),2.1),*[sup(P,(x,.0,-.44+abs(x)*.3),(.125,.12,.14),2) for x in(-.22,0,.22)]),(-.65,-.35,-.9),(.65,.6,.7),.028,340)
     for q in[k for k in PIECES if k.startswith('Right')]:miroir(q,'Left'+q[5:])
-    for q in[k for k in PIECES if k.startswith('Right')and('Leg'in k or'Foot'in k)and 0]:pass
-# --- la queue : sept anneaux touffus, chacun à la cote 1 x 1 x .45, la pointe des mèches vers l'arrière (+Z)
+# --- la queue : sept anneaux, chacun à la cote 1 x 1 x .45 ; le bord de chacun finit en grandes pointes sur le suivant
 def queue():
     for k in range(1,8):
-        nom='Queue%d'%k;a,b=(.5,.5) if k<7 else (.5,.2);pts=(lambda P,a=a,b=b,k=k:cap(P,(0,0,-.16),(0,0,.16 if k<7 else .34),.5 if k<7 else .5,.47 if k<7 else .14)*1.+bruit(P,3.6,k)*.02+np.maximum(np.abs(P[...,2])-.36 if k<7 else P[...,2]*0-1,0)*2.2)
-        v,t,n=volume((nom,),pts,(-.75,-.75,-.8),(.75,.75,.9),.05,110);semer(v,t,n,26 if k<7 else 12,lambda c:(np.hypot(c[:,0],c[:,1])>.2)*(c[:,2]>-.3)*(c[:,2]<.3),lambda p,m:V(0,-.12,1)+m*.32,[nom],(.2,.36),(.15,.22),graine=40+k)
+        n=9;A=[];T=[];rr=[(.4,-.3),(.5,-.05),(.5,.14)] if k<7 else [(.44,-.3),(.42,0),(.26,.3)]
+        for r,z in rr:
+            for a in range(2*n):t=(a+k*.5)*math.pi/n;A.append((r*math.cos(t),r*math.sin(t),z))
+        for q in range(len(rr)-1):
+            for a in range(2*n):o,p=q*2*n+a,q*2*n+(a+1)%(2*n);T+=[(o,p,p+2*n),(o,p+2*n,o+2*n)]
+        b=(len(rr)-1)*2*n
+        if k<7:
+            for a in range(n): # une pointe tous les deux sommets, légèrement décollée
+                t=(2*a+1+k*.5)*math.pi/n;i=len(A);d=.1*math.sin(a*2.4+k);A+=[(.56*math.cos(t),.56*math.sin(t),.5+d),(.4*math.cos(t),.4*math.sin(t),.12)];x,y,z=b+2*a,b+2*a+1,b+(2*a+2)%(2*n);T+=[(x,y,i),(y,z,i),(z,i+1,i),(i+1,x,i)]
+        else:
+            i=len(A);A.append((0,.03,.72));T+=[(b+a,b+(a+1)%(2*n),i) for a in range(2*n)]
+        A,T=np.array(A,float),np.array(T);N=A*V(1,1,0)+V(0,0,.06 if k<7 else .12);N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;g=np.cross(A[T[:,1]]-A[T[:,0]],A[T[:,2]]-A[T[:,0]]);c=A[T].mean(1)*V(1,1,0)
+        if (g[:20]*c[:20]).sum()<0:T=T[:,::-1]
+        ajoute('Queue%d'%k,A,T,N)
 def bloc(): # un cube aux arêtes adoucies : les costumes, chapeaux, sacs et compagnons s'en servent à la place des cubes vifs (C.doux)
     b=.1;A,N,T={},[],[];v=[]
     def som(ax,s,i,j): # le coin d'une face : axe, côté, et ses deux signes
@@ -242,14 +230,64 @@ def bloc(): # un cube aux arêtes adoucies : les costumes, chapeaux, sacs et com
         for y in S:
             for z in S:T.append((som(0,x,y,z),som(1,y,z,x),som(2,z,x,y)))
     v,N,T=np.array(v,float),np.array(N,float),np.array(T);g=np.cross(v[T[:,1]]-v[T[:,0]],v[T[:,2]]-v[T[:,0]]);k=(g*v[T].mean(1)).sum(1)<0;T[k]=T[k][:,::-1];ajoute('Bloc',v,T,N)
+def grain(P,k): # un bruit lisse et régulier, en 3D
+    from scipy.ndimage import map_coordinates
+    if not hasattr(grain,'g'):grain.g=np.random.default_rng(5).random((8,40,40,40))*2-1
+    return map_coordinates(grain.g[k],np.moveaxis(P%40,-1,0),order=1,mode='grid-wrap')
+def poil(nom,P): # ombre (<0) ou lumière (>0) en chaque point : des rangs de mèches qui se recouvrent, puis les poils fins
+    x,y,z=P[...,0],P[...,1],P[...,2]
+    if nom.startswith('Head')and'Oreille'not in nom and'Pavillon'not in nom:l=np.arctan2(np.hypot(x,y-.12),-z-.1)*1.5;a,b=x,y;e=1.
+    elif nom.startswith('Queue'):l,a,b=z*1.2,x,y;e=1.
+    elif 'Oreille'in nom or'Pavillon'in nom:l,a,b=y,x,z;e=1.3
+    else:l,a,b=-y,x,z;e=.9
+    q=lambda F,L:np.stack([a*F*e,b*F*e,l*L],-1)
+    w=grain(q(2.2,1.2),0)*.5;a=a+w*.12;b=b+w*.12
+    rang=(l*2.7*e+grain(q(13,.8),1)*.75+grain(q(27,1.1),2)*.5)%1 # des rangs de mèches aux pointes irrégulières, sans trait net
+    v=-.4*np.clip((rang-.55)/.45,0,1)**2+.2*np.clip(1-rang/.3,0,1)
+    v=v+grain(q(38,2.2),3)*.34+grain(q(21,1.5),4)*.3+grain(q(11,1.2),6)*.16+grain(q(2.4,1.3),5)*.2
+    return v
+def ombre(nom,P): # les creux : sous la tête, sous les bras, entre les cuisses, autour des yeux
+    x,y,z=np.abs(P[...,0]),P[...,1],P[...,2];c=lambda v:np.clip(v,0,1)
+    if nom.startswith('Head_'):return .5*c(-y*1.6-.35)+(.3*c((z+.6)*1.2)*c(.5-y) if 'Blanc'in nom else 0)
+    if nom.startswith('UpperTorso'):return .6*c((y-.38)*2.2)+.3*c((x-.72)*2.5)*c(1-z*0)
+    if nom.startswith('LowerTorso'):return .55*c((-y-.12)*1.8)
+    if 'UpperArm'in nom:return .4*c((-P[...,0]-.02)*2.6)+.25*c((-y-.5)*2)
+    if 'UpperLeg'in nom:return .5*c((-P[...,0]+.02)*2)+.2*c((-y-.3)*2)
+    if 'Hand'in nom or'Foot'in nom:return .35*c(-y*3)
+    return 0*y
+COTE=1024
+def peindre(objs): # déplie tout ensemble, puis peint chaque point de l'image d'après sa place sur le corps
+    from PIL import Image,ImageFilter
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objs:o.select_set(True);o.data.uv_layers.new(name='UVMap')
+    bpy.context.view_layer.objects.active=objs[0];bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.003);bpy.ops.uv.select_all(action='SELECT');bpy.ops.uv.average_islands_scale();bpy.ops.uv.pack_islands(margin=.003,rotate=True);bpy.ops.object.mode_set(mode='OBJECT')
+    V_=np.zeros((COTE,COTE));M=np.zeros((COTE,COTE),bool)
+    for o in objs:
+        m=o.data;m.calc_loop_triangles();uv=np.array([l.uv for l in m.uv_layers[0].data]);co=np.array([v.co for v in m.vertices]);co=np.stack([co[:,0],co[:,2],-co[:,1]],1)
+        for t in m.loop_triangles:
+            u=uv[list(t.loops)]*COTE-.5;p=co[list(t.vertices)];lo=np.floor(u.min(0)-1.5).astype(int);hi=np.ceil(u.max(0)+1.5).astype(int);gx,gy=np.meshgrid(np.arange(lo[0],hi[0]+1),np.arange(lo[1],hi[1]+1));d=(u[1,1]-u[2,1])*(u[0,0]-u[2,0])+(u[2,0]-u[1,0])*(u[0,1]-u[2,1])
+            if abs(d)<1e-9:continue
+            a=((u[1,1]-u[2,1])*(gx-u[2,0])+(u[2,0]-u[1,0])*(gy-u[2,1]))/d;b=((u[2,1]-u[0,1])*(gx-u[2,0])+(u[0,0]-u[2,0])*(gy-u[2,1]))/d;k=1-a-b;h=1.6/max(1,abs(d)**.5);ok=(a>-h)&(b>-h)&(k>-h)&(gx>=0)&(gy>=0)&(gx<COTE)&(gy<COTE)
+            if not ok.any():continue
+            X,Y=gx[ok],gy[ok];P=a[ok][:,None]*p[0]+b[ok][:,None]*p[1]+k[ok][:,None]*p[2];dedans=(a[ok]>=0)&(b[ok]>=0)&(k[ok]>=0);libre=dedans|~M[Y,X];X,Y,P,dedans=X[libre],Y[libre],P[libre],dedans[libre]
+            if len(X):V_[Y,X]=np.where((t_:=poil(o.name,P))>0,t_*(.3 if re.search('Noir|Hand|Foot|Oreille|Queue[246]',o.name) else 1),t_)-ombre(o.name,P);M[Y,X]|=dedans
+    v=np.clip(V_,-1,1);A=np.where(v<0,-v*.62,v*.34);g=np.where(v<0,8,255) # du noir ou du blanc, plus ou moins transparent : la couleur du skin reste dessous
+    im=np.zeros((COTE,COTE,4),np.uint8);im[...,0]=np.where(v<0,14,255);im[...,1]=np.where(v<0,8,244);im[...,2]=np.where(v<0,16,228);im[...,3]=(A*255).astype(np.uint8);D=os.path.join(ICI,'..','..','modeles','monstres');Image.fromarray(im[::-1],'RGBA').save(os.path.join(D,'ratons_poil.png'));print('image remplie à',round(M.mean(),2))
 def ecrire():
-    J=[];tot=0
+    J=[];tot=0;peints=[]
     for o in list(bpy.data.objects):bpy.data.objects.remove(o)
     for nom,L in PIECES.items():
         v,t,n,d=[],[],[],0
         for a,b,c in L:v.append(a);t.append(b+d);n.append(c);d+=len(a)
         v,t,n=np.concatenate(v),np.concatenate(t),np.concatenate(n);B=lambda q:np.stack([q[:,0],-q[:,2],q[:,1]],1);cle=nom.replace('.','_');m=bpy.data.meshes.new(cle);m.from_pydata(B(v).tolist(),[],t.tolist());m.polygons.foreach_set('use_smooth',[True]*len(t));N=B(n);m.normals_split_custom_set_from_vertices(N.tolist())
-        o=bpy.data.objects.new(cle,m);bpy.context.scene.collection.objects.link(o);a,b=v.min(0),v.max(0);J.append(dict(n=cle,t=(b-a).tolist(),c=((a+b)/2).tolist(),tri=len(t)));tot+=len(t)
+        o=bpy.data.objects.new(cle,m);bpy.context.scene.collection.objects.link(o);peints+=[o] if re.match('Head|Upper|Lower|Right|Queue',nom)and not re.search('Truffe|Bouche|Bretelles',nom) else [];a,b=v.min(0),v.max(0);J.append(dict(n=cle,t=(b-a).tolist(),c=((a+b)/2).tolist(),tri=len(t)));tot+=len(t)
+    peindre(peints)
+    for o in list(bpy.data.objects): # la gauche reprend la peinture de la droite
+        if o.name.startswith('Left'):
+            w=bpy.data.objects['Right'+o.name[4:]].data;m=o.data;u=m.uv_layers.new(name='UVMap').data;src=w.uv_layers[0].data;D={}
+            for p in w.polygons:D[p.index]={w.loops[l].vertex_index:tuple(src[l].uv) for l in p.loop_indices}
+            for p in m.polygons:
+                for l in p.loop_indices:u[l].uv=D[p.index][m.loops[l].vertex_index]
     for n,p in(('RepO',(0,0,0)),('RepX',(1,0,0)),('RepY',(0,1,0))):
         bpy.ops.mesh.primitive_cube_add(size=.04,location=(p[0],-p[2],p[1]));o=bpy.context.object;o.name=o.data.name=n;bpy.ops.object.transform_apply(location=True);J.append(dict(n=n,t=[.04]*3,c=list(p),tri=12))
     f=os.path.join(ICI,'..','..','modeles','monstres','ratons');json.dump(dict(pieces=J),open(f+'.json','w'));bpy.ops.export_scene.gltf(filepath=f+'.glb',export_format='GLB',export_yup=True,export_materials='NONE')
