@@ -1918,7 +1918,7 @@ function C.costumer(corps, a, accrocher, enJeu)
 		elseif a.cape and p.Name == "Ballot" then
 			p:Destroy() -- le Costaud choisit : sa cape, et un sac seulement quand il porte du butin
 		elseif p.Name == "Ventre" then
-			avance = 0.2 -- un ventre rond : ce qui se porte devant avance d'autant
+			avance = corps:GetAttribute("Modele") and 0.42 or 0.2 -- un ventre rond : ce qui se porte devant avance d'autant
 		elseif a.slot == "dos" and p:IsA("BasePart") and p.Color == rgb(135, 89, 51) then
 			recul = V(0, 0, 1.5) -- le Costaud a déjà son sac : le jet pack s'accroche dessus
 		end
