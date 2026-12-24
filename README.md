@@ -59,6 +59,8 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
+**Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
+
 **Un décor par lieu** : chaque lieu remplace 8 à 9 types de meubles par les siens (`LIEUX.MEUBLES` dans `Partie.luau`), à la même place et dans la même boîte de collision, donc les cachettes et le chemin du bot ne changent pas. Les images de `apercus/interieurs.jpg`, `exterieurs.jpg` et `plans.jpg` montrent encore les cinq lieux d'avant la version 35.
 
 **Un plan par lieu** : des cloisons tombent, d'autres se montent (`S.agencer` dans `Salon.luau`). Le château a une longue nef à colonnes, le manoir une grande pièce ouverte autour du feu, à l'est ; les Backrooms n'ont plus d'étage, et leurs cloisons changent à chaque partie. `node test_plans.mjs <lieu>` vérifie que tout se rejoint.
