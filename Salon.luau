@@ -1167,6 +1167,19 @@ return function(o)
 				end
 			end
 		end
+		for _, c in d:GetChildren() do -- une armoire partie ailleurs laissait derrière elle ses portes et sa corniche
+			if c.Name == "Deco" and c:IsA("BasePart") and math.abs(c.Size.Y - 0.6) < 0.1 and math.abs(math.max(c.Size.X, c.Size.Z) - 5.1) < 0.15 then
+				local pleine = false
+				for _, a in maison.armoires do
+					pleine = pleine or a.Size.Y > 8 and ((a.Position - c.Position) * V(1, 0, 1)).Magnitude < 1.5 and math.abs(a.Position.Y - c.Position.Y) < 6
+				end
+				for _, q in not pleine and d:GetChildren() or {} do
+					if (q.Name == "Deco" or q.Name == "Part") and q:IsA("BasePart") and ((q.Position - c.Position) * V(1, 0, 1)).Magnitude < 2.6 and math.abs(q.Position.Y - c.Position.Y + 4.5) < 5.3 then
+						q:Destroy()
+					end
+				end
+			end
+		end
 		local function enlever(m, pied) -- le meuble, et la boîte invisible qui arrêtait les joueurs
 			for _, b in boites do
 				local e = b.Position - pied
@@ -1483,12 +1496,21 @@ return function(o)
 				q:Destroy()
 			end
 		end
-		poserPiece(nom, p.CFrame * CFrame.new(0, -4.7, 0) * CFrame.Angles(0, -math.pi / 2, 0), nil, d).CastShadow = true
+		local sens = -1 -- le côté où étaient les portes : une pièce retournée ne tourne pas toujours l'armoire avec elle
 		for _, q in d:GetChildren() do
 			if (q.Name == "Deco" or q.Name == "Part") and q:IsA("BasePart") and math.abs(q.Position.Y - p.Position.Y) < 5.3 and ((q.Position - p.Position) * V(1, 0, 1)).Magnitude < 2.4 then
+				local ici = p.CFrame:PointToObjectSpace(q.Position)
+				if q.Size.Y > 7 and math.abs(ici.X) > 1.2 then
+					sens = math.sign(ici.X)
+				end
 				q:Destroy()
 			end
 		end
+		local x = p.Position.X
+		if math.abs(x) < 42 and math.abs(p.Position.Z) < 56 and math.abs(p.CFrame.RightVector.X) > 0.9 then -- dans la maison, toujours vers le milieu de la pièce
+			sens = math.sign((math.round(x / 28) * 28 - x) * p.CFrame.RightVector.X)
+		end
+		poserPiece(nom, p.CFrame * CFrame.new(0, -4.7, 0) * CFrame.Angles(0, sens * math.pi / 2, 0), nil, d).CastShadow = true
 	end
 	local LIEU3D = { -- lieu -> meuble en cubes -> { objet, échelle, décalage du pied, lampe }. « tous » : les mêmes partout
 		tous = {

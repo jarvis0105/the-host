@@ -15,7 +15,8 @@ if(process.env.MEUBLES){
  const hors=Object.entries(pm).filter(([k])=>!k.startsWith("van_")).flatMap(([k,v])=>v.map(x=>[k,x])).filter(([k,x])=>{const p=x.pr.CFrame.p,s=x.pr.Size;return!(p.Y-s.Y/2>.6&&p.Y+s.Y/2<25.2)&&!(p.Y<0&&p.Y-s.Y/2>-13.2)});dit(!hors.length,"ni sous le sol ni dans le toit "+hors.slice(0,5).map(([k,x])=>k+" "+x.pr.CFrame.p.Y.toFixed(1)+" "+x.pr.Size.Y.toFixed(1)));
  const L2=d.desc().filter(x=>x.par?.pr.Name?.match(/^(Applique|Gueridon|LampePied|PosteOrdi)/)&&x.ch.some(c=>/Light$/.test(c.c)));dit(L2.every(x=>(x.pr.Transparency??0)<.5),L2.length+" flammes et écrans se voient");
  const tr=o=>Object.entries(o).reduce((t,[k,v])=>t+v.length*tous.find(p=>p.n===k).tri,0);console.log("   triangles",id,tr(pm),"hall",tr(ph));
- const ph2=M.workspace.FindFirstChild("Decor").desc().find(x=>x.pr.Name==="PhareDuPickup");dit(ph2&&ph2.ch.some(x=>x.c==="SpotLight"),"le phare du pickup est resté");
+ const ph2=M.workspace.FindFirstChild("Decor").desc().find(x=>x.pr.Name==="PhareDuPickup");const ar=d.ch.filter(x=>x.pr.Name==="Armoire"&&x.pr.Size.Y>8),co=d.ch.filter(x=>x.pr.Name==="Deco"&&x.pr.Size&&Math.abs(x.pr.Size.Y-.6)<.1&&Math.abs(Math.max(x.pr.Size.X,x.pr.Size.Z)-5.1)<.15);dit(co.every(c=>ar.some(a=>Math.hypot(a.pr.CFrame.p.X-c.pr.CFrame.p.X,a.pr.CFrame.p.Z-c.pr.CFrame.p.Z)<1.5)),"aucune armoire fantôme ("+ar.length+" vraies)");
+ dit(ph2&&ph2.ch.some(x=>x.c==="SpotLight"),"le phare du pickup est resté");
 }else dit(!TT.length,"aucun objet sculpté sans son lot");
 if(id==="backrooms"||id==="chateau"&&process.env.MEUBLES)process.exit(ko);
 if(!avec){dit(!T.length&&d.FindFirstChild(id==="manoir"?"Commode":"Commode_chateau"),"meubles en cubes");process.exit(ko)}
