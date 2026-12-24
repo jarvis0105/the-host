@@ -1229,13 +1229,13 @@ end
 -- Les six temps d'un chasseur sculpté : { instant, mâchoire, distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, (deux colonnes de la planche, ignorées : il reste toujours de face), tête levée }.
 -- Les mêmes cadrages que la planche (outils/sculpture/corps/planche.py).
 UI.PLANS = {
-	cerf = {
-		{ 0, "Head", 8.21, -1.26, 0.36, 32.4, 0, 0, 0 },
-		{ 0.17, "Head", 4.61, -0.66, 0.14, 33.4, 3, 0.42, 0 },
-		{ 0.36, "Mi", 3.2, -0.88, 0.06, 43, 8, 0.42, 2 },
-		{ 0.62, "Cri", 2.92, -1.04, 0.05, 50, -5, 0.18, 4 },
-		{ 0.8, "Cri", 2.37, -0.98, 0.05, 55, -8, 0.12, 4 },
-		{ 1.12, "Cri", 1.97, -0.6, 0.02, 52, -10, 0.06, 3 },
+	cerf = { -- de loin et serré : de près, son long museau cacherait sa gueule
+		{ 0, "Head", 9.4, -1.1, 0.1, 31, 0, 0, 0 },
+		{ 0.17, "Head", 6.6, -0.75, -0.1, 31, 0, 0, 2 },
+		{ 0.36, "Mi", 5.6, -0.9, -0.2, 29, 0, 0, 4 },
+		{ 0.62, "Cri", 4.9, -1, -0.3, 31, 0, 0, 5 },
+		{ 0.8, "Cri", 4.2, -1, -0.32, 32, 0, 0, 5 },
+		{ 1.12, "Cri", 3.6, -0.68, -0.3, 29, 0, 0, 5 },
 	},
 	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
@@ -1737,9 +1737,9 @@ function UI.coup(t, genre, e)
 	local tremble = a > 0.9 and math.sin(t * 90) * 1.2 or 0
 	if genre == "creature" then -- les deux bras s'ouvrent, le dos se creuse, puis elle se jette et referme
 		return {
-			Waist = A(16 * a - (46 + suite * 8) * f, -22 * a + 16 * f, tremble), Neck = A(-14 * a + 34 * f, 12 * a - 8 * f),
-			LeftShoulder = A(62 * a + (104 - suite * 26) * f, 0, -58 * a + 14 * f), LeftElbow = A(78 * a + (18 + suite * 22) * f),
-			RightShoulder = A(96 * a + (112 - suite * 30) * f, 0, 52 * a - 12 * f), RightElbow = A(92 * a + (12 + suite * 26) * f),
+			Waist = A(10 * a - (34 + suite * 6) * f, -18 * a + 16 * f, tremble), Neck = A(-14 * a + 34 * f, 12 * a - 8 * f),
+			LeftShoulder = A(62 * a + (104 - suite * 26) * f, 0, -36 * a + 10 * f), LeftElbow = A(78 * a + (18 + suite * 22) * f),
+			RightShoulder = A(96 * a + (112 - suite * 30) * f, 0, 32 * a - 10 * f), RightElbow = A(92 * a + (12 + suite * 26) * f),
 			LeftWrist = A(34 * a - 22 * f), RightWrist = A(38 * a - 26 * f),
 		}
 	elseif genre == "bouffon" then -- la marotte part de l'épaule et fauche en travers, comme une pirouette

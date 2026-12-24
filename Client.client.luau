@@ -429,7 +429,7 @@ DANSES.allures = {
 			return { h, 20 + math.max(k * sens, 0) * (44 + course * 18) * pas, nil, -sens * 3 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
-		local buste = 27 + course * 5 + choc * 4 + c.souffle * 3
+		local buste = 13 + course * 6 + choc * 4 + c.souffle * 3
 		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2 + c.fixe * 9, c.guette + s * 7 * pas, c.casse + 11 * (1 - pas) * (1 - c.fixe)) -- au repos, la tête penche ; dès qu'il a vu quelqu'un, elle se redresse
 		p.LeftShoulder, p.LeftElbow = A(20 - s * 32 * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A(24 + math.max(-s, 0) * 26 * pas)
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
@@ -450,10 +450,10 @@ DANSES.allures = {
 		local course, choc = math.clamp((c.v - 13) / 6, 0, 1), math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas
 		local tic = c.casse / 16 * (1 - pas)
 		local function jambe(sens)
-			return { 15 + course * 11 + s * sens * (24 + course * 20) * pas, 26 + math.max(k * sens, 0) * (34 + course * 48) * pas, nil, -sens * 4 }
+			return { 15 + course * 11 + s * sens * (22 + course * 13) * pas, 24 + math.max(k * sens, 0) * (34 + course * 48) * pas, nil, -sens * 4 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(-course * 6, s * (8 + course * 7) * pas, k * 5 * pas), -choc * (0.03 + course * 0.03))
-		local buste, tors = 13 + course * 20 + choc * (3 + course * 3) + c.souffle * 3 - c.fixe * 5, s * (12 + course * 19) * pas
+		local buste, tors = 5 + course * 13 + choc * (3 + course * 3) + c.souffle * 3 - c.fixe * 5, s * (12 + course * 19) * pas
 		p.Waist, p.Neck = A(-buste, -tors, -k * (3 + course * 6) * pas + tic * 3), A(buste - 5 - choc * course * 5, c.guette + tors * 0.85, -tic * 9 + c.casse)
 		local bras, plie = s * (20 + course * 42) * pas, 12 + course * 40
 		p.LeftShoulder, p.LeftElbow = A(9 + course * 14 - bras + c.souffle * 2, -tors * 0.3, -8 - course * 9 - c.souffle * 3), A(plie + math.max(-s, 0) * 26 * pas)

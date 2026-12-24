@@ -1897,8 +1897,8 @@ C.Chasseurs = {
 -- Les chasseurs sculptés (modeles/monstres/*.glb), envoyés une fois sur Roblox : leurs numéros sont Modeles3D, dans Config. Sans eux, les corps en cubes restent.
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
-	cerf = { Waist = V(0, 0.802, 0.083), Neck = V(0.046, 2.364, 0.213), Left = { V(-0.706, 2.331, 0.477), V(-0.986, 0.932, 0.477), V(-1.084, -0.475, 0.393), V(-0.33, 0.018, 0.041), V(-0.454, -1.358, 0.041), V(-0.503, -2.994, 0.041) }, Right = { V(1.143, 2.153, 0.319), V(1.426, 0.735, 0.319), V(1.52, -0.599, 0.239), V(0.371, 0.018, -0.165), V(0.493, -1.331, -0.165), V(0.542, -2.977, -0.165) },
-		yeux = { V(0.195, 2.977, -1.094), V(-0.257, 2.994, -1.113) }, rayon = 0.034, couleur = rgb(255, 26, 10), machoire = V(-0.091, 2.5, -0.385), oreille = V(0.385, 3.208, -0.656) },
+	cerf = { Waist = V(0.003, 0.935, 0.085), Neck = V(0.042, 2.62, 0.05), Left = { V(-0.59, 2.51, 0.424), V(-0.825, 1.069, 0.424), V(-0.907, -0.38, 0.352), V(-0.274, 0.128, 0.049), V(-0.378, -1.29, 0.049), V(-0.419, -2.975, 0.049) }, Right = { V(0.963, 2.327, 0.288), V(1.201, 0.866, 0.288), V(1.28, -0.508, 0.22), V(0.315, 0.128, -0.128), V(0.417, -1.262, -0.128), V(0.458, -2.957, -0.128) },
+		yeux = { V(0.181, 3.422, -1.124), V(-0.251, 3.431, -1.151) }, rayon = 0.034, couleur = rgb(255, 26, 10), machoire = V(-0.054, 2.935, -0.286), oreille = V(0.38, 3.727, -0.685) },
 	-- les six skins du cerf, sculptés par nos scripts : d'autres proportions que le cerf lui-même
 	peaux = { Waist = V(0, -0.12, 0), Neck = V(0, 1.72, 0.05), Left = { V(-0.92, 1.36, 0.02), V(-1.2, 0.28, 0.08), V(-1.27, -0.72, -0.02), V(-0.33, -0.66, 0), V(-0.45, -1.95, -0.01), V(-0.49, -3.2, 0.04) }, Right = { V(0.92, 1.36, 0.02), V(1.2, 0.28, 0.08), V(1.27, -0.72, -0.02), V(0.33, -0.66, 0), V(0.45, -1.95, -0.01), V(0.49, -3.2, 0.04) },
 		yeux = { V(0.136, 2.59, -0.638), V(-0.136, 2.59, -0.638) }, rayon = 0.043, couleur = rgb(255, 26, 10), machoire = V(0, 2.602, -0.278), oreille = V(0.205, 2.883, -0.293), paupiere = V(-0.584, -0.446, -0.678) },
@@ -1963,7 +1963,7 @@ function C.charger(numeros, patience)
 	end
 end
 -- Les morceaux portés par la tête. VISAGES : une seule tête visible à la fois. CHARNIERES : { ce qu'il faut dans STATURES, le pivot, axe de rotation vers X }.
-local PORTES = { Palais = true, Crocs = true } -- simplement fixés à la tête
+local PORTES = { Palais = true, Crocs = true, Cou = true } -- simplement fixés à la tête
 local VISAGES = { Quart = true, Mi = true, Trois = true, Cri = true }
 local function oreille(cote)
 	return { "oreille", function(d)
