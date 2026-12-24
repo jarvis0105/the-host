@@ -8,7 +8,7 @@ import recuire
 ip=lambda x,a,b:P(a,b)(x)
 CX=-.095
 def lofter(nz,nu):
-    q=1-(1-np.linspace(0,1,nz))**1.7;z=-(.45+1.19*q);a=-z;a=np.minimum(a,1.642);w=ip(a,(.44,.8,1.2,1.4,1.5,1.65),(.165,.168,.148,.118,.102,.092));f=np.sqrt(np.clip(1-(np.clip(a-1.50,0,None)/.142)**2,.00001,1))
+    q=1-(1-np.linspace(0,1,nz))**1.7;z=-(.45+1.19*q);a=-z;w=ip(a,(.44,.8,1.2,1.4,1.5,1.65),(.165,.168,.148,.118,.102,.092));f=np.sqrt(np.clip(1-(np.clip(a-1.50,0,None)/.14)**2,.00001,1))
     y=ip(a,(.44,.64,1.0,1.3,1.44,1.65),(2.575,2.540,2.432,2.345,2.275,2.215))-(1-f)*.03;t=ip(a,(.44,.7,1.0,1.4,1.65),(.20,.20,.172,.135,.105))*(.50+.50*f);w=w*f
     X=[0,.40,.60,.72,.82,.91,.975,1.03,1.05,.88,.48,0];H=[-.050,-.052,-.030,-.002,-.026,-.006,.006,-.018];B=[-.42,-.80,-.97,-1.]  # du plancher au dessous du menton
     L=np.r_[0,.10,.15,.20,.25,.30,.33,.37,.55,.75,.90,1.];px=P(L,X);u=np.linspace(0,1,nu);R=np.zeros((nz,nu,3));
@@ -23,7 +23,7 @@ def grille(T,uv):  # points, normales, uv par coin, faces
 def batir(OUT):
     TA=2048;A=(0,0,1,.60);LG=(0,.62,.60,.90);DE=(.62,.62,.98,.98)  # la place de chaque morceau : u0, v0, u1, v1 (v vers le bas)
     def place(n,m,b):v,u=np.meshgrid(np.linspace(b[1]+.004,b[3]-.004,n),np.linspace(b[0]+.004,b[2]-.004,m),indexing='ij');return np.stack([u,1-v],-1)
-    MO=[];T,U,I=lofter(44,33);MO.append(grille(T,place(*T.shape[:2],A)))
+    MO=[];T,U,I=lofter(44,33);g=grille(T,place(*T.shape[:2],A));k=T.shape[1];out=abs(U)>.34;g[1][-2*k:][np.r_[out,out]]=(0,-.18,-.984);MO.append(g)  # au bout, la surface se referme sur une ligne : sa normale n'existe pas, on la donne
     # la langue : large au fond, une pointe un peu relevée, un sillon
     nz,nu=22,17;q=np.linspace(0,1,nz);a=.62+.80*q;w=.078*np.sqrt(np.clip(1-np.clip((q-.62)/.385,0,None)**2,.01,1))*(.85+.15*np.sin(q*3));y=np.interp(a,-I['z'],I['y'])-.045+.016*np.sin(q*2.6)+.030*q**4;TL=np.zeros((nz,nu,3))
     for i in range(nz):
