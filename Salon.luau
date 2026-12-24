@@ -951,5 +951,74 @@ return function(o)
 		end
 		BATIR[id](b, Random.new(), maison.libre, o.lumiere, couleur, motif, maison)
 	end
+	-- 4. Les voix du lieu : on reconnaît une pièce les yeux fermés. Un meuble remplacé perd le bruit de l'ancien ; ici, chacun reçoit le sien.
+	function S.sonner(maison, id)
+		local d, v = maison.dossier, CONFIG.Voix[id]
+		if not v then
+			return
+		end
+		for _, s in d:GetDescendants() do -- les anciennes voix du manoir
+			if s:IsA("Sound") then
+				s:Destroy()
+			end
+		end
+		local courant, heures = {}, {}
+		local function voix(parent, q)
+			if not parent then
+				return
+			end
+			local s = Instance.new("Sound")
+			s.Name, s.SoundId, s.Looped, s.Volume, s.PlaybackSpeed = "Voix", "rbxassetid://" .. q[1], true, q[2], (q[4] or 1) * (0.97 + math.random() * 0.06)
+			s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance, s.Parent = Enum.RollOffMode.InverseTapered, 4, q[3], parent
+			s.TimePosition = math.random() * 4 -- deux horloges ne battent jamais ensemble
+			s:Play()
+			if q.courant then
+				table.insert(courant, s)
+			end
+		end
+		local vus = {}
+		for _, m in d:GetChildren() do
+			local nom = m:IsA("Model") and m.Name:gsub("_" .. id .. "$", "")
+			local q = nom and v.meubles[nom]
+			if q then
+				vus[nom] = (vus[nom] or 0) + 1
+				if vus[nom] % (q.une or 1) == 0 then
+					voix(m:FindFirstChildWhichIsA("BasePart"), q)
+				end
+				if nom:sub(1, 7) == "Horloge" and #heures < 2 then
+					table.insert(heures, m:FindFirstChildWhichIsA("BasePart"))
+				end
+			end
+		end
+		for k, l in v.lampes and maison.lampes or {} do
+			if k % v.lampes.une == 1 then
+				voix(l.part, v.lampes)
+			end
+		end
+		d:GetAttributeChangedSignal("Noir"):Connect(function() -- courant coupé : les moteurs se taisent, et ce silence s'entend
+			for _, s in courant do
+				s.Playing = d:GetAttribute("Noir") ~= true
+			end
+		end)
+		local sonne = false
+		local suivi = o.tableau:GetAttributeChangedSignal("Reste"):Connect(function() -- dernière minute : pas de message, la maison sonne l'heure (ou son courant faiblit)
+			if sonne or o.tableau:GetAttribute("Reste") ~= 60 then
+				return
+			end
+			sonne = true
+			for _, p in v.glas and (#heures > 0 and heures or { maison.lampes[1] and maison.lampes[1].part }) or {} do
+				local s = Instance.new("Sound")
+				s.Name, s.SoundId, s.Volume, s.PlaybackSpeed, s.RollOffMinDistance, s.RollOffMaxDistance, s.Parent = "Glas", "rbxassetid://" .. v.glas[1], v.glas[2], v.glas[4] or 1, 20, v.glas[3], p
+				s:Play()
+				game:GetService("Debris"):AddItem(s, 30)
+			end
+			for _, s in v.glas and {} or courant do
+				s.PlaybackSpeed *= 0.72
+			end
+		end)
+		d.Destroying:Connect(function()
+			suivi:Disconnect()
+		end)
+	end
 	return S
 end

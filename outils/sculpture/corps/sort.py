@@ -27,3 +27,4 @@ for os_,L in G.items():
 C=getattr(M,'YEUX_SKIN',{}).get(sk,M.COUL);yeux=[[float(x) for x in y] for y in M.YEUX]
 json.dump(dict(pieces=R,yeux=yeux,joints=M.JOINTS,coul=C,ray=M.RAY),open(sk+'.json','w'));pickle.dump(dict(P=[],yeux=yeux,joints=M.JOINTS,coul=C,ray=M.RAY),open(sk+'.pkl','wb'))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(sk+'.blend'));bpy.ops.export_scene.gltf(filepath=os.path.abspath(sk+'.glb'),export_format='GLB',export_yup=True,export_image_format='JPEG',export_jpeg_quality=90,export_animations=False);print('\n'+sk,'triangles',tot,'glb %.2f Mo'%(os.path.getsize(sk+'.glb')/1e6))
+sys.path.append(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'));import endroit;print('à l\'endroit :',len(endroit.retourner(os.path.abspath(sk+'.glb'))),'morceaux')  # Roblox cache l'envers des faces

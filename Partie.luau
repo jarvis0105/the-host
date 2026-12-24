@@ -2103,6 +2103,9 @@ return function(o)
 				P.plans.habiller(maison, id, o)
 			end
 			LIEUX.patine(maison, id)
+			if P.plans then
+				P.plans.sonner(maison, id)
+			end
 		end
 	end
 	local reperer

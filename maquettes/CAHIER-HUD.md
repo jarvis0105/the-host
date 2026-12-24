@@ -31,8 +31,8 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Tout l'écran | Gauche, droite et haut ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Rien en bas, pas de dessin. | `Danger` |
 | Haut droite | Plan sur papier ; dessous, la consigne : pour un raton, toujours là, elle dit quoi faire maintenant (chercher, livrer, sac plein) ; pour le chasseur, huit secondes. L'aide des premières parties prend sa place 10 s, liseré jaune, sauf en cage. | positions, `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide ou si on porte le gros lot | position, `Porte` |
-| Bas centre | Mes cœurs, le souffle en un trait ; un mot sur le bruit seulement en courant, en étant discret ou en portant seul le gros lot ; quatre capacités | `Allure`, `Porte`, `Endurance`, `Recharge1` |
-| Bas droite | Le sac, sur une ligne : dessin, places, valeur. Le nom du gros lot reste au-dessus tant qu'on le porte. | `Sac`, `SacMax`, `Porte` |
+| Bas centre | Mes cœurs (effacés s'ils sont pleins, 16 s après l'arrivée), le souffle en un trait ; un mot sur le bruit seulement en courant, en étant discret ou en portant seul le gros lot ; quatre capacités | `Allure`, `Porte`, `Endurance`, `Recharge1` |
+| Bas droite | Le sac, sur une ligne : dessin, places, valeur ; effacé s'il est vide. Le nom du gros lot reste au-dessus tant qu'on le porte. | `Sac`, `SacMax`, `Porte` |
 
 ## Téléphone
 - Boutons ronds de 53 px (62 px pour l'action principale), en deux arcs autour du **saut de Roblox**, qu'il ne faut jamais recouvrir. Réglages : `arc` et `angle` dans `creerAction`, `Client.client.luau`.

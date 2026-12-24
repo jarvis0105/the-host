@@ -307,10 +307,11 @@ local function majCoeurs(liste, vie, avant)
 		end
 	end
 end
-local vieVue = CONFIG.Vies
+local vieVue, coeursFin = CONFIG.Vies, 0
 au("Vie", function()
 	local vie = joueur:GetAttribute("Vie") or CONFIG.Vies
 	majCoeurs(coeurs, vie, vieVue)
+	coeursFin = os.clock() + 5
 	vieVue = vie
 end)
 -- Les copains, en haut à gauche : leur nom, puis leurs vies ou ce qui leur arrive.
@@ -966,6 +967,11 @@ RunService.Heartbeat:Connect(function()
 	end
 	-- Au doigt, la consigne et l'alerte partagent la même place : l'alerte passe devant.
 	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin and not (alarme and objectif.AnchorPoint.X == 0.5)
+	if raton.Enabled then -- au calme, l'écran se vide : des cœurs tous pleins et un sac vide n'apprennent rien, passé le temps de les découvrir
+		local debut = os.clock() < legendeFin
+		vies.Visible = debut or os.clock() < coeursFin or vieVue < CONFIG.Vies
+		sac.Visible = debut or sacVu > 0 or joueur:GetAttribute("Porte") ~= nil
+	end
 	if raton.Enabled and h then
 		moi.Position = surCarte(h.Position)
 		local v = camera.CFrame.LookVector

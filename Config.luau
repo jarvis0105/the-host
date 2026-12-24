@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "35 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "36 (24 décembre 2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -38,6 +38,33 @@ local CONFIG = {
 		manoir = { ambiante = Color3.fromRGB(50, 50, 66), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
 		chateau = { ambiante = Color3.fromRGB(40, 48, 88), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
 		backrooms = { ambiante = Color3.fromRGB(84, 77, 50), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
+	},
+	-- Ce qu'on entend près des choses : { son, volume, portée, vitesse }. `courant` : se tait quand le courant est coupé. `une` : un meuble (ou une lampe) sur `une`.
+	-- `glas` : ce qui sonne quand il reste une minute ; sans lui, le courant du lieu faiblit.
+	Voix = {
+		manoir = {
+			meubles = {
+				Horloge = { 2111554497, 0.5, 34 }, HorlogeMurale = { 2111554497, 0.22, 20, 1.25 },
+				Cheminee = { 9112780438, 0.5, 34 }, GrandeCheminee = { 9112780438, 0.7, 48, 0.92 }, PoeleBois = { 9112780438, 0.35, 24, 1.1 },
+				Baignoire = { 9126190860, 0.4, 24 }, ChauffeEau = { 9126190860, 0.35, 28, 0.85 }, PosteOrdi = { 9112889082, 0.12, 18, 1.2, courant = true },
+			},
+			glas = { 9113804436, 1.1, 220, 0.9 },
+		},
+		chateau = {
+			meubles = {
+				Cheminee = { 9112780438, 0.5, 34 }, PoeleBois = { 9112780438, 0.35, 24 }, Applique = { 9112780438, 0.22, 18, 1.25, une = 4 },
+				GrandeCheminee = { 9113203961, 0.12, 46, 0.6 }, -- le vent dans les tuyaux de l'orgue
+				Baignoire = { 9126190860, 0.45, 28, 0.85 }, ChauffeEau = { 9126190860, 0.45, 34, 0.75 },
+			},
+			glas = { 9113804573, 1.1, 220, 0.75 },
+		},
+		backrooms = {
+			meubles = {
+				GrandeCheminee = { 9112889325, 0.35, 44, 0.7, courant = true }, Frigo = { 9112889082, 0.2, 26, courant = true }, PosteOrdi = { 9112889082, 0.14, 18, 1.2, courant = true },
+				ChauffeEau = { 9126190860, 0.4, 30, 0.8 }, Lavabo = { 9126190860, 0.35, 24 },
+			},
+			lampes = { 9112823813, 0.2, 30, une = 5, courant = true }, -- le bourdonnement des néons, partout et nulle part
+		},
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
 	Lampes = {
