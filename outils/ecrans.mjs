@@ -29,7 +29,7 @@ local Lighting = game:GetService("Lighting")
 local ecranGui, adapterA, cadre, arrondir, rgb = UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.rgb
 local SONS, son = { grogne = 1 }, function() end
 `+x("-- Le cerf approche : les bords","local function image(dt)")+"local peur, battement, temps = 1 - "+j.GetAttribute("Danger")+", 0.2, 0\n"+x("	menace.Enabled = peur > 0","	camera.FieldOfView -= battement"))}
-if(/^(victoire|defaite|capture)$/.test(role)){M.G.t.task.delay=(d,f,...l)=>f(...l);at({EnPartie:quoi==="capture",Role:"intrus"});M.hooks.maxAttentes=quoi==="capture"?1:60;const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
+if(/^(victoire|defaite|capture)$/.test(role)){M.G.t.task.delay=(d,f,...l)=>f(...l);at({EnPartie:role==="capture",Role:"intrus"});M.hooks.maxAttentes=role==="capture"?1:60;const src=(await import("fs")).readFileSync(M.D+"Client.client.luau","utf8"),x=(d,f)=>{const i=src.indexOf(d);return src.slice(i,src.indexOf(f,i))};
  M.charger("scene",`local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UI, joueur = require(ReplicatedStorage:WaitForChild("Interface")), game:GetService("Players").LocalPlayer
 local Catalogue, CONFIG = require(ReplicatedStorage:WaitForChild("Catalogue")), require(ReplicatedStorage:WaitForChild("Config"))
@@ -38,9 +38,10 @@ local Players = game:GetService("Players")
 local ROUGE = UI.H.ROUGE
 local JAUNE, CUIR, NUIT, OS, BLANC, ETEINT, MOUSSE = UI.C.JAUNE, UI.C.CUIR, UI.C.NUIT, UI.C.OS, UI.C.BLANC, UI.C.ETEINT, UI.C.MOUSSE
 local infos = ReplicatedStorage:WaitForChild("PasChezMoi"):WaitForChild("Infos")
+local sens = {}
 local SONS, son, secousse, corps, EFFETS = {}, function() end, 0, nil, {}
-`+x("local scene = ecranGui","-- Caché : deux battants")+x("-- Trois coups de griffe","function EFFETS.alarme")+x("function EFFETS.bilan","effet.OnClientEvent")+(quoi==="capture"?`
-task.spawn(EFFETS.attrape, nil, ${process.argv[3]!=="elimine"})`:`
+`+x("local scene = ecranGui","-- Caché : deux battants")+x("-- Un titre qui s'abat","function EFFETS.alarme")+x("function EFFETS.bilan","effet.OnClientEvent")+(role==="capture"?`
+task.spawn(EFFETS.attrape, nil, ${!a("elimine")})`:`
 task.spawn(EFFETS.bilan, { titre = "${role==="victoire"?"VICTOIRE !":"DÉFAITE"}", texte = "${role==="victoire"?"Les ratons ont réussi leur cambriolage !":"Le cerf a défendu sa maison !"}", gagne = ${role==="victoire"}, camp = "${role==="victoire"?"raton":"cerf"}", livres = 3, voulu = 4, butin = "Butin volé : 3 / 4 objets, $145", gains = 250, vip = false, surnoms = { "Ryaan : Roi du butin ($145)", "Ana : Ange gardien (2 sauvetages)", "Bob : Aimant à hache (4 coups)", "Zoé : Touriste" } })`));g.page(g.ecran.ch,"ecrans/"+quoi+".html","piece.png");console.log(quoi,[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "));process.exit()}
 M.charger("Hud.client.luau");
 if(manche_){const ev=g.canal.FindFirstChild("Effet").ev.OnClientEvent;if(role==="cerf"&&!a("calme")&&!a("reveil"))ev?.tirer("leurre",new M.V(40,4,-15));if(a("conseil"))ev?.tirer("aide",role==="cerf"?"cachette":"proche");if(a("alerte")){const tk=M.G.t.task,w=tk.t?.wait??tk.wait,met=f=>{if(tk.t)tk.t.wait=f;else tk.wait=f};met(()=>{throw Error("ARRET")});try{ev?.tirer("alerte","CLAC ! Un piège à loup",M.G.t.Color3.fromRGB(224,24,44),2)}catch(e){if(e.message!=="ARRET")throw e}met(w)}g.tableau.SetAttribute("Reste",a("fin")?23:213);const hb=M.services.RunService?.ev.Heartbeat;hb?.tirer(.016)}

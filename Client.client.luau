@@ -2691,23 +2691,6 @@ function EFFETS.prise(source, mou, legende)
 	montrer(false)
 	vue:Destroy()
 end
--- Trois coups de griffe qui déchirent l'écran : un sillon noir, le sang au milieu.
-local function griffes(parent, position, taille, z)
-	for k = 1, 3 do
-		local long = taille * (k == 2 and 1 or 0.82)
-		local g = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = position + UDim2.fromOffset((k - 2) * taille * 0.24, 0), Size = UDim2.fromOffset(0, 0), BackgroundTransparency = 1, Rotation = 24 + k * 3, ZIndex = z })
-		for passe, couleur in { rgb(8, 2, 4), rgb(214, 24, 34) } do
-			for n = 0, 15 do -- seize tranches, larges au milieu et pointues aux bouts, qui apparaissent de haut en bas
-				local u = (n + 0.5) / 16
-				local large = taille * (passe == 1 and 0.085 or 0.05) * math.sin(math.pi * u ^ 0.8)
-				local t = cadre(g, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(math.sin(u * 3) * taille * 0.05, (u - 0.5) * long), Size = UDim2.fromOffset(large, long / 16 + 1), BackgroundColor3 = couleur:Lerp(Color3.new(), passe == 2 and u * 0.5 or 0), Visible = false, ZIndex = z })
-				task.delay(k * 0.06 + u * 0.1, function()
-					t.Visible = true
-				end)
-			end
-		end
-	end
-end
 -- Un titre qui s'abat : il arrive trop gros et se plante.
 local function abattre(t, angle)
 	local e = Instance.new("UIScale")
@@ -2733,35 +2716,27 @@ function EFFETS.attrape(proprio, enCage)
 	if ombre then
 		ombre.Visible = true
 	end
-	local rouge = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
-	UI.degrade(rouge, rgb(12, 4, 7), rgb(150, 12, 24))
-	if enCage then -- la cave : lui derrière les barreaux, le texte à gauche
+	local fond = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
+	UI.degrade(fond, rgb(9, 7, 10), rgb(58, 8, 14))
+	local vue = UI.affiche(fond, (enCage and "capture_" or "elimine_") .. UI.traqueur(), 1) or enCage and UI.scene(fond, "capture", 1)
+	if vue then
+		vue.ZIndex = 4
 		if ombre then
 			ombre:Destroy()
 			ombre = nil
 		end
-		UI.scene(rouge, "capture", 1)
-		local nuit = cadre(rouge, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(14, 4, 7) })
-		local fondu = Instance.new("UIGradient")
-		fondu.Transparency, fondu.Parent = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.5, 0.4), NumberSequenceKeypoint.new(0.66, 1), NumberSequenceKeypoint.new(1, 1) }), nuit
-		for _, x in rouge:GetChildren() do
-			if x:IsA("GuiObject") then
-				x.ZIndex = 4
-			end
-		end
 	end
-	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(enCage and 0.29 or ombre and 0.68 or 0.5, 0.5), Size = UDim2.fromOffset(660, 420), BackgroundTransparency = 1, ZIndex = 6 })
+	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.74 or ombre and 0.68 or 0.5, 0.52), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 6 })
 	adapterA(mots)
-	griffes(mots, UDim2.fromOffset(330, 190), 760, 6)
-	local titre = texte(mots, enCage and "CAPTURÉ" or "ÉLIMINÉ", UDim2.fromOffset(660, 150), UDim2.fromOffset(0, 90), 140, OS)
+	local titre = texte(mots, enCage and "CAPTURÉ" or "ÉLIMINÉ", UDim2.fromOffset(560, 128), UDim2.fromOffset(0, 20), 118, OS, UI.HUD)
 	titre.ZIndex = 7
-	abattre(titre, -5)
-	local etiquette = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(330, 272), Size = UDim2.fromOffset(520, 92), BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.1, ZIndex = 7 })
-	arrondir(etiquette, 14, 1.5, rgb(160, 34, 38))
-	texte(etiquette, enCage and "En cage à la cave" or CONFIG.chasseur(ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")).nom .. " t'a eu pour de bon", UDim2.fromOffset(490, 38), UDim2.fromOffset(15, 10), 32, enCage and JAUNE or rgb(255, 92, 78)).ZIndex = 8
-	texte(etiquette, enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois" or "Tu peux regarder la fin de la partie", UDim2.fromOffset(490, 28), UDim2.fromOffset(15, 52), 23, OS).ZIndex = 8
-	task.wait(1.9)
-	rouge:Destroy()
+	abattre(titre, 0)
+	local trait = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(280, 156), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = ROUGE, ZIndex = 7 })
+	animer(trait, 0.7, { Size = UDim2.fromOffset(470, 3) })
+	texte(mots, enCage and "En cage, à la cave" or CONFIG.chasseur(ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")).nom .. " t'a eu pour de bon", UDim2.fromOffset(540, 38), UDim2.fromOffset(10, 176), 34, ROUGE, UI.HUD).ZIndex = 7
+	texte(mots, enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois." or "Tu peux regarder la fin de la partie.", UDim2.fromOffset(540, 26), UDim2.fromOffset(10, 224), 22, OS, UI.HUD).ZIndex = 7
+	task.wait(2.3)
+	fond:Destroy()
 	mots:Destroy()
 	if ombre then
 		ombre:Destroy()
@@ -2795,10 +2770,15 @@ function EFFETS.bilan(d)
 			UI.son(1841714843, 0.3)
 		end
 	end
-	local x = d.camp and 200 or 0 -- fin de partie : les vainqueurs occupent la gauche, le texte passe à droite. Un cadeau, lui, reste au centre.
+	local x = d.camp and 260 or 0 -- fin de partie : les vainqueurs occupent la gauche, le texte passe à droite. Un cadeau, lui, reste au centre.
 	UI.degrade(fond, perdu and rgb(10, 5, 8) or NUIT, perdu and rgb(104, 10, 22) or rgb(78, 47, 20)) -- rouge sang, ou l'or du butin
 	local echelle = bilan:FindFirstChildOfClass("UIScale").Scale
-	if d.camp == "cerf" then -- le cerf chasse le voleur : la pièce entière, assombrie du côté du texte
+	local vue = d.camp and UI.affiche(bilan, d.camp == "cerf" and "defaite_" .. UI.traqueur() or "victoire", echelle)
+	if vue then
+		if perdu and d.camp == "raton" then -- le chasseur, lui, les voit filer
+			vue["Affiche_victoire"].ImageColor3 = rgb(96, 84, 110)
+		end
+	elseif d.camp == "cerf" then
 		UI.scene(bilan, "defaite", echelle).ImageColor3 = BLANC
 		local nuit = cadre(bilan, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4200, 1500), BackgroundColor3 = rgb(14, 7, 9) })
 		local fondu = Instance.new("UIGradient")
@@ -2821,7 +2801,7 @@ function EFFETS.bilan(d)
 	if not d.camp then
 		icone(bilan, d.dessin or "couronne", 92, UDim2.fromOffset(500, 58)).Rotation = -4
 	end
-	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), d.camp and 124 or 100, perdu and rgb(255, 92, 78) or JAUNE)
+	local titre = texte(bilan, d.titre, UDim2.fromOffset(700, 122), UDim2.fromOffset(150 + x, 84), d.camp and 124 or 100, perdu and rgb(255, 92, 78) or JAUNE, perdu and UI.HUD or nil)
 	titre.ZIndex = 2
 	if d.camp then
 		abattre(titre, -4)

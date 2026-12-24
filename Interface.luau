@@ -1279,6 +1279,31 @@ function UI.scene(parent, nom, echelle, taille, position)
 	return vue
 end
 
+-- Une illustration plein écran (modeles/ecrans), qui avance à peine. Rend nil si elle n'est pas en ligne. `nuit` : la moitié droite s'éteint, sous le texte.
+function UI.affiche(parent, nom, echelle)
+	local id = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).Affiches[nom] or 0
+	if id == 0 then
+		return nil
+	end
+	local v = workspace.CurrentCamera.ViewportSize
+	local boite = cadre(parent, { Name = "Affiche", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(v.X / echelle + 4, v.Y / echelle + 4), BackgroundColor3 = Color3.new(), ClipsDescendants = true })
+	local image = cadre(boite, { Classe = "ImageLabel", Name = "Affiche_" .. nom, Image = "rbxassetid://" .. id, ScaleType = Enum.ScaleType.Crop, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.3, 0.5), Position = UDim2.fromScale(0.3, 0.5), Size = UDim2.fromScale(1, 1) })
+	UI.animer(image, 14, { Size = UDim2.fromScale(1.08, 1.08) }, Enum.EasingStyle.Sine)
+	for k, points in { { { 0, 1 }, { 0.42, 1 }, { 0.66, 0.3 }, { 1, 0.12 } }, { { 0, 0.55 }, { 0.2, 1 }, { 0.72, 1 }, { 1, 0.2 } } } do -- à droite, puis en haut et en bas
+		local nuit, fondu, cles = cadre(boite, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(7, 6, 9) }), Instance.new("UIGradient"), {}
+		for n, p in points do
+			cles[n] = NumberSequenceKeypoint.new(p[1], p[2])
+		end
+		fondu.Transparency, fondu.Rotation, fondu.Parent = NumberSequence.new(cles), (k - 1) * 90, nuit
+	end
+	return boite
+end
+-- Qui chasse, tel que ses illustrations le nomment.
+function UI.traqueur()
+	local qui = UI.chasseur()
+	return qui == "chasseur" and "cerf" or qui
+end
+
 -- Le jumpscare : des yeux dans le noir, puis plus rien, puis il est sur toi. Rend la vignette, cachée, réglée sur son ombre pour l'écran suivant.
 -- Les six temps d'un chasseur sculpté : { instant, mâchoire, distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, (deux colonnes de la planche, ignorées : il reste toujours de face), tête levée }.
 -- Les mêmes cadrages que la planche (outils/sculpture/corps/planche.py).
