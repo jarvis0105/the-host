@@ -347,7 +347,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Modeles3D = {
-	cerf = 83291353700647, chevalier = 113176842592691, creature = 114270304750234,
+	cerf = 91774503247000, chevalier = 113176842592691, creature = 114270304750234,
 	cerf_cendre = 109571594377117, cerf_vert = 72600896958623, cerf_blanc = 118472294114602, cerf_noel = 112893147887506, cerf_hante = 95276947868710, cerf_demon = 120710287855468,
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
