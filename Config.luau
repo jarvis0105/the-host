@@ -346,8 +346,8 @@ local CONFIG = {
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Modeles3D = {
-	cerf = 93259271076497, chevalier = 139888221840902, creature = 110679467765150,
-	cerf_cendre = 97649319673273, cerf_vert = 100383390040073, cerf_blanc = 93587421307169, cerf_noel = 94474384311816, cerf_hante = 77994421173586, cerf_demon = 78049597696041,
+	cerf = 136793444685230, chevalier = 113176842592691, creature = 91568093529374,
+	cerf_cendre = 97392970335362, cerf_vert = 94402794594472, cerf_blanc = 101694970380190, cerf_noel = 138830074907011, cerf_hante = 75242803665516, cerf_demon = 115937084589573,
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
