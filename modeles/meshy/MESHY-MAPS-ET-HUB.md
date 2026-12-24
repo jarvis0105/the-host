@@ -128,7 +128,7 @@ Ici, tout est à faire. C'est la map qui y gagnera le plus.
 | chateau_lit | Four-poster medieval bed, midnight blue canopy, **empty space under the bed** | 6,8 x 9,5 x 9,8 | 4 |
 | chateau_gisant | Stone tomb with a sleeping knight statue lying on top, hands on his sword | 10 x 3,5 x 3,7, long et bas | 2 |
 | chateau_lustre | Round black iron chandelier with candles and chains | 7,9 x 7,6 x 7,9 | 2 |
-| chateau_orgue | Tall gothic pipe organ, blackened carved wood, tarnished metal pipes, broken keyboard | 6,2 x 23 x 11,5, très haut | 1 |
+| chateau_orgue | Tall gothic pipe organ, blackened carved wood, tarnished metal pipes, broken keyboard | 11,5 x 23 x 6,2, très haut | 1 |
 | chateau_trone | Gothic royal throne on a small stone step, black carved wood, torn red velvet | 5 x 9 x 5 | 1 |
 | chateau_chaudron | Large black cauldron hanging over dead embers on an iron stand | 3,2 x 5,4 x 3,7 | 1 |
 | chateau_ratelier | Wooden weapon rack with old swords and spears | 4,2 x 7,9 x 1,8 | 1 |

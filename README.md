@@ -61,6 +61,8 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
+**Objets sculptés** (hall, château, manoir, Backrooms, [images](apercus/objets-49.jpg)) : dix-huit objets dans `modeles/props/props.glb`, réunis et allégés par `python3 outils/props/lot.py <dossier des .glb>`. Pour les renvoyer : la même action, avec « props », puis recopier le numéro dans `Props3D`. À 0, les cubes restent.
+
 **Un décor par lieu** : chaque lieu remplace 8 à 9 types de meubles par les siens (`LIEUX.MEUBLES` dans `Partie.luau`), à la même place et dans la même boîte de collision, donc les cachettes et le chemin du bot ne changent pas. Les images de `apercus/interieurs.jpg`, `exterieurs.jpg` et `plans.jpg` montrent encore les cinq lieux d'avant la version 35.
 
 **Un plan par lieu** : des cloisons tombent, d'autres se montent (`S.agencer` dans `Salon.luau`). Le manoir est une maison, avec ses pièces, son étage et un séjour ouvert autour du feu ; le château, une nef haute comme deux étages entre deux tribunes d'où l'on voit tout ; les Backrooms, un labyrinthe sans étage, différent à chaque partie ([images](apercus/lieux-45.jpg), [plans](apercus/plans-45.jpg)). Peu de meubles partout : le réglage est `S.vider`. `node test_plans.mjs <lieu>` vérifie que tout se rejoint.

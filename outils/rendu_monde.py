@@ -60,7 +60,7 @@ KI=mu.Matrix(((1,0,0,0),(0,0,1,0),(0,-1,0,0),(0,0,0,1)))
 for p in P:
     if ouvre and p['p'][1]>float(a[a.index('coupe')+1]):continue
     fantome=p['tr']>.6
-    if fantome and not p.get('txt'):continue
+    if fantome and not p.get('txt') and not p.get('l'):continue
     r=p['r'];M=mu.Matrix(((r[0],r[1],r[2],p['p'][0]),(r[3],r[4],r[5],p['p'][1]),(r[6],r[7],r[8],p['p'][2]),(0,0,0,1)))
     if p.get('g'):
         z=p['s'];o=bpy.data.objects.new('p',sculptures.maille(p['g']));S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Diagonal((*z,1))@KI;continue

@@ -1753,6 +1753,8 @@ return function(o)
 		local C, V, Cy = Color3.fromRGB, Vector3.new, Enum.PartType.Cylinder
 		local NOYER, SOMBRE, NOIR, VELOURS, GALON, LAITON, CIRE, FLAMME = C(84, 50, 34), C(50, 31, 24), C(22, 20, 22), C(116, 18, 26), C(196, 150, 70), C(168, 128, 62), C(226, 206, 170), C(255, 178, 84)
 		local ROUILLE, FER = C(118, 58, 36), C(58, 56, 60)
+		local groupes = {}
+		local SCULPTES = { Horloge = "hub_horloge", Malle = "hub_malle", Globe = "hub_globe", Gramophone = "hub_gramophone", Telescope = "hub_telescope", Bibliotheque = "bibliotheque", Fauteuil = "fauteuil" }
 		local centre = CFrame.new(h.HUB + V(-79, 0, 0.5))
 		local rng = Random.new(31)
 		local function ici(x, y, z, angle)
@@ -1778,7 +1780,21 @@ return function(o)
 			l.Name = "LueurBougie"
 		end
 		local function meuble(nom, x, z, angle, y, t)
-			h.poserDecor(nom, ici(x, y or 0.3, z, angle), t or 1, d)
+			local m = h.poserDecor(nom, ici(x, y or 0.3, z, angle), t or 1, d)
+			if m and SCULPTES[nom] then
+				table.insert(groupes, { SCULPTES[nom], ici(x, y or 0.3, z, angle), nil, { m } })
+			end
+		end
+		local function sculpter(nom, cf, echelle, batir) -- les cubes que bâtit cette fonction laisseront la place à un objet sculpté (modeles/props)
+			local n = #d:GetChildren()
+			batir()
+			local neufs = {}
+			for k, p in d:GetChildren() do
+				if k > n then
+					table.insert(neufs, p)
+				end
+			end
+			table.insert(groupes, { nom, cf, echelle, neufs })
 		end
 
 		---------------- Sol, murs, plafond : 42 sur 36, 21 de haut
@@ -1827,8 +1843,10 @@ return function(o)
 		for k = 1, 12 do
 			local y, large = k * PAS + 0.3, k < 4 and 15 - k * 1.2 or 11
 			b(V(large, y, 1.02), ici(0, y / 2, 1 - k), SOMBRE:Lerp(NOYER, 0.35), M.Wood)
-			vu(V(large + 0.3, 0.16, 1.2), ici(0, y + 0.02, 1.06 - k), NOYER, M.Wood)
-			vu(V(5.6, 0.1, 1.22), ici(0, y + 0.12, 1.06 - k), VELOURS, M.Carpet)
+			sculpter("hub_marche", ici(0, y - 0.46, 0.93 - k), V((large + 0.3) / 10, 1, 1), function()
+				vu(V(large + 0.3, 0.16, 1.2), ici(0, y + 0.02, 1.06 - k), NOYER, M.Wood)
+				vu(V(5.6, 0.1, 1.22), ici(0, y + 0.12, 1.06 - k), VELOURS, M.Carpet)
+			end)
 			vu(V(5.62, PAS, 0.08), ici(0, y - PAS / 2 + 0.1, 1.68 - k), VELOURS:Lerp(NOIR, 0.18), M.Carpet)
 			vu(V(6, 0.12, 0.12), ici(0, y - PAS + 0.26, 1.76 - k), LAITON, M.Metal) -- la tringle
 			if k >= 4 then
@@ -1841,23 +1859,32 @@ return function(o)
 			local bas, haut = ici(s * 5.2, 5.5, -2.6).Position, ici(s * 5.2, GAL + 2.9, -11.2).Position
 			local rampe = b(V(0.7, 0.5, (haut - bas).Magnitude + 0.5), CFrame.lookAt(bas:Lerp(haut, 0.5), haut), SOMBRE, M.Wood)
 			rampe.CanQuery = false
-			b(V(1.3, 5.4, 1.3), ici(s * 5.6, 3, -2.4), SOMBRE, M.Wood) -- le départ de rampe, et son globe de bougies
-			b(V(1.7, 0.4, 1.7), ici(s * 5.6, 5.8, -2.4), LAITON, M.Metal)
-			for q = -1, 1 do
-				vu(V(0.36, 1.2 - math.abs(q) * 0.3, 0.36), ici(s * 5.6 + q * 0.5, 6.5, -2.4), CIRE, M.SmoothPlastic)
-				vu(V(0.2, 0.5, 0.2), ici(s * 5.6 + q * 0.5, 7.3 - math.abs(q) * 0.2, -2.4), FLAMME, M.Neon)
-			end
+			sculpter("hub_pilier_escalier", ici(s * 5.6, 0.3, -2.4), V(1.15, 1.35, 1.15), function() -- le départ de rampe, et son globe de bougies
+				b(V(1.3, 5.4, 1.3), ici(s * 5.6, 3, -2.4), SOMBRE, M.Wood)
+				b(V(1.7, 0.4, 1.7), ici(s * 5.6, 5.8, -2.4), LAITON, M.Metal)
+				for q = -1, 1 do
+					vu(V(0.36, 1.2 - math.abs(q) * 0.3, 0.36), ici(s * 5.6 + q * 0.5, 6.5, -2.4), CIRE, M.SmoothPlastic)
+					vu(V(0.2, 0.5, 0.2), ici(s * 5.6 + q * 0.5, 7.3 - math.abs(q) * 0.2, -2.4), FLAMME, M.Neon)
+				end
+			end)
 			-- La galerie, de chaque côté du palier
 			b(V(15.6, 0.7, 6.6), ici(s * 13.2, GAL - 0.35, -14.7), NOYER, M.WoodPlanks)
 			b(V(15.6, 0.9, 0.7), ici(s * 13.2, GAL - 0.5, -11.3), SOMBRE, M.Wood)
-			b(V(15.2, 0.4, 0.6), ici(s * 13.2, GAL + 2.9, -11.4), SOMBRE, M.Wood)
-			invisible(V(15.2, 2.8, 0.4), ici(s * 13.2, GAL + 1.4, -11.4))
-			for k = 0, 9 do
-				vu(V(0.36, 2.8, 0.36), ici(s * (6.2 + k * 1.55), GAL + 1.4, -11.4), NOYER:Lerp(NOIR, 0.25), M.Wood)
+			for n = 0, 2 do -- trois travées de garde-corps, de 4,6 studs
+				local milieu = 13.1 + (n - 1) * 4.6
+				sculpter("hub_rampe", ici(s * milieu, GAL, -11.4), V(4.6 / 6, 0.89, 1), function()
+					b(V(4.6, 0.4, 0.6), ici(s * milieu, GAL + 2.9, -11.4), SOMBRE, M.Wood)
+					for k = -1, 1 do
+						vu(V(0.36, 2.8, 0.36), ici(s * (milieu + k * 1.5), GAL + 1.4, -11.4), NOYER:Lerp(NOIR, 0.25), M.Wood)
+					end
+				end)
 			end
+			invisible(V(15.2, 2.8, 0.4), ici(s * 13.2, GAL + 1.4, -11.4))
 			for _, x in { 5.8, 20.4 } do
-				b(V(0.9, 3.8, 0.9), ici(s * x, GAL + 1.9, -11.4), SOMBRE, M.Wood)
-				vu(V(0.7, 0.7, 0.7), ici(s * x, GAL + 4, -11.4), LAITON, M.Metal, Enum.PartType.Ball)
+				sculpter("hub_pilier_escalier", ici(s * x, GAL, -11.4), V(0.8, 0.88, 0.8), function()
+					b(V(0.9, 3.8, 0.9), ici(s * x, GAL + 1.9, -11.4), SOMBRE, M.Wood)
+					vu(V(0.7, 0.7, 0.7), ici(s * x, GAL + 4, -11.4), LAITON, M.Metal, Enum.PartType.Ball)
+				end)
 			end
 			b(V(1, GAL, 1), ici(s * 12.8, GAL / 2, -11.6), SOMBRE, M.Wood)
 			vu(V(3.4, 0.5, 0.5), ici(s * 12.8, GAL - 1.1, -11.6), SOMBRE, M.Wood)
@@ -1866,21 +1893,23 @@ return function(o)
 		vu(V(40, 0.06, 3.2), ici(0, GAL + 0.05, -14.6), VELOURS, M.Carpet)
 		-- Le vitrail au-dessus du palier : la lune, un cerf noir devant.
 		local vitre = ici(0, 15.2, -17.8)
-		b(V(9, 10.6, 0.5), vitre, SOMBRE, M.Wood)
-		for x = -1, 1 do
-			for y = -1, 1 do
-				vu(V(2.5, 3, 0.1), vitre * CFrame.new(x * 2.7, y * 3.2, 0.28), (x + y) % 2 == 0 and C(74, 98, 156) or C(96, 58, 118), M.Neon)
+		sculpter("hub_vitrail", ici(0, 9.7, -17.75), V(1.12, 1.12, 1), function()
+			b(V(9, 10.6, 0.5), vitre, SOMBRE, M.Wood)
+			for x = -1, 1 do
+				for y = -1, 1 do
+					vu(V(2.5, 3, 0.1), vitre * CFrame.new(x * 2.7, y * 3.2, 0.28), (x + y) % 2 == 0 and C(74, 98, 156) or C(96, 58, 118), M.Neon)
+				end
 			end
-		end
-		vu(V(0.1, 4.6, 4.6), vitre * CFrame.new(0, 1.8, 0.36) * DEBOUT * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, math.rad(90), 0), C(232, 226, 206), M.Neon, Cy)
-		for _, q in { { 0, -2.4, 2.4, 2.4, 0 }, { 0, -0.4, 1, 2, 0 }, { 0, 0.8, 1.1, 1.2, 0 } } do
-			vu(V(q[3], q[4], 0.1), vitre * CFrame.new(q[1], q[2], 0.46), NOIR)
-		end
-		for _, s in { -1, 1 } do
-			for _, q in { { 0.8, 1.9, 0.24, 1.7, -34 }, { 1.5, 2.9, 0.22, 1.5, 4 }, { 1, 2.5, 0.2, 1.1, 24 }, { 1.95, 2.3, 0.2, 1, -48 } } do
-				vu(V(q[3], q[4], 0.1), vitre * CFrame.new(s * q[1], q[2], 0.46) * CFrame.Angles(0, 0, math.rad(s * q[5])), NOIR)
+			vu(V(0.1, 4.6, 4.6), vitre * CFrame.new(0, 1.8, 0.36) * DEBOUT * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(0, math.rad(90), 0), C(232, 226, 206), M.Neon, Cy)
+			for _, q in { { 0, -2.4, 2.4, 2.4, 0 }, { 0, -0.4, 1, 2, 0 }, { 0, 0.8, 1.1, 1.2, 0 } } do
+				vu(V(q[3], q[4], 0.1), vitre * CFrame.new(q[1], q[2], 0.46), NOIR)
 			end
-		end
+			for _, s in { -1, 1 } do
+				for _, q in { { 0.8, 1.9, 0.24, 1.7, -34 }, { 1.5, 2.9, 0.22, 1.5, 4 }, { 1, 2.5, 0.2, 1.1, 24 }, { 1.95, 2.3, 0.2, 1, -48 } } do
+					vu(V(q[3], q[4], 0.1), vitre * CFrame.new(s * q[1], q[2], 0.46) * CFrame.Angles(0, 0, math.rad(s * q[5])), NOIR)
+				end
+			end
+		end)
 		h.lumiere(vu(V(0.4, 0.4, 0.4), ici(0, 14, -16.6), C(120, 140, 210), M.Neon), 16, 0.7, C(126, 146, 226)).Parent.Transparency = 1
 
 		---------------- Tapis de velours : de la porte de garage au passage, et jusqu'à l'escalier
@@ -1895,13 +1924,15 @@ return function(o)
 			local function q(l, haut, prof, x, y, z, couleur, matiere, r)
 				return vu(V(l, haut, prof) * t, cf * CFrame.new(x * t, y * t, z * t) * CFrame.Angles(0, 0, math.rad(r or 0)), couleur, matiere or M.Fabric)
 			end
-			q(4.6, 0.3, 0.3, 0, 0, 0.3, LAITON, M.Metal)
-			q(3.8, 8, 0.12, 0, -4, 0.3, C(150, 24, 32)) q(3.1, 7.6, 0.14, 0, -3.8, 0.31, C(112, 14, 24))
-			for _, s in { -1, 1 } do
-				q(0.6, 0.6, 0.6, s * 2.4, 0, 0.3, LAITON, M.Metal)
-				q(0.14, 8, 0.16, s * 1.66, -4, 0.32, GALON)
-				q(1.9, 1.9, 0.12, s * 0.95, -8, 0.29, C(150, 24, 32), nil, 45)
-			end
+			sculpter("hub_banniere", cf * CFrame.new(0, -9.2 * t, 0.15 * t), V(1.1, 1.04, 0.9) * t, function()
+				q(4.6, 0.3, 0.3, 0, 0, 0.3, LAITON, M.Metal)
+				q(3.8, 8, 0.12, 0, -4, 0.3, C(150, 24, 32)) q(3.1, 7.6, 0.14, 0, -3.8, 0.31, C(112, 14, 24))
+				for _, s in { -1, 1 } do
+					q(0.6, 0.6, 0.6, s * 2.4, 0, 0.3, LAITON, M.Metal)
+					q(0.14, 8, 0.16, s * 1.66, -4, 0.32, GALON)
+					q(1.9, 1.9, 0.12, s * 0.95, -8, 0.29, C(150, 24, 32), nil, 45)
+				end
+			end)
 			if signe == 1 then -- la ramure
 				q(0.8, 1.2, 0.1, 0, -4.9, 0.42, GALON) q(0.5, 0.5, 0.1, 0, -5.6, 0.42, GALON, nil, 45)
 				for _, s in { -1, 1 } do
@@ -1925,8 +1956,10 @@ return function(o)
 
 		---------------- Deux lustres de bougies, des appliques, le feu
 		for _, x in { -9.5, 9.5 } do
-			h.poserDecor("GrandLustre", ici(x, 21, 3), 1.15, d)
-			bougie(vu(V(0.4, 0.4, 0.4), ici(x, 11.4, 3), FLAMME, M.Neon), 30, 1.35)
+			sculpter("hub_lustre", ici(x, 12.6, 3), V(1.2, 1.2, 1.2), function()
+				h.poserDecor("GrandLustre", ici(x, 21, 3), 1.15, d)
+				bougie(vu(V(0.4, 0.4, 0.4), ici(x, 11.4, 3), FLAMME, M.Neon), 30, 1.35)
+			end)
 		end
 		for _, q in { { -18, -11, 0, 0 }, { 18, -11, 0, 0 }, { 0, 0, 0, 1 } } do
 			if q[4] == 0 then -- une bougie de chaque côté, sous la galerie
@@ -1935,8 +1968,10 @@ return function(o)
 				bougie(vu(V(0.22, 0.5, 0.22), ici(q[1], 4.8, -16.4), FLAMME, M.Neon), 15, 0.9)
 			end
 		end
-		meuble("GrandeCheminee", 0, 16.4, 180)
-		bougie(vu(V(0.3, 0.3, 0.3), ici(0, 2.4, 13.6), FLAMME, M.Neon), 20, 1.1)
+		sculpter("hub_cheminee", ici(0, 0.3, 15.7, 180), V(0.95, 0.9, 0.8), function()
+			meuble("GrandeCheminee", 0, 16.4, 180)
+			bougie(vu(V(0.3, 0.3, 0.3), ici(0, 2.4, 13), FLAMME, M.Neon), 20, 1.1)
+		end)
 
 		---------------- Meubles : peu, contre les murs. Les passages restent libres.
 		meuble("Bibliotheque", -15.4, 16.6, 180) meuble("Bibliotheque", 15.4, 16.6, 180)
@@ -1963,10 +1998,12 @@ return function(o)
 		end
 
 		---------------- La porte de garage, relevée, et la forêt derrière
-		for _, z in { -2.9, 12.9 } do
-			b(V(1.4, 12.4, 0.9), ici(-21.4, 6.2, z), FER, M.CorrodedMetal)
-		end
-		b(V(1.6, 1.2, 17), ici(-21.4, 12.2, 5), FER, M.CorrodedMetal)
+		sculpter("hub_porte_garage", ici(-21.3, 0.3, 5, 90), V(1.02, 1.03, 1.2), function()
+			for _, z in { -2.9, 12.9 } do
+				b(V(1.4, 12.4, 0.9), ici(-21.4, 6.2, z), FER, M.CorrodedMetal)
+			end
+			b(V(1.6, 1.2, 17), ici(-21.4, 12.2, 5), FER, M.CorrodedMetal)
+		end)
 		for k = 0, 4 do -- les panneaux, remontés sous le plafond ; le dernier pend encore un peu
 			vu(V(2.1, 0.24, 15.2), ici(-19.4 + k * 2.2, 13 + (k == 0 and -0.5 or 0), 5) * CFrame.Angles(0, 0, math.rad(k == 0 and 26 or 0)), C(104, 74, 54):Lerp(ROUILLE, k % 2 * 0.4), M.CorrodedMetal)
 		end
@@ -1995,8 +2032,13 @@ return function(o)
 		for _, q in { { 0.4, 40, 0, -57.6, 2 }, { 36, 0.4, 0, -41, -17.6 }, { 36, 0.4, 0, -41, 21.6 } } do -- on regarde la forêt, on n'y entre pas
 			invisible(V(q[1], 30, q[2]), ici(q[4], 15, q[5]))
 		end
-		P.pickup(h, ici(-37, 0.25, 5.4, 118), b, vu)
+		sculpter("hub_pickup", ici(-37, 0.25, 5.4, 298), V(1, 1, 1), function()
+			P.pickup(h, ici(-37, 0.25, 5.4, 118), b, vu)
+		end)
 		LIEUX.alleger(d) -- la décharge comprise
+		if P.plans then
+			P.plans.habillerHall(groupes, d)
+		end
 	end
 
 	-- Le vieux pickup rouge, rouillé, un seul phare. L'avant regarde -Z.
@@ -2140,6 +2182,7 @@ return function(o)
 			LIEUX.patine(maison, id)
 			if P.plans then
 				P.plans.epurer(maison, id)
+				P.plans.sculpter(maison, id)
 				P.plans.meubler(maison, id)
 				P.plans.sonner(maison, id)
 			end

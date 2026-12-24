@@ -887,7 +887,11 @@ return function(o)
 	local BATIR = {}
 	function BATIR.chateau(b, rng, libre, lumiere, _, _, maison) -- la nef : vingt-quatre studs de haut, des piliers d'un seul jet, une tribune de chaque côté
 		local PIERRE, SOMBRE, FER, CIRE = C(104, 100, 108), C(70, 66, 76), C(38, 36, 42), C(255, 150, 74)
-		local x, n, tour = NEF.x, NEF, CFrame.Angles(0, math.pi / 2, 0)
+		local x, n, tour, bloc = NEF.x, NEF, CFrame.Angles(0, math.pi / 2, 0), b
+		maison.sculptes = {}
+		local function sculpter(nom, pied, echelle, pieces) -- la place d'un objet sculpté, posé à la fin (S.sculpter)
+			table.insert(maison.sculptes, { nom, CFrame.new(pied), echelle, pieces })
+		end
 		local function torche(p, sens)
 			b(V(0.3, 2.2, 0.3), p, C(62, 42, 30), M.Wood, false, false, CFrame.Angles(0, 0, math.rad(sens * 18)))
 			local flamme = b(V(0.6, 0.9, 0.6), p + V(-sens * 0.3, 1.5, 0), CIRE, M.Neon)
@@ -924,14 +928,16 @@ return function(o)
 			local z = -49 + k * 14 -- entre les portes
 			for _, s in { -1, 1 } do
 				if s < 0 and (k == 2 or k == 3) then -- l'escalier est là : le pilier part de la tribune
-					b(V(10.6, 1.8, 1.8), V(-15.1, 19.3, z), PIERRE, M.Slate, true, true)
+					sculpter("chateau_colonne", V(-15.1, 14, z), V(0.68, 0.443, 0.68), { b(V(10.6, 1.8, 1.8), V(-15.1, 19.3, z), PIERRE, M.Slate, true, true) })
 					b(V(3.4, 1.1, 1.3), V(-13.8, 24.1, z), PIERRE, M.Slate)
 					continue
 				end
-				b(V(23.8, 2.2, 2.2), V(s * 12.3, 12.9, z), PIERRE, M.Slate, true, true)
-				b(V(3, 1.4, 3), V(s * 12.3, 1.7, z), SOMBRE, M.Slate, true)
-				b(V(3, 0.9, 3), V(s * 12.3, 12.6, z), SOMBRE, M.Slate)
-				b(V(3.2, 1.2, 3.2), V(s * 12.3, 23.6, z), SOMBRE, M.Slate)
+				sculpter("chateau_colonne", V(s * 12.3, 1, z), V(1, 0.995, 1), {
+					b(V(23.8, 2.2, 2.2), V(s * 12.3, 12.9, z), PIERRE, M.Slate, true, true),
+					b(V(3, 1.4, 3), V(s * 12.3, 1.7, z), SOMBRE, M.Slate, true),
+					b(V(3, 0.9, 3), V(s * 12.3, 12.6, z), SOMBRE, M.Slate),
+					b(V(3.2, 1.2, 3.2), V(s * 12.3, 23.6, z), SOMBRE, M.Slate),
+				})
 				if k % 2 == (s < 0 and 0 or 1) then
 					torche(V(s * 10.9, 8.4, z), s)
 				end
@@ -946,6 +952,12 @@ return function(o)
 			end
 		end
 		for _, z in { -28, 0 } do -- deux couronnes de fer, très haut
+			local fers = {}
+			local function b(...) -- tout ce qui suit laisse la place au lustre sculpté
+				local p = bloc(...)
+				table.insert(fers, p)
+				return p
+			end
 			for k = 0, 9 do
 				local a = k * math.pi / 5
 				b(V(3, 0.4, 0.3), V(math.cos(a) * 4.5, 17.4, z + math.sin(a) * 4.5), FER, M.Metal, false, false, CFrame.Angles(0, -a + math.pi / 2, 0))
@@ -955,6 +967,7 @@ return function(o)
 			b(V(9, 0.25, 0.25), V(0, 17.5, z), FER, M.Metal)
 			b(V(0.25, 0.25, 9), V(0, 17.5, z), FER, M.Metal)
 			local coeur = b(V(0.7, 0.7, 0.7), V(0, 18, z), CIRE, M.Neon)
+			sculpter("hub_lustre", V(0, 16.2, z), V(1.2, 1.2, 1.2), fers)
 			table.insert(maison.lampes, { part = coeur, lumiere = lumiere(coeur, 42, 1.3, C(255, 170, 96)), teinte = CIRE })
 		end
 		for _, s in { -1, 1 } do -- au fond, deux longs vitraux
@@ -1139,7 +1152,14 @@ return function(o)
 			if p.Name == "Boite" then
 				table.insert(boites, p)
 			elseif p.Name == "Garniture" and not eclaire[p] then
-				p:Destroy()
+				local pied = false -- le pied d'une lampe de chevet reste sous son abat-jour
+				for l in eclaire do
+					local e = l.Position - p.Position
+					pied = pied or l.Name == "Garniture" and math.abs(e.X) < 0.5 and math.abs(e.Z) < 0.5 and e.Y > 0 and e.Y < 2.5
+				end
+				if not pied then
+					p:Destroy()
+				end
 			end
 		end
 		local function enlever(m, pied) -- le meuble, et la boîte invisible qui arrêtait les joueurs
@@ -1305,12 +1325,14 @@ return function(o)
 	end
 	-- Le décor sculpté (modeles/meubles) : au manoir, il prend la place des cubes dans les mêmes boîtes. Collisions, cachettes, feux et lampes ne changent pas.
 	local PIECES3D = {} -- [nom] = { maillage, sa place depuis le pied du meuble }
-	task.spawn(function()
-		if CONFIG.Meubles3D == 0 then
+	local PROPS = {} -- les objets du hub, du château et des Backrooms (modeles/props)
+	local propsPrets, enAttente = CONFIG.Props3D == 0, {}
+	local function lire(id, vers, quoi) -- un lot envoyé sur Roblox, remis à l'échelle et dans le bon sens
+		if id == 0 then
 			return
 		end
 		local ok, modele = pcall(function()
-			return game:GetService("InsertService"):LoadAsset(CONFIG.Meubles3D)
+			return game:GetService("InsertService"):LoadAsset(id)
 		end)
 		local l = {}
 		for _, p in ok and modele:GetDescendants() or {} do
@@ -1319,7 +1341,7 @@ return function(o)
 			end
 		end
 		if not (l.RepO and l.RepX and l.RepY) then
-			warn("Meubles sculptés absents, les cubes restent" .. (ok and "" or " (" .. tostring(modele) .. ")"))
+			warn(quoi .. " sculptés absents, les cubes restent" .. (ok and "" or " (" .. tostring(modele) .. ")"))
 			return
 		end
 		local origine = l.RepO.Position -- trois repères : l'échelle et le sens, quoi que l'import en ait fait
@@ -1330,8 +1352,140 @@ return function(o)
 				local cf = base:ToObjectSpace(p.CFrame)
 				p.Name, p.Size, p.Anchored = "Sculpte", p.Size * k, true
 				p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
-				PIECES3D[nom] = { p, cf.Rotation + cf.Position * k }
+				vers[nom] = { p, cf.Rotation + cf.Position * k }
 			end
+		end
+	end
+	local function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
+		local q = PIECES3D[nom] or PROPS[nom]
+		if not q then
+			return
+		end
+		local p, e = q[1]:Clone(), echelle or V(1, 1, 1)
+		local locale = q[2]:VectorToObjectSpace(e) -- l'échelle, dans les axes de la pièce importée
+		p.Size *= V(math.abs(locale.X), math.abs(locale.Y), math.abs(locale.Z))
+		p.CFrame = cf * (q[2].Rotation + q[2].Position * e)
+		p.Parent = parent
+		return p
+	end
+	local BOUGIES = {} -- la mèche de chaque bougie du lustre, relevée sur le modèle
+	for _, q in string.split("-2.58,1.66,2.61 2.53,1.67,-2.57 2.56,1.72,2.55 -0.9,1.72,3.46 3.52,1.81,-0.93 -2.59,1.88,-2.56 0.95,1.93,3.5 -0.95,1.98,-3.53 -3.55,2.11,0.98 3.52,2.15,0.99 0.97,2.16,-3.56 -3.5,2.16,-0.95 -1.02,3.64,-1.83 -2.08,3.84,0 1.06,3.86,-1.86 2.1,4.09,-0.01 -1.13,4.1,1.83 1.03,4.11,1.77", " ") do
+		local c = string.split(q, ",")
+		table.insert(BOUGIES, V(tonumber(c[1]), tonumber(c[2]), tonumber(c[3])))
+	end
+	local function allumer(nom, cf, e, parent) -- ce qui brille sur l'objet : les flammes du lustre, le seul phare du pickup
+		local points = nom == "hub_lustre" and BOUGIES or nom == "hub_pickup" and { V(2.1, 2.9, 7.6) } or {}
+		for _, c in points do
+			local f = Instance.new("Part")
+			f.Name, f.Size, f.CFrame = "Flamme", nom == "hub_pickup" and V(0.7, 0.7, 0.16) or V(0.16, 0.42, 0.16), cf * CFrame.new(c * e + V(0, nom == "hub_pickup" and 0 or 0.2, 0))
+			f.Color, f.Material = C(255, 190, 104), M.Neon
+			f.Anchored, f.CanCollide, f.CanQuery, f.CanTouch, f.CastShadow = true, false, false, false, false
+			f.Parent = parent
+		end
+	end
+	local RESTENT = { Ampoule = true, Feu = true, Braise = true, PhareDuPickup = true }
+	-- Des cubes laissent la place à un objet sculpté. g : { nom, pied, échelle, pièces }. Sans échelle, l'objet prend la hauteur du meuble et s'adosse au même endroit.
+	local function remplacer(g, parent)
+		local nom, cf, e = g[1], g[2], g[3]
+		local q = PIECES3D[nom] or PROPS[nom]
+		if not q or not g[4][1] or not g[4][1].Parent then
+			return
+		end
+		local bas, haut = V(1, 1, 1) * 1e4, V(1, 1, 1) * -1e4
+		for _, racine in g[4] do
+			local toutes = racine:GetDescendants()
+			table.insert(toutes, racine)
+			for _, p in toutes do
+				if p:IsA("BasePart") then
+					if not e then
+						local ici, s = cf:ToObjectSpace(p.CFrame), p.Size / 2
+						local d = V(
+							math.abs(ici.RightVector.X) * s.X + math.abs(ici.UpVector.X) * s.Y + math.abs(ici.LookVector.X) * s.Z,
+							math.abs(ici.RightVector.Y) * s.X + math.abs(ici.UpVector.Y) * s.Y + math.abs(ici.LookVector.Y) * s.Z,
+							math.abs(ici.RightVector.Z) * s.X + math.abs(ici.UpVector.Z) * s.Y + math.abs(ici.LookVector.Z) * s.Z
+						)
+						bas, haut = bas:Min(ici.Position - d), haut:Max(ici.Position + d)
+					end
+					local garde = RESTENT[p.Name]
+					for _, x in p:GetChildren() do
+						if x:IsA("Texture") or x:IsA("SpecialMesh") and not garde then
+							x:Destroy()
+						elseif x:IsA("Light") or x:IsA("ProximityPrompt") or x:IsA("Sound") then
+							garde = true
+						end
+					end
+					if not garde and not p.CanCollide then
+						p:Destroy()
+					elseif not RESTENT[p.Name] or p.Name == "Ampoule" then -- la collision, la lumière ou l'invite restent, sans se voir
+						p.Transparency, p.CastShadow = 1, false
+					end
+				end
+			end
+		end
+		if not e then
+			local t = q[1].Size
+			local locale = q[2]:VectorToWorldSpace(t)
+			local h = math.abs(locale.Y)
+			local k = (haut.Y - bas.Y) / h
+			e = V(k, k, k)
+			cf *= CFrame.new((bas.X + haut.X) / 2, bas.Y, math.max(bas.Z + math.abs(locale.Z) * k / 2, 0))
+		end
+		local modele = g[4][1]:IsA("Model") and g[4][1].Parent and g[4][1] or parent
+		poserPiece(nom, cf, e, modele).CastShadow = true
+		if nom == "hub_cheminee" then -- les braises suivent le nouveau foyer
+			for _, p in modele:GetDescendants() do
+				if p.Name == "Feu" and p:IsA("BasePart") then
+					p.CFrame = cf * CFrame.new(0, 1.5, 0.9)
+				end
+			end
+		end
+		allumer(nom, cf, e, modele)
+	end
+	function S.habillerHall(groupes, d) -- le lot arrive quelques secondes après le hall
+		local function faire()
+			for _, g in groupes do
+				remplacer(g, d)
+			end
+		end
+		if propsPrets then
+			faire()
+		else
+			table.insert(enAttente, faire)
+		end
+	end
+	local LIEU3D = { -- lieu -> meuble en cubes -> { objet, échelle, décalage du pied }
+		manoir = { Horloge = { "hub_horloge" }, Malle = { "hub_malle" }, Globe = { "hub_globe" }, GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) } },
+		chateau = { GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) }, GrandeCheminee = { "chateau_orgue", V(1.5, 0.93, 0.62), V(0, 0, 1.66) } },
+		backrooms = { MachineLaver = { "backrooms_photocopieur", V(1, 1, 0.8), V(0, 0, 0.2) } },
+	}
+	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
+		if not next(PROPS) then
+			return
+		end
+		local d, fauteuils = maison.dossier, 0
+		for _, m in d:GetChildren() do
+			local nom = m:IsA("Model") and m.Name:gsub("_" .. id .. "$", "")
+			local r = nom and LIEU3D[id][nom]
+			if nom == "Fauteuil" and id == "manoir" then
+				fauteuils += 1
+				r = fauteuils % 2 == 0 and { "manoir_chaise_bascule" }
+				m.Name = r and "ChaiseBascule" or m.Name
+			end
+			if r then
+				local pied = m:GetAttribute("Repere") or m:GetPivot()
+				remplacer({ r[1], pied * CFrame.new(r[3] or Vector3.zero), r[2], { m } }, d)
+			end
+		end
+		for _, g in maison.sculptes or {} do
+			remplacer(g, d)
+		end
+	end
+	task.spawn(function()
+		lire(CONFIG.Meubles3D, PIECES3D, "Meubles")
+		lire(CONFIG.Props3D, PROPS, "Objets")
+		propsPrets = true
+		for _, f in enAttente do
+			f()
 		end
 	end)
 	local REMPLACES = { -- meuble en cubes = { maillage, échelle }
@@ -1343,18 +1497,9 @@ return function(o)
 		if id ~= "manoir" or not next(PIECES3D) then
 			return
 		end
-		local d, UN = maison.dossier, V(1, 1, 1)
+		local d = maison.dossier
 		local function poser(nom, cf, echelle, parent)
-			local q = PIECES3D[nom]
-			if not q then
-				return
-			end
-			local p, e = q[1]:Clone(), echelle or UN
-			local locale = q[2]:VectorToObjectSpace(e) -- l'échelle, dans les axes de la pièce importée
-			p.Size *= V(math.abs(locale.X), math.abs(locale.Y), math.abs(locale.Z))
-			p.CFrame = cf * (q[2].Rotation + q[2].Position * e)
-			p.Parent = parent or d
-			return p
+			return poserPiece(nom, cf, echelle, parent or d)
 		end
 		-- Les meubles
 		for _, m in d:GetChildren() do

@@ -1,11 +1,22 @@
 // Le décor sculpté du manoir (S.meubler, Salon.luau), importé comme le ferait Roblox puis posé dans une vraie maison : tout est là, au sol, dans la pièce ; et sans le lot, les cubes restent. node test_meubles.mjs
 import{execFileSync as lance}from"child_process";import fs from"fs";
-if(!process.env.FILS){let ko=0;for(const[m,l]of[["1","manoir"],["","manoir"],["1","chateau"]])try{process.stdout.write(lance("node",["test_meubles.mjs"],{env:{...process.env,FILS:"1",MEUBLES:m,LIEU:l}}))}catch(e){ko=1;process.stdout.write(String(e.stdout)+String(e.stderr).slice(0,600))}process.exit(ko)}
+if(!process.env.FILS){let ko=0;for(const[m,l]of[["1","manoir"],["","manoir"],["1","chateau"],["1","backrooms"]])try{process.stdout.write(lance("node",["test_meubles.mjs"],{env:{...process.env,FILS:"1",MEUBLES:m,LIEU:l}}))}catch(e){ko=1;process.stdout.write(String(e.stdout)+String(e.stderr).slice(0,600))}process.exit(ko)}
 const M=await import("./monde.mjs"),id=process.env.LIEU,avec=!!process.env.MEUBLES&&id==="manoir";let ko=0;const dit=(b,t)=>{console.log(b?"ok":"<<< ECART",id,process.env.MEUBLES?"lot en ligne":"sans le lot",":",t);if(!b)ko=1};
 M.modeles();let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
 s+=`\nlocal rng = Random.new(4)\nlocal mz = construireMaison(genererPlan(rng), rng)\nPartie.decharge(mz)\nPartie.lieu = "${id}" Partie.decorer("${id}", mz) Partie.alleger(mz.dossier)`;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
-const d=M.workspace.FindFirstChild("Maison"),T=d.desc().filter(x=>x.pr.Maille),n={},mur=p=>Math.abs(p.X)<43&&Math.abs(p.Z)<57;for(const x of T){const k=x.pr.Maille.split("/")[1];n[k]=(n[k]||0)+1}
+const d=M.workspace.FindFirstChild("Maison"),TT=d.desc().filter(x=>x.pr.Maille),T=TT.filter(x=>x.pr.Maille.startsWith("meubles")),n={},mur=p=>Math.abs(p.X)<43&&Math.abs(p.Z)<57;for(const x of T){const k=x.pr.Maille.split("/")[1];n[k]=(n[k]||0)+1}
+// Les objets sculptés (modeles/props) : dans la maison, et dans le hall du hub.
+const P3=(r)=>{const c={};for(const x of r.desc())if(x.pr.Maille?.startsWith("props/")){const k=x.pr.Maille.slice(6);(c[k]||=[]).push(x)}return c},pm=P3(d),ph=P3(M.workspace.FindFirstChild("Decor")),nb=o=>Object.entries(o).map(([k,v])=>k+" "+v.length).join(", ");
+if(process.env.MEUBLES){
+ const V={manoir:["hub_horloge","hub_malle","hub_globe","hub_lustre","manoir_chaise_bascule"],chateau:["chateau_colonne","chateau_orgue","hub_lustre"],backrooms:["backrooms_photocopieur"]}[id];dit(V.every(k=>pm[k]),"objets du lieu : "+nb(pm));
+ const tous=JSON.parse(fs.readFileSync(M.D+"modeles/props/props.json")).pieces,H=tous.map(p=>p.n).filter(k=>k.startsWith("hub_"));dit(H.every(k=>ph[k]),"objets du hall : "+nb(ph));
+ const L=[...Object.values(pm),...Object.values(ph)].flat();dit(L.every(x=>x.pr.CanCollide===false&&x.pr.Anchored),"aucun ne bloque");
+ dit(Object.values(pm).flat().every(x=>{const p=x.pr.CFrame.p,s=x.pr.Size;return mur(p)&&p.Y-s.Y/2>.6&&p.Y+s.Y/2<25.2}),"ni sous le sol ni dans le toit");
+ const tr=o=>Object.entries(o).reduce((t,[k,v])=>t+v.length*tous.find(p=>p.n===k).tri,0);console.log("   triangles",id,tr(pm),"hall",tr(ph));
+ const ph2=M.workspace.FindFirstChild("Decor").desc().find(x=>x.pr.Name==="PhareDuPickup");dit(ph2&&ph2.ch.some(x=>x.c==="SpotLight"),"le phare du pickup est resté");
+}else dit(!TT.length,"aucun objet sculpté sans son lot");
+if(id==="backrooms")process.exit(ko);
 if(!avec){dit(!T.length&&d.FindFirstChild(id==="manoir"?"Commode":"Commode_chateau"),"meubles en cubes");process.exit(ko)}
 const lot=JSON.parse(fs.readFileSync(M.D+"modeles/meubles/meubles.json")).pieces,noms=lot.map(p=>p.n).filter(n=>!n.startsWith("Rep"));
 dit(noms.every(k=>n[k]>0),"tout le lot sert : "+noms.map(k=>k+" "+(n[k]||0)).join(", "));
