@@ -314,7 +314,7 @@ local POSES = {
 	embuscade = { 1.2, function(t) -- il se tasse et se cache derrière ses mains
 		return plier({ Waist = A(-30), Neck = A(-4, math.sin(t * 4) * 14), LeftShoulder = A(74, 0, 26), RightShoulder = A(74, 0, -26), LeftElbow = A(105), RightElbow = A(105) }, 34)
 	end, CFrame.new(-0.9, 0.5, 0.5) * A(15, 0, 28) },
-	statue = { 10, function() -- sans un geste, exactement comme les pantins du décor
+	statue = { 10, function() -- sans un geste, comme une marionnette qu'on a lâchée
 		local p = {}
 		for _, nom in { "Root", "Waist", "Neck", "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow", "LeftHip", "RightHip", "LeftKnee", "RightKnee", "LeftAnkle", "RightAnkle" } do
 			p[nom] = CFrame.identity

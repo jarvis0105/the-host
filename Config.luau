@@ -25,7 +25,7 @@ local CONFIG = {
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
 		manoir = { ordre = 1, nom = "Le manoir", traces = 14, neige = 26, detail = "Un manoir de chasse. S\'il neige, tes traces durent. Gros lot : un piano ou un ours." }, -- neige : durée des traces quand il neige
-		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "bouffon", detail = "Le Bouffon se cache parmi les pantins. Gros lot : le trône du roi." },
+		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "bouffon", detail = "Des armures vides veillent. Le Bouffon, lui, n'est pas vide. Gros lot : le trône du roi." },
 		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là. Gros lot : un distributeur." },
 	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle, sauf la neige : les traces y durent plus longtemps.
@@ -202,7 +202,7 @@ local CONFIG = {
 		bouffon = { -- on l'entend toujours arriver : le danger, c'est quand ses grelots se taisent
 			nom = "Le Bouffon", un = "un bouffon qui joue encore", accueil = "Le roi est mort, le spectacle continue. Trouve ton public.", victoire = "Le Bouffon a eu le dernier mot !",
 			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
-			capacites = { [2] = { nom = "Révérence", court = "Salut", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Pantin", court = "Pantin", effet = "Figé comme un pantin, puis tu frappes. 5 pour en sortir", duree = 10 } },
+			capacites = { [2] = { nom = "Révérence", court = "Salut", effet = "Tout droit, à grand bruit" }, [5] = { nom = "Pantin", court = "Pantin", effet = "Figé et muet, puis tu frappes. 5 pour en sortir", duree = 10 } },
 		},
 		creature = {
 			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
@@ -351,7 +351,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Modeles3D = {
-	cerf = 91774503247000, bouffon = 101843839845270, creature = 114270304750234,
+	cerf = 91774503247000, bouffon = 101843839845270, chevalier = 113176842592691, creature = 114270304750234,
 	cerf_cendre = 109571594377117, cerf_vert = 72600896958623, cerf_blanc = 118472294114602, cerf_noel = 112893147887506, cerf_hante = 95276947868710, cerf_demon = 120710287855468,
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.

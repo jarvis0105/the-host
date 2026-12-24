@@ -1891,6 +1891,7 @@ end
 local FER, OS = { V(0.96, 1, 0.96), rgb(84, 88, 100), M.Metal }, { V(0.42, 1.04, 0.44), rgb(48, 38, 32), M.Fabric }
 C.Chasseurs = {
 	bouffon = { membres = { UpperTorso = FER, LowerTorso = FER, Arm = FER, Leg = FER, Hand = FER, Foot = FER }, costume = armure, sommet = 1.9, visage = 0.5, manche = rgb(142, 146, 156), gants = rgb(82, 84, 94) },
+	chevalier = { membres = { UpperTorso = FER, LowerTorso = FER, Arm = FER, Leg = FER, Hand = FER, Foot = FER }, costume = armure, sommet = 1.9, visage = 0.5, manche = rgb(142, 146, 156), gants = rgb(82, 84, 94) }, -- les armures vides du château
 	creature = { membres = { UpperTorso = { V(0.52, 1, 0.56), OS[2], M.Fabric }, LowerTorso = { V(0.5, 1.5, 0.56), OS[2], M.Fabric }, Arm = OS, Leg = OS, Hand = { V(0.42, 0.9, 0.44), OS[2], M.Fabric }, Foot = { V(0.6, 0.9, 0.9), OS[2], M.Fabric } }, costume = difforme, sommet = 3.1, visage = 1.8, manche = OS[2], gants = rgb(74, 60, 50) },
 }
 -- Les chasseurs sculptés (modeles/monstres/*.glb), envoyés une fois sur Roblox : leurs numéros sont Modeles3D, dans Config. Sans eux, les corps en cubes restent.
@@ -1903,6 +1904,8 @@ local STATURES = {
 		yeux = { V(0.136, 2.59, -0.638), V(-0.136, 2.59, -0.638) }, rayon = 0.043, couleur = rgb(255, 26, 10), machoire = V(0, 2.602, -0.278), oreille = V(0.205, 2.883, -0.293), paupiere = V(-0.584, -0.446, -0.678) },
 	bouffon = { Waist = V(0, 1.599, 0.037), Neck = V(0.047, 2.915, -0.429), Left = { V(-0.552, 2.614, -0.751), V(-0.799, 1.379, -0.751), V(-0.88, 0.223, -0.82), V(-0.184, 0.713, -0.295), V(-0.322, -0.818, -0.295), V(-0.373, -2.876, -0.274) }, Right = { V(0.564, 2.579, -0.335), V(0.789, 1.454, -0.335), V(0.861, 0.41, -0.436), V(0.277, 0.713, -0.148), V(0.404, -0.707, -0.148), V(0.478, -2.729, -0.131) },
 		yeux = { V(0.304, 3.508, -1.349), V(0.123, 3.558, -1.287) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
+	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
+		yeux = { V(0.128, 2.232, -0.262), V(-0.128, 2.232, -0.262) }, rayon = 0.058, couleur = rgb(255, 13, 5) },
 	creature = { Waist = V(0, 0.55, 0), Neck = V(0, 1.93, 0.05), Left = { V(-0.545, 1.73, 0.02), V(-0.79, 0.29, 0.1), V(-0.915, -1.25, -0.04), V(-0.205, 0.2, 0), V(-0.325, -1.4, -0.04), V(-0.385, -3.215, 0.06) }, Right = { V(0.545, 1.73, 0.02), V(0.79, 0.29, 0.1), V(0.915, -1.25, -0.04), V(0.205, 0.2, 0), V(0.325, -1.4, -0.04), V(0.385, -3.215, 0.06) },
 		yeux = { V(0.105, 2.812, -0.226), V(-0.105, 2.812, -0.226) }, rayon = 0.034, couleur = rgb(168, 219, 255) },
 }

@@ -1689,13 +1689,46 @@ local function fondu(a, b, t) -- 0 avant `a`, 1 après `b`, en douceur
 	local u = math.clamp((t - a) / (b - a), 0, 1)
 	return u * u * (3 - 2 * u)
 end
+-- Le point le plus bas des deux jambes dans la pose `p` (sans pose : au repos), d'après les vraies articulations.
+local function auSol(c, p)
+	local bas, art = math.huge, c.articulations
+	c.peaux = c.peaux or {}
+	local function suivre(nom, parent)
+		local x = art[nom]
+		return parent * x.Attachment0.CFrame * (p and p[nom] or CFrame.identity) * x.Attachment1.CFrame:Inverse(), x.Attachment1.Parent
+	end
+	local bassin = suivre("Root", CFrame.identity)
+	for _, cote in { "Left", "Right" } do
+		local cf, piece = suivre(cote .. "Hip", bassin), nil
+		for _, nom in { "Knee", "Ankle" } do
+			cf, piece = suivre(cote .. nom, cf)
+			local peau = c.peaux[piece]
+			if not peau then -- le morceau sculpté qu'on voit, à la place du membre invisible
+				local q = piece
+				for _, x in piece.Transparency >= 1 and piece.Parent:GetDescendants() or {} do
+					q = x:GetAttribute("Membre") == piece.Name and x or q
+				end
+				peau = { piece.CFrame:ToObjectSpace(q.CFrame), q.Size / 2 }
+				c.peaux[piece] = peau
+			end
+			local ou, t = cf * peau[1], peau[2]
+			local r, u, v = ou.RightVector, ou.UpVector, ou.LookVector
+			bas = math.min(bas, ou.Position.Y - math.abs(r.Y) * t.X - math.abs(u.Y) * t.Y - math.abs(v.Y) * t.Z)
+		end
+	end
+	return bas
+end
 -- { hanche, genou } de chaque jambe ; `c` : le corps animé, pour la longueur de ses jambes. `genoux` (0 à 1) : de debout à agenouillé.
 local function agenouiller(p, c, genoux, bassin)
 	local h, k = 8 + 14 * genoux, 14 + 98 * genoux
 	local l1, l2 = c and c.l1 or 1.145, c and c.l2 or 1.145
 	p.Root = CFrame.new(0, l1 * math.cos(math.rad(h)) + l2 * math.cos(math.rad(h - k)) - l1 - l2 + 0.4 * genoux, 0) * (bassin or CFrame.identity)
 	for _, cote in { "Left", "Right" } do
-		p[cote .. "Hip"], p[cote .. "Knee"], p[cote .. "Ankle"] = A(h, 0, cote == "Left" and -4 or 4), A(-k), A((k - h) * (1 - genoux) - 30 * genoux)
+		p[cote .. "Hip"], p[cote .. "Knee"], p[cote .. "Ankle"] = A(h, 0, cote == "Left" and -4 or 4), A(-k), A((k - h) * (1 - genoux) - 62 * genoux)
+	end
+	if c and c.articulations and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle then -- chaque corps a ses jambes : on le descend jusqu'à toucher le sol
+		c.auSol = c.auSol or auSol(c)
+		p.Root = CFrame.new(0, c.auSol - auSol(c, p), 0) * p.Root
 	end
 	return p
 end

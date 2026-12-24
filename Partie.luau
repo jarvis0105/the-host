@@ -727,7 +727,7 @@ function LIEUX.manoir(maison, _, est, o, rng)
 		l.part.Color, l.lumiere.Color = C(255, 214, 156), C(255, 172, 96)
 	end
 end
-function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannières… et des pantins sans fils. Presque tous.
+function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannières… et des armures vides.
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PIERRE, SOMBRE, VITRAUX = C(112, 108, 114), C(66, 62, 70), { C(132, 34, 44), C(44, 62, 132), C(168, 118, 44), C(52, 104, 72) }
 	local d = maison.dossier
@@ -783,7 +783,7 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 		l.teinte = C(255, 150, 74)
 		l.part.Color, l.lumiere.Color = l.teinte, l.teinte
 	end
-	-- Le long des murs : un pantin là où il y a la place, une bannière entre deux. Rien ne dit lequel respire.
+	-- Le long des murs : une armure là où il y a la place, une bannière entre deux.
 	local armures, gene = 0, LIEUX.passages(d)
 	for k, m in table.clone(maison.murs) do
 		local base, normale, long = m[1], m[2], m[3]
@@ -792,7 +792,7 @@ function LIEUX.chateau(maison, piece, est, o, rng) -- pierre, vitraux, bannière
 			for _, x in armures < 6 and { 9, -9, 6.5, -6.5, 4, -4, 0 } or {} do
 				local pied = base + normale * 2.5 + (long and V(x, 0, 0) or V(0, 0, x))
 				if not pose and not gene(pied) and maison.libre(pied + V(0, 4.2, 0), long and V(4.8, 6, 2.8) or V(2.8, 6, 4.8)) then
-					local corps = o.armure(armures % 3 == 2)
+					local corps = o.armure()
 					if corps then
 						pose, armures = true, armures + 1
 						corps:PivotTo(CFrame.lookAlong(pied + V(0, corps:GetAttribute("Bas") or 0, 0), normale))
@@ -2114,11 +2114,11 @@ return function(o)
 			oublier = function(p)
 				o.actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
 			end,
-			armure = function(poele) -- le même corps que le vrai, les yeux éteints
-				local corps = o.creerCorps("proprio", 1, poele and { arme = "poele" } or {}, true)
+			armure = function() -- une armure complète, épée en main, et personne dedans
+				local corps = o.creerCorps("proprio", 1, {}, true, "chevalier")
 				for _, p in corps and corps:GetDescendants() or {} do
 					if p:IsA("BasePart") and p:GetAttribute("Membre") and p.Transparency == 1 then
-						p:Destroy() -- les visages qui crient : un pantin n'en a pas besoin
+						p:Destroy() -- les visages qui crient : une armure n'en a pas besoin
 					elseif p:IsA("BasePart") then
 						p.Anchored, p.CanCollide = true, false
 						if p.Name == "Eyes" then
@@ -2171,7 +2171,7 @@ return function(o)
 		tableau:SetAttribute("Diff", diff)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
 			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
-			P.lieu = maison.lieu -- avant le décor : les pantins du château ont le corps de son chasseur
+			P.lieu = maison.lieu -- avant le décor : certains décors regardent qui habite là
 			local meteo = CONFIG.meteo(P.lieu, math.random())
 			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes
 			P.decorer(maison.lieu, maison, meteo)
@@ -2749,7 +2749,7 @@ return function(o)
 			end
 		end
 	end
-	function P.statue(joueur) -- le Bouffon joue les pantins du décor
+	function P.statue(joueur) -- le Bouffon, figé en pleine pièce
 		return joueur ~= nil and joueur:GetAttribute("Embuscade") == true and select(2, chasseur()) == "bouffon"
 	end
 	local function figer(joueur, oui)
@@ -3229,7 +3229,7 @@ return function(o)
 				end
 				proie, vueA, piste, cachette, ronde, balaie = vu, t, nil, nil, nil, nil
 				poursuivre()
-				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de jouer les pantins
+				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de rester figé
 					P.pouvoir(bot, 5)
 				end
 				local cible = racine(vu).Position
