@@ -2135,6 +2135,7 @@ return function(o)
 			end
 			LIEUX.patine(maison, id)
 			if P.plans then
+				P.plans.epurer(maison, id)
 				P.plans.sonner(maison, id)
 			end
 		end

@@ -656,6 +656,13 @@ return function(o)
 			end)
 			b(1.8, 2.4, 0.1, 0, 0.1, 0.1, C(150, 112, 76), M.Fabric)
 		end
+		L.TableRepasser, L.PanierLinge, L.EtagereLessive = false, false, false
+		function L.Plante(b, r) -- une fougère sèche dans un pot de terre : elle ne bouche plus la vue
+			r(1.5, 1.3, 0, 0, 0, C(92, 60, 46), M.Slate)
+			for k = 0, 5 do
+				b(0.34, 1.7, 0.08, math.sin(k * 1.05) * 0.42, 1.1, math.cos(k * 1.05) * 0.42, k % 2 == 0 and C(62, 74, 54) or C(76, 78, 56), M.Fabric, math.cos(k * 1.05) * 26, 0, -math.sin(k * 1.05) * 26)
+			end
+		end
 		function L.HorlogeMurale(b) -- un coucou
 			b(1.4, 1.4, 0.6, 0, -0.6, 0.3, FONCE, M.Wood)
 			deux(function(s)
@@ -805,7 +812,7 @@ return function(o)
 			b(V(6, 0.1, 108), CFrame.new(0, 1.08, 0), C(150, 116, 56), M.Fabric)
 			b(V(5.2, 0.12, 108), CFrame.new(0, 1.09, 0), C(28, 38, 82), M.Carpet)
 		elseif id == "manoir" then -- des peaux par terre, autour du tapis rouge
-			for k, c in { V(28, 0, 13), V(28, 0, -18), V(26, 0, 42), V(28, 0, -40), V(-28, 0, 14), V(-28, 0, -40) } do
+			for k, c in { V(28, 0, 13), V(-28, 0, -40) } do
 				local cf, teinte = sol(c.X, c.Z, 1.14), k % 3 == 0 and C(112, 80, 56) or k % 3 == 1 and C(226, 216, 196) or C(158, 122, 88)
 				b(V(4.6, 0.12, 6.4), cf, teinte, M.Fabric)
 				b(V(1.8, 0.14, 2.4), cf * CFrame.new(0, 0.01, -4), teinte, M.Fabric)
@@ -950,6 +957,93 @@ return function(o)
 			return p
 		end
 		BATIR[id](b, Random.new(), maison.libre, o.lumiere, couleur, motif, maison)
+	end
+	-- Le tri : peu de couleurs, chacune son rôle. Le mur est froid et mat, le bois sombre, le rouge pour les tapis et les portes ; le butin et les lampes sont seuls à briller.
+	local TRI = {
+		manoir = {
+			mur = C(92, 97, 90), papier = C(112, 117, 108), rondin = { C(82, 60, 46), C(72, 52, 40) }, bois = C(54, 39, 32), plafond = C(48, 38, 34), sol = C(92, 74, 62),
+			lampe = C(236, 176, 104), lumiere = C(255, 208, 158), appliques = 2, -- une applique sur deux reste
+			sortir = { AfficheRaton = true, Raquettes = true, Barometre = true, CarteMurale = true, RailHerbes = true, PorteAssiettes = true, PoissonMural = true },
+		},
+	}
+	local BOISERIES = { Lambris = true, Plinthe = true, Moulure = true, Cadre = true, Poutre = true, Poteau = true, Pilier = true, Joue = true }
+	local function assagir(c) -- une couleur vive rentre dans le rang, sans changer de famille
+		local h, s, v = c:ToHSV()
+		if s < 0.25 then
+			return Color3.fromHSV(0.09, math.max(s, 0.12), math.min(v, 0.54))
+		elseif h > 0.17 and h < 0.9 then -- verts, bleus, violets
+			return Color3.fromHSV(h, s * 0.45, v * 0.62)
+		elseif h < 0.035 or h >= 0.9 then -- rouges
+			return Color3.fromHSV(h, s * 0.9, math.min(v, 0.44))
+		end
+		return Color3.fromHSV(h, math.min(s * 0.72, 0.5), v > 0.5 and v * 0.62 or v * 0.8)
+	end
+	function S.epurer(maison, id) -- après la patine, avant les voix
+		local t, d = TRI[id], maison.dossier
+		if not t then
+			return
+		end
+		local eclaire, compte = {}, {}
+		for _, l in maison.lampes do
+			eclaire[l.part] = true
+			if l.part.Position.Y > 0 then
+				l.teinte = t.lampe
+				l.lumiere.Color = t.lumiere
+				l.part.Color = t.lampe
+			end
+		end
+		local function unSur(nom, n)
+			compte[nom] = (compte[nom] or 0) + 1
+			return compte[nom] % n == 0
+		end
+		for _, m in d:GetChildren() do
+			if m:IsA("Model") and (t.sortir[m.Name:gsub("_" .. id .. "$", "")] or m.Name == "Applique_" .. id and unSur("a", t.appliques)) then
+				m:Destroy()
+			end
+		end
+		for n, p in d:GetDescendants() do
+			if n % 3000 == 0 then
+				task.wait()
+			end
+			if p.Parent == nil then
+				continue
+			elseif p:IsA("Texture") then
+				if p.Name == "coulure" or p.Name == "usure" then
+					p:Destroy()
+				elseif p.Parent.Name == "PapierPeint" and p.Name == "relief" then
+					p.Color3, p.Transparency = t.papier, 0.35
+				elseif p.Parent.Name == "Sol" and p.Name ~= "bords" and p.Parent.Position.Y > 0 then
+					p.Color3 = t.sol
+				end
+				continue
+			elseif not p:IsA("BasePart") or p.Material == M.Neon or eclaire[p] then
+				continue
+			end
+			local q, nom = p.Position, p.Name
+			if math.abs(q.X) > 42.6 or math.abs(q.Z) > 56.6 or q.Y < 0.4 or q.Y > 25.6 then
+				continue
+			elseif nom == "Garniture" then
+				p:Destroy() -- les bibelots posés sur les meubles
+			elseif nom == "PapierPeint" and p.Material ~= M.WoodPlanks then
+				p.Color = t.mur
+			elseif nom == "PapierPeint" or nom == "Mur" or nom == "Salon" and p.Material == M.WoodPlanks then
+				p.Color = t.rondin[2]
+			elseif nom == "Habillage" and p.Material == M.Wood then
+				p.Color = t.rondin[1]
+			elseif p.Material == M.Carpet or nom == "Meuble" and p.Size.Y < 0.3 and q.Y < 16 and p.Size.X * p.Size.Z > 12 then
+				local h, s, v = p.Color:ToHSV() -- les tapis restent rouges, un ton plus bas ; les pelages ne bougent pas
+				p.Color = p.Material == M.Carpet and nom == "Meuble" and Color3.fromHSV(h, s, v * 0.8) or p.Color
+			elseif BOISERIES[nom] and p.Material ~= M.CeramicTiles then
+				p.Color = t.bois
+			elseif nom == "Plafond" or nom == "PlafondEtage" then
+				p.Color = t.plafond
+			elseif nom == "Sol" then
+				p.Color = t.sol
+			elseif nom ~= "Porte" and nom ~= "Relief" and nom ~= "Tapis" and nom ~= "Vitre" and p.Material ~= M.Glass then
+				p.Color = assagir(p.Color)
+			end
+		end
+		ranger(maison)
 	end
 	-- 4. Les voix du lieu : on reconnaît une pièce les yeux fermés. Un meuble remplacé perd le bruit de l'ancien ; ici, chacun reçoit le sien.
 	function S.sonner(maison, id)
