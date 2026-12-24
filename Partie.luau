@@ -1506,6 +1506,7 @@ return function(o)
 		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.5, 7, false
 		prompt.Parent = objet
 		prompt.PromptButtonHoldBegan:Connect(function(joueur)
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 			local m = o.manche()
 			if objet:GetAttribute("Protege") and m and m.proprio and m.intrus[joueur] == "actif" then
 				o.effetClient:FireClient(m.proprio, "leurre", objet.Position)
@@ -1729,6 +1730,7 @@ return function(o)
 
 	-- Six objets de plus que demandé (sauf contrat), tirés au sort : le cerf ne peut pas tous les garder.
 	function P.semer(lieux, quota, rng)
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		local equipe = {}
 		for j in m.intrus do
@@ -2216,6 +2218,7 @@ return function(o)
 	end
 	P.chasseur = chasseur
 	function P.cri() -- le sien, ou celui qu'un joueur a acheté : { son, vitesse }
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		local e = m and m.proprio and etat[m.proprio]
 		local a = e and Catalogue.ParId[e.equipe.cri or ""]
@@ -2300,6 +2303,7 @@ return function(o)
 		P.lieu = maison.lieu
 	end
 	function P.prime(joueur, raison) -- les pièces suivent la difficulté et le contrat, pour les ratons seulement ; une récompense annoncée se paie telle quelle
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		if raison == "quete" or raison == "succes" or raison == "rang" or not (m and m.diff) then
 			return 1
@@ -2976,6 +2980,7 @@ return function(o)
 			joueur:SetAttribute("Ombre", true)
 			task.delay(5, function()
 				joueur:SetAttribute("Ombre", nil)
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 				local m = o.manche()
 				if corps.Parent and m and m.intrus[joueur] ~= "aterre" then
 					o.voiler(corps, false)
@@ -3096,6 +3101,7 @@ return function(o)
 		o.vitesseProprio()
 	end
 	function P.reveiller()
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		if not (m and m.sommeil and m.proprio) then
 			return
@@ -3122,6 +3128,7 @@ return function(o)
 	end
 	-- Un bruit pendant son sommeil. À plusieurs, chacun pèse un peu moins. Rend vrai s'il dormait.
 	function P.troubler(force, ou)
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		local h = m and m.sommeil and not m.finie and racine(m.proprio)
 		if not h then
@@ -3738,6 +3745,7 @@ return function(o)
 		return true
 	end
 	function P.narguer(joueur) -- une emote sous le nez du chasseur : il sait où tu es, et ça paie
+		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		local h, hp = racine(joueur), m and m.proprio and racine(m.proprio)
 		if not (h and hp) or m.finie or m.intrus[joueur] ~= "actif" or etat[joueur].cache or os.clock() < m.reveil or m.proprio:GetAttribute("Embuscade") then

@@ -274,7 +274,7 @@ end)
 
 local onglet, rang = "skins", 1
 local attendu -- { article, déjà possédé, en réserve } : l'achat demandé, fêté quand la fiche du serveur le confirme
-local ICONE_SLOT = { emote = "danse", effet = "etincelles", demarche = "courir", sac = "sac" }
+local ICONE_SLOT = { bouffon = "bouffon", emote = "danse", effet = "etincelles", demarche = "courir", sac = "sac" }
 local ICONE_ID = { chapeau_haut = "chapeau" }
 local EN_OBJET = { tete = true, visage = true, cou = true, dos = true, tenue = true, compagnon = true, vehicule = true } -- l'article lui-même, en 3D, plutôt qu'un dessin
 local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }

@@ -113,7 +113,7 @@ local function place(o)
 			x += large
 		end
 	end
-	for k, f in { { -8, 7, 13 }, { 6, 12, 9 }, { -14, -8, 8 }, { 20, 9, 10 }, { 3, -14, 9 }, { -27, 6, 8 }, { -4, 28, 11 }, { 32, 26, 8 } } do -- flaques : elles renvoient les lampes
+	for k, f in { { -8, 7, 13 }, { 20, 9, 10 }, { 32, 26, 8 } } do -- flaques
 		for q, r in { 1, 0.62, 0.5 } do -- trois ovales qui se chevauchent : un bord irrégulier, pas un rond
 			auSol(V(0.1, f[3] * r, f[3] * r * (0.5 + (k + q) % 3 * 0.12)), f[1] + (q - 1) * (k % 2 * 2 - 1) * f[3] * 0.24, 0.22 + k * 0.004 + q * 0.001, f[2] + (q == 2 and 0.16 or q == 3 and -0.2 or 0) * f[3], f[1] * 9 + q * 50, rgb(34, 36, 58), M.Glass, Cy).Reflectance = 0.22
 		end
@@ -132,13 +132,6 @@ local function place(o)
 			auSol(V(0.9, 0.02, 3), 15 + c * 1.7 + math.sin(k * 0.35) * 2.4, 0.23, 34 - k * 3.4, math.deg(math.cos(k * 0.35) * -0.22), rgb(24, 22, 26), M.Mud).Transparency = 0.2
 		end
 	end
-	for k = 1, 16 do -- mauvaises herbes dans les joints
-		local x, z = entre(-40, 40), -33 + entre(0, 7) // 1 * 10
-		for q = -1, 1 do
-			local brin = auSol(V(0.12, entre(0.7, 1.5), 0.3), x + q * 0.22, 0.6, z + entre(-0.2, 0.2), k * 50 + q * 40, k % 3 == 0 and rgb(92, 104, 56) or rgb(62, 84, 52), M.Grass)
-			brin.CFrame *= CFrame.Angles(math.rad(q * 14), 0, math.rad(q * 16))
-		end
-	end
 	for _, q in { { -17, 21 }, { 26, -2 } } do -- plaques d'égout, avec leurs barres
 		auSol(V(0.06, 3.6, 3.6), q[1], 0.24, q[2], 0, rgb(52, 50, 58), M.Metal, Cy)
 		for k = -2, 2 do
@@ -155,22 +148,6 @@ local function place(o)
 			auSol(V(0.04, 0.22, 0.3), x + cote + q * 0.24, 0.25, z + 0.5, angle, rgb(26, 22, 26), M.Mud, Cy)
 		end
 	end
-	for k = 1, 36 do -- papiers, cartons aplatis, canettes, éclats de bois
-		local x, z, a = rng:NextNumber(-43, 43), rng:NextNumber(-27, 38), rng:NextNumber(0, 360)
-		if k % 4 == 0 then
-			auSol(V(0.8, 0.4, 0.4), x, 0.36, z, a, k % 8 == 0 and rgb(140, 60, 52) or rgb(150, 148, 142), M.Metal).Shape = Cy
-		elseif k % 4 == 1 then
-			auSol(V(rng:NextNumber(1.6, 3), 0.1, rng:NextNumber(1.4, 2.2)), x, 0.28, z, a, rgb(118, 92, 66), M.Cardboard)
-		else
-			auSol(V(rng:NextNumber(0.6, 1.2), 0.06, 0.8), x, 0.27, z, a, k % 4 == 2 and rgb(164, 158, 150) or rgb(80, 62, 50), k % 4 == 2 and M.Fabric or M.Wood)
-		end
-	end
-	for _, q in { { -24, 12, 30 }, { 21, 12, 200 } } do -- cartons de pizza ouverts, une part oubliée
-		auSol(V(2.4, 0.18, 2.4), q[1], 0.3, q[2], q[3], rgb(168, 138, 100), M.Cardboard)
-		b(V(2.4, 0.14, 2.4), ici(q[1], 1.2, q[2], q[3]) * CFrame.new(0, 0, -1.55) * CFrame.Angles(math.rad(72), 0, 0), rgb(186, 160, 124), M.Cardboard).CanCollide = false
-		auSol(V(0.08, 1.7, 1.7), q[1], 0.42, q[2], 0, rgb(206, 158, 78), M.Plaster, Cy)
-	end
-
 	---------------------------------------------------------------- Les conteneurs : ce sont les murs de la décharge
 
 	-- 18 de long (axe X), 8,4 de haut, 7,6 de profond. `vu` : côtés visibles (-1, 1), nervurés. `portes` : bout où sont les portes.
@@ -200,13 +177,12 @@ local function place(o)
 		-- Le fond, de part et d'autre du portail
 		{ -18.4, 0, -37, 0, ROUGE_C, A }, { 18.4, 0, -37, 0, GRIS_C, A }, { -37, 0, -37, 0, BLEU_C, A }, { 37, 0, -37, 0, ORANGE_C, A },
 		{ -26, 1, -37, 1.5, VIOLET_C, A }, { 27, 1, -37, -1, ROUGE_C, A }, { 44.6, 1, -36, 4, BLEU_C, A }, { -43.6, 1, -36.4, -3, GRIS_C, A },
-		{ -33, 2, -37.4, 4, ORANGE_C, A }, { 33, 2, -37.4, -5, VIOLET_C, A }, { -52, 2, -30, 60, GRIS_C, A }, { 53, 2, -28, -62, BLEU_C, A },
-		{ -52.4, 3, -8, 88, ROUILLE, A }, { -52, 2, 24, 92, GRIS_C, A }, { 52.6, 2, 30, -92, BLEU_C, A }, { 52.4, 3, 4, -93, GRIS_C, A }, { -52.4, 1, -31, 84, VERT_C, A },
+		{ -52.4, 1, -31, 84, VERT_C, A },
 		-- À gauche, puis à droite : la face nervurée regarde la cour
 		{ -52, 0, -30, 90, GRIS_C, A }, { -52, 0, -12.2, 90, ROUGE_C, A }, { -52, 0, 13.2, 90, VERT_C, A }, { -52, 0, 31.8, 90, BLEU_C, A },
-		{ -52, 1, -13, 92, ORANGE_C, A }, { -51.6, 1, 8, 88, BLEU_C, A }, { -52, 2, -5, 95, VIOLET_C, A }, { -52, 1, 33, 90, ROUGE_C, A },
+		{ -52, 1, -13, 92, ORANGE_C, A }, { -51.6, 1, 8, 88, BLEU_C, A }, { -52, 1, 33, 90, ROUGE_C, A },
 		{ 52, 0, -24, -90, VERT_C, A }, { 52, 0, -5.4, -90, BLEU_C, A }, { 52, 0, 13.2, -90, ROUGE_C, A }, { 52, 0, 31.8, -90, GRIS_C, A },
-		{ 51.6, 1, -16, -88, GRIS_C, A }, { 52, 1, 5, -92, VIOLET_C, A }, { 52, 1, 27, -90, ORANGE_C, A }, { 52, 2, 10, -86, ROUGE_C, A },
+		{ 51.6, 1, -16, -88, GRIS_C, A }, { 52, 1, 5, -92, VIOLET_C, A }, { 52, 1, 27, -90, ORANGE_C, A }, 
 		-- Derrière l'arrivée
 		{ -37.6, 0, 46, 180, VIOLET_C, A }, { -18.8, 0, 46, 180, ORANGE_C, A }, { 18.8, 0, 46, 180, ROUGE_C, A }, { 37.6, 0, 46, 180, VERT_C, A },
 		{ -20, 1, 46, 182, GRIS_C, A }, { 27, 1, 46, 177, VIOLET_C, A },
@@ -214,7 +190,7 @@ local function place(o)
 		conteneur(ici(c[1], c[2] * 8.4, c[3], c[4]), c[5]:Lerp(NOIR, c[2] * 0.08), c[6], c[7])
 	end
 	-- Des gens vivent là-haut : fenêtres allumées découpées dans la tôle. { x, y, z, angle }
-	for _, f in { { -21, 13, -33.2, 0 }, { -31, 13, -33.2, 0 }, { 45, 13, -32, 4 }, { -36, 21.6, -33.4, 4 }, { 36, 21.6, -33.4, -5 }, { -48.2, 13, -9, 90 }, { -47.6, 13, 11, 90 }, { 48.2, 13, 3, -90 }, { 47.8, 13, 24, -90 }, { -48, 21.4, -3, 95 } } do
+	for _, f in { { -21, 13, -33.2, 0 }, { -31, 13, -33.2, 0 }, { 45, 13, -32, 4 }, { -48.2, 13, -9, 90 }, { -47.6, 13, 11, 90 }, { 48.2, 13, 3, -90 }, { 47.8, 13, 24, -90 }, } do
 		local cf = ici(f[1], f[2], f[3], f[4])
 		sansCorps(b(V(3.5, 2.9, 0.2), cf, NOIR, M.Metal))
 		sansCorps(neon(V(3, 2.4, 0.2), cf * CFrame.new(0, 0, 0.1), rgb(255, 170, 84)))
@@ -275,17 +251,8 @@ local function place(o)
 			end
 		end
 	end
-	epave(ici(-20, 0, 39, 78), rgb(150, 70, 44), false, true)
 	epave(ici(37, 0, 35, -34), rgb(70, 92, 112), true, false)
-	epave(ici(-44.5, 0, -30.4, 86), rgb(96, 88, 96), false, true)
-	epave(ici(-44.5, 4.3, -30.6, 80), rgb(140, 116, 60), false, true)
-	for _, c in { { 45, 0, -29, 10, ROUGE_C }, { 45.4, 3.2, -29, 34, BLEU_C }, { 39.6, 0, -30, -14, ORANGE_C }, { -45, 0, 36, 12, VERT_C }, { -45, 3.2, 36.2, -20, ROUILLE }, { 45, 0, 4, 8, GRIS_C } } do
-		cube(ici(c[1], c[2], c[3], c[4]), c[5])
-	end
 	tas(-39, 34, 5, 20)
-	tas(46, 24, 4.4, 14)
-	tas(46, -5, 2.6, 14)
-	tas(12, 40, 3.6, 10)
 	-- Le camion de la bande : c'est lui qui part en expédition. L'avant regarde -Z.
 	do
 		local cf, VERT = ici(21.5, 0, -28.6, 90), rgb(58, 88, 74)
@@ -333,21 +300,17 @@ local function place(o)
 		end
 	end
 	local BRUT, PEINT = rgb(112, 86, 62), rgb(66, 74, 80)
-	for _, c in { { -9.8, 0, -29.4, 3.6, 12, BRUT }, { -9.4, 3.6, -29.6, 2.4, -20, PEINT }, { -20, 0, -4.4, 3.4, 20, BRUT }, { 20.4, 0, -4, 3.2, -14, PEINT }, { -28, 0, 26, 4, 10, BRUT }, { -28.4, 4, 26, 2.8, 34, PEINT }, { 31, 0, 41, 4.4, 8, BRUT } } do
+	for _, c in { { -28, 0, 26, 4, 10, BRUT }, { -28.4, 4, 26, 2.8, 34, PEINT } } do
 		caisse(ici(c[1], c[2], c[3], c[5]), c[4], c[6])
 	end
-	for k, t in { { -33, 25 }, { 13, -29.6 }, { -43, 27 }, { 43, 21 }, { -18.6, -26.4 }, { 45, -21 } } do -- fûts de tôle
+	for k, t in { { -33, 25 }, { 43, 21 } } do -- fûts de tôle
 		b(V(4, 2.7, 2.7), ici(t[1], 2, t[2], t[1] * 7) * DEBOUT, k % 2 == 0 and BLEU_C or ORANGE_C, M.CorrodedMetal, Cy)
 		for _, y in { 0.9, 2.1, 3.9 } do
 			b(V(0.24, 2.86, 2.86), ici(t[1], y, t[2]) * DEBOUT, ROUILLE, M.CorrodedMetal, Cy)
 		end
 	end
 	pneus(-16, 35, 4)
-	pneus(-13, 36.6, 2)
-	pneus(29, 36, 3)
-	pneus(-22, -24.6, 3)
-	pneus(44, -12, 4)
-	for _, e in { { 27, 39, 8, 5 }, { -34, 38, 8, 5 }, { 46, 13, 6, 3 }, { -46, -14, 7, 3 } } do
+	for _, e in { { 27, 39, 8, 5 } } do
 		sacs(e[1], e[2], e[3], e[4])
 	end
 	benne(ici(21, 0, 39, -8))
@@ -450,10 +413,6 @@ local function place(o)
 		end
 		b(V(1.2, 0.3, 1), cf * CFrame.new(1.4, 2.7, -0.4), CREME, M.Fabric) -- la mousse sort
 		caisse(cf * CFrame.new(-1, 0, -4), 1.9, BRUT)
-		local siege = CFrame.lookAt(feu + V(-9, 0, 0.6), feu)
-		b(V(3, 1, 3), siege * CFrame.new(0, 1, 0), rgb(40, 40, 52), M.Leather)
-		b(V(3, 3.4, 0.8), siege * CFrame.new(0, 2.8, 1.4) * CFrame.Angles(math.rad(12), 0, 0), rgb(40, 40, 52), M.Leather)
-		b(V(1.4, 1, 0.7), siege * CFrame.new(0, 4.9, 1.9) * CFrame.Angles(math.rad(12), 0, 0), rgb(52, 52, 66), M.Leather)
 	end
 
 	-- Un objet du décor qui ouvre une page du menu.
@@ -809,7 +768,7 @@ local function place(o)
 	statue("proprio", nil, CFrame.lookAt(HUB + V(-12.4, 3.2, -21), HUB + V(0, 3.2, 10)), 1.15, "cerf")
 	statue("intrus", "Brain", CFrame.lookAt(HUB + V(9.6, 0.1, -13.4), HUB + V(4, 0.1, 10)), 1.35, "ancien")
 
-	---------------------------------------------------------------- Au loin : la grue, l'éolienne, les poteaux électriques
+	---------------------------------------------------------------- Au loin : la grue
 
 	do
 		local cf = ici(39, 16.8, -37)
@@ -833,29 +792,7 @@ local function place(o)
 			sansCorps(b(V(0.3, 2.4, 0.3), fleche * CFrame.new(0, 0, -long / 2 + (k + 0.5) * long / 8) * CFrame.Angles(math.rad(k % 2 == 0 and 48 or -48), 0, 0), ORANGE_C, M.CorrodedMetal))
 		end
 		b(V(4, 3, 3), fleche * CFrame.new(0, -0.6, long / 2 + 2), BETON, M.Concrete)
-		sansCorps(b(V(0.2, 17, 0.2), CFrame.new(fin - V(0, 8.5, 0)), NOIR, M.Metal))
-		b(V(1.4, 3, 3), CFrame.new(fin - V(0, 17, 0)) * DEBOUT, rgb(70, 68, 78), M.Metal, Cy) -- l'aimant
-		epave(CFrame.new(fin - V(0, 22.4, 0)) * CFrame.Angles(math.rad(12), math.rad(50), math.rad(8)), rgb(120, 48, 48), false, true)
-	end
-	do
-		local cf = ici(-24, 16.8, -39)
-		for k = 0, 3 do
-			local sx, sz = k % 2 == 0 and -1 or 1, k < 2 and -1 or 1
-			b(V(0.5, 24, 0.5), cf * CFrame.new(sx * 2, 12, sz * 2) * CFrame.Angles(math.rad(-sz * 5), 0, math.rad(sx * 5)), FER, M.CorrodedMetal)
-		end
-		for k = 0, 2 do
-			local l = 5.4 - k * 1.3
-			for _, a in { 0, 90 } do
-				b(V(l, 0.35, l * (a == 0 and 0.08 or 0.08)), cf * CFrame.new(0, 5 + k * 7, 0) * CFrame.Angles(0, math.rad(a), 0), FER, M.CorrodedMetal)
-			end
-			b(V(0.3, 7.6, 0.3), cf * CFrame.new(0, 8 + k * 6, 1.6 - k * 0.5) * CFrame.Angles(0, 0, math.rad(k % 2 == 0 and 26 or -26)), FER, M.CorrodedMetal)
-		end
-		local moyeu = cf * CFrame.new(0, 25, 2)
-		b(V(1.4, 1.8, 1.8), moyeu * CFrame.Angles(0, math.rad(90), 0), ROUILLE, M.CorrodedMetal, Cy)
-		for k = 0, 9 do
-			sansCorps(b(V(1.7, 5, 0.16), moyeu * CFrame.Angles(0, 0, k * math.pi / 5) * CFrame.new(0, 3.6, 0) * CFrame.Angles(0, math.rad(24), 0), k % 4 == 1 and ROUILLE or rgb(104, 100, 112), M.CorrodedMetal))
-		end
-		b(V(0.3, 3, 4), moyeu * CFrame.new(0, 0, -5), ROUGE_C, M.CorrodedMetal)
+		b(V(1.2, 1.6, 1.2), CFrame.new(fin - V(0, 1.4, 0)), NOIR, M.Metal) -- le crochet, à vide
 	end
 
 	---------------------------------------------------------------- Cadeau du jour, panneaux, guirlandes
@@ -896,7 +833,6 @@ local function place(o)
 		b(V(0.3, 0.3, 0.16), lieu("quetes", -146) * CFrame.new(k * 3, 3.7, 0.45), ROUGE, M.Metal)
 	end
 	ouvrePage(quetes.Parent.Parent, "QUÊTES", "quetes")
-	affiche(ici(-20, 0, -30.6, 8), 9.4, 8, "LE CASSE EN 4 TEMPS\n\n1. Entrez par la porte\n2. Remplissez vos sacs\n3. Filez par-derrière\n4. Évitez le cerf", 48)
 	-- Guirlandes tendues entre des poteaux : { x, hauteur, z }.
 	local function guirlande(p, q, creux)
 		local n = 8
@@ -910,15 +846,6 @@ local function place(o)
 				b(V(0.55, 0.65, 0.55), CFrame.new(p1 - V(0, 0.45, 0)), CHAUD, M.Neon).CastShadow = false
 			end
 		end
-	end
-	guirlande(V(-18, 18, -31.6), V(-21, 12.6, -10), 2.4)
-	guirlande(V(18, 18, -31.6), V(22, 11.8, -9), 2.4)
-	guirlande(V(-21, 12.6, -9), V(-25, 12, 11), 2.4)
-	guirlande(V(22, 11.8, -7), V(25, 12, 13), 3)
-	guirlande(V(-25, 12, 11), V(-36, 10.6, 9), 2)
-	guirlande(V(25, 12, 13), V(39, 15, 9), 2)
-	for k, q in { { V(-21, 12.4, -9), V(25, 12, 13) }, { V(22, 11.8, -8), V(-25, 12, 11) } } do -- elles se croisent au-dessus de la place
-		guirlande(q[1], q[2], 1.6 + k * 0.5)
 	end
 
 	---------------------------------------------------------------- La place : ce qui la rend habitée
@@ -999,64 +926,7 @@ local function place(o)
 		b(V(0.2, 0.9, 0.9), cf * CFrame.new(0, 4.3, 0) * DEBOUT, FER, M.Metal, Cy)
 	end
 
-	-- Le caddie, renversé avec son butin de poubelle.
-	do
-		local cf = ici(-15.4, 1.9, 7.4, 34) * CFrame.Angles(0, 0, math.rad(82))
-		for k = 0, 5 do
-			for _, s in { -1, 1 } do
-				b(V(0.1, 2.4, 0.1), cf * CFrame.new(s * 1.3, 0.2, -1.9 + k * 0.76), ACIER, M.Metal)
-			end
-			b(V(2.6, 0.1, 0.1), cf * CFrame.new(0, -1, -1.9 + k * 0.76), ACIER, M.Metal)
-		end
-		for _, y in { -0.6, 0.2, 1.4 } do
-			for _, s in { -1, 1 } do
-				b(V(0.12, 0.12, 4), cf * CFrame.new(s * 1.3, y, 0), ACIER, M.Metal)
-				b(V(2.6, 0.12, 0.12), cf * CFrame.new(0, y, s * 1.95), ACIER, M.Metal)
-			end
-		end
-		b(V(2.8, 0.34, 0.34), cf * CFrame.new(0, 1.8, 2.3), ROUGE, M.Rubber)
-		for _, x in { -1, 1 } do
-			for _, z in { -1.5, 1.5 } do
-				b(V(0.24, 0.8, 0.8), cf * CFrame.new(x, -1.9, z), NOIR, M.Rubber, Cy)
-			end
-		end
-		for k, q in { { -3, 0.7, 1.4, rgb(150, 74, 60) }, { -4.4, 0.5, 0, rgb(168, 138, 100) }, { -3.6, 0.6, -1.8, rgb(84, 104, 96) }, { -5.4, 0.4, 1.6, rgb(190, 150, 70) } } do
-			b(V(1.5 - k * 0.14, q[2] * 1.7, 1.1), ici(-15.4 + q[1], q[2] * 0.85 + 0.25, 7.4 + q[3], k * 37), q[4], k % 2 == 0 and M.Cardboard or M.Metal)
-		end
-	end
-
-	-- Deux panneaux de route volés : le passage de cerfs a reçu quatre coups de griffes.
-	for k, q in { { -8.6, 31, 20, 6 }, { -13.6, 15.6, 18, -9 } } do
-		local cf = ici(q[1], 0, q[2], q[3]) * CFrame.Angles(0, 0, math.rad(q[4]))
-		b(V(0.34, 8, 0.34), cf * CFrame.new(0, 4, 0), FER, M.CorrodedMetal)
-		b(V(1.5, 1.4, 1.4), cf * CFrame.new(0, 0.5, 0) * DEBOUT, rgb(108, 104, 110), M.Concrete, Cy)
-		local face = cf * CFrame.new(0, 8, 0.24) * CFrame.Angles(0, 0, math.rad(45))
-		b(V(3.6, 3.6, 0.14), face, NOIR, M.Metal)
-		b(V(3.2, 3.2, 0.16), face * CFrame.new(0, 0, 0.03), rgb(214, 160, 44), M.Metal)
-		local dessin = cf * CFrame.new(0, 7.8, 0.4)
-		if k == 1 then -- la silhouette d'un cerf qui saute
-			for _, t in { { 1.5, 0.6, 0, 0, 14 }, { 0.36, 1, 0.75, 0.5, -24 }, { 0.7, 0.34, 1, 0.95, -6 }, { 0.16, 1, -0.7, -0.6, 26 }, { 0.16, 1, 0.7, -0.45, 44 }, { 0.12, 0.8, 0.7, 1.4, 20 }, { 0.12, 0.7, 1, 1.4, -14 }, { 0.12, 0.4, 0.5, 1.6, 70 } } do
-				b(V(t[1], t[2], 0.08), dessin * CFrame.new(t[3] - 0.2, t[4] - 0.2, 0) * CFrame.Angles(0, 0, math.rad(t[5])), NOIR, M.Metal)
-			end
-			for g = 0, 3 do
-				b(V(0.13, 2.8, 0.06), dessin * CFrame.new(-0.9 + g * 0.5, 0.3, 0.05) * CFrame.Angles(0, 0, math.rad(-24)), rgb(90, 74, 66), M.CorrodedMetal)
-			end
-		else -- et l'autre prévient : ratons
-			for _, t in { { 1.7, 1.1, 0, 0, 0 }, { 0.5, 0.5, -0.6, 0.7, 45 }, { 0.5, 0.5, 0.6, 0.7, 45 } } do
-				b(V(t[1], t[2], 0.08), dessin * CFrame.new(t[3], t[4], 0) * CFrame.Angles(0, 0, math.rad(t[5])), NOIR, M.Metal)
-			end
-			for _, s in { -1, 1 } do
-				b(V(0.36, 0.3, 0.06), dessin * CFrame.new(s * 0.42, 0.1, 0.06) * CFrame.Angles(0, 0, math.rad(s * 14)), rgb(214, 160, 44), M.Metal)
-			end
-		end
-	end
-
-	-- Linge qui sèche d'un conteneur à l'autre, et une vapeur qui monte des égouts.
-	for k = 0, 8 do
-		local t = (k + 0.5) / 9
-		local p = HUB + V(-48, 17, 20):Lerp(V(48, 25.4, 2), 0.1 + t * 0.3) - V(0, math.sin((0.1 + t * 0.3) * math.pi) * 4.6 + 1.6, 0)
-		sansCorps(b(V(1.8 - k % 3 * 0.4, 2.2 + k % 2 * 0.9, 0.12), CFrame.new(p) * CFrame.Angles(0, 0.18, math.rad(k % 3 * 4 - 4)), ({ ROUGE, rgb(196, 188, 170), rgb(66, 88, 112), rgb(170, 124, 52) })[k % 4 + 1], M.Fabric))
-	end
+	-- Une vapeur qui monte des égouts.
 	for _, q in { { -17, 21 }, { 26, -2 } } do
 		local v = Instance.new("ParticleEmitter")
 		v.Texture, v.Rate, v.Lifetime, v.Speed = "rbxasset://textures/particles/smoke_main.dds", 4, NumberRange.new(3, 5), NumberRange.new(1.5, 2.5)
@@ -1069,15 +939,6 @@ local function place(o)
 		local nappe = sansCorps(b(V(0.2, 0.2, 0.2), ici(q[1], q[2], q[3]), NOIR))
 		nappe.Transparency = 1
 		o.lumiere(nappe, 34, 0.7, k == 2 and CHAUD or rgb(150, 160, 220))
-	end
-	for _, l in { { V(-48, 25, -20), V(48, 25, -26) }, { V(-48, 17, 20), V(48, 25.4, 2) }, { V(-48, 26, -2), V(24, 34, -33) } } do -- câbles électriques : trois fils noirs dans le ciel
-		for k = 0, 5 do
-			local function point(t)
-				return HUB + l[1]:Lerp(l[2], t) - V(0, math.sin(t * math.pi) * 5, 0)
-			end
-			local p1, p2 = point(k / 6), point((k + 1) / 6)
-			sansCorps(b(V(0.14, 0.14, (p2 - p1).Magnitude + 0.1), CFrame.lookAt((p1 + p2) / 2, p2), NOIR))
-		end
 	end
 
 	---------------------------------------------------------------- La forêt, noire, derrière les conteneurs, et la lune

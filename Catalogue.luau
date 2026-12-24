@@ -1410,9 +1410,9 @@ C.Articles = {
 	{ id = "bouffon_nuit", onglet = "chasseur", nom = "Bouffon de minuit", prix = 800, slot = "bouffon", couleur = rgb(35, 64, 124), effet = "Quand tu es le Bouffon, au château" },
 	{ id = "bouffon_or", onglet = "chasseur", nom = "Bouffon du trésor", prix = 1400, slot = "bouffon", couleur = rgb(184, 136, 42), effet = "Quand tu es le Bouffon : il a tout dépensé en tissu" },
 	{ id = "poele", onglet = "chasseur", nom = "Poêle en fonte", prix = 300, slot = "arme", piece = "Poele", effet = "Remplace ton arme. La Créature garde ses griffes" },
-	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", effet = "Le raton a apporté la balle" },
-	{ id = "arme_panneau", onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
-	{ id = "arme_guitare", onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", effet = "Le dernier concert s'est mal fini" },
+	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Le raton a apporté la balle" },
+	{ id = "arme_panneau", onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", dessin = "panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
+	{ id = "arme_guitare", onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", dessin = "guitare", effet = "Le dernier concert s'est mal fini" },
 	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "megaphone", effet = "Il se réveille, il souffle, il tue l'ambiance" },
 	{ id = "cri_camion", onglet = "chasseur", nom = "Cri : dix-huit roues", prix = 400, slot = "cri", son = { 9114075649, 1.5, 0.85 }, dessin = "megaphone", effet = "Un klaxon, et il n'a pas de camion" },
 	{ id = "cri_elephant", onglet = "chasseur", nom = "Cri : éléphant", prix = 500, slot = "cri", son = { 9114300941, 2.4, 0.75 }, dessin = "megaphone", effet = "Personne ne sait d'où ça sort" },
@@ -2111,7 +2111,7 @@ function C.armer(corps, hache, arme) -- `arme` : celle de la boutique, si le lot
 	end
 	local autre = place and C.ParId[arme or ""] and C.Sculptures.armes and C.ParId[arme].piece
 	if autre then -- la poigne est à l'origine du modèle : elle va dans la paume, l'arme pointe devant
-		place = CFrame.new(corps:GetAttribute("Paume") or Vector3.zero) * CFrame.Angles(math.rad(-78), 0, 0) * CFrame.new(-grandir(Vector3.zero))
+		place = CFrame.new(corps:GetAttribute("Paume") or Vector3.zero) * CFrame.Angles(math.rad(-115), 0, 0) * CFrame.new(-grandir(Vector3.zero))
 	end
 	for _, q in ipairs(place and C.Sculptures[autre and "armes" or nom] or {}) do
 		if q[1] == (autre or "Arme") then

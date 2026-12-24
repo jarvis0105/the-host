@@ -511,6 +511,10 @@ local ICONES = {
 	chapeau = { { 50, 42, 50, 56, ETEINT, 0.1 }, { 50, 58, 50, 13, JAUNE, 0 }, { 50, 72, 92, 14, ETEINT } },
 	casserole = { { 88, 48, 32, 10, NUIT, 0.4 }, { 44, 52, 66, 50, GRIS_CLAIR, 0.45 }, { 44, 70, 78, 12, GRIS, 0.4 }, { 30, 46, 8, 8, NUIT }, { 44, 42, 8, 8, NUIT }, { 58, 46, 8, 8, NUIT } },
 	lunettes = { { 50, 42, 92, 10, GRIS, 0.3 }, { 27, 54, 40, 34, NUIT, 0.3 }, { 73, 54, 40, 34, NUIT, 0.3 }, { 19, 48, 12, 6, OS, 0.5, -30 }, { 65, 48, 12, 6, OS, 0.5, -30 } },
+	bouffon = { { 28, 30, 30, 46, C.VIOLET, 0.4, -34 }, { 72, 30, 30, 46, C.VIOLET, 0.4, 34 }, { 12, 48, 13, 13, JAUNE }, { 88, 48, 13, 13, JAUNE }, { 50, 60, 48, 60, OS, 0.45 }, { 40, 54, 11, 15, NUIT }, { 60, 54, 11, 15, NUIT }, { 50, 74, 26, 6, NUIT }, { 38, 71, 6, 10, NUIT, 0.5, 30 }, { 62, 71, 6, 10, NUIT, 0.5, -30 } },
+	batte = { rot = 40, { 50, 32, 24, 56, MIEL, 0.4 }, { 50, 70, 13, 40, MIEL, 0.3 }, { 50, 91, 20, 8, CUIR, 0.4 }, { 34, 18, 16, 5, GRIS_CLAIR }, { 66, 26, 16, 5, GRIS_CLAIR }, { 34, 36, 16, 5, GRIS_CLAIR }, { 66, 44, 16, 5, GRIS_CLAIR } },
+	panneau = { { 50, 72, 9, 54, GRIS_CLAIR, 0.2 }, { 50, 32, 56, 56, SANG, 0.3 }, { 50, 32, 38, 9, OS, 0.2 } },
+	guitare = { rot = 38, { 50, 74, 50, 42, SANG }, { 50, 54, 38, 32, SANG }, { 50, 30, 10, 52, CUIR, 0.2 }, { 50, 7, 20, 13, NUIT, 0.3 }, { 50, 76, 22, 6, GRIS_CLAIR, 0.3 }, { 50, 62, 22, 6, GRIS_CLAIR, 0.3 } },
 	poele = { rot = -40, { 36, 50, 62, 62, ETEINT }, { 36, 50, 44, 44, NUIT }, { 82, 50, 36, 13, CUIR, 0.4 } },
 	nuage = { { 32, 58, 42, 36, OS }, { 68, 58, 42, 36, OS }, { 50, 44, 50, 46, OS }, { 50, 66, 60, 24, OS }, { 88, 80, 12, 12, OS } },
 	etoile = { { 50, 32, 22, 48, JAUNE, 0.5 }, { 50, 44, 88, 20, JAUNE, 0.5 }, { 36, 66, 20, 48, JAUNE, 0.5, 34 }, { 64, 66, 20, 48, JAUNE, 0.5, -34 }, { 50, 52, 40, 36, JAUNE, 0.4 } },
@@ -3223,11 +3227,6 @@ CRÉDIT|CREDIT
 QUÊTES DU JOUR|DAILY QUESTS
 Trois missions,|Three missions,
 trois récompenses|three rewards
-LE CASSE EN 4 TEMPS|THE HEIST IN 4 STEPS
-1. Entrez par la porte|1. Go in by the door
-2. Remplissez vos sacs|2. Fill your bags
-3. Filez par-derrière|3. Slip out the back
-4. Évitez le cerf|4. Avoid the deer
 MIDI|LUNCH
 SOIR|DINNER
 les restes|leftovers
