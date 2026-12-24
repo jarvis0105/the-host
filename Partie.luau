@@ -2133,6 +2133,7 @@ return function(o)
 		if maison then
 			LIEUX.mobilier(maison, id, o.bloc, P.plans and P.plans.meubles(id, LIEUX.MEUBLES[id]) or LIEUX.MEUBLES[id])
 			if P.plans then
+				P.plans.vider(maison, id) -- avant de bâtir : les murs neufs prennent la place libérée
 				P.plans.batir(maison, id, o, id == "backrooms" and rgb(194, 172, 112) or rgb(120, 116, 104), LIEUX.motif)
 				P.plans.habiller(maison, id, o)
 			end

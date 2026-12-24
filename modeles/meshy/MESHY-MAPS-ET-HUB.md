@@ -30,7 +30,7 @@
 ---
 
 ## 1. Le test : 6 objets
-`hub_lustre`, `hub_pickup`, `manoir_chaise_bascule`, `chateau_colonne`, `chateau_orgue`, `backrooms_rayonnage`
+`hub_lustre`, `hub_pickup`, `manoir_chaise_bascule`, `chateau_colonne`, `chateau_orgue`, `backrooms_photocopieur`
 
 ---
 
@@ -95,15 +95,14 @@ Le canapé, l'armoire, le lit, la bibliothèque, la commode, les portes et les f
 | Nom | Phrase | Taille | Nombre dans la map |
 |---|---|---|---|
 | manoir_applique | Small brass wall sconce with a cream glass shade | 1,3 x 1,8 x 0,9 | 15 |
-| manoir_plante | Dry dying fern in a cracked clay pot | 1,7 x 2,8 x 1,7 | 14 |
 | manoir_chaise_bascule | Old wooden rocking chair with a red tartan blanket | 4,3 x 5,5 x 4,8 | 9 |
 | manoir_plan_travail | Old kitchen counter with cupboards below and a thick worn wooden top | 7 x 5 x 3,2, long | 7 |
-| manoir_chaise | Simple old wooden dining chair | 2,3 x 4,4 x 2,3 | 7 |
+| manoir_chaise | Simple old wooden dining chair | 2,3 x 4,4 x 2,3 | 6 |
 | manoir_chevet | Small walnut nightstand with one drawer | 2 x 2,9 x 2 | 5 |
 | manoir_gueridon | Small round pedestal side table, dark wood | 2,2 x 3,3 x 2,2 | 4 |
 | manoir_table | Long farmhouse dining table, scratched | 7,8 x 3 x 4,6 | 2 |
 | manoir_bureau | Antique writing desk with drawers and green leather top | 7 x 3,2 x 3,3 | 2 |
-| manoir_trophee | Mounted deer head with large antlers on a wooden plaque | 2,7 x 5 x 2,5 | 2 |
+| manoir_trophee | Mounted deer head with large antlers on a wooden plaque | 2,7 x 5 x 2,5 | 1 |
 | manoir_poele | Black cast iron wood stove with a tall chimney pipe | 4,2 x 11 x 4,2, très haut | 1 |
 | manoir_cuisiniere | Antique black cast iron kitchen range, brass rails | 3,3 x 4,5 x 3,5 | 1 |
 | manoir_baignoire | Long wooden bathtub with copper bands, **open and empty inside** | 9 x 2,7 x 5,1 | 1 |
@@ -118,14 +117,14 @@ Ici, tout est à faire. C'est la map qui y gagnera le plus.
 
 | Nom | Phrase | Taille | Nombre |
 |---|---|---|---|
-| chateau_torche | Black iron wall torch holder with burnt wood | 1,2 x 2,5 x 0,7 | 24 |
-| chateau_ossuaire | Tall stone shelf niche packed with skulls and bones | 5,9 x 9,1 x 1,9 | 15 |
-| chateau_brasero | Iron brazier on three legs, full of dead charcoal | 2,6 x 4,1 x 2,6 | 14 |
-| chateau_coffre | Iron-bound medieval oak chest, closed | 3,7 x 3,3 x 2,4 | 13 |
-| chateau_colonne | Round gothic stone column with a carved capital and a square base | 4 x 13 x 4 | la nef |
-| chateau_siege | High-backed medieval lord chair, carved black oak, torn blue velvet | 4,4 x 8,2 x 4,2, dossier très haut | 9 |
-| chateau_vierge_de_fer | Iron maiden standing slightly open, rusted, dark inside | 2,6 x 8,9 x 1,7 | 4 |
-| chateau_candelabre | Tall floor candelabra, black iron, melted candles | 3 x 6,8 x 1,8 | 4 |
+| chateau_torche | Black iron wall torch holder with burnt wood | 1,2 x 2,5 x 0,7 | 22 |
+| chateau_ossuaire | Tall stone shelf niche packed with skulls and bones | 5,9 x 9,1 x 1,9 | 9 |
+| chateau_coffre | Iron-bound medieval oak chest, closed | 3,7 x 3,3 x 2,4 | 9 |
+| chateau_colonne | Very tall round gothic stone column in one piece, carved capital at the top, square base | 3 x 24 x 3, très haute | 10 |
+| chateau_balustrade | Straight section of gothic stone balustrade with small arches | 9 x 3,2 x 0,9, longue | les tribunes |
+| chateau_siege | High-backed medieval lord chair, carved black oak, torn blue velvet | 4,4 x 8,2 x 4,2, dossier très haut | 8 |
+| chateau_vierge_de_fer | Iron maiden standing slightly open, rusted, dark inside | 2,6 x 8,9 x 1,7 | 2 |
+| chateau_candelabre | Tall floor candelabra, black iron, melted candles | 3 x 6,8 x 1,8 | 3 |
 | chateau_lit | Four-poster medieval bed, midnight blue canopy, **empty space under the bed** | 6,8 x 9,5 x 9,8 | 4 |
 | chateau_gisant | Stone tomb with a sleeping knight statue lying on top, hands on his sword | 10 x 3,5 x 3,7, long et bas | 2 |
 | chateau_lustre | Round black iron chandelier with candles and chains | 7,9 x 7,6 x 7,9 | 2 |
@@ -146,13 +145,10 @@ Le contraire du château : **banal, propre de loin, dérangeant de près.** Peu 
 
 | Nom | Phrase | Taille | Nombre |
 |---|---|---|---|
-| backrooms_chaises | Stack of three old office visitor chairs, brown fabric, metal legs | 2,5 x 5,4 x 2,3 | 12 |
-| backrooms_classeur | Grey metal filing cabinet with drawers, one slightly open, dents | 3,7 x 3,3 x 2,2 | 10 |
-| backrooms_rayonnage | Metal storage shelf with plain cardboard boxes | 5,8 x 8,8 x 1,9 | 6 |
+| backrooms_classeur | Grey metal filing cabinet with drawers, one slightly open, dents | 3,7 x 3,3 x 2,2 | 9 |
 | backrooms_fauteuil | Worn brown leather waiting room armchair | 3,8 x 4,8 x 4,3 | 6 |
 | backrooms_neon | Square ceiling office light panel, yellowed plastic cover, metal frame | 4 x 0,4 x 4, plat | partout |
-| backrooms_vestiaires | Row of grey metal lockers, closed doors, rust at the bottom | 2,6 x 7,6 x 1,7 | 4 |
-| backrooms_photocopieur | Large 1990s office photocopier, beige plastic | 3,2 x 3,5 x 4 | 3 |
+| backrooms_photocopieur | Large 1990s office photocopier, beige plastic | 3,2 x 3,5 x 4 | 1 |
 | backrooms_table_reunion | Long meeting table made of two joined desks, **empty space underneath** | 6,1 x 4 x 9,2 | 2 |
 | backrooms_canape | 1990s brown leather waiting room sofa, stained | 10,3 x 3,9 x 3,8 | 2 |
 | backrooms_fontaine | Old office water cooler, yellowed plastic, empty bottle | 3,8 x 7 x 3,5 | 2 |

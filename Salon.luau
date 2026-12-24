@@ -285,6 +285,46 @@ return function(o)
 			end
 		end
 	end
+	-- Le château n'a plus de couloir à l'étage : la nef monte jusqu'au toit, entre deux tribunes. Un pont à chaque bout, et le palier de l'escalier.
+	local NEF = { x = 14, nord = -46, sud = 20, palier = { -28.5, -22, -5.5 } }
+	local function ouvrirNef(maison, o)
+		local d, plafond = maison.dossier, nil
+		local LUSTRE = { Fil = true, Douille = true, Lampe = true }
+		for _, p in d:GetChildren() do
+			local q = ici(p)
+			if not q or q.Z < -55 or q.Z > 27.4 then
+				continue
+			end
+			local large = p:IsA("Model") and p:GetExtentsSize() or p.Size
+			local dedans = math.abs(q.X) < 15.2 or q.Y > 13.95 and math.max(large.X, large.Z) < 14 and math.abs(q.X) - math.max(large.X, large.Z) / 2 < 14.4 -- rien ne dépasse au-dessus du vide
+			if p.Name == "PlafondEtage" then
+				continue
+			elseif p.Name == "Plafond" and q.Y < 14 then
+				plafond = plafond or p:Clone()
+				p:Destroy()
+			elseif q.Y > 13.95 and q.Y < 25 then
+				local cloison = math.abs(q.X) < 32.3 and (p.Name == "Mur" or p.Name == "Plinthe" or p.Name == "Lambris" or p.Name == "Cadre" or p.Name == "Porte" or p.Name == "Relief" or p.Name == "Poignee" or p.Name == "Poutre" or p.Name == "Panneau" or p.Name == "Deer Head Sculptur" or p.Name == "Tableau" and dedans)
+				if cloison or dedans and not (LUSTRE[p.Name] and math.abs(q.X) < 1) then
+					oter(p, o)
+				end
+			elseif q.Y > 8.6 and q.Y < 13.95 and math.abs(q.X) < 13.2 and q.Z > NEF.nord - 1 and q.Z < NEF.sud + 1 and (LUSTRE[p.Name] or p.Name == "Poutre" or p.Name == "Lustre" or p.Name == "Ampoule") then
+				oter(p, o) -- ce qui pendait au plafond disparu
+			end
+		end
+		for _, liste in { maison.ailleurs, maison.lattes } do
+			for k = #liste, 1, -1 do
+				if liste[k].Y > 13 and math.abs(liste[k].X) < 15 and liste[k].Z < 27 then
+					table.remove(liste, k)
+				end
+			end
+		end
+		local n, x = NEF, NEF.x
+		for _, t in { { -43, -x, -57, 28 }, { x, 43, -57, 28 }, { -x, x, -57, n.nord }, { -x, x, n.sud, 28 }, { -x, n.palier[3], n.palier[1], n.palier[2] } } do
+			local p = plafond and plafond:Clone() or o.bloc(d, V(1, 1, 1), Vector3.zero, C(62, 44, 35), M.WoodPlanks, "Plafond")
+			p.Size, p.Position = V(t[2] - t[1], 1, t[4] - t[3]), V((t[1] + t[2]) / 2, 13.5, (t[3] + t[4]) / 2)
+			p.Parent = d
+		end
+	end
 	---------------------------------------------------------------- Ce qui fait qu'on reconnaît un lieu d'un coup d'œil
 	-- 1. Les pièces changent de place. a b c : côté ouest, du fond vers la rue ; d e f g : côté est. { d'où, vers où, retourné }. Le grand salon et le couloir ne bougent pas.
 	local PIECE = { a = V(-28, 0, -42), b = V(-28, 0, -14), c = V(-28, 0, 14), d = V(28, 0, -42), e = V(28, 0, -14), f = V(28, 0, 14), g = V(28, 0, 42) }
@@ -831,6 +871,8 @@ return function(o)
 	function S.agencer(maison, id, o) -- avant le décor du lieu, qui repeint ce qui reste
 		if id == "backrooms" then
 			sansEtage(maison, o)
+		elseif id == "chateau" then
+			ouvrirNef(maison, o)
 		end
 		demenager(maison, id, o)
 		for _, liste in PLANS[id] or {} do
@@ -843,26 +885,84 @@ return function(o)
 		end
 	end
 	local BATIR = {}
-	function BATIR.chateau(b, rng, libre, lumiere, _, _, maison) -- la nef : deux rangs de colonnes, un grand tapis, des arcs d'un pilier à l'autre
-		local PIERRE, SOMBRE = C(104, 100, 108), C(70, 66, 76)
-		for _, s in { -1, 1 } do
-			for k = 0, 11 do
-				local z = -52.5 + k * 7
-				if not (s < 0 and z > -29 and z < 1) then -- l'escalier est là
-					b(V(12, 1.9, 1.9), V(s * 7.4, 7, z), PIERRE, M.Slate, true, true)
-					b(V(2.8, 1.3, 2.8), V(s * 7.4, 1.65, z), SOMBRE, M.Slate, true)
-					b(V(3, 0.9, 3), V(s * 7.4, 12.4, z), SOMBRE, M.Slate)
-					if k % 3 == (s < 0 and 0 or 1) then -- une torche, côté tapis ; elle s'éteint avec le courant, comme celles des murs
-						b(V(0.3, 2.2, 0.3), V(s * 6, 7.6, z), C(62, 42, 30), M.Wood, false, false, CFrame.Angles(0, 0, math.rad(s * 18)))
-						local flamme = b(V(0.6, 0.9, 0.6), V(s * 5.7, 9.1, z), C(255, 150, 74), M.Neon)
-						table.insert(maison.lampes, { part = flamme, lumiere = lumiere(flamme, 22, 1.3, C(255, 150, 74)), teinte = C(255, 150, 74) })
-					end
-					if k < 11 and not (s < 0 and k == 3) then
-						b(V(1.1, 1.1, 5), V(s * 7.4, 12.3, z + 3.5), PIERRE, M.Slate)
-						for _, e in { -1, 1 } do -- l'arc
-							b(V(0.9, 0.8, 2.2), V(s * 7.4, 11.4, z + 3.5 + e * 1.75), PIERRE, M.Slate, false, false, CFrame.Angles(math.rad(e * 34), 0, 0))
-						end
-					end
+	function BATIR.chateau(b, rng, libre, lumiere, _, _, maison) -- la nef : vingt-quatre studs de haut, des piliers d'un seul jet, une tribune de chaque côté
+		local PIERRE, SOMBRE, FER, CIRE = C(104, 100, 108), C(70, 66, 76), C(38, 36, 42), C(255, 150, 74)
+		local x, n, tour = NEF.x, NEF, CFrame.Angles(0, math.pi / 2, 0)
+		local function torche(p, sens)
+			b(V(0.3, 2.2, 0.3), p, C(62, 42, 30), M.Wood, false, false, CFrame.Angles(0, 0, math.rad(sens * 18)))
+			local flamme = b(V(0.6, 0.9, 0.6), p + V(-sens * 0.3, 1.5, 0), CIRE, M.Neon)
+			table.insert(maison.lampes, { part = flamme, lumiere = lumiere(flamme, 26, 1.4, CIRE), teinte = CIRE })
+		end
+		local function balustrade(x1, z1, x2, z2)
+			local enX, l = z1 == z2, math.abs(x1 - x2) + math.abs(z1 - z2)
+			local c, cf = V((x1 + x2) / 2, 0, (z1 + z2) / 2), enX and CFrame.identity or tour
+			b(V(l, 0.5, 0.9), c + V(0, 17, 0), PIERRE, M.Slate, true, false, cf)
+			b(V(l, 0.4, 0.8), c + V(0, 14.2, 0), PIERRE, M.Slate, true, false, cf)
+			b(V(l + 0.6, 1.5, 0.5), c + V(0, 13.3, 0), SOMBRE, M.Slate, false, false, cf) -- la tranche du plancher
+			local garde = b(V(l, 3.2, 0.4), c + V(0, 15.6, 0), PIERRE, M.Slate, true, false, cf)
+			garde.Transparency, garde.CastShadow = 1, false
+			local nb = math.max(1, math.floor(l / 1.7))
+			for k = 1, nb do
+				local e = (k - (nb + 1) / 2) * l / nb
+				b(V(0.45, 2.5, 0.45), c + (enX and V(e, 15.6, 0) or V(0, 15.6, e)), PIERRE, M.Slate)
+			end
+		end
+		balustrade(x, n.nord, x, n.sud)
+		balustrade(-x, n.nord, -x, n.palier[1])
+		balustrade(-x, n.palier[2], -x, n.sud)
+		balustrade(-x, n.nord, x, n.nord)
+		balustrade(-x, n.sud, x, n.sud)
+		balustrade(-x, n.palier[1], n.palier[3], n.palier[1])
+		balustrade(n.palier[3], n.palier[1], n.palier[3], n.palier[2])
+		local gardes = {}
+		for _, m in maison.dossier:GetChildren() do
+			if m.Name == "Armure" then
+				table.insert(gardes, m)
+			end
+		end
+		for k = 0, 5 do
+			local z = -49 + k * 14 -- entre les portes
+			for _, s in { -1, 1 } do
+				if s < 0 and (k == 2 or k == 3) then -- l'escalier est là : le pilier part de la tribune
+					b(V(10.6, 1.8, 1.8), V(-15.1, 19.3, z), PIERRE, M.Slate, true, true)
+					b(V(3.4, 1.1, 1.3), V(-13.8, 24.1, z), PIERRE, M.Slate)
+					continue
+				end
+				b(V(23.8, 2.2, 2.2), V(s * 12.3, 12.9, z), PIERRE, M.Slate, true, true)
+				b(V(3, 1.4, 3), V(s * 12.3, 1.7, z), SOMBRE, M.Slate, true)
+				b(V(3, 0.9, 3), V(s * 12.3, 12.6, z), SOMBRE, M.Slate)
+				b(V(3.2, 1.2, 3.2), V(s * 12.3, 23.6, z), SOMBRE, M.Slate)
+				if k % 2 == (s < 0 and 0 or 1) then
+					torche(V(s * 10.9, 8.4, z), s)
+				end
+				local garde = k < 4 and table.remove(gardes)
+				if garde then -- une haie d'honneur : personne dedans
+					garde:PivotTo(CFrame.lookAlong(V(s * 9.4, 1 + (garde:GetAttribute("Bas") or 3.64), z), V(-s, 0, 0)))
+				end
+			end
+			b(V(24.6, 1.1, 1.3), V(0, 24.1, z), PIERRE, M.Slate) -- l'arc, d'un pilier à l'autre
+			for _, s in { -1, 1 } do
+				b(V(5.4, 1, 1.1), V(s * 9.4, 22.7, z), PIERRE, M.Slate, false, false, CFrame.Angles(0, 0, math.rad(s * -38)))
+			end
+		end
+		for _, z in { -28, 0 } do -- deux couronnes de fer, très haut
+			for k = 0, 9 do
+				local a = k * math.pi / 5
+				b(V(3, 0.4, 0.3), V(math.cos(a) * 4.5, 17.4, z + math.sin(a) * 4.5), FER, M.Metal, false, false, CFrame.Angles(0, -a + math.pi / 2, 0))
+				b(V(0.35, 1, 0.35), V(math.cos(a) * 4.5, 18.1, z + math.sin(a) * 4.5), C(226, 206, 170), M.SmoothPlastic)
+			end
+			b(V(0.16, 6.6, 0.16), V(0, 21, z), FER, M.Metal)
+			b(V(9, 0.25, 0.25), V(0, 17.5, z), FER, M.Metal)
+			b(V(0.25, 0.25, 9), V(0, 17.5, z), FER, M.Metal)
+			local coeur = b(V(0.7, 0.7, 0.7), V(0, 18, z), CIRE, M.Neon)
+			table.insert(maison.lampes, { part = coeur, lumiere = lumiere(coeur, 42, 1.3, C(255, 170, 96)), teinte = CIRE })
+		end
+		for _, s in { -1, 1 } do -- au fond, deux longs vitraux
+			local VITRAIL = { C(120, 30, 40), C(38, 56, 120), C(150, 104, 40), C(46, 92, 66) }
+			b(V(6, 9.6, 0.3), V(s * 9, 19.2, -55.1), FER, M.Metal)
+			for l = 0, 2 do
+				for h = 0, 4 do
+					b(V(1.7, 1.7, 0.2), V(s * 9 + (l - 1) * 1.85, 15.6 + h * 1.8, -54.9), VITRAIL[(l * 2 + h * 3) % 4 + 1], M.Neon).Transparency = 0.35
 				end
 			end
 		end
@@ -907,40 +1007,96 @@ return function(o)
 			for _, f in enX and { Enum.NormalId.Front, Enum.NormalId.Back } or { Enum.NormalId.Left, Enum.NormalId.Right } do
 				motif(q, f, "papier", couleur, 6, 6, 0)
 			end
-			b(enX and V(l + 0.3, 1.1, 1.5) or V(1.5, 1.1, l + 0.3), centre + V(0, 1.55, 0), PLINTHE, M.Wood)
+			return q, b(enX and V(l + 0.3, 1.1, 1.5) or V(1.5, 1.1, l + 0.3), centre + V(0, 1.55, 0), PLINTHE, M.Wood)
 		end
 		cloison(poses[1][1], 10.4, false)
 		cloison(poses[2][1], 7, true)
-		local n = 0
-		for _ = 1, 700 do -- trois studs de vide autour, meubles compris
-			if n >= 20 then
-				break
-			end
-			local enX, l = rng:NextNumber() < 0.5, rng:NextNumber(7, 13)
-			local centre = V(math.round(rng:NextNumber(-34, 34)), 0, math.round(rng:NextNumber(-48, 20)))
-			local t = enX and V(l, 0, 1.2) or V(1.2, 0, l)
-			local bon = true
-			for _, p in poses do -- six studs au moins entre deux cloisons : on passe toujours, le chasseur aussi
-				local e = centre - p[1]
-				if math.abs(e.X) < (t.X + p[2].X) / 2 + 6 and math.abs(e.Z) < (t.Z + p[2].Z) / 2 + 6 then
-					bon = false
+		-- Des cases de 28 / 3 studs : le milieu de chaque ancienne pièce tombe au milieu d'une case, le butin et les arrivées restent libres.
+		-- On creuse un labyrinthe complet, puis on abat un mur sur trois : toujours deux chemins au moins, jamais une impasse obligée.
+		local CASE, NX, NZ = 28 / 3, 9, 9
+		local vues, ouverts, pile = {}, {}, { { rng:NextInteger(1, NX), rng:NextInteger(1, NZ) } }
+		vues[pile[1][1] * 100 + pile[1][2]] = true
+		while #pile > 0 do
+			local c, voisins = pile[#pile], {}
+			for _, e in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local i, j = c[1] + e[1], c[2] + e[2]
+				if i >= 1 and i <= NX and j >= 1 and j <= NZ and not vues[i * 100 + j] then
+					table.insert(voisins, { i, j })
 				end
 			end
-			for _, x in { -28, 0, 28 } do -- le milieu des pièces reste libre : c'est là que sont le butin et les arrivées
-				for _, z in { -42, -14, 14 } do
-					if math.abs(centre.X - x) < t.X / 2 + 6 and math.abs(centre.Z - z) < t.Z / 2 + 6 then
-						bon = false
+			if #voisins == 0 then
+				table.remove(pile)
+			else
+				local v = voisins[rng:NextInteger(1, #voisins)]
+				vues[v[1] * 100 + v[2]] = true
+				ouverts[(c[1] + v[1]) * 100 + c[2] + v[2]] = true -- la somme des deux cases désigne le mur entre elles
+				table.insert(pile, v)
+			end
+		end
+		local function dresser(i, j, enX)
+			local centre = enX and V((i - 5) * CASE, 0, -56 + j * CASE) or V((i - 4.5) * CASE, 0, -56 + (j - 0.5) * CASE)
+			local cle = enX and (2 * i) * 100 + 2 * j + 1 or (2 * i + 1) * 100 + 2 * j
+			local l = CASE + 1.2
+			local cave = centre.X > -20 and centre.X < 0 and centre.Z > -33 and centre.Z < 4 -- devant l'escalier de la cave, rien
+			if ouverts[cle] or cave or rng:NextNumber() < 0.16 or not libre(centre + V(0, 5, 0), enX and V(l - 3.4, 7, 1.3) or V(1.3, 7, l - 3.4)) then
+				return
+			end
+			table.insert(poses, { centre, enX and V(l, 0, 1.2) or V(1.2, 0, l), { cloison(centre, l, enX) }, i * 100 + j, enX and i * 100 + j + 1 or i * 100 + 100 + j })
+		end
+		for i = 1, NX do
+			for j = 1, NZ do
+				if i < NX then
+					dresser(i, j, false)
+				end
+				if j < NZ then
+					dresser(i, j, true)
+				end
+			end
+		end
+		-- Un meuble peut boucher un passage que le labyrinthe croyait libre : on part de l'entrée, et on abat les murs qui enferment une case.
+		local function voisines(cle) -- les cases où l'on va d'ici à pied
+			local i, j, l = cle // 100, cle % 100, {}
+			for _, e in { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } } do
+				local a, c = i + e[1], j + e[2]
+				if a >= 1 and a <= NX and c >= 1 and c <= 12 and not (i == 4 and (j == 4 or j == 5)) and not (a == 4 and (c == 4 or c == 5)) then
+					for _, dec in { 0, 2.6, -2.6 } do
+						local milieu = V(((i + a) / 2 - 5) * CASE + e[2] * dec, 5, -56 + ((j + c) / 2 - 0.5) * CASE + e[1] * dec)
+						if libre(milieu, V(e[1] ~= 0 and CASE or 3, 5, e[2] ~= 0 and CASE or 3)) then
+							table.insert(l, a * 100 + c)
+							break
+						end
 					end
 				end
 			end
-			if math.abs(centre.X) + t.X / 2 > 36 or centre.Z - t.Z / 2 < -50 or centre.Z + t.Z / 2 > 21 or centre.X - t.X / 2 < -5 and centre.X + t.X / 2 > -15 and centre.Z - t.Z / 2 < 3 and centre.Z + t.Z / 2 > -32 then
-				bon = false -- ni contre les murs du bord, ni devant l'escalier de la cave
+			return l
+		end
+		local atteintes, file = { [511] = true }, { 511 }
+		local function explorer()
+			while #file > 0 do
+				for _, v in voisines(table.remove(file)) do
+					if not atteintes[v] then
+						atteintes[v] = true
+						table.insert(file, v)
+					end
+				end
 			end
-			if bon and libre(centre + V(0, 5, 0), t + V(6, 7, 6)) then
-				n += 1
-				table.insert(poses, { centre, t })
-				cloison(centre, l, enX)
-				-- Des deux côtés, comme un vrai mur : c'est là que le décor pose ses piliers et ses cadres vides.
+		end
+		explorer()
+		local encore = true
+		while encore do
+			encore = false
+			for k = #poses, 3, -1 do
+				local p = poses[k]
+				if (atteintes[p[4]] ~= nil) ~= (atteintes[p[5]] ~= nil) then
+					for _, q in p[3] do
+						q:Destroy()
+					end
+					table.remove(poses, k)
+					local neuve = atteintes[p[4]] and p[5] or p[4]
+					atteintes[neuve], encore = true, true
+					table.insert(file, neuve)
+					explorer()
+				end
 			end
 		end
 		maison.cloisons = poses
@@ -966,6 +1122,108 @@ return function(o)
 			sortir = { AfficheRaton = true, Raquettes = true, Barometre = true, CarteMurale = true, RailHerbes = true, PorteAssiettes = true, PoissonMural = true },
 		},
 	}
+	-- Chaque pièce se lit d'un coup d'œil : ce qui sert (tiroirs, cachettes, lampes), un ou deux grands meubles, et du vide autour. Dans les trois lieux.
+	local BIBELOTS = {} -- ne reviennent nulle part : petits, contre les murs, sans rapport avec la pièce
+	for _, nom in string.split("Valises HorlogeMurale Barometre Raquettes CarteMurale RailHerbes PorteAssiettes PoissonMural AfficheRaton BalaiSeau CaissePommes EtagereLessive EtagereBain PanierLinge TableRepasser BaquetLinge Desserte Pharmacie Gueridon Tabouret Etagere PorteManteau HachesCroisees Buches Velo Plante MeubleDrap", " ") do
+		BIBELOTS[nom] = true
+	end
+	local SERVENT = { Armure = true, Lit = true, Baignoire = true, Canape = true, Cheminee = true, GrandeCheminee = true, Lustre = true, GrandLustre = true, Applique = true, LampePied = true, Table = true, Bureau = true, PlanTravail = true, CoffreFort = true, Chevet = true }
+	local PLUSIEURS = { Bibliotheque = 2, Fauteuil = 2 } -- d'une même sorte, dans une pièce ; sinon, un seul
+	local GRANDS = { manoir = 3, chateau = 3, backrooms = 1 } -- meubles en plus de ceux qui servent, par pièce
+	function S.vider(maison, id)
+		local d, eclaire, boites, tables, salles = maison.dossier, {}, {}, {}, {}
+		for _, l in maison.lampes do
+			eclaire[l.part] = true
+		end
+		for _, p in d:GetChildren() do
+			if p.Name == "Boite" then
+				table.insert(boites, p)
+			elseif p.Name == "Garniture" and not eclaire[p] then
+				p:Destroy()
+			end
+		end
+		local function enlever(m, pied) -- le meuble, et la boîte invisible qui arrêtait les joueurs
+			for _, b in boites do
+				local e = b.Position - pied
+				if b.Parent and (e * V(1, 0, 1)).Magnitude < 0.3 and math.abs(e.Y - b.Size.Y / 2) < 0.6 then
+					b:Destroy()
+				end
+			end
+			m:Destroy()
+		end
+		local meubles = {}
+		for _, m in d:GetChildren() do
+			local pied = m:IsA("Model") and (m:GetAttribute("Repere") or m:GetPivot()).Position
+			if pied and pied.Y > 0 and math.abs(pied.X) < 42.6 and math.abs(pied.Z) < 56.6 then
+				local nom, t = m.Name:gsub("_" .. id .. "$", ""), m:GetExtentsSize()
+				table.insert(meubles, { m = m, nom = nom, pied = pied, place = t.X * t.Z })
+				if nom == "Table" then
+					table.insert(tables, pied)
+				end
+			end
+		end
+		table.sort(meubles, function(a, b) return a.place > b.place end)
+		for _, q in meubles do
+			local salle = (q.pied.Y > 13 and "e" or "r") .. math.floor((q.pied.X + 42) / 28) .. math.floor((q.pied.Z + 56) / 28)
+			local s = salles[salle] or { n = 0 }
+			salles[salle] = s
+			local reste = SERVENT[q.nom] or CONFIG.Voix[id].meubles[q.nom] -- ceux qu'on entend donnent leur bruit à la pièce
+			for _, p in q.m:GetDescendants() do
+				reste = reste or eclaire[p] or p:IsA("ProximityPrompt")
+			end
+			if q.nom == "ChaiseBois" then -- une chaise va avec sa table
+				for _, t in tables do
+					reste = reste or (t - q.pied).Magnitude < 7
+				end
+			elseif not reste and not BIBELOTS[q.nom] and (s[q.nom] or 0) < (PLUSIEURS[q.nom] or 1) and (s.n < GRANDS[id] or q.nom == "Commode") then
+				reste = true
+				s[q.nom], s.n = (s[q.nom] or 0) + 1, s.n + 1
+			end
+			if not reste then
+				enlever(q.m, q.pied)
+			end
+		end
+		-- Les tableaux : le plus grand de chaque pan de mur, pas deux côte à côte.
+		local toiles, morceaux, gardees = {}, {}, {}
+		for _, p in d:GetChildren() do
+			if p.Name == "Tableau" and p:IsA("BasePart") then
+				table.insert(p:FindFirstChildOfClass("SurfaceGui") and toiles or morceaux, p)
+			end
+		end
+		local function surface(p)
+			return p.Size.Y * math.max(p.Size.X, p.Size.Z)
+		end
+		table.sort(toiles, function(a, b) return surface(a) > surface(b) end)
+		local proches = {}
+		for _, p in morceaux do
+			local choix, loin = nil, 4.5
+			for _, t in toiles do
+				local e = (t.Position - p.Position).Magnitude
+				if e < loin then
+					choix, loin = t, e
+				end
+			end
+			if choix then
+				proches[choix] = proches[choix] or {}
+				table.insert(proches[choix], p)
+			end
+		end
+		for _, t in toiles do
+			local seule = true
+			for _, g in gardees do
+				seule = seule and (g.Position - t.Position).Magnitude > 9
+			end
+			if seule then
+				table.insert(gardees, t)
+			else
+				for _, p in proches[t] or {} do
+					p:Destroy()
+				end
+				t:Destroy()
+			end
+		end
+		ranger(maison)
+	end
 	local BOISERIES = { Lambris = true, Plinthe = true, Moulure = true, Cadre = true, Poutre = true, Poteau = true, Pilier = true, Joue = true }
 	local function assagir(c) -- une couleur vive rentre dans le rang, sans changer de famille
 		local h, s, v = c:ToHSV()

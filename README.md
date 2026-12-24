@@ -63,7 +63,7 @@ Les skins de cerf ne se voient que sur le cerf. Aucun article pour les chasseurs
 
 **Un décor par lieu** : chaque lieu remplace 8 à 9 types de meubles par les siens (`LIEUX.MEUBLES` dans `Partie.luau`), à la même place et dans la même boîte de collision, donc les cachettes et le chemin du bot ne changent pas. Les images de `apercus/interieurs.jpg`, `exterieurs.jpg` et `plans.jpg` montrent encore les cinq lieux d'avant la version 35.
 
-**Un plan par lieu** : des cloisons tombent, d'autres se montent (`S.agencer` dans `Salon.luau`). Le château a une longue nef à colonnes, le manoir une grande pièce ouverte autour du feu, à l'est ; les Backrooms n'ont plus d'étage, et leurs cloisons changent à chaque partie. `node test_plans.mjs <lieu>` vérifie que tout se rejoint.
+**Un plan par lieu** : des cloisons tombent, d'autres se montent (`S.agencer` dans `Salon.luau`). Le manoir est une maison, avec ses pièces, son étage et un séjour ouvert autour du feu ; le château, une nef haute comme deux étages entre deux tribunes d'où l'on voit tout ; les Backrooms, un labyrinthe sans étage, différent à chaque partie ([images](apercus/lieux-45.jpg), [plans](apercus/plans-45.jpg)). Peu de meubles partout : le réglage est `S.vider`. `node test_plans.mjs <lieu>` vérifie que tout se rejoint.
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir mêle papier vieil or et murs de rondins, tapis rouge et peaux, foyer de galets. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : des bureaux, plus rien d'une maison. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 

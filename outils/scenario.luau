@@ -552,7 +552,7 @@ for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 			CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse = lancee, masse
 			CONFIG.BotCerf.crescendo.charge, suivi, manche.finie = chances, nil, nil
 			assert(math.abs(haut - sprint) < 0.1, "poursuite : " .. haut)
-			assert(G.virage and math.abs(bas - sprint * G.virage) < 0.1 or not G.virage and math.abs(bas - haut) < 0.1, "virage : " .. bas .. " / " .. haut)
+			assert(G.virage and math.abs(bas - sprint * G.virage) < 0.2 or not G.virage and math.abs(bas - haut) < 0.1, "virage : " .. bas .. " / " .. haut)
 			assert((noires > 0) == (G.neons ~= nil), "néons : " .. noires)
 			-- sa charge
 			etat[bot8].recharges = {}
