@@ -174,26 +174,38 @@ end
 pages.jouer = { "JOUER", function(p)
 	local choisie = joueur:GetAttribute("Classe")
 	for id, d in CONFIG.Classes do
-		local b = bouton(p, "", C.CUIR, UDim2.fromOffset(200, 176), UDim2.fromOffset((d.ordre - 1) * 212, 0), function()
+		local b = bouton(p, "", C.CUIR, UDim2.fromOffset(200, 148), UDim2.fromOffset((d.ordre - 1) * 212, 0), function()
 			action:FireServer("classe", id)
 		end)
 		if id == choisie then
 			UI.choisir(b)
 		end
-		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(180, 92), UDim2.fromOffset(10, 2), 6.4)
-		texte(b, d.titre, UDim2.new(0.92, 0, 0, 26), UDim2.new(0.04, 0, 0, 95), 24, C.OS)
-		petit(b, d.effet, UDim2.new(0.94, 0, 0, 54), UDim2.new(0.03, 0, 0, 120), 17, C.OS)
+		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(180, 72), UDim2.fromOffset(10, 2), 6.4)
+		texte(b, d.titre, UDim2.new(0.92, 0, 0, 26), UDim2.new(0.04, 0, 0, 70), 24, C.OS)
+		petit(b, d.effet, UDim2.new(0.94, 0, 0, 54), UDim2.new(0.03, 0, 0, 93), 17, C.OS)
 		icone(b, DESSIN_CLASSE[id], 32, UDim2.fromOffset(24, 24))
 	end
 	local lieux, voulu = ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard"
 	table.insert(lieux, 1, { "hasard", "Au hasard" })
+	gauche(texte(p, "Choisis le lieu", UDim2.fromOffset(300, 26), UDim2.fromOffset(4, 155), 24, C.JAUNE))
+	local retenu = gauche(texte(p, voulu == "hasard" and "Aucun choix : ce sera au hasard" or "Ton choix : " .. CONFIG.Lieux[voulu].nom, UDim2.fromOffset(530, 24), UDim2.fromOffset(304, 156), 20, C.OS))
+	retenu.TextXAlignment = Enum.TextXAlignment.Right
+	local voix = {}
+	for _, j in Players:GetPlayers() do
+		local v = j:GetAttribute("Lieu") or "hasard"
+		voix[v] = (voix[v] or 0) + 1
+	end
 	for k, d in lieux do
 		local pris = d[1] == voulu
 		local b = bouton(p, "", C.OS, UDim2.fromOffset(132, 122), UDim2.fromOffset((k - 1) * 140.8, 188), function()
+			retenu.Text = "Envoi au serveur…" -- la page se redessine dès qu'il a répondu
 			action:FireServer("vote", { "Lieu", d[1] ~= "hasard" and d[1] })
 		end)
 		UI.degrade(b, CIEL[d[1]][1], CIEL[d[1]][2])
 		UI.objet(b, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromOffset(124, 92), UDim2.fromOffset(4, 2))
+		if d[1] ~= "hasard" and voix[d[1]] and #Players:GetPlayers() > 1 then -- qui d'autre le veut
+			texte(b, voix[d[1]] .. " voix", UDim2.fromOffset(60, 20), UDim2.fromOffset(68, 4), 17, C.JAUNE)
+		end
 		texte(b, d[2], UDim2.new(0.94, 0, 0, 24), UDim2.new(0.03, 0, 0, 94), 20, pris and C.JAUNE or C.OS)
 		if pris then
 			UI.choisir(b)
@@ -244,6 +256,17 @@ for _, a in { "Classe", "Preference", "EnFile", "Lieu", "Difficulte" } do
 	joueur:GetAttributeChangedSignal(a):Connect(function()
 		rafraichir("jouer")
 	end)
+end
+local function suivre(j) -- les voix des autres
+	if j ~= joueur then
+		j:GetAttributeChangedSignal("Lieu"):Connect(function()
+			rafraichir("jouer")
+		end)
+	end
+end
+Players.PlayerAdded:Connect(suivre)
+for _, j in Players:GetPlayers() do
+	suivre(j)
 end
 tableau:GetAttributeChangedSignal("Code"):Connect(function()
 	rafraichir("jouer")
@@ -1102,8 +1125,9 @@ bouton(file, "Quitter", C.CUIR, UDim2.fromOffset(100, 38), UDim2.fromOffset(312,
 end)
 local function majFile()
 	file.Visible = joueur:GetAttribute("EnFile") == true
-	fileTexte.Text = "Dans la file : " .. (tableau:GetAttribute("File") or 0) .. " / " .. CONFIG.JoueursMax
+	fileTexte.Text = "File " .. (tableau:GetAttribute("File") or 0) .. "/" .. CONFIG.JoueursMax .. " · " .. (tableau:GetAttribute("Prevu") or "")
 end
+tableau:GetAttributeChangedSignal("Prevu"):Connect(majFile)
 joueur:GetAttributeChangedSignal("EnFile"):Connect(function()
 	majFile()
 	if joueur:GetAttribute("EnFile") then

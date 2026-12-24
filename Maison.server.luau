@@ -3041,7 +3041,7 @@ do
 		end,
 		vote = function(joueur, d) -- lieu ou difficulté, au hasard si la valeur est inconnue
 			if type(d) == "table" and (d[1] == "Lieu" or d[1] == "Difficulte") then
-				joueur:SetAttribute(d[1], type(d[2]) == "string" and CONFIG[d[1] .. "s"][d[2]] and d[2] or nil)
+				joueur:SetAttribute(d[1], type(d[2]) == "string" and CONFIG[d[1] == "Lieu" and "Lieux" or "Difficultes"][d[2]] and d[2] or nil)
 				local choix = d[1] == "Lieu" and CONFIG.Lieux[joueur:GetAttribute("Lieu")]
 				if choix then
 					alerte({ joueur }, "Lieu demandé : " .. choix.nom, nil, 2)
@@ -4355,6 +4355,8 @@ function DEHORS.regler(joueurs, maison, rng) -- un lieu qui rate ne doit pas fig
 	local ok, err = pcall(Partie.regler, joueurs, maison, rng)
 	if not ok then
 		warn("Lieu impossible : " .. tostring(err))
+		task.delay(6, alerte, joueurs, "Ce lieu est en panne : on joue au manoir", nil, 6)
+		task.delay(13, alerte, joueurs, tostring(err):sub(-70), nil, 10) -- de quoi le réparer, sur une capture d'écran
 		maison.dossier:Destroy()
 		table.clear(actions)
 		rng, maison = preparerMaison()
@@ -4370,6 +4372,7 @@ local rng, maison = preparerMaison()
 while true do
 	local joueurs, besoin = Salon.file(), Salon.besoin()
 	place.compte.Text = string.format("TROUVER UNE PARTIE  %d/%d", #joueurs, CONFIG.JoueursMax)
+	tableau:SetAttribute("Prevu", #joueurs > 0 and Partie.prevu(joueurs) or nil)
 	if #joueurs < besoin then
 		annoncer(#joueurs == 0 and "Appuie sur Jouer ou entre dans le portail" or "En attente d'un autre bandit…")
 		Salon.chercherAilleurs(joueurs)
@@ -4383,6 +4386,7 @@ while true do
 		place.compte.Text = string.format("DÉPART DANS %d  (%d/%d)", t, #joueurs, CONFIG.JoueursMax)
 		annoncer((#joueurs == 1 and "Seul contre le chasseur : départ dans " or "La partie commence dans ") .. t .. " s")
 		tableau:SetAttribute("Depart", t)
+		tableau:SetAttribute("Prevu", Partie.prevu(joueurs))
 		task.wait(1)
 		t -= 1
 		joueurs = Salon.file()
@@ -4410,6 +4414,9 @@ while true do
 		for _, j in joueurs do
 			effetClient:FireClient(j, "fondu", 0) -- plus assez de monde : on rallume
 		end
+		maison.dossier:Destroy() -- son lieu est déjà décoré : une neuve, sinon le prochain choix serait ignoré
+		table.clear(actions)
+		rng, maison = preparerMaison()
 		continue
 	end
 	DEHORS.tenter(joueurs, rng, maison)

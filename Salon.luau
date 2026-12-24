@@ -47,7 +47,12 @@ return function(o)
 		return assez and 1 or CONFIG.JoueursMin
 	end
 
-	local function partir(joueurs, options, donnees)
+	local CHOIX = { Lieu = "Lieux", Difficulte = "Difficultes" }
+	local function partir(joueurs, options, donnees) -- chacun emporte ses choix : l'autre serveur ne les connaît pas
+		donnees.choix = {}
+		for _, j in joueurs do
+			donnees.choix[tostring(j.UserId)] = { Lieu = j:GetAttribute("Lieu"), Difficulte = j:GetAttribute("Difficulte") }
+		end
 		options:SetTeleportData(donnees)
 		local ok, err = pcall(TeleportService.TeleportAsync, TeleportService, game.PlaceId, joueurs, options)
 		if not ok then
@@ -179,6 +184,12 @@ return function(o)
 			local okCode, id = pcall(codes.GetAsync, codes, d.code)
 			if okCode and id then
 				o.tableau:SetAttribute("Code", d.code)
+			end
+		end
+		local choix = type(d.choix) == "table" and d.choix[tostring(joueur.UserId)]
+		for cle, liste in type(choix) == "table" and CHOIX or {} do -- passé par le client : seulement ce qui existe
+			if type(choix[cle]) == "string" and CONFIG[liste][choix[cle]] and joueur:GetAttribute(cle) == nil then
+				joueur:SetAttribute(cle, choix[cle])
 			end
 		end
 		if d.file == true then

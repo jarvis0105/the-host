@@ -919,10 +919,10 @@ end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
 local function majStatut()
 	local d = tableau:GetAttribute("Depart")
-	statutTexte.Text = d and "DÉPART DANS " .. d or tableau:GetAttribute("EnManche") and "Partie en cours : la prochaine arrive" or tableau:GetAttribute("Statut") or ""
+	statutTexte.Text = d and "DÉPART DANS " .. d .. " · " .. (tableau:GetAttribute("Prevu") or "") or tableau:GetAttribute("EnManche") and "Partie en cours : la prochaine arrive" or tableau:GetAttribute("Statut") or ""
 	statutTexte.TextColor3 = d and C.JAUNE or C.OS
 end
-for _, a in { "Statut", "Depart", "EnManche" } do
+for _, a in { "Statut", "Depart", "EnManche", "Prevu" } do
 	tableau:GetAttributeChangedSignal(a):Connect(majStatut)
 end
 majStatut()

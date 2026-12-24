@@ -14,6 +14,8 @@ let n=0;T.wait=d=>{if(profond>0&&++bloque>40){bloque=0;throw Error("ARRET")}if(+
 M.G.t.brancherPas=f=>{pas=f};M.G.t.avancer=d=>{avance(d)};M.G.t.creer=c=>new M.Inst(c);
 M.G.t.joueurs=(...l)=>{M.hooks.joueurs=l};
 M.G.t.tirer=(e,...a)=>e.tirer(...a);
+const modS=M.G.t.require;let salon;M.G.t.require=m=>{const f=modS(m);return m.pr.Name==="Salon"?o=>{const r=f(o);salon=(Array.isArray(r)?r[0]:r);return r}:f};
+M.G.t.arriver=(j,d)=>{M.Inst.prototype.GetJoinData=()=>new M.T([["TeleportData",(function t(x){return x&&x.constructor===Object?new M.T(Object.entries(x).map(([k,v])=>[k,t(v)])):x})(d)]]);M.R.c(salon.get("accueillir"),[j],0)};
 const lit0=M.Inst.prototype.lit;M.Inst.prototype.lit=function(k,l){if(k==='Value'&&this.c==='IntValue'&&this.pr.Value===undefined)return 0;if(k==='Anchored'&&this.pr.Anchored===undefined)return false;if(k==='AssemblyLinearVelocity'&&!this.pr[k])return new M.V(0,0,0);return lit0.call(this,k,l)};
 M.Inst.prototype.SetNetworkOwner=()=>{};
 let liens=[];M.G.t.amis=(...l)=>{liens=l};M.Inst.prototype.IsFriendsWithAsync=function(id){return liens.includes(this.pr.UserId)&&liens.includes(id)};

@@ -2482,7 +2482,11 @@ return function(o)
 			end
 		end
 		table.sort(meilleurs)
-		return meilleurs[rng:NextInteger(1, #meilleurs)], haut > 0
+		return meilleurs[rng:NextInteger(1, #meilleurs)], haut > 0, #meilleurs == 1
+	end
+	function P.prevu(joueurs) -- le lieu qui partirait maintenant, affiché pendant l'attente
+		local id, _, sur = voter(joueurs, "Lieu", CONFIG.Lieux, Random.new())
+		return sur and CONFIG.Lieux[id].nom or "Lieu au hasard"
 	end
 	P.lieu, P.diff, P.contrat = "manoir", CONFIG.Difficultes.normal, {}
 	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne

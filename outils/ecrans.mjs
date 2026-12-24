@@ -19,6 +19,7 @@ if(a("tel")){const src=(await import("fs")).readFileSync(M.D+"Client.client.luau
 local UI, joueur = require(ReplicatedStorage:WaitForChild("Interface")), game:GetService("Players").LocalPlayer
 local ecranGui, adapterA, cadre, arrondir, icone = UI.ecran, UI.adapter, UI.cadre, UI.arrondir, UI.icone
 local function role() return joueur:GetAttribute("Role") end
+local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 local function enPartie() return true end
 local action = { FireServer = function() end }
 `+src.slice(d,f)+"\nmajTactile()")}

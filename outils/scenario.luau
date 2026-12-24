@@ -676,6 +676,27 @@ do
 	mz2.dossier:Destroy()
 	print("6. lieu en panne, départ sauvé : bon")
 end
+-- Le choix du lieu, du bouton (le même message que l'écran JOUER) jusqu'à la maison construite
+do
+	local dit = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent
+	for _, j in { A, B } do j:SetAttribute("Lieu", nil) end
+	assert(Partie.prevu({ A }) == "Lieu au hasard", "sans vote, pas de lieu annoncé")
+	for id, l in CONFIG.Lieux do
+		avancer(0.3) tirer(dit, A, "vote", { "Lieu", id })
+		assert(A:GetAttribute("Lieu") == id and Partie.prevu({ A, B }) == l.nom, "vote perdu : " .. id)
+		local r = Random.new(3)
+		local mz = construireMaison(genererPlan(r), r)
+		local pret, _, mz2 = DEHORS.regler({ A }, mz, r)
+		assert(pret and mz2 == mz and mz2.lieu == id and Partie.lieu == id, "lieu demandé " .. id .. ", obtenu " .. tostring(mz2.lieu))
+		mz2.dossier:Destroy()
+	end
+	avancer(0.3) tirer(dit, A, "vote", { "Lieu", "lune" })
+	assert(A:GetAttribute("Lieu") == nil, "un lieu inventé est refusé")
+	arriver(B, { choix = { [tostring(B.UserId)] = { Lieu = "chateau", Difficulte = "impossible" } } })
+	assert(B:GetAttribute("Lieu") == "chateau" and B:GetAttribute("Difficulte") == nil, "le choix suit le joueur d'un serveur à l'autre")
+	B:SetAttribute("Lieu", nil)
+	print("6. choix du lieu : bon")
+end
 
 ---- 10. Talents et outils : chacun change sa valeur, et tout se remet en place
 do
