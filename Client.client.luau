@@ -1177,7 +1177,7 @@ local function demarche(c, cerf, t, discret)
 		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
 	end
 	if (c.air or 0) > 0.01 then UI.saut(p, c, t) end
-	if cerf then UI.vivant(p, c, t, pas) end
+	if cerf then UI.vivant(p, c, t, pas) UI.ancrer(p, c) end
 	return p
 end
 local function coupDeBras(t) -- le raton boxe ; les chasseurs : UI.coup
@@ -1274,7 +1274,9 @@ do
 				local geste, t, force = gesteDe(c.joueur)
 				if geste then
 					local p = geste[2](t, c)
-					if p.Root and p.LeftHip and geste[1] < math.huge then
+					if c.genre == "creature" and p.LeftHip and geste[1] == math.huge then
+						UI.ancrer(p, c)
+					elseif p.Root and p.LeftHip and geste[1] < math.huge then
 						p.Root += Vector3.yAxis * (2.29 - c.l1 - c.l2) * (1 - p.LeftHip.UpVector.Y) -- `plier` compte sur des jambes de 2,29 ; celles des sculptures sont plus longues
 					end
 					poser(c, p, force)

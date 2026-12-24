@@ -1327,9 +1327,9 @@ UI.SCENETTES = {
 			{ d = 0.2, noir = true },
 		},
 		couloir = { -- on suit son cou, trop long, jusqu'à un visage qui regardait déjà
-			{ d = 0, coupe = true, l = 2.8, y = -3.4, f = 44, p = -34 },
+			{ d = 0, coupe = true, l = 2.8, y = -3.4, f = 44, p = -22 },
 			{ d = 1.05, y = -0.7, son = { 9113983944, 4, 0.7 } },
-			{ d = 0.3, p = -36, i = 18 },
+			{ d = 0.3, p = -24, i = 10 },
 			{ d = 0.08, p = 0, i = 0, l = 2.4, son = { OS, 1.4, 1 } },
 			{ d = 0.12 },
 		},
@@ -1857,7 +1857,7 @@ local function fondu(a, b, t) -- 0 avant `a`, 1 après `b`, en douceur
 	return u * u * (3 - 2 * u)
 end
 -- Le point le plus bas des deux jambes dans la pose `p` (sans pose : au repos), d'après les vraies articulations.
-local function auSol(c, p)
+local function auSol(c, p, pieds) -- `pieds` : sans compter les genoux
 	local bas, art = math.huge, c.articulations
 	c.peaux = c.peaux or {}
 	local function suivre(nom, parent)
@@ -1869,6 +1869,9 @@ local function auSol(c, p)
 		local cf, piece = suivre(cote .. "Hip", bassin), nil
 		for _, nom in { "Knee", "Ankle" } do
 			cf, piece = suivre(cote .. nom, cf)
+			if pieds and nom == "Knee" then
+				continue
+			end
 			local peau = c.peaux[piece]
 			if not peau then -- le morceau sculpté qu'on voit, à la place du membre invisible
 				local q = piece
@@ -1884,6 +1887,13 @@ local function auSol(c, p)
 		end
 	end
 	return bas
+end
+-- La Créature a les genoux pliés au repos : le calcul des jambes droites la laissait flotter. On la pose sur son pied le plus bas.
+function UI.ancrer(p, c)
+	if c.genre == "creature" and p.Root and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle and (c.air or 0) < 0.05 then
+		c.auSol = c.auSol or auSol(c)
+		p.Root = CFrame.new(0, math.clamp(c.auSol - auSol(c, p, true), -0.6, 0.4), 0) * p.Root
+	end
 end
 -- { hanche, genou } de chaque jambe ; `c` : le corps animé, pour la longueur de ses jambes. `genoux` (0 à 1) : de debout à agenouillé.
 local function agenouiller(p, c, genoux, bassin)
