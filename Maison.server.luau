@@ -1115,7 +1115,7 @@ local function jardinArriere(maison, mx, mz)
 		b(V(3.6, 5, 0.12), V(20.6 + k * 4.6, 4.4, -mz - 12), c, M.Fabric, "Drap").CanCollide = false
 	end
 
-	-- Caisses à fouiller : le marteau peut se trouver dehors.
+	-- Caisses à fouiller.
 	for _, pos in { V(-11, BALCON + 1.2, z1 - 1.8), V(-mx + 3, 1.2, -mz - 5) } do
 		local caisse = b(V(2.6, 2.4, 2.6), pos, rgb(150, 112, 76), M.WoodPlanks, "Caisse")
 		b(V(2.8, 0.3, 2.8), pos + V(0, 1.2, 0), boisSombre, M.Wood, "Caisse")
@@ -2338,46 +2338,12 @@ end
 
 ---------------------------------------------------------------- Objets
 
--- Marteau : deux coups qui sonnent le propriétaire trois secondes, puis le manche casse.
-local function donnerMarteau(joueur)
-	if joueur:GetAttribute("Marteau") then
-		alerte({ joueur }, "Tu as déjà un marteau !", nil, 1.5)
-		return false
-	end
-	joueur:SetAttribute("Marteau", CONFIG.Marteau.coups)
-	alerte({ joueur }, "Un marteau ! " .. CONFIG.Marteau.coups .. " coups avant qu'il casse", OCRE, 2.5)
-	return true
-end
-
-local function poserMarteau(position, maison)
-	local corps = creerPart({ Name = "Marteau", Size = Vector3.new(2, 1, 2), Position = position + Vector3.new(0, 0.5, 0), Transparency = 1, CanCollide = false }, maison.dossier)
-	local modele = MODELES:FindFirstChild("Marteau")
-	if modele then
-		local m = modele:Clone()
-		m:PivotTo(CFrame.new(position + Vector3.new(0, 0.2, 0)) * CFrame.Angles(math.rad(90), 0, 0))
-		m.Parent = corps
-	end
-	lumiere(corps, 5, 0.6, rgb(255, 220, 160))
-	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText = "Marteau"
-	prompt.ActionText = "Prendre"
-	prompt.MaxActivationDistance = 7
-	prompt.RequiresLineOfSight = false
-	prompt.Parent = corps
-	brancher(prompt, function(joueur)
-		if manche and manche.intrus[joueur] == "actif" and not etat[joueur].cache and donnerMarteau(joueur) then
-			corps:Destroy()
-		end
-	end)
-end
-
--- Tiroirs : un marteau dans l'un d'eux, quelques pièces dans d'autres, du vide ailleurs. Fouiller fait un peu de bruit.
--- Fouiller fait un peu de bruit, mais on y trouve toujours quelque chose : le marteau, un plan qui montre le butin le plus proche à travers les murs, à manger (un cœur), des pièces.
+-- Fouiller fait un peu de bruit, mais on y trouve toujours quelque chose : un plan qui montre le butin le plus proche à travers les murs, à manger (un cœur), des pièces.
 local function preparerTiroirs(maison, rng)
 	local l = maison.tiroirs
 	rng:Shuffle(l)
 	for k, tiroir in l do
-		local contenu = k == 1 and "marteau" or ({ "plan", "pieces", "coeur" })[k % 3 + 1]
+		local contenu = ({ "plan", "pieces", "coeur" })[k % 3 + 1]
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText = tiroir.nom
 		prompt.ActionText = "Fouiller"
@@ -2385,13 +2351,10 @@ local function preparerTiroirs(maison, rng)
 		prompt.MaxActivationDistance = 7
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = tiroir.boite
-		tiroir.boite.Name = contenu == "marteau" and "TiroirMarteau" or "Tiroir"
+		tiroir.boite.Name = "Tiroir"
 		brancher(prompt, function(joueur)
 			if not (manche and manche.intrus[joueur] == "actif") or etat[joueur].cache then
 				return
-			end
-			if contenu == "marteau" and not donnerMarteau(joueur) then
-				return -- le marteau reste là pour un autre
 			end
 			prompt.Enabled = false
 			jouerSon("tiroir", tiroir.boite.Position, 0.6)
@@ -2412,7 +2375,7 @@ local function preparerTiroirs(maison, rng)
 				effetClient:FireClient(joueur, "reperage", { proche })
 				Economie.quete(joueur, "tiroir", 1)
 				alerte({ joueur }, "Un plan ! Le butin le plus proche se voit à travers les murs", OCRE, 2.5)
-			elseif contenu ~= "marteau" then
+			else
 				gagner(joueur, CONFIG.PiecesTiroir, "tiroir")
 				alerte({ joueur }, "+" .. CONFIG.PiecesTiroir .. " pièces au fond du tiroir", OCRE, 1.5)
 			end
@@ -2560,7 +2523,22 @@ local function decorer(perso, role, equipe, enJeu)
 			Catalogue.armer(perso, accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05), equipe.arme) -- le tranchant vers le bas
 		end
 	else
-		accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -perso.LeftHand.Size.Y * 0.3, -0.5), 0.8)
+		local lot, main, zero = Catalogue.Sculptures.mains, perso.LeftHand, nil
+		for _, q in lot or {} do
+			zero = zero or q[1] == "Zero" and CFrame.new(-q[3].Position) -- sa place seule : chaque pièce garde le demi-tour de l'import
+		end
+		for _, q in zero and lot or {} do -- la même lampe que celle qu'il voit dans sa patte
+			if q[1] == "Lampe" or q[1] == "LampeVerre" then
+				local p, ici, w = q[2]:Clone(), zero * q[3], Instance.new("WeldConstraint")
+				p.Name, p.Size = "LampeTorche", p.Size * 0.6
+				p.CFrame = main.CFrame * CFrame.new(0, -main.Size.Y * 0.3, -0.3) * (CFrame.new(ici.Position * 0.6) * ici.Rotation)
+				w.Part0, w.Part1, w.Parent = main, p, p
+				p.Parent = perso:FindFirstChild("Accessoires")
+			end
+		end
+		if not zero then
+			accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -main.Size.Y * 0.3, -0.5), 0.8)
+		end
 	end
 end
 
@@ -2829,7 +2807,6 @@ end
 -- Hors manche, chacun se promène dans le corps de sa classe : la place est pleine de ratons.
 local function deshabiller(joueur)
 	joueur:SetAttribute("Role", nil)
-	joueur:SetAttribute("Marteau", nil)
 	joueur:SetAttribute("Projectile", nil)
 	if etat[joueur] then
 		changerTenue(joueur, { "intrus", joueur:GetAttribute("Classe") })
@@ -2842,10 +2819,9 @@ local function habiller(joueur, role)
 	if etat[joueur] then
 		etat[joueur].essai = nil -- en partie, on ne porte que ce qu'on possède
 	end
-	joueur:SetAttribute("Marteau", nil)
 	local autre = chasseur and Catalogue.Chasseurs[select(2, Partie.chasseur())]
 	joueur:SetAttribute("Manche", autre and autre.manche or chasseur and (skin and skin.chemise or rgb(126, 18, 26)) or skin and skin.couleur or rgb(128, 120, 140))
-	joueur:SetAttribute("Gants", autre and autre.gants or chasseur and rgb(44, 28, 26) or rgb(28, 24, 34))
+	joueur:SetAttribute("Gants", autre and autre.gants or chasseur and rgb(44, 28, 26) or rgb(66, 57, 60))
 	joueur:SetAttribute("Arme", equipe.arme == "poele" and not Catalogue.Sculptures.armes and "poele" or "hache")
 	joueur:SetAttribute("Empreinte", chasseur and equipe.empreinte or nil)
 	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
@@ -2881,6 +2857,14 @@ do
 		mains = mains:Clone()
 		mains.Name, mains.Parent = "mains", d
 	end
+	local poignes = Instance.new("Folder")
+	poignes.Name = "Poignes"
+	for _, q in Catalogue.Sculptures.mains or {} do -- ce que le raton voit de ses pattes (outils/sculpture/poignes.py)
+		local p = q[2]:Clone()
+		p.Name, p.Anchored, p.Parent = q[1], true, poignes
+		p:SetAttribute("Place", q[3])
+	end
+	poignes.Parent = d
 	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "LampeTorche", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
 		local m = MODELES:FindFirstChild(nom)
 		if m then
@@ -2980,7 +2964,7 @@ end
 
 ---------------------------------------------------------------- Demandes des joueurs
 
-local changerAllure, frapper, utiliserPouvoir -- définis plus bas (gameplay)
+local changerAllure, frapper -- définis plus bas (gameplay)
 local function consommer(joueur, id)
 	return Economie.consommer(joueur, id)
 end
@@ -3037,9 +3021,6 @@ do
 		hanter = function(joueur)
 			Partie.hanter(joueur)
 		end,
-		boule = function(joueur)
-			utiliserPouvoir(joueur)
-		end,
 		file = function(joueur, dedans)
 			joueur:SetAttribute("EnFile", dedans == true and libre(joueur) or nil)
 		end,
@@ -3089,9 +3070,6 @@ do
 		end,
 		quitterPrive = function(joueur)
 			Salon.quitterPrive(joueur)
-		end,
-		fromage = function(joueur)
-			Partie.manger(joueur)
 		end,
 	}
 	-- Essayer : porté douze secondes sur la place, jamais enregistré ni emporté en partie.
@@ -3477,8 +3455,11 @@ local function sonner(proprio, h, regle)
 	manche.repit = manche.sonne + regle.repit
 	manche.prochaineFrappe = math.max(manche.prochaineFrappe, manche.sonne)
 	vitesseProprio()
-	eclat(h.Position + Vector3.new(0, 3, 0), { OCRE, COULEURS.blanc }, regle == CONFIG.Marteau and 50 or 15, { lumineux = true, taille = 0.6 })
+	eclat(h.Position + Vector3.new(0, 3, 0), { OCRE, COULEURS.blanc }, 15, { lumineux = true, taille = 0.6 })
 	effetClient:FireClient(proprio, "sonne", regle.duree)
+	if regle.vitesse then -- un objet en pleine figure : il se protège, et la Créature lève une jambe comme un enfant qui a peur
+		Partie.pose(proprio, CONFIG.Lieux[Partie.lieu] and CONFIG.Lieux[Partie.lieu].chasseur == "creature" and "effroi" or "touche")
+	end
 	jouerSon("renifle", h.Position, 1)
 	local corps = corpsDe(proprio)
 	if corps and regle.duree >= 2 then
@@ -3510,36 +3491,6 @@ local function dernierSurvivant(joueur, persoProprio)
 	local autres = tousLesJoueurs()
 	table.remove(autres, table.find(autres, joueur))
 	alerte(autres, "Il ne reste que " .. joueur.DisplayName .. " !", SANG, 3)
-end
-
--- Coup d'un intrus : au poing, ou au marteau s'il en a un.
-local function coupIntrus(joueur, h)
-	local e, proprio, coups = etat[joueur], manche.proprio, joueur:GetAttribute("Marteau")
-	local regle = coups and CONFIG.Marteau or CONFIG.Poing
-	if e.cache or os.clock() < (e.prochainCoup or 0) or e.endurance < regle.endurance then
-		return
-	end
-	e.prochainCoup = os.clock() + regle.recharge
-	e.endurance -= regle.endurance
-	joueur:SetAttribute("Geste", os.clock()) -- le script client joue le mouvement
-	jouerSon("frappe", h.Position, 0.5)
-	local hp = proprio and racine(proprio)
-	if not (hp and aPortee(h.CFrame, hp.Position, { joueur.Character, proprio.Character }, regle.portee)) then
-		return
-	end
-	if os.clock() < manche.repit then
-		alerte({ joueur }, "Il est sur ses gardes : fuis !", SANG, 1.2)
-		return
-	end
-	jouerSon("poing", hp.Position, 1)
-	sonner(proprio, hp, regle)
-	effetClient:FireClient(joueur, "frappe", true)
-	Economie.quete(joueur, "coup", 1)
-	if coups then
-		joueur:SetAttribute("Marteau", coups > 1 and coups - 1 or nil)
-		gagner(joueur, CONFIG.Gains.Assomme, "assomme")
-		alerte({ joueur }, coups > 1 and "BONK ! Encore un coup" or "BONK ! Le marteau a cassé", MOUSSE, 2)
-	end
 end
 
 -- L'objet part droit devant : il sonne le chasseur, ou fait du bruit là où il tombe (de quoi l'envoyer ailleurs).
@@ -3599,34 +3550,6 @@ local function lancer(joueur, h, direction)
 	end)
 end
 
--- Touche T : boule puante, un exemplaire de la réserve à chaque fois.
-function utiliserPouvoir(joueur)
-	local h, e, m, regle = racine(joueur), etat[joueur], manche, CONFIG.Boule
-	if not (h and e and m) or m.finie or e.cache or m.intrus[joueur] ~= "actif" then
-		return
-	elseif os.clock() < (e.prochainPouvoir or 0) then
-		alerte({ joueur }, "Pas encore… (" .. math.ceil(e.prochainPouvoir - os.clock()) .. " s)", nil, 1.2)
-		return
-	elseif not consommer(joueur, "boule") then
-		alerte({ joueur }, "Plus de boule puante (boutique)", nil, 2)
-		return
-	end
-	e.prochainPouvoir = os.clock() + regle.recharge
-	jouerSon("couine", h.Position, 1)
-	local nuage = creerPart({ Name = "Nuage", Size = Vector3.one, Position = h.Position, Transparency = 1, CanCollide = false }, m.maison.dossier)
-	local fumee = Instance.new("Smoke")
-	fumee.Color, fumee.Opacity, fumee.Size, fumee.RiseVelocity = rgb(96, 122, 48), 0.5, 9, 1
-	fumee.Parent = nuage
-	task.delay(4, function()
-		fumee.Enabled = false
-	end)
-	Debris:AddItem(nuage, 9)
-	local hp = m.proprio and racine(m.proprio)
-	if hp and (hp.Position - h.Position).Magnitude < regle.rayon and os.clock() > m.repit then
-		sonner(m.proprio, hp, regle)
-	end
-end
-
 function frapper(joueur, direction)
 	local h = racine(joueur)
 	if not Partie.controler(joueur) then
@@ -3638,10 +3561,6 @@ function frapper(joueur, direction)
 			joueur:SetAttribute("Geste", os.clock())
 			lancer(joueur, h, direction.Unit)
 		end
-		return
-	end
-	if manche and h and manche.intrus[joueur] == "actif" then
-		coupIntrus(joueur, h)
 		return
 	end
 	if not (manche and manche.proprio == joueur and h) or os.clock() < manche.prochaineFrappe then
@@ -3945,8 +3864,6 @@ local function jouerManche(joueurs, rng, maison)
 		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
 		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Vole " .. quota .. " objets, charge la camionnette." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
-	-- Un marteau oublié dans un coin, un second dans un tiroir.
-	poserMarteau(centre(pieces[rng:NextInteger(1, #pieces)]) + V(12, 0, 4.6), maison)
 	preparerTiroirs(maison, rng)
 
 	-- Des choses à lancer un peu partout.
@@ -4283,12 +4200,6 @@ if RunService:IsStudio() then
 			attraper(nom, true)
 		elseif action == "dernier" then -- nom = { joueur, personnage montré en rouge }
 			dernierSurvivant(nom[1], nom[2])
-		elseif action == "coup" then -- nom = joueur : seul en Studio, il joue l'intrus et le propriétaire à la fois
-			manche.proprio, manche.reveil, etat[nom].prochainCoup = nom, 0, 0
-			local avant = manche.sonne
-			coupIntrus(nom, racine(nom))
-			manche.proprio = nil
-			return { sonne = manche.sonne ~= avant, duree = manche.sonne - os.clock(), marteau = nom:GetAttribute("Marteau"), endurance = etat[nom].endurance }
 		elseif action == "fete" then -- nom = { gagnants, perdants, chasseur }
 			feter(nom[1], nom[2], nom[3])
 		elseif action == "donner" then -- nom = { joueur, article }
@@ -4299,9 +4210,6 @@ if RunService:IsStudio() then
 		elseif action == "lancer" then -- nom = { joueur, objet, direction }
 			nom[1]:SetAttribute("Projectile", nom[2])
 			frapper(nom[1], nom[3])
-		elseif action == "boule" then
-			utiliserPouvoir(nom)
-			return etat[nom].stock.boule
 		elseif action == "pouvoir" then -- nom = { joueur, numéro }
 			Partie.pouvoir(nom[1], nom[2])
 		elseif action == "essai" then -- la manche continue même sans raton libre

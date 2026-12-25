@@ -46,7 +46,7 @@ local CONFIG = {
 		videuse = { nom = "Mirza", ton = 1.05, "T'es sur la liste ? Moi non plus.", "Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.", "Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs." },
 		cuisinier = { nom = "Gaston", ton = 0.95, "Le plat du jour, c'est hier.", "C'est du poulet. Je crois. Ça a eu des plumes.", "Mange, {nom}. On court mieux le ventre plein que le sac plein." },
 		ancien = { nom = "Le Vieux", ton = 0.62, "J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.", "Quand la maison se tait, compte jusqu'à trois. Puis cours.", "Il ne chasse pas pour manger. Il chasse pour que ça se taise.", "Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore." },
-		dj = { nom = "DJ Poubelle", ton = 1.35, "Quoi ? PARLE PLUS FORT !", "Celui-là, je l'ai samplé dans un broyeur.", "Danse, {nom} ! Même lui, ça l'énerve. Et ça paie !" },
+		dj = { nom = "DJ Poubelle", ton = 1.35, "Quoi ? PARLE PLUS FORT !", "Celui-là, je l'ai samplé dans un broyeur.", "Danse tant que t'es ici, {nom}. Là-bas, plus personne ne danse." },
 		danseur = { nom = "Bébert", ton = 0.78, "Je m'arrête quand la musique s'arrête.", "J'ai plus de genoux depuis mardi." },
 		-- Le cerf du portail : dans l'ordre, puis il se rendort. `son` : { nom dans SONS (Maison), volume, vitesse }.
 		cerf = { nom = "Il dort", action = "Toucher", { "…", "renifle", 0.8, 0.6 }, { "Hmmf.", "grogne", 1, 0.7 }, { "…{nom}.", "grogne", 1.4, 0.5 }, { "NE. ME. RÉVEILLE. PAS.", "rugit", 2.2, 0.6, reveil = true } },
@@ -127,6 +127,8 @@ local CONFIG = {
 	BonusAmi = 0.2, -- jouer avec au moins un ami Roblox dans la partie : 20 % de pièces en plus, pour les deux
 	-- Se défendre. Le poing gagne une seconde, le marteau en gagne trois mais casse. Après chaque coup, un répit
 	-- commun à tous les intrus : même à cinq, on ne peut pas bloquer le propriétaire indéfiniment.
+	-- Les ratons sont nus face à lui (demande du créateur, version 72) : courir, se faufiler, se cacher, lancer ce qu'on ramasse, et la lampe. Ni poing, ni capacité de classe, ni boule puante, ni fromage, ni emote en partie.
+	RatonSobre = true,
 	Poing = { portee = 6, recharge = 1.2, endurance = 15, duree = 0.9, repit = 4 },
 	DelaiComplice = 12, -- seul contre le cerf : secondes en cage avant qu'un complice vienne ouvrir, une seule fois
 	DureeCage = 45, -- temps pour libérer un raton en cage ; à la deuxième capture, il est éliminé
@@ -247,6 +249,13 @@ local CONFIG = {
 		},
 	},
 	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
+	-- Des phrases qui passent à l'écran d'un raton, n'importe quand : elles ne disent jamais où est le chasseur. `fin` : quand il t'a pris. La Créature parle anglais à tout le monde.
+	Murmures = {
+		tous = { 38, 85 }, -- secondes entre deux
+		creature = { "I'm so sorry", "Please don't look at me", "It wasn't me", "I can't stop", "Is it five o'clock yet?", "I had a desk here", "Don't cry. I tried that", fin = "I'm so sorry" },
+		cerf = { "Je t'entends respirer", "Tu m'as réveillé", "C'est chez moi, ici", "Cours", "Il en manque un", "J'ai gardé leurs dents", "Je n'ai jamais dormi", fin = "Il fallait me laisser dormir" },
+		bouffon = { "Tu ne ris pas ?", "Encore une fois", "Je connais ton prénom", "Un, deux, trois…", "On a commencé sans toi", "Regarde, je ne bouge pas", fin = "C'était drôle, non ?" },
+	},
 	Frayeurs = {
 		fond = { 9114353374, 0.55 }, -- un grondement presque inaudible : on ne le remarque que quand il s'arrête
 		loin = { { 9116638811, 0.5, 0.72 }, { 9116637317, 2.2, 0.8 }, { 9114039516, 2, 0.7 }, { 9114039101, 1.6, 0.62 }, { 9113988064, 1.5, 0.5 } }, -- rien à voir avec lui : ni ses pas, ni une latte
@@ -269,10 +278,10 @@ local CONFIG = {
 	EmbuscadeDuree = 7,
 	-- Classes des ratons : un avantage permanent et une capacité (touche G).
 	Classes = {
-		Carry = { id = "Carry", ordre = 1, titre = "LE COSTAUD", nom = "Coup de rein", recharge = 24, effet = "5 places, pas 3. G : 6 s sans poids" },
-		Sneak = { id = "Sneak", ordre = 2, titre = "L'OMBRE", nom = "Disparaître", recharge = 28, effet = "On t'entend de bien moins loin. G : invisible 5 s" },
-		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin. G : le butin à travers les murs" },
-		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille en silence. G : trois faux bruits" },
+		Carry = { id = "Carry", ordre = 1, titre = "LE COSTAUD", nom = "Coup de rein", recharge = 24, effet = "Son sac a 5 places, pas 3" },
+		Sneak = { id = "Sneak", ordre = 2, titre = "L'OMBRE", nom = "Disparaître", recharge = 28, effet = "On t'entend de bien moins loin" },
+		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin" },
+		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille les tiroirs en silence" },
 	},
 	CompteARebours = 10, -- dans le cercle de lumière
 	PiecesTiroir = 15,
@@ -296,7 +305,7 @@ local CONFIG = {
 		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
 		{ id = "gros", texte = "Livre un gros lot", raisons = { "gros" }, but = 1, pieces = 70, icone = "force" },
 		{ id = "argent", texte = "Vole pour 250 $ de butin", raisons = { "butin" }, but = 250, pieces = 70, icone = "liasse" },
-		{ id = "coups", texte = "Touche le cerf 3 fois", raisons = { "coup", "lancer" }, but = 3, pieces = 60, icone = "casserole" },
+		{ id = "coups", texte = "Touche le chasseur avec 2 objets lancés", raisons = { "lancer" }, but = 2, pieces = 60, icone = "casserole" },
 		{ id = "gagner", texte = "Gagne une partie", raisons = { "victoire" }, but = 1, pieces = 50, icone = "couronne" },
 		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 ratons", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
 	},
@@ -310,7 +319,6 @@ local CONFIG = {
 		proche = "Courir s'entend. En discret ({discret}), silence… sauf sac plein.",
 		poursuite = "Sors de sa vue, puis cache-toi dans une armoire.",
 		touche = "Un piège blesse. Une livraison soigne.",
-		narguer = "Danse sous son nez : il te suit, et ça paie.",
 		souffle = "À bout de souffle ! Marche un peu.",
 		copain = "Copain à terre ! Près de lui, {tenir}.",
 		lancer = "Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.",
@@ -338,10 +346,10 @@ local CONFIG = {
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
 		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton. Un seul coup du chasseur te met à terre, ou deux pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
-		{ "5. Joue avec les autres", "raton5", { "danse", "{emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
+		{ "5. Joue avec les autres", "raton5", { "lampe", "Pas de griffes, pas de coups : tu n'as que ta lampe et ce que tu ramasses. {frapper} le lance." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
-		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
+		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
 	},
 	-- La carrière. Rangs : la réputation, c'est le butin volé en tout, plus ce que rapporte chaque action (Reputation) ; `pieces` est versé en y arrivant.
 	Reputation = { victoire = 50, attrape = 40, relever = 25, liberation = 25 },
@@ -360,7 +368,7 @@ local CONFIG = {
 		{ nom = "Déménageur", texte = "Livre %d objets", raisons = { "objet" }, paliers = { 10, 50, 200 }, icone = "sac" },
 		{ nom = "Bande gagnante", texte = "Gagne %d parties", raisons = { "victoire" }, paliers = { 3, 15, 50 }, icone = "couronne" },
 		{ nom = "Ange gardien", texte = "Relève ou libère %d copains", raisons = { "relever", "liberation" }, paliers = { 5, 20, 75 }, icone = "raton" },
-		{ nom = "Batterie de cuisine", texte = "Touche le chasseur %d fois", raisons = { "coup", "lancer" }, paliers = { 5, 30, 100 }, icone = "casserole" },
+		{ nom = "Batterie de cuisine", texte = "Touche le chasseur %d fois", raisons = { "lancer" }, paliers = { 5, 30, 100 }, icone = "casserole" },
 		{ nom = "Curieux", texte = "Fouille %d tiroirs", raisons = { "tiroir" }, paliers = { 20, 100, 300 }, icone = "piece" },
 		{ nom = "Gardien", texte = "Chasseur : attrape %d ratons", raisons = { "attrape" }, paliers = { 5, 25, 80 }, icone = "cerf" },
 		{ nom = "Tour du quartier", texte = "Lieux où tu as gagné : %d", raisons = { "lieu" }, paliers = { 1, 2, 3 }, icone = "ticket" },
@@ -372,7 +380,7 @@ local CONFIG = {
 		{ nom = "Gros bras", raisons = { "gros" }, min = 1, mot = "gros lot" },
 		{ nom = "Roi du butin", raisons = { "butin" }, min = 60, mot = "$" },
 		{ nom = "Gardien féroce", raisons = { "attrape" }, min = 1, mot = "capture" },
-		{ nom = "Main lourde", raisons = { "coup", "lancer" }, min = 2, mot = "coup" },
+		{ nom = "Main lourde", raisons = { "lancer" }, min = 2, mot = "coup" },
 		{ nom = "Aimant à hache", raisons = { "recu" }, min = 2, mot = "coup" },
 		{ nom = "Vide-tiroirs", raisons = { "tiroir" }, min = 2, mot = "tiroir" },
 		{ nom = "Petites mains", raisons = { "butin" }, min = 1, mot = "$" },
@@ -400,7 +408,6 @@ local CONFIG = {
 		{ id = 0, pieces = 5000, nom = "Montagne de pièces" },
 		-- Rôle et pouvoirs : ajoutés à la réserve du joueur (les mêmes s'achètent aussi en pièces, pour rester juste).
 		{ id = 0, stock = { ticket = 1 }, nom = "Être le chasseur", effet = "Tu es le chasseur à la prochaine partie" },
-		{ id = 0, stock = { boule = 2, fromage = 2 }, nom = "Panier du voleur", effet = "2 boules puantes et 2 fromages" },
 	},
 }
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
@@ -466,12 +473,12 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 76898495462275, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
 	cerf_cendre = 130055903071653, cerf_vert = 118952917307554, cerf_blanc = 119696726248351, cerf_noel = 91263850180265, cerf_hante = 104705221871469, cerf_demon = 115958822134125,
-	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 116035118733612, vestiaire = 132210684057492, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes
+	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 116035118733612, vestiaire = 132210684057492, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, berceuse = 102434961049318 }
+CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 0, rire = 0, souffle = 0, berceuse = 102434961049318 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
 	victoire = 101075010379028,
@@ -679,6 +686,27 @@ do
 		return true
 	end
 end
+-- Touché par un objet lancé : { durée, angles à l'instant t }, comme POSES dans Client. La jambe d'appui n'est pas citée : elle reste plantée.
+do
+	local function A(x, y, z)
+		return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+	end
+	CONFIG.Poses = {
+		effroi = { 1.7, function(t) -- la Créature : sur un pied, l'autre genou remonté, les deux mains devant le visage ; elle tremble, puis regarde entre ses doigts
+			local n, voit = math.noise(t * 17, 4.1) * 7, math.clamp((t - 0.8) / 0.4, 0, 1)
+			return {
+				Waist = A(15 + n * 0.4, -24, 7), Neck = A(-20 + voit * 16, 26 - voit * 10, -10 + voit * 16),
+				RightHip = A(84 + n, 0, -12), RightKnee = A(-122 - n), RightAnkle = A(20),
+				LeftShoulder = A(98 + n, 0, 26 - voit * 14), LeftElbow = A(112 - voit * 16), LeftWrist = A(38),
+				RightShoulder = A(74 - n, 0, -30), RightElbow = A(120), RightWrist = A(44),
+			}
+		end },
+		touche = { 1.1, function(t) -- le cerf et le Bouffon : la tête part, un bras se lève trop tard
+			local k = 1 - math.clamp((t - 0.5) / 0.6, 0, 1)
+			return { Waist = A(16 * k, 18 * k, 5 * k), Neck = A(26 * k, -28 * k, 16 * k), LeftShoulder = A(118 * k, 0, 14 * k), LeftElbow = A(108 * k) }
+		end },
+	}
+end
 -- À l'arrêt, chaque chasseur a ses manies. Une à la fois, jamais dans le même ordre, et tout cesse dès qu'il voit quelqu'un. `k` : 0 à 1, la manie s'installe puis passe ; `x` : secondes depuis son début. Rend de combien il s'accroupit.
 do
 	local function A(x, y, z)
@@ -819,7 +847,7 @@ Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore.|The Backrooms?
 DJ Poubelle|DJ Trashcan
 Quoi ? PARLE PLUS FORT !|What? SPEAK UP!
 Celui-là, je l'ai samplé dans un broyeur.|I sampled this one from a garbage crusher.
-Danse, {nom} ! Même lui, ça l'énerve. Et ça paie !|Dance, {nom}! It even annoys him. And it pays!
+Danse tant que t'es ici, {nom}. Là-bas, plus personne ne danse.|Dance while you're here, {nom}. Nobody dances over there.
 Je m'arrête quand la musique s'arrête.|I stop when the music stops.
 J'ai plus de genoux depuis mardi.|My knees have been gone since Tuesday.
 Il dort|He's asleep
@@ -875,23 +903,23 @@ Néons|Lights
 Les néons sautent, on ne te situe plus|The lights fail, nobody can place you
 LE COSTAUD|THE TANK
 Coup de rein|Heave
-5 places, pas 3. G : 6 s sans poids|5 slots, not 3. G: 6 s without weight
+Son sac a 5 places, pas 3|5 slots in the bag, not 3
 L'OMBRE|THE SHADOW
 Disparaître|Vanish
-On t'entend de bien moins loin. G : invisible 5 s|Heard from much closer only. G: invisible 5 s
+On t'entend de bien moins loin|Heard from much closer only
 LE CERVEAU|THE BRAIN
 Repérage|Scout
-Voit les prix de loin. G : le butin à travers les murs|Sees prices from afar. G: loot through walls
+Voit les prix de loin|Sees prices from afar
 LE CHAOS|CHAOS
 Mégaphone|Megaphone
-Fouille en silence. G : trois faux bruits|Searches silently. G: three fake noises
+Fouille les tiroirs en silence|Searches drawers silently
 Charge 4 objets dans la camionnette|Load 4 items into the van
 Relève ou libère 2 copains|Revive or free 2 friends
 Joue 3 parties|Play 3 rounds
 Fouille 4 tiroirs|Search 4 drawers
 Livre un gros lot|Deliver a jackpot
 Vole pour 250 $ de butin|Steal $250 of loot
-Touche le cerf 3 fois|Hit the deer 3 times
+Touche le chasseur avec 2 objets lancés|Hit the hunter with 2 thrown objects
 Gagne une partie|Win a round
 Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
 Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.|This bar is his sleep. Stop running and it drops.
@@ -901,7 +929,6 @@ Sac lourd, raton lent. Fais plusieurs voyages.|Heavy bag, slow raccoon. Make sev
 Courir s'entend. En discret ({discret}), silence… sauf sac plein.|Running is loud. Sneak ({discret}) for silence… unless your bag is full.
 Sors de sa vue, puis cache-toi dans une armoire.|Break his line of sight, then hide in a wardrobe.
 Un piège blesse. Une livraison soigne.|Traps wound. Deliveries heal.
-Danse sous son nez : il te suit, et ça paie.|Dance in front of him: he follows you, and it pays.
 À bout de souffle ! Marche un peu.|Out of breath! Walk a little.
 Copain à terre ! Près de lui, {tenir}.|Friend down! Next to them, {tenir}.
 Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.|Throw it ({frapper}): hit him to stun him, miss to lure him.
@@ -930,7 +957,7 @@ Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir.|If captured, you g
 croix, haut|D-pad up
 bouton lampe|flashlight button
 bouton des pas|footsteps button
-bouton du poing|fist button
+bouton lancer|throw button
 clic|click
 Maj|Shift
 stick gauche enfoncé|press left stick
@@ -981,7 +1008,6 @@ Montagne de pièces|Mountain of coins
 Être le chasseur|Be the hunter
 Tu es le chasseur à la prochaine partie|You're the hunter next round
 Panier du voleur|Burglar's basket
-2 boules puantes et 2 fromages|2 stink bombs and 2 cheeses
 Skins|Skins
 Chapeaux|Hats
 Accessoires|Accessories
@@ -1401,7 +1427,6 @@ Raton|Raccoon
 Chasseur|Hunter
 Maj : courir    Ctrl / C : discret|Shift: run    Ctrl / C: sneak
 Clic : frapper ou lancer    E : agir|Click: hit or throw    E: act
-G : capacité    T : boule puante    H : fromage|G: ability    T: stink bomb    H: cheese
 F : lampe    B : emote|F: flashlight    B: emote
 Clic : coup de hache    E : capturer, ouvrir|Click: axe    E: capture, open
 1 Flair   2 Charge   3 Piège|1 Scent   2 Charge   3 Trap
@@ -1717,11 +1742,33 @@ Il flotte et tient mal son pied de biche|Floats, and can't hold a crowbar
 Le petit du patron|The boss's kid
 Il dort debout. Surtout, ne pas le réveiller|Sleeps standing up. Do not wake him
 5. Joue avec les autres|5. Play with the others
-{emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes.|{emote} opens the wheel: signals only raccoons can see, and your emotes.
+Pas de griffes, pas de coups : tu n'as que ta lampe et ce que tu ramasses. {frapper} le lance.|No claws, no punches: all you have is your flashlight and what you pick up. {frapper} throws it.
 Le gros lot se porte à deux. Il vaut une fortune.|The big prize takes two to carry. It is worth a fortune.
 Fais du bruit loin des copains : le chasseur te suivra, toi.|Make noise away from your friends: the hunter will follow you.
 Maintiens B|Hold B
 Croix bas|D-pad down
+I'm so sorry|I'm so sorry
+Please don't look at me|Please don't look at me
+It wasn't me|It wasn't me
+I can't stop|I can't stop
+Is it five o'clock yet?|Is it five o'clock yet?
+I had a desk here|I had a desk here
+Don't cry. I tried that|Don't cry. I tried that
+Je t'entends respirer|I can hear you breathing
+Tu m'as réveillé|You woke me
+C'est chez moi, ici|This is my home
+Cours|Run
+Il en manque un|One is missing
+J'ai gardé leurs dents|I kept their teeth
+Je n'ai jamais dormi|I was never asleep
+Il fallait me laisser dormir|You should have let me sleep
+Tu ne ris pas ?|You're not laughing?
+Encore une fois|One more time
+Je connais ton prénom|I know your name
+Un, deux, trois…|One, two, three…
+On a commencé sans toi|We started without you
+Regarde, je ne bouge pas|Look, I'm not moving
+C'était drôle, non ?|That was funny, wasn't it?
 Le bouton danse|The dance button
 Par ici !|Over here!
 Il arrive !|He's coming!
@@ -1742,7 +1789,8 @@ Champ de vision|Field of view
 Large|Wide
 Taille de l'affichage|HUD size
 Grande|Large
-F : lampe    B : emote, maintenu : la roue|F: flashlight    B: emote, held: the wheel
+F : lampe|F: flashlight
+Clic : lancer    E : agir|Click: throw    E: act
 Il jette la recette de la nuit|He throws away the night's takings
 Marche lunaire|Moon stroll
 Il avance. Non, il recule|He walks forward. No, backwards

@@ -154,11 +154,6 @@ local MAINS = {
 		{ Vector3.new(0.3, 1.6, 0.3), rgb(120, 70, 40), CFrame.new(0, 0.5, 0), Enum.Material.Wood },
 		{ Vector3.new(0.3, 2.2, 2.2), rgb(40, 38, 48), CFrame.new(0, 2.3, 0) * TOURNE, Enum.Material.Metal, CYLINDRE },
 	},
-	marteau = {
-		{ Vector3.new(2, 0.7, 0.7), ENCRE, CFrame.new(0, -0.5, 1) * TOURNE, Enum.Material.Fabric, CYLINDRE },
-		{ Vector3.one * 0.85, PEAU, CFrame.new(0, 0.1, 0), nil, BOULE },
-		{ Vector3.new(0.34, 0.3, 0.3), PEAU, CFrame.new(-0.25, 0.25, -0.3), nil, BOULE },
-	},
 	arme = {
 		{ Vector3.new(2, 0.7, 0.7), ENCRE, CFrame.new(0, -0.5, 1) * TOURNE, Enum.Material.Fabric, CYLINDRE },
 		{ Vector3.one * 0.9, PEAU, CFrame.new(0, -0.4, 0), nil, BOULE },
@@ -180,10 +175,24 @@ local VRAIS = { -- modèles détaillés tenus à la place des pièces simples
 	Citrouille = { "Citrouille", CFrame.new(0, 0.65, -0.35) * CFrame.Angles(0, math.rad(20), 0) },
 	LampeTorche = { "LampeTorche", CFrame.new(0, 0.15, -0.6) },
 }
+local verre -- la vitre de la lampe : elle s'allume et s'éteint avec elle
 local function modele(nom, gauche)
 	local parts = {}
 	local function ajouter(p, cf, transparence)
 		table.insert(parts, { p, cf, transparence })
+	end
+	-- Les pattes sculptées, si le lot est là : elles remplacent la main et le bras ; l'objet à lancer reste le sien.
+	local lot, groupe = corps and corps:FindFirstChild("Poignes"), nom == "LampeTorche" and "Lampe" or nom == "poing" and (gauche and "LibreG" or "Libre") or nom ~= "arme" and nom ~= "poele" and "Coupe"
+	local zero = groupe and lot and lot:FindFirstChild("Zero")
+	for _, q in zero and lot:GetChildren() or {} do
+		local quoi = q.Name == groupe and "" or q.Name:sub(1, #groupe) == groupe and q.Name:sub(#groupe + 1)
+		if quoi and (quoi == "" or quoi == "Main" or quoi == "Griffe" or quoi == "Poil" or quoi == "Verre") then
+			local p = q:Clone()
+			p.CastShadow, p.Color, p.Parent = false, quoi == "" and p.Color or rgb(30, 25, 25), camera
+			ajouter(p, (groupe == "Coupe" and CFrame.new(0, 0.24, -0.3) or CFrame.identity) * CFrame.new(-zero:GetAttribute("Place").Position) * q:GetAttribute("Place"))
+			verre = quoi == "Verre" and p or verre
+			table.insert(quoi == "Main" and gants or quoi == "Poil" and manches or {}, p)
+		end
 	end
 	-- Vraie main et vrai avant-bras (ceux des personnages), doigts vers l'avant.
 	local function membre(nomMembre, taille, cf, liste, matiere)
@@ -203,7 +212,7 @@ local function modele(nom, gauche)
 		ajouter(p, cf * CFrame.Angles(math.rad(90), 0, 0) * (p:GetAttribute("Tour") or CFrame.identity)) -- le demi-tour de l'import, rendu
 		table.insert(liste, p)
 	end
-	for k, d in MAINS[nom] do
+	for k, d in zero and {} or MAINS[nom] do
 		local manche = d[2] == ENCRE or k == 1 and nom == "poele"
 		if membres and d[2] == PEAU then
 			if d[1].X > 0.7 then
@@ -217,7 +226,7 @@ local function modele(nom, gauche)
 			ajouter(piece(d[1], d[2], d[4], d[5], camera), d[3], d[6])
 		end
 	end
-	local vrai = corps and VRAIS[nom] and corps:FindFirstChild(VRAIS[nom][1])
+	local vrai = not (zero and groupe == "Lampe") and corps and VRAIS[nom] and corps:FindFirstChild(VRAIS[nom][1])
 	if vrai then
 		local copie = vrai:Clone()
 		copie:PivotTo(VRAIS[nom][2])
@@ -272,13 +281,6 @@ local function modele(nom, gauche)
 end
 local poingGauche, poingDroit, arme = modele("poing", true), modele("poing"), modele("arme")
 local poele = modele("poele")
-local mainMarteau = modele("marteau")
-local marteau = game:GetService("ReplicatedStorage"):WaitForChild("Marteau"):Clone()
-marteau.Parent = camera
-local function poserMarteau(cf) -- nil = caché loin sous la carte
-	mainMarteau(cf)
-	marteau:PivotTo(cf and cf * CFrame.new(0, -0.5, 0) * CFrame.Angles(0, math.rad(90), 0) or CFrame.new(0, -500, 0))
-end
 local lances = {} -- ce qu'on tient avant de le lancer
 for _, nom in { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
 	lances[nom] = modele(nom)
@@ -963,25 +965,25 @@ local function image(dt)
 	local tremble = UI.frisson(os.clock(), effroi)
 	local tenue = cf * CFrame.new(balanceX + tremble * 0.035, -balanceY + UI.frisson(os.clock() + 7, effroi) * 0.03, 0) * CFrame.Angles(0, 0, tremble * 0.03)
 	local cache = joueur:GetAttribute("Cache") == true
-	local aMarteau = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Marteau") ~= nil
 	local jet = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Projectile") or nil
 	for nom, poser in lances do
 		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
 	end
-	local eclaire = r == "intrus" and dedans and not cache and not porte and torche.Enabled
-	lampeTenue(eclaire and tenue * CFrame.new(-1.35, -1.15 + math.sin(temps + 1) * 0.07, -2.1) * CFrame.Angles(math.rad(4), math.rad(-7), 0) or nil)
-	-- Poings visibles quand un intrus court (la gauche tient la lampe).
-	local court = r == "intrus" and dedans and v > 10
+	local eclaire, court = r == "intrus" and dedans and not cache and not porte, r == "intrus" and dedans and v > 10 -- la lampe reste en patte, même éteinte : il n'a qu'elle
+	if verre and sens.verre ~= torche.Enabled then
+		sens.verre = torche.Enabled
+		verre.Material, verre.Color = sens.verre and Enum.Material.Neon or Enum.Material.Glass, sens.verre and rgb(255, 240, 206) or rgb(70, 72, 74)
+	end
+	sens.baisse = (sens.baisse or 0) + ((torche.Enabled and 0 or 1) - (sens.baisse or 0)) * math.min(dt * 9, 1)
+	local foulee = court and math.sin(temps) or 0
+	lampeTenue(eclaire and tenue * CFrame.new(-1.2 + foulee * 0.05, -0.96 + math.sin(temps + 1) * 0.05 - sens.baisse * 0.3 - math.abs(foulee) * 0.06, -1.86 + foulee * 0.1) * CFrame.Angles(math.rad(6 - sens.baisse * 26 + foulee * 4), math.rad(-9 + foulee * 3), math.rad(foulee * 5)) or nil)
+	-- La patte droite, vide, se voit quand il court ou qu'il a peur ; la gauche tient toujours la lampe.
 	local b = math.sin(temps)
-	-- Coup de poing : le bras part droit devant et revient.
 	coup = math.min(coup + dt / (r == "proprio" and CONFIG.ElanFrappe + 0.29 or 0.45), 1)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
-	local poing = r == "intrus" and dedans and not cache and not aMarteau and not jet and coup < 0.7
-	local jab = tenue * CFrame.new(1.1 - frappe * 0.8, -1.1 + frappe * 0.55, -1.7 - frappe * 1.7)
 	local effort = porte and math.sin(temps * 0.5) * 0.06 or 0
 	poingGauche(porte and tenue * CFrame.new(-1.35, -1.35 + effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(-14), 0) or court and not eclaire and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or nil)
-	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or poing and jab or effroi > 0.35 and not court and not cache and not aMarteau and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
-	poserMarteau(aMarteau and tenue * CFrame.new(1.9 - frappe * 1.3, -2.3 + math.sin(temps) * 0.06 + frappe * 0.6, -3.2 - frappe * 0.5) * CFrame.Angles(math.rad(-12 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil)
+	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local e = CONFIG.ElanFrappe
 		local t = coup * (e + 0.29)
@@ -1161,7 +1163,10 @@ local function demarche(c, cerf, t, discret)
 	if cerf then UI.vivant(p, c, t, pas) if not vraie then UI.ancrer(p, c) end end
 	return p
 end
-local function coupDeBras(t) -- le raton boxe ; les chasseurs : UI.coup
+for nom, d in CONFIG.Poses do
+	POSES[nom] = d
+end
+local function coupDeBras(t) -- le raton lance ; les chasseurs : UI.coup
 	local a = t < 0.1 and t / 0.1 or t < 0.18 and 1 - (t - 0.1) / 0.08 * 1.6 or -0.6 * (1 - (t - 0.18) / 0.27)
 	return { Waist = A(-14, -a * 24), Neck = A(10, a * 18), RightShoulder = A(88 - math.max(a, 0) * 50), RightElbow = A(math.max(a, 0) * 100) }
 end
@@ -1624,10 +1629,7 @@ local discret = creerAction("Discret", { K.LeftControl, K.C, K.ButtonB }, "discr
 local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", 1, 135, nil)
 local lampe = creerAction("Lampe", { K.F, K.DPadUp }, "lampe", 1, 87, nil)
 local danser = creerAction("Danser", { K.B, K.DPadDown }, "danse", 2, 85, nil)
--- Capacités : une pour le raton (G), cinq pour le cerf (1 à 5). Le HUD lit les mêmes touches.
-local boule = creerAction("Boule", { K.T, K.ButtonR1 }, "boule", 2, 137, "intrus")
-local fromage = creerAction("Fromage", { K.H, K.DPadRight }, "fromage", 2, 111, "intrus")
-local capacites = { creerAction("Pouvoir", { K.G, K.ButtonY }, "force", 2, 163, "intrus") }
+-- Capacités : cinq pour le cerf (1 à 5), aucune pour le raton. Le HUD lit les mêmes touches.
 local PLACES_CERF = { { 2, 189 }, { 1, 183 }, { 2, 163 }, { 2, 137 }, { 2, 111 } } -- la charge près du pouce
 for n, d in CONFIG.CapacitesCerf do
 	local a = creerAction("Cerf" .. n, { d.touche, d.bouton }, d.id, PLACES_CERF[n][1], PLACES_CERF[n][2], "proprio")
@@ -1654,10 +1656,11 @@ local function majTactile()
 		end
 	end
 	for _, t in tactiles do
-		t[1].Visible = tactile and (enPartie() and (t[2] == nil or t[2] == role()) or t[1].Name == "Danser" and not enPartie()) -- la roue des emotes, à la décharge aussi
+		t[1].Visible = tactile and (enPartie() and (t[2] == nil or t[2] == role()) and not (role() == "intrus" and (t[1].Name == "Danser" or t[1].Name == "Frapper" and not joueur:GetAttribute("Projectile"))) or t[1].Name == "Danser" and not enPartie()) -- la roue des emotes, à la décharge aussi
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
+joueur:GetAttributeChangedSignal("Projectile"):Connect(majTactile) -- le bouton « lancer » n'existe que les pattes pleines
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majTactile)
 
 -- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course ou la marche discrète, un autre l'arrête. À l'arrêt depuis un instant, la course retombe.
@@ -1770,25 +1773,13 @@ for a, quoi in { [courir] = "sprint", [discret] = "discret" } do
 end
 local prochainCoup = 0
 frapper.Pressed:Connect(function()
-	if not role() or not enPartie() or os.clock() < prochainCoup then
+	if not role() or not enPartie() or os.clock() < prochainCoup or role() == "intrus" and not joueur:GetAttribute("Projectile") then
 		return
 	end
-	prochainCoup = os.clock() + (role() == "intrus" and not joueur:GetAttribute("Marteau") and 1.2 or 0.9)
+	prochainCoup = os.clock() + 0.9
 	coup = 0
 	action:FireServer("frapper", camera.CFrame.LookVector)
 end)
-capacites[1].Pressed:Connect(function()
-	if role() == "intrus" and enPartie() then
-		action:FireServer("capacite", 1)
-	end
-end)
-for a, quoi in { [boule] = "boule", [fromage] = "fromage" } do
-	a.Pressed:Connect(function()
-		if role() == "intrus" and enPartie() then
-			action:FireServer(quoi)
-		end
-	end)
-end
 lampe.Pressed:Connect(function()
 	if enPartie() then
 		son(SONS.clic, 0.4)
@@ -1801,6 +1792,9 @@ end)
 do
 	local appui
 	danser.Pressed:Connect(function()
+		if enPartie() and role() == "intrus" then
+			return
+		end
 		if UI.roueOuverte then
 			UI.roue(false)
 			return
@@ -2779,6 +2773,7 @@ function EFFETS.attrape(proprio, enCage)
 		end)
 	end
 	UI.taire(1.2)
+	UI.murmure((CONFIG.Murmures[UI.traqueur()] or CONFIG.Murmures.cerf).fin, true)
 	task.wait(1.25) -- plus rien, ni image ni son : le vide après le cri
 	son(SONS.choc, 0.9)
 	UI.son(enCage and 9114884923 or 1839909461, enCage and 1.8 or 0.7) -- la cage se referme, ou un dernier accord
@@ -3115,7 +3110,7 @@ joueur:GetAttributeChangedSignal("Role"):Connect(function()
 	if role() then
 		for _, p in manches do
 			p.Color = joueur:GetAttribute("Manche") or ENCRE
-			p.Material = Enum.Material.SmoothPlastic
+			p.Material = p:GetAttribute("Place") and Enum.Material.Carpet or Enum.Material.SmoothPlastic
 		end
 		for _, p in gants do
 			p.Color = joueur:GetAttribute("Gants") or PEAU

@@ -19,7 +19,7 @@ le=lambda a,b,t,d=(0,0,0):V(*a)*(1-t)+V(*b)*t+V(*d) # un point le long d'un memb
 fibre=lambda w,g=0:np.sin(w*58+6*g)*.6*(.65+.35*np.sin(w*17+4*g))+np.sin(w*131+9*g)*.35 # la chair en filaments
 # ---- la tête : un visage d'homme, angoissé ; `o` : la bouche, de presque fermée (0) à démesurée (1)
 def tete(o):
-    D=.56*o;oy=1+.16*o;LEV=.05*min(o*2,1)
+    D=.56*o;oy=1+.16*o;col=float(ss(.35,1.,o));LEV=.05*min(o*2,1)
     def f(P0):
         P=sym(P0);x,y,z=P[...,0],P[...,1],P[...,2];g=B3(P0,5,3)
         m=uni(.09,ell(P,(0,3.655,-.69),(.232,.275,.31)),tub(P,[(0,3.56,-.80),(0,3.30,-.85)],[.200,.168],.06)) # crâne haut, face longue
@@ -28,7 +28,7 @@ def tete(o):
         m=uni(.09,m,tub(P,[COU+V(0,-.16,.08),(0,2.90,-.50),(0,3.28,-.62)],[.165,.118,.13],.07)) # un cou trop long
         m=uni(.035,m,tub(P,[(.045,2.50,-.44),(.085,2.86,-.60),(.168,3.30,-.66)],[.032,.036,.030],.03),cap(P,(.028,2.60,-.50),(.040,3.02-D*.25,-.70),.022,.026)) # les cordes du cou, la trachée
         m=uni(.045,m,cap(P,(.105,3.405,-.955),(.212,3.425,-.76),.034,.034),ell(P,(0,3.085-D,-.965),(.056,.046,.045))) # pommette, menton
-        m=uni(.030,m,tub(P,[(.030,3.625+.02*o,-1.002),(.095,3.605+.03*o,-.990),(.180,3.548+.02*o,-.905)],[.022,.030,.026],.02)) # des sourcils de détresse : hauts au milieu, bas dehors
+        m=uni(.030,m,tub(P,[(.030,3.625-.055*col,-1.002-.022*col),(.095,3.605+.012*col,-.990-.018*col),(.180,3.548+.075*col,-.905)],[.022+.012*col,.030+.008*col,.026],.02)) # des sourcils de détresse, hauts au milieu et bas dehors ; quand elle crie, c'est l'inverse : la colère
         m=moins(.07,m,ell(P,(.215,3.24-D*.3,-.925),(.062,.115+D*.3,.11)));m=moins(.040,m,ell(P,(.094,3.505,-1.035),(.076*oy,.068*oy,.085))) # joue creuse, orbite
         m=uni(.022,m,tub(P,[(0,3.555,-.985),(0,3.46,-1.035),(0,3.385,-1.075)],[.020,.021,.027],.02),ell(P,(0,3.368,-1.078),(.032,.028,.036)));m=uni(.016,m,ell(P,(.031,3.355,-1.045),(.022,.022,.030))) # un nez long
         m=moins(.008,m,ell(P,(.017,3.334,-1.066),(.010,.012,.022)))
@@ -152,7 +152,8 @@ def couleur(a,p,o,nn):
     if nom in OUV:
         u=OUV[nom];D=.56*u;e=np.hypot((x-.094)/1.15,(y-3.500))
         cer=(1-ss(.050,.098,e))*ss(-.86,-.93,z);c=c*(1-.66*cer)[:,None]+C(.20,.075,.115)*.66*cer[:,None] # des yeux rougis à force de veiller
-        ne=np.exp(-((x/.05)**2+((y-3.362)/.045)**2))*ss(-1.0,-1.05,z);c=c*(1-.5*ne)[:,None]+C(.36,.13,.15)*.5*ne[:,None]
+        ne=np.exp(-((x/.05)**2+((y-3.362)/.045)**2))*ss(-1.0,-1.05,z);c=c*(1-.78*ne)[:,None]+C(.13,.065,.08)*.78*ne[:,None]
+        ch=ss(.10,.17,x+.03*bruit(p*9,g+30))*ss(3.43,3.34,y+.05*bruit(p*5,g+31))*ss(-.60,-.70,z)+ss(3.00-D*.5,2.86-D*.6,y)*ss(2.52,2.66,y)*ss(-.44,-.52,z)*(1-ss(.05,.10,x));ch=np.clip(ch,0,1)*(.50+.38*u)*(.72+.28*np.clip(fi,-1,1));c=c*(1-ch)[:,None]+C(.47,.085,.075)*ch[:,None] # la chair à vif sous une peau trop tendue : les joues, la gorge
         b=3.212+.025*min(u*2,1);bo=np.sqrt((x/(.056+.036*u))**2+((y-b+D*.49)/(.010+.505*D+.004))**2);le_=(1-ss(1.0,1.55 if u<.1 else 1.22,bo))*ss(-.90,-.96,z);c=c*(1-.55*le_)[:,None]+C(.34,.16,.22)*.55*le_[:,None]
         noir=1-ss(1.05,1.16,np.sqrt((x/(.056+.036*u))**2+((y-b+D*.49)/(.010+.505*D))**2+((z+1.0)/(.075+.17*u))**2))
         noir=np.maximum(noir,1-ss(.9,1.15,np.sqrt((x-.017)**2+(y-3.334)**2+(z+1.066)**2)/.013)*1.)

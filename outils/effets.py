@@ -77,5 +77,38 @@ def berceuse(): # un air à nous, en la mineur, à trois temps, sur un peigne de
         if t>D-.3:break
     s+=.006*bande(R.normal(size=n),900,4200)*(1+.7*np.sign(np.sin(2*np.pi*9*np.arange(n)/F))) # le ressort qui grince
     o=salle(s,.3);s=o[:int(D*F)];s[-int(.5*F):]*=np.linspace(1,0,int(.5*F));ecrire('berceuse',s);print('berceuse',round(t,1),'s')
+# ---- la voix du cerf : un train d'impulsions (la gorge) et du souffle, passés dans un conduit vocal qui change de forme. Un vrai brame est grave, rauque, et sa hauteur casse.
+def gorge(f0,rauque): # f0 : hauteur à chaque échantillon ; `rauque` : 0 à 1, une impulsion sur deux s'affaiblit et le rythme tremble
+    n=len(f0);f=f0*(1+.022*rauque*np.interp(np.arange(n),np.arange(0,n,260),R.normal(size=len(np.arange(0,n,260)))));ph=np.cumsum(f)/F;k=np.floor(ph).astype(int);u=ph-k
+    amp=(1-.55*rauque*(k%2))*(1+.30*rauque*R.normal(size=k.max()+2)[k]);ouv=np.where(u<.62,np.sin(np.pi*u/.62)**2,0);return np.diff(ouv*amp,prepend=0)*18
+def conduit(s,cles): # cles : [(instant 0-1, [(fréquence, largeur, force)…])…] ; le spectre est remodelé tranche par tranche
+    from scipy.signal import stft,istft
+    q,t,Z=stft(s,F,nperseg=2048,noverlap=1536);t=t/t[-1];c=[x[0] for x in cles];env=np.zeros((len(q),len(t)))
+    for j in range(len(cles[0][1])):
+        fr,la,fo=(np.interp(t,c,[x[1][j][m] for x in cles]) for m in range(3));env+=fo/(1+((q[:,None]-fr)/la)**2)
+    return istft(Z*env,F,nperseg=2048,noverlap=1536)[1][:len(s)]
+def cave(s,duree,g): # la maison autour : une traîne longue, sourde
+    n=int(duree*F);r=bande(R.normal(size=n)*np.exp(-np.arange(n)/F/(duree/5)),90,2600);r/=np.sqrt((r**2).sum());m=len(s)+n;e=np.fft.irfft(np.fft.rfft(s,m)*np.fft.rfft(r,m),m);return np.concatenate([s,np.zeros(n)])+g*e
+courbe=lambda n,t,v:np.interp(np.linspace(0,1,n),t,v)
+def hurle(): # il monte, tient, casse, et redescend dans le ventre
+    n=int(3.7*F);f0=courbe(n,[0,.10,.26,.52,.60,.80,1],[74,96,186,208,132,112,58]);t=np.arange(n)/F;f0=f0*(1+.018*np.sin(2*np.pi*5.1*t)*courbe(n,[0,.3,1],[0,1,.6]));ra=courbe(n,[0,.2,.5,.6,1],[.9,.45,.55,1,1]);g=gorge(f0,ra)+.55*gorge(f0*.5,ra)
+    g*=1-.35*ra*(.5+.5*np.sin(2*np.pi*31*t+2*np.sin(2*np.pi*3.3*t)));b=bande(R.normal(size=n),180,5200);s=g/g.std()+.34*b/b.std()*(.4+.6*ra)
+    s=conduit(s,[(0,[(250,70,1),(520,110,.6),(1500,260,.16),(2700,500,.05)]),(.25,[(420,90,1),(860,150,.8),(1900,320,.30),(3100,600,.10)]),(.55,[(480,100,1),(980,170,.85),(2050,340,.32),(3200,600,.11)]),(.75,[(330,90,1),(640,140,.7),(1650,320,.20),(2900,600,.06)]),(1,[(210,70,1),(430,110,.5),(1300,300,.10),(2500,600,.03)])])
+    s*=courbe(n,[0,.05,.22,.55,.62,.9,1],[0,.35,.85,1,.75,.42,0]);s=np.tanh(1.7*s/np.abs(s).max());ecrire('hurle',cave(s,2.2,.5));print('hurle')
+def rire(): # sept secousses de gorge, de plus en plus lentes et basses ; ce n'est pas un rire d'homme
+    n=int(3.0*F);s=np.zeros(n);t=.05
+    for i in range(7):
+        d=.17+.014*i;m=int(d*F);f=np.linspace(128-9*i,92-7*i,m)*R.uniform(.96,1.05);ra=np.full(m,.75);e=np.sin(np.pi*np.linspace(0,1,m)**.6)**1.3;b=bande(R.normal(size=m),350,5200);x=(gorge(f,ra)+.5*gorge(f*.5,ra));x=x/x.std()+(1.1*np.exp(-np.arange(m)/F/.035)+.25)*b/b.std()
+        k=int(t*F);s[k:k+m]+=x*e*(1-.085*i)*R.uniform(.85,1.1);t+=d+.085+.035*i*R.uniform(.7,1.2)
+        if t>2.7:break
+    k=int(min(t+.05,2.5)*F);m=n-k;b=bande(R.normal(size=m),250,3000);s[k:]+=.5*b/b.std()*np.sin(np.pi*np.linspace(0,1,m))**2 # il reprend son souffle
+    s=conduit(s,[(0,[(430,90,1),(1010,150,.8),(2100,330,.30),(3300,600,.10)]),(1,[(340,90,1),(800,150,.65),(1800,330,.20),(3000,600,.06)])]);s=np.tanh(1.5*s/np.abs(s).max());ecrire('rire',cave(s,1.3,.34));print('rire')
+def souffle(): # une bête lourde qui respire par le nez : l'air entre, un temps, et sort avec un râle. Se répète sans couture.
+    n=int(4.76*F);t=np.linspace(0,1,n);inn=np.interp(t,[0,.02,.16,.30,.37,1],[0,.15,.62,.70,0,0]);ex=np.interp(t,[0,.44,.47,.55,.75,.94,1],[0,0,1,.80,.42,.06,0]);b=bande(R.normal(size=n),120,6000);b/=b.std();x=np.arange(n)/F
+    A=conduit(b*inn,[(0,[(420,160,1),(1150,260,.8),(2600,500,.45)]),(.35,[(640,180,1),(1500,300,.9),(3000,600,.5)]),(1,[(640,180,1),(1500,300,.9),(3000,600,.5)])]);gr=gorge(courbe(n,[0,.44,.6,1],[52,58,44,36]),np.ones(n));gr/=gr.std()
+    B=conduit(b*ex+.55*gr*ex**1.4*(.6+.4*np.sin(2*np.pi*23*x+1.5*np.sin(2*np.pi*2.1*x))),[(0,[(300,110,1),(780,200,.6),(1900,420,.22)]),(.5,[(300,110,1),(780,200,.6),(1900,420,.22)]),(1,[(210,90,1),(560,170,.4),(1500,400,.10)])]);ecrire('souffle',A/np.abs(A).max()*.55+B/np.abs(B).max());print('souffle')
+def voix():hurle();rire();souffle()
 if __name__=='__main__':
-    os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire();berceuse()
+    import sys
+    if sys.argv[1:]==['voix']:voix();sys.exit()
+    os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire();berceuse();voix()

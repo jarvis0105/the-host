@@ -3134,7 +3134,7 @@ return function(o)
 			return
 		end
 		local cerf = m.proprio == joueur
-		if cerf and (os.clock() < m.reveil or os.clock() < m.sonne) or not cerf and (m.intrus[joueur] ~= "actif" or n ~= 1) then
+		if cerf and (os.clock() < m.reveil or os.clock() < m.sonne) or not cerf and (CONFIG.RatonSobre or m.intrus[joueur] ~= "actif" or n ~= 1) then
 			return
 		end
 		if cerf and P.statue(joueur) then -- toute autre touche le fait bouger ; la 5, elle, ne fait que ça
@@ -3852,6 +3852,9 @@ return function(o)
 	end
 	function P.mimer(joueur, id) -- la touche B : un signal, une emote qu'on possède, ou celle qui est équipée
 		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+		if CONFIG.RatonSobre and joueur:GetAttribute("EnPartie") and joueur:GetAttribute("Role") == "intrus" then
+			return
+		end
 		local e, signal = etat[joueur], nil
 		for _, s in CONFIG.Signaux do
 			signal = signal or s.id == id and s
@@ -3948,7 +3951,6 @@ return function(o)
 			aider(j, "souffle", e.endurance < 5)
 			aider(j, "lancer", j:GetAttribute("Projectile") ~= nil)
 			aider(j, "gros", m.gros ~= nil and (racine(j).Position - m.gros.objet.Position).Magnitude < 13)
-			aider(j, "narguer", #m.ordre > 1 and t > m.reveil + 60 and #e.sac == 0 and d < 45)
 			aider(j, "sac", #e.sac > 0)
 			aider(j, "butin", t > m.debut + 9 and #e.sac == 0)
 		end

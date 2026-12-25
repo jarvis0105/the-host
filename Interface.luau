@@ -291,6 +291,21 @@ end
 
 -- La peur par l'oreille, chez soi seulement : un grondement sourd, des bruits au loin qui ne veulent rien dire, et lui, qu'on entend respirer avant de le voir.
 -- En embuscade, il ne s'entend pas. `f` : Frayeurs, dans Config.
+-- Une phrase qui se tape toute seule dans un coin de l'écran, puis s'efface. `bas` : au milieu, en bas (quand on est pris).
+function UI.murmure(mots, bas)
+	local ecran = UI.ecran("Murmure", bas and 90 or 9, true)
+	local t = Instance.new("TextLabel")
+	t.BackgroundTransparency, t.FontFace, t.TextSize, t.TextColor3, t.TextStrokeTransparency = 1, UI.HUD, bas and 34 or 25, Color3.fromRGB(226, 218, 206), 0.75
+	t.AnchorPoint, t.Size, t.TextTransparency, t.Text, t.Parent = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0, 44), bas and 0.05 or 0.3, mots, ecran
+	local ici = bas and Vector2.new(0.5, 0.86) or Vector2.new((math.random() < 0.5 and 0.24 or 0.76) + (math.random() - 0.5) * 0.1, 0.3 + math.random() * 0.3)
+	t.Position = UDim2.fromScale(ici.X, ici.Y)
+	local n = #t.Text
+	t.MaxVisibleGraphemes = 0
+	UI.animer(t, n * 0.075, { MaxVisibleGraphemes = n }, Enum.EasingStyle.Linear)
+	UI.animer(t, n * 0.075 + 2.2, { Position = UDim2.fromScale(ici.X, ici.Y - 0.012) }, Enum.EasingStyle.Linear) -- il flotte, à peine
+	task.delay(n * 0.075 + 1.4, UI.animer, t, 0.9, { TextTransparency = 1, TextStrokeTransparency = 1 })
+	Debris:AddItem(ecran, n * 0.075 + 2.4)
+end
 function UI.hanter(f)
 	local dossier = Instance.new("Folder") -- à part : `taire` arrête ce qui est posé dans le script
 	dossier.Name, dossier.Parent = "Frayeur", script
@@ -300,7 +315,7 @@ function UI.hanter(f)
 		return s
 	end
 	local fond = boucle(f.fond)
-	local voix, souffle, chez
+	local voix, souffle, chez, mots, parle
 	local poursuivi, calme, dernier, prochain, suite = false, 0, -60, 0, 0
 	local function pres(ici) -- le chasseur le plus proche, s'il ne se cache pas
 		local mieux, distance = nil, f.portee
@@ -350,6 +365,10 @@ function UI.hanter(f)
 			end
 		end)
 		voix, prochain = f.souffle[chasseur] or f.souffle.cerf, os.clock() + f.tous[1]
+		if voix == f.souffle.cerf and CONFIG.Effets.souffle > 0 then
+			voix = { CONFIG.Effets.souffle, 1.1 }
+		end
+		mots, parle = CONFIG.Murmures[chasseur], os.clock() + CONFIG.Murmures.tous[1]
 	end
 	function H.tic() -- appelé à chaque image, agit quatre fois par seconde
 		local t = os.clock()
@@ -365,6 +384,10 @@ function UI.hanter(f)
 		if calme > 0 and t > calme then
 			calme = 0
 			UI.animer(fond, 8, { Volume = f.fond[2] })
+		end
+		if mots and t > parle then -- tiré au sort, jamais lié à la place du chasseur : ce n'est pas une alerte
+			parle = t + CONFIG.Murmures.tous[1] + math.random() * (CONFIG.Murmures.tous[2] - CONFIG.Murmures.tous[1])
+			UI.murmure(mots[math.random(#mots)])
 		end
 		if t > prochain then
 			prochain = t + f.tous[1] + math.random() * (f.tous[2] - f.tous[1])
@@ -1980,6 +2003,42 @@ function UI.visage(visages, ouvre)
 		end
 	end
 end
+-- La voix du cerf : il hurle, la gueule au plafond, quand il voit quelqu'un (une fois toutes les 40 s au plus) ; il rit quand un raton tombe. `p` : sa pose, déjà calculée.
+local function crier(p, c, t)
+	if c.genre ~= "cerf" or not c.pieces.Head or CONFIG.Effets.hurle == 0 then
+		return 0
+	end
+	local v = c.voix or { hurle = -99, rire = -99, a = 0, bas = 0 }
+	c.voix = v
+	if t > v.a then
+		v.a = t + 0.2
+		local bas = 0
+		for _, j in Players:GetPlayers() do
+			bas += j:GetAttribute("Statut") == "aterre" and 1 or 0
+		end
+		local quoi = bas > v.bas and t > v.rire + 6 and "rire" or c.fixe > 0.3 and t > v.hurle + 40 and t > v.rire + 5 and "hurle"
+		v.bas = bas
+		if quoi then
+			v[quoi] = t
+			local s = Instance.new("Sound")
+			s.Name, s.SoundId, s.SoundGroup, s.Volume, s.PlaybackSpeed = "Voix", "rbxassetid://" .. CONFIG.Effets[quoi], UI.effets, quoi == "hurle" and 1.5 or 1.2, 0.94 + math.random() * 0.1
+			s.RollOffMode, s.RollOffMinDistance, s.RollOffMaxDistance, s.Parent = Enum.RollOffMode.InverseTapered, 14, quoi == "hurle" and 230 or 110, c.pieces.Head
+			s:Play()
+			Debris:AddItem(s, 8)
+		end
+	end
+	local h, r = t - v.hurle, t - v.rire
+	if h < 3.4 and p.Neck and p.Waist then -- le buste se cambre, la tête bascule, tout vibre
+		local k = math.min(h / 0.5, 1) * math.clamp((3.4 - h) / 0.8, 0, 1)
+		p.Waist, p.Neck = p.Waist * CFrame.Angles(math.rad(17 * k), 0, 0), p.Neck * CFrame.Angles(math.rad(30 * k + math.sin(t * 47) * 1.2 * k), 0, math.rad(math.sin(t * 3) * 6 * k))
+		return 40 * k
+	elseif r < 2.8 and p.Neck and p.Waist then -- les épaules sautent à chaque secousse
+		local k, saut = math.clamp((2.8 - r) / 0.8, 0, 1), math.abs(math.sin(r * 11.5 - r * r * 0.9))
+		p.Waist, p.Neck = p.Waist * CFrame.new(0, 0.07 * saut * k, 0) * CFrame.Angles(math.rad(-6 * saut * k), 0, 0), p.Neck * CFrame.Angles(math.rad((10 - 12 * saut) * k), 0, math.rad(15 * k))
+		return (8 + 24 * saut) * k
+	end
+	return 0
+end
 -- Ce qui les rend vivants, par-dessus leur démarche : la cage qui se gonfle, le visage de la Créature, les grelots du Bouffon.
 function UI.vivant(p, c, t, pas)
 	local tete = c.articulations.Neck and c.articulations.Neck.Attachment1
@@ -2011,6 +2070,7 @@ function UI.vivant(p, c, t, pas)
 			crin.Size = c.crin * Vector3.new(1 + g + c.herisse * 0.13, 1 + c.herisse * 0.05, 1 + g * 1.6 + c.herisse * 0.16)
 		end
 	end
+	local ouvert = crier(p, c, t)
 	local crie, depuis = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19, t - (c.coup or -9)
 	local m = c.pieces.Machoire
 	local tic = math.abs(c.casse or 0) > 8 or c.fixe > 0.3
@@ -2029,6 +2089,7 @@ function UI.vivant(p, c, t, pas)
 		if c.charniere then
 			c.repos = c.repos or c.charniere.C0
 			local but = depuis < 1.1 and 36 or crie and 20 + math.sin(t * 8.5) * 5 or math.abs(c.casse or 0) > 8 and math.abs(math.sin(t * 34)) * 8 or 1.6 + ((c.souffle or 0) + 1) * 1.7
+			but = ouvert > 1 and ouvert or but
 			c.ouvre = c.ouvre or 0
 			c.ouvre += (but - c.ouvre) * math.clamp((t - (c.ouvreA or t)) * (but > c.ouvre and 16 or 9), 0, 1)
 			c.ouvreA = t

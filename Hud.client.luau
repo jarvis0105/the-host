@@ -436,26 +436,11 @@ local function majBande()
 end
 
 -- Capacités, avec leurs touches.
-local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos = "megaphone" }
-local tuiles = {
-	classe = capacite(raton, "", "force", "G", -132, Enum.KeyCode.ButtonY, "Pouvoir"),
-	frapper = capacite(raton, "", "poing", "Clic", -44, Enum.KeyCode.ButtonR2, "Frapper"),
-	boule = capacite(raton, "Boule", "boule", "T", 44, Enum.KeyCode.ButtonR1, "Boule"),
-	fromage = capacite(raton, "Fromage", "fromage", "H", 132, Enum.KeyCode.DPadRight, "Fromage"),
-}
-au("Classe", function()
-	local id = joueur:GetAttribute("Classe") or "Carry"
-	tuiles.classe.dessin, tuiles.classe.nom.Text = DESSIN_CLASSE[id], CONFIG.Classes[id].nom
-	teinter(tuiles.classe, tuiles.classe.teinte or H.OS)
-end)
--- Ce qu'on tient : poing, marteau ou objet à lancer.
-local function majMain()
-	tuiles.frapper.dessin = joueur:GetAttribute("Projectile") and "lancer" or joueur:GetAttribute("Marteau") and "marteau" or "poing"
-	tuiles.frapper.nom.Text = joueur:GetAttribute("Projectile") and "Lancer" or "Frapper"
-	teinter(tuiles.frapper, H.OS)
+local tuiles = { frapper = capacite(raton, "Lancer", "lancer", "Clic", 0, Enum.KeyCode.ButtonR2, "Frapper") } -- le raton n'a que ce qu'il ramasse
+local function majMain() -- rien dans les pattes, rien à l'écran
+	tuiles.frapper.cadre.Visible = joueur:GetAttribute("Projectile") ~= nil
 end
 au("Projectile", majMain)
-au("Marteau", majMain)
 
 -- Souffle et bruit qu'on fait : ils vont ensemble, courir coûte l'un et trahit l'autre.
 local marche = groupe(raton, UDim2.fromOffset(300, 20), UDim2.new())
@@ -1097,7 +1082,6 @@ RunService.Heartbeat:Connect(function()
 				points[j] = nil
 			end
 		end
-		majCapacite(tuiles.classe, joueur:GetAttribute("Recharge1"), CONFIG.Classes[joueur:GetAttribute("Classe") or "Carry"].recharge)
 		local or_ = tresor()
 		filon.Visible = or_ ~= nil
 		if or_ then

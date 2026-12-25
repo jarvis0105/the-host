@@ -663,7 +663,7 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		end
 	else
 		local TOUCHES = {
-			"Raton", "Maj : courir    Ctrl / C : discret", "Clic : frapper ou lancer    E : agir", "G : capacité    T : boule puante    H : fromage", "F : lampe    B : emote, maintenu : la roue",
+			"Raton", "Maj : courir    Ctrl / C : discret", "Clic : lancer    E : agir", "F : lampe",
 			"Chasseur", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
