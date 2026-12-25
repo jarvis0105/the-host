@@ -5,9 +5,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "brouillon : enregistre une version sans la montrer aux joueurs ; en ligne : la publie"
+        description: "brouillon : enregistre une version sans la montrer aux joueurs ; en ligne : la publie ; examen : joue outils/examen.luau dans une copie fermée de la place, sans rien changer"
         type: choice
-        options: [brouillon, en ligne]
+        options: [brouillon, en ligne, examen]
         default: brouillon
 permissions:
   contents: read
@@ -27,7 +27,24 @@ jobs:
           node verif.mjs
           node lire_place.mjs | tee /tmp/place.txt
           test "$(grep -c identique /tmp/place.txt)" -eq 12
+      - name: Examiner dans Roblox
+        if: inputs.mode == 'examen'
+        env:
+          CLE: ${{ secrets.ROBLOX_API_KEY }}
+          PLACE: "92975617145601"
+        run: |
+          api() { curl -sS --fail-with-body --max-time 120 -H "x-api-key: $CLE" "$@"; }
+          U=$(curl -sS "https://apis.roblox.com/universes/v1/places/$PLACE/universe" | jq -er .universeId)
+          op=$(jq -n --rawfile s outils/examen.luau '{script: $s, timeout: "120s"}' | api -X POST -H "content-type: application/json" --data @- "https://apis.roblox.com/cloud/v2/universes/$U/places/$PLACE/luau-execution-session-tasks") || { echo "::error::Refus de Roblox : $op"; exit 1; }
+          p=$(jq -er .path <<<"$op")
+          for _ in $(seq 40); do
+            sleep 4
+            r=$(api "https://apis.roblox.com/cloud/v2/$p") || continue
+            case $(jq -r .state <<<"$r") in COMPLETE) echo "EXAMEN $(jq -c '.output.results' <<<"$r")"; exit 0;; FAILED|CANCELLED) echo "::error::$(jq -c .error <<<"$r")"; exit 1;; esac
+          done
+          echo "::error::Pas de réponse"; exit 1
       - name: Envoyer à Roblox
+        if: inputs.mode != 'examen'
         env:
           CLE: ${{ secrets.ROBLOX_API_KEY }}
           PLACE: "92975617145601"
