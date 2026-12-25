@@ -262,7 +262,7 @@ def collerette(nom,v,t,haut,bout,n,ep=.035,jeu=.05,graine=1,axe=(0,0)): # une ra
         for a in range(n):o,p=q*n+a,q*n+(a+1)%n;w=((q+1)%m)*n;T+=[(o,p,w+(a+1)%n),(o,w+(a+1)%n,w+a)]
     T=np.array(T);x=A[T]
     if np.einsum('ij,ij->i',x[:,0]-A.mean(0),np.cross(x[:,1]-A.mean(0),x[:,2]-A.mean(0))).sum()<0:T=T[:,::-1]
-    N=np.concatenate([d+V(0,.25 if q<3 else -.4,0) for q in range(m)]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute(nom,A,T,N)
+    N=np.concatenate([d+V(0,.25 if q<3 else -.4,0) for q in range(m)]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute(nom,A,T[:-2*n],N) # la dernière bande est sous la peau : inutile
 def buste():
     C=RM.corps();ov=lambda x,y,a:(x/.6)**2+((y+.36)/.98)**2+.12*(np.abs((a*3.6)%1-.5)*2-.5)<1
     def ventre(c,k,d):y=c[:,1]*k+d;return ov(c[:,0],y,np.arctan2(c[:,0],-(y+.36)))&(c[:,2]<-.05)
