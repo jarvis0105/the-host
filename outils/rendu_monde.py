@@ -67,6 +67,8 @@ for p in P:
         if p['g'].startswith(('ratons/','vestiaire/')): # sans texture : la couleur de la pièce, comme dans Roblox
             k=(p['g'],p['m'],tuple(round(v,2) for v in p['c']))
             if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(sculptures.poil(mat(p['c'],p['m']=='Neon',p['m'],0,1),p['c'],'vestiaire_usure.png' if p['g'][0]=='v' else 'ratons_poil.png') if me.uv_layers and p['m'] not in('Neon','Glass') else mat(p['c'],p['m']=='Neon',p['m'],0,1))
+            if os.environ.get('ROSE'): # l'envers des faces en rose vif : ce qui serait un trou dans Roblox
+                t=cache[k].materials[0]=cache[k].materials[0].copy();N=t.node_tree.nodes;b=N.get('Principled BSDF');g=N.new('ShaderNodeNewGeometry');e=N.new('ShaderNodeEmission');e.inputs[0].default_value=(1,0,.6,1);e.inputs[1].default_value=4;m_=N.new('ShaderNodeMixShader');u_=next(n for n in N if n.type=='OUTPUT_MATERIAL');L_=t.node_tree.links.new;L_(g.outputs['Backfacing'],m_.inputs[0]);L_(b.outputs[0],m_.inputs[1]);L_(e.outputs[0],m_.inputs[2]);L_(m_.outputs[0],u_.inputs[0])
             if os.environ.get('ENVERS'): # comme Roblox : l'envers d'une face ne s'affiche pas
                 t=cache[k].materials[0];N=t.node_tree.nodes;b=N.get('Principled BSDF');g=N.new('ShaderNodeNewGeometry');i=N.new('ShaderNodeMath');i.operation='SUBTRACT';i.inputs[0].default_value=1;t.node_tree.links.new(g.outputs['Backfacing'],i.inputs[1]);t.node_tree.links.new(i.outputs[0],b.inputs['Alpha'])
             me=cache[k]

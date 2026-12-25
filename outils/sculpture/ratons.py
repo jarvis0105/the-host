@@ -165,6 +165,18 @@ def humeurs(F,P): # les expressions : des bouches, des sourcils, des paupières 
     tube('Head.JoieD',[(x,y,z(x,y,.05)) for x,y in((.3,.2),(.36,.31),(.46,.38),(.57,.38),(.68,.31),(.76,.21))],[.018,.034,.04,.04,.034,.016],6)
     lid=lambda P_:np.maximum(sup(P_,(.52,.33,-.72),(.25,.27,.23),2),(.36-.3*(P_[...,0]-.52))-P_[...,1]);volume(('Head.PaupiereD',),lid,(.2,.2,-1.1),(.85,.7,-.4),.026,170)
     for q in('Inquiet','Haut','Joie','Paupiere'):miroir('Head.'+q+'D','Head.'+q+'G')
+def sans_miettes(v,t,z,part=.02): # une tache de couleur isolée prend la couleur d'autour : pas de miettes noires près des oreilles
+    from scipy.sparse import coo_matrix
+    from scipy.sparse.csgraph import connected_components
+    k={};u=np.array([k.setdefault(tuple(q),len(k)) for q in np.round(v,4)])[t];e=np.sort(np.concatenate([u[:,[0,1]],u[:,[1,2]],u[:,[2,0]]]),1);f=np.tile(np.arange(len(t)),3);o=np.lexsort((e[:,1],e[:,0]));e,f=e[o],f[o];p=(e[1:]==e[:-1]).all(1);a,b=f[:-1][p],f[1:][p]
+    s=np.linalg.norm(np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]),axis=1);z=z.copy()
+    for _ in range(4):
+        m=z[a]==z[b];c=connected_components(coo_matrix((np.ones(m.sum()),(a[m],b[m])),shape=(len(t),)*2),directed=False)[1];S=np.bincount(c,s);petit=S[c]<part*s.sum();n=0
+        for i in np.unique(c[petit]):
+            g=c==i;w=np.concatenate([z[b[g[a]&~g[b]]],z[a[g[b]&~g[a]]]])
+            if len(w):z[g]=np.bincount(w).argmax();n+=1
+        if not n:break
+    return z
 def tete():
     dents=lambda u,n,a:a*(np.abs((u*n)%1-.5)*2-.5) # les bords de couleur finissent en pointes de poil
     def zone(c): # aux unités du fichier : 0 gris, 1 noir, 2 beige
@@ -172,11 +184,17 @@ def tete():
         arc=np.where(x<8.8,39.2+.41*x,42.8-(x-8.8)*1.1);bas=np.interp(x,[0,1.6,3,6,9,12],[38.9,38.6,37.7,37.3,36.6,37.8])
         m[(y<bas+dents(x,.55,.8))&(z<-.6+dents(y,.6,2.4))&(y>33.8)]=2
         m[(y>=arc)&(y<arc+3.1-.16*x+dents(x,.5,1.1))&(x>.7)&(x<10.4)&(z<1)]=2
-        m[(y>=bas)&(y<arc)&(z<2.4+dents(y,.5,2.4))&(x<12)]=1
+        m[(y>=bas)&(y<arc)&(z<-1.6+dents(y,.5,1.8))&(x<12)]=1
         m[(x<.75+.16*cl(y-39,0,5)-.55*cl(y-45,0,9))&(y>38.8)&(z<0)]=1;return m
-    v,t=RM.tete();o,q=RM.oreille(v,t);w,k=RM.sans_oreilles(v,t);w,k=affiner(w,k);z=zone(w[k].mean(1));w=RM.tet(w);F=(w,k)
+    v,t=RM.tete();o,q=RM.oreille(v,t);w,k=RM.sans_oreilles(v,t);w,k=affiner(w,k);z=sans_miettes(w,k,zone(w[k].mean(1)));w=RM.tet(w);F=(w,k)
     peau(('Head.Poil','Head.Noir','Head.Blanc'),w,k,4200,lambda c:z)
+    m0=(w.min(0)+w.max(0))/2;peau(('Head.Poil',),(w-m0)*.95+m0,k,460) # une doublure : deux fentes de la joue, là où l'oreille a été coupée, laissaient voir au travers
     o,q=affiner(o,q);creux=lambda c:0
+    w0,k0=RM.sans_oreilles(v,t);w0,k0=affiner(w0,k0);from scipy.spatial import cKDTree
+    m=np.zeros_like(w0);g=np.cross(w0[k0[:,1]]-w0[k0[:,0]],w0[k0[:,2]]-w0[k0[:,0]])
+    for i in range(3):np.add.at(m,k0[:,i],g)
+    m/=np.linalg.norm(m,axis=1)[:,None]+1e-9;c=w0[k0].mean(1);m*=np.sign(((c-c.mean(0))*g).sum()) # la base de l'oreille suivait la peau du crâne, au même niveau : cela clignote. Elle passe dessous.
+    d,i=cKDTree(w0).query(o);h=((o-w0[i])*m[i]).sum(1);bas=(d<1.2)&(h<.30);o=o-m[i]*(np.where(bas,.9*np.clip((.30-h)/.30,0,1)+.0,0))[:,None];q=q[~(bas&(h<.12))[q].all(1)];u_,j_=np.unique(q,return_inverse=True);o,q=o[u_],j_.reshape(-1,3) # et ce qui n'était qu'un double du crâne s'en va
     nn=np.cross(o[q[:,1]]-o[q[:,0]],o[q[:,2]]-o[q[:,0]]);nn/=np.linalg.norm(nn,axis=1)[:,None]+1e-9;c=o[q].mean(1);z2=((np.hypot((c[:,0]-9.3)/1.75,(c[:,1]-46.7)/2.25)<1)&(c[:,2]<1.2)).astype(int)
     peau(('Head.OreilleD','Head.PavillonD'),RM.tet(o),q,620,lambda c:z2)
     for q in('Oreille','Pavillon'):miroir('Head.'+q+'D','Head.'+q+'G')
@@ -239,22 +257,18 @@ def buste():
     boule('RightUpperArm.Poil',(0,.2,0),(.36,.4,.38),14);boule('RightLowerArm.Noir',(0,.24,0),(.25,.25,.26),10)
     for q in[k for k in PIECES if k.startswith('Right')]:miroir(q,'Left'+q[5:])
 # --- la queue : sept anneaux, chacun à la cote 1 x 1 x .45 ; le bord de chacun finit en grandes pointes sur le suivant
-def queue():
+def queue(): # sept anneaux fermés, emboîtés : le bord de chacun finit en grandes pointes, et son fond est plein (une coque ouverte serait trouée vue de derrière)
     for k in range(1,8):
-        n=9;A=[];T=[];rr=[(.4,-.3),(.5,-.05),(.5,.14)] if k<7 else [(.44,-.3),(.42,0),(.26,.3)]
-        for r,z in rr:
-            for a in range(2*n):t=(a+k*.5)*math.pi/n;A.append((r*math.cos(t),r*math.sin(t),z))
-        for q in range(len(rr)-1):
-            for a in range(2*n):o,p=q*2*n+a,q*2*n+(a+1)%(2*n);T+=[(o,p,p+2*n),(o,p+2*n,o+2*n)]
-        b=(len(rr)-1)*2*n
-        if k<7:
-            for a in range(n): # une pointe tous les deux sommets, légèrement décollée
-                t=(2*a+1+k*.5)*math.pi/n;i=len(A);d=.1*math.sin(a*2.4+k);A+=[(.56*math.cos(t),.56*math.sin(t),.5+d),(.4*math.cos(t),.4*math.sin(t),.12)];x,y,z=b+2*a,b+2*a+1,b+(2*a+2)%(2*n);T+=[(x,y,i),(y,z,i),(z,i+1,i),(i+1,x,i)]
-        else:
-            i=len(A);A.append((0,.03,.72));T+=[(b+a,b+(a+1)%(2*n),i) for a in range(2*n)]
-        A,T=np.array(A,float),np.array(T);N=A*V(1,1,0)+V(0,0,.06 if k<7 else .12);N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;g=np.cross(A[T[:,1]]-A[T[:,0]],A[T[:,2]]-A[T[:,0]]);c=A[T].mean(1)*V(1,1,0)
-        if (g[:20]*c[:20]).sum()<0:T=T[:,::-1]
-        ajoute('Queue%d'%k,A,T,N)
+        n=18;an=(np.arange(n)+k*.5)*math.pi/9;c,s=np.cos(an),np.sin(an);pt=np.arange(n)%2==1;d=.1*np.sin(np.arange(n)*1.2+k)
+        if k<7:P=[(.40,-.30),(.50,-.05),(.50,.12),(np.where(pt,.57,.485),np.where(pt,.50+d,.17)),(np.where(pt,.40,.36),np.where(pt,.16,.10))]
+        else:P=[(.44,-.30),(.42,.0),(.27,.30),(.10,.56)]
+        R_=[np.stack([c*r,s*r,np.zeros(n)+z],1) for r,z in P];A=np.concatenate(R_+[V(0,0,P[0][1])[None],V(0,0,.05 if k<7 else .72)[None]]);m=len(P);T=[]
+        for q in range(m-1):
+            for a in range(n):o,p=q*n+a,q*n+(a+1)%n;T+=[(o,p,p+n),(o,p+n,o+n)]
+        for a in range(n):p=(a+1)%n;T+=[(p,a,m*n),((m-1)*n+a,(m-1)*n+p,m*n+1)]
+        T=np.array(T);x=A[T]
+        if np.einsum('ij,ij->i',x[:,0],np.cross(x[:,1],x[:,2])).sum()<0:T=T[:,::-1]
+        N=np.concatenate([V(0,0,0)[None]*0+np.stack([c,s,np.zeros(n)+(.05 if q<m-1 or k==7 else 1.5)],1) for q in range(m)]+[V(0,0,-1)[None],V(0,0,1)[None]]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute('Queue%d'%k,A,T,N)
 def bloc(): # un cube aux arêtes adoucies : les costumes, chapeaux, sacs et compagnons s'en servent à la place des cubes vifs (C.doux)
     b=.1;A,N,T={},[],[];v=[]
     def som(ax,s,i,j): # le coin d'une face : axe, côté, et ses deux signes
@@ -315,6 +329,17 @@ def peindre(objs): # déplie tout ensemble, puis peint chaque point de l'image d
             if len(X):V_[Y,X]=np.where((t_:=poil(o.name,P))>0,t_*(.3 if re.search('Noir|Hand|Foot|Oreille|Queue[246]',o.name) else 1),t_)-ombre(o.name,P);M[Y,X]|=dedans
     v=np.clip(V_,-1,1);A=np.where(v<0,-v*.62,v*.34);g=np.where(v<0,8,255) # du noir ou du blanc, plus ou moins transparent : la couleur du skin reste dessous
     im=np.zeros((COTE,COTE,4),np.uint8);im[...,0]=np.where(v<0,14,255);im[...,1]=np.where(v<0,8,244);im[...,2]=np.where(v<0,16,228);im[...,3]=(A*255).astype(np.uint8);D=os.path.join(ICI,'..','..','modeles','monstres');Image.fromarray(im[::-1],'RGBA').save(os.path.join(D,'ratons_poil.png'));print('image remplie à',round(M.mean(),2))
+def ouvertes(v,t): # les arêtes qui n'ont qu'une face : par là, on voit l'envers, que Roblox n'affiche pas
+    k={};u=np.array([k.setdefault(tuple(q),len(k)) for q in np.round(v,4)])[t];e=np.sort(np.concatenate([u[:,[0,1]],u[:,[1,2]],u[:,[2,0]]]),1);e=e[e[:,0]!=e[:,1]];return (np.unique(e,axis=0,return_counts=True)[1]==1).sum()
+def doubler(v,t,n,prof=.016,fond=True): # une coque ouverte devient une vraie épaisseur : le bord est ourlé, et le dedans a sa propre peau
+    k={};c=np.array([k.setdefault(tuple(q),len(k)) for q in np.round(v,4)]);e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]);u=c[e];cle=np.sort(u,1);ok=u[:,0]!=u[:,1];q,inv,nb=np.unique(cle,axis=0,return_inverse=True,return_counts=True);b=e[ok&(nb[inv.reshape(-1)]==1)];N=len(v)
+    V_=[v,v-n*prof];N_=[n,-n];T=[t]+([t[:,::-1]+N] if fond else []);T+=[np.stack([b[:,1],b[:,0],b[:,0]+N],1),np.stack([b[:,1],b[:,0]+N,b[:,1]+N],1)]
+    if not fond:N_[1]=n
+    return np.concatenate(V_),np.concatenate(T),np.concatenate(N_)
+def boucher(): # les coiffes, les sangles, les verres, le ventre : sans cela, on verrait au travers
+    for nom,L in PIECES.items():
+        if re.match('Casquette|Loupes|Lunettes|Megaphone|Ballot',nom):PIECES[nom]=[doubler(*q) if ouvertes(q[0],q[1]) else q for q in L]
+        elif re.search('Torso.(Ventre|Bretelles)',nom):PIECES[nom]=[doubler(*q,.07,False) if ouvertes(q[0],q[1]) else q for q in L]
 def ecrire():
     J=[];tot=0;peints=[]
     for o in list(bpy.data.objects):bpy.data.objects.remove(o)
@@ -335,4 +360,4 @@ def ecrire():
     f=os.path.join(ICI,'..','..','modeles','monstres','ratons');json.dump(dict(pieces=J),open(f+'.json','w'));bpy.ops.export_scene.gltf(filepath=f+'.glb',export_format='GLB',export_yup=True,export_materials='NONE')
     print(len(J)-3,'pièces',tot,'triangles',{q['n']:q['tri'] for q in J})
 if __name__=='__main__':
-    bpy.ops.wm.read_factory_settings(use_empty=True);tete();classes();buste();queue();bloc();ecrire()
+    bpy.ops.wm.read_factory_settings(use_empty=True);tete();classes();buste();queue();bloc();boucher();ecrire()

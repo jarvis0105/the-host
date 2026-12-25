@@ -2106,6 +2106,9 @@ function C.charger(numeros, patience)
 							p.Name, p.Size, p.Anchored = "Sculpture", p.Size * k * STATURE, false
 							p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, true
 							p:SetAttribute("Membre", membre)
+							pcall(function()
+								p.DoubleSided = nom == "vestiaire" -- l'intérieur des chapeaux
+							end)
 							table.insert(pieces, { membre, p, cf.Rotation + grandir(cf.Position * k) })
 						end
 					end
