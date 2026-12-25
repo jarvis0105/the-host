@@ -2568,7 +2568,7 @@ return function(o)
 		end
 		local poids = (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PoidsCostaud or CONFIG.PoidsButin) * (1 + talent(joueur, 4)) * (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Haltere or 1)
 		v *= 1 - math.min(places(e) * math.max(poids, CONFIG.PoidsMin), 0.35)
-		return t < (e.elan or 0) and v * 1.2 or v
+		return v * (t < (e.elan or 0) and 1.2 or t < (e.fuite or 0) and CONFIG.Frisson.vitesse or 1)
 	end
 
 	local function reveler(joueur, vie) -- fin de la mise à terre
@@ -2727,8 +2727,21 @@ return function(o)
 			end
 		end
 		o.effetClient:FireClient(joueur, "traces", points)
-		P.pose(joueur, #points > 0 and "flair" or "eternue")
-		o.alerte({ joueur }, #points > 0 and "Des traces fraîches…" or "Rien. Ils se terrent.", ROUGE, 1.8)
+		local R, vus = CONFIG.Revele, 0
+		for j, s in m.intrus do
+			local hj, e = s == "actif" and racine(j), etat[j]
+			local d = hj and (hj.Position - h.Position).Magnitude or math.huge
+			if e and d < (type(joueur) == "table" and R.bot or R.portee) and not e.cache and not j:GetAttribute("Ombre") and (j:GetAttribute("Allure") ~= "discret" or d < CONFIG.PorteeDiscret) then
+				vus += 1
+				e.revele = os.clock() + R.duree
+				j:SetAttribute("Revele", true)
+				if type(joueur) == "table" then
+					o.effetClient:FireClient(joueur, "leurre", hj.Position) -- le bot y va voir ; le raton, prévenu, a le temps de bouger
+				end
+			end
+		end
+		P.pose(joueur, (#points > 0 or vus > 0) and "flair" or "eternue")
+		o.alerte({ joueur }, vus > 0 and "Tu les sens : ils brillent !" or #points > 0 and "Des traces fraîches…" or "Rien. Ils se terrent.", ROUGE, 1.8)
 		return true
 	end
 	local function devant(joueur, h, m) -- où il fonce : la Créature file droit sur le raton qu'elle voit, le Bouffon devant lui
@@ -3838,7 +3851,10 @@ return function(o)
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v = {}, {}, 0, 0, 0, 0, nil
-		e.vie, e.poursuite, e.nuit, e.gros = CONFIG.Vies, 0, {}, nil
+		e.vie, e.poursuite, e.nuit, e.gros, e.fuite, e.revele = CONFIG.Vies, 0, {}, nil, 0, nil
+		joueur:SetAttribute("Revele", nil)
+		joueur:SetAttribute("Fuite", nil)
+		joueur:SetAttribute("Frisson", nil)
 		e.culot = {}
 		joueur:SetAttribute("Vie", raton and e.vie or nil)
 		joueur:SetAttribute("Statut", raton and "actif" or nil)
@@ -3980,8 +3996,21 @@ return function(o)
 			if e then
 				j:SetAttribute("Poursuite", s == "actif" and t < (e.poursuite or 0) or nil) -- lance la musique de poursuite
 			end
+			if e and e.revele and (s ~= "actif" or e.cache or t > e.revele) then
+				e.revele = nil
+				j:SetAttribute("Revele", nil)
+			end
 			if s == "actif" and h and e then
 				e.derniereposition = h.Position
+				-- La peur donne des jambes : il court, il s'éloigne d'un chasseur réveillé. Une embuscade reste muette.
+				local loin, va = hp and (h.Position - hp.Position) or V(0, 0, 0), h.AssemblyLinearVelocity * V(1, 0, 1)
+				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.gros and not e.cache and not m.proprio:GetAttribute("Embuscade") then
+					e.fuite = t + CONFIG.Frisson.reste
+				end
+				-- Le frisson se sent aussi à côté du dormeur, moins fort. Par paliers, pour ne pas inonder le réseau.
+				local peur = hp and not m.proprio:GetAttribute("Embuscade") and math.clamp((CONFIG.Frisson.portee - loin.Magnitude) / 20, 0, m.sommeil and 0.6 or 1) or 0
+				j:SetAttribute("Frisson", peur > 0 and math.ceil(peur * 5) / 5 or nil)
+				j:SetAttribute("Fuite", t < (e.fuite or 0) and j:GetAttribute("Allure") == "sprint" or nil)
 				local v = P.vitesse(j)
 				if v ~= e.v then
 					e.v = v
@@ -4047,7 +4076,7 @@ return function(o)
 		if type(joueur) ~= "table" then
 			sauter(joueur, 1)
 		end
-		for _, nom in { "Porte", "Griffes", "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
+		for _, nom in { "Revele", "Fuite", "Frisson", "Porte", "Griffes", "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
 			joueur:SetAttribute(nom, nil)
 		end
 	end

@@ -34,7 +34,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 |---|---|---|---|
 | Maj | Courir (bruyant) | Clic | Coup de hache |
 | Ctrl ou C | Discret (muet) | E | Capturer, ouvrir, fouiller |
-| Clic | Frapper, lancer | 1 | Flair : traces fraîches |
+| Clic | Frapper, lancer | 1 | Flair : traces fraîches, et les ratons proches brillent |
 | E | Voler, soulever ou poser le gros lot, se cacher, relever un copain | 2 | Charge (gare aux murs) |
 | G | Capacité de ta classe | 3 | Piège à loup (3 au plus) |
 | T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
@@ -153,6 +153,8 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.
 - **Ouïe du chasseur** : un bruit devant lui se voit à travers les murs ; dans son dos ou sur le côté, un arc autour du centre donne la direction et la distance, quatre secondes. Trois barres sous son nom disent qu'un raton est près, sans dire où.
 - **Lueur** : le cerf voit briller à travers les murs, à moins de 70 studs, un raton dont le sac est plein (ambre) ou qui est à terre (rouge). Marcher discrètement ou se cacher éteint la lueur du sac. Réglage : `PorteeLueur` dans `Config.luau`.
+- **Frisson** ([image](apercus/peur-66.jpg)) : à moins de 34 studs du chasseur, un raton se crispe et tremble. S'il court en s'éloignant, la peur lui donne 10 % de vitesse. Rien ne trahit une Embuscade. Réglages : `Frisson` dans `Config.luau`.
+- **Flair** (Confettis, Empreintes) : les ratons à moins de 60 studs brillent 4 s à travers les murs, à la couleur du chasseur. Marcher discrètement ou se cacher y échappe. Réglages : `Revele`.
 - **Météo** : tirée au départ, la même pour tous, et sans effet sur les règles, sauf la neige, qui garde les traces 26 s au lieu de 14. Pluie, brume, neige (au manoir) ou ciel clair ; jamais rien dans les Backrooms. Chances : `Meteos` dans `Config.luau`.
 - **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du raton sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid. En Embuscade, rien de tout cela ne le trahit.
 - **Voix de la maison** : horloges, feux, gouttes, moteurs, torches, néons ; chaque lieu a les siennes. Courant coupé, les moteurs se taisent. À une minute de la fin, une cloche sonne (aux Backrooms, le bourdonnement faiblit). Réglages : `Voix` dans `Config.luau`.

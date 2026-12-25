@@ -1824,6 +1824,26 @@ function UI.tic(c, t)
 	end
 	return math.min(x / 0.06, 1) * (1 - math.clamp((x - 0.35 - h * 0.3) / 0.6, 0, 1)) * (alea(i + 0.25) < 0.5 and -1 or 1) * (10 + h * 14) * (1 - c.fixe)
 end
+-- Le frisson : des vagues de tremblement, jamais un vibreur régulier. Rend -1 à 1, à la mesure de `peur` (0 à 1).
+function UI.frisson(t, peur)
+	if peur <= 0 then
+		return 0
+	end
+	local vague = math.clamp(math.noise(t * 0.9, 3.7) * 2.4 + 0.45, 0.15, 1) -- il passe, il revient
+	return math.clamp(math.noise(t * 19, 11.3) * 2, -1, 1) * vague * math.min(peur * 1.3, 1)
+end
+-- Un raton près du chasseur se crispe : la tête rentre, les épaules montent, le dos se ferme, tout tremble. En courant, seuls les frissons restent : il doit pouvoir filer.
+function UI.crisper(p, peur, course, t)
+	local serre, a, b = peur * (1 - course * 0.8), UI.frisson(t, peur), UI.frisson(t + 31, peur)
+	local rad = math.rad
+	p.Root = CFrame.new(a * 0.035, 0, b * 0.02) * p.Root
+	p.Waist = p.Waist * CFrame.Angles(rad(-13 * serre), rad(a * 2.5), rad(b * 2))
+	p.Neck = CFrame.new(0, -0.16 * serre, 0) * p.Neck * CFrame.Angles(rad(7 * serre + b * 2), rad(a * 4), rad(a * 3))
+	for nom, sens in { Left = 1, Right = -1 } do -- les coudes au corps, les poings sous le menton
+		local cle = nom .. "Shoulder"
+		p[cle] = CFrame.new(0, 0.12 * serre, 0) * p[cle] * CFrame.Angles(rad(b * sens * 3 - 16 * serre), rad(-46 * sens * serre), rad(-11 * sens * serre))
+	end
+end
 -- Les expressions des ratons sculptés. `oeil`, `pupille` : grossissement ; `haut` : les yeux montent par-dessus l'arcade ; `montre` : les morceaux à allumer (outils/sculpture/ratons.py, humeurs).
 UI.HUMEURS = {
 	calme = { oeil = 1, pupille = 1, haut = 0, montre = {} },

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "65 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "66 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -200,7 +200,7 @@ local CONFIG = {
 	PorteeDiscret = 14, -- un raton discret n'est senti par le cerf qu'en dessous de cette distance
 	-- Capacités du cerf : touche du clavier et bouton de manette, lus par les commandes et par le HUD.
 	CapacitesCerf = {
-		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces fraîches" },
+		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces, fait briller les ratons proches" },
 		{ id = "charge", touche = Enum.KeyCode.Two, bouton = Enum.KeyCode.ButtonL2, nom = "Charge", recharge = 14, effet = "Fonce. Attention aux murs" },
 		{ id = "piege", touche = Enum.KeyCode.Three, bouton = Enum.KeyCode.ButtonR1, nom = "Piège", recharge = 16, effet = "Immobilise un raton" },
 		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Cadenas", recharge = 28, effet = "Enchaîne le butin proche" },
@@ -217,7 +217,7 @@ local CONFIG = {
 			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
 			teinte = Color3.fromRGB(196, 128, 255), frappe = "marotte", sent = "Public", piege = "Boîte à ressort", traces = { Color3.fromRGB(255, 206, 70), Color3.fromRGB(236, 66, 76), Color3.fromRGB(84, 186, 246), Color3.fromRGB(196, 128, 255) },
 			capacites = {
-				{ nom = "Confettis", court = "Confettis", dessin = "confettis", effet = "Des confettis marquent les traces fraîches" },
+				{ nom = "Confettis", court = "Confettis", dessin = "confettis", effet = "Marque les traces, fait briller les ratons proches" },
 				{ nom = "Révérence", court = "Salut", dessin = "reverence", effet = "Tout droit, à grand bruit" },
 				{ nom = "Boîte à ressort", court = "Boîte", dessin = "ressort", effet = "Bondit sur le premier raton venu" },
 				{ nom = "Gros nœud", court = "Nœud", dessin = "noeud", effet = "Emballe le butin proche, long à défaire" },
@@ -229,7 +229,7 @@ local CONFIG = {
 			charge = { 0.7, 64, 1.5, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
 			teinte = Color3.fromRGB(150, 214, 226), frappe = "griffes", sent = "Présence", piege = "Flaque noire", traces = { Color3.fromRGB(206, 232, 236) },
 			capacites = {
-				{ nom = "Empreintes", court = "Traces", dessin = "patte", effet = "Les pas récents ressortent en blanc" },
+				{ nom = "Empreintes", court = "Traces", dessin = "patte", effet = "Montre les pas, fait briller les ratons proches" },
 				{ nom = "Glissement", court = "Glisse", dessin = "glisse", effet = "File droit sur un raton en vue" },
 				{ nom = "Flaque noire", court = "Flaque", dessin = "flaque", effet = "Retient les pattes de qui marche dedans" },
 				{ nom = "Moisissure", court = "Moisi", dessin = "moisi", effet = "Recouvre le butin proche, long à gratter" },
@@ -271,6 +271,10 @@ local CONFIG = {
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 8, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
 	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton discret ou caché. 0 = jamais
+	-- La peur : à moins de `portee` studs du chasseur, un raton se crispe et frissonne (l'image, chez tous). S'il file en courant loin de lui, au même étage : `vitesse`, et encore `reste` secondes après.
+	Frisson = { portee = 34, vitesse = 1.1, reste = 1.5 },
+	-- Le Flair (et ses cousins) fait briller les ratons proches à travers les murs, à la couleur du chasseur. Caché ou à pas de loup, on y échappe. `bot` : sa portée quand l'ordinateur joue.
+	Revele = { portee = 60, bot = 40, duree = 4 },
 	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir
 	RechargeCourant = 45,
 	DureeCoupure = 7,
@@ -568,7 +572,7 @@ Prise|Grip
 Dos solide|Strong back
 Poids du butin|Loot weight
 Flair|Scent
-Montre les traces fraîches|Shows fresh tracks
+Montre les traces, fait briller les ratons proches|Shows tracks, makes nearby raccoons glow
 Charge|Charge
 Fonce. Attention aux murs|Rush. Mind the walls
 Piège|Trap
@@ -1027,6 +1031,8 @@ Lancer|Throw
 Trop lourd, tout craque|Too heavy, everything creaks
 On t'entend|They hear you
 Silencieux|Silent
+Tu brilles, il te voit !|You glow, it sees you!
+La peur te donne des ailes|Fear gives you wings
 {a}, ${b}, {n} places|{a}, ${b}, {n} slots
 Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
 Camionnette|Van
@@ -1298,6 +1304,7 @@ Tu te relèves de justesse !|You get back up just in time!
 Tu es déjà en pleine forme|You're already in great shape
 Plus de fromage (boutique)|Out of cheese (shop)
 Des traces fraîches…|Fresh tracks…
+Tu les sens : ils brillent !|You smell them: they glow!
 Rien. Ils se terrent.|Nothing. They're hiding.
 Tous tes pièges sont posés ({x})|All your traps are set ({x})
 Piège à loup|Bear trap
@@ -1472,14 +1479,14 @@ Boîte|Box
 Flaque noire|Black puddle
 Flaque|Puddle
 Confettis|Confetti
-Des confettis marquent les traces fraîches|Confetti marks fresh tracks
+Marque les traces, fait briller les ratons proches|Marks tracks, makes nearby raccoons glow
 Bondit sur le premier raton venu|Springs on the first raccoon to come by
 Gros nœud|Big bow
 Nœud|Bow
 Emballe le butin proche, long à défaire|Wraps nearby loot, slow to undo
 Empreintes|Footprints
 Traces|Tracks
-Les pas récents ressortent en blanc|Recent steps show up in white
+Montre les pas, fait briller les ratons proches|Shows footsteps, makes nearby raccoons glow
 Retient les pattes de qui marche dedans|Holds the paws of whoever steps in it
 Moisissure|Mold
 Moisi|Mold

@@ -936,9 +936,10 @@ local function image(dt)
 		balanceX += elanX * pas
 		balanceY += elanY * pas
 	end
-	local tenue = cf * CFrame.new(balanceX, -balanceY, 0)
-
 	local r = role()
+	local effroi = r == "intrus" and dedans and joueur:GetAttribute("Statut") == "actif" and joueur:GetAttribute("Frisson") or 0 -- il est près : les pattes tremblent, par vagues
+	local tremble = UI.frisson(os.clock(), effroi)
+	local tenue = cf * CFrame.new(balanceX + tremble * 0.035, -balanceY + UI.frisson(os.clock() + 7, effroi) * 0.03, 0) * CFrame.Angles(0, 0, tremble * 0.03)
 	local cache = joueur:GetAttribute("Cache") == true
 	local aMarteau = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Marteau") ~= nil
 	local jet = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Projectile") or nil
@@ -957,7 +958,7 @@ local function image(dt)
 	local jab = tenue * CFrame.new(1.1 - frappe * 0.8, -1.1 + frappe * 0.55, -1.7 - frappe * 1.7)
 	local effort = porte and math.sin(temps * 0.5) * 0.06 or 0
 	poingGauche(porte and tenue * CFrame.new(-1.35, -1.35 + effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(-14), 0) or court and not eclaire and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or nil)
-	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or poing and jab or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
+	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or poing and jab or effroi > 0.35 and not court and not cache and not aMarteau and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not aMarteau and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
 	poserMarteau(aMarteau and tenue * CFrame.new(1.9 - frappe * 1.3, -2.3 + math.sin(temps) * 0.06 + frappe * 0.6, -3.2 - frappe * 0.5) * CFrame.Angles(math.rad(-12 - frappe * 75), 0, math.rad(-8 + frappe * 30)) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local e = CONFIG.ElanFrappe
@@ -999,8 +1000,8 @@ local function image(dt)
 		end
 		panique.angle = panique.angle:Lerp(panique.but, math.min(dt * 26, 1))
 		local p = panique.angle * panique.force * panique.reglage
-		if (choc > 0.001 or panique.force > 0.01) and dedans and camera.CameraType == Enum.CameraType.Custom then
-			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5))
+		if (choc > 0.001 or panique.force > 0.01 or effroi > 0) and dedans and camera.CameraType == Enum.CameraType.Custom then
+			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5 + (UI.secousses and tremble * 0.35 or 0)))
 			camera.CFrame = cf * panique.ecart
 		end
 		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and sens.leve or 0) + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0), 0) + bruitCam
@@ -1103,7 +1104,7 @@ local function demarche(c, cerf, t, discret)
 			p[nom .. "Elbow"] = A(nom == "Right" and 38 or 16 + math.max(bras, 0) * 0.5)
 		else -- pattes ramenées devant lui, prêtes à chiper
 			local frisson = peur > 0.05 and math.noise(t * 17, sens * 3) * 9 * peur or 0
-			p[nom .. "Shoulder"] = A(20 + bras + souffle * 2 + peur * 24 * (1 - course) + frisson, 0, 9 * sens)
+			p[nom .. "Shoulder"] = A(20 + bras + souffle * 2 + peur * 30 * (1 - course) + frisson, 0, 9 * sens)
 			p[nom .. "Elbow"] = A(58 + course * 22 - bras * 0.4 + peur * 30 * (1 - course) - frisson + (pas < 0.1 and math.sin(t * 5 + sens) * 5 or 0))
 		end
 	end
@@ -1132,6 +1133,7 @@ local function demarche(c, cerf, t, discret)
 	if math.abs(c.biais or 0) > 1 then -- de côté : le bassin suit les pas, le buste reste face au regard
 		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
 	end
+	if not cerf and peur > 0.05 then UI.crisper(p, peur, course, t) end
 	if (c.air or 0) > 0.01 then UI.saut(p, c, t) end
 	if cerf then UI.vivant(p, c, t, pas) UI.ancrer(p, c) end
 	return p

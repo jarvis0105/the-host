@@ -452,11 +452,14 @@ end)
 local function majPas()
 	local a, porte = joueur:GetAttribute("Allure"), joueur:GetAttribute("Porte")
 	local seul = porte and porte:sub(-1) == "1"
-	pasTexte.Text = seul and "Trop lourd, tout craque" or a == "sprint" and "On t'entend" or a == "discret" and "Silencieux" or "" -- marcher est normal : rien à dire
-	pasTexte.TextColor3 = (seul or a == "sprint") and H.ROUGE or a == "discret" and H.CENDRE or H.OS
+	local vu, fuite = joueur:GetAttribute("Revele"), joueur:GetAttribute("Fuite")
+	pasTexte.Text = vu and "Tu brilles, il te voit !" or seul and "Trop lourd, tout craque" or fuite and "La peur te donne des ailes" or a == "sprint" and "On t'entend" or a == "discret" and "Silencieux" or "" -- marcher est normal : rien à dire
+	pasTexte.TextColor3 = not vu and not seul and fuite and H.JAUNE or (vu or seul or a == "sprint") and H.ROUGE or a == "discret" and H.CENDRE or H.OS
 end
 au("Allure", majPas)
 au("Porte", majPas)
+au("Revele", majPas)
+au("Fuite", majPas)
 
 -- Le sac : sa valeur, puis une case par place. Le nom et le prix de l'objet passent au-dessus quand on le ramasse.
 local sac = groupe(raton, UDim2.fromOffset(190, 52), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1))
@@ -761,11 +764,16 @@ local function majProies()
 	end
 end
 
--- La lueur : un sac plein brille de loin en ambre, un raton à terre en rouge. Marcher discrètement ou se cacher l'éteint.
+-- La lueur : un raton que le chasseur vient de flairer brille à sa couleur, pour lui à travers les murs, pour ses copains sans les traverser. Sinon, un sac plein brille de loin en ambre, un raton à terre en rouge. Marcher discrètement ou se cacher l'éteint.
 local lueurs = {} -- [joueur] = contour
 local function lueur(j, h)
 	local perso = j:GetAttribute("Role") == "intrus" and j.Character
 	local corps, statut = perso and perso:FindFirstChild("HumanoidRootPart"), j:GetAttribute("Statut")
+	if corps and j:GetAttribute("Revele") then
+		return CONFIG.chasseur(tableau:GetAttribute("Lieu")).teinte
+	elseif joueur:GetAttribute("Role") ~= "proprio" then
+		return nil
+	end
 	if not corps or (corps.Position - h.Position).Magnitude > CONFIG.PorteeLueur or j:GetAttribute("Cache") then
 		return nil
 	elseif statut == "aterre" then
@@ -784,7 +792,7 @@ local function lueur(j, h)
 end
 local function majLueurs(h) -- h : le corps du cerf, ou rien pour tout éteindre
 	for _, j in Players:GetPlayers() do
-		local couleur, contour = h and lueur(j, h), lueurs[j]
+		local couleur, contour = h and j ~= joueur and lueur(j, h), lueurs[j]
 		if couleur and not (contour and contour.Parent == j.Character) then -- premier passage, ou nouveau corps
 			if contour then
 				contour:Destroy()
@@ -796,6 +804,8 @@ local function majLueurs(h) -- h : le corps du cerf, ou rien pour tout éteindre
 		if contour then
 			contour.Enabled = couleur ~= nil and couleur ~= false
 			if couleur then
+				contour.DepthMode = Enum.HighlightDepthMode[joueur:GetAttribute("Role") == "proprio" and "AlwaysOnTop" or "Occluded"]
+				contour.FillTransparency = j:GetAttribute("Revele") and 0.4 or 0.7
 				contour.FillColor, contour.OutlineColor = couleur, couleur
 				contour.OutlineTransparency = 0.2 + 0.2 * math.sin(os.clock() * 4)
 			end
@@ -909,7 +919,7 @@ local function basculer()
 	local dedans, role = joueur:GetAttribute("EnPartie") == true and joueur:GetAttribute("Film") ~= true, joueur:GetAttribute("Role")
 	raton.Enabled = dedans and role == "intrus"
 	cerf.Enabled = dedans and role == "proprio"
-	if not cerf.Enabled then
+	if not dedans then
 		majLueurs(nil)
 	end
 	nuit.Enabled = dedans
@@ -1087,6 +1097,7 @@ RunService.Heartbeat:Connect(function()
 			distance.Text = not charge and math.abs(vers.Y - h.Position.Y) > 8 and (vers.Y > h.Position.Y and "En haut" or "En bas") or loin < 12 and "Ici" or math.floor(loin * 0.28 + 0.5) .. " m" -- un stud : 28 cm
 		end
 		majBande()
+		majLueurs(h)
 		if aTerre.Visible then
 			local seul = true -- personne pour venir : on ne promet rien
 			for _, j in ratons() do

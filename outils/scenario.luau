@@ -1005,4 +1005,51 @@ do
 end
 print("13. sommeil : bon")
 
+---- 14. la peur : on détale plus vite, on frissonne près de lui, et le Flair fait briller
+do
+	local r, mz = maisonNeuve()
+	local n, vu = 0, false
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie or n ~= 3 then return end
+		manche.contrat, manche.sommeil, manche.reveil = {}, nil, 0
+		local bot = manche.proprio
+		local hc = racine(bot).Position
+		local function place(x, v, allure)
+			avancer(3)
+			A:SetAttribute("Allure", allure or "sprint")
+			teleporter(A, CFrame.new(hc + V(x, 0, 0)))
+			racine(A).AssemblyLinearVelocity = V(v, 0, 0)
+			etat[A].sur = nil
+			Partie.tic()
+			return Partie.vitesse(A)
+		end
+		local base = CONFIG.VitesseIntrus.sprint
+		local function egal(a, b, quoi) assert(math.abs(a - b) < 0.02, quoi .. " : " .. a .. " au lieu de " .. b) end
+		egal(place(20, 22), base * 1.1, "il file") assert(A:GetAttribute("Fuite") and A:GetAttribute("Frisson"), "il le sait")
+		egal(place(20, -22), base, "vers le chasseur : rien")
+		egal(place(50, 22), base, "trop loin : rien") assert(not A:GetAttribute("Frisson"), "trop loin : pas de frisson")
+		egal(place(20, 14, "marche"), CONFIG.VitesseIntrus.marche, "en marchant : rien")
+		bot:SetAttribute("Embuscade", true) egal(place(20, 22), base, "l'embuscade reste muette") assert(not A:GetAttribute("Frisson"), "ni frisson") bot:SetAttribute("Embuscade", nil)
+		manche.sommeil = { 0, os.clock() } manche.reveil = math.huge
+		egal(place(20, 22), base, "il dort : pas d'elan") assert(A:GetAttribute("Frisson") == 0.6, "mais on frissonne") manche.sommeil, manche.reveil = nil, 0
+		-- Le Flair
+		local function flaire(x, allure, cache)
+			place(x, 0, allure) etat[A].cache = cache A:SetAttribute("Revele", nil) etat[A].revele = nil
+			etat[bot].recharges = {} avancer(40) Partie.pouvoir(bot, 1)
+			etat[A].cache = nil
+			return A:GetAttribute("Revele") == true
+		end
+		assert(flaire(25, "marche"), "il brille") avancer(CONFIG.Revele.duree + 0.1) Partie.tic() assert(not A:GetAttribute("Revele"), "puis s'eteint")
+		assert(not flaire(25, "discret"), "a pas de loup : non") assert(flaire(8, "discret"), "sauf sous son nez")
+		assert(not flaire(25, "marche", {}), "cache : non") assert(not flaire(90, "marche"), "trop loin : non")
+		vu = true
+		manche.livres = manche.quota manche.finie = true
+	end)
+	Partie.creerBot({ A })
+	jouerManche({ A }, r, mz)
+	assert(vu, "vérifié")
+end
+print("14. peur et lueur : bon")
+
 print("TOUT BON : manches")
