@@ -8,13 +8,14 @@ let t=1e4;const os=M.G.t.os,horloge=os.t?os.t:os;const vrai=horloge.clock;horlog
 M.Inst.prototype.GetServerTimeNow=()=>t;if(Object.hasOwn(M.workspace,"GetServerTimeNow"))M.workspace.GetServerTimeNow=()=>t;
 const ecran=n=>g.ecran.FindFirstChild(n),textes=x=>x.ch.flatMap(e=>[...(e.pr.Visible===false?[]:[e.pr.Text||"",...textes(e)])]).filter(Boolean);
 const veut=(q,s,oui=true)=>{if(textes(ecran(q)).some(x=>String(x).includes(s))!==oui)throw Error(`${q} : « ${s} » ${oui?"absent":"présent"} dans ${textes(ecran(q)).join(" | ")}`)};
+const places=(n,max)=>{const l=ecran("HudRaton").desc().filter(x=>x.pr.Size?.X?.Offset===20&&x.pr.Size?.Y?.Offset===3&&x.pr.Visible!==false),p=l.filter(x=>!x.pr.BackgroundTransparency).length;if(l.length!==max||p!==n)throw Error(`sac : ${p}/${l.length} au lieu de ${n}/${max}`)};
 const T=(k,v)=>g.tableau.SetAttribute(k,v),A=(k,v)=>j.SetAttribute(k,v),n=()=>M.workspace.GetServerTimeNow();
 for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.PreferredInput[mode]??E.PreferredInput.t?.[mode];
  // raton
  M.hooks.joueurs=[j,...joueurs];joueurs.forEach(o=>{o.SetAttribute("Statut","actif");o.SetAttribute("Vie",4)});
  for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Quota",4);T("Livres",0);T("Reste",200);pas();
- veut("Hud","3:20");veut("Hud","Cherche ce qui brille");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();veut("HudRaton","3/5");veut("HudRaton","$68");veut("Hud","Cherche ce qui brille",false);veut("Hud","Porte ton butin aux camionnettes");
- A("Sac","Diadème maudit:3:120|Télé:2:40");pas();veut("HudRaton","5/5");veut("Hud","Sac plein");A("Sac","");T("Livres",2);ev.tirer("livre",160);pas();veut("HudRaton","vide");
+ veut("Hud","3:20");veut("Hud","Cherche ce qui brille");A("SacMax",5);A("Sac","Télé:2:40|Console:1:28");pas();places(3,5);veut("HudRaton","$68");veut("Hud","Cherche ce qui brille",false);veut("Hud","Porte ton butin aux camionnettes");
+ A("Sac","Diadème maudit:3:120|Télé:2:40");pas();places(5,5);veut("Hud","Sac plein");A("Sac","");T("Livres",2);ev.tirer("livre",160);pas();places(0,5);
  // l'aide : la touche de l'appareil, dix secondes, et la consigne de la cage passe avant
  for(const id of M.charger("Config.luau")[0].get("Aides").m.keys()){ev.tirer("aide",id);pas();const l=textes(ecran("Hud")).join(" ");if(/[{}]/.test(l))throw Error("touche non remplacée : "+l)}
  ev.tirer("aide","proche");pas();veut("Hud",{KeyboardAndMouse:"(Ctrl)",Gamepad:"(B)",Touch:"(bouton des pas)"}[mode]);A("Consigne","En cage !");pas();veut("Hud","En cage !");A("Consigne",undefined);
