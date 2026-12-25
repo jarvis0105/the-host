@@ -34,11 +34,13 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 |---|---|---|---|
 | Maj | Courir (bruyant) | Clic | Coup de hache |
 | Ctrl ou C | Discret (muet) | E | Capturer, ouvrir, fouiller |
-| Clic | Frapper, lancer | 1 | Flair : traces fraîches, et les ratons proches brillent |
+| Clic | Lancer ce qu'on a ramassé | 1 | Flair : traces fraîches, et les ratons proches brillent |
 | E | Voler, soulever ou poser le gros lot, se cacher, relever un copain | 2 | Charge (gare aux murs) |
-| G | Capacité de ta classe | 3 | Piège à loup (3 au plus) |
-| T / H | Boule puante / fromage | 4 | Cadenas sur le butin proche |
-| F / B | Lampe / emote (B maintenu : la roue) | 5 | Embuscade : silence total |
+| F | Lampe | 3 | Piège à loup (3 au plus) |
+| | | 4 | Cadenas sur le butin proche |
+| | | 5 | Embuscade : silence total |
+
+**Ratons sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, les cachettes, la lampe et ce qu'on ramasse. Les classes gardent leur avantage permanent.
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
@@ -63,6 +65,8 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Vestiaire sculpté** ([images](apercus/vestiaire-64.jpg)) : les costumes et chapeaux des ratons, dans `modeles/monstres/vestiaire.glb`, faits par `python3 outils/sculpture/vestiaire.py`. Pour les renvoyer : la même action, avec « vestiaire vestiaire_usure », puis recopier les numéros dans `Modeles3D` et `UsureVestiaire`. À 0, les costumes en blocs reviennent.
 
+**Pattes et lampe du raton** ([images](apercus/mains-72.jpg)) : `modeles/monstres/mains.glb`, fait par `python3 outils/sculpture/poignes.py <dossier>`. Même envoi, avec « mains », numéro dans `Modeles3D`. À 0, les anciennes mains reviennent.
+
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
 **Objets sculptés** (hall, château, manoir, Backrooms, [images](apercus/objets-49.jpg)) : dix-huit objets dans `modeles/props/props.glb`, réunis et allégés par `python3 outils/props/lot.py <dossier des .glb>`. Pour les renvoyer : la même action, avec « props », puis recopier le numéro dans `Props3D`. À 0, les cubes restent.
@@ -83,7 +87,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
 
-**Le culot paie** : danser en pleine vue du chasseur (10 pièces, l'attire), ou esquiver sa hache de peu (4 pièces et du souffle). Réglages : `Culot` et `Esquive`.
+**Le culot paie** : esquiver la hache de peu rapporte 4 pièces et du souffle. Réglage : `Esquive`.
 
 **Panneau admin** : M → Paramètres → Admin, à la décharge comme en partie. Réservé aux noms d'utilisateur écrits dans `Admins` (`Config.luau`), aujourd'hui `antoninbretaud` et `Ryaan4980`, et à personne d'autre, même dans Studio ; le serveur le revérifie à chaque ordre. C'est le nom de compte (le @), pas le nom affiché : si l'un des deux le change sur Roblox, il faut corriger la liste. En haut, l'état de la partie ; à gauche, les joueurs et ce qu'on peut faire pour celui qui est choisi (pièces, prochain chasseur, soigner, rejoindre, amener, expulser en deux clics) ; à droite, la partie (lancer, +1 minute, geler le bot, courant, victoire), le prochain lieu et sa difficulté, puis soi. Un bouton éteint ne sert à rien à cet instant.
 
@@ -109,7 +113,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
 
-**Roue** : B maintenu (croix bas à la manette, la note en haut à droite sur téléphone) ouvre les emotes possédées et quatre signaux gratuits, « Par ici ! », « Il arrive ! », « À l'aide ! », « Plus un bruit… », lus à travers les murs par les ratons, jamais par le chasseur. B bref rejoue la dernière emote. Réglages : `Signaux`.
+**Roue** : à la décharge, B maintenu (croix bas à la manette, la note en haut à droite sur téléphone) ouvre les emotes possédées. B bref rejoue la dernière. Rien de cela en partie pour les ratons.
 
 **Premiers pas** : pendant la toute première partie d'un compte, la consigne devient une petite liste en trois temps : prendre un objet, marcher sans bruit, livrer. La première livraison rapporte 100 pièces de plus. Réglages : `PremiersPas`, `PrimePremiere`.
 
@@ -147,8 +151,9 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - À plusieurs, le cerf est parfois un bot (30 % des parties, si personne ne demande le rôle). Réglages : `BotCerf` dans `Config.luau`.
 - **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs des ratons : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), sans jamais rattraper un raton qui sprinte sac vide ; un sac plein ou un souffle à bout suffisent à se faire prendre. Une ronde sur cinq passe par le jardin ou la rue (`dehors`). Il voit plus loin, cherche plus longtemps et ruse davantage à mesure que son niveau monte, et les ratons gagnent 4 % de pièces en plus par niveau. Il s'affine aussi pendant la partie, jamais sa vitesse. Il voit devant lui, rien dans le dos ni à travers les murs ; sa tête pivote avant son corps. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
 - Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À la dernière livraison, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
+- **Touché par un objet lancé**, le chasseur se protège ([image](apercus/effroi-72.jpg)) : la Créature lève une jambe et se cache derrière ses mains (`Poses`).
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
-- **Tiroirs** : jamais vides. Un marteau, un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
+- **Tiroirs** : jamais vides : un plan qui montre le butin le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
 - Les ratons gagnent en rapportant 7 à 10 objets selon leur nombre (deux de moins en Facile, un de plus en Cauchemar). Quand il n'en manque plus que deux, l'alarme sonne et laisse 90 s (`Quotas`, `ResteAlarme`).
 - Le **gros lot**, un par lieu : piano à queue ou ours empaillé au manoir, trône du roi, distributeur. Il vaut 150 pièces et compte pour deux objets, mais ne rentre dans aucun sac : on le porte. Seul, on avance au pas et tout craque ; un copain prend l'autre bout (E) et on marche presque normalement, sans courir. Un coup, une cachette, ou plus de 12 studs entre les deux, et on lâche. Livré à deux, chacun touche la somme entière. Réglages : `GrosLot` dans `Config.luau`, modèles dans `GROS` (`Partie.luau`).
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
@@ -166,6 +171,8 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du raton sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid. En Embuscade, rien de tout cela ne le trahit.
 - **Voix de la maison** : horloges, feux, gouttes, moteurs, torches, néons ; chaque lieu a les siennes. Courant coupé, les moteurs se taisent. À une minute de la fin, une cloche sonne (aux Backrooms, le bourdonnement faiblit). Réglages : `Voix` dans `Config.luau`.
 - **Affichage au calme** : passé le début de partie, le sac s'efface s'il est vide.
+- **Murmures** : une phrase passe à l'écran toutes les 38 à 85 s (« I'm so sorry », « Tu m'as réveillé »…), au hasard : elle ne dit jamais où il est. Une dernière quand il t'a pris. Réglages : `Murmures`.
+- **Voix du cerf** : il hurle en voyant quelqu'un (une fois toutes les 40 s au plus), rit quand un raton tombe, et respire lourdement. Sons faits par `python3 outils/effets.py voix`.
 - **Peur** : un grondement sourd pendant toute la partie, des bruits au loin quand le chasseur n'est pas là (jamais ses pas ni une latte : ils ne trompent pas), sa respiration à moins de 40 studs, un coup quand il te voit, cinq secondes de silence quand tu l'as semé. En Embuscade, on ne l'entend pas respirer. Sons et volumes : `Frayeurs` dans `Config.luau`.
 - **Image** : chaque lieu a sa pénombre, son contraste et sa teinte ; les Backrooms ont une brume qui cache tout au-delà de 120 studs, et quelques néons qui faiblissent, toujours les mêmes, sans rapport avec le chasseur. Un léger grain couvre l'image en partie. « Secousses et flashs : Doux » fige le grain et les néons, « Détails d'ambiance : Non » enlève le grain. Réglages : `Ambiances` et `GrainImage` dans `Config.luau`.
 - **Coup de hache** : la vue bascule mais reste dans ta tête. À terre, la caméra sort et suit ton raton là où il a roulé.
