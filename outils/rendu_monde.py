@@ -64,9 +64,9 @@ for p in P:
     r=p['r'];M=mu.Matrix(((r[0],r[1],r[2],p['p'][0]),(r[3],r[4],r[5],p['p'][1]),(r[6],r[7],r[8],p['p'][2]),(0,0,0,1)))
     if p.get('g'):
         z=p['s'];me=sculptures.maille(p['g'])
-        if p['g'].startswith('ratons/'): # sans texture : la couleur de la pièce, comme dans Roblox
-            k=(p['g'],tuple(round(v,2) for v in p['c']))
-            if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(sculptures.poil(mat(p['c'],False,p['m'],0,1),p['c']) if me.uv_layers else mat(p['c'],False,p['m'],0,1))
+        if p['g'].startswith(('ratons/','vestiaire/')): # sans texture : la couleur de la pièce, comme dans Roblox
+            k=(p['g'],p['m'],tuple(round(v,2) for v in p['c']))
+            if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(sculptures.poil(mat(p['c'],p['m']=='Neon',p['m'],0,1),p['c'],'vestiaire_usure.png' if p['g'][0]=='v' else 'ratons_poil.png') if me.uv_layers and p['m'] not in('Neon','Glass') else mat(p['c'],p['m']=='Neon',p['m'],0,1))
             if os.environ.get('ENVERS'): # comme Roblox : l'envers d'une face ne s'affiche pas
                 t=cache[k].materials[0];N=t.node_tree.nodes;b=N.get('Principled BSDF');g=N.new('ShaderNodeNewGeometry');i=N.new('ShaderNodeMath');i.operation='SUBTRACT';i.inputs[0].default_value=1;t.node_tree.links.new(g.outputs['Backfacing'],i.inputs[1]);t.node_tree.links.new(i.outputs[0],b.inputs['Alpha'])
             me=cache[k]

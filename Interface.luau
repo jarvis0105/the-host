@@ -849,7 +849,14 @@ function UI.objet(parent, article, taille, position, tourne)
 		if not (corps and vue.Parent) then
 			return
 		end
-		local m, poses = Catalogue.monter((article.costume or article.vehicule or article.animal)())
+		local taille3D = article.costume and Catalogue.pieces(corps, article)
+		local m, poses = Instance.new("Model"), {}
+		for _, q in taille3D or {} do
+			q[1].Anchored, q[1].Parent = true, m
+		end
+		if not taille3D then
+			m, poses = Catalogue.monter((article.costume or article.vehicule or article.animal)())
+		end
 		for _, q in article.costume and poses or {} do -- chaque pièce à sa place sur le corps, le corps en moins
 			q[1].CFrame = corps[q[2]].CFrame * q[3]
 		end
@@ -2964,6 +2971,102 @@ function UI.parler(langue)
 	elseif avant ~= UI.langue then
 		for x in UI.sources do
 			afficher(x)
+		end
+	end
+end
+
+do
+	local C, V, M = Catalogue, Vector3.new, Enum.Material
+	local carnet = Catalogue.carnet
+	-- Les lieux en miniature, pour la page JOUER. Façade vers -Z, comme les véhicules.
+	do
+		local BOIS, OMBRE, FENETRE, NEIGE = rgb(112, 72, 46), rgb(58, 38, 34), rgb(255, 200, 96), rgb(232, 238, 248)
+		local CY, TORD = Enum.PartType.Cylinder, V(0, 0, 90)
+		local function sapin(p, x, z, h, couleur, neige)
+			p("", V(0.24, 0.7, 0.24), V(x, 0.35, z), OMBRE)
+			for k = 0, 2 do
+				p("", V(1.5 - k * 0.42, h / 3, 1.5 - k * 0.42), V(x, 0.6 + h * (k + 0.5) / 3, z), couleur)
+				p("", V(1.52 - k * 0.42, 0.09, 1.52 - k * 0.42), V(x, 0.62 + h * (k + 1) / 3, z), neige or couleur)
+			end
+		end
+		local function toit(p, x, y, z, l, prof, haut, couleur, penche) -- quatre marches de moins en moins larges
+			for k = 0, 3 do
+				p("", V(l, haut / 4 + 0.02, prof * (1 - k * 0.24)), V(x, y + haut * (k + 0.5) / 4, z), couleur, nil, penche)
+			end
+		end
+		function C.Miniatures.hasard() -- un point d'interrogation en cubes, sur son socle
+			local l, p = carnet()
+			for y, rang in { ".###.", "#...#", "....#", "..##.", "..#..", ".....", "..#.." } do
+				for x = 1, 5 do
+					if rang:sub(x, x) == "#" then
+						p("", V(0.92, 0.92, 0.92), V(3 - x, 8 - y, 0), rgb(255, 178, 40))
+					end
+				end
+			end
+			p("", V(6.4, 0.5, 3), V(0, 0, 0), rgb(70, 46, 36))
+			p("", V(5.6, 0.3, 2.4), V(0, 0.36, 0), rgb(96, 64, 46))
+			return l
+		end
+		function C.Miniatures.manoir() -- deux tours, un perron, toutes les lampes allumées
+			local l, p, d = carnet()
+			p("", V(9.4, 0.4, 7), V(0, -0.2, 0), rgb(52, 84, 58))
+			p("", V(1.2, 0.06, 2.4), V(0, 0.03, -2.4), rgb(120, 112, 112))
+			p("", V(5, 2.8, 3), V(0, 1.4, 0.4), rgb(150, 98, 66))
+			toit(p, 0, 2.8, 0.4, 5.4, 3.5, 1.5, rgb(74, 48, 62))
+			d("", V(1.5, 4, 1.5), V(2.7, 2, -0.8), rgb(134, 86, 60))
+			for k = 0, 2 do
+				d("", V(1.8 - k * 0.55, 0.5, 1.8 - k * 0.55), V(2.7, 4.25 + k * 0.5, -0.8), rgb(86, 56, 72))
+			end
+			d("", V(0.7, 0.9, 0.1), V(2.7, 3, -1.56), FENETRE, M.Neon)
+			d("", V(0.7, 0.9, 0.1), V(2.7, 1.3, -1.56), FENETRE, M.Neon)
+			d("", V(0.6, 0.8, 0.1), V(1.35, 1.7, -1.12), FENETRE, M.Neon)
+			p("", V(0.9, 1.5, 0.12), V(0, 0.8, -1.14), rgb(66, 34, 34))
+			p("", V(1.9, 0.18, 0.9), V(0, 1.75, -1.5), rgb(74, 48, 62))
+			d("", V(0.14, 1.7, 0.14), V(0.8, 0.85, -1.8), rgb(222, 206, 186))
+			d("", V(1.5, 0.7, 0.6), V(3.6, 0.35, -2.9), rgb(44, 96, 58))
+			d("", V(0.9, 0.7, 0.6), V(1.6, 0.35, -2.9), rgb(44, 96, 58))
+			return l
+		end
+		function C.Miniatures.chateau() -- herse levée, tours rondes, vitraux et bannières
+			local l, p, d = carnet()
+			local PIERRE, SOMBRE = rgb(126, 124, 140), rgb(92, 90, 108)
+			p("", V(9.4, 0.4, 7), V(0, -0.2, 0), rgb(46, 58, 58))
+			p("", V(9.4, 0.08, 1.1), V(0, 0.02, -2.5), rgb(38, 66, 104))
+			p("", V(1.6, 0.16, 2.4), V(0, 0.1, -2.4), BOIS)
+			p("", V(5.4, 2.9, 3), V(0, 1.45, 0.6), PIERRE)
+			p("", V(2.4, 5.4, 2), V(0, 2.7, 1), SOMBRE)
+			d("", V(4.2, 1.7, 1.7), V(2.9, 2.1, -0.6), PIERRE, nil, TORD, CY)
+			d("", V(0.4, 2, 2), V(2.9, 4.3, -0.6), SOMBRE, nil, TORD, CY)
+			for k = 0, 2 do
+				d("", V(0.5, 0.45, 0.5), V(2.2 + k * 0.7, 4.7, -1.2), PIERRE)
+				p("", V(0.5, 0.45, 0.5), V((k - 1) * 0.85, 5.6, 0.2), PIERRE)
+				d("", V(0.42, 0.4, 0.4), V(0.55 + k * 0.62, 3.1, -0.75), SOMBRE)
+			end
+			p("", V(1.4, 1.9, 0.12), V(0, 0.95, -0.95), rgb(16, 14, 22))
+			for k = -1, 1 do
+				p("", V(0.1, 0.8, 0.12), V(k * 0.4, 1.5, -1.02), rgb(70, 66, 78))
+			end
+			d("", V(0.55, 1.2, 0.1), V(1.35, 1.75, -0.94), rgb(168, 92, 255), M.Neon)
+			p("", V(0.8, 0.8, 0.1), V(0, 4.3, -0.04), rgb(255, 120, 90), M.Neon, V(0, 0, 45))
+			d("", V(0.7, 1.7, 0.1), V(2.9, 2.6, -1.5), rgb(158, 24, 36))
+			return l
+		end
+		function C.Miniatures.backrooms() -- deux murs jaunes, un poteau, des néons, une sortie qui n'en est pas une
+			local l, p = carnet()
+			local JAUNE, PLINTHE, MOQUETTE = rgb(214, 190, 98), rgb(176, 152, 74), rgb(150, 128, 72)
+			p("", V(9.4, 0.4, 7), V(0, -0.2, 0), MOQUETTE)
+			p("", V(9.4, 4.8, 0.4), V(0, 2.4, 3.3), JAUNE)
+			p("", V(0.4, 4.8, 6.6), V(4.5, 2.4, 0), rgb(196, 172, 84))
+			p("", V(9, 0.3, 0.1), V(-0.2, 0.15, 3.06), PLINTHE)
+			p("", V(3, 4.8, 0.4), V(-3.2, 2.4, 0.6), rgb(204, 180, 90))
+			p("", V(1, 4.8, 1), V(2.9, 2.4, 0.2), JAUNE)
+			p("", V(1.1, 0.3, 1.1), V(2.9, 0.15, 0.2), PLINTHE)
+			p("", V(1.3, 2.6, 0.1), V(0.5, 1.3, 3.06), rgb(24, 22, 18))
+			p("", V(1.4, 0.55, 0.14), V(0.5, 3.15, 3.02), rgb(70, 220, 110), M.Neon)
+			for k = -1, 1 do
+				p("", V(1.7, 0.12, 0.7), V(k * 2.9 - 0.2, 4.85, -1 + k * k * 1.4), rgb(255, 250, 220), M.Neon)
+			end
+			return l
 		end
 	end
 end

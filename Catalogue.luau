@@ -1508,8 +1508,8 @@ C.Articles = {
 	{ id = "pelage_dechet", plat = true, onglet = "skins", nom = "Déchet toxique", prix = 700, slot = "pelage", couleur = rgb(112, 122, 62), clair = 0.25, ventre = rgb(176, 192, 104), nuit = rgb(58, 46, 66), costume = dechet, effet = "Tombé dans le fût. Il a gardé le fût" },
 	{ id = "pelage_ombre", onglet = "skins", nom = "Ombre", prix = 900, slot = "pelage", couleur = rgb(56, 50, 74), clair = 0.4, ventre = rgb(100, 92, 124), nuit = rgb(30, 27, 38), costume = ombre, effet = "L'air invisible. Seulement l'air." },
 	{ id = "pelage_epice", onglet = "skins", nom = "Pain d'épice", prix = 600, slot = "pelage", couleur = rgb(172, 104, 52), clair = 0.12, ventre = rgb(196, 126, 68), nuit = rgb(132, 76, 38), costume = epice, effet = "Glaçage maison, ne pas croquer" },
-	{ id = "pelage_ecureuil", onglet = "skins", nom = "Écureuil", prix = 650, slot = "pelage", couleur = rgb(178, 86, 38), clair = 0.2, ventre = rgb(250, 230, 192), nuit = rgb(108, 52, 28), costume = ecureuil, effet = "Un raton très bien déguisé" },
-	{ id = "pelage_renard", onglet = "skins", nom = "Renard", prix = 650, slot = "pelage", couleur = rgb(234, 112, 34), clair = 0.15, ventre = rgb(255, 246, 232), nuit = rgb(48, 32, 32), costume = renard, effet = "Rusé, donc à sa place" },
+	{ id = "pelage_ecureuil", queue = true, onglet = "skins", nom = "Écureuil", prix = 650, slot = "pelage", couleur = rgb(178, 86, 38), clair = 0.2, ventre = rgb(250, 230, 192), nuit = rgb(108, 52, 28), costume = ecureuil, effet = "Un raton très bien déguisé" },
+	{ id = "pelage_renard", queue = true, onglet = "skins", nom = "Renard", prix = 650, slot = "pelage", couleur = rgb(234, 112, 34), clair = 0.15, ventre = rgb(255, 246, 232), nuit = rgb(48, 32, 32), costume = renard, effet = "Rusé, donc à sa place" },
 	{ id = "pelage_panda", onglet = "skins", nom = "Panda roux", prix = 800, slot = "pelage", couleur = rgb(182, 68, 30), clair = 0.12, ventre = rgb(255, 240, 220), nuit = rgb(56, 30, 32), costume = panda, effet = "Avec sa tige de bambou" },
 	{ id = "pelage_neon", onglet = "skins", nom = "Bandit néon", prix = 1500, slot = "pelage", couleur = rgb(40, 38, 58), clair = 0.12, ventre = rgb(58, 54, 84), nuit = rgb(24, 22, 34), costume = neon, effet = "Ses tubes s'éteignent en partie" },
 	{ id = "cerf_cendre", onglet = "chasseur", nom = "Cerf de cendre", prix = 350, slot = "cerf", couleur = rgb(84, 82, 92), chemise = rgb(52, 58, 74), effet = "Quand tu es le cerf" },
@@ -1891,8 +1891,9 @@ function C.costumer(corps, a, accrocher, enJeu)
 			end
 		end
 	end
+	local taille3D = a.costume and C.pieces(corps, a, enJeu) or nil -- la version sculptée, sinon les blocs
 	local couverts = {} -- les membres qu'un vêtement enveloppe
-	for _, q in corps:GetAttribute("Modele") and (a.rase or a.plat) and a.costume() or {} do
+	for _, q in not taille3D and corps:GetAttribute("Modele") and (a.rase or a.plat) and a.costume() or {} do
 		local r = RATON[q[1]]
 		if q[1] ~= T and q[2].X > r.X * 0.9 and q[2].Y > r.Y * 0.1 then
 			couverts[q[1]] = true
@@ -1925,7 +1926,7 @@ function C.costumer(corps, a, accrocher, enJeu)
 	end
 	local sculpte, rond = corps:GetAttribute("Sculpte"), corps:GetAttribute("Modele")
 	SCULPTE = sculpte
-	if rond and (a.slot == "tete" or a.slot == "pelage") then -- un chapeau ou une coiffe : il quitte sa casquette ou ses loupes
+	if rond and (a.slot == "tete" or a.slot == "pelage" or a.slot == "tenue") then -- un chapeau ou une coiffe : il quitte sa casquette ou ses loupes
 		for _, q in a.costume and a.costume() or {} do
 			if q[1] == T and q[3].Y > 1.2 then
 				for _, p in corps.Details:GetChildren() do
@@ -1937,7 +1938,19 @@ function C.costumer(corps, a, accrocher, enJeu)
 			end
 		end
 	end
-	for _, q in a.costume and a.costume() or {} do
+	for _, p in taille3D and a.queue and corps.Details:GetChildren() or {} do
+		if p.Name == "Queue" then
+			p:Destroy() -- ce costume a la sienne
+		end
+	end
+	for _, q in taille3D or {} do
+		local d = corps:FindFirstChild("Accessoires") or Instance.new("Folder")
+		d.Name, d.Parent = "Accessoires", corps
+		local w = Instance.new("WeldConstraint")
+		w.Part0, w.Part1, w.Parent = q[2], q[1], q[1]
+		q[1].Parent = d
+	end
+	for _, q in not taille3D and a.costume and a.costume() or {} do
 		local membre = corps:FindFirstChild(q[1])
 		if sculpte and a.slot == "cerf" then
 			continue -- tout est peint sur la sculpture
@@ -2009,99 +2022,7 @@ function C.monter(l, nom)
 	end
 	return m, poses
 end
--- Les lieux en miniature, pour la page JOUER. Façade vers -Z, comme les véhicules.
-C.Miniatures = {}
-do
-	local BOIS, OMBRE, FENETRE, NEIGE = rgb(112, 72, 46), rgb(58, 38, 34), rgb(255, 200, 96), rgb(232, 238, 248)
-	local CY, TORD = Enum.PartType.Cylinder, V(0, 0, 90)
-	local function sapin(p, x, z, h, couleur, neige)
-		p("", V(0.24, 0.7, 0.24), V(x, 0.35, z), OMBRE)
-		for k = 0, 2 do
-			p("", V(1.5 - k * 0.42, h / 3, 1.5 - k * 0.42), V(x, 0.6 + h * (k + 0.5) / 3, z), couleur)
-			p("", V(1.52 - k * 0.42, 0.09, 1.52 - k * 0.42), V(x, 0.62 + h * (k + 1) / 3, z), neige or couleur)
-		end
-	end
-	local function toit(p, x, y, z, l, prof, haut, couleur, penche) -- quatre marches de moins en moins larges
-		for k = 0, 3 do
-			p("", V(l, haut / 4 + 0.02, prof * (1 - k * 0.24)), V(x, y + haut * (k + 0.5) / 4, z), couleur, nil, penche)
-		end
-	end
-	function C.Miniatures.hasard() -- un point d'interrogation en cubes, sur son socle
-		local l, p = carnet()
-		for y, rang in { ".###.", "#...#", "....#", "..##.", "..#..", ".....", "..#.." } do
-			for x = 1, 5 do
-				if rang:sub(x, x) == "#" then
-					p("", V(0.92, 0.92, 0.92), V(3 - x, 8 - y, 0), rgb(255, 178, 40))
-				end
-			end
-		end
-		p("", V(6.4, 0.5, 3), V(0, 0, 0), rgb(70, 46, 36))
-		p("", V(5.6, 0.3, 2.4), V(0, 0.36, 0), rgb(96, 64, 46))
-		return l
-	end
-	function C.Miniatures.manoir() -- deux tours, un perron, toutes les lampes allumées
-		local l, p, d = carnet()
-		p("", V(9.4, 0.4, 7), V(0, -0.2, 0), rgb(52, 84, 58))
-		p("", V(1.2, 0.06, 2.4), V(0, 0.03, -2.4), rgb(120, 112, 112))
-		p("", V(5, 2.8, 3), V(0, 1.4, 0.4), rgb(150, 98, 66))
-		toit(p, 0, 2.8, 0.4, 5.4, 3.5, 1.5, rgb(74, 48, 62))
-		d("", V(1.5, 4, 1.5), V(2.7, 2, -0.8), rgb(134, 86, 60))
-		for k = 0, 2 do
-			d("", V(1.8 - k * 0.55, 0.5, 1.8 - k * 0.55), V(2.7, 4.25 + k * 0.5, -0.8), rgb(86, 56, 72))
-		end
-		d("", V(0.7, 0.9, 0.1), V(2.7, 3, -1.56), FENETRE, M.Neon)
-		d("", V(0.7, 0.9, 0.1), V(2.7, 1.3, -1.56), FENETRE, M.Neon)
-		d("", V(0.6, 0.8, 0.1), V(1.35, 1.7, -1.12), FENETRE, M.Neon)
-		p("", V(0.9, 1.5, 0.12), V(0, 0.8, -1.14), rgb(66, 34, 34))
-		p("", V(1.9, 0.18, 0.9), V(0, 1.75, -1.5), rgb(74, 48, 62))
-		d("", V(0.14, 1.7, 0.14), V(0.8, 0.85, -1.8), rgb(222, 206, 186))
-		d("", V(1.5, 0.7, 0.6), V(3.6, 0.35, -2.9), rgb(44, 96, 58))
-		d("", V(0.9, 0.7, 0.6), V(1.6, 0.35, -2.9), rgb(44, 96, 58))
-		return l
-	end
-	function C.Miniatures.chateau() -- herse levée, tours rondes, vitraux et bannières
-		local l, p, d = carnet()
-		local PIERRE, SOMBRE = rgb(126, 124, 140), rgb(92, 90, 108)
-		p("", V(9.4, 0.4, 7), V(0, -0.2, 0), rgb(46, 58, 58))
-		p("", V(9.4, 0.08, 1.1), V(0, 0.02, -2.5), rgb(38, 66, 104))
-		p("", V(1.6, 0.16, 2.4), V(0, 0.1, -2.4), BOIS)
-		p("", V(5.4, 2.9, 3), V(0, 1.45, 0.6), PIERRE)
-		p("", V(2.4, 5.4, 2), V(0, 2.7, 1), SOMBRE)
-		d("", V(4.2, 1.7, 1.7), V(2.9, 2.1, -0.6), PIERRE, nil, TORD, CY)
-		d("", V(0.4, 2, 2), V(2.9, 4.3, -0.6), SOMBRE, nil, TORD, CY)
-		for k = 0, 2 do
-			d("", V(0.5, 0.45, 0.5), V(2.2 + k * 0.7, 4.7, -1.2), PIERRE)
-			p("", V(0.5, 0.45, 0.5), V((k - 1) * 0.85, 5.6, 0.2), PIERRE)
-			d("", V(0.42, 0.4, 0.4), V(0.55 + k * 0.62, 3.1, -0.75), SOMBRE)
-		end
-		p("", V(1.4, 1.9, 0.12), V(0, 0.95, -0.95), rgb(16, 14, 22))
-		for k = -1, 1 do
-			p("", V(0.1, 0.8, 0.12), V(k * 0.4, 1.5, -1.02), rgb(70, 66, 78))
-		end
-		d("", V(0.55, 1.2, 0.1), V(1.35, 1.75, -0.94), rgb(168, 92, 255), M.Neon)
-		p("", V(0.8, 0.8, 0.1), V(0, 4.3, -0.04), rgb(255, 120, 90), M.Neon, V(0, 0, 45))
-		d("", V(0.7, 1.7, 0.1), V(2.9, 2.6, -1.5), rgb(158, 24, 36))
-		return l
-	end
-	function C.Miniatures.backrooms() -- deux murs jaunes, un poteau, des néons, une sortie qui n'en est pas une
-		local l, p = carnet()
-		local JAUNE, PLINTHE, MOQUETTE = rgb(214, 190, 98), rgb(176, 152, 74), rgb(150, 128, 72)
-		p("", V(9.4, 0.4, 7), V(0, -0.2, 0), MOQUETTE)
-		p("", V(9.4, 4.8, 0.4), V(0, 2.4, 3.3), JAUNE)
-		p("", V(0.4, 4.8, 6.6), V(4.5, 2.4, 0), rgb(196, 172, 84))
-		p("", V(9, 0.3, 0.1), V(-0.2, 0.15, 3.06), PLINTHE)
-		p("", V(3, 4.8, 0.4), V(-3.2, 2.4, 0.6), rgb(204, 180, 90))
-		p("", V(1, 4.8, 1), V(2.9, 2.4, 0.2), JAUNE)
-		p("", V(1.1, 0.3, 1.1), V(2.9, 0.15, 0.2), PLINTHE)
-		p("", V(1.3, 2.6, 0.1), V(0.5, 1.3, 3.06), rgb(24, 22, 18))
-		p("", V(1.4, 0.55, 0.14), V(0.5, 3.15, 3.02), rgb(70, 220, 110), M.Neon)
-		for k = -1, 1 do
-			p("", V(1.7, 0.12, 0.7), V(k * 2.9 - 0.2, 4.85, -1 + k * k * 1.4), rgb(255, 250, 220), M.Neon)
-		end
-		return l
-	end
-end
-
+C.Miniatures = {} -- les lieux en miniature, remplis par Interface
 -- Ce que les clients dessinent, rangé en attributs sur le joueur. Effet et traînée se taisent en partie : ils trahiraient les ratons.
 function C.annoncer(joueur, perso, equipe, calme)
 	local function choix(slot)
@@ -2373,10 +2294,56 @@ do
 		CorpsChaos = { { "Casquette_Calotte", T, rgb(176, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(140, 18, 26), M.Fabric, "Coiffe" }, { "Casquette_Ecusson", T, rgb(232, 224, 210), M.Fabric, "Coiffe" }, { "Megaphone_Corps", "RightHand", rgb(226, 220, 208), M.SmoothPlastic }, { "Megaphone_Pavillon", "RightHand", rgb(180, 28, 34), M.SmoothPlastic }, { "Megaphone_Fond", "RightHand", rgb(40, 34, 40), M.SmoothPlastic } },
 	}
 	local PEINTS = { Rond = true, Masque = true, Joue = true, Ventre = true, Oreille = true, Pavillon = true, Queue = true }
+	local function echelle(corps, membre) -- ce qui est sculpté pour ce membre, à la taille de cette classe
+		if membre.Name == T then
+			return Vector3.one * corps.Head.Size.X * 0.97
+		end
+		local e = membre.Size / (COTES[membre.Name] or COTES[membre.Name:gsub("^Left", ""):gsub("^Right", "")])
+		return membre.Name:find("Torso") and e or V(math.min(e.X, 1.12), math.min(e.Y, 1.2), math.min(e.Z, 1.12)) -- le Costaud est gros, pas musclé
+	end
+	-- Le vestiaire sculpté (outils/sculpture/vestiaire.py) : une boîte de pièces que le serveur et les joueurs se partagent, et la liste CONFIG.Vestiaire.
+	local RS = game:GetService("ReplicatedStorage")
+	local function etager()
+		if RS:FindFirstChild("Vestiaire3D") or not C.Sculptures.vestiaire then
+			return
+		end
+		local d, origine = Instance.new("Folder"), grandir(Vector3.zero)
+		d.Name = "Vestiaire3D"
+		for _, q in C.Sculptures.vestiaire do
+			local p = q[2]
+			p.Name, p.Size = q[1], p.Size / STATURE
+			p:SetAttribute("Place", (q[3].Position - origine) / STATURE)
+			p.Parent = d
+		end
+		d.Parent = RS
+	end
+	-- Les pièces d'un article aux mesures de ce corps, posées sur lui : { pièce, membre }. Rien si le lot n'est pas là.
+	function C.pieces(corps, a, enJeu)
+		local CONFIG = require(RS:WaitForChild("Config"))
+		local liste, boite, l = CONFIG.Vestiaire[a.id], RS:FindFirstChild("Vestiaire3D"), {}
+		if not (liste and boite and boite:FindFirstChild(a.id .. "_1") and corps:GetAttribute("Modele")) then
+			return nil
+		end
+		local usure, sac = CONFIG.UsureVestiaire or 0, a.slot == "dos" and corps:FindFirstChild("Ballot", true) and V(0, 0, 1.5) or Vector3.zero -- le Costaud a déjà son sac : le jet pack s'accroche dessus
+		for k, q in liste do
+			local modele, membre = boite:FindFirstChild(a.id .. "_" .. k), corps:FindFirstChild(q[1])
+			if modele and membre and not (q[4] == "C" and corps:GetAttribute("Coiffe")) then
+				local p, e, neon = modele:Clone(), echelle(corps, membre), q[3] == "Neon"
+				p.Name, p.Size = q[4] == "D" and "Dorsal" or "Costume", modele.Size * e
+				p.Color, p.Material = rgb(q[2] // 65536, q[2] // 256 % 256, q[2] % 256), M[neon and enJeu and "SmoothPlastic" or q[3]]
+				p.TextureID = usure > 0 and not neon and q[3] ~= "Glass" and "rbxassetid://" .. usure or ""
+				p.CFrame = membre.CFrame * CFrame.new(modele:GetAttribute("Place") * e + (q[4] == "D" and sac or Vector3.zero))
+				p.Anchored, p.CastShadow = membre.Anchored, false
+				table.insert(l, { p, membre })
+			end
+		end
+		return l
+	end
 	-- { « Vie », taille, place, couleur }, en crâne : l'œil est une bille enfoncée dans l'orbite
 	local YEUX = { { "Oeil", V(0.44, 0.44, 0.24), V(0.52, 0.3, -0.7), rgb(238, 236, 244) }, { "Pupille", V(0.34, 0.39, 0.2), V(0.485, 0.3, -0.745), rgb(16, 12, 18) }, { "Reflet", V(0.09, 0.1, 0.05), V(0.44, 0.35, -0.835), rgb(255, 255, 255) } }
 	local QUEUE = { { 0.8, 0.6, -0.1 }, { 1.05, 0.98, -0.12 }, { 1.24, 1.38, -0.2 }, { 1.3, 1.8, -0.28 }, { 1.2, 2.2, -0.3 }, { 0.98, 2.58, -0.26 }, { 0.76, 2.9, -0.18 } } -- { grosseur, recul, hauteur }, en crâne
 	function C.modeler(corps)
+		etager()
 		local lot, poils = {}, require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).PoilRatons or 0
 		local POIL = poils > 0 and "rbxassetid://" .. poils or ""
 		for _, q in C.Sculptures.ratons or {} do
@@ -2424,12 +2391,7 @@ do
 			local z = zone and (ZONES[zone] or cote and ZONES[zone:sub(1, -2)])
 			membre = z and corps:FindFirstChild(membre)
 			if membre and (zone ~= "Bretelles" or corps.Name == "CorpsCarry") then
-				local tete = membre.Name == T
-				local e = tete and Vector3.one * u or membre.Size / (COTES[membre.Name] or COTES[membre.Name:gsub("^Left", ""):gsub("^Right", "")])
-				if not (tete or membre.Name:find("Torso")) then
-					e = V(math.min(e.X, 1.12), math.min(e.Y, 1.2), math.min(e.Z, 1.12)) -- le Costaud est gros, pas musclé
-				end
-				mettre(z[1], nom, membre, e, Vector3.zero, z[2], z[3], z[4])
+				mettre(z[1], nom, membre, echelle(corps, membre), Vector3.zero, z[2], z[3], z[4])
 			end
 		end
 		for _, q in CLASSES[corps.Name] or {} do

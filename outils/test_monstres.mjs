@@ -12,7 +12,7 @@ for(const n of noms){const b=fs.readFileSync(M.D+"modeles/monstres/"+n+".glb"),l
  for(const x of g.nodes){if(x.mesh===undefined||x.name.startsWith("Rep"))continue;const p=g.meshes[x.mesh].primitives[0],nb=g.accessors[p.indices].count,s=i=>[0,1,2].map(k=>lire(p.attributes.POSITION,3*i+k)),c=s(0);let v=0,q=0;
   for(let i=0;i<nb;i+=3){const id=[0,1,2].map(k=>lire(p.indices,i+k)),[A,B,C]=id.map(i=>s(i).map((y,k)=>y-c[k])),w=[B[1]*C[2]-B[2]*C[1],B[2]*C[0]-B[0]*C[2],B[0]*C[1]-B[1]*C[0]];v+=A[0]*w[0]+A[1]*w[1]+A[2]*w[2];
    const f=[0,1,2].map(k=>B[k]-A[k]),h=[0,1,2].map(k=>C[k]-A[k]),z=[f[1]*h[2]-f[2]*h[1],f[2]*h[0]-f[0]*h[2],f[0]*h[1]-f[1]*h[0]];if([0,1,2].reduce((t,k)=>t+z[k]*lire(p.attributes.NORMAL,3*id[0]+k),0)<0)q++}
-  if(n==="ratons"?q>nb/3*.4:v<=0||q>nb/3*.1)envers.push(x.name)}
+  if(["ratons","vestiaire"].includes(n)?q>nb/3*.4:v<=0||q>nb/3*.1)envers.push(x.name)}
  if(envers.length)dire(false,n+" : à l'envers, invisible de l'extérieur dans Roblox : "+envers.join())}
 dire(true,"faces des modèles contrôlées");
 dire(tri<20000,`${noms.length} modèles, ${tri} triangles au plus par morceau (limite de Roblox : 20 000)`);
