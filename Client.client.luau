@@ -184,7 +184,7 @@ local function modele(nom, gauche)
 		p.TextureID, p.Material, p.Size = "", matiere, taille
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Parent = camera
-		ajouter(p, cf * CFrame.Angles(math.rad(90), 0, 0))
+		ajouter(p, cf * CFrame.Angles(math.rad(90), 0, 0) * (p:GetAttribute("Tour") or CFrame.identity)) -- le demi-tour de l'import, rendu
 		table.insert(liste, p)
 	end
 	for k, d in MAINS[nom] do
@@ -240,7 +240,7 @@ local function modele(nom, gauche)
 					end
 					p.Anchored, p.CastShadow, p.LocalTransparencyModifier, p.Parent = true, false, 0, camera
 					parts[k][1]:Destroy()
-					parts[k] = { p, CFrame.new(0, 0.7, 0.45) * CFrame.Angles(math.rad(38), math.rad(12), 0) * CFrame.new(0, 0, k == 1 and 1.02 or 0) * CFrame.Angles(math.rad(90), 0, 0) }
+					parts[k] = { p, CFrame.new(0, 0.7, 0.45) * CFrame.Angles(math.rad(38), math.rad(12), 0) * CFrame.new(0, 0, k == 1 and 1.02 or 0) * CFrame.Angles(math.rad(90), 0, 0) * double[q:GetAttribute("Membre")].CFrame:ToObjectSpace(q.CFrame).Rotation }
 				end
 			end
 		end

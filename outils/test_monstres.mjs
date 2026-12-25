@@ -42,4 +42,7 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
 for(let i=1;i<=3;i++){const m=M.workspace.FindFirstChild("Cubes"+i),n=m.desc().filter(x=>x.pr.Size&&(x.pr.Transparency??0)<1);dire(n.length>60&&!n.some(x=>x.pr.Maille),`sans modèle : corps en cubes, ${n.length} pièces`)}
 {const l=M.workspace.desc().filter(x=>x.c==="AnimationConstraint");dire(l.length>100&&l.every(x=>x.pr.IsKinematic===true),`${l.length} articulations suivent les poses (IsKinematic)`)}
 const gal=M.RS.FindFirstChild("PortraitsPasChezMoi");dire(noms.filter(n=>/^cerf_/.test(n)).every(n=>gal.FindFirstChild(n)),"un mannequin par skin sculpté");
+// Les ratons et leurs costumes : l'import retourne chaque pièce sur elle-même (vu en jeu, étape 73) ; le code doit rendre ce demi-tour, sinon le visage se retrouve à l'arrière de la tête.
+{const tourne=(x,c,m)=>{const r=m.pr.CFrame.Inverse().mul(x.pr.CFrame).r;return Math.abs(r[0]+1)<.01&&Math.abs(r[4]-1)<.01&&Math.abs(r[8]+1)<.01};
+ for(const n of["raton1","raton2","raton3","raton5"]){const m=gal.FindFirstChild(n),l=m.FindFirstChild("Details").ch.filter(x=>x.pr.Maille),ko=l.filter(x=>{const w=x.ch.find(y=>y.c==="WeldConstraint");return !tourne(x,0,w.pr.Part0)});dire(l.length>25&&!ko.length,n+" : "+l.length+" pièces dans le bon sens"+(ko.length?", à l'envers : "+ko.map(x=>x.pr.Maille).join():""))}}
 console.log(faux?faux+" ECART":"TOUT BON : monstres");

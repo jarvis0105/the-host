@@ -1906,7 +1906,7 @@ function C.costumer(corps, a, accrocher, enJeu)
 			local s, w = membre.Size * 0.97, Instance.new("WeldConstraint")
 			lien:Destroy()
 			p.Size = V(math.min(p.Size.X, s.X), math.min(p.Size.Y, s.Y * 1.1), math.min(p.Size.Z, s.Z))
-			p.CFrame = membre.CFrame
+			p.CFrame = membre.CFrame * (p:GetAttribute("Tour") or CFrame.identity)
 			w.Part0, w.Part1, w.Parent = membre, p, p
 		end
 	end
@@ -2307,6 +2307,10 @@ do
 	end
 	-- Le vestiaire sculpté (outils/sculpture/vestiaire.py) : une boîte de pièces que le serveur et les joueurs se partagent, et la liste CONFIG.Vestiaire.
 	local RS = game:GetService("ReplicatedStorage")
+	local function tourner(tour, e) -- l'import retourne chaque pièce sur elle-même (`tour`) : une échelle du corps, dans ses axes à elle
+		local q = tour:VectorToObjectSpace(e)
+		return V(math.abs(q.X), math.abs(q.Y), math.abs(q.Z))
+	end
 	local function etager()
 		if RS:FindFirstChild("Vestiaire3D") or not C.Sculptures.vestiaire then
 			return
@@ -2316,7 +2320,7 @@ do
 		for _, q in C.Sculptures.vestiaire do
 			local p = q[2]
 			p.Name, p.Size = q[1], p.Size / STATURE
-			p:SetAttribute("Place", (q[3].Position - origine) / STATURE)
+			p:SetAttribute("Place", q[3].Rotation + (q[3].Position - origine) / STATURE)
 			p.Parent = d
 		end
 		d.Parent = RS
@@ -2332,11 +2336,11 @@ do
 		for k, q in liste do
 			local modele, membre = boite:FindFirstChild(a.id .. "_" .. k), corps:FindFirstChild(q[1])
 			if modele and membre and not (q[4] == "C" and corps:GetAttribute("Coiffe")) then
-				local p, e, neon = modele:Clone(), echelle(corps, membre), q[3] == "Neon"
-				p.Name, p.Size = q[4] == "D" and "Dorsal" or "Costume", modele.Size * e
+				local p, e, neon, place = modele:Clone(), echelle(corps, membre), q[3] == "Neon", modele:GetAttribute("Place")
+				p.Name, p.Size = q[4] == "D" and "Dorsal" or "Costume", modele.Size * tourner(place, e)
 				p.Color, p.Material = rgb(q[2] // 65536, q[2] // 256 % 256, q[2] % 256), M[neon and enJeu and "SmoothPlastic" or q[3]]
 				p.TextureID = usure > 0 and not neon and q[3] ~= "Glass" and "rbxassetid://" .. usure or ""
-				p.CFrame = membre.CFrame * CFrame.new(modele:GetAttribute("Place") * e + (q[4] == "D" and sac or Vector3.zero))
+				p.CFrame = membre.CFrame * (place.Rotation + place.Position * e + (q[4] == "D" and sac or Vector3.zero))
 				p.Anchored, p.CastShadow = membre.Anchored, false
 				table.insert(l, { p, membre })
 			end
@@ -2367,10 +2371,12 @@ do
 			local q = lot[piece]
 			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
 			local pelage = type(couleur) == "number" and couleur
-			p.Name, p.Size = nom, taille or q[2].Size / STATURE * echelle
+			local tour = q[3].Rotation
+			p.Name, p.Size = nom, taille and tourner(tour, taille) or q[2].Size / STATURE * tourner(tour, echelle)
 			p.Color, p.Material = pelage and (pelage < 0 and poil:Lerp(Color3.new(), -pelage * 1.3) or poil:Lerp(Color3.new(1, 1, 1), pelage)) or couleur, matiere or M.Carpet
-			p.CFrame = membre.CFrame * CFrame.new(taille and place or (q[3].Position - origine) / STATURE * echelle + place)
+			p.CFrame = membre.CFrame * CFrame.new(taille and place or (q[3].Position - origine) / STATURE * echelle + place) * tour
 			p.CastShadow = nom ~= "Meche" and nom ~= "Moustache" and not taille
+			p:SetAttribute("Tour", tour)
 			p:SetAttribute("Patte", nom == "Masque" and membre.Name or nil) -- la vue à la première personne la reprend
 			p:SetAttribute("Pelage", pelage or nil)
 			p:SetAttribute("Teint", couleur == MASQUE and "nuit" or couleur == CUIR and "nuit" or couleur == CREME and "ventre" or nil)
