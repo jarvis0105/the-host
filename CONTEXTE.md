@@ -114,9 +114,9 @@ Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarr
 
 De l'étape 78 : les rangées de poil pendant la course, la fluidité à quatre ratons sur téléphone.
 
-De l'étape 77 : **l'équilibre sans aucune défense** d'abord, les trois sons du cerf (jamais écoutés), les pattes et la lampe à l'écran, l'effroi.
+De l'étape 77 : l'équilibre sans aucune défense, les trois sons du cerf (jamais écoutés), les pattes et la lampe à l'écran, l'effroi.
 
-De l'étape 76 : **la marche des quatre corps** (escaliers, virages, demi-tours du bot), la course à quatre pattes dans les portes et les coins, les manies pendant ses pauses, le jumpscare de la nouvelle Créature.
+De l'étape 76 : **la marche des quatre corps** (escaliers, virages, demi-tours du bot), la course à quatre pattes dans les portes, les coins et l'escalier de la cave (le seul des Backrooms), les manies pendant ses pauses, le jumpscare de la nouvelle Créature.
 
 De l'étape 75 : la marche du cerf et ses sabots, tous les sons fabriqués (jamais écoutés), les planches de particules, la berceuse en vraie partie (le chasseur arrive-t-il jusqu'à elle ?), la fluidité des cours et des bassins sur téléphone, la fuite en entier.
 
@@ -219,6 +219,7 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 **Jeu**
 - Le cerf est d'abord un vrai joueur. L'ordinateur le joue quand un raton est seul, et dans 30 % des parties à plusieurs si personne ne demande le rôle (décision du 22 décembre 2026, qui remplace « jamais une IA »). Ses cinq capacités restent.
 - Le butin se charge dans des camionnettes. Dès qu'un raton y dépose quelque chose, le véhicule file vers l'horizon, un raton au volant ; à la dernière livraison, tout le convoi part.
+- **Ratons sans défense : confirmé par le créateur le 25 décembre 2026.** Si c'est trop dur, régler le bot ou le sommeil, sans leur rendre d'arme.
 - Quatre ratons au plus : les cages, les quotas et l'équilibre sont prévus pour ce nombre.
 - Pas d'entraînement solo guidé, pas d'endurance pour le cerf, pas de nouvelle architecture.
 - La maison doit servir aux deux camps.
