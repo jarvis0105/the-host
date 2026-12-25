@@ -61,6 +61,8 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Ratons sculptés** ([images](apercus/ratons-63.jpg)) : les quatre classes, leurs accessoires et un bloc aux arêtes douces pour les costumes, dans `modeles/monstres/ratons.glb`, faits par `python3 outils/sculpture/ratons.py` d'après `modeles/meshy/raton.stl`, le modèle du créateur. Pour les renvoyer : la même action, avec « ratons ratons_poil », puis recopier les numéros dans `Modeles3D` et `PoilRatons` (l'image du pelage, transparente : la couleur des skins se voit au travers). À 0, ou si le lot ne charge pas, les ratons en cubes reviennent.
 
+**Vestiaire sculpté** ([images](apercus/vestiaire-64.jpg)) : les costumes et chapeaux des ratons, dans `modeles/monstres/vestiaire.glb`, faits par `python3 outils/sculpture/vestiaire.py`. Pour les renvoyer : la même action, avec « vestiaire vestiaire_usure », puis recopier les numéros dans `Modeles3D` et `UsureVestiaire`. À 0, les costumes en blocs reviennent.
+
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
 **Objets sculptés** (hall, château, manoir, Backrooms, [images](apercus/objets-49.jpg)) : dix-huit objets dans `modeles/props/props.glb`, réunis et allégés par `python3 outils/props/lot.py <dossier des .glb>`. Pour les renvoyer : la même action, avec « props », puis recopier le numéro dans `Props3D`. À 0, les cubes restent.

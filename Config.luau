@@ -395,7 +395,7 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
-CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes, transparente comme le pelage (modeles/monstres/vestiaire_usure.png, « vestiaire_usure »). À 0, les couleurs sont unies.
+CONFIG.UsureVestiaire = 119739335148483 -- l'image d'usure des costumes, transparente comme le pelage (modeles/monstres/vestiaire_usure.png, « vestiaire_usure »). À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },
 	casserole = { { "Head", 0x9A9EA4, "Metal" }, { "Head", 0x2A2A30, "Fabric" }, { "Head", 0x5A4634, "Leather" } },
@@ -452,7 +452,7 @@ CONFIG.PoilRatons = 132758826118214 -- l'image transparente du pelage (modeles/m
 CONFIG.Modeles3D = {
 	cerf = 98560928311067, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
 	cerf_cendre = 128967786312727, cerf_vert = 111567437630031, cerf_blanc = 122049648821495, cerf_noel = 107208749539072, cerf_hante = 120838639469539, cerf_demon = 118302413225943,
-	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 81276503710223, vestiaire = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes
+	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 81276503710223, vestiaire = 132210684057492, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
