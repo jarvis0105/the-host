@@ -577,7 +577,7 @@ do
 	local tous, chance = CONFIG.Contrats, CONFIG.ChanceContrat
 	CONFIG.ChanceContrat = 1
 	A:SetAttribute("Lieu", "manoir") A:SetAttribute("Difficulte", "normal")
-	etat[A].total.Value = 0 etat[A].faits = {}
+	etat[A].total.Value = 0 etat[A].faits = {} A:SetAttribute("Nuits", 0)
 	local r0, mz0 = maisonNeuve()
 	Partie.regler({ A }, mz0, r0)
 	assert(Partie.contrat.nom == nil and Partie.diff.gains == 1, "pas de contrat pour un débutant")

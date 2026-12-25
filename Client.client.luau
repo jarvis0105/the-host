@@ -2347,7 +2347,7 @@ local function fuite(vans, equipage, cerf)
 				return { Waist = A(8 + math.sin(horloge * 20) * 1.5), Neck = A(6), LeftShoulder = A(24, 0, -52), RightShoulder = A(24, 0, 52), LeftElbow = A(38), RightElbow = A(38) }
 			elseif u < 0 then -- il court, les mains tendues vers les portes
 				local b = math.sin(horloge * 13) * 14
-				return { LeftShoulder = A(98 + b, 0, 6), RightShoulder = A(98 - b, 0, -6), LeftElbow = A(16), RightElbow = A(16) }
+				return { Waist = A(-30), Neck = A(34), LeftShoulder = A(98 + b, 0, 6), RightShoulder = A(98 - b, 0, -6), LeftElbow = A(16), RightElbow = A(16) }
 			elseif u < 0.8 then -- PAF : la tête part en arrière, les bras moulinent
 				local k = math.sin(math.min(u / 0.8, 1) * math.pi)
 				return { Waist = A(34 * k), Neck = A(30 * k), LeftShoulder = A(80 + u * 500, 0, -40), RightShoulder = A(120 + u * 500, 0, 40), LeftElbow = A(20), RightElbow = A(20), LeftHip = A(40 * k), LeftKnee = A(-30 * k) }

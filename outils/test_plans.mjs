@@ -20,6 +20,6 @@ for(const g of graines){const d=M.RS.FindFirstChild("Maison"+g),pcs=d.desc().fil
  const cach=d.ch.filter(p=>p.pr.Name==="Armoire"&&p.pr.CFrame.p.Y>0&&p.pr.CFrame.p.Y<13&&Math.abs(p.pr.CFrame.p.X)<42&&Math.abs(p.pr.CFrame.p.Z)<56),perdues=cach.filter(p=>!pres(p.pr.CFrame.p.X,p.pr.CFrame.p.Z,5));
  dire(!perdues.length,`graine ${g} : ${cach.length} cachettes du rez-de-chaussée atteignables`);
  dire(d.GetAttribute("Trous")===d.GetAttribute("Relies")||d.GetAttribute("Trous")%2===1&&!["backrooms","chateau","manoir"].includes(id),`graine ${g} : ${d.GetAttribute("Trous")} trous de raton, ${d.GetAttribute("Relies")} reliés, ${d.GetAttribute("Cachettes")} cachettes en tout, ${d.GetAttribute("Cloisons")} cloisons`);
- if(id==="backrooms"){const e=pcs.filter(p=>p.pr.CFrame.p.Y>14.3&&p.pr.Name!=="Niveau"&&Math.abs(p.pr.CFrame.p.X)<66);dire(!e.length,`graine ${g} : plus d'étage ${[...new Set(e.map(p=>p.pr.Name))].join()}`)}
+ if(id==="backrooms"){const e=pcs.filter(p=>p.pr.CFrame.p.Y>14.3&&p.pr.Name!=="Niveau"&&Math.abs(p.pr.CFrame.p.X)<66&&p.pr.CFrame.p.Z>-84 /* derrière : le plafond du parking */);dire(!e.length,`graine ${g} : plus d'étage ${[...new Set(e.map(p=>p.pr.Name))].join()}`)}
  if(process.env.CARTE){let t="";for(let z=0;z<D;z+=2){for(let x=0;x<W;x++)t+=plein[z*W+x]?"#":vu[z*W+x]?" ":"x";t+="\n"}console.log(t)}}
 process.exit(ko);

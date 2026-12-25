@@ -2242,8 +2242,8 @@ function UI.cadrer(t, F, chez, caisse, route, tete, pied, crete)
 		oeil, vise, champ = route * v(-10.5, 5, 0.5) + houle, (route * v(1, 4, 5)):Lerp(tete or route * v(0, 4, 16), 0.55), 68
 	elseif t < F.lance - 0.1 then -- par-dessus son épaule : ses mains, les portes ouvertes, eux dedans
 		oeil, vise, champ = tete + v(3.4, 1.7, 6.8) + houle * 1.5, caisse * v(-0.4, 4.4, 3), 62
-	elseif t < F.choc + 0.3 then -- de l'intérieur : il remplit la porte
-		oeil, vise, champ = caisse * v(-0.5, 6.4, 0.4), caisse * v(0.3, 4.9, 14), 64 - math.clamp((t - F.lance) * 14, 0, 9)
+	elseif t < F.choc + 0.3 then -- du bord du toit : son crâne, ses mains, le sac qui part (dedans, le haut de la porte lui coupait la tête)
+		oeil, vise, champ = caisse * v(2.6, 10.6, 3.4) + houle, tete - v(0, 1.3, 0), 62 - math.clamp((t - F.lance) * 14, 0, 9)
 	elseif t < F.horizon + 0.5 then -- le sac sur la tête
 		oeil, vise, champ = tete + v(-3.6, -1.6, -8.5) + houle * 0.5, tete + v(0, -1, 0), 50
 	else -- la crête, la lune, son poing levé

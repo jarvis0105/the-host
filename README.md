@@ -75,6 +75,10 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir mêle papier vieil or et murs de rondins, tapis rouge et peaux, foyer de galets. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : des bureaux, plus rien d'une maison. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
+**Cours et sous-sols** ([images](apercus/lieux-71.jpg)) : seize objets dans `modeles/dehors/dehors.glb`, faits par `outils/meubles/dehors.py`, placés par `COUR` et `CAVES` dans `Salon.luau`. Même envoi, avec « dehors », numéro dans `Dehors3D`.
+
+**Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
+
 **Écrans de fin** ([images](apercus/ecrans-54.jpg)) : dix illustrations dans `modeles/ecrans`. Pour en renvoyer une : la même action que les modèles, avec « ecrans » ou « ecran_victoire », puis recopier le numéro dans `Affiches` (`Config.luau`). À 0, l'ancienne scène en cubes revient.
 
 **Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
@@ -135,6 +139,9 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 
 ## Règles
 - **Ne réveillez pas le cerf** : le chasseur dort à genoux au fond de la maison. Chaque bruit remplit sa jauge, sous le temps, plus fort de près : courir près de lui le réveille en six secondes environ, marcher prend bien plus longtemps, la marche discrète ne compte pas (sauf sac plein : le butin tinte). Un objet lancé ou une camionnette qui part comptent aussi ; l'alarme du dernier objet le réveille toujours. Deux secondes de silence, et la jauge redescend. Le bot, s'il n'entend ni ne voit plus rien pendant 40 s, retourne se coucher, deux fois au plus. Un vrai joueur chasseur dort 25 s au plus. Réglages : `Sommeil`.
+- **La berceuse** : une boîte à musique est cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : le chasseur vient l'écouter et s'endort s'il est à moins de 30 studs à la fin. S'il dort déjà, son sommeil redevient profond. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
+- **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
+- **La maison respire** : tant qu'il dort, la lumière suit son souffle, plus vite quand il va se réveiller.
 - **Éliminé** : on regarde la partie, et on fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
 - Manche de 6 min (7 en Facile, 5 min 30 en Cauchemar), de 1 à 5 joueurs. Le compte à rebours dure 10 s, 5 s si l'équipe est complète. Seul, on attend 5 s un autre joueur, puis la partie part avec le cerf bot.
 - À plusieurs, le cerf est parfois un bot (30 % des parties, si personne ne demande le rôle). Réglages : `BotCerf` dans `Config.luau`.

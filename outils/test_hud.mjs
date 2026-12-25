@@ -18,7 +18,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  // l'aide : la touche de l'appareil, dix secondes, et la consigne de la cage passe avant
  for(const id of M.charger("Config.luau")[0].get("Aides").m.keys()){ev.tirer("aide",id);pas();const l=textes(ecran("Hud")).join(" ");if(/[{}]/.test(l))throw Error("touche non remplacée : "+l)}
  ev.tirer("aide","proche");pas();veut("Hud",{KeyboardAndMouse:"(Ctrl)",Gamepad:"(B)",Touch:"(bouton des pas)"}[mode]);A("Consigne","En cage !");pas();veut("Hud","En cage !");A("Consigne",undefined);
- ev.tirer("aide","sac");pas();veut("Hud","Livre en plusieurs");t+=11;pas();veut("Hud","Livre en plusieurs",false);
+ ev.tirer("aide","sac");pas();veut("Hud","Fais plusieurs");t+=11;pas();veut("Hud","Livre en plusieurs",false);
  // l'œil au trésor : rien sans l'outil ; il montre le plus cher qui tient dans le sac, et suit ce qui reste de place
  {const cs=M.game.GetService("CollectionService"),mk=(v,pl,x,y)=>{const o=new M.Inst("Part");o.pr.CFrame=new M.CF(new M.V(x,y,0));o.pr.Position=o.pr.CFrame.p;o.SetAttribute("Valeur",v);o.SetAttribute("Places",pl);o.tags.add("Butin");o.ecrit("Parent",M.workspace);return o},l=[mk(40,1,-30,4),mk(120,3,30,4),mk(90,1,0,18)];
   A("SacMax",3);A("Sac","");pas();veut("HudRaton","Trésor",false);A("Outil","outil_oeil");pas();

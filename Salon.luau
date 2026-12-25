@@ -1744,6 +1744,72 @@ return function(o)
 			o.panneau(d, V(12, 2.6, 0.4), V(0, 11.8, -128.4), C(24, 96, 58), "NIVEAU  -1", 90).TextColor3 = C(224, 255, 226)
 		end
 
+		-- Le labyrinthe : quatre quartiers, pour savoir où l'on est. Chacun a ses murs, son sol, sa lumière, et une chose qui n'a rien à faire là.
+		if id == "backrooms" then
+			local QUARTIERS = { -- [ouest ou est][nord ou sud] : { murs, matière, sol, lumière, repère, échelle }
+				[-1] = {
+					[-1] = { C(112, 64, 56), nil, C(66, 36, 33), C(255, 150, 120), "reverbere", 1 }, -- les papiers rouges
+					[1] = { nil, nil, nil, nil, nil }, -- le jaune d'origine
+				},
+				[1] = {
+					[-1] = { C(198, 218, 212), M.CeramicTiles, C(150, 190, 184), C(196, 255, 246), "bouee", 1 }, -- le carrelage, sec
+					[1] = { C(118, 130, 112), M.Concrete, C(74, 80, 70), C(214, 255, 206), "sapin", 0.62 }, -- le béton vert
+				},
+			}
+			local function quartier(p)
+				return QUARTIERS[p.X < 0 and -1 or 1][p.Z < 0 and -1 or 1]
+			end
+			local pleins = {}
+			for _, p in d:GetDescendants() do
+				local q = p:IsA("BasePart") and p.Position
+				if not q or math.abs(q.X) > 42.6 or math.abs(q.Z) > 56.6 or q.Y < -0.4 or q.Y > 13.4 then
+					continue
+				end
+				if p.CanCollide and p.Size.Y > 1.5 then
+					table.insert(pleins, p)
+				end
+				local z, s = quartier(q), p.Size
+				if z[1] and p.Transparency < 1 and (p.Name == "Mur" or p.Name == "Cloison" or p.Name == "PapierPeint" or p.Name == "Pilier" or p.Name == "Agencement" and s.Y > 6) then
+					p.Color, p.Material = z[1], z[2] or p.Material
+					for _, t in p:GetChildren() do
+						if t:IsA("Texture") then
+							if z[2] then
+								t:Destroy()
+							else
+								t.Color3 = z[1]
+							end
+						end
+					end
+				end
+			end
+			for _, l in maison.lampes do
+				local q = l.part and l.part.Position
+				if q and l.lumiere and math.abs(q.X) < 42 and math.abs(q.Z) < 56 and q.Y > 0 and quartier(q)[4] then
+					l.teinte = quartier(q)[4]
+					l.lumiere.Color = l.teinte
+				end
+			end
+			for sx, colonne in QUARTIERS do
+				for sz, z in colonne do
+					if z[3] then
+						boite(V(41.6, 0.06, 55.6), V(sx * 21, 1.02, sz * 28), z[3], z[2] or M.Carpet, "Quartier")
+					end
+					for k = 0, z[5] and 40 or -1 do -- le repère, là où il y a de la place
+						local x, y = sx * (12 + k * 11 % 27), sz * (8 + k * 17 % 43)
+						local libre = true
+						for _, p in pleins do
+							local e = p.CFrame:PointToObjectSpace(V(x, p.Position.Y, y))
+							libre = libre and not (math.abs(e.X) < p.Size.X / 2 + 3.4 and math.abs(e.Z) < p.Size.Z / 2 + 3.4)
+						end
+						if libre then
+							poser({ { z[5], x, y, k * 50, z[6], z[5] ~= "bouee" and V(1, 6, 1) or nil } }, 1)
+							break
+						end
+					end
+				end
+			end
+		end
+
 		-- Le sous-sol
 		local c, sous = CAVES[id], o.CAVE
 		local OTES = { Chaudiere = true, Gueule = true, Grille = true, Tuyau = true, Etai = true, Tonneau = true }
