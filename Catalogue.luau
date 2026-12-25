@@ -2285,10 +2285,10 @@ do
 	local COTES = { UpperTorso = V(1.7, 1.45, 0.9), LowerTorso = V(1.75, 0.36, 0.9), UpperArm = V(0.75, 1.1, 0.76), LowerArm = V(0.68, 1, 0.74), Hand = V(0.7, 0.28, 0.8), UpperLeg = V(0.88, 0.88, 0.86), LowerLeg = V(0.7, 0.83, 0.74), Foot = V(0.7, 0.28, 0.92) }
 	-- { nom dans le jeu, couleur ou part de pelage, matière, « Vie » }
 	local ZONES = {
-		Poil = { "Rond", GRIS }, MecheA = { "Meche", 0.07 }, MecheB = { "Meche", -0.13 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
+		Poil = { "Rond", GRIS }, Dos = { "Rond", -0.13 }, Clair = { "Rond", 0.09 }, MecheA = { "Meche", 0.05 }, MecheB = { "Meche", -0.07 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
 		Truffe = { "Truffe", rgb(22, 19, 22), M.SmoothPlastic }, Bouche = { "Museau", rgb(30, 22, 24), M.SmoothPlastic }, Croc = { "Croc", rgb(240, 232, 212), M.SmoothPlastic }, Moustache = { "Moustache", rgb(206, 200, 196), M.SmoothPlastic }, Griffe = { "Griffe", rgb(92, 80, 72), M.SmoothPlastic },
 		Fond = { "Humeur", rgb(34, 14, 18), M.SmoothPlastic }, Langue = { "Humeur", rgb(168, 72, 78), M.SmoothPlastic }, Dents = { "Humeur", rgb(232, 224, 204), M.SmoothPlastic }, -- les expressions, montrées une à la fois par UI.humeur
-		Inquiet = { "Humeur", rgb(34, 26, 30) }, Haut = { "Humeur", rgb(34, 26, 30) }, Joie = { "Humeur", CREME }, Paupiere = { "Humeur", rgb(78, 64, 68) }, Oreille = { "Oreille", -0.45, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(150, 62, 70), nil, "Oreille" },
+		Inquiet = { "Humeur", rgb(34, 26, 30) }, Haut = { "Humeur", rgb(34, 26, 30) }, Joie = { "Humeur", CREME }, Paupiere = { "Humeur", rgb(78, 64, 68) }, Oreille = { "Oreille", -0.45, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(112, 72, 74), nil, "Oreille" },
 	}
 	-- { lot, zone, membre, couleur, matière } ; sur la tête, à l'échelle du crâne ; ailleurs, en studs
 	local CLASSES = {

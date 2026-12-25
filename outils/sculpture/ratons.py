@@ -51,7 +51,7 @@ def meche(nom,p,n,d,l,w,creux=.1):
         if e==0:A.append(o);break
         for a,b in((-1,0),(1,0),(0,.45)):A.append(o+c*a*w*.5*e+h*b*w*.5*e*(1 if h@n>0 else -1))
     T=[]
-    for a,b in((0,2),(2,1),(1,0)) if nom.startswith(('Queue','Head')) else ((0,2),(2,1)):T+=[(a,b,b+3),(a,b+3,a+3),(a+3,b+3,6)]
+    for a,b in((0,2),(2,1),(1,0)):T+=[(a,b,b+3),(a,b+3,a+3),(a+3,b+3,6)]
     A=np.array(A);T=np.array(T);g=np.cross(A[T[:,1]]-A[T[:,0]],A[T[:,2]]-A[T[:,0]]);m=A.mean(0)
     if (g@h).sum()*(1 if h@n>0 else -1)<0 if len(T)<9 else ((A[T].mean(1)-m)*g).sum()<0:T=T[:,::-1]
     N=np.tile(n,(7,1))+(A-m)*1.2/w*.35;N/=np.linalg.norm(N,axis=1)[:,None];ajoute(nom,A,T,N)
@@ -185,9 +185,13 @@ def tete():
         m[(y<bas+dents(x,.55,.8))&(z<-.6+dents(y,.6,2.4))&(y>33.8)]=2
         m[(y>=arc)&(y<arc+3.1-.16*x+dents(x,.5,1.1))&(x>.7)&(x<10.4)&(z<1)]=2
         m[(y>=bas)&(y<arc)&(z<-1.6+dents(y,.5,1.8))&(x<12)]=1
-        m[(x<.75+.16*cl(y-39,0,5)-.55*cl(y-45,0,9))&(y>38.8)&(z<0)]=1;return m
+        m[(x<.75+.16*cl(y-39,0,5)-.55*cl(y-45,0,9))&(y>38.8)&(z<0)]=1
+        g=m==0;d_=dents(x+z*.35,.42,1.5)+.9*np.sin(y*.9+z*.6)
+        m[g&(x<4.4+d_)&(z>-1.5)&(y>34.5+.5*np.clip(3-z,0,9))]=3 # une raie sombre, du front à la nuque
+        m[g&(y<39.6+dents(z,.5,1.6)+.5*np.sin(x*1.3))&(x>4)&(m!=3)]=4 # le bas des joues et du crâne, plus clair
+        return m
     v,t=RM.tete();o,q=RM.oreille(v,t);w,k=RM.sans_oreilles(v,t);w,k=affiner(w,k);z=sans_miettes(w,k,zone(w[k].mean(1)));w=RM.tet(w);F=(w,k)
-    peau(('Head.Poil','Head.Noir','Head.Blanc'),w,k,4200,lambda c:z)
+    peau(('Head.Poil','Head.Noir','Head.Blanc','Head.Dos','Head.Clair'),w,k,4600,lambda c:z);TETE_=(w,k)
     m0=(w.min(0)+w.max(0))/2;peau(('Head.Poil',),(w-m0)*.95+m0,k,460) # une doublure : deux fentes de la joue, là où l'oreille a été coupée, laissaient voir au travers
     o,q=affiner(o,q);creux=lambda c:0
     w0,k0=RM.sans_oreilles(v,t);w0,k0=affiner(w0,k0);from scipy.spatial import cKDTree
@@ -241,11 +245,32 @@ def classes():
             x,y=((-.5+(k-1)*.24,.12),(-.5+(k-1)*.24,-.52),(-.84,-.2+(k-1)*.2),(-.16,-.2+(k-1)*.2))[a];z=np.linspace(d+2.1,d+1,300);P=np.stack([z*0+x,z*0+y,z],-1);i=np.argmax(sac(P)<0);v_=(0,.07,0) if a<2 else (.07,0,0);p=V(x,y,z[i]+.03);tube('Ballot.Corde',[p-V(*v_),p+V(0,0,.02),p+V(*v_)],[.018]*3,4)
 # --- le buste : 1.7 x 1.45 x .9 ; il descend en poire, les épaules tombent
 REF=dict(Head=(2,2,2),UpperTorso=(1.7,1.45,.9),LowerTorso=(1.75,.36,.9),UpperArm=(.75,1.1,.76),LowerArm=(.68,1.0,.74),Hand=(.7,.28,.8),UpperLeg=(.88,.88,.86),LowerLeg=(.7,.83,.74),Foot=(.7,.28,.92))
+def collerette(nom,v,t,haut,bout,n,ep=.035,jeu=.05,graine=1,axe=(0,0)): # une rangée de pointes de poil qui épousent la peau tout autour, comme un anneau de la queue : au cou, aux coudes, aux genoux
+    from mathutils.bvhtree import BVHTree
+    b=BVHTree.FromPolygons([tuple(p) for p in v],[tuple(int(k) for k in q) for q in t]);g=np.random.default_rng(graine);an=(np.arange(n)+.5*(graine%2))*2*math.pi/n+g.normal(0,.04,n);d=np.stack([np.cos(an),0*an,np.sin(an)],1);pt=np.arange(n)%2==1;lon=np.where(pt,g.uniform(-jeu,jeu*.6,n),g.uniform(.45,.62,n)*(haut-bout))
+    def ray(y): # la distance de l'axe à la peau, à chaque angle
+        R_=np.zeros(n)
+        for k in range(n):
+            for e in range(9): # au bord de la pièce, on reprend la dernière hauteur où il y a de la peau
+                q=b.ray_cast(Vector((axe[0]+d[k,0]*3,y[k]+(haut-y[k])*e/8,axe[1]+d[k,2]*3)),Vector((-d[k,0],0,-d[k,2])))
+                if q[0] is not None:R_[k]=math.hypot(q[0][0]-axe[0],q[0][2]-axe[1]);break
+        return (np.roll(R_,1)+2*R_+np.roll(R_,-1))/4
+    y0=np.full(n,haut);yb=bout+lon;A=[]
+    for y,e in((y0,-.03),(haut+(yb-haut)*.35,ep*.75),(haut+(yb-haut)*.75,ep*1.1),(yb,np.where(pt,ep*.9,ep*.5)),(haut+(yb-haut)*.7,-.03)):q=ray(y)+e;A.append(np.stack([axe[0]+d[:,0]*q,y,axe[1]+d[:,2]*q],1))
+    m=len(A);A=np.concatenate(A);T=[]
+    for q in range(m):
+        for a in range(n):o,p=q*n+a,q*n+(a+1)%n;w=((q+1)%m)*n;T+=[(o,p,w+(a+1)%n),(o,w+(a+1)%n,w+a)]
+    T=np.array(T);x=A[T]
+    if np.einsum('ij,ij->i',x[:,0]-A.mean(0),np.cross(x[:,1]-A.mean(0),x[:,2]-A.mean(0))).sum()<0:T=T[:,::-1]
+    N=np.concatenate([d+V(0,.25 if q<3 else -.4,0) for q in range(m)]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute(nom,A,T,N)
 def buste():
     C=RM.corps();ov=lambda x,y,a:(x/.6)**2+((y+.36)/.98)**2+.12*(np.abs((a*3.6)%1-.5)*2-.5)<1
     def ventre(c,k,d):y=c[:,1]*k+d;return ov(c[:,0],y,np.arctan2(c[:,0],-(y+.36)))&(c[:,2]<-.05)
     for m,k,d,n,nv in(('UpperTorso',1,0,1100,420),('LowerTorso',.965*.972,-.905,700,260)):
-        v,t=affiner(*C[m]);peau((m+'.Poil',),v,t,n);q=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);N=np.zeros_like(v)
+        v,t=affiner(*C[m])
+        def nuances(c):
+            y=c[:,1]*k+d;x=np.abs(c[:,0]);z=np.zeros(len(c),int);den=.13*np.abs((y*5.3+x*1.5)%1-.5)*2-.05*np.abs((y*11.7)%1-.5);z[(c[:,2]>.10)&(x<.46+den+.05*np.sin(y*7))]=1;f=(c[:,0]/.6)**2+((y+.36)/.98)**2;z[(c[:,2]<-.02)&(f<1.95+.5*np.abs((np.arctan2(c[:,0],-(y+.36))*3.1)%1-.5))]=2;return z
+        zn=sans_miettes(v,t,nuances(v[t].mean(1)),.05);peau((m+'.Poil',m+'.Dos',m+'.Clair'),v,t,n+300,lambda c:zn);q=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);N=np.zeros_like(v)
         for i in range(3):np.add.at(N,t[:,i],q)
         N/=np.linalg.norm(N,axis=1)[:,None]+1e-9;w=v+N*.016;q=t[ventre(w[t].mean(1),k,d)];u,i=np.unique(q,return_inverse=True);peau((m+'.Ventre',),w[u],i.reshape(-1,3),nv)
     from scipy.spatial import cKDTree
@@ -254,21 +279,25 @@ def buste():
     for q in(-1,1):ruban('UpperTorso.Bretelles',lisse,lambda h:q*(.5-.1*h),-1.0,2.6,.17,.05)
     for m,z,n in(('UpperArm','Poil',520),('LowerArm','Noir',380),('Hand','Noir',620),('UpperLeg','Poil',520),('LowerLeg','Noir',340),('Foot','Noir',480)):peau(('Right%s.%s'%(m,z),),*C[m],n)
     boule('UpperTorso.Poil',(0,.78,-.02),(.66,.42,.6),16)
-    boule('RightUpperArm.Poil',(0,.2,0),(.36,.4,.38),14);boule('RightLowerArm.Noir',(0,.24,0),(.25,.25,.26),10)
+    v,t=C['UpperTorso'];w,q,_=PIECES['UpperTorso.Poil'][-1];v,t=np.concatenate([v,w]),np.concatenate([t,q+len(v)])
+    collerette('UpperTorso.MecheB',v,t,.99,.60,34,.03,.07,3);collerette('UpperTorso.MecheA',v,t,1.06,.80,30,.035,.05,4) # deux rangs autour du cou
+    collerette('RightUpperArm.MecheA',*C['UpperArm'],-.08,-.50,18,.03,.06,5);collerette('RightUpperLeg.MecheB',*C['UpperLeg'],.02,-.40,20,.03,.06,6)
+    boule('RightUpperArm.Poil',(0,.16,0),(.335,.36,.35),14);boule('RightLowerArm.Noir',(0,.24,0),(.25,.25,.26),10)
     for q in[k for k in PIECES if k.startswith('Right')]:miroir(q,'Left'+q[5:])
 # --- la queue : sept anneaux, chacun à la cote 1 x 1 x .45 ; le bord de chacun finit en grandes pointes sur le suivant
-def queue(): # sept anneaux fermés, emboîtés : le bord de chacun finit en grandes pointes, et son fond est plein (une coque ouverte serait trouée vue de derrière)
+def queue(): # sept anneaux fermés, emboîtés : chacun finit en deux rangs de longues pointes inégales, et le dernier en pinceau. Vu de dos, on voit du poil, pas des disques.
+    g=np.random.default_rng(12)
     for k in range(1,8):
-        n=18;an=(np.arange(n)+k*.5)*math.pi/9;c,s=np.cos(an),np.sin(an);pt=np.arange(n)%2==1;d=.1*np.sin(np.arange(n)*1.2+k)
-        if k<7:P=[(.40,-.30),(.50,-.05),(.50,.12),(np.where(pt,.57,.485),np.where(pt,.50+d,.17)),(np.where(pt,.40,.36),np.where(pt,.16,.10))]
-        else:P=[(.44,-.30),(.42,.0),(.27,.30),(.10,.56)]
-        R_=[np.stack([c*r,s*r,np.zeros(n)+z],1) for r,z in P];A=np.concatenate(R_+[V(0,0,P[0][1])[None],V(0,0,.05 if k<7 else .72)[None]]);m=len(P);T=[]
+        n=26;an=(np.arange(n)+k*.37)*2*math.pi/n+g.normal(0,.035,n);c,s=np.cos(an),np.sin(an);pt=np.arange(n)%2==1;d=g.uniform(-.10,.16,n);e=g.uniform(-.03,.03,n)
+        if k<7:P=[(.36,-.34),(.47,-.16),(.505+e*.6,.04),(np.where(pt,.545+e,.47),np.where(pt,.40+d,.16)),(np.where(pt,.36,.40),np.where(pt,.26,.36+d*.8)),(.30,.20),(.20,.30)]
+        else:P=[(.40,-.34),(.43,-.10),(.37+e,.14),(np.where(pt,.30,.22),np.where(pt,.42+d,.30)),(np.where(pt,.14,.17),np.where(pt,.46,.62+d)),(.07,.70)]
+        R_=[np.stack([c*r,s*r,np.zeros(n)+z],1) for r,z in P];A=np.concatenate(R_+[V(0,0,P[0][1])[None],V(0,0,.34 if k<7 else .98)[None]]);m=len(P);T=[]
         for q in range(m-1):
             for a in range(n):o,p=q*n+a,q*n+(a+1)%n;T+=[(o,p,p+n),(o,p+n,o+n)]
         for a in range(n):p=(a+1)%n;T+=[(p,a,m*n),((m-1)*n+a,(m-1)*n+p,m*n+1)]
         T=np.array(T);x=A[T]
         if np.einsum('ij,ij->i',x[:,0],np.cross(x[:,1],x[:,2])).sum()<0:T=T[:,::-1]
-        N=np.concatenate([V(0,0,0)[None]*0+np.stack([c,s,np.zeros(n)+(.05 if q<m-1 or k==7 else 1.5)],1) for q in range(m)]+[V(0,0,-1)[None],V(0,0,1)[None]]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute('Queue%d'%k,A,T,N)
+        N=np.concatenate([np.stack([c,s,np.zeros(n)+(.05 if q<3 else .8)],1) for q in range(m)]+[V(0,0,-1)[None],V(0,0,1)[None]]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute('Queue%d'%k,A,T,N)
 def bloc(): # un cube aux arêtes adoucies : les costumes, chapeaux, sacs et compagnons s'en servent à la place des cubes vifs (C.doux)
     b=.1;A,N,T={},[],[];v=[]
     def som(ax,s,i,j): # le coin d'une face : axe, côté, et ses deux signes
