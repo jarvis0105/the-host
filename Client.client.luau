@@ -464,7 +464,7 @@ DANSES.allures = {
 			return { h, 20 + math.max(k * sens, 0) * (44 + course * 18) * pas, nil, -sens * 3 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
-		local buste = (c.sabots and 3 or 13) + course * 6 + choc * 4 + c.souffle * 3
+		local buste = (c.sabots and 3 or 13) + course * 13 + choc * 4 + c.souffle * 3
 		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2 + c.fixe * 9, c.guette + s * 7 * pas, c.casse + 11 * (1 - pas) * (1 - c.fixe)) -- au repos, la tête penche ; dès qu'il a vu quelqu'un, elle se redresse
 		p.LeftShoulder, p.LeftElbow = A((c.sabots and 8 or 20) - s * (c.sabots and 25 or 32) * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A((c.sabots and 12 or 24) + math.max(-s, 0) * 26 * pas)
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
@@ -1152,12 +1152,13 @@ local function demarche(c, cerf, t, discret)
 			p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(62 + peine * sens, 0, 10 * sens), A(20 - peine)
 		end
 	end
+	local vraie = CONFIG.Pas[c.genre or "raton"] and c.articulations.Root and c.articulations.LeftAnkle and CONFIG.marcher(p, c, v, t, UI.auSol(c), discret and 0.55 or cerf and CONFIG.guetter(p, c, t) or math.clamp(peur * 0.3 + (c.recu or 0), 0, 1)) -- les démarches achetées gardent leurs angles
 	if math.abs(c.biais or 0) > 1 then -- de côté : le bassin suit les pas, le buste reste face au regard
 		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
 	end
 	if not cerf and peur > 0.05 then UI.crisper(p, peur, course, t) end
 	if (c.air or 0) > 0.01 then UI.saut(p, c, t) end
-	if cerf then UI.vivant(p, c, t, pas) UI.ancrer(p, c) end
+	if cerf then UI.vivant(p, c, t, pas) if not vraie then UI.ancrer(p, c) end end
 	return p
 end
 local function coupDeBras(t) -- le raton boxe ; les chasseurs : UI.coup
@@ -1370,7 +1371,8 @@ do
 				c.leve = 0
 			end
 			local foulee = (c.l1 + c.l2) * 4 * math.sin(math.rad(c.cerf and 30 or 34 + math.clamp((v - 15) / 6, 0, 1) * 12)) * (1.15 + math.clamp((v - 8) / 14, 0, 1) * 0.35) * (c.genre == "cerf" and 1.35 or c.genre == "bouffon" and 1 or c.cerf and 1.05 or 1.2)
-			c.phase += dt * (v > 0.6 and (c.air or 0) < 0.5 and math.clamp(v / foulee * math.pi * 2, 3, 17) or 0) * (c.recule and -1 or 1)
+			local vrai = CONFIG.Pas[c.genre or "raton"]
+			c.phase += dt * (v > 0.6 and (c.air or 0) < 0.5 and math.clamp(v / (vrai and CONFIG.enjambee(c, v) or foulee) * math.pi * 2, vrai and 0 or 3, vrai and 30 or 17) or 0) * (c.recule and -1 or 1)
 			if math.floor(c.phase / math.pi - 0.5) ~= avant then -- la jambe est au bout de sa course avant
 				poserPied(double, c, v)
 			end

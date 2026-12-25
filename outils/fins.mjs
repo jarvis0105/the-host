@@ -23,7 +23,7 @@ const liasses=(L)=>L.map((p,i)=>mene(LIASSE,CFV(p[0],p[1],p[2]).mul(A(p[3]??i*50
 const P={
  cerf:{ou:[-2.6,1,-21.5],p:{Machoire:14,Waist:[-10,6],Neck:[4,-4,8],LeftShoulder:[14,0,-16],LeftElbow:[24],RightShoulder:[44,0,14],RightElbow:[60]},oeil:[1.2,3.4,-7.6],vise:[1.4,6.1,-21.5],l:1.5},
  bouffon:{ou:[-2.6,1,-1],p:{Waist:[-8,-6],Neck:[2,4,-16],LeftShoulder:[26,0,-46],LeftElbow:[40],RightShoulder:[24,0,20],RightElbow:[50]},oeil:[1.6,3.4,13.6],vise:[1.2,6.2,-6],l:1.3},
- creature:{ou:[28.4,1,20.6],p:{Waist:[-14,-4],Neck:[10,0,10],LeftShoulder:[26,0,-8],LeftElbow:[14],RightShoulder:[16,0,6],RightElbow:[18]},oeil:[19.6,3.2,13],vise:[31.2,5.4,20],l:.22}};
+ creature:{ou:[28.8,.55,20.8],p:{Waist:[-66,-6],Neck:[62,0,8],LeftShoulder:[62,0,-8],LeftElbow:[8],LeftWrist:[14],RightShoulder:[84,0,6],RightElbow:[26],RightWrist:[-20],LeftHip:[72],LeftKnee:[-104],LeftAnkle:[32],RightHip:[38],RightKnee:[-92],RightAnkle:[54]},oeil:[20.4,3,13.7],vise:[28.6,4.3,23],l:.22}};
 for(const[q,o]of Object.entries(P)){const[X,,Z]=o.ou,c=acteur(CH[q],[...o.ou,vers(X,Z,o.oeil[0],o.oeil[2])],o.p),u=[o.oeil[0]-X,o.oeil[2]-Z],n=Math.hypot(...u),f=[u[0]/n,u[1]/n],g=[f[1],-f[0]]; // f : vers la caméra ; g : vers la droite de l'image
  const s=(a,b,y)=>[X+f[0]*a+g[0]*b,y,Z+f[1]*a+g[1]*b],L=(a,b,y,w,k,r=.8)=>[s(a,b,y),w,k,r];
  ec("defaite_"+q,c,sacA(...s(4,2.6,1.9),.8,30,72),liasses([[5,1.4],[5.6,3.4],[3.2,.8]].map(([a,b])=>[...s(a,b,1.12),0])),pieces([[4.6,.6],[5.8,2.2],[3.6,4],[6.2,1],[5,4.4],[2.6,1.8],[6.6,3]].map(([a,b])=>[...s(a,b,1.08),90])));

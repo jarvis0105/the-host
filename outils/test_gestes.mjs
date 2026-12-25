@@ -52,25 +52,25 @@ const vus=[],quand=[.05,.35,.6,.85];M.G.t.task.wait=()=>{t+=.02;return .02};cons
 const w0=M.G.t.task.wait;const d0=t;M.G.t.task.wait=()=>{const s=t-d0;if(vus.length<4&&s>=quand[vus.length]){const wm=[...g.joueur.desc(),...M.game.desc()].filter(x=>x.c==="WorldModel").pop()||vig;const l=[];for(const m of wm.ch)for(const x of m.desc())if(/Part$/.test(x.c)&&x.pr.Size)sortie(l,x);vus.push(l);fs.writeFileSync(`prise${vus.length-1}.json`,JSON.stringify(l))}return w0()};
 const N=M.G.t.Instance.new;M.G.t.Instance.new=(...q)=>{const x=N(...q);if(q[0]==="WorldModel")vig=x;return x};
 try{ev.ev.OnClientEvent.tirer("prise",raton,mou,"Ana : EN CAGE");console.log("prise : vues",vus.length,"corps mou rendu visible :",mou.desc().filter(x=>/Part$/.test(x.c)).every(x=>!x.pr.LocalTransparencyModifier))}catch(e){console.log("ERREUR prise",e.message.slice(0,300))}
-// La marche : debout, tête droite, un pied au sol à chaque instant, à toutes les allures.
+// La marche : debout, tête droite, un pied au sol à chaque instant en marche ; en course, un temps en l'air, jamais sous le sol (la cheville du Bouffon monte haut : il part de la pointe de ses poulaines). La Créature poursuit à quatre pattes. Le glissement des pieds : mesure_pas.mjs.
 {const T=M.G.t.CFrame,l=[],cycle=[];let rang=0;
 const hache=corps("Hache"),HM=hache.desc().filter(x=>x.pr.Size),bas=HM.map(x=>x.pr.CFrame.p.Y-x.pr.Size.Y/2),haut=HM.map(x=>x.pr.CFrame.p.Y+x.pr.Size.Y/2),mil=new M.CF(new M.V(0.28,(Math.min(...bas)+Math.max(...haut))/2,0));
 g.joueur.SetAttribute("Pose",undefined);g.joueur.SetAttribute("Geste",undefined);
-const essais=[["CorpsCarry","intrus",0],["CorpsCarry","intrus",8,"discret"],["CorpsCarry","intrus",14],["CorpsCarry","intrus",22,"sprint"],["CorpsChasseur","proprio",0],["CorpsChasseur","proprio",18],["CorpsChasseur","proprio",18,"coup"]];
+const essais=[["CorpsCarry","intrus",0],["CorpsCarry","intrus",8,"discret"],["CorpsCarry","intrus",14],["CorpsCarry","intrus",22,"sprint"],["CorpsChasseur","proprio",0],["CorpsChasseur","proprio",+(process.env.V||18)],["CorpsChasseur","proprio",18,"coup"]];
 for(const[nom,role,v,allure]of essais){for(const x of[...pe.ch])if(x.pr.Name==="Deguisement")x.ecrit("Parent",null);
  const m=pret(nom);m.pr.Name="Corps";m.SetAttribute("Role",role);m.ecrit("Parent",mk("Folder","Deguisement",pe));g.joueur.SetAttribute("Allure",allure);
  const repos=assembler(m,ou(0)),solR=pieds(repos);
- hr.pr.Anchored=false;hr.pr.AssemblyLinearVelocity=new M.V(0,0,-v);let pire=0,tete=0,buste=0;
+ hr.pr.Anchored=false;hr.pr.AssemblyLinearVelocity=new M.V(0,0,-v);let pire=0,creux=0,tete=0,buste=0;const quatre=role==="proprio"&&process.env.QUI==="creature"&&v>13;
  const tic=()=>{t+=.03;RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03);(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(.03)};
  for(let k=0;k<20;k++)tic();
  if(allure==="coup")g.joueur.SetAttribute("Geste",t);
  for(let k=0;k<60;k++){tic();const L=assembler(m,ou(0)),de=n=>L.find(([x])=>x.pr.Name===n)[1];
-  if(process.env.CYCLE&&role==="proprio"&&(v===18&&!allure&&k<32&&k%4===0||v===0&&k===5)){const cx=(v?k/4+1:0)*7;for(const[x,c]of assembler(m,ou(cx))){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(cycle,x);cycle.at(-1).cx=cx;x.pr.CFrame=s}fs.writeFileSync("cycle.json",JSON.stringify(cycle))} // CYCLE=1 : un pas entier du chasseur, à photographier de côté avec poses.py
-  pire=Math.max(pire,Math.abs(pieds(L)-solR));const av=c=>Math.asin(-c.r[5])*57.3;tete=Math.max(tete,Math.abs(av(de("Head"))));buste=Math.max(buste,Math.abs(av(de("UpperTorso"))));
+  if(process.env.CYCLE&&role==="proprio"&&(v===+(process.env.V||18)&&!allure&&k<32&&k%4===0||v===0&&k===5)){const cx=(v?k/4+1:0)*7;for(const[x,c]of assembler(m,ou(cx))){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(cycle,x);cycle.at(-1).cx=cx;x.pr.CFrame=s}fs.writeFileSync("cycle.json",JSON.stringify(cycle))} // CYCLE=1 : un pas entier du chasseur, à photographier de côté avec poses.py
+  pire=Math.max(pire,pieds(L)-solR);creux=Math.min(creux,pieds(L)-solR);const av=c=>Math.asin(-c.r[5])*57.3;tete=Math.max(tete,Math.abs(av(de("Head"))));buste=Math.max(buste,Math.abs(av(de("UpperTorso"))));
   if([3,8,13].includes(k)&&!(v===0&&k>3)){for(const[x,c]of assembler(m,ou(rang*-4.6))){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=s}
    if(role==="proprio"&&m.GetAttribute("Sculpte")){const a=m.GetAttribute("Arme");if(a){const p=JSON.parse(fs.readFileSync(M.D+"modeles/monstres/"+m.GetAttribute("Sculpte")+".json")).pieces.find(x=>x.n==="Arme").t,x=mk("MeshPart","Arme");x.pr.Maille=m.GetAttribute("Sculpte")+"/Arme";x.pr.Size=new M.V(...p.map(v=>v*1.2));x.pr.Color=M.G.t.Color3.new(1,1,1);x.pr.Transparency=0;x.pr.CFrame=assembler(m,ou(rang*-4.6)).find(([x])=>x.pr.Name==="RightHand")[1].mul(a);sortie(l,x)}rang++}
    else if(role==="proprio"){const main=assembler(m,ou(rang*-4.6)).find(([x])=>x.pr.Name==="RightHand")[1].mul(new M.CF(new M.V(0,-.15,-.9))).mul(T.Angles(-Math.PI/2,0,0)).mul(T.Angles(0,-Math.PI/2,0));for(const x of HM){const c=main.mul(mil.Inverse().mul(x.pr.CFrame)),s=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=s}}rang++}}
- const faux=pire>.3||tete>(allure==="coup"?32:25)||buste>(allure==="coup"?60:43);console.log("marche",nom,v,allure||"","pied/sol",pire.toFixed(2),"tete",tete.toFixed(0),"buste",buste.toFixed(0),faux?"<<< ECART":"");if(faux)process.exitCode=1}
+ const faux=pire>(quatre?1.7:v>12?process.env.QUI==="bouffon"&&role==="proprio"?1.45:.8:.35)||creux<-.35||tete>(quatre?60:allure==="coup"?32:25)||buste>(quatre?95:allure==="coup"?60:43);console.log("marche",nom,v,allure||"","pied/sol",creux.toFixed(2),pire.toFixed(2),"tete",tete.toFixed(0),"buste",buste.toFixed(0),faux?"<<< ECART":"");if(faux)process.exitCode=1}
 fs.writeFileSync("marche.json",JSON.stringify(l))}
 // Les pas du cerf : un son et une secousse par pied posé, rien en embuscade ; un nuage quand il finit dans le mur ; l'orage rend la lumière qu'il a prise.
 {let emis=0,joues=0;M.Inst.prototype.Emit=()=>{emis++};M.Inst.prototype.Play=function(){if(/9120880067/.test(this.pr.SoundId))joues++};

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "71 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "72 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -515,6 +515,263 @@ function CONFIG.niveauBot(rangs)
 	return math.clamp(math.round(1 + (total / math.max(#rangs, 1) - 1) * n.parRang), 1, n.max)
 end
 -- L'anglais (lu par UI.traduire, dans Interface). Une ligne : français|anglais. {n} : un nombre ; {autre} : n'importe quoi, traduit à son tour.
+-- Le pas. On décide où le pied se pose et combien de temps il y reste, puis on calcule la jambe : le pied ne patine jamais. (Avant, les angles étaient des sinus, et le pied glissait à 70 % de la vitesse.)
+-- `haut` : hauteur du bassin debout ; `leve` : hauteur du pied en l'air ; `pointe` : le talon qui se décolle ; `rebond` ; `foulee` : longueur du pas ; `retard` : à quelle vitesse suivent buste, tête, épaules, coudes, poignets.
+CONFIG.Pas = {
+	raton = { haut = 0.96, leve = 0.23, pointe = 48, rebond = 0.05, foulee = 1.2, sol = 0.84, retard = { 16, 13, 14, 11, 12 } },
+	cerf = { haut = 0.97, leve = 0.3, pointe = 34, rebond = 0.035, foulee = 1, retard = { 9, 6.5, 7, 5, 6 } },
+	bouffon = { haut = 0.97, leve = 0.36, pointe = 52, rebond = 0.075, foulee = 0.94, retard = { 11, 5, 6, 4, 4.5 } },
+	creature = { haut = 0.95, leve = 0.26, pointe = 40, rebond = 0.03, foulee = 1, retard = { 10, 7, 8, 7, 7 }, pattes = true },
+}
+do
+	local rad, deg = math.rad, math.deg
+	local function doux(a, b, x)
+		local u = math.clamp((x - a) / (b - a), 0, 1)
+		return u * u * (3 - 2 * u)
+	end
+	local function tourner(x, y, a) -- x vers l'avant, y vers le haut ; un angle positif lève l'avant
+		local c, s = math.cos(rad(a)), math.sin(rad(a))
+		return x * c - y * s, x * s + y * c
+	end
+	-- Une patte à deux segments qui doit atteindre (x, y) sous elle. `sens` : 1 le genou plie devant, -1 le coude plie derrière. Rend l'angle des deux segments.
+	local function plier(x, y, l1, l2, sens)
+		local d, long = math.max(math.sqrt(x * x + y * y), math.abs(l1 - l2) + 0.05), l1 + l2
+		if d > long * 0.93 then -- presque tendue : elle freine avant le bout, sinon le genou claque
+			d = long * (0.995 - 0.065 * math.exp((0.93 - d / long) / 0.065))
+		end
+		local vers = math.atan2(x, -y)
+		local a = vers + sens * math.acos(math.clamp((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1))
+		return deg(a), deg(math.atan2(d * math.sin(vers) - l1 * math.sin(a), d * math.cos(vers) - l1 * math.cos(a)))
+	end
+	local function segment(v) -- longueur et angle au repos, vu de côté
+		return math.sqrt(v.Y * v.Y + v.Z * v.Z), deg(math.atan2(-v.Z, -v.Y))
+	end
+	local function mesurer(c, sol)
+		local art, m = c.articulations, { cotes = {} }
+		local bassin = art.Root.Attachment0.Position
+		local tronc = art.Root.Attachment1.Position
+		for _, nom in { "Left", "Right" } do
+			local h, g, a, e, k, w = art[nom .. "Hip"], art[nom .. "Knee"], art[nom .. "Ankle"], art[nom .. "Shoulder"], art[nom .. "Elbow"], art[nom .. "Wrist"]
+			if not (h and g and a and e and k and w) then
+				return false
+			end
+			local u, l = g.Attachment0.Position - h.Attachment1.Position, a.Attachment0.Position - g.Attachment1.Position
+			local hanche = h.Attachment0.Position - tronc
+			local q = { hx = -hanche.Z, hy = hanche.Y }
+			q.l1, q.a1 = segment(u)
+			q.l2, q.a2 = segment(l)
+			local cheville = bassin + hanche + u + l
+			local pied = a.Attachment1.Parent
+			local peau = c.peaux and c.peaux[pied]
+			local milieu = peau and peau[1].Position or Vector3.zero
+			q.haut = peau and a.Attachment1.Position.Y - milieu.Y + peau[2].Y or cheville.Y - sol -- chaque semelle à part : au repos, un pied peut être plus haut que l'autre
+			q.plante = (peau and peau[2].Z or pied.Size.Z / 2) * 0.9
+			q.devant = -(milieu.Z - a.Attachment1.Position.Z) + q.plante -- il pivote sur le bout du pied, pas sur la cheville
+			q.cote = hanche.X
+			q.bras1, q.b1 = segment(k.Attachment0.Position - e.Attachment1.Position)
+			q.bras2, q.b2 = segment(w.Attachment0.Position - k.Attachment1.Position)
+			q.epaule = e.Attachment0.Position - art.Waist.Attachment1.Position
+			m.cotes[nom] = q
+		end
+		local g = m.cotes.Left
+		m.jambe, m.taille = g.l1 + g.l2, art.Waist.Attachment0.Position - tronc
+		m.repos, m.hanche = bassin.Y - sol, bassin.Y - sol + g.hy
+		return m
+	end
+	local function course(v)
+		return math.clamp((v - 4) / 14, 0, 1)
+	end
+	function CONFIG.enjambee(c, v) -- studs par cycle : deux pas
+		return (c.l1 + c.l2) * (1.7 + 2.2 * course(v)) * (CONFIG.Pas[c.genre or "raton"] or CONFIG.Pas.raton).foulee
+	end
+	function CONFIG.marcher(p, c, v, t, sol, tasse) -- `tasse` : de combien il s'accroupit (0 à 1)
+		local S = CONFIG.Pas[c.genre or "raton"]
+		c.mesure = c.mesure == nil and S and mesurer(c, sol) or c.mesure
+		local m = c.mesure
+		if not m then
+			return false
+		end
+		local dt = math.clamp(t - (c.pasA or t), 0, 0.05)
+		c.pasA = t
+		local e, marche = course(v), math.clamp(v / 2.5, 0, 1)
+		-- Il se couche dans ses virages et penche quand il accélère.
+		local regard = c.racine and c.racine.CFrame.LookVector or -Vector3.zAxis
+		local cap = math.atan2(regard.X, regard.Z)
+		local vire = dt > 0 and ((cap - (c.cap or cap) + math.pi) % (2 * math.pi) - math.pi) / dt or 0
+		c.vire = (c.vire or 0) + (math.clamp(vire, -5, 5) - (c.vire or 0)) * math.min(dt * 5, 1)
+		c.elan = (c.elan or 0) + (math.clamp(dt > 0 and (v - (c.vAvant or v)) / dt or 0, -40, 40) - (c.elan or 0)) * math.min(dt * 5, 1)
+		c.cap, c.vAvant = cap, v
+		-- À quatre pattes : la Créature, quand elle poursuit.
+		local but = S.pattes and v > 9 and ((c.fixe or 0) > 0.25 or v > 13) and 1 or 0
+		c.pattes = (c.pattes or 0) + (but - (c.pattes or 0)) * math.min(dt * 3.2, 1)
+		local q4 = c.pattes * c.pattes * (3 - 2 * c.pattes)
+		local appui = (0.64 - 0.29 * e) * (S.sol or 1) * (1 - q4) + 0.28 * q4 -- la part du cycle passée au sol
+		local long = CONFIG.enjambee(c, v) * appui * marche
+		local base = (c.phase or 0) / (2 * math.pi) - 0.25
+		local vague = math.cos(4 * math.pi * (base - appui / 2))
+		local penche = -(2 + 5 * e) - math.clamp(c.elan * 0.35, -7, 9) - 34 * q4
+		local roule = math.clamp(c.vire * v * 0.16, -11, 11) * (1 - q4 * 0.5)
+		local haut = m.repos - (1 - S.haut) * m.jambe - (tasse or 0) * m.jambe * 0.34 - q4 * m.jambe * 0.24 - vague * S.rebond * m.jambe * marche * (e * 1.4 - 0.4)
+		local lacet = math.sin(c.phase or 0) * (6 + 5 * e) * marche * (1 - q4)
+		local porte = math.sin(2 * math.pi * (base - appui / 2 + 0.25)) * marche * (1 - q4) -- 1 : tout le poids à gauche
+		local jambes = {}
+		local function poser(u, l, leve, pointe) -- où est l'appui, à l'instant `u` de son cycle : x, y, angle du pied
+			if u < appui then
+				return l * (0.5 - u / appui), 0, -pointe * doux(0.5, 1, u / appui) * marche
+			end
+			local w = (u - appui) / (1 - appui)
+			local w2, w3, elan = w * w, w * w * w, -l * (1 - appui) / appui -- il repart avec la vitesse qu'il avait au sol, et se repose de même
+			return -l / 2 * (2 * w3 - 3 * w2 + 1) + elan * 0.7 * (w3 - 2 * w2 + w) + l / 2 * (3 * w2 - 2 * w3) + elan * 0.4 * (w3 - w2), leve * math.sin(math.pi * w) ^ 1.4 * marche, -pointe * (1 - doux(0.05, 0.8, w)) * marche
+		end
+		for nom, cote in { Left = 0, Right = 0.5 } do
+			local q = m.cotes[nom]
+			local x, y, pied = poser((base + (nom == "Right" and 0.5 - 0.32 * q4 or cote)) % 1, long, S.leve * m.jambe * (0.7 + 0.5 * e), S.pointe * (0.6 + 0.4 * e))
+			x += (1 - marche) * m.jambe * (nom == "Left" and 0.1 or -0.12) + (0.03 + 0.05 * e) * m.jambe - q4 * m.jambe * 0.1 + q.plante
+			local ox, oy = tourner(q.devant, -q.haut, pied)
+			local hx, hy = tourner(q.hx, q.hy, penche)
+			hx += q.cote * math.sin(rad(lacet))
+			jambes[nom] = { q, x - ox - hx, y - oy, hy, pied }
+			local portee = (q.l1 + q.l2) * 0.955
+			haut = math.min(haut, y * 3 - oy - hy + math.sqrt(math.max(portee * portee - (x - ox - hx) ^ 2, 0.01))) -- la jambe qui porte ne s'étire pas : c'est le bassin qui passe par-dessus ; en l'air, elle le laisse remonter peu à peu
+		end
+		haut = math.max(haut, m.repos - m.jambe * (0.2 + (tasse or 0) * 0.34 + 0.2 * q4)) -- jamais à plat ventre
+		c.bassin = c.bassin and c.bassin + (haut - c.bassin) * math.min(dt * 22, 1) or haut
+		haut = c.bassin
+		for nom, j in jambes do
+			local q = j[1]
+			local a, b = plier(j[2], j[3] - haut - j[4], q.l1, q.l2, 1)
+			p[nom .. "Hip"] = CFrame.Angles(rad(a - q.a1 - penche), 0, rad(porte * 3.5 - roule + (nom == "Left" and -2 or 2)))
+			p[nom .. "Knee"], p[nom .. "Ankle"] = CFrame.Angles(rad((b - q.a2) - (a - q.a1)), 0, 0), CFrame.Angles(rad(j[5] - (b - q.a2)), 0, rad(nom == "Left" and 2 or -2))
+		end
+		p.Root = CFrame.new(-porte * m.jambe * 0.035, haut - m.repos, 0) * CFrame.Angles(rad(penche), rad(lacet), rad(roule - porte * 3.5))
+		p.Waist = CFrame.Angles(-rad(penche + 34 * q4) * 0.55, 0, rad(-roule * 0.5 + porte * 3)) * p.Waist
+		p.Neck = CFrame.Angles(0, rad(math.clamp(c.vire * 7, -22, 22)), 0) * p.Neck -- la tête entre la première dans le virage
+		if q4 > 0.01 then -- les bras deviennent des pattes
+			local dos = -36 - 6 * math.sin(2 * math.pi * base)
+			local buste = penche + dos
+			local tx, ty = tourner(-m.taille.Z, m.taille.Y, penche)
+			local quatre = { Waist = CFrame.Angles(rad(dos), 0, 0), Neck = CFrame.Angles(rad(math.min(-buste - 6, 74)), rad((c.guette or 0) * 0.5), rad(c.casse or 0)) }
+			for nom, retard in { Left = 0.52, Right = 0.72 } do
+				local q = m.cotes[nom]
+				local x, y, main = poser((base + retard) % 1, long, S.leve * m.jambe * 1.2, 40)
+				local ex, ey = tourner(-q.epaule.Z, q.epaule.Y, buste)
+				ex, ey = ex + tx, ey + ty + haut
+				local a, b = plier(x + m.jambe * 0.12, y + 1 - ey, q.bras1, q.bras2, -1)
+				quatre[nom .. "Shoulder"] = CFrame.Angles(rad(a - q.b1 - buste), 0, rad(nom == "Left" and -9 or 9))
+				quatre[nom .. "Elbow"], quatre[nom .. "Wrist"] = CFrame.Angles(rad((b - q.b2) - (a - q.b1)), 0, 0), CFrame.Angles(rad(66 + main - (b - q.b2)), 0, 0)
+			end
+			for nom, cf in quatre do
+				p[nom] = (p[nom] or CFrame.identity):Lerp(cf, q4)
+			end
+		end
+		-- Rien ne s'arrête en même temps : le buste d'abord, puis la tête et les épaules, enfin les coudes et les mains.
+		c.traine = c.traine or {}
+		for k, noms in { { "Waist" }, { "Neck" }, { "LeftShoulder", "RightShoulder" }, { "LeftElbow", "RightElbow" }, { "LeftWrist", "RightWrist" } } do
+			for _, nom in noms do
+				local vise = p[nom]
+				if vise then
+					local suit = c.traine[nom]
+					suit = suit and dt > 0 and suit:Lerp(vise, 1 - math.exp(-S.retard[k] * (1 + q4 * 1.6) * dt)) or suit or vise
+					c.traine[nom], p[nom] = suit, suit
+				end
+			end
+		end
+		return true
+	end
+end
+-- À l'arrêt, chaque chasseur a ses manies. Une à la fois, jamais dans le même ordre, et tout cesse dès qu'il voit quelqu'un. `k` : 0 à 1, la manie s'installe puis passe ; `x` : secondes depuis son début. Rend de combien il s'accroupit.
+do
+	local function A(x, y, z)
+		return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+	end
+	local function doux(a, b, x)
+		local u = math.clamp((x - a) / (b - a), 0, 1)
+		return u * u * (3 - 2 * u)
+	end
+	local function vers(p, nom, cf, k)
+		p[nom] = (p[nom] or CFrame.identity):Lerp(cf, k)
+	end
+	local MANIES = {
+		cerf = {
+			function(p, k, x) -- il se penche et renifle le parquet, par petits coups
+				local coup = math.max(math.sin(x * 11), 0) ^ 4 * 5 * k
+				p.Waist, p.Neck = A(-30 * k - coup * 0.4, math.sin(x * 1.1) * 16 * k) * p.Waist, A(-16 * k + coup, math.sin(x * 1.1) * 14 * k) * p.Neck
+				return 0.6 * k
+			end,
+			function(p, k, x) -- il se redresse, et sa tête s'arrête net, trois fois : il a entendu quelque chose
+				local cote = x < 1.9 and -40 or x < 3.7 and 36 or 4
+				p.Waist, p.Neck = A(9 * k, cote * 0.25 * k) * p.Waist, A(4 * k, cote * k, cote * 0.2 * k) * p.Neck
+				return 0
+			end,
+			function(p, k, x) -- il s'ébroue, puis souffle, la tête basse
+				local f = doux(0.6, 0.9, x) * (1 - doux(1.7, 2.1, x)) * k
+				local bas = doux(1.9, 2.6, x) * k
+				p.Waist, p.Neck = A(-10 * bas, math.sin(x * 24) * 7 * f) * p.Waist, A(-14 * bas, -math.sin(x * 24 - 0.8) * 20 * f, math.sin(x * 24) * 9 * f) * p.Neck
+				return 0.15 * bas
+			end,
+		},
+		bouffon = {
+			function(p, k, x) -- il salue lentement quelqu'un qui n'est pas là
+				vers(p, "LeftShoulder", A(148, 0, -22 + math.sin(x * 4.2) * 15), k)
+				vers(p, "LeftElbow", A(34), k)
+				p.Neck = A(0, 0, 24 * k) * p.Neck
+				return 0
+			end,
+			function(p, k, x) -- on lâche ses fils : il s'effondre à demi, puis un coup sec le remet debout
+				local mou = doux(0.2, 0.55, x) * (1 - doux(4.4, 4.52, x))
+				local pend = math.sin(x * 2.2) * 5 * mou
+				p.Waist, p.Neck = A(-46 * mou, pend) * p.Waist, A(-24 * mou, 0, pend * 2) * p.Neck
+				for nom, sens in { Left = -1, Right = 1 } do
+					vers(p, nom .. "Shoulder", A(52 + pend * sens, 0, 4 * sens), mou)
+					vers(p, nom .. "Elbow", A(6), mou)
+				end
+				return 0.75 * mou
+			end,
+			function(p, k, x) -- sa tête se penche, encore, plus loin qu'une tête ne va
+				local loin = doux(0, 4.6, x) * k
+				p.Neck, p.Waist = A(0, 0, 58 * loin) * p.Neck, A(-5 * loin, 0, -8 * loin) * p.Waist
+				return 0
+			end,
+		},
+		creature = {
+			function(p, k, x) -- elle fixe les néons du plafond, les bras un peu ouverts
+				p.Waist, p.Neck = A(12 * k) * p.Waist, A(30 * k, 0, math.sin(x * 0.9) * 8 * k) * p.Neck
+				vers(p, "LeftShoulder", A(-8, 0, -20), k * 0.8)
+				vers(p, "RightShoulder", A(-8, 0, 20), k * 0.8)
+				return 0
+			end,
+			function(p, k, x) -- elle ramène une main trop longue devant son visage et la regarde trembler
+				local t = math.noise(x * 13, 2.7) * 9 * k
+				vers(p, "RightShoulder", A(74 + t, 18, -12), k)
+				vers(p, "RightElbow", A(96 + t), k)
+				p.Neck, p.Waist = A(-12 * k, -14 * k) * p.Neck, A(-6 * k, -8 * k) * p.Waist
+				return 0.1 * k
+			end,
+			function(p, k, x) -- un court-circuit : le dos se cambre par secousses, puis plus rien
+				local choc = k * (math.floor(x * 7) % 3 == 0 and x < 2.6 and 1 or 0)
+				p.Waist, p.Neck = A(14 * choc, 9 * choc, -6 * choc) * p.Waist, A(-20 * choc, -26 * choc, 18 * choc) * p.Neck
+				vers(p, "LeftElbow", A(64), choc * 0.8)
+				vers(p, "RightElbow", A(48), choc * 0.8)
+				return 0.2 * k
+			end,
+		},
+	}
+	function CONFIG.guetter(p, c, t)
+		local liste = MANIES[c.genre or ""]
+		if not liste or (c.v or 0) > 0.8 or c.menace or (c.fixe or 0) > 0.2 or (c.air or 0) > 0 or c.joueur and c.joueur:GetAttribute("Embuscade") then
+			c.oisif = nil
+			return 0
+		end
+		c.oisif = c.oisif or t
+		local d = t - c.oisif - 1.1
+		if d < 0 then
+			return 0
+		end
+		local x = d % 7.4
+		local k = doux(0, 0.7, x) * (1 - doux(4.8, 5.8, x))
+		return k > 0 and liste[(math.floor(d / 7.4) * 2 + math.floor(c.oisif)) % #liste + 1](p, k, x) or 0
+	end
+end
 CONFIG.Mots = [==[
 Facile|Easy
 Normal|Normal

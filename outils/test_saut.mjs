@@ -6,7 +6,7 @@ const pose=k=>{for(const[p,c]of assembler(m,O))if(!(p.pr.Transparency>.5))sortie
 let sol={};M.Inst.prototype.Raycast=()=>sol;
 vit(0);for(let i=0;i<40;i++)tic();const debout=pieds(assembler(m,O));pose(0);
 vit(14);const tours=()=>{const l=[];for(let i=0;i<100;i++){tic(.01);l.push(pli("LeftHip"))}return l};let l=tours();
-const pics=l=>l.filter((x,i)=>i&&i<l.length-1&&x>l[i-1]&&x>=l[i+1]).length;dire(pics(l)>=1&&pics(l)<=3,`marche : ${pics(l)} cycles par seconde`);pose(1);
+const pics=l=>{const m=(Math.min(...l)+Math.max(...l))/2;return l.filter((x,i)=>i&&x>=m&&l[i-1]<m).length}; /* la cuisse monte une fois par pas ; elle a un second creux, normal, quand le corps passe dessus */ dire(pics(l)>=1&&pics(l)<=3,`marche : ${pics(l)} cycles par seconde`);pose(1);
 const vol=(vy,n=12)=>{hr.pr.AssemblyLinearVelocity=new V(0,vy,-14);for(let i=0;i<n;i++)tic(.02)};
 sol=undefined;vol(40);const monte=pli("LeftShoulder"),h1=pli("LeftHip");tic(.02);tic(.02);dire(Math.abs(pli("LeftHip")-h1)<6,"en l'air, il ne court plus");dire(pieds(assembler(m,O))>debout+.25,"il ramasse ses pattes : "+(pieds(assembler(m,O))-debout).toFixed(2));pose(2);
 vol(0);pose(3);vol(-40);dire(Math.abs(lien("LeftShoulder").r[3])>.5||Math.abs(lien("LeftShoulder").r[1])>.5,"en chute, il écarte les bras");pose(4);

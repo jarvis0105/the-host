@@ -50,7 +50,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | | 2 | 5 |
 |---|---|---|
 | **Le Bouffon** (château) | Révérence : tout droit, à grand bruit de grelots | Pantin : figé et muet, 10 s au plus (les statues du château, elles, sont des armures vides) |
-| **La Créature** (Backrooms) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s |
+| **La Créature** (Backrooms ; elle poursuit à quatre pattes) | Glissement : court, vise un raton en vue | Grésillement : les néons sautent autour d'elle, 5 s |
 
 **Rayon « Chasseur »** ([images](apercus/chasseur-56.jpg)), de l'apparence et du son seulement, aucun avantage : six skins de cerf, deux de Bouffon, quatre armes (poêle, batte cloutée, panneau STOP, guitare), quatre cris de réveil, trois traces de pas. Un skin ne se voit que sur son chasseur ; armes, cris et traces vont au cerf comme au Bouffon. La Créature garde ses griffes et n'a pas de skin en vente, à cause de la licence du SCP-096. Bouton « Écouter » pour les cris.
 
@@ -172,6 +172,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Jumpscare** ([images](apercus/jumpscares-51.jpg)) : **toujours de face**, droit, jamais à l'envers ni de côté. Quatre fois sur cinq, une petite scène d'abord : le cerf dort debout puis ouvre un œil, broute, se relève devant toi, ou se rapproche à chaque clin d'œil ; le Bouffon jaillit comme un diable à ressort, son sourire grandit cran par cran, ou il se rapproche à chaque noir ; la Créature pleure puis te regarde, ouvre la bouche sans un bruit, ou montre son cou trop long. Jamais deux fois la même de suite (`UI.SCENETTES` dans `Interface.luau`). Sinon : tout de suite, un regard dans le noir, ou un silence. Puis six temps : il apparaît, il approche, son visage se défait, la mâchoire s'ouvre, il est sur toi, il mord. Plus un son après. Cadrages : `UI.PLANS`.
 - **Détails d'ambiance** (Paramètres) : « Non » coupe tout ce qui se dessine (pluie, poussière, clair de lune, lustres), pour un appareil qui rame. Les sons restent.
 - **Expressions** ([images](apercus/humeurs-65.jpg)) : surpris quand il aperçoit le chasseur, effrayé de près, dents serrées quand il le sent ou qu'il est à terre, ravi quand il vole, livre ou danse, langue pendante après une longue course. Réglages : `UI.HUMEURS` dans `Interface.luau`.
+- **Démarches** ([images](apercus/marche-72.jpg)) : le pied reste planté là où il se pose, le bassin passe par-dessus, le corps penche dans les virages. À l'arrêt, chaque chasseur a trois manies ([images](apercus/manies-72.jpg)), coupées dès qu'il voit quelqu'un. Réglages : `CONFIG.Pas`, `CONFIG.guetter`.
 - **Visages** : les ratons clignent des yeux, regardent autour d'eux, remuent les oreilles et la queue. Quand le chasseur est à moins de 34 studs, leurs yeux s'arrondissent et la queue se hérisse ; s'ils le voient, ils tournent la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le raton est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du raton part par saccades. « Secousses et flashs : Doux » la supprime.
 - Classes : **Costaud** (5 places), **Ombre** (peu bruyante), **Cerveau** (voit les prix), **Chaos** (faux bruits).

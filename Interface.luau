@@ -1450,12 +1450,12 @@ UI.PLANS = {
 		{ 1.12, "Cri", 1.14, -0.36, -0.06, 53.1, -22, 0, 4 },
 	},
 	creature = {
-		{ 0, "Head", 8.21, -1.38, 0.3, 32.4, 0, 0, 0 },
-		{ 0.17, "Head", 4.8, -0.96, 0.12, 33.4, 5, 0.36, 0 },
-		{ 0.36, "Mi", 3.29, -0.55, 0, 34.5, 11, 0.36, 0 },
-		{ 0.62, "Cri", 2.4, -0.46, -0.06, 35.6, 7, 0.12, 0 },
-		{ 0.8, "Cri", 1.8, -0.42, -0.1, 42.7, -6, 0, 0 },
-		{ 1.12, "Cri", 1.25, -0.36, -0.07, 46, -9, 0, 0 },
+		{ 0, "Head", 9.2, -0.6, 0.2, 32, 0, 0, 0 }, -- de loin, pour voir ses bras
+		{ 0.17, "Head", 5, -0.35, 0, 30, 0, 0, 0 },
+		{ 0.36, "Mi", 3.6, -0.35, -0.05, 30, 0, 0, 0 },
+		{ 0.62, "Cri", 2.9, -0.42, -0.1, 34, 0, 0, -2 },
+		{ 0.8, "Cri", 2.4, -0.42, -0.12, 38, 0, 0, -3 },
+		{ 1.12, "Cri", 1.7, -0.4, -0.1, 42, 0, 0, -4 },
 	},
 }
 -- Avant le cri, une fois sur cinq rien ; sinon une petite scène qui n'a aucun sens, jamais deux fois la même de suite. Chasseurs sculptés seulement.
@@ -2317,6 +2317,10 @@ local function auSol(c, p, pieds) -- `pieds` : sans compter les genoux
 	end
 	return bas
 end
+function UI.auSol(c) -- au repos, mesuré une fois
+	c.auSol = c.auSol or auSol(c)
+	return c.auSol
+end
 -- La Créature a les genoux pliés au repos : le calcul des jambes droites la laissait flotter. On la pose sur son pied le plus bas.
 function UI.ancrer(p, c, creux) -- `creux` : de combien on peut le descendre (accroupi, bien plus qu'en marchant)
 	if (c.genre == "creature" or c.sabots) and p.Root and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle and (c.air or 0) < 0.05 then
@@ -2417,7 +2421,7 @@ local J = Vector3.new
 local JOUES = {
 	cerf = { J(-0.05, -0.1, -0.05), J(-0.06, -0.12, -0.12), J(-0.07, -0.14, -0.14), J(-0.06, -0.19, -0.16), J(-0.08, -0.25, -0.24), J(-0.1, -0.3, -0.37), J(-0.12, -0.36, -0.45) }, -- la larme perle au bord de l'orbite vide
 	bouffon = { J(0, -0.03, -0.04), J(-0.01, -0.11, -0.07), J(-0.02, -0.2, 0.12), J(-0.03, -0.29, 0.01), J(-0.04, -0.38, 0.02), J(-0.04, -0.46, 0.24), J(-0.05, -0.55, 0.36) },
-	creature = { J(0, -0.02, -0), J(-0.01, -0.1, -0.13), J(-0.01, -0.18, -0.13), J(-0.02, -0.26, -0.11), J(-0.01, -0.34, 0.03), J(-0.03, -0.42, 0.02), J(-0.03, -0.5, 0.05) },
+	creature = { J(0, -0.04, 0), J(-0.01, -0.1, 0), J(-0.01, -0.18, 0), J(-0.02, -0.26, 0.01), J(-0.02, -0.34, 0.01), J(-0.03, -0.42, 0.03) },
 }
 -- Une larme gonfle à la paupière, glisse par à-coups sur la joue en laissant une trace mouillée, pend au menton, tombe et s'écrase.
 -- Rend la fonction qui les anime : (temps, hauteur du sol).

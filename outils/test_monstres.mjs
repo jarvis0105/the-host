@@ -12,7 +12,7 @@ for(const n of noms){const b=fs.readFileSync(M.D+"modeles/monstres/"+n+".glb"),l
  for(const x of g.nodes){if(x.mesh===undefined||x.name.startsWith("Rep"))continue;const p=g.meshes[x.mesh].primitives[0],nb=g.accessors[p.indices].count,s=i=>[0,1,2].map(k=>lire(p.attributes.POSITION,3*i+k)),c=s(0);let v=0,q=0;
   for(let i=0;i<nb;i+=3){const id=[0,1,2].map(k=>lire(p.indices,i+k)),[A,B,C]=id.map(i=>s(i).map((y,k)=>y-c[k])),w=[B[1]*C[2]-B[2]*C[1],B[2]*C[0]-B[0]*C[2],B[0]*C[1]-B[1]*C[0]];v+=A[0]*w[0]+A[1]*w[1]+A[2]*w[2];
    const f=[0,1,2].map(k=>B[k]-A[k]),h=[0,1,2].map(k=>C[k]-A[k]),z=[f[1]*h[2]-f[2]*h[1],f[2]*h[0]-f[0]*h[2],f[0]*h[1]-f[1]*h[0]];if([0,1,2].reduce((t,k)=>t+z[k]*lire(p.attributes.NORMAL,3*id[0]+k),0)<0)q++}
-  const poils=/^(Cou|Criniere|(Left|Right)(UpperLeg|LowerLeg|Foot))$/.test(x.name)&&n.startsWith("cerf"); /* des mèches, comme les ratons */
+  const poils=/^(Cou|Criniere|(Left|Right)(UpperLeg|LowerLeg|Foot))$/.test(x.name)&&/^(cerf|creature)/.test(n); /* des mèches, comme les ratons */
   if(["ratons","vestiaire"].includes(n)?q>nb/3*.4:v<=0||q>nb/3*(poils?.4:.1))envers.push(x.name)}
  if(envers.length)dire(false,n+" : à l'envers, invisible de l'extérieur dans Roblox : "+envers.join())}
 dire(true,"faces des modèles contrôlées");
@@ -36,10 +36,10 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
  const yeux=A.filter(([x])=>x.pr.Name==="Eyes");if(yeux.length!==2||yeux.some(y=>ecart(boite(y),boite(P.get("Head")))>0))E.push("yeux hors de la tête");
  const h=m.FindFirstChild("Hache",true),H=new Map(A),manche=h.ch.filter(x=>x.pr.Size).sort((a,b)=>b.pr.Size.Y-a.pr.Size.Y)[0];if(ecart(boite([manche,H.get(manche)]),boite(P.get("RightHand")))>0)E.push("hache hors de la main");
  dire(!E.length,`${nom} : ${E.join(" ; ")||`${P.size} membres, ${Math.max(...[...P.values()].map(x=>boite(x)[1][1]-rac.Y-attendu)).toFixed(1)} studs de haut`}`)});
-// Le squelette du visage : cinq pivots pour un skin sculpté par nos scripts, la mâchoire seule pour le cerf ; chacun rend son morceau à sa place au repos ; cinq gueules pour la Créature, une seule visible.
+// Le squelette du visage : cinq pivots pour un skin sculpté par nos scripts, la mâchoire seule pour le cerf ; chacun rend son morceau à sa place au repos ; cinq visages pour la Créature, un seul visible.
 {const vis=i=>M.workspace.FindFirstChild("Essai"+i).desc(),piv=k=>vis(k).filter(x=>x.c==="Weld"&&(x.pr.Name==="Pivot"||x.pr.Name==="Charniere")),c=[...piv(0),...piv(4)],loin=c.map(w=>{const a=w.pr.Part0.pr.CFrame.mul(w.pr.C0).p,b=w.pr.Part1.pr.CFrame.mul(w.pr.C1).p;return Math.hypot(a.X-b.X,a.Y-b.Y,a.Z-b.Z)});
  dire(piv(0).length===3&&piv(4).length===3&&Math.max(...loin)<.01,`cerf : ${piv(0).length} pivot, skin : ${piv(4).length}, écart au repos ${Math.max(...loin).toFixed(3)}`);
- const g=vis(2).filter(x=>x.pr.Maille&&["Head","Quart","Mi","Trois","Cri"].includes(x.pr.Maille.split("/")[1])),v=g.filter(x=>(x.pr.Transparency??0)<1);dire(g.length===5&&v.length===1&&v[0].pr.Maille.endsWith("/Head"),`creature : ${g.length} gueules, une seule visible`)}
+ const g=vis(2).filter(x=>x.pr.Maille&&["Head","Quart","Mi","Trois","Cri"].includes(x.pr.Maille.split("/")[1])),v=g.filter(x=>(x.pr.Transparency??0)<1);dire(g.length===5&&v.length===1&&v[0].pr.Maille.endsWith("/Head"),`creature : ${g.length} visages, un seul visible`)}
 for(let i=1;i<=3;i++){const m=M.workspace.FindFirstChild("Cubes"+i),n=m.desc().filter(x=>x.pr.Size&&(x.pr.Transparency??0)<1);dire(n.length>60&&!n.some(x=>x.pr.Maille),`sans modèle : corps en cubes, ${n.length} pièces`)}
 {const l=M.workspace.desc().filter(x=>x.c==="AnimationConstraint");dire(l.length>100&&l.every(x=>x.pr.IsKinematic===true),`${l.length} articulations suivent les poses (IsKinematic)`)}
 const gal=M.RS.FindFirstChild("PortraitsPasChezMoi");dire(noms.filter(n=>/^cerf_/.test(n)).every(n=>gal.FindFirstChild(n)),"un mannequin par skin sculpté");
