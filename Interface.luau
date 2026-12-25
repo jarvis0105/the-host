@@ -1828,7 +1828,7 @@ end
 UI.HUMEURS = {
 	calme = { oeil = 1, pupille = 1, haut = 0, montre = {} },
 	surprise = { oeil = 1.24, pupille = 0.72, haut = 0.09, montre = { Rond = true, Haut = true } },
-	peur = { oeil = 1.12, pupille = 0.74, haut = 0.075, montre = { Peur = true, Inquiet = true } },
+	peur = { oeil = 1.23, pupille = 0.74, haut = 0.085, montre = { Peur = true, Inquiet = true } },
 	frayeur = { oeil = 1.36, pupille = 0.46, haut = 0.1, montre = { Cri = true, Inquiet = true }, tremble = true },
 	content = { oeil = 0, pupille = 1, haut = 0, montre = { Rire = true, Joie = true } },
 	souffle = { oeil = 1, pupille = 0.9, haut = 0.03, montre = { Souffle = true, Paupiere = true } },
@@ -1895,10 +1895,10 @@ function UI.humeur(f, c, t, dt, etat, force)
 			end
 		end
 	end
-	if #f.humeurs == 0 then -- les ratons en cubes : leurs yeux seulement
-		force = "calme"
-	end
 	local nom = force or f.temoin and f.temoin.Transparency >= 1 and "calme" or humeurDe(c, t, dt)
+	if #f.humeurs == 0 and (nom == "content" or nom == "souffle") then
+		nom = "calme" -- les ratons en cubes n'ont ni bouche ni paupières à montrer : seulement leurs yeux
+	end
 	local h = UI.HUMEURS[nom]
 	if nom ~= f.humeur then
 		f.humeur = nom
