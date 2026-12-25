@@ -1,3 +1,4 @@
+import re
 # Les chasseurs sculptés dans les rendus : maille(« cerf/Head ») rend le maillage du membre, ramené à une boîte de côté 1 centrée sur 0 (axes de Blender), matière comprise.
 import bpy,os
 DOSSIER=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','modeles','monstres');vus={}
@@ -15,9 +16,11 @@ def maille(nom):
 
 peints={}
 def poil(t,c,img='ratons_poil.png'): # l'image transparente des ratons par-dessus la couleur de la pièce, comme MeshPart.TextureID
+    opaque=os.environ.get('OPAQUE') # OPAQUE=1 : ce que montre Roblox quand il ignore la transparence
+    if not opaque and re.search(r'CONFIG\.%s = 0\b'%('UsureVestiaire' if 'usure' in img else 'PoilRatons'),open(os.path.join(DOSSIER,'..','..','Config.luau'),encoding='utf8').read()):return t # coupée dans le jeu
     k=t.name+img
     if k in peints:return peints[k]
     m=peints[k]=t.copy();N=m.node_tree.nodes;L=m.node_tree.links.new;b=N['Principled BSDF'];i=N.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(DOSSIER,img),check_existing=True);i.image.alpha_mode='CHANNEL_PACKED'
-    x=N.new('ShaderNodeMix');x.data_type='RGBA';L(i.outputs['Alpha'],x.inputs[0]);q=b.inputs['Base Color'];x.inputs[6].default_value=q.default_value
+    x=N.new('ShaderNodeMix');x.data_type='RGBA';x.inputs[0].default_value=1;opaque or L(i.outputs['Alpha'],x.inputs[0]);q=b.inputs['Base Color'];x.inputs[6].default_value=q.default_value
     if q.is_linked:L(q.links[0].from_socket,x.inputs[6])
     L(i.outputs['Color'],x.inputs[7]);L(x.outputs[2],q);return m

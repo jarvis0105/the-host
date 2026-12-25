@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "66 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "67 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -399,7 +399,7 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
-CONFIG.UsureVestiaire = 119739335148483 -- l'image d'usure des costumes, transparente comme le pelage (modeles/monstres/vestiaire_usure.png, « vestiaire_usure »). À 0, les couleurs sont unies.
+CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },
 	casserole = { { "Head", 0x9A9EA4, "Metal" }, { "Head", 0x2A2A30, "Fabric" }, { "Head", 0x5A4634, "Leather" } },
@@ -452,7 +452,7 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 	pelage_panda = { { "Head", 0xDCD0BC, "Fabric" }, { "Head", 0x35201E, "Fabric" }, { "UpperTorso", 0x35201E, "Fabric" }, { "UpperTorso", 0x6A8A3C, "Fabric" }, { "UpperTorso", 0x8CA852, "Fabric" }, { "UpperTorso", 0x8A7348, "Leather" } },
 	pelage_neon = { { "Head", 0xE04A9C, "Neon", "C" }, { "Head", 0x46C8DC, "Neon", "C" }, { "Head", 0x22212C, "SmoothPlastic" }, { "Head", 0x3A3A48, "Metal" }, { "Head", 0x46C8DC, "Neon" }, { "Head", 0xE04A9C, "Neon" }, { "UpperTorso", 0x46C8DC, "Neon" }, { "UpperTorso", 0xE04A9C, "Neon" }, { "RightUpperArm", 0xE04A9C, "Neon" }, { "RightUpperArm", 0x46C8DC, "Neon" }, { "RightLowerArm", 0xE04A9C, "Neon" }, { "RightLowerLeg", 0x46C8DC, "Neon" }, { "RightFoot", 0xE04A9C, "Neon" }, { "LeftUpperArm", 0xE04A9C, "Neon" }, { "LeftUpperArm", 0x46C8DC, "Neon" }, { "LeftLowerArm", 0xE04A9C, "Neon" }, { "LeftLowerLeg", 0x46C8DC, "Neon" }, { "LeftFoot", 0xE04A9C, "Neon" } },
 }
-CONFIG.PoilRatons = 80370983856260 -- l'image transparente du pelage (modeles/monstres/ratons_poil.png), envoyée par la même action (« ratons_poil »). À 0, le poil est uni ; à remettre à 0 si Roblox l'affiche opaque.
+CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
 	cerf = 98560928311067, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
 	cerf_cendre = 128967786312727, cerf_vert = 111567437630031, cerf_blanc = 122049648821495, cerf_noel = 107208749539072, cerf_hante = 120838639469539, cerf_demon = 118302413225943,
