@@ -381,6 +381,23 @@ local function majSommeil()
 end
 tableau:GetAttributeChangedSignal("Sommeil"):Connect(majSommeil)
 majSommeil()
+do -- Tant qu'il dort, la maison respire avec lui : la lumière baisse à chaque inspiration. Plus sa jauge monte, plus c'est rapide et profond. Un joueur attentif sent venir le réveil sans lire l'écran.
+	local souffle = Instance.new("ColorCorrectionEffect")
+	souffle.Name, souffle.Enabled, souffle.Parent = "SouffleMaison", false, game:GetService("Lighting")
+	local phase, force = 0, 0
+	game:GetService("RunService").Heartbeat:Connect(function(dt)
+		local z = tableau:GetAttribute("Sommeil")
+		local dedans = z and joueur:GetAttribute("EnPartie") and joueur:GetAttribute("Role") == "intrus"
+		local but = dedans and (0.35 + 0.65 * z / 100) * (UI.secousses and 1 or 0.4) or 0
+		force += (but - force) * math.min(dt * 2, 1)
+		souffle.Enabled = force > 0.02
+		if souffle.Enabled then
+			phase += dt * math.pi * 2 / (4.8 - (z or 0) * 0.029)
+			local creux = (0.5 - 0.5 * math.cos(phase)) ^ 2
+			souffle.Brightness, souffle.Contrast, souffle.Saturation = -0.055 * creux * force, 0.10 * creux * force, -0.28 * creux * force
+		end
+	end)
+end
 local vieVue = CONFIG.Vies
 au("Vie", function()
 	vieVue = joueur:GetAttribute("Vie") or CONFIG.Vies

@@ -1848,6 +1848,103 @@ return function(o)
 		end)
 	end
 	-- 5. Ceux de la décharge parlent : une bulle, un couinement par syllabe. Et deux voitures qui répondent.
+	-- La nuit de cette équipe : la moyenne de leurs victoires de suite, plus un. Rend la nuit et ce qu'elle rapporte.
+	function S.nuit(joueurs)
+		local somme = 0
+		for _, j in joueurs do
+			somme += j:GetAttribute("Nuits") or 0
+		end
+		local nuit = 1 + (#joueurs > 0 and somme // #joueurs or 0)
+		o.tableau:SetAttribute("Nuit", nuit)
+		return nuit, 1 + CONFIG.Nuits.bonus * math.min(nuit - 1, CONFIG.Nuits.max)
+	end
+	-- Une fois le butin caché : la boîte à musique, dans un coin que le butin n'a pas pris.
+	function S.nocturne(m, lieux, P, outils)
+		local R, V, M = CONFIG.Berceuse, Vector3.new, Enum.Material
+		if #lieux == 0 then
+			return
+		end
+		local ici, modele = table.remove(lieux, math.random(#lieux)), Instance.new("Model")
+		modele.Name, modele.Parent = "BoiteMusique", m.maison.dossier
+		local sol = workspace:Raycast(ici + V(0, 1.5, 0), V(0, -12, 0))
+		local base = CFrame.new(sol and sol.Position or ici) * CFrame.Angles(0, math.random() * 6, 0)
+		local function piece(taille, cf, couleur, matiere, forme)
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.Color, p.Material, p.Shape = "Berceuse", taille, couleur, matiere, forme or Enum.PartType.Block
+			p.Anchored, p.CanCollide, p.CanTouch, p.CFrame, p.Parent = true, false, false, base * cf, modele
+			return p
+		end
+		local BOIS, OR = Color3.fromRGB(74, 40, 30), Color3.fromRGB(196, 152, 70)
+		local caisse = piece(V(1.5, 0.7, 1.05), CFrame.new(0, 0.42, 0), BOIS, M.Wood)
+		piece(V(1.62, 0.12, 1.17), CFrame.new(0, 0.06, 0), OR, M.Metal)
+		piece(V(1.62, 0.1, 1.17), CFrame.new(0, 1.12, 0.52) * CFrame.Angles(math.rad(-68), 0, 0), BOIS, M.Wood) -- le couvercle, ouvert
+		piece(V(0.9, 0.26, 0.26), CFrame.new(0, 0.82, 0), OR, M.Metal, Enum.PartType.Cylinder)
+		local tourne = piece(V(0.12, 0.5, 0.12), CFrame.new(0.92, 0.6, 0), OR, M.Metal)
+		piece(V(0.36, 0.1, 0.1), CFrame.new(0.86, 0.42, 0), OR, M.Metal)
+		local lueur = Instance.new("PointLight")
+		lueur.Color, lueur.Range, lueur.Brightness, lueur.Shadows, lueur.Parent = Color3.fromRGB(255, 196, 120), 9, 0.7, false, caisse
+		local cle = Instance.new("ProximityPrompt")
+		cle.ObjectText, cle.ActionText, cle.Style, cle.HoldDuration = "Boîte à musique", "Remonter la berceuse", Enum.ProximityPromptStyle.Custom, R.remonter
+		cle.MaxActivationDistance, cle.RequiresLineOfSight, cle.Parent = 7, false, caisse
+		local reste, occupe = R.tours, false
+		local function encore()
+			return outils.manche() == m and not m.finie
+		end
+		local function dire(texte, couleur)
+			for j, s in m.intrus do
+				if s ~= "parti" then
+					outils.alerte({ j }, texte, couleur, 3)
+				end
+			end
+		end
+		cle.Triggered:Connect(function(joueur)
+			if occupe or reste <= 0 or not encore() or m.intrus[joueur] ~= "actif" then
+				return
+			end
+			occupe, cle.Enabled = true, false
+			reste -= 1
+			local air = Instance.new("Sound")
+			air.Name, air.SoundId, air.Volume, air.RollOffMinDistance, air.RollOffMaxDistance, air.Parent = "Air", "rbxassetid://" .. CONFIG.Effets.berceuse, 1.1, 12, R.ouie, caisse
+			if CONFIG.Effets.berceuse > 0 then
+				air:Play()
+			end
+			dire(m.sommeil and "La berceuse joue… Il dort plus profond." or "La berceuse joue. Il vient l'écouter : éloignez-vous !", Color3.fromRGB(255, 205, 140))
+			local fin = os.clock() + R.duree
+			local appel = 0
+			while os.clock() < fin and encore() do
+				tourne.CFrame *= CFrame.Angles(0.35, 0, 0)
+				if m.sommeil then
+					m.sommeil[1] = math.max(m.sommeil[1] - 2, 0)
+				elseif os.clock() > appel and m.proprio and not m.alarme then
+					appel = os.clock() + 2.5
+					outils.effetClient:FireClient(m.proprio, "leurre", caisse.Position) -- le bot vient, un joueur voit d'où ça sonne
+				end
+				task.wait(0.1)
+			end
+			air:Destroy()
+			if not encore() then
+				return
+			end
+			local h = m.proprio and m.proprio.Character and m.proprio.Character:FindFirstChild("HumanoidRootPart")
+			if not m.sommeil and h then
+				if m.alarme then
+					dire("Avec cette alarme, plus rien ne l'endort !", Color3.fromRGB(255, 92, 78))
+				elseif (h.Position - caisse.Position).Magnitude < R.portee and not h.Anchored and os.clock() > (m.reveil or 0) and not m.proprio:GetAttribute("Pose") then
+					P.endormir(m, R.jauge)
+					if type(m.proprio) ~= "table" then
+						m.sommeil[3] = os.clock() + R.joueur
+						m.proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + R.joueur)
+					end
+					dire("Il s'est endormi devant la boîte… Plus un bruit.", Color3.fromRGB(126, 211, 98))
+				else
+					dire("Il était trop loin pour s'endormir.", Color3.fromRGB(239, 230, 210))
+				end
+			end
+			lueur.Enabled = reste > 0
+			task.wait(R.repos)
+			occupe, cle.Enabled = false, reste > 0
+		end)
+	end
 	function S.animer(decor, effetClient, jouerSon)
 		local function invite(part, objet, action, portee)
 			local p = Instance.new("ProximityPrompt")

@@ -1755,6 +1755,9 @@ return function(o)
 			objet.ProximityPrompt.ActionText = objet:GetAttribute("Nom") .. "  $" .. valeur .. "  (commande)"
 			m.commande = objet:GetAttribute("Nom")
 		end
+		if P.plans and P.plans.nocturne then
+			P.plans.nocturne(m, lieux, P, o)
+		end
 	end
 
 	-- Le grand hall du hub, à l'ouest de la décharge : on arrive ici. L'escalier au nord, le passage vers la décharge à l'est, la porte de garage à l'ouest, sur la forêt.
@@ -2314,7 +2317,12 @@ return function(o)
 			local e = etat[j]
 			novice = novice or (e.faits.manche or 0) < 3 -- d'abord les règles, les surprises ensuite
 		end
-		if not novice and rng:NextNumber() < CONFIG.ChanceContrat then
+		local nuit, prime = 1, 1
+		if P.plans and P.plans.nuit then
+			nuit, prime = P.plans.nuit(joueurs)
+		end
+		P.nuit = nuit
+		if not novice and (nuit >= CONFIG.Nuits.contrat or rng:NextNumber() < CONFIG.ChanceContrat) then
 			local noms = {}
 			for nom in CONFIG.Contrats do
 				table.insert(noms, nom)
@@ -2324,7 +2332,7 @@ return function(o)
 			c = CONFIG.Contrats[id]
 		end
 		local base = CONFIG.Difficultes[diff]
-		P.contrat, P.diff = c, setmetatable({ duree = base.duree + (c.duree or 0), quota = base.quota + (c.quota or 0), gains = base.gains * (c.gains or 1), ouie = c.ouie }, { __index = base })
+		P.contrat, P.diff = c, setmetatable({ duree = base.duree + (c.duree or 0), quota = base.quota + (c.quota or 0), gains = base.gains * (c.gains or 1) * prime, ouie = c.ouie }, { __index = base })
 		tableau:SetAttribute("Contrat", id)
 		tableau:SetAttribute("Gele", nil)
 		tableau:SetAttribute("Diff", diff)
@@ -3171,7 +3179,7 @@ return function(o)
 		for _, j in joueurs or {} do
 			table.insert(rangs, etat[j] and etat[j].rang or 1)
 		end
-		modele:SetAttribute("Niveau", CONFIG.niveauBot(rangs))
+		modele:SetAttribute("Niveau", math.min(CONFIG.niveauBot(rangs) + (P.nuit or 1) - 1, 10))
 		tableau:SetAttribute("Niveau", modele:GetAttribute("Niveau"))
 		local bot = { Character = modele, DisplayName = chasseur().nom, Name = "CerfBot", UserId = 0, Parent = modele }
 		function bot.GetAttribute(_, nom)

@@ -62,5 +62,20 @@ def machoire(): # ses dents claquent, sèches et creuses, de plus en plus vite p
     n=int(1.15*F);s=np.zeros(n);t=.02;p=.105
     while t<.86:s+=R.uniform(.55,1)*frappe(n,t,[(R.uniform(780,900),.5,.012),(R.uniform(1450,1650),.45,.009),(R.uniform(2600,2950),.3,.006),(R.uniform(330,380),.4,.018)],.25,900,6500,.003);t+=p*R.uniform(.86,1.14);p=max(p*.90,.052)
     ecrire('machoire',salle(s,.2))
+def berceuse(): # un air à nous, en la mineur, à trois temps, sur un peigne de boîte à musique : le ressort fatigue, l'air ralentit et se désaccorde à la fin
+    D=12.0;n=int((D+.4)*F);s=np.zeros(n);H=lambda m:440*2**((m-69)/12);A=[76,72,76,81,None,79,77,74,77,76,None,None,74,71,74,77,None,76,72,69,72,71,None,None,76,72,76,81,None,84,83,80,76,81,None,None];B=[57,64,69,53,57,65,55,59,65,48,55,64,50,57,65,52,56,64,57,64,69,52,59,68,57,64,69,53,57,65,52,59,68,45,57,64]
+    t=.05
+    for i,(a,b) in enumerate(zip(A,B)):
+        u=t/D;f=2**(-.55*max(u-.72,0)**1.6*4/12)
+        for m,g in((a,1.),(b+12,.34)):
+            if m is None:continue
+            k=int((t+R.uniform(0,.008))*F);x=np.arange(n-k)/F;h=H(m)*f*2**(R.normal(0,3)/1200)
+            for q,p,d in((1,1,.85),(2.01,.16,.5),(5.42,.24,.16),(6.28,.10,.10),(11.3,.05,.04)):
+                if h*q<16000:s[k:]+=g*p*np.sin(2*np.pi*h*q*x)*np.exp(-x/(d*(440/h)**.35))*(1-np.exp(-x*2500))
+            s[k:]+=.05*g*bande(R.normal(size=n-k),2500,9000)*np.exp(-x/.004)
+        t+=.262*(1+1.5*max(u-.62,0)**1.4*2)
+        if t>D-.3:break
+    s+=.006*bande(R.normal(size=n),900,4200)*(1+.7*np.sign(np.sin(2*np.pi*9*np.arange(n)/F))) # le ressort qui grince
+    o=salle(s,.3);s=o[:int(D*F)];s[-int(.5*F):]*=np.linspace(1,0,int(.5*F));ecrire('berceuse',s);print('berceuse',round(t,1),'s')
 if __name__=='__main__':
-    os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire()
+    os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire();berceuse()

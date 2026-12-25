@@ -4067,6 +4067,9 @@ local function jouerManche(joueurs, rng, maison)
 				gains = manche.gains[j] or 0, surnoms = surnoms,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
+			if j ~= proprio then
+				bilans[j].nuits, bilans[j].record = Economie.nuits(j, intrusGagnent)
+			end
 			if gagne then
 				table.insert(gagnants, j)
 			else
@@ -4225,6 +4228,9 @@ Players.PlayerRemoving:Connect(function(joueur)
 		Partie.reveler(joueur)
 		viderCage(joueur)
 		manche.intrus[joueur] = "parti"
+		if not manche.finie then
+			Economie.nuits(joueur, false)
+		end
 	end
 	tenues[joueur] = nil
 	Economie.partir(joueur)
@@ -4246,6 +4252,7 @@ game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent:Connect(fun
 	viderCage(joueur)
 	Partie.ranger(joueur)
 	manche.intrus[joueur] = "parti"
+	Economie.nuits(joueur, false)
 	quitterMaison(joueur, 0.2, function()
 		joueur:SetAttribute("Danger", 1)
 		direRole(joueur, "")

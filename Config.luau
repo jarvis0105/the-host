@@ -90,6 +90,15 @@ local CONFIG = {
 	DureeAlarme = 90, -- temps restant (au plus) une fois l'alarme partie
 	ResteAlarme = 2, -- elle part quand il ne manque plus que ce nombre d'objets
 	-- Le titre du jeu : le chasseur dort, et c'est le bruit des ratons qui le réveille. Chaque bruit remplit une jauge de 0 à 100, plus fort de près ; le silence la vide.
+	-- La berceuse : une boîte à musique par partie, cachée dans la maison. On la remonte sans bouger ; le chasseur vient l'écouter et s'endort devant. S'il dort déjà, son sommeil redevient profond.
+	Berceuse = {
+		remonter = 3, duree = 12, tours = 2, -- secondes à tenir la touche, longueur de l'air, et combien de fois le ressort tient
+		portee = 30, ouie = 130, -- à la dernière note, il doit être à moins de `portee` studs ; `ouie` : d'où on l'entend
+		jauge = 25, joueur = 7, -- son sommeil est léger au début ; un vrai joueur chasseur ne somnole que `joueur` secondes
+		repos = 25, -- secondes entre deux airs
+	},
+	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
+	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
 	Sommeil = {
 		parStud = 0.15, -- ce que vaut un bruit, par stud de portée (PorteeBruit) : courir remplit la jauge en huit secondes environ
 		leurre = 34, livraison = 20, -- un objet lancé, le diadème pris, un cadenas forcé ; le moteur d'une camionnette
@@ -454,14 +463,14 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 }
 CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
-	cerf = 116511533474364, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
-	cerf_cendre = 140618005524725, cerf_vert = 133555455196295, cerf_blanc = 78613546257244, cerf_noel = 84289463642131, cerf_hante = 122824652716432, cerf_demon = 106296278585873,
+	cerf = 76898495462275, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
+	cerf_cendre = 130055903071653, cerf_vert = 118952917307554, cerf_blanc = 119696726248351, cerf_noel = 91263850180265, cerf_hante = 104705221871469, cerf_demon = 115958822134125,
 	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 116035118733612, vestiaire = 132210684057492, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258 }
+CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, berceuse = 0 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
 	victoire = 101075010379028,
@@ -1066,6 +1075,18 @@ Plutôt chasseur|Hunter
 Quitter la file|Leave the queue
 Trouver une partie|Find a round
 Le lieu le plus demandé l'emporte, sinon c'est le hasard.|The most requested place wins, otherwise it's random.
+Boîte à musique|Music box
+Remonter la berceuse|Wind up the lullaby
+La berceuse joue… Il dort plus profond.|The lullaby plays… He sleeps deeper.
+La berceuse joue. Il vient l'écouter : éloignez-vous !|The lullaby plays. He's coming to listen: get away!
+Avec cette alarme, plus rien ne l'endort !|With this alarm, nothing can put him to sleep!
+Il s'est endormi devant la boîte… Plus un bruit.|He fell asleep by the box… Not a sound.
+Il était trop loin pour s'endormir.|He was too far away to fall asleep.
+Nuits tenues de suite : {a}. Record : {b}|Nights survived in a row: {a}. Best: {b}
+Tu retombes à la nuit {n}|You fall back to night {n}
+Nuit {a} : +{b} %|Night {a}: +{b}%
+Nuit {a} : pièces +{b} %, record {c}|Night {a}: coins +{b}%, best {c}
+Plus tard|Later
 Avec un ami : +{n} % de pièces. Sans joueur chasseur : ordinateur niveau {a} sur {b}, il monte avec vos rangs.|With a friend: +{n}% coins. No player hunter: computer level {a} of {b}, it rises with your ranks.
 Salon privé|Private room
 Salon privé {x}|Private room {x}

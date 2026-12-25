@@ -147,6 +147,8 @@ return function(o)
 			end
 		end
 		e.faits, e.aides = type(res.faits) == "table" and res.faits or {}, type(res.aides) == "table" and res.aides or {}
+		joueur:SetAttribute("Nuits", e.faits.suite or 0)
+		joueur:SetAttribute("NuitsRecord", e.faits.nuits or 0)
 		e.chargeOk = true
 		E.rang(joueur, true)
 		e.talents = {}
@@ -337,6 +339,19 @@ return function(o)
 		E.rang(joueur)
 	end
 
+	-- Les nuits de suite : une victoire en ajoute une, une défaite (ou un départ) fait retomber à la moitié. Le record reste.
+	function E.nuits(joueur, gagne)
+		local e = etat[joueur]
+		if not (e and e.chargeOk) then
+			return 0, 0
+		end
+		local f = e.faits
+		f.suite = gagne and (f.suite or 0) + 1 or (f.suite or 0) // 2
+		f.nuits = math.max(f.nuits or 0, f.suite)
+		joueur:SetAttribute("Nuits", f.suite)
+		joueur:SetAttribute("NuitsRecord", f.nuits)
+		return f.suite, f.nuits
+	end
 	function E.quete(joueur, raison, n)
 		local e = etat[joueur]
 		if e then

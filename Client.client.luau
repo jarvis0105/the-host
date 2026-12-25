@@ -2629,6 +2629,7 @@ function EFFETS.touche(mou)
 	UI.tituber(mou)
 	secousse = 1
 	flash(ROUGE, 0.35, 0.5)
+	gerbe("sang", (camera.CFrame * CFrame.new(0.3, -0.5, -2.6)).Position)
 	if sens.assourdir then
 		sens.assourdir()
 	end
@@ -2880,6 +2881,10 @@ function EFFETS.bilan(d)
 	if perdu and d.camp == "cerf" and manque > 0 then -- si près du but : c'est ce qui donne envie de rejouer
 		texte(bilan, manque == 1 and "Il ne manquait qu'un objet !" or "Il manquait " .. manque .. " objets", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
 	end
+	local tenu = d.nuits and not perdu -- les nuits de suite : la suivante est à un bouton
+	if d.nuits then
+		texte(bilan, tenu and "Nuits tenues de suite : " .. d.nuits .. ". Record : " .. d.record or "Tu retombes à la nuit " .. d.nuits + 1, UDim2.fromOffset(700, 24), UDim2.fromOffset(150 + x, perdu and 274 or 252), perdu and 16 or 22, perdu and OS or JAUNE).ZIndex = 2
+	end
 	if d.surnoms then -- ce que chacun a fait de sa nuit, en deux colonnes ; sa propre ligne en jaune
 		local seul, rangs = #d.surnoms == 1, math.ceil(#d.surnoms / 2)
 		local fond = UI.panneau(bilan, UDim2.fromOffset(560, 12 + rangs * 25), UDim2.fromOffset(220 + x, 584))
@@ -2905,12 +2910,15 @@ function EFFETS.bilan(d)
 	if d.butin then
 		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 78), 21, UI.C.CREME)
 	end
-	bouton(bilan, "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280 + x, 506), function()
+	bouton(bilan, tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280 + x, 506), function()
 		bilan.Visible = false
+		if tenu then
+			action:FireServer("file", true)
+		end
 	end)
-	bouton(bilan, "Boutique", CUIR, UDim2.fromOffset(180, 64), UDim2.fromOffset(542 + x, 506), function()
+	bouton(bilan, tenu and "Plus tard" or "Boutique", CUIR, UDim2.fromOffset(180, 64), UDim2.fromOffset(542 + x, 506), function()
 		bilan.Visible = false
-		joueur:SetAttribute("Page", "boutique") -- le script Menu l'ouvre
+		joueur:SetAttribute("Page", not tenu and "boutique" or nil) -- le script Menu l'ouvre
 	end)
 	for k = 1, 20 do
 		total.Text = "+" .. math.floor(d.gains * k / 20)

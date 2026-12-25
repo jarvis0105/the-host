@@ -228,6 +228,10 @@ pages.jouer = { "JOUER", function(p)
 		end
 	end
 	petit(p, (CONFIG.Lieux[voulu] and CONFIG.Lieux[voulu].detail or "Le lieu le plus demandé l'emporte, sinon c'est le hasard.") .. "\nAvec un ami : +" .. CONFIG.BonusAmi * 100 .. " % de pièces. Sans joueur chasseur : ordinateur niveau " .. CONFIG.niveauBot(rangs) .. " sur " .. CONFIG.BotCerf.niveau.max .. ", il monte avec vos rangs." .. (gain ~= 1 and " Pièces x" .. tostring(gain):gsub("%.", ",") .. "." or ""), UDim2.fromOffset(410, 44), UDim2.fromOffset(4, 464), 14, C.OS)
+	local suite = joueur:GetAttribute("Nuits") or 0
+	if suite > 0 then -- sa série l'attend
+		petit(p, "Nuit " .. suite + 1 .. " : pièces +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(suite, CONFIG.Nuits.max) .. " %, record " .. (joueur:GetAttribute("NuitsRecord") or suite), UDim2.fromOffset(410, 18), UDim2.fromOffset(4, 510), 16, C.JAUNE)
+	end
 	local prive = cadre(p, { Position = UDim2.fromOffset(430, 384), Size = UDim2.fromOffset(406, 126), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.3 })
 	lisere(prive)
 	if tableau:GetAttribute("Prive") then
@@ -250,7 +254,7 @@ pages.jouer = { "JOUER", function(p)
 		action:FireServer("rejoindrePrive", saisie.Text)
 	end)
 end, "jouer" }
-for _, a in { "Classe", "Preference", "EnFile", "Lieu", "Difficulte" } do
+for _, a in { "Classe", "Preference", "EnFile", "Lieu", "Difficulte", "Nuits" } do
 	joueur:GetAttributeChangedSignal(a):Connect(function()
 		rafraichir("jouer")
 	end)
