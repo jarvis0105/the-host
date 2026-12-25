@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       noms:
-        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « dehors », « tableaux », « ecrans », « effets », ou un seul tableau (tableau_cerf…)"
+        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « dehors », « tableaux », « ecrans », « effets », « interface », ou un seul tableau (tableau_cerf…)"
         default: tous
 permissions:
   contents: read
@@ -29,6 +29,7 @@ jobs:
           [ "$NOMS" = tableaux ] && NOMS=$(cd modeles/tableaux && ls *.jpg | sed "s/^/tableau_/;s/\.jpg$//")
           [ "$NOMS" = ecrans ] && NOMS=$(cd modeles/ecrans && ls *.jpg | sed "s/^/ecran_/;s/\.jpg$//")
           [ "$NOMS" = effets ] && NOMS=$(cd modeles/effets && ls | sed "s/\..*//")
+          [ "$NOMS" = interface ] && NOMS=$(cd modeles/interface && ls | sed "s/^/ui_/;s/\..*//")
           rate=0
           for n in $NOMS; do
             fichier="modeles/monstres/$n.glb"; genre=Model; mime=model/gltf-binary; dit="Chasseur du jeu"
@@ -39,6 +40,7 @@ jobs:
             [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Decal; mime=image/jpeg; dit="Tableau de la maison"; }
             [[ "$n" = ratons_poil || "$n" = vestiaire_usure ]] && { fichier="modeles/monstres/$n.png"; genre=Image; mime=image/png; dit="Matiere des ratons"; }
             [[ "$n" = ecran_* ]] && { fichier="modeles/ecrans/${n#ecran_}.jpg"; genre=Image; mime=image/jpeg; dit="Ecran de fin"; }
+            [[ "$n" = ui_* ]] && { fichier=$(ls "modeles/interface/${n#ui_}".* | head -1); genre=Image; mime=image/${fichier##*.}; mime=${mime/jpg/jpeg}; dit="Matiere des menus"; }
             [ -f "modeles/effets/$n.png" ] && { fichier="modeles/effets/$n.png"; genre=Image; mime=image/png; dit="Particules du jeu"; }
             [ -f "modeles/effets/$n.ogg" ] && { fichier="modeles/effets/$n.ogg"; genre=Audio; mime=audio/ogg; dit="Bruit du jeu"; }
             [[ "$n" =~ ^[a-z0-9_]+$ && -f "$fichier" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
