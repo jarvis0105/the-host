@@ -104,7 +104,7 @@ def joindre(L):
 for nom,L in G.items():R.append([nom,*joindre(L),'tete'])
 # --- la crinière : des mèches pleines (trois pans), et le fourreau du cou. L'image : les trois quarts de poils, le reste d'étoffe à carreaux
 MW=1024;Y,X=np.mgrid[0:MW,0:MW];p=np.stack([X.ravel()/MW,np.zeros(MW*MW),Y.ravel()/MW],1);g=lambda fx,fy,s:bruit(np.stack([p[:,0]*fx+.02*np.sin(p[:,2]*9),p[:,2]*fy,p[:,1]],1),s).reshape(MW,MW)
-fil=.5*g(260,7,70)+.4*g(110,4,71)+.3*g(34,2,72);v_=Y/MW;poil=C(.150,.112,.088)*(np.clip(1+.75*fil,.15,2.2)*(.42+.85*v_**.8))[...,None];gx=np.gradient(fil,axis=1);gy=np.gradient(fil,axis=0)
+fil=.5*g(260,7,70)+.4*g(110,4,71)+.3*g(34,2,72);v_=Y/MW;poil=C(.185,.135,.100)*(np.clip(1+.8*fil,.12,2.4)*(.30+1.05*v_**.9)*(.75+.5*np.floor(X/MW*9)%3/2))[...,None];gx=np.gradient(fil,axis=1);gy=np.gradient(fil,axis=0)
 ca,cb=(np.sin(X*2*np.pi/64)>0)*1.,(np.sin(Y*2*np.pi/64)>0)*1.;drap=(C(.30,.035,.03)*(ca*cb)[...,None]+C(.12,.022,.02)*(ca+cb-2*ca*cb)[...,None]+C(.03,.02,.02)*((1-ca)*(1-cb))[...,None])*(1+.25*g(300,300,73)+.3*g(14,14,74))[...,None]*(1-.5*v_[...,None])
 et=X>=MW*.76;mane=np.where(et[...,None],drap,poil)[::-1];mr=nor(np.stack([-gx*1.1,gy*1.1,np.ones_like(gx)],-1));mr=np.where(et[...,None],V(0,0,1),mr)[::-1]*.5+.5
 def meche(p,n,dr,l,w,etoffe=False,courbe=.25):
@@ -127,8 +127,8 @@ def semer(v,L,N,nb,poids,ecart):
         if len(pris)>=nb:break
     return pris
 v,L,N,U=TORSE;c=v[L].mean(1);w,Nw=porter(plier,v,L,N);dos=ss(-.1,.35,c[:,2]);haut_=ss(1.72,2.25,c[:,1]);CR=[]
-for p,n,i in semer(w,L,Nw,250,haut_*(.35+.9*dos),.075):
-    q=c[i];d=ss(.0,.4,q[2])*ss(.75,.1,abs(q[0]-.1));o=V(p[0]*.35,-1,.55) if q[2]>.12 else V(p[0]*.25,-1,-.12);o=o-n*(o@n)*.75+n*.22;CR.append(meche(p-n*.05,n,o+rg.normal(0,.16,3),rg.uniform(.34,.52)+.30*d,rg.uniform(.15,.24)))
+for p,n,i in semer(w,L,Nw,330,haut_*(.35+.9*dos),.06):
+    q=c[i];d=ss(.0,.4,q[2])*ss(.75,.1,abs(q[0]-.1));o=V(p[0]*.35,-1,.55) if q[2]>.12 else V(p[0]*.25,-1,-.12);o=o-n*(o@n)*.75+n*.22;CR.append(meche(p-n*.05,n,o+rg.normal(0,.16,3),rg.uniform(.32,.54)+.34*d,rg.uniform(.09,.17)))
 print('criniere',len(CR))
 # les lambeaux de la chemise, à l'ourlet et sous les épaules
 im=image('cerf_corps');cu=lue(im,U.mean(1));rouge=(cu[:,0]>1.7*cu[:,1])&(cu[:,0]>.05)
@@ -142,8 +142,8 @@ for i in range(kk):
     for j in range(sg+1):a=2*math.pi*(j%sg)/sg;m=1+.05*math.sin(5*a+i*.7);n.append(nor(x_*math.sin(a)/rr[i][0]+h_*math.cos(a)/rr[i][1]));v.append(cc[i]+x_*math.sin(a)*rr[i][0]*m+h_*math.cos(a)*rr[i][1]*m);u.append((.02+.72*abs(2*(j/sg)-1),.30+.6*i/kk))
 v,n,u=map(np.array,(v,n,u));t=np.array([q for i in range(kk-1) for j in range(sg) for a in[i*(sg+1)+j] for q in((a,a+1,a+sg+2),(a,a+sg+2,a+sg+1))]);g_=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]]);t=t if (g_*n[t[:,0]]).sum()>0 else t[:,::-1];CO=[(v,t,n[t],u[t])];ax=nor(cc[3]-cc[0]);avant=v[t].mean(1)
 haut_=ss(0,.15,(avant-B[0])@ax)*(1-ss(.0,.10,(avant-poser(V(0,.10,-.16)))@ax))
-for p,m,i in semer(v,t,n[t],210,haut_,.075):
-    dessus=ss(-.1,.7,m[1]);o=-ax*1.0+V(0,-.45*(1-dessus),0)+V(np.sign(p[0])*.25*dessus,0,0);o=o-m*(o@m)*.6+m*(.20+.18*dessus);CO.append(meche(p-m*.05,m,o+rg.normal(0,.15,3),rg.uniform(.30,.46)+.22*dessus+.22*ss(.2,-.7,m[1]),rg.uniform(.13,.21)))
+for p,m,i in semer(v,t,n[t],290,haut_,.06):
+    dessus=ss(-.1,.7,m[1]);o=-ax*1.0+V(0,-.45*(1-dessus),0)+V(np.sign(p[0])*.25*dessus,0,0);o=o-m*(o@m)*.6+m*(.20+.18*dessus);CO.append(meche(p-m*.05,m,o+rg.normal(0,.15,3),rg.uniform(.30,.46)+.22*dessus+.22*ss(.2,-.7,m[1]),rg.uniform(.08,.15)))
 R.append(['Cou',*joindre(CO),'cou']);print('cou',len(CO))
 # --- la chemise en lambeaux, sur l'image du corps : des accrocs sombres
 def pyr(h,w,g):
@@ -173,4 +173,4 @@ J['pieces'].sort(key=lambda r:r['n']);oe={r['n'][-1]:r['c'] for r in J['pieces']
 bpy.ops.export_scene.gltf(filepath=OUT+'/cerf.glb',export_format='GLB',export_yup=True,export_image_format='JPEG',export_jpeg_quality=90,export_animations=False);print('retournés',endroit.retourner(OUT+'/cerf.glb'),'triangles',sum(r['tri'] for r in J['pieces']),{r['n']:r['tri'] for r in J['pieces'] if r['tri']>4000})
 T=lambda p:'V(%s)'%', '.join('%g'%round(float(x),3) for x in p)
 def art(c):a=AV[c];return [EP[c],bras(c,a[1]),bras(c,a[2]),*a[3:]]
-print('STATURE Waist = %s, Neck = %s, Left = { %s }, Right = { %s },'%(T(AV['Waist'][0]),T(NU),', '.join(map(T,art('Left'))),', '.join(map(T,art('Right')))));print('STATURE yeux = { %s }, rayon = 0.05, couleur = rgb(255, 26, 10), machoire = %s, oreille = %s },'%(', '.join(map(T,J['yeux'])),T(poser(K.GOND*V(0,1,1))),T(poser(OR))))
+print('STATURE Waist = %s, Neck = %s, Left = { %s }, Right = { %s },'%(T(AV['Waist'][0]),T(NU),', '.join(map(T,art('Left'))),', '.join(map(T,art('Right')))));print('STATURE yeux = { %s }, rayon = 0.038, couleur = rgb(255, 26, 10), machoire = %s, oreille = %s },'%(', '.join(map(T,J['yeux'])),T(poser(K.GOND*V(0,1,1))),T(poser(OR))))

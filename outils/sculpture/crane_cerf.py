@@ -23,14 +23,14 @@ def crane(P0):
     m=uni(.07,m,loft(P,((.70,.05,.27,.27),(1.0,.03,.235,.235),(1.3,-.05,.165,.18),(1.55,-.12,.125,.12),(1.72,-.17,.10,.075)),2.6))
     m=uni(.05,m,cap(P,(.075,.30,-.80),(.055,.075,-1.50),.085,.040)) # les os du nez, deux pointes au-dessus du trou
     m=uni(.04,m,cap(P,(.115,-.12,-1.42),(.075,-.235,-1.90),.062,.040),cap(P,(.075,-.235,-1.90),(.05,-.265,-1.99),.045,.022)) # la fourche du bout
-    q=P-O;h=q@NO;r=np.sqrt(np.maximum((q*q).sum(-1)-h*h,0));m=uni(.055,m,np.sqrt((r-.205)**2+(h-.02)**2)-.055) # le cercle d'os
-    m=uni(.05,m,cap(P,(.20,.40,-1.02),(.45,.42,-.72),.05,.06)) # l'arcade : elle tombe sur l'œil, l'air mauvais
-    m=uni(.05,m,cap(P,(.27,-.10,-1.10),(.43,-.09,-.72),.055,.05),cap(P,(.43,-.09,-.72),(.36,-.03,-.28),.05,.045)) # la pommette
+    q=P-O;h=q@NO;r=np.sqrt(np.maximum((q*q).sum(-1)-h*h,0));m=uni(.09,m,np.sqrt((r-.20)**2+(h+.01)**2)-.045) # le cercle d'os
+    m=uni(.12,m,cap(P,(.15,.22,-1.06),(.35,.40,-.90),.02,.045),cap(P,(.35,.40,-.90),(.50,.31,-.64),.045,.02)) # l'arcade : elle tombe sur l'œil, l'air mauvais
+    m=uni(.09,m,cap(P,(.15,-.07,-1.30),(.43,-.07,-.78),.02,.055),cap(P,(.43,-.07,-.78),(.36,-.03,-.28),.05,.045)) # la pommette
     m=uni(.06,m,cap(P,PED-V(.03,.18,-.0),PED+V(.03,.05,.0),.10,.085)) # le pivot des bois
     m=uni(.05,m,cap(P,(0,.42,-.05),(.0,.36,-.62),.035,.03),cap(P,(.10,-.02,.02),(.12,-.10,-.06),.09,.07)) # la crête, les condyles
     m=moins(.05,m,ell(P,(.42,.10,-.42),(.16,.17,.19))) # la fosse derrière l'œil
-    m=moins(.035,m,np.maximum(cap(P,O+NO*.35,O-NO*.17,.195,.15),-10)) # l'orbite
-    m=moins(.03,m,ell(P,(.0,-.045,-1.60),(.078,.115,.30)),ell(P,(.27,.12,-1.16),(.075,.06,.10)) if False else ell(P,(.0,-.045,-1.60),(.078,.115,.30))) if False else moins(.03,m,ell(P,(0,-.02,-1.66),(.080,.135,.27))) # le trou du nez
+    m=moins(.035,m,cap(P,O+NO*.35,O-NO*.10,.185,.15)) # l'orbite
+    m=moins(.03,m,ell(P,(0,-.02,-1.66),(.080,.135,.27))) # le trou du nez
     m=moins(.05,m,ell(P,(.285,.10,-1.17),(.075,.055,.12))) # le larmier
     m=moins(.05,m,ell(P,(0,-.36,-1.12),(.115,.22,.60))) # le palais
     m=moins(.04,m,ell(P,(.25,-.02,-1.32),(.07,.035,.13)))
