@@ -29,6 +29,12 @@ for n in('LowerTorso','UpperTorso',*[c+m for c in('Left','Right') for m in('Uppe
     f=plier if n=='UpperTorso' else (lambda p:bras(c,p)) if n.endswith('Arm') else (lambda p:main(c,p)) if n.endswith('Hand') else (lambda p:p+(main('Right',V(1.23,-.75,-.02))-V(1.23,-.75,-.02))) if n=='Arme' else (lambda p:p)
     if n=='UpperTorso':TORSE=(v,L,N,U)
     v,N=porter(f,v,L,N);R.append([n,v,L,N,U,'corps'])
+# la manche descendait sous le coude : bras plié, elle dépassait comme un tuyau. Ce qui est plus bas passe à l'avant-bras, avec un recouvrement
+for c in('Left','Right'):
+    h,b=(next(r for r in R if r[0]==c+m) for m in('UpperArm','LowerArm'));y=h[1][h[2]].mean(1)[:,1]-bras(c,AV[c][1])[1];bas=y<.20;reste=y>-.13;print(c,'manche',bas.sum(),'sur',len(y))
+    b[1:5]=np.concatenate([b[1],h[1]]),np.concatenate([b[2],h[2][bas]+len(b[1])]),np.concatenate([b[3],h[3][bas]]),np.concatenate([b[4],h[4][bas]]);h[2],h[3],h[4]=h[2][reste],h[3][reste],h[4][reste]
+for r in R: # les sommets devenus inutiles s'en vont : la taille des pièces en dépend
+    u,i=np.unique(r[2],return_inverse=True);r[1]=r[1][u];r[2]=i.reshape(-1,3)
 # --- la tête : le crâne au bout d'un cou qui plonge
 SK=.94;NU=plier(AV['Neck'][0])[0];H0=NU+V(-.02,.36,-.40);PI=math.radians(9)
 def poser(p):p=np.asarray(p,float)*SK;y,z=p[...,1],p[...,2];return np.stack([p[...,0],y*math.cos(PI)+z*math.sin(PI),z*math.cos(PI)-y*math.sin(PI)],-1)+H0
