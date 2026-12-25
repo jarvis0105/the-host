@@ -52,6 +52,7 @@ local BOULE, CYLINDRE = Enum.PartType.Ball, Enum.PartType.Cylinder
 -- Gerbes de particules, chez soi seulement. Un choc : un éclat très bref, qui se brise en traits vite freinés, puis des miettes (sources dans CREDITS.md).
 -- { texture, nombre, vie, vitesse, tailles (début, milieu, fin), couleur, options }
 local FUMEE, POINT = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
+-- La fumée, « sang » et « debris » sont nos planches de seize images (CONFIG.Effets) ; à 0, l'image de Roblox.
 local GERBES = {
 	pas = { { FUMEE, 3, { 0.35, 0.7 }, { 1, 2.5 }, { 0.3, 0.9, 1.3 }, rgb(120, 108, 96), { voile = 0.72, frein = 3 } } },
 	choc = {
@@ -61,13 +62,18 @@ local GERBES = {
 	},
 	mur = {
 		{ FUMEE, 12, { 0.7, 1.4 }, { 5, 13 }, { 0.8, 2.6, 3.4 }, rgb(196, 186, 172), { voile = 0.5, frein = 4 } },
-		{ POINT, 16, { 0.6, 1.1 }, { 12, 24 }, { 0.3, 0.26, 0.1 }, rgb(150, 104, 66), { frein = 1.5, chute = -45 } },
+		{ "debris", 16, { 0.6, 1.1 }, { 12, 24 }, { 0.5, 0.5, 0.3 }, rgb(150, 104, 66), { frein = 1.5, chute = -45 } },
 	},
+	sang = { -- la hache a porté
+		{ "sang", 3, { 0.4, 0.6 }, { 0.5, 3 }, { 1.6, 3, 3.6 }, rgb(118, 10, 8), { chute = -9, frein = 2 } },
+		{ POINT, 9, { 0.4, 0.8 }, { 7, 16 }, { 0.17, 0.13, 0.04 }, rgb(96, 6, 6), { chute = -46, frein = 1 } },
+	},
+	corne = { { FUMEE, 2, { 0.5, 0.9 }, { 0.8, 2 }, { 0.3, 0.9, 1.2 }, rgb(126, 116, 104), { voile = 0.62, frein = 3 } } }, -- un sabot se pose
 }
 -- Le plafond qui s'effrite sous les pas du chasseur, l'haleine dans le froid (la sienne, puis la nôtre), l'eau d'une flaque.
 GERBES.plafond = {
 	{ FUMEE, 3, { 0.9, 1.6 }, { 0.3, 1 }, { 0.4, 1.4, 2 }, rgb(150, 140, 126), { voile = 0.7, frein = 2, chute = -3 } },
-	{ POINT, 9, { 0.7, 1.1 }, { 0.5, 2 }, { 0.09, 0.08, 0.05 }, rgb(170, 150, 120), { chute = -26 } },
+	{ "debris", 9, { 0.7, 1.1 }, { 0.5, 2 }, { 0.14, 0.14, 0.12 }, rgb(170, 150, 120), { chute = -26 } },
 }
 GERBES.buee = { { FUMEE, 3, { 0.7, 1.2 }, { 0.6, 1.4 }, { 0.2, 0.8, 1.3 }, rgb(200, 206, 216), { voile = 0.84, frein = 2 } } }
 GERBES.haleine = { { FUMEE, 2, { 0.6, 1 }, { 0.2, 0.5 }, { 0.06, 0.2, 0.34 }, rgb(200, 206, 216), { voile = 0.9, frein = 2 } } }
@@ -84,9 +90,19 @@ local function gerbe(nom, position)
 			r[k] = { a }
 			for _, d in GERBES[nom] do
 				local e, o = Instance.new("ParticleEmitter"), d[7]
-				e.Enabled, e.Texture = false, d[1]
+				local cle = d[1] == FUMEE and "fumee" or d[1] ~= POINT and d[1]
+				local planche = cle and CONFIG.Effets[cle] > 0
+				e.Enabled, e.Texture = false, planche and "rbxassetid://" .. CONFIG.Effets[cle] or d[1] == FUMEE and FUMEE or POINT
+				local ampleur = planche and cle == "fumee" and 1.9 or 1 -- la bouffée n'occupe que la moitié de sa case
+				if planche then
+					e.FlipbookLayout, e.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+					if cle == "debris" then -- seize éclats différents : chacun garde le sien et tournoie
+						e.FlipbookMode, e.FlipbookFramerate, e.FlipbookStartRandom = Enum.ParticleFlipbookMode.Loop, NumberRange.new(0), true
+						e.RotSpeed = NumberRange.new(-420, 420)
+					end
+				end
 				e.Lifetime, e.Speed = NumberRange.new(d[3][1], d[3][2]), NumberRange.new(d[4][1], d[4][2])
-				e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, d[5][1]), NumberSequenceKeypoint.new(0.35, d[5][2]), NumberSequenceKeypoint.new(1, d[5][3]) })
+				e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, d[5][1] * ampleur), NumberSequenceKeypoint.new(0.35, d[5][2] * ampleur), NumberSequenceKeypoint.new(1, d[5][3] * ampleur) })
 				e.Color = ColorSequence.new(d[6])
 				e.Transparency = NumberSequence.new(o.voile or 0, o.voile and 1 or 0)
 				e.LightEmission, e.LightInfluence = o.lueur or 0, o.lueur and 0 or 1
@@ -1282,6 +1298,9 @@ do
 		local ecart = c.racine.Position - camera.CFrame.Position
 		filtrePas.FilterDescendantsInstances = { corps, c.racine.Parent, joueur.Character }
 		c.sourd.Enabled = j ~= joueur and workspace:Raycast(camera.CFrame.Position, ecart, filtrePas) ~= nil
+		if c.sabots and sens.sabot then -- la corne sur le parquet, par-dessus le poids du corps
+			sens.sabot(c, pied, v, c.sourd.Enabled)
+		end
 		c.sonPas.PlaybackSpeed = 0.94 + math.random() * 0.12
 		c.sonPas:Play()
 		if sens.ebranler and pied then
@@ -2650,6 +2669,9 @@ function EFFETS.frappe(touche)
 		local vers = camera.CFrame.Position - h.Position
 		gerbe("choc", h.Position + Vector3.new(0, 1, 0) + vers.Unit * math.min(vers.Magnitude * 0.5, 1.6))
 	end
+	if h and role() == "proprio" then
+		gerbe("sang", h.Position + Vector3.new(0, 1.2, 0))
+	end
 	if touche and role() == "proprio" then -- impact sec : éclat clair (le rouge veut dire « tu es blessé »), os qui craque, vue qui se resserre
 		flash(rgb(255, 232, 190), 0.55, 0.16)
 		son(SONS.os, 0.8)
@@ -3230,6 +3252,27 @@ task.spawn(function()
 			if UI.details then
 				gerbe("flaque", r.Position)
 			end
+		end
+	end
+
+	for nom, cles in { sabotBois = { "sabot_bois1", "sabot_bois2", "sabot_bois3" }, sabotPierre = { "sabot_pierre1", "sabot_pierre2" } } do
+		SOLS[nom] = {}
+		for _, cle in cles do
+			if CONFIG.Effets[cle] > 0 then
+				table.insert(SOLS[nom], { CONFIG.Effets[cle], 0.5 })
+			end
+		end
+	end
+	function sens.sabot(c, pied, v, sourd) -- sec sur le bois, plus aigu sur la pierre ; un tapis, l'herbe ou la neige l'avalent
+		solPas.FilterDescendantsInstances = { c.racine.Parent }
+		local r = pied and workspace:Raycast(c.racine.Position, V(0, -9, 0), solPas)
+		local sol = r and (SOL[r.Material.Name] or "pierre")
+		local nom = sol == "bois" and "sabotBois" or sol == "pierre" and "sabotPierre"
+		if nom and #SOLS[nom] > 0 then
+			pas(c, nom, math.clamp(v / 16, 0.5, 1.2) * (sourd and 0.35 or 1))
+		end
+		if r and UI.details and v > 9 and (r.Position - camera.CFrame.Position).Magnitude < 60 then
+			gerbe("corne", V(pied.Position.X, r.Position.Y + 0.2, pied.Position.Z))
 		end
 	end
 

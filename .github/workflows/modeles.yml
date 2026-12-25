@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       noms:
-        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « tableaux », « ecrans », ou un seul tableau (tableau_cerf…)"
+        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « tableaux », « ecrans », « effets », ou un seul tableau (tableau_cerf…)"
         default: tous
 permissions:
   contents: read
@@ -28,6 +28,7 @@ jobs:
           [ "$NOMS" = tous ] && NOMS="cerf bouffon creature cerf_cendre cerf_vert cerf_blanc cerf_noel cerf_hante cerf_demon bouffon_nuit bouffon_or armes ratons vestiaire"
           [ "$NOMS" = tableaux ] && NOMS=$(cd modeles/tableaux && ls *.jpg | sed "s/^/tableau_/;s/\.jpg$//")
           [ "$NOMS" = ecrans ] && NOMS=$(cd modeles/ecrans && ls *.jpg | sed "s/^/ecran_/;s/\.jpg$//")
+          [ "$NOMS" = effets ] && NOMS=$(cd modeles/effets && ls | sed "s/\..*//")
           rate=0
           for n in $NOMS; do
             fichier="modeles/monstres/$n.glb"; genre=Model; mime=model/gltf-binary; dit="Chasseur du jeu"
@@ -37,7 +38,9 @@ jobs:
             [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Decal; mime=image/jpeg; dit="Tableau de la maison"; }
             [[ "$n" = ratons_poil || "$n" = vestiaire_usure ]] && { fichier="modeles/monstres/$n.png"; genre=Image; mime=image/png; dit="Matiere des ratons"; }
             [[ "$n" = ecran_* ]] && { fichier="modeles/ecrans/${n#ecran_}.jpg"; genre=Image; mime=image/jpeg; dit="Ecran de fin"; }
-            [[ "$n" =~ ^[a-z_]+$ && -f "$fichier" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
+            [ -f "modeles/effets/$n.png" ] && { fichier="modeles/effets/$n.png"; genre=Image; mime=image/png; dit="Particules du jeu"; }
+            [ -f "modeles/effets/$n.ogg" ] && { fichier="modeles/effets/$n.ogg"; genre=Audio; mime=audio/ogg; dit="Bruit du jeu"; }
+            [[ "$n" =~ ^[a-z0-9_]+$ && -f "$fichier" ]] || { echo "::error::Modèle inconnu : $n"; rate=1; continue; }
             demande=$(jq -nc --arg n "$n" --arg c "$CREATEUR" --arg g "$genre" --arg d "$dit" '{assetType: $g, displayName: ("Dont Wake the Deer " + $n), description: $d, creationContext: {creator: {userId: $c}}}')
             op=$(api "https://apis.roblox.com/assets/v1/assets" --form-string "request=$demande" \
               --form "fileContent=@$fichier;type=$mime") || { echo "::error::$n, refus de Roblox : $op"; rate=1; continue; }

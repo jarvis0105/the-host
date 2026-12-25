@@ -1,0 +1,66 @@
+# effets.py : les planches animées des particules (seize images de 256, lues par Roblox en Grid4x4) et les bruits du cerf, fabriqués par calcul, donc sans licence à citer. Écrit dans modeles/effets.
+# Demande numpy, scipy, Pillow et ffmpeg. Envoi : action « Envoyer les modèles 3D », avec « effets », puis recopier les numéros dans Effets (Config.luau).
+import numpy as np,os,subprocess,tempfile
+from PIL import Image
+from scipy.ndimage import map_coordinates as mc,gaussian_filter as gf,distance_transform_edt as edt
+S=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','modeles','effets');R=np.random.default_rng(7);T=256
+def planche(nom,L):
+    o=np.zeros((1024,1024,4));bord=np.minimum.reduce(np.meshgrid(*[np.minimum(np.arange(T),T-1-np.arange(T))]*2));bord=np.clip(bord/10,0,1) # rien ne touche le bord de sa case, sinon il déborde chez la voisine
+    for i,(c,a) in enumerate(L):y,x=i//4*T,i%4*T;o[y:y+T,x:x+T,:3]=c[...,None] if c.ndim==2 else c;o[y:y+T,x:x+T,3]=a*bord
+    Image.fromarray((np.clip(o,0,1)*255).astype('u1')).save(f'{S}/{nom}.png',optimize=True)
+def fumee(): # un vrai petit fluide : une bouffée part du centre, s'enroule sur elle-même et se dissout
+    n=T;Y,X=np.mgrid[0:n,0:n].astype(float);k=np.fft.fftfreq(n)*2*np.pi;KX,KY=np.meshgrid(k,k);K2=KX**2+KY**2;K2[0,0]=1
+    r=np.hypot(X-n/2,Y-n*.54);f=gf(R.normal(size=(n,n)),16);f/=np.abs(f).max();h=gf(R.normal(size=(n,n)),8);h/=np.abs(h).max();d=np.zeros((n,n))
+    for _ in range(26):a,q,m=R.uniform(0,6.3),R.uniform(0,36),R.uniform(13,25);d=np.maximum(d,np.clip(1.5-np.hypot(X-n/2-np.cos(a)*q,Y-n*.54-np.sin(a)*q*.85)/m,0,1)*R.uniform(.7,1)) # des boules serrées, comme un chou-fleur
+    d=np.clip(d+h*.22*(d>.05),0,1);u=(X-n/2)/np.maximum(r,8)*np.exp(-(r/70)**2)*1.5+f*1.5;v=(Y-n*.54)/np.maximum(r,8)*np.exp(-(r/70)**2)*1.2+h*1.5-d*.5;L=[]
+    for t in range(16):
+        q=gf(d,1.2);gy,gx=np.gradient(gf(d,3.2));lum=np.clip(.80+(gx*.5+gy)*6,.5,1.04)-.16*np.clip(q-.6,0,1);L.append((lum,np.clip(q*1.15,0,1)**1.15*(1-t/17)**.8))
+        for _ in range(4):
+            w=np.gradient(v,axis=1)-np.gradient(u,axis=0);wy,wx=np.gradient(gf(np.abs(w),1.5));m=np.hypot(wx,wy)+1e-6;u+=.16*wy/m*w;v-=.16*wx/m*w;v-=d*.05
+            c=[Y-v,X-u];u,v,d=mc(u,c,order=1),mc(v,c,order=1),mc(d,c,order=1);U,V_=np.fft.fft2(u),np.fft.fft2(v);D=(KX*U+KY*V_)/K2;u,v=np.fft.ifft2(U-KX*D).real*.985,np.fft.ifft2(V_-KY*D).real*.985;d*=.994
+    planche('fumee',L)
+def sang(): # une éclaboussure : des gouttes et des filets qui partent du centre, s'étirent, se séparent et retombent
+    Y,X=np.mgrid[0:T,0:T].astype(float);N=95;a=R.uniform(0,2*np.pi,N);s=R.gamma(1.7,3.0,N)+1;r0=np.clip(R.gamma(2,2.4,N),1.6,12)*np.clip(1.25-s/22,.45,1);L=[]
+    for t in range(16):
+        q=(t+1)*.95;m=np.zeros((T,T))
+        for i in range(N):
+            for k in range(4): # un filet : quatre perles de plus en plus petites derrière la goutte
+                p=q*(1-.075*k*min(t/5,1.6));e=(1-np.exp(-p*.13))/.13;x=T/2+np.cos(a[i])*s[i]*e;y=T*.47+np.sin(a[i])*s[i]*e*.9+.17*p*p;rr=r0[i]*(1-.2*k)*(1-t/26)
+                x0,x1,y0,y1=int(max(x-28,0)),int(min(x+28,T)),int(max(y-28,0)),int(min(y+28,T))
+                if x1>x0 and y1>y0:m[y0:y1,x0:x1]+=np.exp(-((X[y0:y1,x0:x1]-x)**2+(Y[y0:y1,x0:x1]-y)**2)/(rr*rr*.75))
+        al=np.clip((m-.42)*5,0,1);h=gf(np.minimum(m,1.6),1.4);gy,gx=np.gradient(h);lum=np.clip(.62+(gx*.6+gy)*2.6,.3,.95);lum=np.maximum(lum,np.clip((gx*.7+gy*1.1-.155)*9,0,1)) # un reflet mouillé
+        L.append((lum,al*np.clip((17-t)/6,0,1)))
+    planche('sang',L)
+def debris(): # seize éclats différents : esquilles de bois et miettes de plâtre
+    Y,X=np.mgrid[0:T,0:T].astype(float);L=[]
+    for i in range(16):
+        bois=i%2==0;n=R.integers(5,8);an=np.sort(R.uniform(0,2*np.pi,n));rx,ry=(92,R.uniform(9,20)) if bois else (R.uniform(48,78),R.uniform(38,62));P=np.stack([np.cos(an)*rx*R.uniform(.7,1.1,n),np.sin(an)*ry*R.uniform(.6,1.1,n)],1)
+        if bois:P=np.array([[-rx,R.uniform(-4,4)],[-rx*.5,-ry],[rx*.35,-ry*.8],[rx,R.uniform(-6,6)],[rx*.5,ry*.5],[rx*.55,ry],[-rx*.6,ry*.9]])
+        x,y=X-T/2,Y-T/2;ins=np.zeros((T,T),bool)
+        for a,b in zip(P,np.roll(P,-1,0)):ins^=((a[1]>y)!=(b[1]>y))&(x<(b[0]-a[0])*(y-a[1])/((b[1]-a[1]) or 1e-9)+a[0])
+        al=gf(ins.astype(float),1.1);h=np.minimum(edt(ins),9);gy,gx=np.gradient(gf(h,1.5));t=gf(R.normal(size=(T,T)),(1.2,26) if bois else (3,3));t/=t.std();L.append((np.clip(.72+(gx*.5+gy)*.3+t*(.10 if bois else .06),.2,1),al))
+    planche('debris',L)
+F=44100
+def ecrire(nom,s):
+    s=s/np.abs(s).max()*.89;s[-900:]*=np.linspace(1,0,900);t=tempfile.mktemp('.raw');(s*32767).astype('<i2').tofile(t);subprocess.run(['ffmpeg','-y','-loglevel','error','-f','s16le','-ar',str(F),'-ac','1','-i',t,'-c:a','libvorbis','-q:a','6',f'{S}/{nom}.ogg'],check=True);os.remove(t)
+def bande(s,a,b):f=np.fft.rfft(s);q=np.fft.rfftfreq(len(s),1/F);f*=1/(1+(a/np.maximum(q,1))**6)*1/(1+(q/b)**6);return np.fft.irfft(f,len(s))
+def frappe(n,t0,modes,bruit_,lo,hi,dur): # un choc : un claquement de bruit très court, puis ce qui se met à sonner
+    s=np.zeros(n);i=int(t0*F);t=np.arange(n-i)/F
+    for f,a,d in modes:f*=R.uniform(.96,1.05);s[i:]+=a*np.sin(2*np.pi*f*t*(1+.02*np.exp(-t*60))+R.uniform(0,6))*np.exp(-t/d)*(1-np.exp(-t*3500))
+    b=bande(R.normal(size=n-i),lo,hi);s[i:]+=bruit_*b/b.std()*np.exp(-t/dur)*(1-np.exp(-t*5000));return s
+def salle(s,g=.16): # quelques murs tout près : le bruit sec d'un studio trahirait la synthèse
+    o=s.copy()
+    for d,a in((.0071,.5),(.0113,.42),(.0187,.36),(.0291,.27),(.0423,.2),(.0610,.13)):k=int(d*F);o[k:]+=g*a*2*bande(s,120,3200)[:-k]
+    return o
+def sabot(nom,sol):
+    n=int(.62*F);bois=sol=='bois'
+    corne=[(R.uniform(560,680),.42,.020),(R.uniform(980,1180),.30,.013),(R.uniform(1750,2100),.13,.007)] if bois else [(R.uniform(1050,1250),.46,.016),(R.uniform(2100,2500),.34,.011),(R.uniform(3700,4300),.16,.006)]
+    dalle=[(58,1.05,.075),(96,.95,.090),(171,.62,.065),(263,.40,.045),(412,.24,.030)] if bois else [(64,.70,.045),(140,.34,.030)]
+    s=frappe(n,.004,corne+dalle,.30 if bois else .36,250 if bois else 500,3400 if bois else 6500,.006);s+=.55*frappe(n,.004+R.uniform(.011,.019),corne,.22,400,4000,.005) # le sabot est fendu : les deux doigts ne touchent pas ensemble
+    s+=.10*frappe(n,.075+R.uniform(0,.02),[],1,900,5200,.030);ecrire(nom,salle(s)) # la corne racle en se posant
+def machoire(): # ses dents claquent, sèches et creuses, de plus en plus vite puis s'arrêtent
+    n=int(1.15*F);s=np.zeros(n);t=.02;p=.105
+    while t<.86:s+=R.uniform(.55,1)*frappe(n,t,[(R.uniform(780,900),.5,.012),(R.uniform(1450,1650),.45,.009),(R.uniform(2600,2950),.3,.006),(R.uniform(330,380),.4,.018)],.25,900,6500,.003);t+=p*R.uniform(.86,1.14);p=max(p*.90,.052)
+    ecrire('machoire',salle(s,.2))
+if __name__=='__main__':
+    os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire()

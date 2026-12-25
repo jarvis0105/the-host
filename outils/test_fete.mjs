@@ -47,7 +47,7 @@ function photo(){const t=T0-debut;if(vus.length>=QUAND.length||t<QUAND[vus.lengt
  const L=corps(),pose=new Map();for(const m of L)for(const[x,q]of assembler(m))pose.set(x,q);
  {const k=j.pr.Character.FindFirstChild("HumanoidRootPart").pr.CFrame.r;if(-k[8]<.95)erreurs.add("le joueur ne regarde pas la caméra : "+(-k[8]).toFixed(2))}
  const cerf=L.filter(m=>m.GetAttribute("Role")==="proprio");if(process.env.CHASSEUR?L.length!==1:L.length!==5||cerf.length!==1)erreurs.add(`acteurs : ${L.length}, dont ${cerf.length} cerf`);
- for(const m of L){const bas=Math.min(...assembler(m).filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y))+300;if(bas<-.2||bas>1.9)erreurs.add(`pieds à ${bas.toFixed(2)} (${m.GetAttribute("Role")})`)}
+ for(const m of L){if(m.GetAttribute("Sculpte")&&!m.GetAttribute("Chasseur")&&cerf.includes(m))continue; /* le cerf sculpté a le jarret haut : la ligne suivante mesure sa corne */const bas=Math.min(...assembler(m).filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y))+300;if(bas<-.2||bas>1.9)erreurs.add(`pieds à ${bas.toFixed(2)} (${m.GetAttribute("Role")})`)}
  for(const m of cerf){const b=Math.min(...assembler(m).filter(([x])=>/(Foot|LowerLeg)$/.test(process.env.SCULPTURES?x.pr.Maille||"":x.pr.Name)).map(([x,c])=>c.p.Y-(Math.abs(c.r[3])*x.pr.Size.X+Math.abs(c.r[4])*x.pr.Size.Y+Math.abs(c.r[5])*x.pr.Size.Z)/2))+300-(process.env.CHASSEUR?0:.4);if(Math.abs(b)>.25)erreurs.add(`le chasseur ne touche pas le sol : ${b.toFixed(2)}`)}
  // les larmes suivent la tête posée, comme en jeu
  const l=[];

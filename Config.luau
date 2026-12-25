@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "70 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "71 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -454,12 +454,14 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 }
 CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
-	cerf = 98560928311067, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
-	cerf_cendre = 128967786312727, cerf_vert = 111567437630031, cerf_blanc = 122049648821495, cerf_noel = 107208749539072, cerf_hante = 120838639469539, cerf_demon = 118302413225943,
+	cerf = 116511533474364, bouffon = 103474926589342, chevalier = 113176842592691, creature = 70516346350369,
+	cerf_cendre = 140618005524725, cerf_vert = 133555455196295, cerf_blanc = 78613546257244, cerf_noel = 84289463642131, cerf_hante = 122824652716432, cerf_demon = 106296278585873,
 	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 116035118733612, vestiaire = 132210684057492, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
+-- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
+CONFIG.Effets = { fumee = 0, sang = 0, debris = 0, sabot_bois1 = 0, sabot_bois2 = 0, sabot_bois3 = 0, sabot_pierre1 = 0, sabot_pierre2 = 0, machoire = 0 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
 	victoire = 101075010379028,

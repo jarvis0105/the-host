@@ -1990,9 +1990,25 @@ function UI.vivant(p, c, t, pas)
 		c.gonfleA = t + 0.08
 		local g = (c.souffle or 0) * (c.genre == "creature" and 0.045 or 0.028) * (1 + c.fixe)
 		c.pieces.UpperTorso.Size = c.taille * Vector3.new(1 + g, 1, 1 + g * 1.6)
+		local crin = c.pieces.Criniere
+		if crin then -- son poil se hérisse quand il a vu quelqu'un, et retombe
+			c.crin, c.herisse = c.crin or crin.Size, (c.herisse or 0) + (math.clamp(c.fixe * 1.4, 0, 1) - (c.herisse or 0)) * 0.12
+			crin.Size = c.crin * Vector3.new(1 + g + c.herisse * 0.13, 1 + c.herisse * 0.05, 1 + g * 1.6 + c.herisse * 0.16)
+		end
 	end
 	local crie, depuis = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19, t - (c.coup or -9)
 	local m = c.pieces.Machoire
+	local tic = math.abs(c.casse or 0) > 8 or c.fixe > 0.3
+	if tic and not c.claquait and c.sabots and CONFIG.Effets.machoire > 0 and t > (c.claqueA or 0) and c.pieces.Head then -- ses dents claquent : au tic, et quand il t'aperçoit
+		c.claqueA = t + 5
+		if not c.dents then
+			c.dents = Instance.new("Sound")
+			c.dents.Name, c.dents.SoundId, c.dents.SoundGroup, c.dents.Volume, c.dents.RollOffMinDistance, c.dents.RollOffMaxDistance, c.dents.Parent = "Dents", "rbxassetid://" .. CONFIG.Effets.machoire, UI.effets, 0.6, 7, 80, c.pieces.Head
+		end
+		c.dents.PlaybackSpeed = 0.9 + math.random() * 0.2
+		c.dents:Play()
+	end
+	c.claquait = tic
 	if m then -- sa mâchoire vit seule : elle respire, claque pendant un tic, halète en course, s'ouvre en grand quand il frappe
 		c.charniere = c.charniere or m:FindFirstChild("Charniere")
 		if c.charniere then
