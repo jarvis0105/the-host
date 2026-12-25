@@ -32,10 +32,10 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 ## Touches
 | Raton | | Cerf | |
 |---|---|---|---|
-| Maj | Courir (bruyant) | Clic | Coup de hache |
-| Ctrl ou C | Discret (muet) | E | Capturer, ouvrir, fouiller |
+| Maj | Courir (bruyant) | Toucher | Capture tout de suite |
+| Ctrl ou C | Discret (muet) | E | Ouvrir, fouiller |
 | Clic | Lancer ce qu'on a ramassé | 1 | Flair : traces fraîches, et les ratons proches brillent |
-| E | Voler, soulever ou poser le gros lot, se cacher, relever un copain | 2 | Charge (gare aux murs) |
+| E | Voler, soulever ou poser le gros lot, se cacher, ouvrir une cage | 2 | Charge (gare aux murs) |
 | F | Lampe | 3 | Piège à loup (3 au plus) |
 | | | 4 | Cadenas sur le butin proche |
 | | | 5 | Embuscade : silence total |
@@ -83,6 +83,8 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
+**Menus et HUD** ([menus](apercus/menus-73.jpg), [HUD](apercus/hud-73.jpg)) : le papier se lit, le ruban se clique, le surligneur dit ce qui est choisi. Les matières sont dans `modeles/interface`, faites par `python3 outils/interface.py`. Même envoi que les modèles, avec « interface », numéros dans `Images`. À 0, une couleur unie.
+
 **Écrans de fin** ([images](apercus/ecrans-54.jpg)) : dix illustrations dans `modeles/ecrans`. Pour en renvoyer une : la même action que les modèles, avec « ecrans » ou « ecran_victoire », puis recopier le numéro dans `Affiches` (`Config.luau`). À 0, l'ancienne scène en cubes revient.
 
 **Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
@@ -105,7 +107,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 **Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre, sans bruit en marche discrète ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
-**Langue** : français ou anglais, d'après le compte Roblox, à changer dans Paramètres. Les scripts s'écrivent en français ; le dictionnaire est `MOTS`, à la fin de `Interface.luau`. La fête de fin se saute avec la touche de saut, si tout le monde le fait.
+**Langue** : français ou anglais, d'après le compte Roblox, à changer dans Paramètres. Les scripts s'écrivent en français ; le dictionnaire est `CONFIG.Mots`, à la fin de `Config.luau`. La fête de fin se saute avec la touche de saut, si tout le monde le fait.
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
@@ -159,7 +161,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison soigne une blessure et rend tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
 - Le cerf gagne s'il capture tout le monde ou si le temps s'écoule.
-- **Un seul coup du chasseur (hache ou charge) met à terre** (`CoupMortel` dans `Config.luau` ; `false` rend l'ancienne règle, deux coups). Un piège à loup blesse ; à la deuxième blessure, on tombe. Les cœurs à l'écran sont l'équipe : un par raton, rouge à terre, éteint en cage ou éliminé. À terre, le raton a 14 s : un copain peut le relever, le cerf peut le capturer. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
+- **Toucher, c'est prendre.** Dès que le chasseur réveillé touche un raton (4,6 studs, sans mur entre eux), c'est le jumpscare, puis la cage : ni coup, ni raton à terre. Caché, on ne risque rien. Un joueur chasseur peut aussi donner un coup de hache, qui porte un peu plus loin. Un piège à loup blesse ; au deuxième, on est pris. En haut à gauche, une étiquette par raton : noire, il va bien ; rouge, blessé ; jaune, en cage ; grise, éliminé. Réglages : `CaptureDirecte` et `Contact` dans `Config.luau`. Première capture : cage à la cave (seul contre le cerf bot, un complice vient ouvrir au bout de 12 s, une seule fois ; on ne s'ouvre soi-même qu'avec le crochet de la boutique). Deuxième : éliminé.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le cerf entend un raton qui marche ou court dessus, pas un raton discret ; le raton entend le cerf, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le cerf peut fouiller avec E.
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.

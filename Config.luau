@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "72 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "73 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -347,7 +347,7 @@ local CONFIG = {
 		{ "1. Trouve le butin", "raton3", { "lampe", "Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton. Un seul coup du chasseur et tu es pris, ou deux pièges." }, { "h_pris", "Pris, tu vas en cage à la cave. La deuxième fois, c'est fini." }, { "h_libre", "Un copain en cage ? Descends à la cave et {tenir} pour l'ouvrir." } },
+		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton. S'il te touche, tu es pris. Deux pièges aussi." }, { "h_pris", "Pris, tu vas en cage à la cave. La deuxième fois, c'est fini." }, { "h_libre", "Un copain en cage ? Descends à la cave et {tenir} pour l'ouvrir." } },
 		{ "5. Joue avec les autres", "raton5", { "lampe", "Pas de griffes, pas de coups : tu n'as que ta lampe et ce que tu ramasses. {frapper} le lance." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
@@ -485,13 +485,13 @@ CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
-	victoire = 101075010379028,
+	victoire = 105855497601867,
 	defaite_cerf = 75059669268144,
 	defaite_bouffon = 90476384519764,
 	defaite_creature = 126759709278566,
-	capture_cerf = 133501202734290,
-	capture_bouffon = 76923850881344,
-	capture_creature = 85185786767174,
+	capture_cerf = 131580872793362,
+	capture_bouffon = 87198071974751,
+	capture_creature = 77836528578492,
 	elimine_cerf = 107370724516411,
 	elimine_bouffon = 88546311458715,
 	elimine_creature = 111157611827324,
@@ -1179,7 +1179,7 @@ Courir ({courir}) s'entend de loin.|Running ({courir}) is heard from afar.
 Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte.|Sneaking ({discret}) is silent, unless your bag is full: it jingles.
 Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire.|Is he chasing you? Break his sight, then hide: wardrobe, bed, bathtub.
 4. Reste en vie|4. Stay alive
-Un cœur par raton. Un seul coup du chasseur et tu es pris, ou deux pièges.|One heart per raccoon. One hit from the hunter and you're caught, or two traps.
+Un cœur par raton. S'il te touche, tu es pris. Deux pièges aussi.|One heart per raccoon. If he touches you, you're caught. Two traps too.
 Pris, tu vas en cage à la cave. La deuxième fois, c'est fini.|Caught, you go to a cage in the basement. The second time, it's over.
 Un copain en cage ? Descends à la cave et {tenir} pour l'ouvrir.|Friend in a cage? Go down to the basement and {tenir} to open it.
 Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir.|If captured, you go to a cage in the basement. A friend can open it.
@@ -1539,9 +1539,10 @@ La Cène des ratons|The Raccoons' Supper
 Le maître des lieux|The master of the house
 Un objet de plus et ils gagnent|One more item and they win
 Protège ton butin|Protect your loot
-Sac plein : tu brilles ! File à la camionnette|Full bag: you glow! Get to the van
+Sac plein, tu brilles : file à la camionnette|Full bag: you glow! Get to the van
 Porte ton butin aux camionnettes, derrière la maison|Take your loot to the vans, behind the house
 Cherche ce qui brille en or sous ta lampe|Look for what glows gold under your flashlight
+{a} : en cage|{a}: caged
 à terre, {n} s|down, {n} s
 à terre|down
 en cage|caged
@@ -1561,6 +1562,15 @@ La peur te donne des ailes|Fear gives you wings
 Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
 Camionnette|Van
 Repéré !|Spotted!
+Avec un ami : +{n} % de pièces.|With a friend: +{n}% coins.
+Sans joueur chasseur : ordinateur niveau {a} sur {b}.|No hunter player: computer level {a} of {b}.
+Sans joueur chasseur : ordinateur niveau {a} sur {b}. Pièces x{c}.|No hunter player: computer level {a} of {b}. Coins x{c}.
+Sur toi|On you
+À toi|Yours
+Pièce n° {n}|Exhibit {n}
+Cadeau du jour|Daily gift
+Pris|Taken
+vide|empty
 Toi|You
 blessé|wounded
 Tu es à terre|You're down

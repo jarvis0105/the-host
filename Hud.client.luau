@@ -63,7 +63,6 @@ local function au(attribut, f) -- appelle f maintenant, puis à chaque changemen
 end
 local function ecranHud(nom)
 	local g = UI.ecran(nom, 3)
-	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	UI.adapter(g, 0.72)
 	return g
 end
@@ -144,7 +143,7 @@ local function majEtape()
 			pasVu = n
 			bond(objectif, 1.15)
 		end
-		t = t or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein : tu brilles ! File à la camionnette" or pris > 0 and "Porte ton butin aux camionnettes, derrière la maison" or "Cherche ce qui brille en or sous ta lampe"
+		t = t or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein, tu brilles : file à la camionnette" or pris > 0 and "Porte ton butin aux camionnettes, derrière la maison" or "Cherche ce qui brille en or sous ta lampe"
 	end
 	if UI.lu(etape) ~= t then
 		etape.Text = t

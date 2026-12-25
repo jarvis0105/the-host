@@ -436,6 +436,7 @@ end
 
 function UI.ecran(nom, ordre, plein)
 	local g = Instance.new("ScreenGui")
+	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- un script crée des écrans « Global » : le papier (0, -1) y passerait sous tout le reste
 	g.Name, g.ResetOnSpawn, g.IgnoreGuiInset, g.DisplayOrder, g.Parent = nom, false, plein == true, ordre, ecran
 	return g
 end
