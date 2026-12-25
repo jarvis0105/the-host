@@ -322,4 +322,5 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 
 - L'ordre habituel : modifier un script, lancer les contrôles, `ecrire_place`, `lire_place`, puis commit.
 - `ecrire_place` ne sait pas ajouter un treizième script : il faut le créer une fois dans Studio. Il reconnaît chaque script à sa première ligne, à ne pas changer.
+- **Mettre en ligne le même fichier qu'un brouillon ne change rien chez Roblox** (même numéro, même date) : changer `Version` d'abord (74, puis 74.1).
 - Pour une modification faite dans Studio, recopier le script dans ce dossier, sinon la prochaine écriture l'effacera.
