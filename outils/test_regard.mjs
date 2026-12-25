@@ -18,6 +18,7 @@ for(const qui of["cerf","creature","bouffon"]){
  let y0=cou(),saut=0;const d0=Math.abs(y0-37);bot.SetAttribute("Vise",5);let n=0,quart=null,change=null;for(;n<120;n++){tic();if(cri&&change===null&&cri.pr.Transparency===0)change=n*.03;const y=cou();saut=Math.max(saut,Math.abs(y-y0));y0=y;if(quart===null&&Math.abs(y-37)<d0*.35)quart=n*.03}
  dire(cou()>22&&cou()<48&&saut<7,`${qui} : la tête pivote vers lui sans à-coup, hors tics (${saut.toFixed(1)}° par image au plus), aux deux tiers en ${quart?.toFixed(2)} s, ${cou().toFixed(0)}° à la fin`);
  if(cri)dire(change!==null&&change<.5&&tete.pr.Transparency===1,`creature : le visage change d'un coup, ${change?.toFixed(2)} s après`);
+ {const v=c.desc().filter(x=>x.c==="Sound"&&x.pr.Name==="Voix");dire(qui==="cerf"?v.length===1:!v.length,`${qui} : ${qui==="cerf"?"il hurle une fois en voyant quelqu'un":"pas de voix de cerf"}`);if(qui==="cerf"){j.SetAttribute("Statut","aterre");for(let i=0;i<260;i++)tic();dire(c.desc().filter(x=>x.c==="Sound"&&x.pr.Name==="Voix").length===2,"cerf : il rit quand un raton tombe");j.SetAttribute("Statut","actif")}}
  bot.SetAttribute("Vise",undefined);for(let i=0;i<200;i++)tic();if(cri)dire(cri.pr.Transparency===1&&tete.pr.Transparency===0,"creature : le visage se referme");
  bot.SetAttribute("Embuscade",true);tic();X=[];for(let i=0;i<150;i++){tic();X.push(buste.pr.Size.Z)}dire(Math.max(...X)===Math.min(...X),qui+" : en Embuscade, pas même un souffle");
  bot.Destroy()}

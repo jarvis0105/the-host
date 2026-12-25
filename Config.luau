@@ -484,13 +484,13 @@ CONFIG.Affiches = {
 	victoire = 101075010379028,
 	defaite_cerf = 75059669268144,
 	defaite_bouffon = 90476384519764,
-	defaite_creature = 131780885737018,
+	defaite_creature = 126759709278566,
 	capture_cerf = 133501202734290,
 	capture_bouffon = 76923850881344,
-	capture_creature = 133961910995784,
+	capture_creature = 85185786767174,
 	elimine_cerf = 107370724516411,
 	elimine_bouffon = 88546311458715,
-	elimine_creature = 138046417682994,
+	elimine_creature = 111157611827324,
 }
 -- Quelle peinture remplace quel sujet de la maison.
 CONFIG.Toiles = { chasseur = "cerf", raton5 = "chevalier", raton3 = "creature", raton1 = "couloir", raton2 = "fenetre", foret = "foret", manoir = "couloir", nature = "fenetre", barque = "lac", maitre = "cerf_hante" }
