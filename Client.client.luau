@@ -2883,11 +2883,11 @@ function EFFETS.bilan(d)
 	end
 	if d.surnoms then -- ce que chacun a fait de sa nuit, en deux colonnes ; sa propre ligne en jaune
 		local seul, rangs = #d.surnoms == 1, math.ceil(#d.surnoms / 2)
-		local fond = UI.panneau(bilan, UDim2.fromOffset(560, 12 + rangs * 25), UDim2.fromOffset(220 + x, 584))
+		local fond = UI.feuille(bilan, UDim2.fromOffset(560, 14 + rangs * 25), UDim2.fromOffset(220 + x, 584))
 		fond.ZIndex = 2
 		for k, mots in d.surnoms do
 			local moi = mots:sub(1, #joueur.DisplayName + 3) == joueur.DisplayName .. " : "
-			texte(fond, mots, UDim2.fromOffset(seul and 540 or 264, 21), UDim2.fromOffset(10 + (k - 1) % 2 * 276, 8 + (k - 1) // 2 * 25), 18, moi and JAUNE or OS)
+			texte(fond, mots, UDim2.fromOffset(seul and 540 or 264, 21), UDim2.fromOffset(10 + (k - 1) % 2 * 276, 8 + (k - 1) // 2 * 25), 20, moi and UI.P.ROUGE or UI.P.ENCRE, moi and UI.GRAS or UI.CORPS)
 		end
 	end
 	local titres = {} -- ceux qui portent un titre signent la partie
@@ -2899,12 +2899,13 @@ function EFFETS.bilan(d)
 	if titres[1] then
 		texte(bilan, table.concat(titres, "     "), UDim2.fromOffset(700, 18), UDim2.fromOffset(150 + x, 598 + math.ceil(#(d.surnoms or {}) / 2) * 25), 17, JAUNE).ZIndex = 2
 	end
-	local plaque = UI.panneau(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320 + x, 292))
-	icone(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))
-	local total = texte(plaque, "+0", UDim2.fromOffset(180, 50), UDim2.fromOffset(146, d.butin and 17 or 34), 48, OS)
+	local plaque = UI.feuille(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320 + x, 292))
+	plaque.Rotation = -1
+	UI.imprime(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))
+	local total = texte(plaque, "+0", UDim2.fromOffset(180, 50), UDim2.fromOffset(146, d.butin and 17 or 34), 52, UI.P.ENCRE)
 	total.TextXAlignment = Enum.TextXAlignment.Left
 	if d.butin then
-		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 78), 21, UI.C.CREME)
+		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 76), 23, UI.P.PASSE, UI.CORPS)
 	end
 	bouton(bilan, tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280 + x, 506), function()
 		bilan.Visible = false
@@ -2933,7 +2934,7 @@ function EFFETS.bilan(d)
 	end
 	-- Après une partie, deux jauges côte à côte : le rang, puis l'article. Un cadeau n'a que l'article, au centre.
 	local function jauge(gauche, large, mots, part, couleur)
-		texte(bilan, mots, UDim2.fromOffset(large, 24), UDim2.fromOffset(gauche + x, 424), 20, couleur or OS).ZIndex = 2
+		texte(bilan, mots, UDim2.fromOffset(large, 24), UDim2.fromOffset(gauche + x, 426), 22, couleur or OS, UI.CORPS).ZIndex = 2
 		local fond = cadre(bilan, { Position = UDim2.fromOffset(gauche + x, 456), Size = UDim2.fromOffset(large, 10), BackgroundColor3 = ETEINT, ZIndex = 2 })
 		arrondir(fond, 5, 0)
 		local plein = cadre(fond, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = JAUNE, ZIndex = 2 })

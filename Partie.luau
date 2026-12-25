@@ -2727,6 +2727,10 @@ return function(o)
 		e.invulnerable = os.clock() + CONFIG.Invulnerable
 		joueur:SetAttribute("Vie", e.vie)
 		e.nuit.recu = (e.nuit.recu or 0) + 1
+		if e.vie == 0 and CONFIG.CaptureDirecte then -- plus d'attente par terre : le chasseur l'a
+			o.attraper(joueur)
+			return true
+		end
 		o.jouerSon("bonk", h.Position, 1)
 		o.jouerSon("couine", h.Position, 0.8)
 		o.eclat(h.Position, { rgb(150, 10, 20) }, 22, { taille = 0.4, vitesse = 14 })
@@ -3610,7 +3614,9 @@ return function(o)
 				elseif d < CONFIG.PorteeFrappe * 0.8 or cible.Y > h.Position.Y and ((cible - h.Position) * V(1, 0, 1)).Magnitude < 5.5 and d < 11 then -- perché sur un meuble : la hache monte
 					tourner(CFrame.lookAt(h.Position, V(cible.X, h.Position.Y, cible.Z)))
 					humain:MoveTo(cible)
-					o.frapper(bot)
+					if not CONFIG.CaptureDirecte then
+						o.frapper(bot)
+					end
 				else
 					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 and libre(cible, vu.Character) then
 						devant = libre(devant, vu.Character) and devant or cible
@@ -4055,6 +4061,16 @@ return function(o)
 				local loin, va = hp and (h.Position - hp.Position) or V(0, 0, 0), h.AssemblyLinearVelocity * V(1, 0, 1)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.gros and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
+				end
+				if CONFIG.CaptureDirecte and hp and not (e.cache or m.sommeil or m.gele) and t > math.max(m.reveil, m.sonne) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
+					local filtre = RaycastParams.new()
+					filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { m.proprio.Character, j.Character }, true
+					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.degats(j, 9, hp.Position) then
+						local _, surgir = P.puissanceCoup(m.proprio)
+						surgir()
+						o.effetClient:FireClient(m.proprio, "frappe", true)
+						continue
+					end
 				end
 				-- Le frisson se sent aussi à côté du dormeur, moins fort. Par paliers, pour ne pas inonder le réseau.
 				local peur = hp and not m.proprio:GetAttribute("Embuscade") and math.clamp((CONFIG.Frisson.portee - loin.Magnitude) / 20, 0, m.sommeil and 0.6 or 1) or 0

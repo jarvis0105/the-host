@@ -47,6 +47,7 @@ local function avancerBot(bot) -- ce que ferait la physique en un dixième de se
 	end
 end
 CONFIG.ChanceContrat = 0 -- la partie 9 les essaie un par un
+CONFIG.CaptureDirecte = false -- les parties 1 à 15 gardent la mise à terre ; la 16 joue la vraie règle
 
 ---- 1. Capture, puis réinitialisation du personnage
 etat[D].preference = "cerf"
@@ -1097,5 +1098,43 @@ do
 	assert(vu, "vérifié")
 end
 print("15. berceuse et nuits : bon")
+
+---- 16. Toucher, c'est prendre : jumpscare et cage tout de suite, sans coup ni mise a terre
+do
+	CONFIG.CaptureDirecte = true
+	local r, mz = maisonNeuve()
+	local n, effets, coups = 0, {}, 0
+	local avant = effetClient.FireClient
+	effetClient.FireClient = function(soi, j, nom, ...)
+		if j == A then table.insert(effets, nom) end
+		return avant(soi, j, nom, ...)
+	end
+	etat[A].vie, etat[A].invulnerable = 2, 0
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		manche.contrat = {}
+		if n == 3 then
+			manche.sommeil = { 0, 0 } teleporter(manche.proprio, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -3)))
+		elseif n == 5 then
+			assert(manche.intrus[A] == "actif", "endormi, il n'attrape personne")
+			manche.sommeil, manche.reveil, manche.sonne = nil, 0, 0 etat[A].invulnerable = 0
+			teleporter(manche.proprio, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -9)))
+		elseif n == 6 then
+			assert(manche.intrus[A] == "actif", "a neuf studs, il ne touche pas")
+			teleporter(manche.proprio, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -3)))
+		elseif n == 9 then
+			assert(manche.intrus[A] == "cage", "touche : en cage, " .. tostring(manche.intrus[A]))
+			assert(table.find(effets, "attrape") and not table.find(effets, "aterre") and not table.find(effets, "touche"), "le jumpscare, et lui seul")
+			coups = 1
+			manche.livres = manche.quota manche.finie = true
+		end
+	end)
+	Partie.creerBot({ A })
+	jouerManche({ A }, r, mz)
+	assert(coups == 1, "partie 16 allee au bout")
+	effetClient.FireClient = avant
+end
+print("16. toucher, c'est prendre : bon")
 
 print("TOUT BON : manches")
