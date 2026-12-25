@@ -1,7 +1,7 @@
 # cerf_os.py source.glb source.json sortie : le cerf à crâne nu. Le corps, les bois et les oreilles viennent du cerf d'avant (version 67 : git show 7693e69:modeles/monstres/cerf.glb) ;
 # le crâne et la mâchoire de crane_cerf.py ; la crinière et les lambeaux sont faits ici. Imprime la ligne à recopier dans STATURES.cerf (Catalogue.luau).
 import bpy,sys,os,json,math,numpy as np
-ICI=os.path.dirname(os.path.abspath(__file__));sys.path.append(ICI);import crane_cerf as K,endroit
+ICI=os.path.dirname(os.path.abspath(__file__));sys.path.append(ICI);import crane_cerf as K,pattes_cerf as PC,endroit
 from recuire import bruit,poils
 SRC,JS,OUT=sys.argv[1:4];TA=int(os.environ.get('TA',2048));rg=np.random.default_rng(12);V=lambda *a:np.array(a,float)
 jeu=lambda a:np.stack([a[:,0],a[:,2],-a[:,1]],1);ble=lambda a:np.stack([a[:,0],-a[:,2],a[:,1]],1);ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b-a),0,1))
@@ -24,7 +24,7 @@ MAIN={'Left':1.45,'Right':1.22}
 def main(c,p):w=bras(c,AV[c][2]);return w+(np.asarray(p,float)-AV[c][2])*MAIN[c]
 R=[] # (nom, sommets, faces, normales par coin, uv par coin, matière)
 MAT={}
-for n in('LowerTorso','UpperTorso',*[c+m for c in('Left','Right') for m in('UpperArm','LowerArm','Hand','UpperLeg','LowerLeg','Foot')],'Arme','RepO','RepX','RepY'):
+for n in('LowerTorso','UpperTorso',*[c+m for c in('Left','Right') for m in('UpperArm','LowerArm','Hand')],'Arme','RepO','RepX','RepY'):
     v,L,N,U=lire(O[n]);c='Left' if n[:4]=='Left' else 'Right'
     f=plier if n=='UpperTorso' else (lambda p:bras(c,p)) if n.endswith('Arm') else (lambda p:main(c,p)) if n.endswith('Hand') else (lambda p:p+(main('Right',V(1.23,-.75,-.02))-V(1.23,-.75,-.02))) if n=='Arme' else (lambda p:p)
     if n=='UpperTorso':TORSE=(v,L,N,U)
@@ -87,7 +87,7 @@ for nom,W,t,N,loc,m,ao,Uo in A:
         q=np.stack([x,y,z],1)-K.O;d=q@K.NO;r=np.sqrt(np.maximum((q*q).sum(1)-d*d,0));noir=(1-ss(.165,.205,r))*(1-ss(-.02,.07,d))*(nom=='Head');nz=(1-ss(.055,.10,np.sqrt(x**2+((y+.03)*.6)**2)))*ss(-1.38,-1.5,z)*(1-ss(.0,.12,y-.05))*(nom=='Head')*ss(.02,-.25,nn[:,1]*0+(o-.8));c*=(1-.97*np.maximum(noir,nz))[:,None];ro=.62+.2*creux
     elif m==1:
         haut=lambda q:.3*bruit(q*V(60,14,60),40);h=haut(p);e=np.clip(np.minimum(abs(p[:,1]+.20),abs(p[:,1]+.45))/.16,0,1);c=(C(.30,.17,.09)*(1-e)[:,None]+C(.80,.72,.52)*e[:,None])*(1+.10*bruit(p*V(70,10,70),41))[:,None];ro=np.full(len(p),.35)
-    elif m==2:haut=lambda q:.6*bruit(q*50,50);c=C(.16,.055,.065)*(1+.3*bruit(p*30,51))[:,None];ro=np.full(len(p),.38)
+    elif m==2:haut=lambda q:.6*bruit(q*50,50);c=(C(.006,.004,.004) if nom=='Head' else C(.16,.055,.065))*(1+.3*bruit(p*30,51))[:,None];ro=np.full(len(p),.95 if nom=='Head' else .38)
     else:
         haut=None;c=lue(TETE,(Uo[fi]*w).sum(1))
         if m==3:pied=ss(4.35,3.95,p[:,1])*(abs(p[:,0]-CX)<.65);g=c.max(1);c=np.where((g<.30)[:,None]&(p[:,1]<4.4)[:,None],C(.36,.28,.19)*(1+.3*bruit(p*20,60))[:,None],c);c=c*(1-.55*pied[:,None])
@@ -108,7 +108,7 @@ fil=.5*g(260,7,70)+.4*g(110,4,71)+.3*g(34,2,72);v_=Y/MW;poil=C(.185,.135,.100)*(
 ca,cb=(np.sin(X*2*np.pi/64)>0)*1.,(np.sin(Y*2*np.pi/64)>0)*1.;drap=(C(.30,.035,.03)*(ca*cb)[...,None]+C(.12,.022,.02)*(ca+cb-2*ca*cb)[...,None]+C(.03,.02,.02)*((1-ca)*(1-cb))[...,None])*(1+.25*g(300,300,73)+.3*g(14,14,74))[...,None]*(1-.5*v_[...,None])
 et=X>=MW*.76;mane=np.where(et[...,None],drap,poil)[::-1];mr=nor(np.stack([-gx*1.1,gy*1.1,np.ones_like(gx)],-1));mr=np.where(et[...,None],V(0,0,1),mr)[::-1]*.5+.5
 def meche(p,n,dr,l,w,etoffe=False,courbe=.25):
-    n=nor(V(*n));dr=nor(V(*dr));cs=nor(np.cross(n,dr));k=5;v=[];nn=[];u=[];u0=rg.uniform(.78,.93) if etoffe else rg.uniform(.02,.62);lu=.05 if etoffe else .10
+    n=nor(V(*n));dr=nor(V(*dr));cs=nor(np.cross(n,dr));k=4;v=[];nn=[];u=[];u0=rg.uniform(.78,.93) if etoffe else rg.uniform(.02,.62);lu=.05 if etoffe else .10
     for i in range(k):
         s=i/(k-1);e=(1-s**1.6) if not etoffe else (1-.55*s);h=nor(n+dr*s*.6);c=p+dr*l*s+V(0,-1,0)*l*courbe*s*s+n*l*.10*math.sin(s*2.6);e=max(e,.02)
         for q,(a,b) in enumerate(((-1,0),(0,.42 if not etoffe else .06),(1,0))):v.append(c+cs*a*w*.5*e+h*b*w*e);nn.append(nor(h+cs*a*.55));u.append((u0+lu*(q*.5),1-s*.97-.01))
@@ -145,6 +145,40 @@ haut_=ss(0,.15,(avant-B[0])@ax)*(1-ss(.0,.10,(avant-poser(V(0,.10,-.16)))@ax))
 for p,m,i in semer(v,t,n[t],290,haut_,.06):
     dessus=ss(-.1,.7,m[1]);o=-ax*1.0+V(0,-.45*(1-dessus),0)+V(np.sign(p[0])*.25*dessus,0,0);o=o-m*(o@m)*.6+m*(.20+.18*dessus);CO.append(meche(p-m*.05,m,o+rg.normal(0,.15,3),rg.uniform(.30,.46)+.22*dessus+.22*ss(.2,-.7,m[1]),rg.uniform(.08,.15)))
 R.append(['Cou',*joindre(CO),'cou']);print('cou',len(CO))
+# --- les pattes : une image à part, les quatre cinquièmes pour la peau et la corne, une bande de poils et une de toile pour les mèches
+print('pattes');PA=[]
+for c,s in(('Left',-1),('Right',1)):
+    h=AV[c][3];AV[c][4:]=[h+PC.GENOU*V(s,1,1),h+PC.JARRET*V(s,1,1)]
+    for nom,L_ in PC.FORMES.items():
+        for k,(f,lo,hi,pas,cb) in enumerate(L_):
+            v,t=maigrir(*K.tirer(f,lo,hi,pas),cb);n=grad(f,v,pas*.8);g_=np.cross(v[t[:,1]]-v[t[:,0]],v[t[:,2]]-v[t[:,0]])
+            if (g_*n[t[:,0]]).sum()<0:t=t[:,::-1]
+            ao=np.mean([np.clip(f(v+n*d)/d,0,1) for d in(.03,.08)],0);PA.append((c+nom,v,t,n[t],k,s,ao,h))
+vv,ff,d=[],[],0
+for a in PA:vv.append(a[1]+V(0,0,3*len(vv)));ff.append(a[2]+d);d+=len(a[1])
+vv,ff=np.concatenate(vv),np.concatenate(ff);me=bpy.data.meshes.new('p');me.from_pydata(vv.tolist(),[],ff.tolist());b=bpy.data.objects.new('p',me);bpy.context.scene.collection.objects.link(b);bpy.ops.object.select_all(action='DESELECT');bpy.context.view_layer.objects.active=b;b.select_set(True);me.uv_layers.new(name='UVMap')
+bpy.ops.object.mode_set(mode='EDIT');bpy.ops.mesh.select_all(action='SELECT');bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.003,area_weight=.3);bpy.ops.object.mode_set(mode='OBJECT')
+me.uv_layers[0].data.foreach_get('uv',u:=np.empty(len(me.loops)*2,'f4'));up=u.reshape(-1,3,2);up=(up-up.min((0,1)))/(up.max((0,1))-up.min((0,1)))*V(.80,.994)+.003;bpy.data.objects.remove(b)
+TP=1024;F,BA=etaler(up,TP);ip=np.full((TP,TP,3),.06,'f4');rp=np.full((TP,TP),.88,'f4');np_=np.zeros((TP,TP,3),'f4')+V(.5,.5,1);i0=0;PT={}
+for nom,v,t,N_,kk_,s,ao,h in PA:
+    k=(F>=i0)&(F<i0+len(t));fi=F[k]-i0;w=BA[k][:,:,None];p=(v[t][fi]*w).sum(1);o=(ao[t][fi]*w[...,0]).sum(1);nn=nor((N_[fi]*w).sum(1));c,ro,ha=PC.peindre(nom[5 if s>0 else 4:],kk_,p,90 if s>0 else 190);ip[k]=c*(.45+.55*ss(.2,.9,o))[:,None];rp[k]=ro
+    e=.004;H=np.stack([ha(p+q*e)-ha(p-q*e) for q in np.eye(3)],1)/(2*e)*.0030;n2=nor(nn-(H-(H*nn).sum(1)[:,None]*nn));m_=V(s,1,1);P3=(v*m_)[t];U3=up[i0:i0+len(t)];n2,nn=n2*m_,nn*m_
+    if s<0:t=t[:,::-1];N_=N_[:,::-1];U3=U3[:,::-1];P3=P3[:,::-1]
+    e1,e2=P3[:,1]-P3[:,0],P3[:,2]-P3[:,0];u1,u2=U3[:,1]-U3[:,0],U3[:,2]-U3[:,0];D=u1[:,0]*u2[:,1]-u2[:,0]*u1[:,1];D=np.where(abs(D)<1e-12,1e-12,D);Tg=(e1*u2[:,1:2]-e2*u1[:,1:2])/D[:,None];Bt=(e2*u1[:,0:1]-e1*u2[:,0:1])/D[:,None];T_=Tg[fi];T_=nor(T_-(T_*nn).sum(1)[:,None]*nn);B_=np.cross(nn,T_);B_*=np.sign((B_*Bt[fi]).sum(1))[:,None];np_[k]=np.stack([(n2*T_).sum(1),(n2*B_).sum(1),(n2*nn).sum(1)],1)*.5+.5
+    PT.setdefault(nom,[]).append((v*m_+h,t,N_*m_,U3));i0+=len(t)
+def bande(a,x0,x1,y0,y1):a[:,int(x0*TP):int(x1*TP)]=y0[np.arange(TP)[:,None]*MW//TP,np.linspace(*y1,int(x1*TP)-int(x0*TP)).astype(int)] # recopie une bande de l'image de la crinière
+bande(ip,.81,.93,mane,(0,240));bande(np_,.81,.93,mr,(0,240));X_=np.arange(int(.94*TP),TP);ip[:,X_]=(C(.115,.108,.088)*(1+.18*np.sin(X_*1.7)[None]*np.sin(np.arange(TP)*1.7)[:,None]+.25*rg.normal(0,1,(TP,len(X_)))*.5)[...,None])*(.55+.45*np.arange(TP)/TP)[:,None,None];np_[:,X_]=V(.5,.5,1)
+def touffes(nom,nb,poids,ecart,dirf,l,w,toile=False,enf=.03):
+    v,t,N_,_=joindre([q[:4] for q in PT[nom][:1]]);h=AV['Left' if nom[0]=='L' else 'Right'][3];c=v[t].mean(1)-h
+    for p,n,i in semer(v,t,N_,nb,poids(c)+1e-9,ecart):
+        a,b_,g_,u=meche(p-n*enf,n,dirf(p-h,n)+n*.16+rg.normal(0,.10,3),rg.uniform(*l),rg.uniform(*w),toile,.12);u=np.array(u,float);u[...,0]=(.945+(u[...,0]-.78)/.20*.05) if toile else .815+u[...,0]/.72*.11;PT[nom].append((a,b_,g_,u))
+for c in('Left','Right'):
+    touffes(c+'UpperLeg',46,lambda q:ss(-.02,-.10,q[:,1]-PC.ourlet(q))*ss(-1.20,-1.0,q[:,1]),.095,lambda p,n:V(0,-1,0),(.22,.40),(.10,.17))
+    touffes(c+'UpperLeg',14,lambda q:ss(.10,.05,q[:,1]-PC.ourlet(q))*ss(.0,.03,q[:,1]-PC.ourlet(q)),.13,lambda p,n:V(0,-1,0),(.20,.75),(.07,.17),True,.0)
+    touffes(c+'LowerLeg',22,lambda q:ss(-.0,.18,(q-PC.GENOU)@V(0,.7,.7)+.05)*ss(-1.95,-1.7,q[:,1]),.09,lambda p,n:V(0,-.8,.35),(.20,.34),(.08,.14))
+    touffes(c+'Foot',12,lambda q:(q[:,1]>-2.35)*(q[:,2]>.50),.055,lambda p,n:V(0,-1,.12),(.16,.30),(.06,.10))
+    touffes(c+'Foot',26,lambda q:ss(-3.12,-3.22,q[:,1])*ss(-3.52,-3.42,q[:,1]),.055,lambda p,n:V(0,-1,-.12),(.16,.27),(.07,.12))
+for nom,L_ in PT.items():R.append([nom,*joindre(L_),'pattes']);print(nom,sum(len(q[1]) for q in L_))
 # --- la chemise en lambeaux, sur l'image du corps : des accrocs sombres
 def pyr(h,w,g):
     q=np.random.default_rng(g);a=np.zeros((h,w));from scipy.ndimage import zoom
@@ -164,7 +198,7 @@ def matiere(nom,c,r,ro=None):
     t.links.new(im_(c),b.inputs['Base Color']);n=t.nodes.new('ShaderNodeNormalMap');t.links.new(im_(r),n.inputs['Color']);t.links.new(n.outputs[0],b.inputs['Normal'])
     if ro is not None:s=t.nodes.new('ShaderNodeSeparateColor');t.links.new(im_(ro),s.inputs[0]);t.links.new(s.outputs[1],b.inputs['Roughness'])
     return m
-M=dict(corps=matiere('Peau',tx('cerf_corps',cor),tx('cerf_corps_r',relc,1)),tete=matiere('Visage',tx('cerf_tete',img),tx('cerf_tete_r',rel,1),tx('cerf_tete_m',np.stack([0*ru,ru,0*ru],-1),1)),cou=matiere('Cou',tx('cerf_cou',mane),tx('cerf_cou_r',mr,1)))
+M=dict(corps=matiere('Peau',tx('cerf_corps',cor),tx('cerf_corps_r',relc,1)),tete=matiere('Visage',tx('cerf_tete',img),tx('cerf_tete_r',rel,1),tx('cerf_tete_m',np.stack([0*ru,ru,0*ru],-1),1)),cou=matiere('Cou',tx('cerf_cou',mane),tx('cerf_cou_r',mr,1)),pattes=matiere('Pattes',tx('cerf_pattes',ip),tx('cerf_pattes_r',np_,1),tx('cerf_pattes_m',np.stack([0*rp,rp,0*rp],-1),1)))
 J=json.load(open(JS));J['pieces']=[]
 for nom,v,t,n,u,m in R:
     e=bpy.data.meshes.new(nom);e.from_pydata(ble(v).tolist(),[],np.asarray(t).tolist());e.uv_layers.new(name='UVMap').data.foreach_set('uv',np.asarray(u,'f4').ravel());e.polygons.foreach_set('use_smooth',[True]*len(t));e.normals_split_custom_set(ble(n.reshape(-1,3)).tolist());e.materials.append(M[m]);o=bpy.data.objects.new(nom,e);bpy.context.scene.collection.objects.link(o)

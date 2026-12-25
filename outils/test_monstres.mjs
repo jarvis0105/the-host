@@ -12,7 +12,8 @@ for(const n of noms){const b=fs.readFileSync(M.D+"modeles/monstres/"+n+".glb"),l
  for(const x of g.nodes){if(x.mesh===undefined||x.name.startsWith("Rep"))continue;const p=g.meshes[x.mesh].primitives[0],nb=g.accessors[p.indices].count,s=i=>[0,1,2].map(k=>lire(p.attributes.POSITION,3*i+k)),c=s(0);let v=0,q=0;
   for(let i=0;i<nb;i+=3){const id=[0,1,2].map(k=>lire(p.indices,i+k)),[A,B,C]=id.map(i=>s(i).map((y,k)=>y-c[k])),w=[B[1]*C[2]-B[2]*C[1],B[2]*C[0]-B[0]*C[2],B[0]*C[1]-B[1]*C[0]];v+=A[0]*w[0]+A[1]*w[1]+A[2]*w[2];
    const f=[0,1,2].map(k=>B[k]-A[k]),h=[0,1,2].map(k=>C[k]-A[k]),z=[f[1]*h[2]-f[2]*h[1],f[2]*h[0]-f[0]*h[2],f[0]*h[1]-f[1]*h[0]];if([0,1,2].reduce((t,k)=>t+z[k]*lire(p.attributes.NORMAL,3*id[0]+k),0)<0)q++}
-  if(["ratons","vestiaire"].includes(n)?q>nb/3*.4:v<=0||q>nb/3*.1)envers.push(x.name)}
+  const poils=/^(Cou|Criniere|(Left|Right)(UpperLeg|LowerLeg|Foot))$/.test(x.name)&&n.startsWith("cerf"); /* des mèches, comme les ratons */
+  if(["ratons","vestiaire"].includes(n)?q>nb/3*.4:v<=0||q>nb/3*(poils?.4:.1))envers.push(x.name)}
  if(envers.length)dire(false,n+" : à l'envers, invisible de l'extérieur dans Roblox : "+envers.join())}
 dire(true,"faces des modèles contrôlées");
 dire(tri<20000,`${noms.length} modèles, ${tri} triangles au plus par morceau (limite de Roblox : 20 000)`);
@@ -31,7 +32,7 @@ L.forEach(([q,k],i)=>{const m=M.workspace.FindFirstChild("Essai"+i),A=assembler(
  for(const n of MEMBRES)if(!((m.FindFirstChild(n).pr.Transparency??0)>=1))E.push(n+" en cube encore visible");
  for(const n in PARENT){const d=ecart(boite(P.get(n)),boite(P.get(PARENT[n])));if(d>0)E.push(`${n} détaché de ${PARENT[n]} (${d.toFixed(2)})`)}
  const bas=Math.min(...["LeftFoot","RightFoot"].map(n=>boite(P.get(n))[0][1]))-rac.Y,attendu=-m.GetAttribute("Bas");if(Math.abs(bas-attendu)>.12)E.push(`pieds à ${bas.toFixed(2)} au lieu de ${attendu.toFixed(2)}`);
- for(const n of MEMBRES){const h=boite(P.get(n))[1][1]-boite(P.get(n))[0][1],max=/Arm|Leg/.test(n)?4:/Hand|Foot/.test(n)?2.2:n==="Head"?6:n==="UpperTorso"?6.2:3.6; /* la cape du Chevalier */ if(h>max)E.push(`${n} haut de ${h.toFixed(1)} : un bout d'un autre membre y est resté`)}
+ for(const n of MEMBRES){const h=boite(P.get(n))[1][1]-boite(P.get(n))[0][1],max=/Arm|Leg/.test(n)?4:/Hand|Foot/.test(n)?2.4:n==="Head"?6:n==="UpperTorso"?6.2:3.6; /* la cape du Chevalier */ if(h>max)E.push(`${n} haut de ${h.toFixed(1)} : un bout d'un autre membre y est resté`)}
  const yeux=A.filter(([x])=>x.pr.Name==="Eyes");if(yeux.length!==2||yeux.some(y=>ecart(boite(y),boite(P.get("Head")))>0))E.push("yeux hors de la tête");
  const h=m.FindFirstChild("Hache",true),H=new Map(A),manche=h.ch.filter(x=>x.pr.Size).sort((a,b)=>b.pr.Size.Y-a.pr.Size.Y)[0];if(ecart(boite([manche,H.get(manche)]),boite(P.get("RightHand")))>0)E.push("hache hors de la main");
  dire(!E.length,`${nom} : ${E.join(" ; ")||`${P.size} membres, ${Math.max(...[...P.values()].map(x=>boite(x)[1][1]-rac.Y-attendu)).toFixed(1)} studs de haut`}`)});

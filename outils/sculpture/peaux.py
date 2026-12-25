@@ -30,15 +30,15 @@ PEAUX={
  'cerf_demon':dict(pelage='1c1618',chemise='c4480e',jean='1b1719',os='1d1516',peau='2a1d1d',braise=(1,.3,.03),lave=1,bois='flamme'),
 }
 def bois(P,genre): # P : sommets de la tête ; seuls les bois bougent
-    x,y,z=P.T;w=pas(.42,.72,np.abs(x))*pas(3.75,4.0,y);w=np.maximum(w,pas(4.02,4.25,y));s=np.sign(x);dx=np.abs(x)-.45;dy=y-4;o=P.copy();f=np.random.default_rng(3)
+    ou=np.array([.026,-.78,0]);P=P-ou;x,y,z=P.T;w=pas(.42,.72,np.abs(x))*pas(3.75,4.0,y);w=np.maximum(w,pas(4.02,4.25,y));s=np.sign(x);dx=np.abs(x)-.45;dy=y-4;o=P.copy();f=np.random.default_rng(3)
     if genre=='large':o[:,0]+=w*s*np.maximum(dx,0)*.2;o[:,1]+=w*np.maximum(dy,0)*.14
     if genre=='trapu':o[:,1]-=w*np.maximum(dy,0)*.26;o[:,0]-=w*s*np.maximum(dx,0)*.14
     if genre=='droit':o[:,1]+=w*np.maximum(dy,0)*.12;o[:,2]+=w*np.maximum(dy,0)*.18
     if genre=='tombe':o[:,1]-=w*np.maximum(dx,0)**1.3*.55;o[:,2]+=w*np.maximum(dx,0)*.12
     if genre=='flamme':o[:,1]+=w*np.maximum(dy,0)*.34;o[:,0]-=w*s*np.maximum(dy,0)**2*.16;o[:,2]+=w*np.sin(np.maximum(dy,0)*5+s)*.07
     if genre=='casse': # le bois gauche, arraché net
-        k=(x<-1.02)|((x<-.5)&(y>4.62));l=(np.minimum(1,1.02/np.maximum(np.abs(x),.01)));q=o[k];q[:,0]=np.maximum(q[:,0],-1.02+f.normal(0,.035,len(q)));q[:,1]=np.minimum(q[:,1],4.62+f.normal(0,.05,len(q)));o[k]=q
-    return o
+        k=(x<-1.02)|((x<-.5)&(y>4.62));from scipy.spatial import cKDTree as T;r=P[~k&(x<-.45)&(y>3.9)];d,n=T(r).query(P[k],10);e=T(r).query(P[k],1)[0];b=r[n].mean(1);v=P[k]-b;o[k]=b+v/(np.linalg.norm(v,axis=1,keepdims=True)+1e-6)*np.minimum(e,.10)[:,None]*f.uniform(.3,1,(k.sum(),1)) # ce qui dépasse la cassure se resserre en éclats
+    return o+ou
 def zone(j,V,nom,w,h): # les pixels d'une pièce, d'après son dépliage
     x=[n for n in j['nodes'] if n['name']==nom][0];q=j['meshes'][x['mesh']]['primitives'][0];A=j['accessors'];u=A[q['attributes']['TEXCOORD_0']];t=A[q['indices']]
     U=np.frombuffer(V[u['bufferView']],np.float32).reshape(-1,2)*[w,h];T=np.frombuffer(V[t['bufferView']],{5123:np.uint16,5125:np.uint32}[t['componentType']]).reshape(-1,3);m=Image.new('L',(w,h));d=ImageDraw.Draw(m)
@@ -48,7 +48,7 @@ def cerf(nom,p):
     j,B=lire('cerf');V=[bytes(B[v.get('byteOffset',0):v.get('byteOffset',0)+v['byteLength']]) for v in j['bufferViews']]
     for i in j['images']:
         n=i['name'];im=Image.open(io.BytesIO(V[i['bufferView']])).convert('RGB');a=np.asarray(im,float)/255;H,Wd=a.shape[:2];sortie=1024
-        if n in('cerf_corps','cerf_tete','cerf_cou','cerf_machoire','cerf_gueule'):
+        if n in('cerf_corps','cerf_tete','cerf_cou','cerf_pattes'):
             h,s,v=hsv(a);cloth=(np.minimum(h,360-h)<16)&(s>.52);brun=(h>8)&(h<62)&~cloth;os=(v>.42)&(s<.42)&(h>15)&(h<70)
             if n=='cerf_corps':
                 brut,arme=a,zone(j,V,'Arme',Wd,H);m=cloth*1.
@@ -57,16 +57,19 @@ def cerf(nom,p):
                 a=teindre(a,(brun&(v<=.28)&(v>.05)&(s>.2))*1.,C(p['pelage']),.2,.85)
                 a=teindre(a,((h>195)&(h<262)&(s>.1))*1.,C(p['jean']),.2,.85);a=teindre(a,(brun&(s>.12)&(v>.28))*1.,C(p['peau']),.42,.8)
                 if p.get('lave'):a=braise(a,(brun|(v<.25))*1.,11,p['braise'],60,.02)
+                bas=zone(j,V,'LowerTorso',Wd,H)*pas(.55,.4,s);a=a*(1-bas[...,None])+teindre(brut,bas,C(p['jean']),.16)*bas[...,None]
                 a=a*(1-arme[...,None])+brut*arme[...,None]
                 if p.get('trous'):t=pas(.66,.72,bruit(H,Wd,64,5));a=a*(1-t[...,None]*m[...,None]*.8)
             else:
                 if n=='cerf_tete':
-                    a=teindre(a,cloth*1.,C(p['chemise']),.19);a=teindre(a,os*1.,C(p['os']),.62);a=teindre(a,(brun&~os)*1.,C(p['pelage']),.2)
+                    a=teindre(a,os*1.,C(p['os']),.62);a=teindre(a,(brun&~os)*1.,C(p['pelage']),.2)
                     if p.get('braise'):a=braise(a,os*1.,7,p['braise'],52,.05)
                     if p.get('lave'):a=braise(a,(brun&~os)*1.,9,p['braise'],70,.022)
                     if p.get('mousse'):t=pas(.5,.66,bruit(H,Wd,42,8))*os*p['mousse'];a=teindre(a,t,C('4f6b2c'),.5,.9)
-                elif n=='cerf_cou':a=teindre(a,np.ones((H,Wd)),C(p['pelage']),.2)
-                else:a=teindre(a,(brun&(s<.5))*1.,C(p['pelage']),.3 if n=='cerf_machoire' else .33)
+                elif n=='cerf_cou':et=np.broadcast_to(np.arange(Wd)>=Wd*.76,(H,Wd))*1.;a=teindre(a,1-et,C(p['pelage']),.2);a=teindre(a,et,C(p['chemise']),.12) # les mèches, puis une bande d'étoffe
+                else: # les pattes : la toile du jean est grise, le poil est brun, la peau nue et la corne restent
+                    toile=(s<.33)&(h>25)&(h<75);a=teindre(a,toile*1.,C(p['jean']),.1);a=teindre(a,(brun&~toile)*1.,C(p['pelage']),.19,.9)
+                    if p.get('lave'):a=braise(a,brun*1.,13,p['braise'],50,.02)
             sortie=2048 if n in('cerf_corps','cerf_tete') else 1024
         im=Image.fromarray((np.clip(a,0,1)*255).astype('u1'));im=im.resize((min(im.width,sortie),min(im.height,sortie)),1);f=io.BytesIO();im.save(f,'JPEG',quality=86);V[i['bufferView']]=f.getvalue();i['mimeType']='image/jpeg'
     f=json.load(open(f'{D}/cerf.json'))

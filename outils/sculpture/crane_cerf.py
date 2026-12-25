@@ -53,6 +53,7 @@ def langue(P):return uni(.04,cap(P,(0,-.40,-.62),(0,-.41,-1.15),.075,.062)*1.,ca
 def tirer(f,lo,hi,pas):
     n=[int((h-l)/pas)+1 for l,h in zip(lo,hi)];g=np.stack(np.meshgrid(*[l+pas*np.arange(k) for l,k in zip(lo,n)],indexing='ij'),-1).astype('f4')
     v,t,_,_=marching_cubes(f(g),0,spacing=(pas,)*3);v=v+V(*lo);return v,t
+def fond(P0):P=sym(P0);return ell(P,O-NO*.225,(.19,.19,.13)) # le noir au fond des orbites : sans lui, on voit à travers le crâne
 def morceaux(): # nom : [(forme, triangles voulus, matière)] ; matière 0 os, 1 dent, 2 langue
     A=((-.62,-.42,-2.08),(.62,.66,.16));B=((-.42,-.62,-2.05),(.42,.12,-.22));H=((-.25,-.66,-2.05),(.25,-.08,-.76))
-    return {'Head':[(crane,*A,.014,7600,0),(dentsH,*H,.0095,1500,1)],'Machoire':[(machoire,*B,.0125,2600,0),(dentsB,(-.3,-.56,-2.02),(.3,-.14,-.76),.0095,1100,1),(langue,(-.12,-.52,-1.7),(.12,-.28,-.5),.014,420,2)]}
+    return {'Head':[(crane,*A,.014,7600,0),(dentsH,*H,.0095,1500,1),(fond,(-.62,-.1,-1.1),(.62,.45,-.4),.022,240,2)],'Machoire':[(machoire,*B,.0125,2600,0),(dentsB,(-.3,-.56,-2.02),(.3,-.14,-.76),.0095,1100,1),(langue,(-.12,-.52,-1.7),(.12,-.28,-.5),.014,420,2)]}

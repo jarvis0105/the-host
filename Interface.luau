@@ -1422,9 +1422,9 @@ UI.PLANS = {
 		{ 0, "Head", 9.4, -1.1, 0.1, 31, 0, 0, 0 },
 		{ 0.17, "Head", 6.6, -0.75, -0.1, 31, 0, 0, 2 },
 		{ 0.36, "Mi", 5.6, -0.9, -0.2, 29, 0, 0, 4 },
-		{ 0.62, "Cri", 4.9, -1, -0.3, 31, 0, 0, 5 },
-		{ 0.8, "Cri", 4.2, -1, -0.32, 32, 0, 0, 5 },
-		{ 1.12, "Cri", 3.6, -0.68, -0.3, 29, 0, 0, 5 },
+		{ 0.62, "Cri", 4.9, -0.88, -0.3, 32, 0, 0, 5 },
+		{ 0.8, "Cri", 4.1, -0.78, -0.32, 34, 0, 0, 5 },
+		{ 1.12, "Cri", 2.95, -0.42, -0.3, 34, 0, 0, 5 },
 	},
 	bouffon = {
 		{ 0, "Head", 8.21, -1.26, 0.3, 32.4, 0, 0, 0 },
@@ -2226,6 +2226,10 @@ local function auSol(c, p, pieds) -- `pieds` : sans compter les genoux
 					q = x:GetAttribute("Membre") == piece.Name and x or q
 				end
 				peau = { piece.CFrame:ToObjectSpace(q.CFrame), q.Size / 2 }
+				if c.sabots and nom == "Ankle" then -- du canon à la corne, tout est une seule pièce : on ne pose que le sabot, en bas et devant
+					local m = q.Size / 2
+					peau = { CFrame.new(peau[1].Position + Vector3.new(0, -m.Y * 0.88, -m.Z * 0.4)), m * Vector3.new(0.8, 0.12, 0.55) }
+				end
 				c.peaux[piece] = peau
 			end
 			local ou, t = cf * peau[1], peau[2]
@@ -2237,7 +2241,7 @@ local function auSol(c, p, pieds) -- `pieds` : sans compter les genoux
 end
 -- La Créature a les genoux pliés au repos : le calcul des jambes droites la laissait flotter. On la pose sur son pied le plus bas.
 function UI.ancrer(p, c, creux) -- `creux` : de combien on peut le descendre (accroupi, bien plus qu'en marchant)
-	if c.genre == "creature" and p.Root and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle and (c.air or 0) < 0.05 then
+	if (c.genre == "creature" or c.sabots) and p.Root and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle and (c.air or 0) < 0.05 then
 		c.auSol = c.auSol or auSol(c)
 		p.Root = CFrame.new(0, math.clamp(c.auSol - auSol(c, p, true), -(creux or 0.6), 0.4), 0) * p.Root
 	end
@@ -2245,10 +2249,14 @@ end
 -- { hanche, genou } de chaque jambe ; `c` : le corps animé, pour la longueur de ses jambes. `genoux` (0 à 1) : de debout à agenouillé.
 local function agenouiller(p, c, genoux, bassin)
 	local h, k = 8 + 14 * genoux, 14 + 98 * genoux
+	local bete = c and c.sabots -- ses pattes sont déjà pliées au repos : il lui reste moins à plier, et ses canons se couchent derrière lui
+	if bete then
+		h, k = 4 + 12 * genoux, 6 + 66 * genoux
+	end
 	local l1, l2 = c and c.l1 or 1.145, c and c.l2 or 1.145
 	p.Root = CFrame.new(0, l1 * math.cos(math.rad(h)) + l2 * math.cos(math.rad(h - k)) - l1 - l2 + 0.4 * genoux, 0) * (bassin or CFrame.identity)
 	for _, cote in { "Left", "Right" } do
-		p[cote .. "Hip"], p[cote .. "Knee"], p[cote .. "Ankle"] = A(h, 0, cote == "Left" and -4 or 4), A(-k), A((k - h) * (1 - genoux) - 62 * genoux)
+		p[cote .. "Hip"], p[cote .. "Knee"], p[cote .. "Ankle"] = A(h, 0, cote == "Left" and -4 or 4), A(-k), A((k - h) * (1 - genoux) - (bete and 46 or 62) * genoux)
 	end
 	if c and c.articulations and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle then -- chaque corps a ses jambes : on le descend jusqu'à toucher le sol
 		c.auSol = c.auSol or auSol(c)
@@ -2303,11 +2311,12 @@ function UI.dormir(t, c)
 	if c and c.genre == "bouffon" and c.articulations and c.articulations.Root then
 		return pantinEndormi(t, c)
 	end
+	local bras = c and c.sabots and 34 or 16 -- les siens sont plus longs : ils passeraient sous le plancher
 	local souffle, sursaut = math.sin(t * 1.35), fondu(8.6, 8.7, t % 9) * (1 - fondu(8.75, 9, t % 9))
 	return agenouiller({
 		Waist = A(-20 + souffle * 3 + sursaut * 6),
 		Neck = A(-34 + souffle * 2 + sursaut * 14, 0, 7),
-		LeftShoulder = A(16 + souffle * 2, 0, -8), RightShoulder = A(16 + souffle * 2, 0, 8), LeftElbow = A(16), RightElbow = A(16),
+		LeftShoulder = A(bras + souffle * 2, 0, -8), RightShoulder = A(bras + souffle * 2, 0, 8), LeftElbow = A(bras), RightElbow = A(bras),
 	}, c, 1)
 end
 -- Le chasseur a gagné : il se ramasse, il rugit les bras ouverts, puis il rit en montrant la cage du doigt.
@@ -2328,7 +2337,7 @@ end
 -- Les larmes. Le chemin d'une larme sur chaque visage sculpté, de la paupière au menton, depuis le centre de l'œil droit : outils/sculpture/corps/joues.py.
 local J = Vector3.new
 local JOUES = {
-	cerf = { J(-0.03, -0.03, -0.18), J(-0.01, -0.08, -0.03), J(-0.06, -0.14, -0.11), J(-0.06, -0.19, -0.02), J(-0.07, -0.25, -0), J(-0.1, -0.3, -0.11), J(-0.11, -0.36, -0.42) },
+	cerf = { J(-0.05, -0.1, -0.05), J(-0.06, -0.12, -0.12), J(-0.07, -0.14, -0.14), J(-0.06, -0.19, -0.16), J(-0.08, -0.25, -0.24), J(-0.1, -0.3, -0.37), J(-0.12, -0.36, -0.45) }, -- la larme perle au bord de l'orbite vide
 	bouffon = { J(0, -0.03, -0.04), J(-0.01, -0.11, -0.07), J(-0.02, -0.2, 0.12), J(-0.03, -0.29, 0.01), J(-0.04, -0.38, 0.02), J(-0.04, -0.46, 0.24), J(-0.05, -0.55, 0.36) },
 	creature = { J(0, -0.02, -0), J(-0.01, -0.1, -0.13), J(-0.01, -0.18, -0.13), J(-0.02, -0.26, -0.11), J(-0.01, -0.34, 0.03), J(-0.03, -0.42, 0.02), J(-0.03, -0.5, 0.05) },
 }

@@ -438,13 +438,19 @@ DANSES.allures = {
 	cerf = function(p, c, s, k, pas, t) -- penché, la tête en avant, les épaules qui roulent
 		local course, choc = math.clamp((c.v - 15) / 6, 0, 1), math.max(math.cos(2 * (c.phase or 0) - 0.5), 0) ^ 3 * pas
 		local function jambe(sens)
+			local leve = math.max(k * sens, 0) * pas
+			if c.sabots then -- genou en avant, jarret en arrière : le canon se replie en l'air, et le sabot pousse du bout avant de quitter le sol
+				local h = 5 + s * sens * (25 + course * 7) * pas + leve * 11
+				local g = 7 + leve * (38 + course * 14)
+				return { h, g, g - h - leve * 34 - math.max(-s * sens, 0) * 13 * pas, -sens * 3 }
+			end
 			local h = 13 + s * sens * (30 + course * 8) * pas
 			return { h, 20 + math.max(k * sens, 0) * (44 + course * 18) * pas, nil, -sens * 3 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
-		local buste = 13 + course * 6 + choc * 4 + c.souffle * 3
+		local buste = (c.sabots and 3 or 13) + course * 6 + choc * 4 + c.souffle * 3
 		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2 + c.fixe * 9, c.guette + s * 7 * pas, c.casse + 11 * (1 - pas) * (1 - c.fixe)) -- au repos, la tête penche ; dès qu'il a vu quelqu'un, elle se redresse
-		p.LeftShoulder, p.LeftElbow = A(20 - s * 32 * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A(24 + math.max(-s, 0) * 26 * pas)
+		p.LeftShoulder, p.LeftElbow = A((c.sabots and 8 or 20) - s * (c.sabots and 25 or 32) * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A((c.sabots and 12 or 24) + math.max(-s, 0) * 26 * pas)
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
 		p.RightWrist = A(-56 + pas * 26, -10 - pas * 24, 0) -- à l'arrêt, la hache pend ; en marche, la lame de biais : on la voit de face
 	end,
@@ -1179,7 +1185,7 @@ do
 		if j == joueur and double:GetAttribute("Sculpte") and MAINS.ganter then
 			MAINS.ganter(double)
 		end
-		corpsAnimes[double] = { corps = double, genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { corps = double, genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, sabots = cerf and not double:GetAttribute("Chasseur") and double:GetAttribute("Sculpte") ~= nil, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then
@@ -1232,7 +1238,7 @@ do
 				local geste, t, force = gesteDe(c.joueur)
 				if geste then
 					local p = geste[2](t, c)
-					if c.genre == "creature" and p.Root and p.LeftHip and geste ~= POSES.mur then
+					if (c.genre == "creature" or c.sabots) and p.Root and p.LeftHip and geste ~= POSES.mur then
 						UI.ancrer(p, c, 2)
 					elseif p.Root and p.LeftHip and geste[1] < math.huge then
 						p.Root += Vector3.yAxis * (2.29 - c.l1 - c.l2) * (1 - p.LeftHip.UpVector.Y) -- `plier` compte sur des jambes de 2,29 ; celles des sculptures sont plus longues

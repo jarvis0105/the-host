@@ -36,7 +36,10 @@ function assembler(m,ou){const L=new Map(),W=new Map(),fait=new Map();for(const 
  return m.desc().filter(x=>/Part$/.test(x.c)&&x.pr.Size).map(x=>[x,pl(x)])}
 const pas=()=>{RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03);for(const d of cerf.desc())if(d.c==="AnimationConstraint")d.pr.Transform=new M.CF();(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(.03)};
 g.joueur.SetAttribute("Pose",undefined);pas();{const l=[];for(const[r,x0]of[[180,0],[215,8],[90,16]])for(const[x,c]of assembler(cerf,new M.CF(new M.V(x0,60,0)).mul(M.G.t.CFrame.Angles(0,(r-180)*Math.PI/180,0)))){const q=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=q}fs.writeFileSync("ramure.json",JSON.stringify(l));if(!process.env.SCULPTURES){const n=l.length/3,c=l.slice(0,n),av=p=>p.p[2]-p.s[2]/2,h=c.find(p=>p.n==="Fakehead"),y=c.filter(p=>p.n==="Eyes"&&av(p)<av(h));if(y.length!==2)throw Error("yeux du cerf visibles de face : "+y.length)}const y=l.filter(p=>p.n==="Bois").map(p=>p.p[1]);console.log("bois",y.length/3,"cou",l.filter(p=>p.n==="Cou").length/3,"haut",(Math.max(...y)-56.35).toFixed(1))}const ou=(x,z=0)=>new M.CF(new M.V(x,60,z));
-const pieds=l=>Math.min(...l.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y)),sol=pieds(assembler(cerf,ou(0)));
+// Le cerf sculpté a le jarret haut : l'articulation du pied monte et descend, c'est la corne qui doit toucher. On suit les vrais sommets du sabot (l'import a fait faire un demi-tour à la pièce).
+const cornes=new Map(),corne=nom=>{if(!cornes.has(nom)){const[m,q]=nom.split("/"),b=fs.readFileSync(M.D+"modeles/monstres/"+m+".glb"),l=b.readUInt32LE(12),j=JSON.parse(b.subarray(20,20+l)),a=j.accessors[j.meshes[j.nodes.find(n=>n.name===q).mesh].primitives[0].attributes.POSITION],o=28+l+(j.bufferViews[a.bufferView].byteOffset||0)+(a.byteOffset||0),c=a.min.map((v,i)=>(v+a.max[i])/2),V=[];
+ for(let i=0;i<a.count;i++){const p=[0,1,2].map(k=>(b.readFloatLE(o+12*i+4*k)-c[k])*1.2);if(p[1]<(a.min[1]-c[1])*1.2+.45)V.push([-p[0],p[1],-p[2]])}cornes.set(nom,V)}return cornes.get(nom)};
+const pieds=l=>{const s=l.filter(([x])=>/^cerf.*Foot$/.test(x.pr.Maille||""));return s.length?Math.min(...s.map(([x,c])=>c.p.Y+Math.min(...corne(x.pr.Maille).map(p=>c.r[3]*p[0]+c.r[4]*p[1]+c.r[5]*p[2])))):Math.min(...l.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y))},sol=pieds(assembler(cerf,ou(0)));
 const L=[["flair",.4],["eternue",.7],["eternue",.85],["charge",.5],["piege",.3],["cadenas",.75],["embuscade",.6],["mur",.4],["mur",1.2],["prise",.5],["victoire",1.2],["victoire",5.6],["boude",.7],["dort",2.2],["statue",3],["dort",4.8]];
 const listes=[[],[]];L.forEach(([n,q],k)=>{g.joueur.SetAttribute("PoseA",t-q);g.joueur.SetAttribute("Pose",n);pas();const cote=k<7?0:1,l=assembler(cerf,ou((k%7)*-5.6));for(const[x,c]of l){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(listes[cote],x);x.pr.CFrame=s}
  const e=pieds(l)-sol;console.log(n,q,"pieds",e.toFixed(2),Math.abs(e)>.25&&n!=="mur"&&n!=="dort"?"<<< ECART":"");if(n==="dort"){const b=([x,c])=>c.p.Y-[0,1,2].reduce((s,j)=>s+Math.abs(c.r[3+j])*[x.pr.Size.X,x.pr.Size.Y,x.pr.Size.Z][j]/2,0),g=l.filter(([x])=>process.env.SCULPTURES?/LowerTorso|UpperLeg|LowerLeg/.test(x.pr.Maille||""):/LowerTorso|UpperLeg|LowerLeg/.test(x.pr.Name)).map(b),pi=Math.min(...l.filter(([x])=>/Foot/.test(process.env.SCULPTURES?x.pr.Maille||"":x.pr.Name)).map(b)),h=Math.min(...g)-pi;console.log("dort : genoux ou bassin à",h.toFixed(2),"du sol",h>.35?"<<< IL FLOTTE":"")}});
@@ -50,18 +53,19 @@ const w0=M.G.t.task.wait;const d0=t;M.G.t.task.wait=()=>{const s=t-d0;if(vus.len
 const N=M.G.t.Instance.new;M.G.t.Instance.new=(...q)=>{const x=N(...q);if(q[0]==="WorldModel")vig=x;return x};
 try{ev.ev.OnClientEvent.tirer("prise",raton,mou,"Ana : EN CAGE");console.log("prise : vues",vus.length,"corps mou rendu visible :",mou.desc().filter(x=>/Part$/.test(x.c)).every(x=>!x.pr.LocalTransparencyModifier))}catch(e){console.log("ERREUR prise",e.message.slice(0,300))}
 // La marche : debout, tête droite, un pied au sol à chaque instant, à toutes les allures.
-{const T=M.G.t.CFrame,l=[];let rang=0;
+{const T=M.G.t.CFrame,l=[],cycle=[];let rang=0;
 const hache=corps("Hache"),HM=hache.desc().filter(x=>x.pr.Size),bas=HM.map(x=>x.pr.CFrame.p.Y-x.pr.Size.Y/2),haut=HM.map(x=>x.pr.CFrame.p.Y+x.pr.Size.Y/2),mil=new M.CF(new M.V(0.28,(Math.min(...bas)+Math.max(...haut))/2,0));
 g.joueur.SetAttribute("Pose",undefined);g.joueur.SetAttribute("Geste",undefined);
 const essais=[["CorpsCarry","intrus",0],["CorpsCarry","intrus",8,"discret"],["CorpsCarry","intrus",14],["CorpsCarry","intrus",22,"sprint"],["CorpsChasseur","proprio",0],["CorpsChasseur","proprio",18],["CorpsChasseur","proprio",18,"coup"]];
 for(const[nom,role,v,allure]of essais){for(const x of[...pe.ch])if(x.pr.Name==="Deguisement")x.ecrit("Parent",null);
  const m=pret(nom);m.pr.Name="Corps";m.SetAttribute("Role",role);m.ecrit("Parent",mk("Folder","Deguisement",pe));g.joueur.SetAttribute("Allure",allure);
- const repos=assembler(m,ou(0)),solR=Math.min(...repos.filter(([x])=>/Foot$/.test(x.pr.Name)).map(([,c])=>c.p.Y));
+ const repos=assembler(m,ou(0)),solR=pieds(repos);
  hr.pr.Anchored=false;hr.pr.AssemblyLinearVelocity=new M.V(0,0,-v);let pire=0,tete=0,buste=0;
  const tic=()=>{t+=.03;RS.pr.Heartbeat?.tirer(.03);RS.ev?.Heartbeat?.tirer(.03);(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(.03)};
  for(let k=0;k<20;k++)tic();
  if(allure==="coup")g.joueur.SetAttribute("Geste",t);
  for(let k=0;k<60;k++){tic();const L=assembler(m,ou(0)),de=n=>L.find(([x])=>x.pr.Name===n)[1];
+  if(process.env.CYCLE&&role==="proprio"&&(v===18&&!allure&&k<32&&k%4===0||v===0&&k===5)){const cx=(v?k/4+1:0)*7;for(const[x,c]of assembler(m,ou(cx))){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(cycle,x);cycle.at(-1).cx=cx;x.pr.CFrame=s}fs.writeFileSync("cycle.json",JSON.stringify(cycle))} // CYCLE=1 : un pas entier du chasseur, à photographier de côté avec poses.py
   pire=Math.max(pire,Math.abs(pieds(L)-solR));const av=c=>Math.asin(-c.r[5])*57.3;tete=Math.max(tete,Math.abs(av(de("Head"))));buste=Math.max(buste,Math.abs(av(de("UpperTorso"))));
   if([3,8,13].includes(k)&&!(v===0&&k>3)){for(const[x,c]of assembler(m,ou(rang*-4.6))){const s=x.pr.CFrame;x.pr.CFrame=c;sortie(l,x);x.pr.CFrame=s}
    if(role==="proprio"&&m.GetAttribute("Sculpte")){const a=m.GetAttribute("Arme");if(a){const p=JSON.parse(fs.readFileSync(M.D+"modeles/monstres/"+m.GetAttribute("Sculpte")+".json")).pieces.find(x=>x.n==="Arme").t,x=mk("MeshPart","Arme");x.pr.Maille=m.GetAttribute("Sculpte")+"/Arme";x.pr.Size=new M.V(...p.map(v=>v*1.2));x.pr.Color=M.G.t.Color3.new(1,1,1);x.pr.Transparency=0;x.pr.CFrame=assembler(m,ou(rang*-4.6)).find(([x])=>x.pr.Name==="RightHand")[1].mul(a);sortie(l,x)}rang++}

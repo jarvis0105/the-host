@@ -2060,8 +2060,8 @@ C.Chasseurs = {
 -- Les chasseurs sculptés (modeles/monstres/*.glb), envoyés une fois sur Roblox : leurs numéros sont Modeles3D, dans Config. Sans eux, les corps en cubes restent.
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
-	cerf = { Waist = V(0.003, 0.935, 0.085), Neck = V(0.042, 2.62, 0.05), Left = { V(-0.59, 2.51, 0.424), V(-0.825, 1.069, 0.424), V(-0.907, -0.38, 0.352), V(-0.274, 0.128, 0.049), V(-0.378, -1.29, 0.049), V(-0.419, -2.975, 0.049) }, Right = { V(0.963, 2.327, 0.288), V(1.201, 0.866, 0.288), V(1.28, -0.508, 0.22), V(0.315, 0.128, -0.128), V(0.417, -1.262, -0.128), V(0.458, -2.957, -0.128) },
-		yeux = { V(0.181, 3.422, -1.124), V(-0.251, 3.431, -1.151) }, rayon = 0.034, couleur = rgb(255, 26, 10), machoire = V(-0.054, 2.935, -0.286), oreille = V(0.38, 3.727, -0.685) },
+	cerf = { Waist = V(0.003, 0.935, 0.085), Neck = V(0.046, 2.452, -0.503), Left = { V(-0.749, 2.536, -0.172), V(-0.993, 0.951, -0.172), V(-1.079, -0.643, -0.247), V(-0.274, 0.128, 0.049), V(-0.374, -1.172, -0.451), V(-0.414, -2.092, 0.489) }, Right = { V(1.144, 2.281, -0.179), V(1.392, 0.674, -0.179), V(1.474, -0.838, -0.25), V(0.315, 0.128, -0.128), V(0.415, -1.172, -0.628), V(0.455, -2.092, 0.312) },
+		yeux = { V(0.33, 2.853, -1.684), V(-0.277, 2.853, -1.684) }, rayon = 0.038, couleur = rgb(255, 26, 10), machoire = V(0.026, 2.687, -1.207), oreille = V(0.402, 3.033, -1.128) },
 	bouffon = { Waist = V(0, 1.599, 0.037), Neck = V(0.047, 2.915, -0.429), Left = { V(-0.552, 2.614, -0.751), V(-0.799, 1.379, -0.751), V(-0.88, 0.223, -0.82), V(-0.184, 0.713, -0.295), V(-0.322, -0.818, -0.295), V(-0.373, -2.876, -0.274) }, Right = { V(0.564, 2.579, -0.335), V(0.789, 1.454, -0.335), V(0.861, 0.41, -0.436), V(0.277, 0.713, -0.148), V(0.404, -0.707, -0.148), V(0.478, -2.729, -0.131) },
 		yeux = { V(0.349, 3.544, -1.296), V(0.152, 3.544, -1.296) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
 	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
@@ -2126,7 +2126,7 @@ function C.charger(numeros, patience)
 	end
 end
 -- Les morceaux portés par la tête. VISAGES : une seule tête visible à la fois. CHARNIERES : { ce qu'il faut dans STATURES, le pivot, axe de rotation vers X }.
-local PORTES = { Palais = true, Crocs = true, Cou = true } -- simplement fixés à la tête
+local PORTES = { Palais = "Head", Crocs = "Head", Cou = "Head", Criniere = "UpperTorso" } -- simplement fixés
 local VISAGES = { Quart = true, Mi = true, Trois = true, Cri = true }
 local function oreille(cote)
 	return { "oreille", function(d)
@@ -2178,7 +2178,7 @@ local function sculpter(corps, id, pieces, accrocher, nez)
 			corps:SetAttribute("Arme", CFrame.new(-centre[corps.RightHand]) * q[3])
 			continue
 		end
-		local membre, p = corps:FindFirstChild((charniere or visage or PORTES[q[1]]) and "Head" or q[1]), q[2]:Clone()
+		local membre, p = corps:FindFirstChild((charniere or visage) and "Head" or PORTES[q[1]] or q[1]), q[2]:Clone()
 		if visage then
 			p.Transparency = 1 -- la même tête, la gueule de plus en plus ouverte : le client en montre une à la fois (UI.vivant, UI.jumpscare)
 		end
@@ -2203,7 +2203,7 @@ local function sculpter(corps, id, pieces, accrocher, nez)
 		accrocher(corps, { T }, { Name = "Eyes", Size = Vector3.one * d.rayon * 2 * STATURE, Color = d.couleur, Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(y) - tete), "Details")
 	end
 	if nez then -- Rodolf : le nez rouge, au bout du museau
-		accrocher(corps, { T }, { Name = "Nez", Size = Vector3.one * 0.34, Color = rgb(255, 34, 30), Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(V(-0.06, 2.84, -2.12)) - tete), "Details")
+		accrocher(corps, { T }, { Name = "Nez", Size = Vector3.one * 0.34, Color = rgb(255, 34, 30), Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(V(0.026, 2.5, -2.56)) - tete), "Details")
 	end
 	return grandir((pieces.yeux or d.yeux)[1]).Y - tete.Y
 end
