@@ -2682,7 +2682,7 @@ return function(o)
 			end
 		end
 		if m.proprio then
-			o.alerte({ m.proprio }, "Il est à terre : capture-le ! (maintiens E)", ROUGE, 3)
+			o.alerte({ m.proprio }, "Il est à terre : capture-le !", ROUGE, 3)
 		end
 		task.delay(CONFIG.DureeATerre, function()
 			if o.manche() == m and not m.finie and e.aTerre == ancre and m.intrus[joueur] == "aterre" then
@@ -3219,7 +3219,7 @@ return function(o)
 		tableau:SetAttribute("Sommeil", nil)
 		for j, s in m.intrus do
 			if s ~= "parti" then
-				o.alerte({ j }, chasseur().nom .. " est réveillé… COUREZ !", ROUGE, 2.5)
+				o.alerte({ j }, chasseur().nom .. " est réveillé… COURS !", ROUGE, 2.5)
 			end
 		end
 		local h = racine(m.proprio)

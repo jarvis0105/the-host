@@ -209,7 +209,7 @@ return function(o)
 		if not (e and a) then
 			return
 		elseif not e.chargeOk then
-			o.alerte({ joueur }, "Ta fiche se charge encore…", nil, 2)
+			o.alerte({ joueur }, "Ta sauvegarde se charge…", nil, 2)
 			return
 		end
 		local function payer()
@@ -299,7 +299,7 @@ return function(o)
 				prime += CONFIG.Rangs[i].pieces
 			end
 			o.gagner(joueur, prime, "rang")
-			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " ! Un point de talent à placer (menu, Quêtes). Le chasseur progresse aussi", OR, 5)
+			o.alerte({ joueur }, "Nouveau rang : " .. CONFIG.Rangs[k].nom .. " ! Un point de talent t'attend (menu, Quêtes)", OR, 5)
 		end
 	end
 	local function points(e) -- les points de talent pas encore placés
@@ -395,7 +395,7 @@ return function(o)
 		local code = saisi:upper()
 		local montant = CODES[code]
 		if not e.chargeOk then
-			o.alerte({ joueur }, "Ta fiche se charge encore…", nil, 2)
+			o.alerte({ joueur }, "Ta sauvegarde se charge…", nil, 2)
 		elseif not montant then
 			o.alerte({ joueur }, "Ce code n'existe pas", nil, 2)
 		elseif e.codes[code] then
@@ -427,7 +427,7 @@ return function(o)
 		elseif pack.id == 0 then
 			o.alerte({ joueur }, "Bientôt disponible !", OR, 2)
 		elseif not (etat[joueur] and etat[joueur].chargeOk and magasin) then
-			o.alerte({ joueur }, "Achats impossibles tant que ta fiche n'est pas chargée", nil, 2.5)
+			o.alerte({ joueur }, "Un instant : ta sauvegarde se charge", nil, 2.5)
 		else
 			MarketplaceService:PromptProductPurchase(joueur, pack.id)
 		end

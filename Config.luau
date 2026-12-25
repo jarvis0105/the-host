@@ -303,19 +303,19 @@ local CONFIG = {
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
-		sommeil = "Sous le temps : son sommeil. Arrête de courir, la jauge redescend. Pleine, il se lève.",
-		butin = "Le butin brille en or sous ta lampe ({lampe}). Pour le voler, {tenir}.",
-		gros = "Trop gros pour ton sac ! Seul, on avance au pas et tout craque. À deux, ça roule.",
-		sac = "Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.",
-		proche = "Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit, sauf sac plein.",
-		poursuite = "Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.",
-		touche = "Un piège te blesse et fait tomber du butin. Une livraison soigne une blessure.",
-		narguer = "Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.",
-		souffle = "À bout de souffle ! Marche un instant, il revient vite.",
-		copain = "Un copain est à terre. Va près de lui et {tenir} pour le relever.",
-		lancer = "Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.",
-		cadran = "Un arc autour du centre : un bruit, dans ton dos ou sur le côté. Tourne-toi vers lui.",
-		cachette = "Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.",
+		sommeil = "Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.",
+		butin = "Ce qui brille en or se vole : {tenir}.",
+		gros = "Trop gros pour ton sac. À deux, ça roule.",
+		sac = "Sac lourd, raton lent. Fais plusieurs voyages.",
+		proche = "Courir s'entend. En discret ({discret}), silence… sauf sac plein.",
+		poursuite = "Sors de sa vue, puis cache-toi dans une armoire.",
+		touche = "Un piège blesse. Une livraison soigne.",
+		narguer = "Danse sous son nez : il te suit, et ça paie.",
+		souffle = "À bout de souffle ! Marche un peu.",
+		copain = "Copain à terre ! Près de lui, {tenir}.",
+		lancer = "Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.",
+		cadran = "Cet arc montre un bruit. Tourne-toi vers lui.",
+		cachette = "Fouille les armoires, les lits, les baignoires.",
 	},
 	-- Les signaux de la roue (B maintenu) : offerts, lus par les ratons seulement. Pour jouer ensemble sans micro. `anim` : le geste, une animation livrée par Roblox.
 	Signaux = {
@@ -333,12 +333,12 @@ local CONFIG = {
 	PrimePremiere = 100, -- pièces, à la toute première livraison
 	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
 	Tuto = {
-		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entrez dans la maison et volez assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
+		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entre dans la maison et vole assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
 		{ "1. Trouve le butin", "raton3", { "lampe", "Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit, ou deux pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
-		{ "5. Jouez ensemble", "raton5", { "danse", "{emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
+		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton. Un seul coup du chasseur te met à terre, ou deux pièges." }, { "h_terre", "Un copain à terre ? Va près de lui et {tenir} pour le relever." }, { "h_pris", "Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir." } },
+		{ "5. Joue avec les autres", "raton5", { "danse", "{emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton du poing" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
@@ -407,7 +407,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
-CONFIG.Dehors3D = 0 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
+CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
@@ -471,7 +471,7 @@ CONFIG.Modeles3D = {
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
 CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, berceuse = 0 }
+CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, berceuse = 102434961049318 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
 	victoire = 101075010379028,
@@ -637,21 +637,21 @@ Vole pour 250 $ de butin|Steal $250 of loot
 Touche le cerf 3 fois|Hit the deer 3 times
 Gagne une partie|Win a round
 Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
-Sous le temps : son sommeil. Arrête de courir, la jauge redescend. Pleine, il se lève.|Under the timer: his sleep. Stop running and it goes down. If it fills up, he gets up.
-Le butin brille en or sous ta lampe ({lampe}). Pour le voler, {tenir}.|Loot glows gold under your flashlight ({lampe}). To steal it, {tenir}.
-Trop gros pour ton sac ! Seul, on avance au pas et tout craque. À deux, ça roule.|Too big for your bag! Alone you crawl and everything creaks. With two, it rolls.
-Plus ton sac est lourd, plus tu es lent. Livre en plusieurs voyages.|The heavier your bag, the slower you are. Make several trips.
-Il entend ta course de loin. En discret ({discret}), tu ne fais aucun bruit, sauf sac plein.|He hears you run from afar. Sneaking ({discret}) is silent, unless your bag is full.
-Coupe sa vue : tourne, passe une porte, cache-toi dans une armoire.|Break his sight: turn, go through a door, hide in a wardrobe.
-Un piège te blesse et fait tomber du butin. Une livraison soigne une blessure.|A trap wounds you and drops loot. A delivery heals a wound.
-Un copain est chargé ? Danse sous le nez du chasseur : il te suit, et ça paie.|A friend is loaded? Dance in the hunter's face: he follows you, and it pays.
-À bout de souffle ! Marche un instant, il revient vite.|Out of breath! Walk a moment, it comes back fast.
-Un copain est à terre. Va près de lui et {tenir} pour le relever.|A friend is down. Get close and {tenir} to revive them.
-Lance-le ({frapper}). Sur le chasseur, ça l'étourdit ; ailleurs, le bruit l'attire.|Throw it ({frapper}). It stuns the hunter; anywhere else, the noise lures him.
-Un arc autour du centre : un bruit, dans ton dos ou sur le côté. Tourne-toi vers lui.|An arc around the center: a noise, behind you or to the side. Turn towards it.
-Ils se cachent dans les armoires, sous les lits, dans les baignoires. Fouille.|They hide in wardrobes, under beds, in bathtubs. Search.
+Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.|This bar is his sleep. Stop running and it drops.
+Ce qui brille en or se vole : {tenir}.|If it glows gold, steal it: {tenir}.
+Trop gros pour ton sac. À deux, ça roule.|Too big for your bag. Carry it together.
+Sac lourd, raton lent. Fais plusieurs voyages.|Heavy bag, slow raccoon. Make several trips.
+Courir s'entend. En discret ({discret}), silence… sauf sac plein.|Running is loud. Sneak ({discret}) for silence… unless your bag is full.
+Sors de sa vue, puis cache-toi dans une armoire.|Break his line of sight, then hide in a wardrobe.
+Un piège blesse. Une livraison soigne.|Traps wound. Deliveries heal.
+Danse sous son nez : il te suit, et ça paie.|Dance in front of him: he follows you, and it pays.
+À bout de souffle ! Marche un peu.|Out of breath! Walk a little.
+Copain à terre ! Près de lui, {tenir}.|Friend down! Next to them, {tenir}.
+Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.|Throw it ({frapper}): hit him to stun him, miss to lure him.
+Cet arc montre un bruit. Tourne-toi vers lui.|This arc shows a noise. Turn toward it.
+Fouille les armoires, les lits, les baignoires.|Search wardrobes, beds and bathtubs.
 Tu es un raton voleur|You are a raccoon burglar
-Entrez dans la maison et volez assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
+Entre dans la maison et vole assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
 Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille.|The hunter is asleep. Every noise fills his gauge: when it's full, he wakes up.
 En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
 1. Trouve le butin|1. Find the loot
@@ -667,7 +667,7 @@ Courir ({courir}) s'entend de loin.|Running ({courir}) is heard from afar.
 Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte.|Sneaking ({discret}) is silent, unless your bag is full: it jingles.
 Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire.|Is he chasing you? Break his sight, then hide: wardrobe, bed, bathtub.
 4. Reste en vie|4. Stay alive
-Un cœur par raton : il rougit quand l'un de vous est à terre. Un seul coup du chasseur suffit, ou deux pièges.|One heart per raccoon: it turns red when one of you is down. One hit from the hunter is enough, or two traps.
+Un cœur par raton. Un seul coup du chasseur te met à terre, ou deux pièges.|One heart per raccoon. One hit from the hunter knocks you down, or two traps.
 Un copain à terre ? Va près de lui et {tenir} pour le relever.|Friend down? Get close and {tenir} to revive them.
 Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir.|If captured, you go to a cage in the basement. A friend can open it.
 croix, haut|D-pad up
@@ -1079,7 +1079,7 @@ Le lieu le plus demandé l'emporte, sinon c'est le hasard.|The most requested pl
 Boîte à musique|Music box
 Remonter la berceuse|Wind up the lullaby
 La berceuse joue… Il dort plus profond.|The lullaby plays… He sleeps deeper.
-La berceuse joue. Il vient l'écouter : éloignez-vous !|The lullaby plays. He's coming to listen: get away!
+La berceuse joue. Il arrive : éloigne-toi !|The lullaby plays. He's coming: get away!
 Avec cette alarme, plus rien ne l'endort !|With this alarm, nothing can put him to sleep!
 Il s'est endormi devant la boîte… Plus un bruit.|He fell asleep by the box… Not a sound.
 Il était trop loin pour s'endormir.|He was too far away to fall asleep.
@@ -1125,8 +1125,8 @@ Carrière|Career
 Talents|Talents
 Talents ({n})|Talents ({n})
 Payée|Paid
-Ta fiche se charge encore.|Your profile is still loading.
-Ta fiche se charge encore…|Your profile is still loading…
+Ta sauvegarde se charge.|Your profile is still loading.
+Ta sauvegarde se charge…|Your profile is still loading…
 Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans {x}|Paid automatically as soon as they're done. Three new ones in {x}
 Muet|Mute
 Moyen|Medium
@@ -1208,7 +1208,7 @@ Reviens chaque jour : le cadeau grossit pendant sept jours. Un jour manqué, et 
 Jour {n}|Day {n}
 Jour {n} d'affilée. Reviens demain, il grossira.|Day {n} in a row. Come back tomorrow, it will grow.
 Cadeau d'aujourd'hui déjà dans ta poche.|Today's gift is already in your pocket.
-Ta fiche se charge encore : le cadeau arrive avec elle.|Your profile is still loading: the gift comes with it.
+Ta sauvegarde se charge : le cadeau arrive avec elle.|Your profile is still loading: the gift comes with it.
 Un code ne sert qu'une fois par joueur. On les annonce sur la page du jeu.|Each code works once per player. They're announced on the game page.
 Ton code|Your code
 Valider|Confirm
@@ -1266,14 +1266,14 @@ Sauvegarde injoignable : reviens plus tard, rien n'est perdu|Saving is unreachab
 Il te manque {n} pièces. Va voler quelque chose !|You're {n} coins short. Go steal something!
 Tes poches sont pleines : {n} au maximum|Your pockets are full: {n} max
 Offert au rang {x} : vole encore un peu|Given at rank {x}: steal a little more
-Rang {x} ! Un point de talent à placer (menu, Quêtes). Le chasseur progresse aussi|Rank {x}! One talent point to spend (menu, Quests). The hunter improves too
+Rang {x} ! Un point de talent t'attend (menu, Quêtes)|Rank {x}! A talent point awaits (menu, Quests)
 Succès : {x}|Achievement: {x}
 Quête finie : {x}|Quest done: {x}
 Ce code n'existe pas|This code doesn't exist
 Tu as déjà utilisé ce code|You already used this code
 Code accepté : +${n}|Code accepted: +${n}
 Bientôt disponible !|Coming soon!
-Achats impossibles tant que ta fiche n'est pas chargée|You can't buy until your profile is loaded
+Un instant : ta sauvegarde se charge|One moment: your save is loading
 {x} : c'est à toi, merci !|{x}: it's yours, thank you!
 {x} ! Merci pour ton soutien|{x}! Thanks for your support
 Le voyage a raté. Réessaie dans un instant.|The trip failed. Try again in a moment.
@@ -1322,7 +1322,7 @@ Ils ont sorti du butin : {x}|They got loot out: {x}
 Capturer / Relever|Capture / Revive
 Debout ! On file !|Up! Let's go!
 À terre ! Un copain peut te relever…|You're down! A friend can revive you…
-Il est à terre : capture-le ! (maintiens E)|He's down: capture him! (hold E)
+Il est à terre : capture-le !|He's down: capture him!
 Tu te relèves de justesse !|You get back up just in time!
 {x} est en pleine forme|{x} is in great shape
 Tu es déjà en pleine forme|You're already in great shape
@@ -1334,7 +1334,7 @@ Tous tes pièges sont posés ({x})|All your traps are set ({x})
 Piège à loup|Bear trap
 Désamorcer|Disarm
 Aucun objet à enchaîner ici|Nothing to chain here
-{x} est réveillé… COUREZ !|{x} is awake… RUN!
+{x} est réveillé… COURS !|{x} is awake… RUN!
 Il dort : ne le réveille pas !|He's asleep: don't wake him!
 Un placard claque : il va voir|A cupboard slams: he goes to look
 {x} se rendort… Plus un bruit.|{x} goes back to sleep… Not a sound.
@@ -1368,7 +1368,7 @@ DÉFENSE D'ENTRER !|KEEP OUT!
 Tu as déjà un marteau !|You already have a hammer!
 Un marteau ! {n} coups avant qu'il casse|A hammer! {n} hits before it breaks
 Un reste de pizza : une blessure en moins|Leftover pizza: one wound less
-Un plan ! Le butin le plus proche brille à travers les murs|A map! The nearest loot glows through the walls
+Un plan ! Le butin le plus proche se voit à travers les murs|A map! The nearest loot glows through the walls
 {n} pièces au fond du tiroir|{n} coins at the bottom of the drawer
 Réveil|Alarm clock
 Casserole|Saucepan
@@ -1459,7 +1459,7 @@ Fantôme stagiaire|Trainee ghost
 Il flotte et tient mal son pied de biche|Floats, and can't hold a crowbar
 Le petit du patron|The boss's kid
 Il dort debout. Surtout, ne pas le réveiller|Sleeps standing up. Do not wake him
-5. Jouez ensemble|5. Play together
+5. Joue avec les autres|5. Play with the others
 {emote} ouvre la roue : des signaux que seuls les ratons voient, et tes emotes.|{emote} opens the wheel: signals only raccoons can see, and your emotes.
 Le gros lot se porte à deux. Il vaut une fortune.|The big prize takes two to carry. It is worth a fortune.
 Fais du bruit loin des copains : le chasseur te suivra, toi.|Make noise away from your friends: the hunter will follow you.
@@ -1516,11 +1516,11 @@ Moisissure|Mold
 Moisi|Mold
 Recouvre le butin proche, long à gratter|Covers nearby loot, slow to scrape off
 CLAC ! {a}|SNAP! {a}
-ALARME ! Finissez vite !|ALARM! Finish up, fast!
+ALARME ! Dépêche-toi !|ALARM! Hurry up!
 LA CHASSE EST BONNE|A GOOD HUNT
 ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!
-Entrez par la porte. Les camionnettes attendent derrière.|Go in through the front door. The vans wait out back.
-{x}. Volez {n} objets, chargez la camionnette.{y}|{x}. Steal {n} items, load the van.{y}
+Entre par la porte. Les camionnettes t'attendent derrière.|Go in through the front door. The vans wait out back.
+{x}. Vole {n} objets, charge la camionnette.{y}|{x}. Steal {n} items, load the van.{y}
 Les ratons gagnent !|The raccoons win!
 {x} gagne !|{x} wins!
 VICTOIRE !|VICTORY!

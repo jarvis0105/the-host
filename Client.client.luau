@@ -2624,6 +2624,7 @@ function EFFETS.bruit(perso)
 end
 function EFFETS.touche(mou)
 	UI.tituber(mou)
+	UI.vibrer("GameplayExplosion")
 	secousse = 1
 	flash(ROUGE, 0.35, 0.5)
 	gerbe("sang", (camera.CFrame * CFrame.new(0.3, -0.5, -2.6)).Position)
@@ -2662,6 +2663,7 @@ local function adversaire() -- la racine de l'ennemi le plus proche
 end
 function EFFETS.frappe(touche)
 	secousse = touche and 0.8 or 0.25
+	UI.vibrer("GameplayCollision")
 	local h = touche and adversaire()
 	if h then
 		local vers = camera.CFrame.Position - h.Position

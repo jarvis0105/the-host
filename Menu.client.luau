@@ -615,7 +615,7 @@ pages.quetes = { "QUÊTES", function(p)
 		gauche(texte(f, fini and "Payée" or "+" .. q.pieces, UDim2.fromOffset(110, 44), UDim2.fromOffset(720, 40), 34, fini and C.MOUSSE or C.JAUNE))
 	end
 	local reste = 86400 - os.time() % 86400
-	petit(p, (i.charge and "" or "Ta fiche se charge encore. ") .. "Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans " .. reste // 3600 .. " h " .. reste // 60 % 60 .. ".", UDim2.fromOffset(830, 26), UDim2.fromOffset(4, 468), 18, C.CREME)
+	petit(p, (i.charge and "" or "Ta sauvegarde se charge. ") .. "Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans " .. reste // 3600 .. " h " .. reste // 60 % 60 .. ".", UDim2.fromOffset(830, 26), UDim2.fromOffset(4, 468), 18, C.CREME)
 end, "h_quete" }
 
 ---------------------------------------------------------------- Réglages
@@ -910,7 +910,7 @@ pages.cadeaux = { "CADEAU DU JOUR", function(p)
 		icone(f, pris and "coche" or "cadeau", 62, UDim2.fromOffset(55, 82))
 		texte(f, "$" .. cadeau.base + cadeau.parJour * (k - 1), UDim2.new(1, 0, 0, 30), UDim2.fromOffset(0, 128), 28, C.JAUNE)
 	end
-	petit(p, i.charge and "Cadeau d'aujourd'hui déjà dans ta poche." or "Ta fiche se charge encore : le cadeau arrive avec elle.", UDim2.fromOffset(830, 24), UDim2.fromOffset(4, 262), 18, C.JAUNE)
+	petit(p, i.charge and "Cadeau d'aujourd'hui déjà dans ta poche." or "Ta sauvegarde se charge : le cadeau arrive avec elle.", UDim2.fromOffset(830, 24), UDim2.fromOffset(4, 262), 18, C.JAUNE)
 end, "cadeau" }
 pages.codes = { "CODES", function(p)
 	icone(p, "ticket", 130, UDim2.fromOffset(420, 90))

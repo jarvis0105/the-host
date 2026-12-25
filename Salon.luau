@@ -2131,7 +2131,7 @@ return function(o)
 			if CONFIG.Effets.berceuse > 0 then
 				air:Play()
 			end
-			dire(m.sommeil and "La berceuse joue… Il dort plus profond." or "La berceuse joue. Il vient l'écouter : éloignez-vous !", Color3.fromRGB(255, 205, 140))
+			dire(m.sommeil and "La berceuse joue… Il dort plus profond." or "La berceuse joue. Il arrive : éloigne-toi !", Color3.fromRGB(255, 205, 140))
 			local fin = os.clock() + R.duree
 			local appel = 0
 			while os.clock() < fin and encore() do

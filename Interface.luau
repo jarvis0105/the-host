@@ -139,6 +139,21 @@ function UI.taire(duree)
 		end
 	end
 end
+local vibreurs = {}
+function UI.vibrer(genre) -- manette et téléphone : « GameplayCollision », « GameplayExplosion », « UIClick »… Sans moteur, il ne se passe rien
+	if UI.secousses == false then
+		return
+	end
+	pcall(function()
+		local h = vibreurs[genre]
+		if not h then
+			h = Instance.new("HapticEffect")
+			h.Type, h.Parent = Enum.HapticEffectType[genre], workspace
+			vibreurs[genre] = h
+		end
+		h:Play()
+	end)
+end
 function UI.son(id, volume, vitesse, debut)
 	local s = Instance.new("Sound")
 	s.SoundId, s.Volume, s.SoundGroup, s.Parent = "rbxassetid://" .. id, volume or 0.6, UI.effets, script

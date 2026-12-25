@@ -2411,7 +2411,7 @@ local function preparerTiroirs(maison, rng)
 			elseif proche then
 				effetClient:FireClient(joueur, "reperage", { proche })
 				Economie.quete(joueur, "tiroir", 1)
-				alerte({ joueur }, "Un plan ! Le butin le plus proche brille à travers les murs", OCRE, 2.5)
+				alerte({ joueur }, "Un plan ! Le butin le plus proche se voit à travers les murs", OCRE, 2.5)
 			elseif contenu ~= "marteau" then
 				gagner(joueur, CONFIG.PiecesTiroir, "tiroir")
 				alerte({ joueur }, "+" .. CONFIG.PiecesTiroir .. " pièces au fond du tiroir", OCRE, 1.5)
@@ -3733,7 +3733,7 @@ local function alarmer(maison)
 	if manche.proprio then
 		vitesseProprio()
 	end
-	alerte(tousLesJoueurs(), "ALARME ! Finissez vite !", SANG, 3.5)
+	alerte(tousLesJoueurs(), "ALARME ! Dépêche-toi !", SANG, 3.5)
 end
 
 Partie = require(script.Parent:WaitForChild("Partie"))({
@@ -3910,7 +3910,7 @@ local function jouerManche(joueurs, rng, maison)
 		Partie.preparerJoueur(j, true)
 		changerAllure(j, "marche")
 		direRole(j, "")
-		alerte({ j }, "Entrez par la porte. Les camionnettes attendent derrière.", nil, 3.5)
+		alerte({ j }, "Entre par la porte. Les camionnettes t'attendent derrière.", nil, 3.5)
 		etape(j, 2, "Premiere manche lancee")
 	end
 	if proprio then
@@ -3943,7 +3943,7 @@ local function jouerManche(joueurs, rng, maison)
 	Partie.semer(lieux, quota, rng)
 	for _, j in joueurs do
 		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
-		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Volez " .. quota .. " objets, chargez la camionnette." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
+		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Vole " .. quota .. " objets, charge la camionnette." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
 	-- Un marteau oublié dans un coin, un second dans un tiroir.
 	poserMarteau(centre(pieces[rng:NextInteger(1, #pieces)]) + V(12, 0, 4.6), maison)
