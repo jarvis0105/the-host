@@ -213,7 +213,7 @@ def tete():
 def classes():
     ab=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);inter=np.maximum
     visiere=lambda P:inter(sup(P+np.stack([P[...,0]*0,P[...,0]**2*.22+np.clip(-P[...,2]-.8,0,1)*.1,P[...,0]*0],-1),(0,1.01,-.9),(.66,.035,.5),2.3),P[...,2]+.56)
-    lo,hi=(-1.25,.6,-1.7),(1.25,1.85,1.15);dome('Casquette.Calotte',(0,.93,.1),(.97,.6,.9),[(1.0,.06),(1.045,.05),(1.045,.2),(1.0,.21),(.985,.34),(.93,.52),(.82,.69),(.64,.83),(.42,.93),(.2,.985),(.11,.99),(.1,1.05),(.0,1.06)]);volume(('Casquette.Visiere',),visiere,lo,hi,.022,260)
+    lo,hi=(-1.25,.6,-1.7),(1.25,1.85,1.15);dome('Casquette.Calotte',(0,.93,.1),(.97,.6,.9),[(1.0,.02),(1.045,.05),(1.045,.2),(1.0,.21),(.985,.34),(.93,.52),(.82,.69),(.64,.83),(.42,.93),(.2,.985),(.11,.99),(.1,1.05),(.0,1.06)]);volume(('Casquette.Visiere',),visiere,lo,hi,.022,260)
     dome('Casquette.Ecusson',(0,.93,.1),(.985,.612,.913),[(1.0,.2),(.99,.34),(.935,.52),(.83,.68),(.72,.77)],(-2.12,-1.02),8)
     verre=lambda P:sup(ab(P)-V(0,0,1)*(np.abs(P[...,0:1])*.12),(.44,.43,-1.0),(.4,.28,.05),2.7)
     volume(('Lunettes.Verres',),verre,(-1.1,.1,-1.3),(1.1,.9,-.8),.022,240)
@@ -256,13 +256,17 @@ def collerette(nom,v,t,haut,bout,n,ep=.035,jeu=.05,graine=1,axe=(0,0)): # une ra
                 if q[0] is not None:R_[k]=math.hypot(q[0][0]-axe[0],q[0][2]-axe[1]);break
         return (np.roll(R_,1)+2*R_+np.roll(R_,-1))/4
     y0=np.full(n,haut);yb=bout+lon;A=[]
-    for y,e in((y0,-.03),(haut+(yb-haut)*.35,ep*.75),(haut+(yb-haut)*.75,ep*1.1),(yb,np.where(pt,ep*.9,ep*.5)),(haut+(yb-haut)*.7,-.03)):q=ray(y)+e;A.append(np.stack([axe[0]+d[:,0]*q,y,axe[1]+d[:,2]*q],1))
+    RR=[]
+    for y,e in((y0,-.03),(haut+(yb-haut)*.35,ep*.75),(haut+(yb-haut)*.75,ep*1.1),(yb,np.where(pt,ep*.9,ep*.5))):RR.append((ray(y)+e,y))
+    q=np.min([r for r,_ in RR[1:]],0);q=np.minimum(q,np.minimum(np.roll(q,1),np.roll(q,-1)))-.045;RR.append((q,haut+(yb-haut)*.7)) # le dessous reste derrière le dessus, même là où le membre rétrécit
+    for q,y in RR:A.append(np.stack([axe[0]+d[:,0]*q,y,axe[1]+d[:,2]*q],1))
     m=len(A);A=np.concatenate(A);T=[]
     for q in range(m):
         for a in range(n):o,p=q*n+a,q*n+(a+1)%n;w=((q+1)%m)*n;T+=[(o,p,w+(a+1)%n),(o,w+(a+1)%n,w+a)]
     T=np.array(T);x=A[T]
     if np.einsum('ij,ij->i',x[:,0]-A.mean(0),np.cross(x[:,1]-A.mean(0),x[:,2]-A.mean(0))).sum()<0:T=T[:,::-1]
-    N=np.concatenate([d+V(0,.25 if q<3 else -.4,0) for q in range(m)]);N/=np.linalg.norm(N,axis=1)[:,None];ajoute(nom,A,T[:-2*n],N) # la dernière bande est sous la peau : inutile
+    # le dessous d'une pointe se voit de derrière le genou : ses faces ont leurs propres sommets, tournés vers la peau
+    N=np.concatenate([d+V(0,.25 if q<3 else -.1,0) for q in range(m)]);k=len(A);N=np.concatenate([N,np.tile(-d*.6+V(0,-.8,0),(m,1))]);N/=np.linalg.norm(N,axis=1)[:,None];T[-4*n:]+=k;ajoute(nom,np.concatenate([A,A]),T,N)
 def buste():
     C=RM.corps();ov=lambda x,y,a:(x/.6)**2+((y+.36)/.98)**2+.12*(np.abs((a*3.6)%1-.5)*2-.5)<1
     def ventre(c,k,d):y=c[:,1]*k+d;return ov(c[:,0],y,np.arctan2(c[:,0],-(y+.36)))&(c[:,2]<-.05)
