@@ -2268,7 +2268,7 @@ end
 
 -- La fuite : le film de la dernière livraison. Les ratons sautent à l'arrière, le cerf court derrière et prend un sac poubelle dans la figure.
 -- Tout dépend du seul temps `t` : véhicules, acteurs et caméra tiennent dans une boucle. Ce sont des doubles, les vrais personnages ne bougent pas.
-local FUITE = { depart = 2.5, charge = 2.94, cabine = 3, dedans = 4.1, lance = 6.1, choc = 6.7, horizon = 8.1, fin = ROUTE.film - 0.5 }
+local FUITE = { depart = 2.5, charge = 2.94, cabine = 3, dedans = 4.1, lance = 6.1, choc = 6.7, horizon = 8.1, fin = 11.2 }
 local PLACES = { { 2.2, 4.8, 180 }, { -1.8, 4, -30 }, { 1.9, 2.2, 30 }, { -1.8, 1.7, -30 } } -- x, z, orientation à l'arrière. Le premier reste debout à la porte.
 local function doublure(perso, parent, echelle)
 	local corps = perso and perso:FindFirstChild("Corps", true)
@@ -2389,15 +2389,22 @@ local function fuite(vans, equipage, cerf)
 			if chasseur then
 				son(SONS.choc, 0.8)
 				bruit(SONS.couine, 0.8, 1.2)
+				gerbe("choc", tete.Position)
+				gerbe("mur", tete.Position)
 			end
 		end },
 		{ 9.5, function() bruit(SONS.grogne, 1, 0.6) end },
 		{ 9.7, function() bruit(SONS.klaxon, 0.25, 0.96) end }, -- de loin, juste avant la crête
 	}
-	local entendu = 0
+	local entendu, poudre, champ = 0, 0, camera.FieldOfView
+	local yeux = UI.guetteur(decor, chez * v(8.6, 5.6, -70)) -- le dernier plan n'est pas vide
 
 	while encore() and vans[1].Parent and t < FUITE.fin do
-		RunService.Heartbeat:Wait()
+		local dt = RunService.Heartbeat:Wait() or 1 / 60
+		if chasseur and t > FUITE.choc - 0.1 and t < FUITE.choc + 0.25 then
+			debut += dt * 0.65 -- le sac arrive : le temps se fige presque
+		end
+		yeux(t)
 		t = os.clock() - debut
 		while heures[entendu + 1] and t >= heures[entendu + 1][1] do
 			entendu += 1
@@ -2418,6 +2425,13 @@ local function fuite(vans, equipage, cerf)
 		end
 		caisse *= CFrame.new(0, vol * 1.8 - tasse, 0) * CFrame.Angles(tasse * 0.12, 0, vol * 0.06)
 		vans[1]:PivotTo(caisse)
+		if t > FUITE.depart and t < FUITE.horizon and t > poudre then -- la terre sous les roues, et sous ses sabots
+			poudre = t + 0.09
+			gerbe("pas", caisse * v(poudre * 50 % 2 > 1 and 2 or -2, 0.4, 5))
+			if chasseur and t > FUITE.charge and t < FUITE.choc then
+				gerbe("corne", tete.Position - v(0, 7, 0))
+			end
+		end
 
 		for n, a in acteurs do
 			local d, bas, place, arrive = a[1], a[2], a[3], a[4]
@@ -2449,26 +2463,9 @@ local function fuite(vans, equipage, cerf)
 			end
 		end
 
-		-- La caméra : le jardin, l'embarquement, le chauffeur, l'arrière vu du fond, puis la route et la lune.
-		local oeil, vise
-		if t < 1.3 then
-			oeil, vise = chez * v(-5.5, 1.7, 9.5), chez * v(1, 4.4, 34)
-		elseif t < FUITE.cabine then
-			local k = (t - 1.3) / 1.7
-			oeil, vise = chez * v(-7.4 + k, 3, 17.5 - k * 2), chez * v(0, 3.8, 4)
-		elseif t < FUITE.dedans then
-			local fixe = surRoute(chez, s)
-			oeil, vise = fixe * v(-5.8, 6, -7.6), fixe * v(-1.5, 5.2, -3)
-		elseif t < FUITE.horizon then
-			local fixe = surRoute(chez, s) * CFrame.new(0, UI.secousses and cahot(os.clock() + 0.04) * 0.25 or 0, 0)
-			oeil, vise = fixe * v(0.3, 5.7, -1.5), fixe * v(-0.1, 4.3, 9)
-		else
-			local k = (t - FUITE.horizon) / (FUITE.fin - FUITE.horizon)
-			local pied = chez * v(0, 0, -62)
-			oeil, vise = pied + v(4.6 - k, 3 + k, 14 - k * 2), v(0, 10, ROUTE.crete)
-		end
-		camera.CFrame = CFrame.lookAt(oeil, vise)
+		camera.CFrame, camera.FieldOfView = UI.cadrer(t, FUITE, chez, caisse, surRoute(chez, s), chasseur and tete.Position, chez * v(0, 0, -62), ROUTE.crete)
 	end
+	camera.FieldOfView = champ
 	if encore() then
 		animer(voile, 0.4, { BackgroundTransparency = 0 }) -- la fête s'ouvre sur ce noir
 	end

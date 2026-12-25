@@ -380,7 +380,7 @@ local CONFIG = {
 	SurnomDefaut = "Touriste",
 	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
 	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
-	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 11.7 },
+	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 12.2 },
 	-- Le hub : son centre (le feu de camp), puis chaque lieu par rapport à lui. Le décor et la minimap lisent les mêmes chiffres.
 	Hub = Vector3.new(0, 0, 135), -- côté rue : la façade se voit dès l'arrivée
 	LieuxHub = {
@@ -407,6 +407,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
+CONFIG.Dehors3D = 0 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »

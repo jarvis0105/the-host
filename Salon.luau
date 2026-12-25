@@ -1566,6 +1566,228 @@ return function(o)
 			table.insert(enAttente, faire)
 		end
 	end
+	---------------------------------------------------------------- Dehors et sous terre : un thème par lieu. La cour et la cave étaient les mêmes partout
+	-- { objet, x, z, angle, échelle, collision (largeur, hauteur, profondeur) } ; la hauteur du sol est ajoutée.
+	local COUR = {
+		manoir = { -- la lisière : une clairière au milieu des sapins, le bois coupé, une seule lumière
+			{ "tas_buches", -44, -92, 84, 1, V(6.4, 3.8, 5) }, { "tas_buches", -45, -99, 95, 0.9, V(6, 3.6, 4.6) }, { "arbre_mort", 46, -92, 0, 1, V(1.8, 12, 1.8) }, { "arbre_mort", -56, -74, 130, 0.8, V(1.5, 10, 1.5) },
+			{ "reverbere", -12.5, -86.5, 180, 1.05, V(1, 9, 1) }, { "reverbere", 36, -105, 200, 1.05, V(1, 9, 1) },
+			{ "sapin", 40, -104, 0, 0.8, V(1.4, 10, 1.4) }, { "sapin", 53, -101, 70, 1, V(1.4, 10, 1.4) }, { "sapin", 57, -83, 200, 0.75, V(1.4, 10, 1.4) }, { "sapin", -55, -106, 30, 1.05, V(1.4, 10, 1.4) }, { "sapin", -58, -88, 90, 0.85, V(1.4, 10, 1.4) },
+			{ "reverbere", -19, 68, 0, 1.1, V(1, 9, 1) }, { "reverbere", 19, 68, 0, 1.1, V(1, 9, 1) },
+		},
+		chateau = { -- le cimetière : on y entre par une arche tombée, entre deux pleureuses
+			{ "arche_ruine", 0, -85.8, 0, 1, nil }, { "pleureuse", -36, -91, 62, 1.15, V(3.8, 8, 3.8) }, { "pleureuse", 37, -91, -62, 1.15, V(3.8, 8, 3.8) }, { "arbre_mort", 58, -88, 40, 1.1, V(1.8, 12, 1.8) }, { "arbre_mort", -57, -104, 200, 1.2, V(1.8, 12, 1.8) }, { "arbre_mort", 34, -108, 300, 0.8, V(1.4, 10, 1.4) },
+			{ "sarcophage", -50, -80, 78, 1, V(8, 3.4, 4.6) }, { "sarcophage", 50, -79, 96, 1, V(8, 3.4, 4.6) }, { "pleureuse", 20.5, 68, 0, 1, V(3.4, 8, 3.4) }, { "pleureuse", -20.5, 68, 0, 1, V(3.4, 8, 3.4) },
+		},
+		backrooms = { -- le parking : des piliers, des voitures sous leur bâche, un plafond trop bas
+			{ "voiture_bache", 47, -94, 172, 1, V(5, 4, 9.6) }, { "voiture_bache", 57, -95, 184, 1, V(5, 4, 9.6) }, { "voiture_bache", -47, -112, 6, 1, V(5, 4, 9.6) }, { "voiture_bache", -57.5, -93, 178, 1, V(5, 4, 9.6) },
+			{ "pilier_parking", -37, -90, 0, 1, V(3.2, 14, 3.2) }, { "pilier_parking", 37, -90, 180, 1, V(3.2, 14, 3.2) }, { "pilier_parking", -37, -112, 0, 1, V(3.2, 14, 3.2) }, { "pilier_parking", 37, -112, 180, 1, V(3.2, 14, 3.2) }, { "pilier_parking", -14, -87, 0, 1, V(3.2, 14, 3.2) }, { "pilier_parking", 14, -87, 0, 1, V(3.2, 14, 3.2) },
+		},
+	}
+	local CAVES = {
+		manoir = { mur = { C(104, 82, 66), M.Cobblestone }, sol = { C(66, 50, 40), M.Pebble }, objets = { -- la cave à vin
+			{ "casier_vin", -17.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 8.4, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 27.6, -4.7, 0, 1, V(6.4, 7, 1.8) },
+			{ "tonneau", -21.6, -3, 20, 1.05, nil }, { "tonneau", 0.8, 18.8, 70, 1.05, nil }, { "tonneau", -2.8, 19.6, 0, 1, nil }, { "tonneau", 1, 14.8, 140, 0.95, V(2.8, 3.6, 2.8) }, { "tonneau", 20, -26.4, 30, 1, V(2.8, 3.6, 2.8) }, { "tonneau", 20.4, -22.8, 200, 0.9, V(2.6, 3.4, 2.6) }, { "tas_buches", -11, 19, 0, 0.8, V(5.2, 3, 4) },
+		} },
+		chateau = { mur = { C(74, 74, 84), M.Slate }, sol = { C(56, 55, 62), M.Cobblestone }, vide = true, objets = { -- la crypte
+			{ "sarcophage", -18.5, 15.5, 4, 1, V(4.6, 3.4, 8) }, { "sarcophage", -10, 15.5, -5, 1, V(4.6, 3.4, 8) }, { "sarcophage", -1.6, 15.8, 3, 1, V(4.6, 3.4, 8) }, { "ossuaire", -17.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 8.4, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) },
+			{ "tombe_croix", 20, -26.4, -40, 0.9, V(2.4, 4.4, 1.4) }, { "pleureuse", 29.6, 10.4, -90, 0.95, V(3.4, 7, 3.4) },
+		}, bougies = { V(-14.2, 0, 19), V(-5.8, 0, 19), V(-22, 0, 1), V(12.6, 0, -4.4), V(18, 0, -26.6), V(-3.2, 0, -48), V(3.2, 0, -34) } },
+		backrooms = { mur = { C(206, 222, 216), M.CeramicTiles }, sol = { C(176, 206, 200), M.CeramicTiles }, vide = true, eau = true, objets = { -- les bassins
+			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, { "echelle_piscine", -22.3, 16, 90, 1, nil }, { "bouee", -13, 17, 150, 1, nil }, { "bouee", 19.5, -25.5, -60, 0.8, nil },
+		} },
+	}
+	local JOUETS = { Nain = true, Citrouille = true, Epouvantail = true, Chou = true, Dechet = true, Poubelle = true, FilALinge = true, Drap = true, Corde = true, Flaque = true, Potager = true, Boule = true, Cone = true, ArbreMort = true, Pneu = true }
+	local ranges = {} -- ce qu'on a retiré du décor de la rue : rendu à la partie suivante
+	function S.dehors(maison, id, o)
+		local d = maison.dossier
+		for _, q in ranges do
+			if q[1].Parent == nil then
+				q[1].Parent = q[2]
+			end
+		end
+		table.clear(ranges)
+		local function boite(taille, place, couleur, matiere, nom) -- un décor qu'on ne touche pas
+			local p = o.bloc(d, taille, place, couleur, matiere, nom or "Dehors")
+			p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
+			return p
+		end
+		local function lampe(part, portee, force, teinte)
+			table.insert(maison.lampes, { part = part, lumiere = o.lumiere(part, portee, force, teinte), teinte = teinte })
+		end
+		local function poser(liste, sol)
+			for _, q in liste do
+				local cf = CFrame.new(q[2], sol, q[3]) * CFrame.Angles(0, math.rad(q[4]), 0)
+				local p = poserPiece(q[1], cf, V(q[5], q[5], q[5]), d)
+				if p then
+					p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, true
+					if q[6] then
+						local c = o.bloc(d, q[6], Vector3.zero, C(90, 90, 90), M.Concrete, "Dehors")
+						c.CFrame, c.Transparency, c.CastShadow = cf * CFrame.new(0, q[6].Y / 2, 0), 1, false
+					end
+					if q[1] == "reverbere" then
+						local ampoule = boite(V(0.5, 0.7, 0.5), (cf * CFrame.new(0, 8.2 * q[5], 1.7 * q[5])).Position, C(255, 206, 140), M.Neon)
+						lampe(ampoule, 34, 1.5, C(255, 190, 120))
+					end
+				end
+			end
+		end
+		-- Les jouets de jardin s'en vont ; ils faisaient dessin animé à côté du reste.
+		for _, q in d:GetChildren() do
+			local p = q:IsA("BasePart") and q.Position
+			if p and JOUETS[q.Name] and (p.Z < -57 or p.Z > 57 or math.abs(p.X) > 44) then
+				q:Destroy()
+			end
+		end
+		local decor = workspace:FindFirstChild("Decor")
+		for n, q in decor and decor:GetChildren() or {} do
+			local arbre = q:IsA("Model") and (q.Name:sub(1, 9) == "ArbreMort" and "arbre_mort" or q.Name == "Sapin" and "sapin")
+			if arbre and PROPS[arbre] and q.Parent then -- le même arbre, au même endroit, mais sculpté
+				local p, e = q:GetPivot().Position, 0.8 + (n % 4) * 0.13
+				table.insert(ranges, { q, decor })
+				q.Parent = nil
+				if id ~= "backrooms" then
+					local neuf = poserPiece(arbre, CFrame.new(p.X, 0, p.Z) * CFrame.Angles(0, n, 0), V(e, e, e), d)
+					neuf.Anchored, neuf.CanCollide, neuf.CanQuery, neuf.CanTouch = true, false, false, false
+					local tronc = o.bloc(d, V(1.5, 10, 1.5), V(p.X, 5, p.Z), C(90, 90, 90), M.Wood, "Dehors")
+					tronc.Transparency, tronc.CastShadow = 1, false
+				end
+			elseif JOUETS[q.Name] and not arbre then
+				table.insert(ranges, { q, decor })
+				q.Parent = nil
+			end
+		end
+		-- La façade : du bois et de l'ardoise fatigués, au lieu de couleurs de jouet.
+		for _, p in id == "manoir" and d:GetChildren() or {} do
+			local q = p:IsA("BasePart") and p.Position
+			if q and p.Material ~= M.Neon and p.Material ~= M.Glass and q.Y > 0 and (math.abs(q.X) > 42.4 or math.abs(q.Z) > 56.4 or q.Y > 26) then
+				local t, sat, val = p.Color:ToHSV()
+				if t > 0.6 and t < 0.86 and sat > 0.2 then
+					p.Color, p.Material = Color3.fromHSV(0.62, 0.12, val * 0.7 + 0.06), M.Slate -- les toits violets
+				elseif sat > 0.3 and (t < 0.12 or t > 0.94) then
+					p.Color = Color3.fromHSV(0.06, sat * 0.5, val * 0.72)
+				elseif sat < 0.16 and val > 0.6 then
+					p.Color, p.Material = Color3.fromHSV(0.1, 0.12, val * 0.58), M.WoodPlanks -- le blanc des poteaux, écaillé
+				end
+			end
+		end
+		poser(COUR[id], id == "backrooms" and 0.14 or 0)
+		if id == "manoir" then -- la forêt, derrière la palissade : elle ferme l'horizon. Rien devant la route
+			local alea = Random.new(7)
+			for k = 0, 27 do
+				local x = -66 + k * 4.9 + alea:NextNumber(-1.6, 1.6)
+				local z = -117 - k % 3 * 6 - alea:NextNumber(0, 3)
+				if math.abs(x) > 13 then
+					local e = alea:NextNumber(0.85, 1.45)
+					local p = poserPiece("sapin", CFrame.new(x, -0.4, z) * CFrame.Angles(0, alea:NextNumber(0, 6), 0), V(e, e, e), d)
+					if p then
+						p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+					end
+				end
+			end
+		elseif id == "chateau" then
+			for _, s in { -1, 1 } do
+				local dalle = o.bloc(d, V(50, 0.3, 30), V(s * 37, 0, -96), C(66, 66, 72), M.Cobblestone, "Dehors")
+				dalle.CastShadow = false
+			end
+			local alea = Random.new(3)
+			for _, s in { -1, 1 } do -- les tombes, en rangs qui ont bougé
+				for r = 0, 1 do
+					for k = 0, 2 do
+						local cf = CFrame.new(s * (40 + k * 8.4) + alea:NextNumber(-1, 1), 0.1, -97 - r * 10) * CFrame.Angles(math.rad(alea:NextNumber(-4, 4)), math.rad(alea:NextNumber(-12, 12)), math.rad(alea:NextNumber(-5, 5)))
+						local nom = (k + r) % 2 == 0 and "tombe_dalle" or "tombe_croix"
+						local p = poserPiece(nom, cf, V(1, 1, 1), d)
+						if p then
+							p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+							local c = o.bloc(d, V(2.6, 4, 1.2), Vector3.zero, C(90, 90, 90), M.Concrete, "Dehors")
+							c.CFrame, c.Transparency, c.CastShadow = cf * CFrame.new(0, 2, 0), 1, false
+						end
+					end
+				end
+				for _, x in { -4.4, 4.4 } do -- les deux pieds de l'arche
+					local c = o.bloc(d, V(2.2, 7, 2), V(x * 1.18, 3.5, -85.8), C(90, 90, 90), M.Concrete, "Dehors")
+					c.Transparency, c.CastShadow = 1, false
+				end
+				local feu = boite(V(0.3, 0.5, 0.3), V(s * 9, 6, -84.8), C(255, 150, 70), M.Neon)
+				poserPiece("candelabre", CFrame.new(s * 9, 0, -84.8), V(1, 1, 1), d)
+				feu.Transparency = 1
+				lampe(feu, 30, 1.6, C(255, 150, 80))
+			end
+		else
+			local BETON, JAUNE = C(126, 122, 112), C(196, 154, 40)
+			local dalle = o.bloc(d, V(132, 0.4, 45), V(0, -0.06, -106.5), C(74, 73, 70), M.Concrete, "Dehors")
+			dalle.CastShadow = false
+			o.bloc(d, V(132, 1.2, 45), V(0, 14.4, -106.5), BETON, M.Concrete, "Dehors").CastShadow = false
+			for _, s in { -1, 1 } do
+				o.bloc(d, V(1, 14, 45), V(s * 66, 7, -106.5), BETON, M.Concrete, "Dehors").CastShadow = false
+				o.bloc(d, V(32, 14, 1), V(s * 50, 7, -128.6), BETON, M.Concrete, "Dehors").CastShadow = false -- la rampe de sortie, ouverte au milieu
+				for k = 0, 3 do -- les places
+					boite(V(0.35, 0.05, 11), V(s * (42.2 + k * 7.4 - (k == 3 and 0.4 or 0)), 0.17, -95), JAUNE, M.Concrete)
+					boite(V(0.35, 0.05, 11), V(s * (42.2 + k * 7.4 - (k == 3 and 0.4 or 0)), 0.17, -112), JAUNE, M.Concrete)
+				end
+				boite(V(1, 1.1, 45), V(s * 65.4, 3.4, -106.5), JAUNE, M.Concrete)
+				for _, z in { -93, -109, -122 } do
+					for _, x in { 25, 50 } do
+						local tube = boite(V(7, 0.25, 0.7), V(s * x, 13.6, z), C(226, 232, 206), M.Neon)
+						if z == -109 or x == 25 and z == -93 then
+							lampe(tube, 40, 1.2, C(222, 230, 200))
+						end
+					end
+				end
+			end
+			for _, z in { -101, -116 } do
+				boite(V(132, 0.8, 0.8), V(0, 13, z), C(92, 88, 82), M.Metal) -- les tuyaux
+			end
+			for k = -1, 1 do
+				lampe(boite(V(7, 0.25, 0.7), V(k * 11, 13.6, -92), C(226, 232, 206), M.Neon), 34, 1.1, C(222, 230, 200))
+			end
+			o.panneau(d, V(12, 2.6, 0.4), V(0, 11.8, -128.4), C(24, 96, 58), "NIVEAU  -1", 90).TextColor3 = C(224, 255, 226)
+		end
+
+		-- Le sous-sol
+		local c, sous = CAVES[id], o.CAVE
+		local OTES = { Chaudiere = true, Gueule = true, Grille = true, Tuyau = true, Etai = true, Tonneau = true }
+		for _, m in c.vide and d:GetChildren() or {} do -- ni cuisine dans la crypte, ni sous l'eau
+			if m:IsA("Model") and m.Name:sub(1, 11) == "PlanTravail" and m:GetPivot().Position.Y < -1 then
+				m:Destroy()
+			end
+		end
+		for _, p in d:GetDescendants() do
+			local q = p:IsA("BasePart") and p.Position
+			if not q or q.Y > -0.4 or q.Y < sous - 2 then
+				continue
+			elseif p.Name == "Tonneau" and PROPS.tonneau or c.vide and OTES[p.Name] then
+				p:Destroy()
+				continue
+			end
+			local modele = p.Name == "Mur" and c.mur or p.Name == "SolCave" and c.sol or c.vide and p.Name == "Cadre" and { c.mur[1]:Lerp(Color3.new(), 0.25), c.mur[2] }
+			if modele then
+				p.Color, p.Material = modele[1], modele[2]
+				for _, t in p:GetChildren() do
+					if t:IsA("Texture") then
+						t:Destroy()
+					end
+				end
+			end
+		end
+		poser(c.objets, sous)
+		for _, b in c.bougies or {} do
+			local flamme = boite(V(0.3, 0.6, 0.3), b + V(0, sous + 3.95, -0.4), C(255, 190, 110), M.Neon)
+			poserPiece("colonnette", CFrame.new(b + V(0, sous, 0)), V(1, 1, 1), d)
+			lampe(flamme, 17, 1.2, C(255, 160, 90))
+		end
+		if c.eau then -- on y patauge jusqu'aux genoux ; l'eau éclaire les murs
+			for _, r in { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } do
+				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(70, 176, 168), M.Glass)
+				eau.Transparency, eau.Reflectance = 0.42, 0.12
+				boite(V(r[1], 0.12, r[2]), V(r[3], -0.62 - r[1] * 0.0004, r[4]), c.mur[1], M.CeramicTiles) -- le plafond, carrelé lui aussi
+			end
+			for _, l in { V(-14, 0, 6), V(18, 0, 6), V(0, 0, -26), V(0, 0, -52), V(18, 0, -22) } do
+				local fond = boite(V(1.6, 0.1, 1.6), l + V(0, sous + 0.08, 0), C(150, 255, 240), M.Neon)
+				lampe(fond, 24, 1.5, C(110, 232, 220))
+			end
+		end
+	end
 	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
 		if not next(PROPS) then
 			return
@@ -1602,6 +1824,7 @@ return function(o)
 		lire(CONFIG.Meubles3D, PIECES3D, "Meubles")
 		lire(CONFIG.Props3D, PROPS, "Objets")
 		lire(CONFIG.Decor3D, PROPS, "Décor")
+		lire(CONFIG.Dehors3D, PROPS, "Dehors")
 		propsPrets = true
 		for _, f in enAttente do
 			f()

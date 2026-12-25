@@ -2301,6 +2301,7 @@ return function(o)
 				P.plans.epurer(maison, id)
 				P.plans.sculpter(maison, id)
 				P.plans.meubler(maison, id)
+				P.plans.dehors(maison, id, o)
 				P.plans.sonner(maison, id)
 			end
 		end

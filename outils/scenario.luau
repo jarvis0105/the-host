@@ -1052,4 +1052,50 @@ do
 end
 print("14. peur et lueur : bon")
 
+---- 15. la berceuse et les nuits de suite
+do
+	-- Les nuits : trois victoires, puis une défaite ; le record reste, la prime monte puis plafonne.
+	etat[A].chargeOk = true etat[A].faits = {}
+	for k = 1, 3 do assert(Economie.nuits(A, true) == k, "nuit " .. k) end
+	local n, gain = Salon.nuit({ A })
+	assert(n == 4 and math.abs(gain - 1.45) < 0.001, "quatrieme nuit : " .. n .. ", x" .. gain)
+	local reste, record = Economie.nuits(A, false)
+	assert(reste == 1 and record == 3 and A:GetAttribute("Nuits") == 1, "une defaite : la moitie, le record reste")
+	for _ = 1, 12 do Economie.nuits(A, true) end
+	n, gain = Salon.nuit({ A }) assert(math.abs(gain - 1.75) < 0.001, "plafond") etat[A].faits = {} A:SetAttribute("Nuits", 0)
+	-- La berceuse
+	local r, mz = maisonNeuve()
+	local k, vu = 0, false
+	local function jouerBoite(ici)
+		local boite
+		for _, d in mz.dossier:GetDescendants() do boite = d.Name == "BoiteMusique" and d or boite end
+		assert(boite, "une boite dans la maison")
+		local cle for _, d in boite:GetDescendants() do cle = d.ClassName == "ProximityPrompt" and d or cle end
+		assert(cle.HoldDuration == CONFIG.Berceuse.remonter, "il faut rester sans bouger")
+		teleporter(manche.proprio, cle.Parent.CFrame + ici)
+		return cle
+	end
+	brancherPas(function()
+		k += 1
+		if not manche or manche.finie or k ~= 3 then return end
+		manche.contrat, manche.sommeil, manche.reveil = {}, nil, 0
+		manche.proprio:SetAttribute("Pose", nil)
+		local cle = jouerBoite(V(8, 2, 0))
+		tirer(cle.Triggered, A)
+		assert(manche.sommeil and manche.sommeil[1] == CONFIG.Berceuse.jauge, "il s'endort devant la boite")
+		manche.sommeil[1] = 80
+		tirer(cle.Triggered, A)
+		assert(manche.sommeil[1] < 5, "endormi, il dort plus profond")
+		manche.sommeil, manche.reveil = nil, 0 manche.proprio:SetAttribute("Pose", nil)
+		tirer(cle.Triggered, A)
+		assert(not manche.sommeil, "deux tours, pas trois")
+		vu = true
+		manche.livres = manche.quota manche.finie = true
+	end)
+	Partie.creerBot({ A })
+	jouerManche({ A }, r, mz)
+	assert(vu, "vérifié")
+end
+print("15. berceuse et nuits : bon")
+
 print("TOUT BON : manches")

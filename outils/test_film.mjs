@@ -17,11 +17,12 @@ end
 for k, d in { { "intrus", "Carry" }, { "intrus", "Sneak" }, { "intrus", "Brain" }, { "intrus", "Chaos" }, { "proprio" } } do
 	local perso = Instance.new("Model")
 	perso.Name, perso.Parent = "Essai" .. k, workspace
-	creerCorps(d[1], d[2]).Parent = perso
+	creerCorps(d[1], d[2] or 1, {}, nil, d[1] == "proprio" and "cerf" or nil).Parent = perso
 end
 `;
 // VEHICULES="vehicule_neon vehicule_or" node test_film.mjs : le film avec les véhicules des ratons.
 if(process.env.VEHICULES)s+="\nPartie.garer({"+process.env.VEHICULES.split(" ").map(v=>`{ GetAttribute = function() return "${v}" end }`).join(",")+"})\n";
+const LIEU=process.env.LIEU||"manoir";s+=`\nPartie.lieu = "${LIEU}" Partie.decorer("${LIEU}", mz)\n`; // LIEU=backrooms : la fuite dans ce lieu
 s+="\nPartie.charger(sac, true)\n";
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const g=await import("./gui.mjs");
@@ -34,7 +35,7 @@ g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","intrus");
 let T0=1000;M.G.t.os.clock=()=>T0;M.G.t.task.wait=d=>{T0+=d||.03;return d};
 const maison=M.workspace.FindFirstChild("Maison"),vans=maison.desc().filter(x=>x.pr.Name==="Fourgon"),RS=M.game.GetService("RunService");
 if(vans.length!==3)throw Error("trois camionnettes attendues : "+vans.length);
-const equipage=+process.argv[2]||4,QUAND=[.9,2.05,2.6,3.5,5.3,6.42,7.5,8.8,10],vus=[],erreurs=new Set();
+const equipage=+process.argv[2]||4,QUAND=[.9,2.2,3.4,4.2,5.2,5.8,6.4,6.8,8,9.4,11],vus=[],erreurs=new Set();
 const debut=T0,chez=vans[0].GetPivot();
 const lire1=()=>maison.FindFirstChild("Fuite")?.ch.filter(x=>x.FindFirstChild("HumanoidRootPart"))||[];
 RS.lit("Heartbeat").Wait=()=>{T0+=1/30;
@@ -48,7 +49,7 @@ RS.lit("Heartbeat").Wait=()=>{T0+=1/30;
  const c=cerf&&van.Inverse().mul(cerf.FindFirstChild("HumanoidRootPart").pr.CFrame).p;if(c&&t>2.7)fuite.ecart=Math.min(fuite.ecart,c.Z-5.9);
  if(vus.length<QUAND.length&&t>=QUAND[vus.length]){const l=[],pose=new Map();for(const m of[...L,...vans.map(v=>v.FindFirstChild("Corps"))])if(m)for(const[x,q]of assembler(m))pose.set(x,q);
   for(const x of maison.desc()){const q=pose.get(x)||x.pr.CFrame,s=x.pr.Size;if(!q||!s||(x.pr.Transparency??0)>.9||q.p.Z>-55)continue;const lu=x.ch.find(y=>/Light$/.test(y.c)&&y.c!=="SpotLight"),e=x.ch.find(y=>y.c==="SurfaceGui")?.ch.find(y=>y.c==="TextLabel");
-   l.push({n:x.pr.Name,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0,txt:e?.pr.Text,tc:e&&[e.pr.TextColor3.R,e.pr.TextColor3.G,e.pr.TextColor3.B],l:lu&&[lu.pr.Range??8,lu.pr.Brightness??1,lu.pr.Color?[lu.pr.Color.R,lu.pr.Color.G,lu.pr.Color.B]:[1,1,1]]})}
+   l.push({n:x.pr.Name,g:x.pr.Maille,s:[s.X,s.Y,s.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name||["Ball","Block","Cylinder"][x.forme]||"Block",m:x.pr.Name==="Eyes"?"Neon":x.pr.Material?.Name||"",tr:x.pr.Transparency??0,w:x.c==="WedgePart"?1:0,txt:e?.pr.Text,tc:e&&[e.pr.TextColor3.R,e.pr.TextColor3.G,e.pr.TextColor3.B],l:lu&&[lu.pr.Range??8,lu.pr.Brightness??1,lu.pr.Color?[lu.pr.Color.R,lu.pr.Color.G,lu.pr.Color.B]:[1,1,1]]})}
   const k=vus.length,o=cam.pr.CFrame,av=new V(-o.r[2],-o.r[5],-o.r[8]),f=p=>[p.X,p.Y,p.Z].map(v=>v.toFixed(3)).join(",");fs.writeFileSync(`ecrans/film_${k}.json`,JSON.stringify(l));vus.push(`film_${k} ${f(o.p)} ${f(o.p.add(av.mul(10)))}`)}};
 const fuite={ecart:99};
 const ev=M.RS.FindFirstChild("PasChezMoi").desc().find(x=>x.pr.Name==="Effet"),E=k=>M.workspace.FindFirstChild("Essai"+k);

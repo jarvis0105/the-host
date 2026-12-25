@@ -2213,6 +2213,53 @@ function UI.suivre(joueur, mou)
 	end
 end
 
+---------------------------------------------------------------- La fuite : où est la caméra
+-- On voit toujours le danger : la course, le bond, le départ sous ses mains, par-dessus son épaule, par les portes ouvertes, sa chute, puis la route. Rend la place et le champ.
+-- `caisse` et `route` : la camionnette, avec et sans ses cahots ; `tete` : celle du chasseur, s'il y en a un ; `pied` : le bord de la route, pour la fin.
+function UI.cadrer(t, F, chez, caisse, route, tete, pied, crete)
+	local v, champ, oeil, vise = Vector3.new, 60, nil, nil
+	local houle = UI.secousses and v(math.noise(t * 5, 1) * 0.35, math.noise(t * 6, 7) * 0.3, 0) or Vector3.zero
+	if t < 1.4 then -- au ras du sol : ils foncent sur nous, il se redresse derrière
+		oeil, vise, champ = chez * v(-4.4 + t * 0.4, 1.3, 8.6), chez * v(0.6, 3.6, 32), 58 - t * 5
+	elseif t < F.depart + 0.35 then -- de côté : ils sautent dedans, la maison derrière eux
+		oeil, vise = chez * v(-9.5, 2.6, 5.5 + t * 0.5), chez * v(0.4, 3.4, 11)
+	elseif t < 4.5 or not tete and t < F.horizon then -- devant l'aile, à reculons : la camionnette, et lui qui gagne du terrain
+		oeil, vise, champ = route * v(-10.5, 5, 0.5) + houle, (route * v(1, 4, 5)):Lerp(tete or route * v(0, 4, 16), 0.55), 68
+	elseif t < F.lance - 0.1 then -- par-dessus son épaule : ses mains, les portes ouvertes, eux dedans
+		oeil, vise, champ = tete + v(3.4, 1.7, 6.8) + houle * 1.5, caisse * v(-0.4, 4.4, 3), 62
+	elseif t < F.choc + 0.3 then -- de l'intérieur : il remplit la porte
+		oeil, vise, champ = caisse * v(-0.5, 6.4, 0.4), caisse * v(0.3, 4.9, 14), 64 - math.clamp((t - F.lance) * 14, 0, 9)
+	elseif t < F.horizon + 0.5 then -- le sac sur la tête
+		oeil, vise, champ = tete + v(-3.6, -1.6, -8.5) + houle * 0.5, tete + v(0, -1, 0), 50
+	else -- la crête, la lune, son poing levé
+		local k = (t - F.horizon) / (F.fin - F.horizon)
+		oeil, vise = pied + v(4.6 - k, 3 + k, 14 - k * 2), v(0, 10, crete)
+	end
+	return CFrame.lookAt(oeil, vise), champ
+end
+-- Au bord de la route, deux yeux s'ouvrent une fois la camionnette passée, clignent, et regardent la caméra.
+function UI.guetteur(parent, place)
+	local yeux = {}
+	for k = 1, 2 do
+		local p = Instance.new("Part")
+		p.Name, p.Shape, p.Material, p.Color, p.Size = "Guetteur", Enum.PartType.Ball, Enum.Material.Neon, Color3.fromRGB(255, 30, 14), Vector3.one * 0.5
+		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Transparency = true, false, false, false, false, 1
+		p.Position, p.Parent = place + Vector3.new(k * 0.95, 0, 0), parent
+		yeux[k] = p
+	end
+	local vu = false
+	return function(t)
+		local ouverts = t > 9.9 and not (t > 10.45 and t < 10.55)
+		for _, p in yeux do
+			p.Transparency = ouverts and 0 or 1
+		end
+		if ouverts and not vu then
+			vu = true
+			UI.son(9119559518, 0.7, 0.6)
+		end
+	end
+end
+
 ---------------------------------------------------------------- La fête de fin
 
 local function fondu(a, b, t) -- 0 avant `a`, 1 après `b`, en douceur
