@@ -81,7 +81,7 @@ def _():
     p,g=P(T,0xB9803F),P(T,0xC95C8C);c=V(0,2.0,.12);M=rot(-38,0,-9)
     f=lambda Q:moins(.03,(lambda q:np.hypot((np.hypot(q[...,0],q[...,2])-.78),q[...,1]*1.1)-.3)((Q-c)@M),np.linalg.norm(Q-(c+M@V(-.95,.1,-.55)),axis=-1)-.3)+bruit(Q,3)*.012
     def z(C):q=(C-c)@M;a=np.arctan2(q[:,2],q[:,0]);return (q[:,1]>-.02+.09*np.sin(a*7)+.05*np.sin(a*11+1))&(np.linalg.norm(C-(c+M@V(-.95,.1,-.55)),axis=1)>.325)
-    masse(None,f,c-V(1.25,.55,1.25),c+V(1.25,.55,1.25),1000,.045,(p,g),z);r=np.random.default_rng(2)
+    masse(None,f,c-V(1.25,1.0,1.25),c+V(1.25,1.0,1.25),1000,.045,(p,g),z);r=np.random.default_rng(2)
     for k in range(26):t=k*.2417*2*math.pi/1;e=.78+r.uniform(-.17,.17);d=V(math.cos(t)*e,.0,math.sin(t)*e);y=math.sqrt(max(0,.3**2-(e-.78)**2))/1.1+.012;q=c+M@(d+V(0,y,0));a=r.uniform(0,3.1);w=M@V(math.cos(a),0,math.sin(a))*.07;tube(P(T,(0xE8D8A0,0x4C8EC0,0x6FAF5A,0xE0A040)[k%4]),[q-w,q+w],.022,5) if np.linalg.norm(q-(c+M@V(-.95,.1,-.55)))>.42 else None
 @article('tete_bois')
 def _():
