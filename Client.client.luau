@@ -1177,7 +1177,7 @@ do
 		if j == joueur and double:GetAttribute("Sculpte") and MAINS.ganter then
 			MAINS.ganter(double)
 		end
-		corpsAnimes[double] = { genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { corps = double, genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then
@@ -3712,7 +3712,7 @@ do
 		return { p = p, l = l, c0 = l.C0, taille = p.Size, cote = l.C0.X < 0 and -1 or 1 }
 	end
 	local function visage(double)
-		local f = { yeux = {}, pupilles = {}, sourcils = {}, oreilles = {}, queue = {}, mains = {}, cligne = 0, coup = 0, regardX = 0, regardY = 0, suite = 0 }
+		local f = { details = double:FindFirstChild("Details"), yeux = {}, pupilles = {}, sourcils = {}, oreilles = {}, queue = {}, mains = {}, cligne = 0, coup = 0, regardX = 0, regardY = 0, suite = 0 }
 		local ou = { Oeil = f.yeux, Pupille = f.pupilles, Reflet = f.pupilles, Sourcil = f.sourcils, Oreille = f.oreilles, Pavillon = f.oreilles }
 		local d = double:FindFirstChild("Details")
 		for _, p in d and d:GetChildren() or {} do
@@ -3763,6 +3763,9 @@ do
 		local tete = double:FindFirstChild("Head")
 		if moi or not tete or (tete.Position - camera.CFrame.Position).Magnitude > 55 then
 			c.peur, c.vers, c.menace = nil, nil, nil
+			if c.visage then
+				UI.neutre(c.visage) -- trop loin pour être suivi : aucun morceau d'expression ne doit rester allumé
+			end
 			return
 		end
 		-- Où il regarde, et combien il a peur : quatre fois par seconde.
@@ -3803,20 +3806,7 @@ do
 		end
 		local depuis = t - f.coup
 		local etat = depuis < 0.05 and 0.45 or depuis < 0.12 and 0.1 or depuis < 0.17 and 0.5 or 1
-		local cran = math.round(c.peur * 4) / 4
-		if etat ~= f.etat or cran ~= f.cran then
-			f.etat, f.cran = etat, cran
-			for _, q in f.yeux do
-				q.p.Size = q.taille * V(1 + cran * 0.22, (1 + cran * 0.34) * etat, 1)
-			end
-			for _, q in f.pupilles do
-				q.p.LocalTransparencyModifier = etat < 0.3 and 1 or 0
-				q.p.Size = q.taille * V(1 - cran * 0.3, (1 - cran * 0.3) * math.max(etat, 0.5), 1)
-			end
-			for _, q in f.sourcils do -- relevés vers le milieu : l'inquiétude
-				q.l.C0 = q.c0 * CFrame.new(0, cran * 0.09, 0) * CFrame.Angles(0, 0, rad(q.cote * cran * 24))
-			end
-		end
+		UI.humeur(f, c, t, dt, etat)
 		-- Le regard saute d'un point à l'autre, ou reste collé au danger.
 		if t > f.suite then
 			f.suite = t + 0.5 + math.random() * 2.2
@@ -3827,9 +3817,6 @@ do
 			end
 			if math.abs(x - f.regardX) + math.abs(y - f.regardY) > 0.008 then
 				f.regardX, f.regardY = x, y
-				for _, q in f.pupilles do
-					q.l.C0 = q.c0 + V(x, y, 0)
-				end
 			end
 		end
 		-- Oreilles : un frémissement de temps en temps ; couchées quand il a peur.

@@ -2284,7 +2284,8 @@ do
 	local ZONES = {
 		Poil = { "Rond", GRIS }, MecheA = { "Meche", 0.07 }, MecheB = { "Meche", -0.13 }, Noir = { "Masque", MASQUE }, Blanc = { "Joue", CREME }, Ventre = { "Ventre", CREME }, Bretelles = { "Bretelle", CUIR, M.Leather },
 		Truffe = { "Truffe", rgb(22, 19, 22), M.SmoothPlastic }, Bouche = { "Museau", rgb(30, 22, 24), M.SmoothPlastic }, Croc = { "Croc", rgb(240, 232, 212), M.SmoothPlastic }, Moustache = { "Moustache", rgb(206, 200, 196), M.SmoothPlastic }, Griffe = { "Griffe", rgb(92, 80, 72), M.SmoothPlastic },
-		Sourcil = { "Sourcil", CREME, nil, "Sourcil" }, Oreille = { "Oreille", -0.45, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(150, 62, 70), nil, "Oreille" },
+		Fond = { "Humeur", rgb(34, 14, 18), M.SmoothPlastic }, Langue = { "Humeur", rgb(168, 72, 78), M.SmoothPlastic }, Dents = { "Humeur", rgb(232, 224, 204), M.SmoothPlastic }, -- les expressions, montrées une à la fois par UI.humeur
+		Inquiet = { "Humeur", rgb(34, 26, 30) }, Haut = { "Humeur", rgb(34, 26, 30) }, Joie = { "Humeur", CREME }, Paupiere = { "Humeur", rgb(78, 64, 68) }, Oreille = { "Oreille", -0.45, nil, "Oreille" }, Pavillon = { "Pavillon", rgb(150, 62, 70), nil, "Oreille" },
 	}
 	-- { lot, zone, membre, couleur, matière } ; sur la tête, à l'échelle du crâne ; ailleurs, en studs
 	local CLASSES = {
@@ -2371,6 +2372,10 @@ do
 			p:SetAttribute("Pelage", pelage or nil)
 			p:SetAttribute("Teint", couleur == MASQUE and "nuit" or couleur == CUIR and "nuit" or couleur == CREME and "ventre" or nil)
 			p:SetAttribute("Vie", vie)
+			if nom == "Humeur" then
+				p.Transparency = 1
+				p:SetAttribute("Humeur", piece:match("_(%u%l+)"))
+			end
 			if PEINTS[nom] and p:IsA("MeshPart") then
 				p.TextureID = POIL -- une image transparente : la couleur du skin se voit au travers
 			end
@@ -2388,7 +2393,8 @@ do
 		for nom in lot do
 			local membre, zone = nom:match("^(%a+)_(%a+)$")
 			local cote = zone and zone:match("[DG]$")
-			local z = zone and (ZONES[zone] or cote and ZONES[zone:sub(1, -2)])
+			local quoi = zone and zone:match("^(%u%l+)%u%l+$") -- « CriDents » : l'expression, puis la matière
+			local z = zone and (ZONES[zone] or cote and ZONES[zone:sub(1, -2)] or quoi and ZONES[zone:sub(#quoi + 1)])
 			membre = z and corps:FindFirstChild(membre)
 			if membre and (zone ~= "Bretelles" or corps.Name == "CorpsCarry") then
 				mettre(z[1], nom, membre, echelle(corps, membre), Vector3.zero, z[2], z[3], z[4])

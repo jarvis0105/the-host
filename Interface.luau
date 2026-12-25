@@ -1824,6 +1824,111 @@ function UI.tic(c, t)
 	end
 	return math.min(x / 0.06, 1) * (1 - math.clamp((x - 0.35 - h * 0.3) / 0.6, 0, 1)) * (alea(i + 0.25) < 0.5 and -1 or 1) * (10 + h * 14) * (1 - c.fixe)
 end
+-- Les expressions des ratons sculptés. `oeil`, `pupille` : grossissement ; `haut` : les yeux montent par-dessus l'arcade ; `montre` : les morceaux à allumer (outils/sculpture/ratons.py, humeurs).
+UI.HUMEURS = {
+	calme = { oeil = 1, pupille = 1, haut = 0, montre = {} },
+	surprise = { oeil = 1.24, pupille = 0.72, haut = 0.09, montre = { Rond = true, Haut = true } },
+	peur = { oeil = 1.12, pupille = 0.74, haut = 0.075, montre = { Peur = true, Inquiet = true } },
+	frayeur = { oeil = 1.36, pupille = 0.46, haut = 0.1, montre = { Cri = true, Inquiet = true }, tremble = true },
+	content = { oeil = 0, pupille = 1, haut = 0, montre = { Rire = true, Joie = true } },
+	souffle = { oeil = 1, pupille = 0.9, haut = 0.03, montre = { Souffle = true, Paupiere = true } },
+}
+-- L'humeur du moment, d'après ce que le raton vit : rien ne passe par le réseau, chacun la lit sur ce qu'il voit déjà.
+local function humeurDe(c, t, dt)
+	local j = c.joueur
+	local statut = j and j:GetAttribute("Statut")
+	c.fatigue = math.clamp((c.fatigue or 0) + ((c.v or 0) > 17 and dt / 4 or -dt / 5), 0, 1.15)
+	c.halete = c.fatigue > 0.95 or c.halete and c.fatigue > 0.35
+	local menace = c.menace ~= nil
+	if menace and not c.voyait then
+		c.sursaut = t + 0.6 -- il vient de le voir : la surprise d'abord, la frayeur ensuite
+	end
+	c.voyait = menace
+	local sac = j and j:GetAttribute("Sac") or ""
+	if sac ~= c.sacVu then
+		if c.sacVu and statut == "actif" then
+			c.ravi = t + (sac == "" and 2.6 or 1.1) -- il a livré, ou il vient d'empocher
+		end
+		c.sacVu = sac
+	end
+	if statut and statut ~= "actif" then
+		return "peur" -- à terre ou en cage
+	elseif t < (c.sursaut or 0) then
+		return "surprise"
+	elseif c.peur and c.peur > 0.55 and menace then
+		return "frayeur"
+	elseif c.peur and c.peur > 0.2 then
+		return "peur"
+	elseif (j or c.corps) and (j or c.corps):GetAttribute("Danse") or c.mime or c.emote and c.emote.IsPlaying or t < (c.ravi or 0) then
+		return "content"
+	end
+	return c.halete and "souffle" or "calme"
+end
+local function montrer(f, h)
+	for _, p in f.humeurs do
+		local voile = h.montre[p:GetAttribute("Humeur")] and 0 or 1
+		if p.Transparency ~= voile then
+			p.Transparency = voile
+		end
+	end
+	if f.levres then
+		f.levres.LocalTransparencyModifier = next(h.montre) and 1 or 0
+	end
+end
+function UI.neutre(f)
+	if f.humeur and f.humeur ~= "calme" then
+		f.humeur, f.o, f.cran = "calme", nil, nil
+		montrer(f, UI.HUMEURS.calme)
+	end
+end
+-- `f` : les pièces du visage ; `etat` : l'ouverture des paupières dans un clin d'œil. `force` impose une humeur (vignettes, essais).
+function UI.humeur(f, c, t, dt, etat, force)
+	if not f.humeurs then
+		f.humeurs = {}
+		for _, p in f.details and f.details:GetChildren() or {} do
+			if p.Name == "Humeur" then
+				table.insert(f.humeurs, p)
+			elseif p.Name == "Museau" then
+				f.levres = p
+			elseif p.Name == "Truffe" then
+				f.temoin = p -- caché par le serveur : le visage se cache avec
+			end
+		end
+	end
+	if #f.humeurs == 0 then -- les ratons en cubes : leurs yeux seulement
+		force = "calme"
+	end
+	local nom = force or f.temoin and f.temoin.Transparency >= 1 and "calme" or humeurDe(c, t, dt)
+	local h = UI.HUMEURS[nom]
+	if nom ~= f.humeur then
+		f.humeur = nom
+		montrer(f, h)
+	end
+	local o = f.o or { oeil = 1, pupille = 1, haut = 0 }
+	f.o = o
+	local k = math.min(dt * 14, 1)
+	for quoi, v in o do
+		o[quoi] = v + (h[quoi] - v) * k
+	end
+	local cache = nom == "content" or o.oeil < 0.35
+	local cran = math.round(o.oeil * 40) + math.round(o.pupille * 40) * 100 + etat * 0.1 + (cache and 1e6 or 0)
+	if cran ~= f.cran then
+		f.cran = cran
+		for _, q in f.yeux do
+			q.p.LocalTransparencyModifier = cache and 1 or 0
+			q.p.Size = q.taille * Vector3.new((1 + o.oeil) / 2, math.max(o.oeil * etat, 0.08), 1)
+			q.l.C0 = q.c0 + Vector3.new(0, o.haut, -o.haut * 2.1)
+		end
+		for _, q in f.pupilles do
+			q.p.LocalTransparencyModifier = (cache or etat < 0.3) and 1 or 0
+			q.p.Size = q.taille * Vector3.new(o.pupille, o.pupille * math.max(etat, 0.5), 1)
+		end
+	end
+	local tic = h.tremble and math.sin(t * 47) * 0.012 or 0
+	for _, q in f.pupilles do
+		q.l.C0 = q.c0 + Vector3.new(f.regardX + tic, f.regardY * 0.8 + o.haut, -o.haut * 2.2)
+	end
+end
 -- Montre, parmi les visages sculptés, celui dont la gueule est ouverte comme demandé (0 fermée, 1 béante).
 function UI.visage(visages, ouvre)
 	local choix, ecart = nil, 9

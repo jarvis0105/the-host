@@ -129,6 +129,42 @@ def affiner(v,t,n=1): # des triangles plus petits, pour que les bords de couleur
     return v,t
 def devant(v,t,x,y): # la peau, vue de face
     A,B,C=(v[t[:,k]] for k in range(3));d=(B[:,1]-C[:,1])*(A[:,0]-C[:,0])+(C[:,0]-B[:,0])*(A[:,1]-C[:,1]);d=np.where(abs(d)<1e-12,1e-12,d);a=((B[:,1]-C[:,1])*(x-C[:,0])+(C[:,0]-B[:,0])*(y-C[:,1]))/d;b=((C[:,1]-A[:,1])*(x-C[:,0])+(A[:,0]-C[:,0])*(y-C[:,1]))/d;c=1-a-b;k=(a>=-1e-6)&(b>=-1e-6)&(c>=-1e-6);return (a*A[:,2]+b*B[:,2]+c*C[:,2])[k].min()
+def humeurs(F,P): # les expressions : des bouches, des sourcils, des paupières que le client montre ou cache (UI.humeur)
+    def z(x,y,ep):
+        for k in range(12): # sous le menton, on prolonge la dernière hauteur connue
+            try:return devant(*F,x,y+k*.02)-ep
+            except ValueError:pass
+        return -.9
+    def tache(nom,c,forme,ep=.012,n=26,r0=0,anneaux=4): # une forme plate, posée sur le museau : forme(angle) → (x, y)
+        A=[(c[0],c[1],z(c[0],c[1],ep))];T=[]
+        for k in range(1,anneaux+1):
+            for q in range(n):x,y=forme(q*2*math.pi/n);x,y=c[0]+(x-c[0])*k/anneaux,c[1]+(y-c[1])*k/anneaux;A.append((x,y,z(x,y,ep)))
+        for q in range(n):T.append((0,1+q,1+(q+1)%n))
+        for k in range(anneaux-1):
+            for q in range(n):a=1+k*n+q;b=1+k*n+(q+1)%n;T+=[(a,a+n,b+n),(a,b+n,b)]
+        A,T=np.array(A),np.array(T);g=np.cross(A[T[:,1]]-A[T[:,0]],A[T[:,2]]-A[T[:,0]])
+        if g[:,2].sum()>0:T=T[:,::-1]
+        ajoute(nom,A,T,np.tile(V(0,0,-1),(len(A),1)))
+    ov=lambda cx,cy,rx,ry,p=1:(lambda t:(cx+rx*math.cos(t)*(1-.16*math.sin(t)*p),cy+ry*math.sin(t)))
+    lune=lambda cx,cy,rx,bas,haut:(lambda t:(cx+rx*math.cos(t),cy+(haut*abs(math.cos(t))**1.6 if math.sin(t)>=0 else haut*abs(math.cos(t))**1.6+bas*math.sin(t))))
+    lisere=lambda nom,f,r=.013,n=26:tube(nom,[(*f(q*2*math.pi/n),z(*f(q*2*math.pi/n),.014)) for q in range(n+1)],[r]*(n+1),5)
+    f=ov(0,-.195,.1,.12,.3);tache('Head.RondFond',(0,-.2),f);lisere('Head.RondFond',f)
+    f=ov(0,-.215,.21,.165);tache('Head.CriFond',(0,-.215),f);lisere('Head.CriFond',f);tache('Head.CriLangue',(0,-.3),ov(0,-.3,.12,.06),.022);g=ov(0,-.215,.17,.12)
+    for x in(-.12,-.045,.045,.12):tache('Head.CriDents',(x,-.095),ov(x,-.095,.034,.036,0),.024,8,anneaux=1)
+    b=lambda t:(max(-.25,min(.25,.32*math.cos(t))),-.175+max(-.066,min(.066,.1*math.sin(t)))+.012*math.sin(math.cos(t)*11));tache('Head.PeurDents',(0,-.175),b,.012);lisere('Head.PeurFond',b,.016)
+    for x in np.linspace(-.18,.18,6):tube('Head.PeurFond',[(x,-.115,z(x,-.115,.018)),(x,-.235,z(x,-.235,.018))],[.007,.007],4)
+    tube('Head.PeurFond',[(x,-.175+.018*(1 if k%2 else -1),z(x,-.175,.02)) for k,x in enumerate(np.linspace(-.24,.24,13))],[.009]*13,4)
+    f=lune(0,-.15,.27,.17,.05);tache('Head.RireFond',(0,-.21),f);lisere('Head.RireFond',f);tache('Head.RireLangue',(0,-.262),ov(0,-.262,.12,.045),.022);d=lune(0,-.158,.22,.045,.03);tache('Head.RireDents',(0,-.165),d,.024)
+    f=ov(0,-.185,.135,.095);tache('Head.SouffleFond',(0,-.185),f);lisere('Head.SouffleFond',f);q=[(0,-.2),(0,-.27),(.012,-.34),(.02,-.41)];w=[.075,.09,.085,.03];A=[];T=[]
+    for (x,y),l in zip(q,w):A+=[(x-l,y,z(x,y,.03)),(x,y,z(x,y,.052)),(x+l,y,z(x,y,.03))]
+    for k in range(3):
+        for e in(0,1):a=k*3+e;T+=[(a,a+1,a+4),(a,a+4,a+3)]
+    A,T=np.array(A),np.array(T);c=np.cross(A[T[:,1]]-A[T[:,0]],A[T[:,2]]-A[T[:,0]]);T=T[:,::-1] if c[:,2].sum()>0 else T;ajoute('Head.SouffleLangue',A,T,np.tile(V(0,0,-1),(len(A),1)))
+    e=lambda x,y,ep=.03:(x,y,min(z(x,y,ep),-.80 if x<.8 else -.6))
+    tube('Head.InquietD',[e(.2,.76),e(.36,.71),e(.54,.62),e(.74,.5)],[.03,.052,.046,.014],6);tube('Head.HautD',[e(.24,.63),e(.38,.74),e(.56,.77),e(.76,.66)],[.018,.046,.046,.014],6)
+    tube('Head.JoieD',[(x,y,z(x,y,.05)) for x,y in((.3,.2),(.36,.31),(.46,.38),(.57,.38),(.68,.31),(.76,.21))],[.018,.034,.04,.04,.034,.016],6)
+    lid=lambda P_:np.maximum(sup(P_,(.52,.33,-.72),(.25,.27,.23),2),(.36-.3*(P_[...,0]-.52))-P_[...,1]);volume(('Head.PaupiereD',),lid,(.2,.2,-1.1),(.85,.7,-.4),.026,170)
+    for q in('Inquiet','Haut','Joie','Paupiere'):miroir('Head.'+q+'D','Head.'+q+'G')
 def tete():
     dents=lambda u,n,a:a*(np.abs((u*n)%1-.5)*2-.5) # les bords de couleur finissent en pointes de poil
     def zone(c): # aux unités du fichier : 0 gris, 1 noir, 2 beige
@@ -148,6 +184,7 @@ def tete():
     P=RM.tet;L=[]
     for x,y in((-2.6,35.3),(-1.9,35.05),(-1.1,35.1),(-.4,35.5),(0,35.9),(.4,35.5),(1.1,35.1),(1.9,35.05),(2.7,35.5)):a=P(V(x,y,0));L.append((a[0],a[1],devant(*F,a[0],a[1])-.004))
     tube('Head.Bouche',L,[.004,.01,.013,.013,.013,.013,.013,.01,.005])
+    humeurs(F,P)
     print('yeux',[round(devant(*F,*P(V(x,y,0))[:2]),3) for x,y in((5,39.6),(3.6,39.4),(6.6,39.8),(5,38))],P(V(5,39.6,0)))
     boule('Boule',(0,0,0),(1,1,1),16)
 # --- ce que porte chaque classe : casquettes, lunettes noires, loupes, mégaphone, ballot
@@ -285,7 +322,7 @@ def ecrire():
         v,t,n,d=[],[],[],0
         for a,b,c in L:v.append(a);t.append(b+d);n.append(c);d+=len(a)
         v,t,n=np.concatenate(v),np.concatenate(t),np.concatenate(n);B=lambda q:np.stack([q[:,0],-q[:,2],q[:,1]],1);cle=nom.replace('.','_');m=bpy.data.meshes.new(cle);m.from_pydata(B(v).tolist(),[],t.tolist());m.polygons.foreach_set('use_smooth',[True]*len(t));N=B(n);m.normals_split_custom_set_from_vertices(N.tolist())
-        o=bpy.data.objects.new(cle,m);bpy.context.scene.collection.objects.link(o);peints+=[o] if re.match('Head|Upper|Lower|Right|Queue',nom)and not re.search('Truffe|Bouche|Bretelles',nom) else [];a,b=v.min(0),v.max(0);J.append(dict(n=cle,t=(b-a).tolist(),c=((a+b)/2).tolist(),tri=len(t)));tot+=len(t)
+        o=bpy.data.objects.new(cle,m);bpy.context.scene.collection.objects.link(o);peints+=[o] if re.match('Head|Upper|Lower|Right|Queue',nom)and not re.search('Truffe|Bouche|Bretelles|Rond|Cri|Peur|Rire|Souffle|Inquiet|Haut|Joie|Paupiere',nom) else [];a,b=v.min(0),v.max(0);J.append(dict(n=cle,t=(b-a).tolist(),c=((a+b)/2).tolist(),tri=len(t)));tot+=len(t)
     peindre(peints)
     for o in list(bpy.data.objects): # la gauche reprend la peinture de la droite
         if o.name.startswith('Left'):
