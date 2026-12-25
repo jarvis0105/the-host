@@ -549,7 +549,7 @@ local function place(o)
 
 	do
 		local cf = lieu("atelier", 138)
-		batiment(cf, 21, 12, 10.4, rgb(70, 78, 92), M.CorrodedMetal, rgb(255, 196, 130))
+		batiment(cf, 21, 12, 10.4, rgb(82, 94, 108), M.WoodPlanks, rgb(255, 196, 130))
 		neonMot(cf * CFrame.new(0, 13, -6.2) * CFrame.Angles(0, math.pi, 0), 13, 3.4, "ATELIER", rgb(255, 150, 40), 120)
 		for _, x in { -4.4, 4.4 } do
 			b(V(0.4, 2.6, 0.4), cf * CFrame.new(x, 11.4, -5.6), NOIR, M.Metal)
@@ -592,7 +592,7 @@ local function place(o)
 
 	do
 		local cf = lieu("club", -90)
-		batiment(cf, 18, 8, 8.8, VIOLET_C, M.CorrodedMetal, rgb(222, 160, 220))
+		batiment(cf, 18, 8, 8.8, VIOLET_C, M.Plaster, rgb(222, 160, 220))
 		neonMot(cf * CFrame.new(0, 11, -4.2) * CFrame.Angles(0, math.pi, 0), 12, 2.9, "CLUB PRIVÉ", rgb(255, 84, 190), 100)
 		statue("intrus", "Sneak", cf * CFrame.new(-1, 0.5, 1), 1.2, "videuse")
 		for _, c in { -1, 1 } do

@@ -1760,8 +1760,34 @@ return function(o)
 	-- Le grand hall du hub, à l'ouest de la décharge : on arrive ici. L'escalier au nord, le passage vers la décharge à l'est, la porte de garage à l'ouest, sur la forêt.
 	-- `d` : le dossier du hub, caché pendant les parties. Mêmes outils que Hub.place.
 	-- La matière de la décharge et du hall : papier gaufré, parquet, tapis à treillis, rouille qui coule, béton fendu. Des images posées sur les grandes faces, aucune pièce de plus.
+	-- La rouille doit rester une exception : tout le hub portait la même. Chaque pièce de tôle prend une matière selon ce qu'elle est ; une grande caisse sur quatre reste rouillée. Rend ce que porte chaque caisse.
+	local function varier(d)
+		local M, NOIR, caisses, vues = Enum.Material, Color3.new(), {}, { 0, 0 }
+		for _, p in d:GetDescendants() do
+			if not p:IsA("Part") or p.Name ~= "Hub" or p.Material ~= M.CorrodedMetal then
+				continue
+			end
+			local s = p.Size
+			local petit, grand = math.min(s.X, s.Y, s.Z), math.max(s.X, s.Y, s.Z)
+			local moyen = s.X + s.Y + s.Z - petit - grand
+			if p.Shape == Enum.PartType.Cylinder then
+				vues[1] += 1
+				p.Material = vues[1] % 3 == 0 and M.CorrodedMetal or M.Metal
+			elseif moyen < 1.4 then
+				p.Material = M.Metal -- poutres, montants : de l'acier peint
+			elseif s.Y <= 1 and moyen >= 4 then
+				p.Material, p.Color = M.RoofShingles, p.Color:Lerp(NOIR, 0.15)
+			else
+				vues[2] += 1
+				local genre = moyen < 6 and "peint" or ({ "peint", "delave", "moisi", "rouille" })[vues[2] % 4 + 1]
+				p.Material, caisses[p] = genre == "rouille" and M.CorrodedMetal or M.Metal, genre
+			end
+		end
+		return caisses
+	end
 	function P.vieillir(d)
 		local F, M, C, BLANC, rng = Enum.NormalId, Enum.Material, Color3.fromRGB, Color3.new(1, 1, 1), Random.new(12)
+		local caisses, murs = varier(d), 0
 		for _, p in d:GetDescendants() do
 			if not p:IsA("Part") or p.Shape ~= Enum.PartType.Block or p.Transparency > 0.05 or p.Name ~= "Hub" then
 				continue
@@ -1788,12 +1814,12 @@ return function(o)
 					poser(F.Top, "treillis", BLANC:Lerp(p.Color, 0.35), 4.6, 4.6, 0)
 					poser(F.Top, "usure", C(30, 16, 14), 13, 13, 0.7, 3)
 				elseif m == M.Concrete or m == M.Asphalt then
-					poser(F.Top, "usure", p.Color:Lerp(C(14, 12, 14), 0.6), 17, 17, 0.5, 2).OffsetStudsU = rng:NextNumber(0, 16)
-					if rng:NextNumber() < 0.6 then -- une seule fente par dalle
+					poser(F.Top, "usure", p.Color:Lerp(C(14, 12, 14), 0.6), rng:NextNumber(13, 24), rng:NextNumber(13, 24), 0.6, 2).OffsetStudsU = rng:NextNumber(0, 16)
+					if rng:NextNumber() < 0.45 then -- une seule fente par dalle
 						poser(F.Top, rng:NextNumber() < 0.5 and "fissure" or "lezarde", BLANC, math.max(large, 9), math.max(haut, 9), 0.25, 3)
 					end
-				elseif m == M.CorrodedMetal or m == M.DiamondPlate then
-					poser(F.Top, "usure", C(94, 48, 26), 12, 12, 0.45, 2)
+				elseif m == M.DiamondPlate then
+					poser(F.Top, "usure", C(40, 38, 40), 14, 14, 0.6, 2)
 				end
 			else
 				for _, face in s.X > s.Z and { F.Front, F.Back } or { F.Left, F.Right } do
@@ -1804,12 +1830,24 @@ return function(o)
 					elseif m == M.WoodPlanks then
 						poser(face, "planches", p.Color:Lerp(BLANC, 0.34), 7, 7, 0)
 						poser(face, "ombre", BLANC, large, s.Y, 0.45, 3)
-					elseif m == M.CorrodedMetal then -- la tôle des conteneurs : la rouille part du haut
-						poser(face, "ruissellement", C(168, 84, 42), rng:NextNumber(7, 11), s.Y, 0.25, 2).OffsetStudsU = rng:NextNumber(0, 7)
+					elseif m == M.Plaster then -- le club : un papier gaufré violet
+						poser(face, "relief", p.Color:Lerp(BLANC, 0.25), 6, 6, 0)
+						poser(face, "ombre", BLANC, large, s.Y, 0.35, 3)
+					elseif caisses[p] then -- la tôle des conteneurs : laquée, délavée, moisie ou rouillée
+						local genre = caisses[p]
+						if genre == "rouille" then
+							poser(face, "ruissellement", C(150, 82, 46), rng:NextNumber(9, 14), s.Y, 0.45, 2).OffsetStudsU = rng:NextNumber(0, 7)
+						elseif genre == "delave" then
+							poser(face, "coulure", p.Color:Lerp(BLANC, 0.55), rng:NextNumber(10, 15), s.Y, 0.55, 2).OffsetStudsU = rng:NextNumber(0, 9)
+						elseif genre == "moisi" then
+							poser(face, "moisi", C(96, 116, 84), rng:NextNumber(10, 15), s.Y, 0.45, 2).OffsetStudsU = rng:NextNumber(0, 9)
+						end
 						poser(face, "ombre", BLANC, large, s.Y, 0.4, 3)
-					elseif m == M.Brick or m == M.Concrete then
-						poser(face, "humide", BLANC, 11, s.Y, 0.3, 2)
-						poser(face, "coulure", BLANC, 9, s.Y, 0.5, 3)
+					elseif m == M.Brick or m == M.Concrete then -- deux murs voisins ne portent pas la même trace
+						murs += 1
+						local trace = ({ "humide", "coulure", "lezarde" })[murs % 3 + 1]
+						poser(face, trace, BLANC, trace == "lezarde" and math.max(large, 12) or 11, s.Y, 0.4, 2)
+						poser(face, "ombre", BLANC, large, s.Y, 0.5, 3)
 					end
 				end
 			end

@@ -9,7 +9,7 @@ def prend(f,**k):
 cube=prend(bpy.ops.mesh.primitive_cube_add,size=1);cyl=prend(bpy.ops.mesh.primitive_cylinder_add,radius=.5,depth=1,vertices=20,rotation=(0,math.pi/2,0));sph=prend(bpy.ops.mesh.primitive_uv_sphere_add,radius=.5,segments=14,ring_count=8)
 w=bpy.data.meshes.new('w');w.from_pydata([(-.5,-.5,-.5),(.5,-.5,-.5),(-.5,-.5,.5),(.5,-.5,.5),(-.5,.5,.5),(.5,.5,.5)],[],[(0,1,3,2),(2,3,5,4),(0,4,5,1),(0,2,4),(1,5,3)])
 mats={};VITE='vite' in a or 'pres' in a
-VEINE={'CeramicTiles':(1.5,1.5,.1),'Wood':(.12,3.2,.5),'WoodPlanks':(.12,2.6,.45),'CorrodedMetal':(1.1,1.1,1.1),'Metal':(.5,2,.18),'DiamondPlate':(3,3,.3),'Mud':(.45,.45,.6),'Ground':(1.2,1.2,.6),'LeafyGrass':(1.8,1.8,.8),'Grass':(1.6,1.6,.7),'Slate':(.8,.8,.55),'Rock':(.8,.8,.6),'Concrete':(1.4,1.4,.25),'Cobblestone':(.9,.9,.5),'Brick':(.9,.9,.35),'Fabric':(5,5,.22),'Leather':(3,3,.25),'Cardboard':(.3,2.5,.2),'Plaster':(1.2,1.2,.12),'Asphalt':(2,2,.3),'Marble':(.35,.35,.25),'Carpet':(7,7,.3)}
+VEINE={'RoofShingles':(1.6,1.6,.4),'CeramicTiles':(1.5,1.5,.1),'Wood':(.12,3.2,.5),'WoodPlanks':(.12,2.6,.45),'CorrodedMetal':(1.1,1.1,1.1),'Metal':(.5,2,.18),'DiamondPlate':(3,3,.3),'Mud':(.45,.45,.6),'Ground':(1.2,1.2,.6),'LeafyGrass':(1.8,1.8,.8),'Grass':(1.6,1.6,.7),'Slate':(.8,.8,.55),'Rock':(.8,.8,.6),'Concrete':(1.4,1.4,.25),'Cobblestone':(.9,.9,.5),'Brick':(.9,.9,.35),'Fabric':(5,5,.22),'Leather':(3,3,.25),'Cardboard':(.3,2.5,.2),'Plaster':(1.2,1.2,.12),'Asphalt':(2,2,.3),'Marble':(.35,.35,.25),'Carpet':(7,7,.3)}
 def mat(c,neon,m='',axe=0,trav=1):
     k=(tuple(round(v,2) for v in c),neon,m if ee else '',axe if ee else 0,trav if ee else 0)
     if k in mats:return mats[k]
