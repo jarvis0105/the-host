@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "76.1 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "77 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -297,7 +297,7 @@ local CONFIG = {
 	},
 	CompteARebours = 10, -- dans le cercle de lumière
 	PiecesTiroir = 15,
-	DureeCapture = 3.8, -- jumpscare, avant le retour à la place
+	DureeCapture = 4.4, -- jumpscare, avant le retour à la place
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 8, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
 	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton discret ou caché. 0 = jamais

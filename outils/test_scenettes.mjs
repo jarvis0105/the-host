@@ -34,7 +34,12 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 		for _, secousses in { true, false } do
 			UI.essai, UI.secousses = nom, secousses
 			debut(qui, nom .. (secousses and "" or " (doux)"))
-			UI.jumpscare(rideau, enAction(G:FindFirstChild(qui == "cerf" and "chasseur" or qui)), { os = 1, grogne = 1 }, F, function() end)
+			local modele = enAction(G:FindFirstChild(qui == "cerf" and "chasseur" or qui))
+			assert(UI.entier(modele), qui .. " : corps jugé incomplet")
+			local fait = UI.jumpscare(rideau, enAction(G:FindFirstChild(qui == "cerf" and "chasseur" or qui)), { os = 1, grogne = 1 }, F, function() end)
+			assert(fait == true, "la scene a rate")
+			modele.LeftHand:Destroy()
+			assert(not UI.entier(modele), "corps en morceaux accepté")
 			fin(qui, nom)
 		end
 	end

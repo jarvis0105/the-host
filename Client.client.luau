@@ -1157,6 +1157,9 @@ do
 			return
 		end
 		local cerf = double:GetAttribute("Role") == "proprio"
+		if cerf then
+			UI.precharger({ double })
+		end
 		local pistes = {}
 		local achetee = j and not cerf and Catalogue.ParId[j:GetAttribute("Demarche") or ""]
 		if achetee and achetee.anims then
@@ -2732,13 +2735,23 @@ function EFFETS.attrape(proprio, enCage)
 	voile.BackgroundColor3 = Color3.new()
 	voile.BackgroundTransparency = 0
 	local d = proprio and proprio:FindFirstChild("Deguisement")
-	local source = d and d:FindFirstChild("Corps") or corps and corps:FindFirstChild("chasseur")
-	if source then
-		UI.jumpscare(function(noir)
+	d = d and d:FindFirstChild("Corps")
+	local source = UI.entier(d) and d or corps and corps:FindFirstChild(UI.chasseur()) -- le sien s'il est là en entier, sinon son portrait
+	local function secouer()
+		secousse = 1
+	end
+	local fait, joue = pcall(function()
+		return source ~= nil and UI.jumpscare(function(noir)
 			voile.BackgroundTransparency = noir and 0 or 1
-		end, source, SONS, CONFIG.Frayeurs, function()
-			secousse = 1
-		end)
+		end, source, SONS, CONFIG.Frayeurs, secouer)
+	end)
+	if not (fait and joue) then
+		warn("Jumpscare de secours : " .. tostring(joue))
+		voile.BackgroundTransparency, UI.happe = 0, nil
+		UI.surgir(scene, UI.traqueur(), SONS, CONFIG.Frayeurs, secouer)
+	end
+	if not enPartie() then
+		sens.basculer() -- la partie s'est finie pendant ce temps : la lumière de la décharge, pas celle de la maison
 	end
 	UI.taire(1.2)
 	UI.murmure((CONFIG.Murmures[UI.traqueur()] or CONFIG.Murmures.cerf).fin, true)
@@ -3062,6 +3075,7 @@ local function basculer()
 	majMusique()
 	majTactile()
 end
+sens.basculer = basculer
 joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
 joueur:GetAttributeChangedSignal("Role"):Connect(function()
 	majTactile()

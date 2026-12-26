@@ -1544,11 +1544,53 @@ function UI.portes(double) -- la tête et ce qu'elle porte, visages compris : le
 	end
 	return l
 end
-function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart
-	local camera, partie = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
-	if not (source:FindFirstChild("HumanoidRootPart") and source:FindFirstChild("Head")) then
-		return
+-- Un corps au complet ? Roblox n'envoie au joueur que ce qui est près de lui (StreamingEnabled) : celui du chasseur peut arriver en morceaux, ou pas du tout.
+function UI.entier(corps)
+	if not corps then
+		return false
 	end
+	for _, nom in { "HumanoidRootPart", "Head", "UpperTorso", "LowerTorso", "LeftUpperArm", "RightUpperArm", "LeftHand", "RightHand", "LeftUpperLeg", "RightUpperLeg", "LeftFoot", "RightFoot" } do
+		if not corps:FindFirstChild(nom) then
+			return false
+		end
+	end
+	if not corps:GetAttribute("Sculpte") then
+		return true
+	end
+	local visage, yeux = false, 0
+	for _, p in corps:GetDescendants() do
+		visage = visage or p:IsA("BasePart") and OUVERTS[p:GetAttribute("Membre") or ""] ~= nil
+		yeux += p.Name == "Eyes" and 1 or 0
+	end
+	return visage and yeux >= 2
+end
+-- Ses visages qui crient sont invisibles tout le reste de la partie : sans ça, Roblox ne les télécharge qu'au moment où ils doivent surgir.
+function UI.precharger(liste)
+	task.spawn(pcall, function()
+		game:GetService("ContentProvider"):PreloadAsync(liste)
+	end)
+end
+-- Le secours : si la scène n'a pas pu se jouer, son portrait surgit avec le cri. On n'est jamais pris dans un simple écran noir.
+function UI.surgir(parent, qui, sons, f, secouer)
+	for _, q in f.cri[qui] or f.cri.cerf do
+		UI.son(q[1], q[2], q[3], q[4])
+	end
+	UI.son(sons.os, 0.9)
+	secouer()
+	local vue = UI.affiche(parent, "elimine_" .. qui, 1)
+	if vue then
+		local e = Instance.new("UIScale")
+		vue.ZIndex, e.Scale, e.Parent = 6, 1.15, vue
+		UI.animer(e, 0.9, { Scale = 2.1 }, Enum.EasingStyle.Quint)
+	end
+	task.wait(0.95)
+	if vue then
+		vue:Destroy()
+	end
+end
+-- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart. Rend faux si la scène a raté.
+function UI.jumpscare(rideau, source, sons, f, secouer)
+	local camera, partie = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	local double = source:Clone()
 	for _, p in double:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -1658,6 +1700,19 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 				mouvement(math.clamp(t / pas.d, 0, 1), t)
 			until os.clock() - t0 >= pas.d
 		end
+		-- Une répétition dans le noir, tous visages allumés : la carte graphique les a déjà quand il apparaît.
+		rideau(true)
+		allumer(1, 1)
+		double.Parent = decor
+		for _, p in visages do
+			p.Transparency = 0
+		end
+		bouger(SCENE * CFrame.new(0, 3, 9), {}, 0, 2)
+		for _ = 1, 4 do
+			camera.CFrame = SCENE * CFrame.lookAt(oeil, Vector3.new(0, 5, 9))
+			task.wait()
+		end
+		UI.visage(visages, 0)
 		local PAS = { LeftHip = 1, RightHip = -1, LeftShoulder = -0.8, RightShoulder = 0.8 }
 		for _, pas in UI.PEURS[UI.peur()](qui) do -- avant le cri
 			if doux and pas.noir then
@@ -1701,24 +1756,24 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 		UI.son(sons.os, 0.9)
 		secouer()
 		local G, mordu, cote = UI.GUEULES[qui], false, math.random() < 0.5 and -1 or 1 -- la tête se penche, d'un côté ou de l'autre
-	-- Le flou qui file vers les bords : Roblox n'en a pas, alors deux échos transparents de sa tête, un peu plus grands, partent du centre de l'image.
-	local echos = {}
-	for _, p in sculpte and not doux and UI.details and decor and UI.portes(double) or {} do
-		for k = 1, 2 do
-			local e = p:Clone()
-			e:ClearAllChildren()
-			e.Name, e.CastShadow, e.Parent = "Echo", false, decor
-			table.insert(echos, { e, p, k, p.Size })
+		-- Le flou qui file vers les bords : Roblox n'en a pas, alors deux échos transparents de sa tête, un peu plus grands, partent du centre de l'image.
+		local echos = {}
+		for _, p in sculpte and not doux and UI.details and decor and UI.portes(double) or {} do
+			for k = 1, 2 do
+				local e = p:Clone()
+				e:ClearAllChildren()
+				e.Name, e.CastShadow, e.Parent = "Echo", false, decor
+				table.insert(echos, { e, p, k, p.Size })
+			end
 		end
-	end
-	local function filer(force, distance) -- `force` : de combien ils s'écartent
-		local centre = SCENE * Vector3.new(0, oeil.Y, distance)
-		for _, e in echos do
-			local k = 1 + force * e[3]
-			e[1].Size, e[1].CFrame = e[4] * k, e[2].CFrame.Rotation + centre + (e[2].Position - centre) * k
-			e[1].Transparency = e[2].Transparency > 0.5 and 1 or 0.48 + 0.16 * e[3]
+		local function filer(force, distance) -- `force` : de combien ils s'écartent
+			local centre = SCENE * Vector3.new(0, oeil.Y, distance)
+			for _, e in echos do
+				local k = 1 + force * e[3]
+				e[1].Size, e[1].CFrame = e[4] * k, e[2].CFrame.Rotation + centre + (e[2].Position - centre) * k
+				e[1].Transparency = e[2].Transparency > 0.5 and 1 or 0.48 + 0.16 * e[3]
+			end
 		end
-	end
 		local function tenir(distance, bas, dessus, leve, pose, ouvre, machoire, monte) -- son visage exactement là, devant la caméra
 			UI.visage(visages, ouvre)
 			bouger(SCENE, pose, leve, machoire)
@@ -1736,7 +1791,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 			reflet.Brightness = u * 0.7
 			pres.CFrame = SCENE * CFrame.new(oeil + Vector3.new(0, -1.1, 0.5))
 			filer(0.03 + 0.05 * u, loin)
-		montrer(cf * T(0, 0, doux and 0 or 6 * u * cote), 74 + (G[1][4] - 74) * k)
+			montrer(cf * T(0, 0, doux and 0 or 6 * u * cote), 74 + (G[1][4] - 74) * k)
 		end)
 		jouer({ d = 0.95, lampe = 1, fond = 1 }, function(u, t)
 			local k = math.clamp((t - 0.22) / 0.5, 0, 1)
@@ -1757,7 +1812,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 			local cf, pente = tenir(entre(1), entre(2), entre(3), entre(5), UI.POSES.prise, ouvre, n)
 			local force = doux and 0 or mordu and 4.2 or 3 * math.max(1 - t * 2, 0.25)
 			filer(0.035 + 0.04 * math.max(1 - t * 4, 0) + (t > 0.62 and (t - 0.62) * 0.16 or 0), entre(1))
-		flou.Size = doux and 1 or math.max(9 - t * 40, 0) + (t > 0.62 and (t - 0.62) * 34 or 1)
+			flou.Size = doux and 1 or math.max(9 - t * 40, 0) + (t > 0.62 and (t - 0.62) * 34 or 1)
 			montrer(cf * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, math.deg(math.atan(pente)) + (doux and 0 or (6 + 9 * k) * cote) + (math.random() - 0.5) * force), entre(4) + (doux and 0 or 6 * math.max(1 - t * 5, 0)))
 		end)
 	end)
@@ -1778,6 +1833,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 	end
 	UI.happe = nil
 	camera.CameraType, camera.FieldOfView, camera.CFrame = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, placeAvant
+	return ok
 end
 local function A(x, y, z) -- des angles en degrés, comme dans Client
 	return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))

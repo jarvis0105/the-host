@@ -3228,7 +3228,7 @@ end
 -- Retour à la place après un délai (jumpscare ou fondu). Le corps attend sous la carte, l'écran est couvert.
 local function quitterMaison(joueur, delai, ensuite)
 	local m = manche
-	m.pause = math.max(m.pause, os.clock() + delai + 1.3) -- l'écran « Capturé » reste lisible avant le bilan
+	m.pause = math.max(m.pause, os.clock() + delai + (delai > 1 and 2.9 or 1.3)) -- l'écran « Capturé » reste lisible avant le bilan
 	local h = racine(joueur)
 	if h then
 		h.Anchored = true
@@ -3408,6 +3408,7 @@ local function attraper(joueur, copainDehors) -- copainDehors : force la mise en
 		enCage = enCage or s == "actif"
 	end
 	enCage = enCage and not manche.dejaCage[joueur]
+	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, enCage) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
 	local h = racine(joueur)
 	if h then
 		-- Le corps s'envole et retombe comme une poupée de chiffon : pour de bon s'il est éliminé, six secondes sinon.
@@ -3430,7 +3431,6 @@ local function attraper(joueur, copainDehors) -- copainDehors : force la mise en
 		eclabousser(h.Position, manche.maison.dossier, 1.5)
 	end
 	joueur:SetAttribute("Danger", 1)
-	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, enCage)
 	if enCage then
 		mettreEnCage(joueur)
 	else
