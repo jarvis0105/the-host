@@ -1226,8 +1226,25 @@ do
 	assert(gagne >= attendu and (gagne - attendu) % 10 == 0, "pièces d'Ana : " .. gagne .. " au lieu de " .. attendu) -- en plus : un succès, et selon le jour une quête
 	assert(a.meilleur == prix and etat[A].faits.record == prix and A:GetAttribute("Record") == prix, "son record")
 	assert(A:GetAttribute("EnFile") == true and B:GetAttribute("EnFile") == nil, "qui n'a pas bougé ne repart pas")
+	-- Caché trois minutes sans rien voler : vivant, mais ni prime, ni nuit de plus
+	r, mz = maisonNeuve()
+	Partie.regler({ A }, mz, r)
+	n, bilans[A] = 0, nil
+	local avant, nuits = etat[A].pieces.Value, A:GetAttribute("Nuits")
+	effetClient.FireClient = function(soi, j, nom, a, ...)
+		if nom == "bilan" then bilans[j] = a end
+		return vraiFire(soi, j, nom, a, ...)
+	end
+	brancherPas(function()
+		n += 1
+		if manche and not manche.finie and n == 3 then manche.reveil, manche.fin = os.clock() + 999, os.clock() end
+	end)
+	jouerManche({ A }, r, mz)
+	effetClient.FireClient = vraiFire
+	assert(bilans[A].gagne and bilans[A].texte:find("poches vides", 1, true) and bilans[A].nuits == nil and A:GetAttribute("Nuits") == nuits, "poches vides : " .. bilans[A].texte)
+	assert(bilans[A].gains == 0 and etat[A].pieces.Value - avant < CONFIG.Gains.Victoire + 1, "pas de prime : " .. etat[A].pieces.Value - avant)
 	for _, j in { A, B, D } do etat[j].chargeOk, etat[j].faits = false, {} end
-	print("17. qui a tenu, qui regarde : bon")
+	print("17. qui a tenu, qui regarde, qui n'a rien volé : bon")
 end
 
 ---- 18. L'abri des camionnettes ne dure pas : le chauffeur klaxonne, le chasseur peut entrer, puis plus

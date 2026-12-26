@@ -3139,6 +3139,9 @@ function bruit(joueur, portee)
 		quoi = p == portee and (nom == "sprint" and "course" or nom) or quoi
 	end
 	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
+	if type(manche.proprio) == "table" then -- l'ordinateur entend mieux à mesure que son niveau monte
+		portee *= CONFIG.BotCerf.ouie[1] + (CONFIG.BotCerf.ouie[2] - CONFIG.BotCerf.ouie[1]) * Partie.dur(manche)
+	end
 	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
 	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
 		etat[joueur].trahi = quoi and { quoi, os.clock() } or etat[joueur].trahi
@@ -3907,7 +3910,7 @@ local function jouerManche(joueurs, rng, maison)
 		gagner(proprio, CONFIG.Gains.ProprioGagne, "victoire")
 	end
 	for _, j in survivants do
-		if j.Parent and etat[j] then
+		if j.Parent and etat[j] and (manche.parts[j] or 0) > 0 then -- resté caché sans rien voler : pas de prime
 			gagner(j, CONFIG.Gains.Victoire + (#survivants == 1 and #manche.ordre > 1 and CONFIG.Gains.Dernier or 0), "victoire")
 			if not etat[j].pris then
 				gagner(j, CONFIG.Gains.Intact, "intact")
@@ -3937,9 +3940,10 @@ local function jouerManche(joueurs, rng, maison)
 			Partie.ranger(j)
 			local tenu = table.find(survivants, j) ~= nil
 			local gagne = tenu or j == proprio and not intrusGagnent
+			local vide = tenu and (parts[j] or 0) == 0
 			bilans[j] = {
 				titre = gagne and (tenu and "TU AS TENU !" or "VICTOIRE !") or j ~= proprio and intrusGagnent and "ÉLIMINÉ" or "DÉFAITE",
-				texte = j == proprio and intrusGagnent and (#survivants == 1 and "Un raton s'est enfui" or #survivants .. " ratons se sont enfuis") or intrusGagnent and (tenu and "La bande s'enfuit avec le butin !" or "Les autres se sont enfuis sans toi") or Partie.chasseur().victoire,
+				texte = vide and "Vivant, mais les poches vides : pas de prime" or j == proprio and intrusGagnent and (#survivants == 1 and "Un raton s'est enfui" or #survivants .. " ratons se sont enfuis") or intrusGagnent and (tenu and "La bande s'enfuit avec le butin !" or "Les autres se sont enfuis sans toi") or Partie.chasseur().victoire,
 				gagne = gagne,
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
 				reste = j ~= proprio and not intrusGagnent and reste or nil,
@@ -3947,7 +3951,7 @@ local function jouerManche(joueurs, rng, maison)
 				gains = manche.gains[j] or 0, surnoms = surnoms,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
-			if j ~= proprio then
+			if j ~= proprio and not vide then
 				bilans[j].nuits, bilans[j].record = Economie.nuits(j, tenu)
 				bilans[j].meilleur, bilans[j].battu = Economie.record(j, parts[j] or 0)
 			end

@@ -180,7 +180,8 @@ local CONFIG = {
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
 		ronde = { 0.64, 0.78 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.74, 0.9 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		poursuite = { 0.68, 0.98 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		ouie = { 0.6, 1.25 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
 		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
 		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
@@ -188,9 +189,9 @@ local CONFIG = {
 		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 66, 76, 92, 104 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 44, 52, 64, 74 }, -- distance à laquelle il voit un raton
-			memoire = { 5, 7, 11, 15 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			cone = { 62, 72, 100, 120 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 38, 46, 70, 84 }, -- distance à laquelle il voit un raton
+			memoire = { 4, 6, 13, 18 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
