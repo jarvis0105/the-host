@@ -1,4 +1,4 @@
-# Les avis de recherche : nos quatre ratons et le cerf, gravés à l'encre sur du papier jauni → modeles/tableaux/avis_*.jpg.
+# Les avis de recherche : notre raton et le cerf, gravés à l'encre sur du papier jauni → modeles/tableaux/avis_*.jpg.
 # D'abord, dans outils/ : SCULPTURES=1 node tour_raton.mjs. Puis : python3 tableaux/avis.py
 import json,os,subprocess,sys
 import numpy as np
@@ -26,7 +26,7 @@ def gravure(gris,masque,pas=5): # des hachures dont l'épaisseur suit l'ombre
 def rendre(k):
     y=-k*6.6+1.15;c=dict(fichiers=['ecrans/tour_raton.json'],oeil=[9,y+.5,-90],vise=[9,y,0],focale=36*90/4.5,taille=[700,700],ambiante=.5,lampes=[[[14,y+8,-20],9000,[1,1,1],3]],ciel=[[0,1,0],[0,1,0]],expo=.9)
     json.dump(c,open(f'ecrans/avis_{k}.json','w'));subprocess.run([sys.executable,'affiche.py',f'ecrans/avis_{k}.json',f'ecrans/avis_{k}.png','1','8'],env=dict(os.environ,ENVERS='1'),capture_output=True)
-    a=np.asarray(Image.open(f'ecrans/avis_{k}.png').convert('RGB'),float)/255;m=(a[...,1]-np.maximum(a[...,0],a[...,2]))<.2;i=Image.fromarray((m*255).astype('uint8'));ImageDraw.floodfill(i,(0,0),128);trou=np.asarray(i)==0;g=a.mean(2);g[trou]=.02;return g,(m|trou).astype(float) # le verre des lunettes laissait voir le fond
+    a=np.asarray(Image.open(f'ecrans/avis_{k}.png').convert('RGB'),float)/255;m=(a[...,1]-np.maximum(a[...,0],a[...,2]))<.2;i=Image.fromarray((m*255).astype("uint8")).copy();ImageDraw.floodfill(i,(0,0),128);trou=np.asarray(i)==0;g=a.mean(2);g[trou]=.02;return g,(m|trou).astype(float) # le verre des lunettes laissait voir le fond
 def cerf():
     i=Image.open('../apercus/cerf-71.jpg').convert('RGB').crop((78,92,400,430)).resize((700,735),Image.LANCZOS);a=np.asarray(i,float)/255;d=np.abs(a-a[4,4]).sum(2);m=np.asarray(Image.fromarray(((d>.17)*255).astype('uint8')).filter(ImageFilter.MedianFilter(5)),float)/255
     return np.clip(a.mean(2)*1.5,0,1),m
@@ -48,6 +48,6 @@ def avis(nom,image,masque,prime,ligne,graine):
     Image.fromarray(np.clip(a,0,255).astype('uint8')).save(f'../modeles/tableaux/{nom}.jpg',quality=90);print(nom)
 if __name__=='__main__':
     from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(2) as x:R=list(x.map(rendre,range(4)))
-    for k,(nom,prime,ligne) in enumerate([('avis_ballot','$500','LOOT INCLUDED'),('avis_lunettes','$750','DEAD OR ASLEEP'),('avis_loupes','$900','DO NOT FEED'),('avis_casquette','$300','VERY LOUD')]):avis(nom,*R[k],prime,ligne,k+1)
+    with ThreadPoolExecutor(2) as x:R=list(x.map(rendre,range(1)))
+    avis('avis_raton',*R[0],'$500','LOOT INCLUDED',1)
     avis('avis_cerf',*cerf(),'$10,000','GOOD LUCK',9)

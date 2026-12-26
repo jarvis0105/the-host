@@ -828,12 +828,11 @@ function UI.choix(parent, options, valeur, taille, position, surChoix)
 	return fond
 end
 -- Un vrai personnage du jeu dans un cadre (portrait du HUD, skins de la boutique ; sans distance : en pied). modele : « chasseur » ou « raton1, 2, 3, 5 ».
-UI.PORTRAIT = { Carry = "raton1", Sneak = "raton2", Brain = "raton3", Chaos = "raton5" }
 function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
-	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. modele .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
+	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. tostring(modele) .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
 	task.spawn(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
-		local source = galerie and (skin and galerie:FindFirstChild(skin.id) or galerie:WaitForChild(modele, 10)) -- un skin sculpté a son propre mannequin
+		local source = typeof(modele) == "Instance" and modele or galerie and (skin and galerie:FindFirstChild(skin.id) or galerie:WaitForChild(modele, 10)) -- un skin sculpté a son propre mannequin
 		if not (source and vue.Parent) then
 			return
 		end
@@ -929,171 +928,6 @@ function UI.feter(parent, nom, rarete, dessiner)
 		f:Destroy()
 	end)
 end
----------------------------------------------------------------- Les toiles de la maison : de petites scènes en 3D, que le client peint sur les murs
-
--- peindre(b, corps) pose la scène et rend { œil, visée, ouverture }. b(l, h, p, x, y, z, couleur, forme, rotation) : posé par son dessous.
--- corps(nom, x, y, z, angle) : un personnage du jeu, debout.
-UI.TOILES = {}
-do
-	local V, Cy, Bo = Vector3.new, Enum.PartType.Cylinder, Enum.PartType.Ball
-	local DEBOUT, NOIR, OS, LAMPE = CFrame.Angles(0, 0, math.pi / 2), rgb(18, 17, 22), rgb(226, 214, 184), rgb(255, 196, 104)
-	local function ciel(b, haut, bas, lune) -- un dégradé en bandes, et la lune
-		for k = 0, 7 do
-			b(60, 3.2, 0.4, 0, -4 + k * 3.1, -24, bas:Lerp(haut, k / 7))
-		end
-		if lune then
-			b(0.4, lune[3], lune[3], lune[1], lune[2], -22, rgb(240, 226, 176), Cy, CFrame.Angles(0, math.pi / 2, 0))
-			b(0.3, lune[3] * 1.5, lune[3] * 1.5, lune[1], lune[2] - lune[3] * 0.25, -22.6, haut:Lerp(rgb(240, 226, 176), 0.3), Cy, CFrame.Angles(0, math.pi / 2, 0))
-		end
-	end
-	local function pin(b, x, z, h, couleur) -- tronc nu, trois branches cassées
-		b(0.5, h, 0.5, x, -1, z, couleur)
-		for k, c in { -1, 1, -1 } do
-			b(0.2, 1.7, 0.2, x + c * 0.7, h * (0.36 + k * 0.13), z, couleur, nil, CFrame.Angles(0, 0, -c * 0.9))
-		end
-	end
-	UI.TOILES.foret = { titre = "Il t'a déjà vu", peindre = function(b)
-		ciel(b, rgb(22, 40, 58), rgb(98, 122, 116), { 3.4, 7.4, 4.6 })
-		b(50, 1, 26, 0, -1.6, -12, rgb(46, 62, 54))
-		for k = 0, 21 do -- la forêt, de plus en plus sombre vers nous
-			local z = -20 + k // 5 * 4
-			local x = (k * 7.3) % 21 - 10.5
-			if math.abs(x - 0.4) > 2.2 or z < -14 then
-				pin(b, x, z, 9 + k % 3 * 2, rgb(74, 96, 94):Lerp(rgb(20, 26, 30), k / 21))
-			end
-		end
-		for k = 0, 5 do
-			b(2.6 - k * 0.3, 0.1, 2.6, math.sin(k) * 0.6, -0.6, 1 - k * 2.6, rgb(120, 116, 96)) -- le sentier
-		end
-		-- La silhouette au bout du sentier : elle n'a que deux yeux et des bois
-		b(1.6, 3.4, 0.6, 0.4, -0.6, -10, NOIR)
-		b(0.8, 1.2, 0.6, 0.4, 2.8, -10, NOIR)
-		for _, c in { -1, 1 } do
-			b(0.2, 2.2, 0.2, 0.4 + c * 0.7, 3.7, -10, NOIR, nil, CFrame.Angles(0, 0, -c * 0.45))
-			b(0.16, 1.1, 0.16, 0.4 + c * 1.4, 4.3, -10, NOIR, nil, CFrame.Angles(0, 0, -c * 1.1))
-			b(0.16, 0.9, 0.16, 0.4 + c * 0.6, 4.7, -10, NOIR, nil, CFrame.Angles(0, 0, c * 0.5))
-			b(0.2, 0.13, 0.1, 0.4 + c * 0.2, 3.4, -9.6, rgb(255, 36, 28))
-		end
-		return { V(0, 2.6, 7), V(0, 3, -10), 44 }
-	end }
-	UI.TOILES.manoir = { titre = "Ma maison. Pas la tienne.", peindre = function(b)
-		ciel(b, rgb(30, 28, 56), rgb(166, 92, 66), { -6.4, 8.6, 4 })
-		for k = 0, 3 do -- la colline
-			b(20 - k * 2.4, 0.7, 12 - k * 1.6, 0, -3.6 + k * 0.55, -11, rgb(52, 56, 42):Lerp(rgb(34, 38, 32), k / 4))
-		end
-		b(40, 1.6, 20, 0, -4.2, -10, rgb(52, 56, 42))
-		local MUR, TOIT = rgb(52, 74, 84), rgb(30, 26, 40)
-		b(9, 4.6, 2, 0, -1.4, -10, MUR)
-		b(4, 6.4, 2.4, 0, -1.4, -9.6, MUR:Lerp(OS, 0.08))
-		b(9.6, 0.5, 2.6, 0, 3.1, -10, TOIT)
-		for _, c in { -1, 1 } do
-			b(3.2, 0.5, 2.8, c * 1.15, 5.7, -9.6, TOIT, nil, CFrame.Angles(0, 0, -c * 0.8))
-			b(2, 7.2, 2, c * 5, -1.4, -9.8, MUR:Lerp(NOIR, 0.2))
-			for k = 0, 5 do
-				b(2.3 - k * 0.4, 0.6, 2.3 - k * 0.4, c * 5, 5.8 + k * 0.6, -9.8, TOIT)
-			end
-			for k = 0, 2 do
-				b(0.7, 1, 0.1, c * 5, 0 + k * 2, -8.76, k == 1 and rgb(60, 70, 100) or LAMPE)
-				b(0.6, 0.9, 0.1, c * (2.7 + k * 0.6), k == 1 and 1.3 or -0.6, -8.96, LAMPE)
-			end
-			b(0.6, 1, 0.1, c * 0.9, 2.2, -8.36, LAMPE)
-			pin(b, c * 8.4, -7, 8, NOIR)
-		end
-		b(0.1, 1.1, 1.1, 0, 4.4, -8.3, LAMPE, Cy, CFrame.Angles(0, math.pi / 2, 0))
-		b(1, 1.8, 0.1, 0, -1.4, -8.36, rgb(110, 34, 32))
-		for k = 0, 4 do
-			b(1.1 + k * 0.5, 0.1, 1.3, math.sin(k * 0.9) * 0.5, -2.2 - k * 0.28, -7 + k * 1.5, rgb(140, 116, 86))
-		end
-		return { V(0, 1.2, 9), V(0, 2, -10), 36 }
-	end }
-	UI.TOILES.nature = { titre = "Nature morte (très morte)", peindre = function(b)
-		b(30, 20, 0.4, 0, -6, -7, rgb(58, 46, 38))
-		b(12, 0.6, 5, 0, -1, -1, rgb(94, 62, 42))
-		b(7, 0.08, 3.4, -0.6, -0.4, -0.4, rgb(168, 152, 124), nil, CFrame.Angles(0, 0.1, 0))
-		b(7, 1.4, 0.08, -0.4, -1.7, 1.5, rgb(150, 134, 108))
-		-- La poubelle couchée et son contenu
-		local TOLE = rgb(122, 130, 132)
-		b(3.2, 2.2, 2.2, -2, -0.3, -1.6, TOLE, Cy, CFrame.Angles(0, -0.35, 0))
-		for k = -1, 1 do
-			b(0.2, 2.4, 2.4, -2 + k * 1.2, -0.4, -1.6 + k * 0.42, TOLE:Lerp(NOIR, 0.3), Cy, CFrame.Angles(0, -0.35, 0))
-		end
-		b(0.1, 1.8, 1.8, -0.38, -0.1, -1.02, NOIR, Cy, CFrame.Angles(0, -0.35, 0))
-		b(0.2, 2.6, 2.6, -3.9, 0.1, 0.4, TOLE:Lerp(OS, 0.2), Cy, CFrame.Angles(0, 1.2, 0.25))
-		-- Une arête de poisson sur une assiette, une pomme croquée, un fromage, une bougie
-		b(0.14, 2.6, 2.6, 1.5, -1.6, 0.4, OS, Cy, DEBOUT)
-		b(2, 0.12, 0.16, 1.5, -0.18, 0.4, rgb(240, 234, 212))
-		for k = 0, 4 do
-			b(0.1, 0.1, 0.9 - k * 0.12, 1 + k * 0.32, -0.16, 0.4, rgb(240, 234, 212))
-		end
-		b(0.6, 0.3, 0.5, 0.5, -0.2, 0.4, rgb(214, 206, 180))
-		b(0.1, 0.1, 0.1, 0.4, 0.08, 0.6, NOIR)
-		b(1.1, 1.1, 1.1, -0.2, -0.4, 0.9, rgb(168, 40, 36), Bo)
-		b(0.6, 0.6, 0.6, 0.14, 0, 1.2, rgb(232, 214, 160), Bo)
-		b(0.08, 0.5, 0.08, -0.2, 0.6, 0.9, rgb(70, 48, 32), nil, CFrame.Angles(0, 0, 0.3))
-		b(1.7, 0.9, 1.2, 3.2, -0.4, -0.7, rgb(226, 172, 62))
-		b(0.1, 0.4, 0.4, 3, -0.1, -0.06, rgb(180, 128, 40), Cy, CFrame.Angles(0, math.pi / 2, 0))
-		b(0.5, 2.4, 0.5, 1.2, -0.4, -1.8, rgb(222, 212, 184))
-		b(1, 0.2, 1, 1.2, -0.4, -1.8, rgb(170, 128, 56))
-		b(0.24, 0.6, 0.24, 1.2, 2.1, -1.8, rgb(255, 190, 90), nil, CFrame.Angles(0, 0.78, 0))
-		return { V(0.3, 2.4, 7.4), V(0, 0.5, -1), 44 }
-	end }
-	UI.TOILES.barque = { titre = "Le Radeau de la Poubelle", peindre = function(b, corps)
-		ciel(b, rgb(34, 44, 54), rgb(112, 120, 104))
-		for k = 0, 5 do -- nuages
-			for i = -1, 1 do
-				b(3.4 - math.abs(i), 1.5 - math.abs(i) * 0.5, 1, k * 4.4 - 11 + i * 2.2, 7.4 + k % 2 * 1.4, -20 + i * 0.1, rgb(54, 60, 66):Lerp(rgb(84, 90, 92), k % 3 * 0.3))
-			end
-		end
-		b(0.24, 5, 0.1, 5.4, 5, -21, rgb(250, 244, 200), nil, CFrame.Angles(0, 0, 0.4)) -- l'éclair
-		b(0.24, 4, 0.1, 5.6, 1.6, -21, rgb(250, 244, 200), nil, CFrame.Angles(0, 0, -0.4))
-		for r = 0, 4 do -- rangées de vagues
-			for k = 0, 6 do
-				local x, y = k * 4 - 12 + r % 2 * 2, -2.6 - r * 0.35
-				b(3.4, 3.4, 1, x, y - 1, -9 + r * 2.4, rgb(48, 86, 96):Lerp(rgb(24, 44, 56), r / 5), nil, CFrame.Angles(0, 0, 0.78))
-				b(0.5, 1.6, 0.2, x - 0.8, y + 0.7, -8.4 + r * 2.4, rgb(206, 218, 206), nil, CFrame.Angles(0, 0, -0.8))
-			end
-		end
-		b(4.4, 3.2, 3.2, 0, -2, -4.6, rgb(120, 126, 128), Cy, CFrame.Angles(0, 0, 0.16))
-		b(0.2, 6.4, 0.2, -1.4, 0.6, -4.6, rgb(96, 68, 46), nil, CFrame.Angles(0, 0, 0.1))
-		b(2.8, 2.8, 0.1, -0.2, 3, -4.7, rgb(168, 60, 48), nil, CFrame.Angles(0, 0, 0.1))
-		corps("raton2", 0.9, -0.9, -4, 0.35)
-		return { V(0, 2.6, 8.4), V(0, 1.6, -5), 44 }
-	end }
-	UI.TOILES.cene = { titre = "La Cène des ratons", peindre = function(b, corps)
-		b(40, 20, 0.4, 0, -4, -9, rgb(92, 72, 52))
-		for k = -1, 1 do -- trois fenêtres sur la nuit
-			b(2.8, 4.4, 0.2, k * 6, 1.4, -8.6, rgb(70, 52, 38))
-			b(2.2, 3.8, 0.2, k * 6, 1.7, -8.4, rgb(46, 74, 104))
-		end
-		for k, nom in { "raton5", "raton1", "raton2", "raton3" } do
-			corps(nom, k * 3.6 - 9, -3, -2.4, (2.5 - k) * 0.16)
-		end
-		b(16, 0.4, 3, 0, -0.5, 0.4, rgb(196, 182, 152))
-		b(16, 2, 0.2, 0, -2.5, 1.8, rgb(180, 166, 136))
-		for k = 0, 8 do
-			local x = k * 1.7 - 6.8
-			if k % 3 == 0 then
-				b(1.4, 0.8, 1, x, -0.1, 0.5, rgb(222, 170, 62))
-			elseif k % 3 == 1 then
-				b(0.8, 0.8, 0.8, x, -0.1, 0.8, k % 2 == 0 and rgb(160, 44, 38) or rgb(98, 124, 58), Bo)
-			else
-				b(0.9, 0.7, 0.7, x, -0.1, 0.4, rgb(150, 156, 158), Cy, DEBOUT) -- boîte de conserve
-			end
-		end
-		return { V(0, 2, 12), V(0, 1.7, -2), 36 }
-	end }
-	UI.TOILES.maitre = { titre = "Le maître des lieux", peindre = function(b, corps)
-		ciel(b, rgb(24, 26, 44), rgb(126, 62, 48), { 1.6, 5.4, 6.4 })
-		b(50, 1, 26, 0, -4, -12, rgb(44, 40, 34))
-		for k = 0, 7 do
-			pin(b, (k % 2 * 2 - 1) * (4 + k * 0.9), -16 + k * 1.2, 12, rgb(50, 46, 54):Lerp(NOIR, k / 9))
-		end
-		b(6, 1.4, 3.4, 0, -4.2, -3, rgb(70, 66, 62)) -- le rocher où il pose
-		corps("chasseur", 0, -2.8, -3, 0.3)
-		return { V(0, 0.4, 9.4), V(0, 1.2, -3), 42 }
-	end }
-end
-
 -- Pose un personnage figé : p = { BrasG, BrasD, JambeG, JambeD, Tete = rotation autour de l'épaule, de la hanche, du cou }. Côtés vus par lui.
 local function poser(m, p)
 	local racine, buste, bassin = m:FindFirstChild("HumanoidRootPart"), m:FindFirstChild("UpperTorso"), m:FindFirstChild("LowerTorso")
@@ -1210,29 +1044,6 @@ function UI.chasseur() -- le mannequin de celui qui chasse dans la partie en cou
 	local tableau = RS:FindFirstChild("PartieEnCours")
 	local _, id = require(RS:WaitForChild("Config")).chasseur(tableau and tableau:GetAttribute("Lieu"))
 	return id == "cerf" and "chasseur" or id
-end
-function UI.peindre(vue, monde, scene)
-	local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 20)
-	local vues = scene.peindre(function(l, h, p, x, y, z, couleur, forme, rot)
-		local q = Instance.new("Part")
-		q.Size, q.CFrame, q.Color, q.Shape = Vector3.new(l, h, p), CFrame.new(x, y + (forme == Enum.PartType.Cylinder and p or h) / 2, z) * (rot or CFrame.identity), couleur, forme or Enum.PartType.Block
-		q.Anchored, q.Material, q.Parent = true, Enum.Material.SmoothPlastic, monde
-	end, function(corps, x, y, z, angle, pose)
-		local c = galerie and galerie:FindFirstChild(corps == "chasseur" and UI.chasseur() or corps)
-		c = c and c:Clone()
-		if c then
-			local cf, t = c:GetBoundingBox()
-			if pose then
-				poser(c, pose)
-			end
-			c:PivotTo(CFrame.new(x, y + (c:GetPivot().Y - cf.Y + t.Y / 2), z) * CFrame.Angles(0, math.pi + angle, 0) * (pose and pose.Corps or CFrame.identity))
-			c.Parent = monde
-		end
-	end)
-	local cam = Instance.new("Camera")
-	cam.FieldOfView, cam.CFrame, cam.Parent = vues[3], CFrame.lookAt(vues[1], vues[2]), vue
-	vue.CurrentCamera, vue.BackgroundColor3 = cam, rgb(24, 26, 34)
-	vue.LightDirection, vue.Ambient, vue.ImageColor3 = Vector3.new(-0.5, -0.8, -0.7), rgb(168, 154, 140), rgb(246, 228, 196)
 end
 
 -- Une illustration plein écran (modeles/ecrans), qui avance à peine. Rend nil si elle n'est pas en ligne. `nuit` : la moitié droite s'éteint, sous le texte.

@@ -24,7 +24,7 @@ M.charger("Morts",`local UI = require(game:GetService("ReplicatedStorage"):WaitF
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 local G = game:GetService("ReplicatedStorage").PortraitsPasChezMoi
 UI.temoinMort = temoin
-local ratons, n = { "raton1", "raton2", "raton3", "raton5" }, 0
+local ratons, n = { "raton1" }, 0
 for _, qui in { "cerf", "bouffon", "creature" } do
 	local faits = {}
 	for _, genre in CONFIG.Mises[qui] do

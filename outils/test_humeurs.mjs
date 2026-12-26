@@ -2,7 +2,7 @@
 process.env.SCULPTURES="1";const fs=(await import("fs")).default,M=await import("./monde.mjs");await import("./acteurs.mjs");let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
 M.modeles();const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);await import("./gui.mjs");
 M.charger("Humeurs",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface"))
-local m = game:GetService("ReplicatedStorage").PortraitsPasChezMoi.raton3:Clone() m.Parent = workspace
+local m = game:GetService("ReplicatedStorage").PortraitsPasChezMoi.raton1:Clone() m.Parent = workspace
 local f = { details = m.Details, yeux = {}, pupilles = {}, regardX = 0, regardY = 0 }
 for _, p in m.Details:GetChildren() do local v = p:GetAttribute("Vie") if v == "Oeil" or v == "Pupille" or v == "Reflet" then table.insert(v == "Oeil" and f.yeux or f.pupilles, { p = p, l = Instance.new("Weld"), c0 = CFrame.new(), taille = p.Size }) end end
 local j = Instance.new("Folder") j:SetAttribute("Statut", "actif") j:SetAttribute("Sac", "")

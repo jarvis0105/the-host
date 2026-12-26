@@ -40,7 +40,7 @@ local function ramasser()
 		end
 	end
 end
--- Le sac a trois places, pas une de plus.
+-- Le sac a quatre places, pas une de plus.
 ramasser()
 local places = 0
 for _, s in j:GetAttribute("Sac"):split("|") do places += tonumber(s:split(":")[2]) end

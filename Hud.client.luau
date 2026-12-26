@@ -463,7 +463,7 @@ function EFFETS.livre(total)
 	f:Destroy()
 end
 
--- Le Cerveau voit le butin et son prix : partout avec sa capacité, tout près sinon.
+-- Le prix d'un butin, à travers les murs : celui que montre un plan trouvé dans un tiroir, et tous ceux qui sont proches.
 local prix = {}
 local function montrerPrix(objet, duree)
 	if prix[objet] or not objet:IsA("BasePart") then
@@ -903,11 +903,9 @@ RunService.Heartbeat:Connect(function()
 			espoir.Text = seul and "Il vient te chercher" or "Un copain peut te relever avant la capture"
 			compteTerre.Text = "Debout dans " .. debout(joueur) .. " s"
 		end
-		if joueur:GetAttribute("Classe") == "Brain" then
-			for _, o in game:GetService("CollectionService"):GetTagged("Butin") do -- pas les milliers d'enfants de la maison, quinze fois par seconde
-				if (o.Position - h.Position).Magnitude < 38 then
-					montrerPrix(o, 1)
-				end
+		for _, o in game:GetService("CollectionService"):GetTagged("Butin") do -- pas les milliers d'enfants de la maison, quinze fois par seconde
+			if (o.Position - h.Position).Magnitude < CONFIG.PrixVu then
+				montrerPrix(o, 1)
 			end
 		end
 	elseif cerf.Enabled then

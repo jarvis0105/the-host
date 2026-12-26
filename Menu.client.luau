@@ -60,9 +60,8 @@ local function majVisage()
 	if ancien then
 		ancien:Destroy()
 	end
-	UI.portrait(rond, UI.PORTRAIT[joueur:GetAttribute("Classe") or "Carry"], UDim2.fromScale(1, 1), nil, 5)
+	UI.portrait(rond, "raton1", UDim2.fromScale(1, 1), nil, 5)
 end
-joueur:GetAttributeChangedSignal("Classe"):Connect(majVisage)
 majVisage()
 gauche(texte(identite, joueur.DisplayName, UDim2.fromOffset(196, 24), UDim2.fromOffset(80, 11), 20))
 local niveauTexte = gauche(texte(identite, "", UDim2.fromOffset(90, 18), UDim2.fromOffset(80, 36), 15, P.AMBRE, UI.GRAS))
@@ -171,7 +170,6 @@ end
 
 ---------------------------------------------------------------- Mon raton : qui l'on est, contre qui, avec qui. Le lieu se choisit au hall
 
-local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos = "megaphone" }
 local CIEL = { -- derrière chaque lieu en miniature, le ciel de l'endroit
 	hasard = { Color3.fromRGB(74, 52, 116), Color3.fromRGB(34, 28, 58) },
 	manoir = { Color3.fromRGB(38, 46, 92), Color3.fromRGB(92, 66, 88) },
@@ -186,21 +184,20 @@ local function ordonner(liste) -- { au hasard, puis les entrées de Config dans 
 	return t
 end
 pages.raton = { "Mon raton", function(p)
-	local choisie = joueur:GetAttribute("Classe")
-	for id, d in CONFIG.Classes do
-		local pris = id == choisie
-		local b = contour(cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset((d.ordre - 1) * 213, 4), Size = UDim2.fromOffset(201, 286), BackgroundColor3 = pris and P.SURVOL or P.CARTE }), 14)
-		UI.choisir(b, not pris)
-		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(185, 178), UDim2.fromOffset(8, 10), nil, nil, pris)
-		texte(b, d.titre, UDim2.fromOffset(180, 26), UDim2.fromOffset(10, 196), 20, pris and P.AMBRE or P.TEXTE)
-		local e = petit(b, d.effet, UDim2.fromOffset(170, 44), UDim2.fromOffset(15, 226), 16, P.DOUX)
-		e.TextYAlignment = Enum.TextYAlignment.Top
-		survoler(b, pris and P.SURVOL or P.CARTE)
-		b.Activated:Connect(function()
-			UI.son(88442833509532, 0.5)
-			action:FireServer("classe", id)
-		end)
-	end
+	local lui = carte(p, UDim2.fromOffset(414, 286), UDim2.fromOffset(0, 4))
+	local habit = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
+	habit = habit and habit:FindFirstChild("Corps")
+	UI.portrait(lui, UI.entier(habit) and habit or "raton1", UDim2.fromOffset(394, 270), UDim2.fromOffset(10, 8), nil, nil, true)
+	local tenue = carte(p, UDim2.fromOffset(414, 286), UDim2.fromOffset(426, 4))
+	gauche(texte(tenue, "Tous les ratons se valent", UDim2.fromOffset(370, 28), UDim2.fromOffset(22, 20), 22))
+	local suite0 = gauche(petit(tenue, "Même corps, mêmes règles pour tous. La tenue change l'allure, jamais la partie.", UDim2.fromOffset(370, 66), UDim2.fromOffset(22, 56), 17, P.DOUX))
+	suite0.TextYAlignment = Enum.TextYAlignment.Top
+	bouton(tenue, "Changer de tenue", C.CUIR, UDim2.fromOffset(370, 50), UDim2.fromOffset(22, 150), function()
+		ouvrir("inventaire")
+	end)
+	bouton(tenue, "Voir la boutique", C.CUIR, UDim2.fromOffset(370, 50), UDim2.fromOffset(22, 212), function()
+		ouvrir("boutique")
+	end)
 	local difficulte = joueur:GetAttribute("Difficulte") or "normal"
 	gauche(texte(p, "Ton rôle", UDim2.fromOffset(300, 22), UDim2.fromOffset(2, 306), 17, P.DOUX, UI.CORPS))
 	UI.choix(p, { { "auto", "Peu importe" }, { "raton", "Raton" }, { "cerf", "Chasseur" } }, joueur:GetAttribute("Preference") or "auto", UDim2.fromOffset(414, 46), UDim2.fromOffset(0, 332), function(v)
@@ -248,7 +245,7 @@ pages.raton = { "Mon raton", function(p)
 		action:FireServer("rejoindrePrive", saisie.Text)
 	end)
 end, "raton" }
-for _, a in { "Classe", "Preference", "EnFile", "Difficulte", "Nuits" } do
+for _, a in { "Preference", "EnFile", "Difficulte", "Nuits" } do
 	joueur:GetAttributeChangedSignal(a):Connect(function()
 		rafraichir("raton")
 	end)
@@ -428,9 +425,9 @@ local function rayon(p, mien)
 			local cerf = a.slot == "cerf" or a.slot == "arme" or a.slot == "coiffe" or a.slot == "bouffon"
 			local taille, position = y and UDim2.fromScale(1, 1) or UDim2.fromOffset(370, 450), y and UDim2.new() or UDim2.fromOffset(0, 14)
 			if a.slot == "sac" then
-				UI.portrait(f, "raton2", taille, position, nil, a, true)
+				UI.portrait(f, "raton1", taille, position, nil, a, true)
 			elseif cerf or a.slot == "pelage" or a.costume then
-				UI.portrait(f, a.slot == "arme" and a.id or cerf and "chasseur" or UI.PORTRAIT[joueur:GetAttribute("Classe") or "Carry"], taille, position, nil, a.slot ~= "arme" and a, true)
+				UI.portrait(f, a.slot == "arme" and a.id or cerf and "chasseur" or "raton1", taille, position, nil, a.slot ~= "arme" and a, true)
 			elseif a.vehicule or a.animal then
 				UI.objet(f, a, taille, position, true)
 			else

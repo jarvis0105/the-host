@@ -1362,9 +1362,6 @@ return function(o)
 					eau.Transparency, eau.Reflectance, eau.CastShadow = 0.45, 0.14, false
 					local tube = b(V(1.6, 0.12, 1.6), V(x + cote / 2 - 2.4, 1.2, z), C(170, 255, 244), M.Neon)
 					lampe(maison, tube, lumiere, 24, 1.3, C(120, 236, 224))
-					if n % 2 == 0 then
-						sculpter(n % 4 == 0 and "echelle_piscine" or "bouee", CFrame.new(x - cote / 2 + 1.6, 1.4, z + 2) * CFrame.Angles(0, math.rad(90), 0), V(0.9, 0.9, 0.9), { b(V(0.4, 0.4, 0.4), V(x - cote / 2 + 1.6, 1.6, z + 2), BLANC, M.CeramicTiles) })
-					end
 				end
 			end
 		end
@@ -1378,7 +1375,7 @@ return function(o)
 			b(V(82, 0.1, 0.5), V(0, 12.9, z), C(160, 236, 226), M.Neon).Transparency = 0.5
 		end
 	end
-	function BATIR.entrepot(b, rng, libre, lumiere, couleur, motif, maison, o) -- des rayonnages d'acier à perte de vue : on voit au travers, on ne passe pas au travers
+	function BATIR.entrepot(b, rng, libre, lumiere, couleur, motif, maison, o) -- des rayonnages d'acier, vides : on voit au travers, on ne passe pas au travers
 		local ACIER, ORANGE, BOIS = C(52, 66, 84), C(176, 88, 34), C(134, 104, 70)
 		degager(maison, -40.3, 40.3, -54, 27, o, true)
 		plafond(maison, C(40, 42, 44), M.CorrodedMetal)
@@ -1398,11 +1395,10 @@ return function(o)
 			end
 			return false
 		end
-		local CARTONS = { C(150, 116, 78), C(128, 98, 66), C(166, 134, 94) }
 		puits(b, couleur, motif)
 		for _, x in { -35, -23.5, 0, 12, 23.5, 35 } do
 			for _, z in { -48.5, -37.7, -17.5, -6.7, 14, 24.8 } do -- deux allées de traverse
-				if x == 0 and z > 20 or rng:NextNumber() < 0.08 or cachee(x, z) or not libre(V(x, 5, z), V(2.8, 7, 10)) then
+				if x == 0 and z > 20 or rng:NextNumber() < 0.45 or cachee(x, z) or not libre(V(x, 5, z), V(2.8, 7, 10)) then
 					continue
 				end
 				for _, e in { -1, 1 } do
@@ -1414,19 +1410,6 @@ return function(o)
 					b(V(2.7, 0.3, 10), V(x, y, z), ORANGE, M.Metal, true, false, nil, "Rayonnage")
 				end
 				b(V(2.7, 0.4, 9.8), V(x, 1.3, z), BOIS, M.WoodPlanks, true, false, nil, "Rayonnage")
-				local place = -4.6
-				while place < 3 do -- en bas, des caisses serrées
-					local l = math.min(rng:NextNumber(2.6, 4.8), 4.7 - place)
-					local h = rng:NextNumber(2.3, 3.2)
-					b(V(2.4, h, l - 0.12), V(x, 1.5 + h / 2, z + place + l / 2), CARTONS[rng:NextInteger(1, 3)], rng:NextNumber() < 0.3 and M.WoodPlanks or M.Cardboard, true, false, nil, "Rayonnage")
-					place += l
-				end
-				for _, y in { 5.25, 8.95 } do
-					if rng:NextNumber() < 0.75 then
-						local l, h = rng:NextNumber(2, 4.4), rng:NextNumber(1.4, 2.7)
-						b(V(2.2, h, l), V(x, y + h / 2, z + rng:NextNumber(-2.4, 2.4)), CARTONS[rng:NextInteger(1, 3)], M.Cardboard, true, false, nil, "Rayonnage")
-					end
-				end
 			end
 		end
 		for _, z in { -27.6, 3.6 } do -- le marquage au sol des traverses
@@ -1710,7 +1693,7 @@ return function(o)
 		rng:Shuffle(places)
 		rng:Shuffle(ERREURS)
 		local n = 0
-		for k = 1, math.min(#places, #ERREURS, id == "backrooms" and 4 or 2) do
+		for k = 1, math.min(#places, #ERREURS, 2) do
 			ERREURS[k](CFrame.lookAlong(places[k][1] + places[k][2] * 0.7, -places[k][2]))
 			n += 1
 		end
@@ -2213,7 +2196,8 @@ return function(o)
 	end
 	local SERVENT = { Armure = true, Lit = true, Baignoire = true, Canape = true, Cheminee = true, GrandeCheminee = true, Lustre = true, GrandLustre = true, Applique = true, LampePied = true, Table = true, Bureau = true, PlanTravail = true, CoffreFort = true, Chevet = true }
 	local PLUSIEURS = { Bibliotheque = 2, Fauteuil = 2 } -- d'une même sorte, dans une pièce ; sinon, un seul
-	local GRANDS = { manoir = 3, chateau = 3, backrooms = 1 } -- meubles en plus de ceux qui servent, par pièce
+	local GRANDS = { manoir = 3, chateau = 3, backrooms = 0 } -- meubles en plus de ceux qui servent, par pièce
+	local NU = { Lit = true, Baignoire = true, Commode = true } -- les Backrooms sont presque vierges : de quoi se cacher, de quoi fouiller, et rien d'autre
 	function S.vider(maison, id)
 		local d, eclaire, boites, tables, salles = maison.dossier, {}, {}, {}, {}
 		for _, l in maison.lampes do
@@ -2271,59 +2255,20 @@ return function(o)
 			local salle = (q.pied.Y > 13 and "e" or "r") .. math.floor((q.pied.X + 42) / 28) .. math.floor((q.pied.Z + 56) / 28)
 			local s = salles[salle] or { n = 0 }
 			salles[salle] = s
-			local reste = SERVENT[q.nom] or CONFIG.Voix[id].meubles[q.nom] -- ceux qu'on entend donnent leur bruit à la pièce
+			local reste = id ~= "backrooms" and (SERVENT[q.nom] or CONFIG.Voix[id].meubles[q.nom]) or id == "backrooms" and NU[q.nom] -- ceux qu'on entend donnent leur bruit à la pièce
 			for _, p in q.m:GetDescendants() do
 				reste = reste or eclaire[p] or p:IsA("ProximityPrompt")
 			end
-			if q.nom == "ChaiseBois" then -- une chaise va avec sa table
+			if q.nom == "ChaiseBois" and id ~= "backrooms" then -- une chaise va avec sa table
 				for _, t in tables do
 					reste = reste or (t - q.pied).Magnitude < 7
 				end
-			elseif not reste and not BIBELOTS[q.nom] and (s[q.nom] or 0) < (PLUSIEURS[q.nom] or 1) and (s.n < GRANDS[id] or q.nom == "Commode") then
+			elseif not reste and id ~= "backrooms" and not BIBELOTS[q.nom] and (s[q.nom] or 0) < (PLUSIEURS[q.nom] or 1) and (s.n < GRANDS[id] or q.nom == "Commode") then
 				reste = true
 				s[q.nom], s.n = (s[q.nom] or 0) + 1, s.n + 1
 			end
 			if not reste or id == "chateau" and q.nom == "TableBasse" then -- la table d'autel : l'orgue a pris sa place
 				enlever(q.m, q.pied)
-			end
-		end
-		-- Les tableaux : le plus grand de chaque pan de mur, pas deux côte à côte.
-		local toiles, morceaux, gardees = {}, {}, {}
-		for _, p in d:GetChildren() do
-			if p.Name == "Tableau" and p:IsA("BasePart") then
-				table.insert(p:FindFirstChildOfClass("SurfaceGui") and toiles or morceaux, p)
-			end
-		end
-		local function surface(p)
-			return p.Size.Y * math.max(p.Size.X, p.Size.Z)
-		end
-		table.sort(toiles, function(a, b) return surface(a) > surface(b) end)
-		local proches = {}
-		for _, p in morceaux do
-			local choix, loin = nil, 4.5
-			for _, t in toiles do
-				local e = (t.Position - p.Position).Magnitude
-				if e < loin then
-					choix, loin = t, e
-				end
-			end
-			if choix then
-				proches[choix] = proches[choix] or {}
-				table.insert(proches[choix], p)
-			end
-		end
-		for _, t in toiles do
-			local seule = true
-			for _, g in gardees do
-				seule = seule and (g.Position - t.Position).Magnitude > 9
-			end
-			if seule then
-				table.insert(gardees, t)
-			else
-				for _, p in proches[t] or {} do
-					p:Destroy()
-				end
-				t:Destroy()
 			end
 		end
 		ranger(maison)
@@ -2543,10 +2488,14 @@ return function(o)
 		end
 		allumer(nom, cf, e, modele)
 	end
-	function S.habillerHall(groupes, d) -- le lot arrive quelques secondes après le hall
+	function S.habillerHall(groupes, d, o) -- le lot arrive quelques secondes après le hall
 		local function faire()
 			for _, g in groupes do
-				remplacer(g, d)
+				if g.toile then
+					S.toile(g.cf, g.toile, g.l, o, d)
+				else
+					remplacer(g, d)
+				end
 			end
 		end
 		if propsPrets then
@@ -2645,8 +2594,7 @@ return function(o)
 			{ "arche_ruine", 0, -85.8, 0, 1, nil }, { "pleureuse", -36, -91, 62, 1.15, V(3.8, 8, 3.8) }, { "pleureuse", 37, -91, -62, 1.15, V(3.8, 8, 3.8) }, { "arbre_mort", 58, -88, 40, 1.1, V(1.8, 12, 1.8) }, { "arbre_mort", -57, -104, 200, 1.2, V(1.8, 12, 1.8) }, { "arbre_mort", 34, -108, 300, 0.8, V(1.4, 10, 1.4) },
 			{ "sarcophage", -50, -80, 78, 1, V(8, 3.4, 4.6) }, { "sarcophage", 50, -79, 96, 1, V(8, 3.4, 4.6) }, { "pleureuse", 20.5, 68, 0, 1, V(3.4, 8, 3.4) }, { "pleureuse", -20.5, 68, 0, 1, V(3.4, 8, 3.4) },
 		},
-		backrooms = { -- le parking : des piliers, des voitures sous leur bâche, un plafond trop bas
-			{ "voiture_bache", 47, -94, 172, 1, V(5, 4, 9.6) }, { "voiture_bache", 57, -95, 184, 1, V(5, 4, 9.6) }, { "voiture_bache", -47, -112, 6, 1, V(5, 4, 9.6) }, { "voiture_bache", -57.5, -93, 178, 1, V(5, 4, 9.6) },
+		backrooms = { -- le parking : des piliers, un plafond trop bas, pas une voiture
 			{ "pilier_parking", -37, -90, 0, 1, V(3.2, 14, 3.2) }, { "pilier_parking", 37, -90, 180, 1, V(3.2, 14, 3.2) }, { "pilier_parking", -37, -112, 0, 1, V(3.2, 14, 3.2) }, { "pilier_parking", 37, -112, 180, 1, V(3.2, 14, 3.2) }, { "pilier_parking", -14, -87, 0, 1, V(3.2, 14, 3.2) }, { "pilier_parking", 14, -87, 0, 1, V(3.2, 14, 3.2) },
 		},
 	}
@@ -2660,7 +2608,7 @@ return function(o)
 			{ "tombe_croix", 20, -26.4, -40, 0.9, V(2.4, 4.4, 1.4) }, { "pleureuse", 29.6, 10.4, -90, 0.95, V(3.4, 7, 3.4) },
 		}, bougies = { V(-14.2, 0, 19), V(-5.8, 0, 19), V(-22, 0, 1), V(12.6, 0, -4.4), V(18, 0, -26.6), V(-3.2, 0, -48), V(3.2, 0, -34) } },
 		backrooms = { mur = { C(206, 222, 216), M.CeramicTiles }, sol = { C(176, 206, 200), M.CeramicTiles }, vide = true, eau = true, objets = { -- les bassins
-			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, { "echelle_piscine", -22.3, 16, 90, 1, nil }, { "bouee", -13, 17, 150, 1, nil }, { "bouee", 19.5, -25.5, -60, 0.8, nil },
+			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
 		} },
 	}
 	local JOUETS = { Nain = true, Citrouille = true, Epouvantail = true, Chou = true, Dechet = true, Poubelle = true, FilALinge = true, Drap = true, Corde = true, Flaque = true, Potager = true, Boule = true, Cone = true, ArbreMort = true, Pneu = true }
@@ -2810,16 +2758,16 @@ return function(o)
 			o.panneau(d, V(12, 2.6, 0.4), V(0, 11.8, -128.4), C(24, 96, 58), "NIVEAU  -1", 90).TextColor3 = C(224, 255, 226)
 		end
 
-		-- Le labyrinthe : quatre quartiers, pour savoir où l'on est. Chacun a ses murs, son sol, sa lumière, et une chose qui n'a rien à faire là.
+		-- Le labyrinthe : quatre quartiers, pour savoir où l'on est. Chacun a ses murs, son sol, sa lumière, et rien d'autre.
 		if id == "backrooms" then
-			local QUARTIERS = { -- [ouest ou est][nord ou sud] : { murs, matière, sol, lumière, repère, échelle }
+			local QUARTIERS = { -- [ouest ou est][nord ou sud] : { murs, matière, sol, lumière }
 				[-1] = {
-					[-1] = { C(112, 64, 56), nil, C(66, 36, 33), C(255, 150, 120), "reverbere", 1 }, -- les papiers rouges
-					[1] = { nil, nil, nil, nil, nil }, -- le jaune d'origine
+					[-1] = { C(112, 64, 56), nil, C(66, 36, 33), C(255, 150, 120) }, -- les papiers rouges
+					[1] = {}, -- le jaune d'origine
 				},
 				[1] = {
-					[-1] = { C(198, 218, 212), M.CeramicTiles, C(150, 190, 184), C(196, 255, 246), "bouee", 1 }, -- le carrelage, sec
-					[1] = { C(118, 130, 112), M.Concrete, C(74, 80, 70), C(214, 255, 206), "sapin", 0.62 }, -- le béton vert
+					[-1] = { C(198, 218, 212), M.CeramicTiles, C(150, 190, 184), C(196, 255, 246) }, -- le carrelage, sec
+					[1] = { C(118, 130, 112), M.Concrete, C(74, 80, 70), C(214, 255, 206) }, -- le béton vert
 				},
 			}
 			local CARREAU, BETON_ = { C(208, 222, 216), M.CeramicTiles, C(156, 194, 188), C(196, 255, 246) }, { C(98, 100, 98), M.Concrete, C(80, 80, 78), C(255, 216, 160) }
@@ -2830,14 +2778,10 @@ return function(o)
 			local function quartier(p)
 				return QUARTIERS[p.X < 0 and -1 or 1][p.Z < 0 and -1 or 1]
 			end
-			local pleins = {}
 			for _, p in d:GetDescendants() do
 				local q = p:IsA("BasePart") and p.Position
 				if not q or math.abs(q.X) > 42.6 or math.abs(q.Z) > 56.6 or q.Y < -0.4 or q.Y > 13.4 then
 					continue
-				end
-				if p.CanCollide and p.Size.Y > 1.5 then
-					table.insert(pleins, p)
 				end
 				local z, s = quartier(q), p.Size
 				if z[1] and p.Transparency < 1 and (p.Name == "Mur" or p.Name == "Cloison" or p.Name == "PapierPeint" or p.Name == "Pilier" or p.Name == "Agencement" and s.Y > 6) then
@@ -2864,18 +2808,6 @@ return function(o)
 				for sz, z in colonne do
 					if z[3] then
 						boite(V(41.6, 0.06, 55.6), V(sx * 21, 1.02, sz * 28), z[3], z[2] or M.Carpet, "Quartier")
-					end
-					for k = 0, z[5] and 40 or -1 do -- le repère, là où il y a de la place
-						local x, y = sx * (12 + k * 11 % 27), sz * (8 + k * 17 % 43)
-						local libre = true
-						for _, p in pleins do
-							local e = p.CFrame:PointToObjectSpace(V(x, p.Position.Y, y))
-							libre = libre and not (math.abs(e.X) < p.Size.X / 2 + 3.4 and math.abs(e.Z) < p.Size.Z / 2 + 3.4)
-						end
-						if libre then
-							poser({ { z[5], x, y, k * 50, z[6], z[5] ~= "bouee" and V(1, 6, 1) or nil } }, 1)
-							break
-						end
 					end
 				end
 			end
@@ -2968,6 +2900,7 @@ return function(o)
 		lire(CONFIG.Props3D, PROPS, "Objets")
 		lire(CONFIG.Decor3D, PROPS, "Décor")
 		lire(CONFIG.Dehors3D, PROPS, "Dehors")
+		lire(CONFIG.Cadres3D, PROPS, "Cadres")
 		propsPrets = true
 		for _, f in enAttente do
 			f()
@@ -3156,6 +3089,139 @@ return function(o)
 		ranger(maison)
 	end
 	-- 4. Les voix du lieu : on reconnaît une pièce les yeux fermés. Un meuble remplacé perd le bruit de l'ancien ; ici, chacun reçoit le sien.
+	-- Les tableaux, quand tous les murs sont montés : chaque œuvre une seule fois, aussi loin que possible des autres (CONFIG.Murs). Le reste des murs reste nu.
+	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true }
+	local PAROIS = { Mur = true, PapierPeint = true, Lambris = true, Plinthe = true, Tableau = true, Boite = true, Sol = true, Plafond = true }
+	local function toile(cf, nom, l, o, d) -- cf : le mur, au milieu de la toile, l'avant vers -Z. Rend la largeur prise
+		local q = CONFIG.Tableaux[nom]
+		local h, e, avis = l / q[2], l / (q[3] or l), not q[3]
+		local function plaque(large, haut, epaisseur, sortie, couleur, matiere)
+			local t = o.bloc(d, V(large, haut, epaisseur), Vector3.zero, couleur, matiere, "Toile")
+			t.CFrame, t.CanCollide, t.CanTouch, t.CastShadow = cf * CFrame.new(0, 0, epaisseur / 2 - sortie), false, false, false
+			t:SetAttribute("Fini", true)
+			return t
+		end
+		local fond = plaque(l, h, 0.1, avis and 0.1 or 0.14, C(30, 24, 22), M.SmoothPlastic)
+		local g, image = Instance.new("SurfaceGui"), Instance.new("ImageLabel")
+		g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence, g.Brightness, g.MaxDistance = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 90, 0.45, 1.6, 90
+		image.Size, image.BackgroundTransparency, image.Image = UDim2.fromScale(1, 1), 1, "rbxassetid://" .. q[1]
+		image.Parent, g.Parent = g, fond
+		if avis then
+			return
+		end
+		local cadre = poserPiece("cadre_" .. nom, cf * CFrame.Angles(0, math.pi, 0), V(e, e, e), d)
+		if cadre then
+			cadre.Name, cadre.Anchored, cadre.CanCollide, cadre.CanQuery, cadre.CanTouch, cadre.CastShadow = "Toile", true, false, false, false, false
+			cadre:SetAttribute("Fini", true)
+		else -- sans le lot : trois plaques
+			plaque(l + 0.95, h + 0.95, 0.06, 0.06, C(62, 40, 26), M.Wood)
+			plaque(l + 0.62, h + 0.62, 0.08, 0.08, C(150, 112, 52), M.Metal)
+		end
+		local plaquette = plaque(1.62 * e, 0.26 * e, 0.02, 0.66 * e, C(176, 138, 74), M.Metal)
+		plaquette.CFrame *= CFrame.new(0, -h / 2 - 0.57 * e, 0)
+		local gp, mot = Instance.new("SurfaceGui"), Instance.new("TextLabel")
+		gp.Face, gp.SizingMode, gp.PixelsPerStud, gp.LightInfluence, gp.MaxDistance = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 120, 0.7, 14
+		mot.Size, mot.BackgroundTransparency, mot.TextScaled, mot.TextColor3, mot.Font, mot.Text = UDim2.fromScale(1, 1), 1, true, C(38, 24, 14), Enum.Font.Garamond, q[4]
+		mot.Parent, gp.Parent = gp, plaquette
+		-- La lampe du tableau : un tube chaud, sa lumière tombe sur la toile.
+		local tube = plaque(l * 0.44, 0.07, 0.07, 1.33 * e, C(255, 214, 150), M.Neon)
+		tube.CFrame *= CFrame.new(0, h / 2 + 0.88 * e, 0)
+		return tube, o.lumiere(tube, 9.5 * math.max(e, 1), 1.15, C(255, 206, 142))
+	end
+	S.toile = toile
+	function S.accrocher(maison, id, o)
+		local d, rng, places = maison.dossier, Random.new(), {}
+		for _, p in d:GetChildren() do
+			if p.Name == "Tableau" and p:IsA("BasePart") then
+				table.insert(places, p.CFrame)
+				p:Destroy()
+			end
+		end
+		for _, m in CONFIG.Murs[id] and maison.murs or {} do -- et, en plus des emplacements prévus, tout pan de mur plein du rez-de-chaussée
+			for _, x in typeof(m[4]) == "number" and { 0, 6.5, -6.5, 8.5, -8.5 } or {} do
+				table.insert(places, CFrame.lookAlong(V(m[1].X, 7.7, m[1].Z) + m[2] * 0.7 + (m[3] and V(x, 0, 0) or V(0, 0, x)), m[2]))
+			end
+		end
+		rng:Shuffle(places)
+		table.sort(places, function(a, b) -- le rez-de-chaussée d'abord : c'est là qu'on passe
+			return a.Y < 13 and b.Y > 13
+		end)
+		-- Il faut un mur derrière, du recul pour la voir, et rien d'autre d'accroché au même endroit. Seule une bannière lui cède la place.
+		local fixes, carreaux = {}, {} -- et pas de chef-d'œuvre sur le carrelage d'une salle de bains
+		for _, p in d:GetDescendants() do
+			if p.Name == "PapierPeint" and p:IsA("BasePart") and p.Material == M.CeramicTiles then
+				table.insert(carreaux, p)
+			end
+			if p:IsA("BasePart") and not PAROIS[p.Name] and p.Transparency < 1 and (p.Size.Magnitude < 11 or OUVERTURES[p.Name]) then
+				table.insert(fixes, p)
+			end
+		end
+		local function convient(cf, l, h, avis)
+			for _, p in avis and {} or carreaux do
+				local e = p.CFrame:PointToObjectSpace(cf.Position)
+				if math.abs(e.X) < p.Size.X / 2 + 1.5 and math.abs(e.Y) < p.Size.Y / 2 and math.abs(e.Z) < p.Size.Z / 2 + 1.5 then
+					return false
+				end
+			end
+			for _, z in { -4, -7 } do
+				if not maison.libre((cf * CFrame.new(0, -2, z)).Position, V(3, 3, 3)) then
+					return false
+				end
+			end
+			for _, x in { -l / 2, 0, l / 2 } do
+				if maison.libre((cf * CFrame.new(x, 0, 1)).Position, V(0.5, 0.5, 0.5)) then
+					return false
+				end
+			end
+			local bannieres = {}
+			for _, p in fixes do
+				if p.Parent and (p.Position - cf.Position).Magnitude < 9 then
+					local e, t = cf:PointToObjectSpace(p.Position), cf:VectorToObjectSpace(p.CFrame:VectorToWorldSpace(p.Size))
+					if math.abs(e.X) < (l + math.abs(t.X)) / 2 and math.abs(e.Y) < (h + math.abs(t.Y)) / 2 and e.Z > -7 and e.Z < (OUVERTURES[p.Name] and 2 or 0.4) then
+						if p.Name ~= "Banniere" then
+							return false
+						end
+						table.insert(bannieres, p)
+					end
+				end
+			end
+			return true, bannieres
+		end
+		local pris = {}
+		for _, nom in CONFIG.Murs[id] or {} do
+			local q = CONFIG.Tableaux[nom]
+			for _, e in q[1] == 0 and {} or q[3] and { 1, 0.8, 0.64 } or { 1 } do -- plus petite, si aucun mur n'est assez large
+				local l = (q[3] or 2.3) * e
+				local h, marge = l / q[2], q[3] and 2 * e or 0.3
+				local choix, mieux, retirer = nil, 9, nil
+				for _, cf in places do
+					local loin = q[3] and 28 or 20 -- au-delà, s'éloigner ne compte plus
+					for _, autre in pris do
+						loin = math.min(loin, (autre - cf.Position).Magnitude)
+					end
+					if loin > mieux then
+						local bon, b = convient(cf, l + marge, h + marge * 1.2, not q[3])
+						if bon then
+							choix, mieux, retirer = cf, loin, b
+						end
+					end
+				end
+				if choix then
+					table.insert(pris, choix.Position)
+					for _, b in #retirer > 0 and d:GetChildren() or {} do
+						if b.Name == "Banniere" and (b.Position - choix.Position).Magnitude < 5.5 then
+							b:Destroy()
+						end
+					end
+					local tube, lumiere = toile(choix * CFrame.new(0, 0, 0.13), nom, l, o, d)
+					if tube then
+						table.insert(maison.lampes, { part = tube, lumiere = lumiere, teinte = C(255, 206, 142) })
+					end
+					break
+				end
+			end
+		end
+	end
 	function S.sonner(maison, id)
 		local d, v = maison.dossier, CONFIG.Voix[id]
 		if not v then

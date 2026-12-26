@@ -58,14 +58,8 @@ local function place(o)
 		end
 		return e
 	end
-	local function peinture(cf, nom, l, h) -- une toile du jeu (CONFIG.Tableaux), dans un cadre doré
-		b(V(l + 1.2, h + 1.2, 0.4), cf, LAITON:Lerp(SOMBRE, 0.35), M.Metal).CanCollide = false
-		vu(V(l + 0.5, h + 0.5, 0.5), cf, NOIR, M.Wood)
-		local toile = vu(V(l, h, 0.5), cf * CFrame.new(0, 0, 0.06), C(30, 24, 22), M.SmoothPlastic)
-		local g, image = Instance.new("SurfaceGui"), Instance.new("ImageLabel")
-		g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence, g.Brightness = Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 40, 0.5, 1.4
-		image.Size, image.BackgroundTransparency, image.ScaleType, image.Image = UDim2.fromScale(1, 1), 1, Enum.ScaleType.Crop, o.toile(nom)
-		image.Parent, g.Parent = g, toile
+	local function peinture(cf, nom, l) -- une toile de CONFIG.Tableaux, large de l ; posée avec son cadre et sa lampe quand les objets sculptés sont là
+		table.insert(groupes, { toile = nom, cf = cf * CFrame.new(0, 0, -0.3) * CFrame.Angles(0, math.pi, 0), l = l })
 	end
 	local function statue(role, numero, chasseur, cf, taille, pnj) -- pnj : qui il est dans CONFIG.Pnj, donc ce qu'il raconte
 		local m = o.creerCorps(role, numero, nil, nil, chasseur)
@@ -205,8 +199,8 @@ local function place(o)
 	end
 	objet("hub_vitrail", ici(0, GAL + 3.2, -P + 0.4), V(1.7, 1.5, 1), V(13.6, 15, 0.5), C(74, 98, 156), nil, true)
 	lueur(ici(0, 20, -P + 4), 34, 1.5, C(126, 146, 226), "LueurLune")
-	for _, q in { { -22, "couloir" }, { -39, "foret" }, { 22, "fenetre" }, { 39, "lac" } } do
-		peinture(ici(q[1], GAL + 9, -P + 0.6), q[2], 7, 9)
+	for _, q in { { -22, "nuit", 8.2 }, { -39, "chasse", 8.2 }, { 22, "stanczyk", 8.2 }, { 39, "chevalier", 9.2 } } do
+		peinture(ici(q[1], GAL + 9, -P + 0.6), q[2], q[3])
 	end
 
 	---------------------------------------------------------------- Une statue par chasseur : on vote pour son lieu à ses pieds
@@ -298,7 +292,7 @@ local function place(o)
 		o.lumiere(foyer, 32, 2, FLAMME).Name = "LueurBougie"
 		objet("hub_cheminee", ici(0, 0.3, z - 3.6, 180), V(1.3, 1.2, 1.1), V(13, 12, 5), C(70, 62, 62))
 		b(V(9, H - 12, 4), ici(0, 12 + (H - 12) / 2, z - 2), PAPIER, M.WoodPlanks).CanCollide = false
-		peinture(ici(0, 24.4, z - 4.3, 180), "cerf_hante", 6, 7)
+		peinture(ici(0, 24.4, z - 4.3, 180), "avis_cerf", 4.8)
 		tapis(22, 13, 0, z - 13, 0.03)
 		objet("canape", ici(0, 0.3, z - 19.6), V(1.1, 1.05, 1.05), V(10.6, 3.2, 4), VELOURS)
 		objet("fauteuil", ici(-8.6, 0.3, z - 13, 90), V(1.1, 1.1, 1.1), V(4.2, 3.4, 4), VELOURS, { ici(8.6, 0.3, z - 13, -90) })
@@ -342,7 +336,7 @@ local function place(o)
 			end
 			lueur(cf * CFrame.new(0, 5, 5), 22, 0.9, C(126, 150, 230), "LueurLune")
 		end
-		peinture(ici(s * (L - 0.6), 21, 6, s * -90), s < 0 and "bouffon" or "creature", 8, 10)
+		peinture(ici(s * (L - 0.6), 21, 6, s * -90), s < 0 and "dante" or "avis_raton", s < 0 and 7.4 or 6)
 	end
 	objet("fenetre", table.remove(cadres, 1), V(1.16, 2.1, 1), V(7.4, 12.6, 0.5), SOMBRE, cadres, true)
 	for _, l in rideaux do
@@ -355,7 +349,7 @@ local function place(o)
 		lueur(ici(q[1], haut - 1.6, q[2]), k == 1 and 52 or 42, k == 1 and 1.8 or 1.35)
 	end
 	d.Parent = o.decor
-	o.habiller(groupes, d)
+	o.habiller(groupes, d, o)
 	return { compte = compte, classement = classement }
 end
 

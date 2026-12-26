@@ -10,7 +10,8 @@ local Lighting = game:GetService("Lighting")
 
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")) -- tous les réglages, prix et numéros de produits
 local LUMINOSITE = 1.6
-local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" }
+local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" } -- quatre voix (Cris, Config.luau) ; le corps, lui, est le même pour tous : RATON
+local RATON = "Brain"
 local HUB = CONFIG.Hub
 local LOBBY = CFrame.new(HUB + Vector3.new(0, 4, 25)) -- au milieu de la grande salle, face à la porte de la maison
 local C, R, T = CONFIG.Colonnes, CONFIG.Rangees, CONFIG.TailleCase
@@ -543,47 +544,12 @@ local function fenetre(dossier, centreMur, normale, leLongDeX, vueDedans)
 	return vitre
 end
 
--- Tableaux : { sujet, largeur, hauteur }. Peints par le script client à partir des vrais personnages ; ils tournent la tête quand on passe.
-local TABLEAUX = {
-	{ "chasseur", 3.4, 4.4 }, { "raton5", 3.2, 4.2 }, { "raton3", 3.2, 4.2 }, { "raton1", 3, 4 }, { "raton2", 3, 4 },
-	{ "RatonEmpaille", 4.8, 3.4 }, { "Trophee", 3.4, 4.2 }, { "recherche", 2.8, 3.7 },
-	{ "foret", 4.6, 3.4 }, { "manoir", 4.6, 3.4 }, { "nature", 4.2, 3.2 }, { "barque", 4.6, 3.4 }, -- scènes peintes : UI.TOILES, dans Interface
-	{ "cene", 6.2, 3.2 }, { "maitre", 3.6, 5 }, -- les deux derniers : seulement au grand salon
-}
-local function tableau(dossier, centreMur, normale, leLongDeX, rng, hante, grand)
-	local t = TABLEAUX[grand and #TABLEAUX - 2 + grand or hante and rng:NextInteger(1, 3) or rng:NextInteger(1, #TABLEAUX - 2)]
-	local large, haut = t[2], t[3]
-	local function plaque(marge, epaisseur, sortie, couleur, materiau)
-		local taille = leLongDeX and Vector3.new(large + marge, haut + marge, epaisseur) or Vector3.new(epaisseur, haut + marge, large + marge)
-		return bloc(dossier, taille, centreMur + Vector3.new(0, 6.7, 0) + normale * sortie, couleur, materiau, "Tableau")
-	end
-	local bois = rng:NextNumber() < 0.3 and rgb(168, 124, 48) or rgb(104, 68, 38)
-	local cadreBois = plaque(1, 0.3, 0.72, bois, M.Wood)
-	plaque(0.4, 0.3, 0.8, bois:Lerp(rgb(20, 12, 10), 0.5), M.Wood)
-	local toile = plaque(0, 0.3, 0.86, rgb(26, 20, 18), M.SmoothPlastic)
-	cadreBois.CanCollide, toile.CanCollide = false, false
-	-- Moulure dorée, coins débordants, et la plaque de laiton sous la toile.
-	local OR = rgb(150, 112, 52)
-	for _, d in { { 0.16, 0.16, 0.92, 0 }, { 1.7, 0.42, 0.7, (haut + 1) / 2 }, { 1.7, 0.42, 0.7, -(haut + 1) / 2 }, { 1.4 - large, 0.34, 0.9, -(haut + 0.55) / 2 } } do
-		local h = d[4] == 0 and haut + 0.16 or d[2]
-		local p = bloc(dossier, leLongDeX and Vector3.new(large + d[1], h, 0.24) or Vector3.new(0.24, h, large + d[1]), centreMur + Vector3.new(0, 6.7 + d[4], 0) + normale * (d[4] == 0 and 0.88 or d[3] + 0.08), d[1] < 0 and rgb(214, 170, 80) or OR, M.Metal, "Tableau")
-		p.CanCollide, p.CastShadow = false, false
-	end
-	toile.Position += normale * 0.1
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = faceVers(normale)
-	gui.CanvasSize = Vector2.new(large * 70, haut * 70)
-	gui.LightInfluence, gui.Brightness = 0, 2 -- une vieille toile se devine même dans le noir
-	gui.MaxDistance = 40
-	gui.ClipsDescendants = true
-	local dessin = Instance.new("Frame")
-	dessin.Size = UDim2.fromOffset(large * 70, haut * 70)
-	dessin.BackgroundTransparency = 1
-	dessin:SetAttribute("Icone", t[1])
-	dessin:SetAttribute("Hante", hante or nil) -- change de visage quand on a le dos tourné
-	dessin:AddTag("Icone")
-	dessin.Parent = gui
-	gui.Parent = toile
+-- Un emplacement de tableau, au milieu d'un pan de mur : Salon décide ce qu'on y accroche, selon le lieu (S.accrocher). `grand` : au grand salon.
+local function tableau(dossier, centreMur, normale, grand)
+	local p = bloc(dossier, Vector3.new(grand and 6 or 4.6, 3.6, 0.3), Vector3.zero, COULEURS.noir, nil, "Tableau")
+	p.CFrame = CFrame.lookAlong(centreMur + Vector3.new(0, 6.7, 0) + normale * 0.7, normale)
+	p.Transparency, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = 1, false, false, false, false
+	p:SetAttribute("Grand", grand and true or nil)
 end
 
 -- Meubles : listes de blocs { taille, centre relatif au sol du meuble, couleur, matériau, forme, rotation, "feu" ? }.
@@ -1399,9 +1365,9 @@ local function etage(maison, rng)
 	end
 	-- Couloir : la galerie des ancêtres.
 	for _, z in { -49, -35, -28, -7, 0, 7, 21 } do
-		tableau(dossier, V(5.0, y, z), -Vector3.xAxis, false, rng, rng:NextNumber() < 0.35)
+		tableau(dossier, V(5.0, y, z), -Vector3.xAxis)
 		if z ~= -28 then
-			tableau(dossier, V(-5.0, y, z), Vector3.xAxis, false, rng, rng:NextNumber() < 0.35)
+			tableau(dossier, V(-5.0, y, z), Vector3.xAxis)
 		end
 	end
 	local m = V(-19, y, -42) -- salle des trophées
@@ -1539,7 +1505,7 @@ local function couloir(maison, rng, m, hall, couleur)
 			for k = -1, 1 do
 				bloc(dossier, V(0.1, 2.3, 2.3), V(x - sx * 0.7, 2.9, z + k * 3), rgb(74, 48, 42), M.Wood, "Lambris").CanCollide = false
 			end
-			tableau(dossier, V(x, 1.4, z), V(-sx, 0, 0), false, rng, rng:NextNumber() < 0.35)
+			tableau(dossier, V(x, 1.4, z), V(-sx, 0, 0))
 			applique(maison, V(x, 7.4, z + sz * 3.7), V(-sx, 0, 0), sz == sx and 9 or nil)
 		end
 	end
@@ -1623,7 +1589,7 @@ function PIECES.Salon.volume(maison, rng, y)
 		applique(maison, V(-42, y + 4.4, z), Vector3.xAxis)
 	end
 	for _, d in { { V(-28.6, y, 28), Vector3.zAxis, true, 2 }, { V(-9.6, y, 28), Vector3.zAxis, true, 1 }, { V(9, y, 28), Vector3.zAxis, true }, { V(-42, y, 54), Vector3.xAxis, false }, { V(14, y, 41), -Vector3.xAxis, false }, { V(14, y, 48), -Vector3.xAxis, false }, { V(-42, 1, 54), Vector3.xAxis, false } } do
-		tableau(dossier, d[1], d[2], d[3], rng, rng:NextNumber() < 0.35, d[4])
+		tableau(dossier, d[1], d[2], d[4])
 	end
 	meubler(maison, { { "Bibliotheque", V(-37.6, y, 29.7), 0 }, { "Bibliotheque", V(-19, y, 29.7), 0 }, { "Plante", V(-33, y, 29.9), 0 }, { "Plante", V(12, y, 30), 0 } })
 	lattes(maison, -24, y + 0.1, 32.4)
@@ -1763,9 +1729,9 @@ local function construireMaison(plan, rng)
 						end
 					end
 				else
-					tableau(dossier, base, normale, leLongDeX, rng, rng:NextNumber() < 0.2)
+					tableau(dossier, base, normale)
 					local cote = (rng:NextInteger(0, 1) * 2 - 1) * 5.5
-					tableau(dossier, base + (leLongDeX and Vector3.xAxis or Vector3.zAxis) * cote + Vector3.new(0, rng:NextNumber(-0.6, 0.8), 0), normale, leLongDeX, rng, false)
+					tableau(dossier, base + (leLongDeX and Vector3.xAxis or Vector3.zAxis) * cote + Vector3.new(0, rng:NextNumber(-0.6, 0.8), 0), normale)
 				end
 			end
 		end
@@ -2701,7 +2667,7 @@ local function porterCosmetiques(joueur)
 	end
 	local calme = joueur:GetAttribute("EnPartie") ~= true
 	if calme and equipe.sac and equipe.dos ~= "dos_fusee" and perso:FindFirstChild("UpperTorso") then -- au hall, on montre son sac
-		Catalogue.poserSac(perso, Catalogue.ParId[equipe.sac], joueur:GetAttribute("Classe") == "Carry" and 2.2 or 1.5, accrocher, "Cosmetiques")
+		Catalogue.poserSac(perso, Catalogue.ParId[equipe.sac], 1.5, accrocher, "Cosmetiques")
 	end
 	Catalogue.annoncer(joueur, perso, equipe, calme)
 end
@@ -2744,7 +2710,7 @@ local function deshabiller(joueur)
 	joueur:SetAttribute("Role", nil)
 	joueur:SetAttribute("Projectile", nil)
 	if etat[joueur] then
-		changerTenue(joueur, { "intrus", joueur:GetAttribute("Classe") })
+		changerTenue(joueur, { "intrus", RATON })
 	end
 end
 
@@ -2760,7 +2726,7 @@ local function habiller(joueur, role)
 	joueur:SetAttribute("Arme", equipe.arme == "poele" and not Catalogue.Sculptures.armes and "poele" or "hache")
 	joueur:SetAttribute("Empreinte", chasseur and equipe.empreinte or nil)
 	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
-	changerTenue(joueur, { role, joueur:GetAttribute("Classe") })
+	changerTenue(joueur, { role, RATON })
 end
 
 -- Mannequins décorés comme en partie : modèles des portraits peints par le script client.
@@ -2780,7 +2746,7 @@ do
 	for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos" } do
 		Catalogue.modeler(MODELES[nom])
 	end
-	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", "Carry" }, raton2 = { "intrus", "Sneak" }, raton3 = { "intrus", "Brain" }, raton5 = { "intrus", "Chaos" }, poele = { "proprio", 1, { arme = "poele" } } } do
+	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", RATON }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
 			m.Name, m.Parent = nom, d
@@ -2991,13 +2957,6 @@ do
 		file = function(joueur, dedans)
 			joueur:SetAttribute("EnFile", dedans == true and libre(joueur) or nil)
 		end,
-		classe = function(joueur, classe)
-			if type(classe) == "string" and CONFIG.Classes[classe] and libre(joueur) and etat[joueur] and joueur:GetAttribute("Classe") ~= classe then
-				etat[joueur].classe = classe
-				joueur:SetAttribute("Classe", classe)
-				deshabiller(joueur)
-			end
-		end,
 		preference = function(joueur, voulue)
 			if (voulue == "auto" or voulue == "cerf" or voulue == "raton") and etat[joueur] then
 				etat[joueur].preference = voulue
@@ -3101,15 +3060,11 @@ function bruit(joueur, portee)
 		return
 	end
 	local h, pp = racine(joueur), racine(manche.proprio)
-	local classe = joueur:GetAttribute("Classe")
-	if classe == "Chaos" and portee == CONFIG.PorteeBruit.tiroir then
-		return -- il a l'habitude de fouiller
-	end
 	local quoi
 	for nom, p in CONFIG.PorteeBruit do
 		quoi = p == portee and (nom == "sprint" and "course" or nom) or quoi
 	end
-	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
+	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (manche.diff.ouie or 1)
 	if type(manche.proprio) == "table" then -- l'ordinateur entend mieux à mesure que son niveau monte
 		portee *= CONFIG.BotCerf.ouie[1] + (CONFIG.BotCerf.ouie[2] - CONFIG.BotCerf.ouie[1]) * Partie.dur(manche)
 	end
@@ -3689,7 +3644,7 @@ local function feter(gagnants, perdants, proprio, contreBot)
 			danseurs = k
 		end
 		for k = danseurs + 1, 4 do
-			figurant("intrus", ({ "Brain", "Chaos", "Sneak", "Carry" })[k], FETES.piste[k], k)
+			figurant("intrus", RATON, FETES.piste[k], k)
 		end
 		for k, j in perdants do
 			if j == proprio then
@@ -3832,8 +3787,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	Partie.semer(lieux, CONFIG.Objets[math.clamp(#bande, 1, #CONFIG.Objets)] + manche.diff.objets, rng, manche.apparitionProprio.Position)
 	for _, j in joueurs do
-		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
-		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. (maison.plan and CONFIG.Plans[maison.plan].nom .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", emporte le plus de butin possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
+		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", emporte le plus de butin possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
 	preparerTiroirs(maison, rng)
 
@@ -4260,8 +4214,6 @@ end
 
 place = DEHORS.place({ HUB = HUB, lieux = CONFIG.Lieux, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, habiller = Salon.habillerHall, voter = function(joueur, lieu)
 	DEHORS.voter(joueur, "Lieu", lieu)
-end, toile = function(nom)
-	return "rbxassetid://" .. CONFIG.Tableaux[nom]
 end })
 Partie.alleger(decor.Hub)
 Salon.animer(decor, effetClient, jouerSon)

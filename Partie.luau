@@ -982,7 +982,7 @@ end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PAPIER, MOQUETTE, DALLE, NEON = C(194, 172, 112), C(102, 86, 58), C(152, 144, 118), C(255, 242, 202)
-	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true, Moulure = true, Lambris = true, Medaillon = true, Poutre = true }
+	local ENLEVES = { Tableau = true, Rideau = true, Garniture = true, Volet = true, Moulure = true, Lambris = true, Medaillon = true, Poutre = true, Planche = true, Tringle = true }
 	local d, plafonds, lustres = maison.dossier, {}, {}
 	LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 	for n, p in d:GetDescendants() do
@@ -1097,44 +1097,22 @@ function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint pa
 			l.part:AddTag("NeonFatigue")
 		end
 	end
-	-- Contre les murs : des piliers sans raison, des classeurs gris, des cadres où l'on ne voit plus rien.
-	local gene, compte = LIEUX.passages(d), { 0, 0, 0 }
-	local MAX, LARGE = { 10, 9, 9 }, { 3, 2.4, 3.4 }
+	-- Contre les murs : quelques piliers sans raison, et rien d'autre. Le vide est le décor (demande du créateur, version 80).
+	local gene, compte = LIEUX.passages(d), 0
 	for k, m in table.clone(maison.murs) do
-		local quoi = k % 3 + 1
-		for _, x in typeof(m[4]) == "number" and compte[quoi] < MAX[quoi] and { 8, -8, 5, -5 } or {} do
+		for _, x in typeof(m[4]) == "number" and k % 4 == 1 and compte < 7 and { 8, -8, 5, -5 } or {} do
 			local pied = m[1] + m[2] * 1.6 + (m[3] and V(x, 0, 0) or V(0, 0, x))
-			if not gene(pied) and maison.libre(pied + V(0, 5, 0), m[3] and V(LARGE[quoi], 8, 1.4) or V(1.4, 8, LARGE[quoi])) then
-				compte[quoi] += 1
+			if not gene(pied) and maison.libre(pied + V(0, 5, 0), m[3] and V(3, 8, 1.4) or V(1.4, 8, 3)) then
+				compte += 1
 				local cf = CFrame.lookAlong(pied, m[2])
-				if quoi == 1 then
-					local pilier = piece(V(2.6, 12.4, 1.8), cf * CFrame.new(0, 6.4, 0), PAPIER, M.SmoothPlastic, "Pilier")
-					pilier.CanCollide = true
-					for _, f in { Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right } do
-						LIEUX.motif(pilier, f, "papier", PAPIER, 6, 6, 0)
-					end
-					piece(V(2.9, 1.2, 2.1), cf * CFrame.new(0, 0.8, 0), C(146, 130, 90), M.Wood, "Pilier")
-				elseif quoi == 2 then
-					local GRIS = C(92, 94, 90)
-					piece(V(2, 5.4, 1.9), cf * CFrame.new(0, 2.9, 0), GRIS, M.Metal, "Classeur").CanCollide = true
-					for t = 0, 3 do
-						piece(V(1.8, 1.16, 0.1), cf * CFrame.new(0, 0.95 + t * 1.28, -0.98), GRIS:Lerp(C(40, 40, 38), 0.18), M.Metal, "Classeur")
-						piece(V(0.6, 0.12, 0.14), cf * CFrame.new(0, 1.2 + t * 1.28, -1.08), C(170, 168, 158), M.Metal, "Classeur")
-					end
-				else
-					local mur = cf * CFrame.new(0, 7, 0.78) * CFrame.Angles(0, 0, rng:NextNumber(-0.06, 0.06))
-					piece(V(3, 4, 0.2), mur, C(62, 40, 28), M.Wood, "CadreVide")
-					piece(V(2.3, 3.3, 0.12), mur * CFrame.new(0, 0, -0.09), C(24, 21, 18), M.Fabric, "CadreVide")
+				local pilier = piece(V(2.6, 12.4, 1.8), cf * CFrame.new(0, 6.4, 0), PAPIER, M.SmoothPlastic, "Pilier")
+				pilier.CanCollide = true
+				for _, f in { Enum.NormalId.Front, Enum.NormalId.Left, Enum.NormalId.Right } do
+					LIEUX.motif(pilier, f, "papier", PAPIER, 6, 6, 0)
 				end
+				piece(V(2.9, 1.2, 2.1), cf * CFrame.new(0, 0.8, 0), C(146, 130, 90), M.Wood, "Pilier")
 				break
 			end
-		end
-	end
-	for _, m in maison.murs do -- du papier qui se décolle
-		local x = rng:NextNumber(-8, 8)
-		if typeof(m[4]) == "number" and rng:NextNumber() < 0.7 and not gene(m[1] + (m[3] and V(x, 0, 0) or V(0, 0, x))) then
-			local cf = CFrame.lookAlong(m[1] + m[2] * 0.79 + (m[3] and V(x, 0, 0) or V(0, 0, x)), m[2])
-			piece(V(0.9, 2.6, 0.06), cf * CFrame.new(1.6, 10, -0.2) * CFrame.Angles(-0.2, 0, 0.1), PAPIER:Lerp(C(255, 255, 255), 0.12), M.Fabric, "Lambeau")
 		end
 	end
 end
@@ -1442,7 +1420,7 @@ return function(o)
 		return e ~= nil and #e.sac > 0 and places(e) >= P.capacite(joueur, e)
 	end
 	local function capacite(joueur, e)
-		return CONFIG.Places + (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PlacesCostaud or 0) + (joueur:GetAttribute("Outil") == "outil_sacoche" and CONFIG.PlacesSacoche or 0)
+		return CONFIG.Places + (joueur:GetAttribute("Outil") == "outil_sacoche" and CONFIG.PlacesSacoche or 0)
 	end
 	P.capacite = capacite
 	-- Le sac se voit sur le dos : plus il est gros, plus le raton vaut la peine d'être poursuivi.
@@ -1465,7 +1443,6 @@ return function(o)
 		end
 		local n = places(e)
 		local article = Catalogue.ParId[joueur:GetAttribute("SacChoisi") or ""]
-		local costaud = joueur:GetAttribute("Classe") == "Carry" -- il a déjà le sien : un sac acheté passe par-dessus
 		for _, p in corps:GetDescendants() do -- le jet pack laisse la place au butin
 			if p.Name == "Dorsal" then
 				if p:GetAttribute("Avant") then
@@ -1475,8 +1452,8 @@ return function(o)
 				end
 			end
 		end
-		if n > 0 and (article or not costaud or corps:GetAttribute("Cape")) then
-			Catalogue.poserSac(corps, article, costaud and 2.2 + n * 0.12 or 0.9 + n * 0.32, o.accrocher, "SacButin")
+		if n > 0 then
+			Catalogue.poserSac(corps, article, 0.9 + n * 0.32, o.accrocher, "SacButin")
 		end
 	end
 
@@ -1909,6 +1886,7 @@ return function(o)
 				P.plans.epurer(maison, id)
 				P.plans.sculpter(maison, id)
 				P.plans.meubler(maison, id)
+				P.plans.accrocher(maison, id, o)
 				P.plans.dehors(maison, id, o)
 				P.plans.sonner(maison, id)
 			end
@@ -2111,7 +2089,7 @@ return function(o)
 		rendre()
 		LIEUX.interieur(maison, o.bloc)
 		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, van = P.plans and P.plans.van, route = CONFIG.Route, chauffeur = function(k)
-			return o.creerCorps("intrus", ({ "Brain", "Chaos", "Carry" })[k])
+			return o.creerCorps("intrus", "Brain")
 		end })
 	end
 
@@ -2220,11 +2198,11 @@ return function(o)
 		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"] * (1 + talent(joueur, 1))
 		if e.gros then -- à bout de bras : au pas quand on est seul, presque normalement à deux
 			local G = CONFIG.GrosLot
-			return math.min(v, CONFIG.VitesseIntrus.marche * (1 + talent(joueur, 1)) * (#e.gros.porteurs > 1 and G.deux or joueur:GetAttribute("Classe") == "Carry" and G.costaud or G.seul))
+			return math.min(v, CONFIG.VitesseIntrus.marche * (1 + talent(joueur, 1)) * (#e.gros.porteurs > 1 and G.deux or G.seul))
 		elseif t < (e.force or 0) then
 			return v * 1.15
 		end
-		local poids = (joueur:GetAttribute("Classe") == "Carry" and CONFIG.PoidsCostaud or CONFIG.PoidsButin) * (1 + talent(joueur, 4)) * (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Haltere or 1)
+		local poids = CONFIG.PoidsButin * (1 + talent(joueur, 4)) * (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Haltere or 1)
 		v *= 1 - math.min(places(e) * math.max(poids, CONFIG.PoidsMin), 0.35)
 		return v * (t < (e.elan or 0) and 1.2 or t < (e.fuite or 0) and CONFIG.Frisson.vitesse or 1)
 	end
@@ -2395,7 +2373,7 @@ return function(o)
 		joueur:SetAttribute("PoseA", workspace:GetServerTimeNow())
 		joueur:SetAttribute("Pose", nom)
 	end
-	local CERF, RATON = {}, {}
+	local CERF = {}
 	function CERF.flair(joueur, h, _, m) -- les traces fraîches brillent
 		o.jouerSon("renifle", h.Position, 1)
 		local points = {}
@@ -2704,67 +2682,13 @@ return function(o)
 		end
 	end
 
-	function RATON.Carry(joueur, h, e)
-		e.force, e.endurance = os.clock() + 6, 100
-		o.eclat(h.Position, { rgb(255, 170, 60) }, 20, { lumineux = true, taille = 0.4 })
-		return true
-	end
-	function RATON.Sneak(joueur, h)
-		local corps = o.corpsDe(joueur)
-		o.eclat(h.Position, { VIOLET, NOIR }, 30, { taille = 0.6, vitesse = 7 })
-		if corps then
-			o.voiler(corps, true)
-			joueur:SetAttribute("Ombre", true)
-			task.delay(5, function()
-				joueur:SetAttribute("Ombre", nil)
-				local m = o.manche()
-				if corps.Parent and m and m.intrus[joueur] ~= "aterre" then
-					o.voiler(corps, false)
-				end
-			end)
-		end
-		return true
-	end
-	function RATON.Brain(joueur, _, _, m)
-		local liste = {}
-		for _, objet in m.butins do
-			if objet.Parent then
-				table.insert(liste, objet)
-			end
-		end
-		o.effetClient:FireClient(joueur, "reperage", liste)
-		return true
-	end
-	function RATON.Chaos(joueur, h, _, m) -- hurle au mégaphone : trois faux bruits, et le cerf sursaute s'il est tout près
-		joueur:SetAttribute("Geste", os.clock())
-		o.jouerSon("sifflet", h.Position, 1)
-		o.jouerSon("couine", h.Position, 1)
-		if m.proprio then
-			for k = 1, 3 do
-				task.delay(k * 0.6, function()
-					if o.manche() == m and m.proprio then
-						local p = o.centre(math.random(1, CONFIG.Colonnes * CONFIG.Rangees)) + V(0, 3, 0)
-						o.jouerSon("verre", p, 0.8)
-						o.effetClient:FireClient(m.proprio, "leurre", p)
-						m.proprio:SetAttribute("Bruit", os.clock())
-					end
-				end)
-			end
-			local hp = racine(m.proprio)
-			if hp and (hp.Position - h.Position).Magnitude < 14 and os.clock() > m.repit then
-				o.sonner(m.proprio, hp, { duree = 1.2, repit = 6 })
-			end
-		end
-		return true
-	end
-
 	function P.pouvoir(joueur, n)
 		local m, e, h = o.manche(), etat[joueur], racine(joueur)
 		if not (m and e and h) or m.finie or e.cache then
 			return
 		end
 		local cerf = m.proprio == joueur
-		if cerf and (os.clock() < m.reveil or os.clock() < m.sonne) or not cerf and (CONFIG.RatonSobre or m.intrus[joueur] ~= "actif" or n ~= 1) then
+		if cerf and (os.clock() < m.reveil or os.clock() < m.sonne) or not cerf then
 			return
 		end
 		if cerf and P.statue(joueur) then -- toute autre touche le fait bouger ; la 5, elle, ne fait que ça
@@ -2773,7 +2697,7 @@ return function(o)
 				return
 			end
 		end
-		local def = cerf and CONFIG.capacite(P.lieu, n) or not cerf and CONFIG.Classes[joueur:GetAttribute("Classe")]
+		local def = cerf and CONFIG.capacite(P.lieu, n)
 		if not def then
 			return
 		end
@@ -2781,7 +2705,7 @@ return function(o)
 		if os.clock() < (e.recharges[n] or 0) then
 			return
 		end
-		if (cerf and CERF[def.id] or RATON[def.id])(joueur, h, e, m, def.duree or CONFIG.EmbuscadeDuree) then
+		if CERF[def.id](joueur, h, e, m, def.duree or CONFIG.EmbuscadeDuree) then
 			e.recharges[n] = os.clock() + def.recharge
 			joueur:SetAttribute("Recharge" .. n, workspace:GetServerTimeNow() + def.recharge)
 		end

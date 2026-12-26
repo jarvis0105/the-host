@@ -2233,7 +2233,7 @@ do
 	local CLASSES = {
 		CorpsCarry = { { "Casquette_Calotte", T, rgb(30, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(30, 28, 34), M.Fabric, "Coiffe" }, { "Ballot_Toile", B, rgb(135, 89, 51), M.Fabric, "Ballot" }, { "Ballot_Corde", B, rgb(196, 164, 112), M.Fabric, "Ballot" }, { "Ballot_Piece", B, rgb(112, 62, 58), M.Fabric, "Ballot" } },
 		CorpsSneak = { { "Lunettes_Verres", T, rgb(12, 12, 16), M.Glass }, { "Lunettes_Monture", T, rgb(20, 18, 22), M.SmoothPlastic } },
-		CorpsBrain = { { "Loupes_Sangle", T, rgb(60, 44, 36), M.Leather, "Coiffe" }, { "Loupes_Bague", T, rgb(118, 92, 58), M.Metal, "Coiffe" }, { "Loupes_Verre", T, rgb(128, 96, 200), M.Glass, "Coiffe" } },
+		CorpsBrain = {}, -- celui de tous les joueurs : rien sur lui, sa tenue vient de la garde-robe
 		CorpsChaos = { { "Casquette_Calotte", T, rgb(176, 28, 34), M.Fabric, "Coiffe" }, { "Casquette_Visiere", T, rgb(140, 18, 26), M.Fabric, "Coiffe" }, { "Casquette_Ecusson", T, rgb(232, 224, 210), M.Fabric, "Coiffe" }, { "Megaphone_Corps", "RightHand", rgb(226, 220, 208), M.SmoothPlastic }, { "Megaphone_Pavillon", "RightHand", rgb(180, 28, 34), M.SmoothPlastic }, { "Megaphone_Fond", "RightHand", rgb(40, 34, 40), M.SmoothPlastic } },
 	}
 	local PEINTS = { Rond = true, Masque = true, Joue = true, Ventre = true, Oreille = true, Pavillon = true, Queue = true }

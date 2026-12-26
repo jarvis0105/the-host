@@ -14,8 +14,8 @@ for(const id of lieux){act.envois=[];const b=tuiles(id)[0];b.ev.Activated.tirer(
  const n=id==="chateau"?2:1;dire(tuiles(id)[0].desc().some(x=>x.pr.Text?.toLowerCase?.()===n+" voix"&&visible(x)),n+" voix pour "+id)}
 act.envois=[];tuiles("backrooms")[0].ev.Activated.tirer();dire(vote()&&!vote()[1].get(2),"un second clic retire sa voix");j.SetAttribute("Lieu",undefined);
 // la page « Mon raton » : quatre ratons, le rôle, la difficulté, le salon ; ni lieu, ni bouton pour jouer
-j.SetAttribute("Page","raton");dire(["LE COSTAUD","L'OMBRE","LE CERVEAU","LE CHAOS"].every(n=>textes().includes(n)),"les quatre ratons");dire(!textes().some(x=>/^(jouer|je joue|je fais une pause)$/i.test(x)),"plus de bouton pour jouer");
-act.envois=[];const cl=x=>{let q=vus().find(e=>e.c==="TextLabel"&&visible(e)&&e.pr.Text===x);while(q&&q.c!=="TextButton")q=q.par;q.ev.Activated.tirer()};cl("L'OMBRE");cl("Chasseur");cl("Cauchemar");dire(JSON.stringify(act.envois.filter(e=>e[0]!=="occupe").map(e=>[e[0],e[1]?.get?e[1].get(2):e[1]]))==='[["classe","Sneak"],["preference","cerf"],["vote","cauchemar"]]',"raton, rôle, difficulté : "+JSON.stringify(act.envois.map(e=>e[0])));
+j.SetAttribute("Page","raton");dire(textes().includes("Tous les ratons se valent")&&!textes().some(x=>/costaud|cerveau|le chaos/i.test(x)),"un seul raton, plus de rôle");dire(!textes().some(x=>/^(jouer|je joue|je fais une pause)$/i.test(x)),"plus de bouton pour jouer");
+act.envois=[];const cl=x=>{let q=vus().find(e=>e.c==="TextLabel"&&visible(e)&&e.pr.Text===x);while(q&&q.c!=="TextButton")q=q.par;q.ev.Activated.tirer()};cl("Chasseur");cl("Cauchemar");dire(JSON.stringify(act.envois.filter(e=>e[0]!=="occupe").map(e=>[e[0],e[1]?.get?e[1].get(2):e[1]]))==='[["preference","cerf"],["vote","cauchemar"]]',"rôle, difficulté : "+JSON.stringify(act.envois.map(e=>e[0])));
 // les touches ; seul au hall, une fenêtre retient le départ
 const t=n=>M.RS.ch.find(e=>e.pr.Name==="TrashBanditsMenu").ch.find(e=>e.pr.Name===n),titre=()=>textes().find(x=>["Inventaire","Boutique","Tâches","Mon raton"].includes(x));
 t("Menu").ev.Pressed.tirer();act.envois=[];M.Inst.prototype.GetFocusedTextBox=()=>undefined;

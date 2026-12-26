@@ -143,13 +143,11 @@ local CONFIG = {
 	-- Butin et vies
 	JoueursMin = 2, -- un cerf et un raton ; seul, on joue contre le bot (BotCerf)
 	JoueursMax = 5, -- un cerf et quatre ratons
-	Places = 3, -- places dans le sac
-	PlacesCostaud = 2, -- en plus pour le Costaud
+	Places = 4, -- places dans le sac
 	-- Le gros lot : un objet par partie, différent selon le lieu, trop lourd pour un sac. Vitesses en parts de la marche ; bruits en studs, un par `cadence` secondes.
 	-- ecart : au-delà, le second lâche. sol : du centre du raton à ses pattes, moins un peu (l'objet flotte à peine).
-	GrosLot = { compte = 2, maintien = 0.8, portee = 9, seul = 0.55, costaud = 0.72, deux = 0.95, ecart = 12, bruitSeul = 44, bruitDeux = 20, cadence = 1.3, sol = 2.5 },
+	GrosLot = { compte = 2, maintien = 0.8, portee = 9, seul = 0.55, deux = 0.95, ecart = 12, bruitSeul = 44, bruitDeux = 20, cadence = 1.3, sol = 2.5 },
 	PoidsButin = 0.05, -- vitesse perdue par place occupée
-	PoidsCostaud = 0.02, -- la même chose pour le Costaud
 	PoidsMin = 0.015, -- ni le talent ni l'haltère ne descendent plus bas
 	-- Talents des ratons : un point par rang gagné, repris quand on veut. Jamais contre des pièces : elles se vendent en Robux.
 	-- `pas` : ce qu'apporte chaque niveau. Pattes et ressort en part de la valeur normale, dos en part du poids, griffes en studs.
@@ -284,13 +282,9 @@ local CONFIG = {
 	CadenasForce = 4, -- secondes pour forcer un cadenas
 	CadenasDuree = 60,
 	EmbuscadeDuree = 7,
-	-- Classes des ratons : un avantage permanent et une capacité (touche G).
-	Classes = {
-		Carry = { id = "Carry", ordre = 1, titre = "LE COSTAUD", nom = "Coup de rein", recharge = 24, effet = "Son sac a 5 places, pas 3" },
-		Sneak = { id = "Sneak", ordre = 2, titre = "L'OMBRE", nom = "Disparaître", recharge = 28, effet = "On t'entend de bien moins loin" },
-		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin" },
-		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille les tiroirs en silence" },
-	},
+	-- Tous les ratons ont le même corps et les mêmes règles ; seule leur voix change (Cris, plus bas).
+	Classes = { Carry = true, Sneak = true, Brain = true, Chaos = true },
+	PrixVu = 24, -- d'où un raton lit le prix d'un butin (studs)
 	Entracte = { seul = 5, plusieurs = 15 }, -- secondes au hall entre deux parties, le temps de voter ; seul, il attend qu'on ait fermé sa fenêtre
 	PiecesTiroir = 15,
 	DureeCapture = 7, -- le jumpscare, puis la mise à mort
@@ -367,8 +361,8 @@ local CONFIG = {
 		{ "1. Trouve le butin", "raton3", { "oeil", "De près, ce qui se vole brille en or, et les pièges en rouge." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Dès que tu as du butin, une flèche les montre." }, { "h_patte", "Va jusqu'à elles : ton butin se charge tout seul, et personne ne peut te le reprendre." }, { "h_butin", "À la fin, ce que tu as encore dans ton sac compte aussi, si tu es debout." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin. Marcher, presque pas, sauf sac plein : il tinte." }, { "h_patte", "Saute, puis saute encore en l'air : tu plonges. De quoi passer sous son bras." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "S'il te touche, tu es pris, et ton sac tombe. Deux pièges aussi." }, { "h_libre", "Tu te relèves une fois, près des camionnettes. Ensuite, tu regardes les autres." }, { "bruit", "Vers la fin, l'alarme sonne : il sent où tu es. Tiens bon !" } },
-		{ "5. Joue avec les autres", "raton5", { "casserole", "Pas de griffes, pas de coups : tu n'as que ce que tu ramasses. {frapper} le lance." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
+		{ "4. Reste en vie", "raton1", { "h_coeur", "S'il te touche, tu es pris, et ton sac tombe. Deux pièges aussi." }, { "h_libre", "Tu te relèves une fois, près des camionnettes. Ensuite, tu regardes les autres." }, { "bruit", "Vers la fin, l'alarme sonne : il sent où tu es. Tiens bon !" } },
+		{ "5. Joue avec les autres", "raton1", { "casserole", "Pas de griffes, pas de coups : tu n'as que ce que tu ramasses. {frapper} le lance." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
@@ -432,6 +426,7 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
+CONFIG.Cadres3D = 0 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
@@ -492,8 +487,21 @@ CONFIG.Modeles3D = {
 	cerf_cendre = 130055903071653, cerf_vert = 118952917307554, cerf_blanc = 119696726248351, cerf_noel = 91263850180265, cerf_hante = 104705221871469, cerf_demon = 115958822134125,
 	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 97518627152825, vestiaire = 132210684057492, mains = 100796604861110, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
--- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
-CONFIG.Tableaux = { cerf = 114381265591491, cerf_hante = 79227706583388, bouffon = 140397793440524, creature = 132659053963738, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
+-- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
+-- Peintures du domaine public, jamais rognées (CREDITS.md). Roblox interdit la nudité, même peinte : deux d'entre elles portent des drapés ajoutés (outils/tableaux/draper.py). Les avis de recherche viennent de avis.py : tous les ratons se ressemblent, donc un seul visage.
+CONFIG.Tableaux = {
+	nuit = { 74340840688847, 1.263, 5.4, "Vincent van Gogh, 1889" },
+	chasse = { 74180975585339, 1.216, 5.4, "Gustave Courbet, 1864" },
+	dante = { 111111111, 0.7975, 4, "William Bouguereau, 1850" },
+	stanczyk = { 124224201774999, 1.344, 5.4, "Jan Matejko, 1862" },
+	chevalier = { 222222222, 1.6, 6.2, "Georges Rochegrosse, 1894" },
+	avis_raton = { 333333333, 0.75 }, avis_cerf = { 444444444, 0.75 },
+}
+-- Ce qu'on accroche dans chaque lieu. Aux Backrooms, rien.
+CONFIG.Murs = {
+	manoir = { "nuit", "dante", "chasse", "avis_cerf", "avis_raton", "avis_raton" },
+	chateau = { "stanczyk", "nuit", "chevalier" },
+}
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
 CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, etire = 107424121759184, pop = 113145954763486, couic = 96245163099124, tourne = 119635947973041, splat = 99577781485295, gloups = 104977195078541, rot = 82553335469870, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.
@@ -521,8 +529,6 @@ CONFIG.Affiches = {
 	elimine_bouffon = 88546311458715,
 	elimine_creature = 111157611827324,
 }
--- Quelle peinture remplace quel sujet de la maison.
-CONFIG.Toiles = { chasseur = "cerf", raton5 = "bouffon", raton3 = "creature", raton1 = "couloir", raton2 = "fenetre", foret = "foret", manoir = "couloir", nature = "fenetre", barque = "lac", maitre = "cerf_hante" }
 -- La météo d'une partie : `tirage` entre 0 et 1.
 function CONFIG.meteo(lieu, tirage)
 	for _, m in CONFIG.Meteos[lieu or ""] or {} do
@@ -1149,18 +1155,6 @@ File droit sur un raton en vue|Darts straight at a raccoon in sight
 Grésillement|Static
 Néons|Lights
 Les néons sautent, on ne te situe plus|The lights fail, nobody can place you
-LE COSTAUD|THE TANK
-Coup de rein|Heave
-Son sac a 5 places, pas 3|5 slots in the bag, not 3
-L'OMBRE|THE SHADOW
-Disparaître|Vanish
-On t'entend de bien moins loin|Heard from much closer only
-LE CERVEAU|THE BRAIN
-Repérage|Scout
-Voit les prix de loin|Sees prices from afar
-LE CHAOS|CHAOS
-Mégaphone|Megaphone
-Fouille les tiroirs en silence|Searches drawers silently
 Charge 4 objets dans la camionnette|Load 4 items into the van
 Joue 3 parties|Play 3 rounds
 Fouille 4 tiroirs|Search 4 drawers
@@ -1690,8 +1684,6 @@ La partie continue pendant la pause|The round goes on while paused
 Contrat|Contract
 Contrat : {x}|Contract: {x}
 Parler|Talk
-RECHERCHÉ|WANTED
-MORT OU EMPAILLÉ|DEAD OR STUFFED
 Courir|Run
 Discret|Sneak
 Danser|Dance
@@ -2072,6 +2064,8 @@ Il écoute… Profites-en !|He's listening… Make the most of it!
 Voter pour ce lieu|Vote for this place
 Regarder|Watch
 Inviter|Invite
+Tous les ratons se valent|All raccoons are equal
+Même corps, mêmes règles pour tous. La tenue change l'allure, jamais la partie.|Same body, same rules for everyone. Outfits change your look, never the game.
 Voix des chasseurs et des ratons : synthèse vocale|Hunters' and raccoons' voices: speech synthesis
 Insaisissable|Uncatchable
 1 voix|1 vote
