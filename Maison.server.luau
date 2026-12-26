@@ -2912,8 +2912,27 @@ end
 
 -- Tableau électrique dans la pièce de départ du propriétaire : il peut plonger la maison dans le noir.
 local function tableauElectrique(maison, piece)
-	local boite = creerPart({ Name = "TableauElectrique", Size = Vector3.new(0.6, 3, 2.4), Position = centre(piece) + Vector3.new(-13.1, 5, 11), Color = rgb(90, 95, 100), Material = M.Metal }, maison.dossier)
-	bloc(maison.dossier, Vector3.new(0.3, 0.6, 0.6), boite.Position + Vector3.new(0.4, 0.6, 0), rgb(220, 60, 50), M.Neon, "Levier")
+	-- Contre un vrai mur, le plus proche où il y a la place : dans plusieurs architectures, la cloison d'à côté n'existe plus.
+	local ici, loin, filtre, invisibles = CFrame.new(centre(piece) + V(-13.1, 5, 11)), 99, RaycastParams.new(), {}
+	filtre.RespectCanCollide = true
+	for k = 0, 51 do
+		local sens = ({ Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis })[k % 4 + 1]
+		local r
+		repeat -- à travers les boîtes de collision des meubles, jusqu'à quelque chose qui se voit
+			filtre.FilterDescendantsInstances = invisibles
+			r = workspace:Raycast(centre(piece) + V(0, 5, 0) + V(sens.Z, 0, sens.X) * (12 - k // 4 * 2), sens * 45, filtre)
+			local passe = r and r.Instance.Transparency > 0.5
+			if passe then
+				table.insert(invisibles, r.Instance)
+			end
+		until not passe
+		local cout = r and r.Instance.Size.Y > 9 and maison.libre(r.Position - sens, V(1.2, 3, 1.2)) and r.Distance + (maison.libre(r.Position - sens * 1.9, V(2.5, 5, 2.5)) and 0 or 40) or 99 -- au pire, au-dessus d'un meuble
+		if cout < loin - 3 then
+			ici, loin = CFrame.lookAlong(r.Position - sens * 0.3, -sens) * CFrame.Angles(0, math.pi / 2, 0), cout -- sa face vers la pièce
+		end
+	end
+	local boite = creerPart({ Name = "TableauElectrique", Size = Vector3.new(0.6, 3, 2.4), CFrame = ici, Color = rgb(90, 95, 100), Material = M.Metal }, maison.dossier)
+	bloc(maison.dossier, Vector3.new(0.3, 0.6, 0.6), (ici * CFrame.new(0.4, 0.6, 0)).Position, rgb(220, 60, 50), M.Neon, "Levier")
 	creerTexte(boite, 170, 34, "Tableau électrique", 30)
 	local prompt = Instance.new("ProximityPrompt")
 	prompt.ObjectText = "Tableau électrique"
