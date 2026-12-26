@@ -325,19 +325,19 @@ brancherPas(function()
 		local c, terme = centre(1), manche.fin
 		manche.butins, manche.fin = {}, os.clock() + 25 -- vers la fin, quand il insiste le plus
 		etat[A].cache, etat[A].invulnerable = nil, os.clock() + 99
-		teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0)))
+		teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0))) racine(bot).AssemblyLinearVelocity = Vector3.zero
 		teleporter(A, CFrame.new(c + V(25, 3, 0)))
 		racine(A).AssemblyLinearVelocity = V(20, 0, 0)
 		essai = { n = 0, but = c + V(48, 3, 0) }
 		bot:SetAttribute("Niveau", 5) -- au premier niveau, il lâche vite l'affaire : c'est voulu
 		piloter(bot, manche, { c + V(-14, 3, 0), essai.but })
 		bot:SetAttribute("Niveau", 1)
-		assert(essai.n > 6 and essai.n <= 200, "il abandonne au lieu de fouiller la pièce d'à côté")
+		assert(essai.n > 6 and essai.n <= 200, "il abandonne au lieu de fouiller la pièce d'à côté : " .. essai.n .. ", il est en " .. tostring(racine(bot).Position - c) .. ", manche " .. tostring(manche.finie) .. ", reste " .. manche.fin - os.clock())
 		assert(Partie.elan <= marche + 0.01, "il fouille au pas : " .. Partie.elan)
 		-- Ce qu'il voit : devant lui, pas dans son dos, pas du coin de l'œil. Un raton immobile, tout près, au début de la partie.
 		local function voit(degres, loin)
 			manche.fin, manche.finie = os.clock() + 300, nil
-			teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0)))
+			teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0))) racine(bot).AssemblyLinearVelocity = Vector3.zero
 			teleporter(A, CFrame.new(c + V(0, 3, 0)) * CFrame.new(V(math.cos(math.rad(degres)), 0, math.sin(math.rad(degres))) * loin))
 			racine(A).AssemblyLinearVelocity = Vector3.zero
 			bot:SetAttribute("Vise", nil)
