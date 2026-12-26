@@ -255,9 +255,10 @@ local CONFIG = {
 	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
 	-- Des phrases qui passent à l'écran d'un raton, n'importe quand : elles ne disent jamais où est le chasseur. Quand il t'a pris, il parle pour de vrai (CONFIG.Paroles). La Créature parle anglais à tout le monde.
 	Murmures = {
-		tous = { 38, 85 }, -- secondes entre deux
+		tous = { 30, 70 }, -- secondes entre deux
+		voix = 0.5, -- part de ces phrases qu'il chuchote pour de vrai (Paroles) au lieu de les écrire
 		creature = { "I'm so sorry", "Please don't look at me", "It wasn't me", "I can't stop", "Is it five o'clock yet?", "I had a desk here", "Don't cry. I tried that" },
-		cerf = { "Je t'entends respirer", "Tu m'as réveillé", "C'est chez moi, ici", "Cours", "Il en manque un", "J'ai gardé leurs dents", "Je n'ai jamais dormi" },
+		cerf = { "Je t'entends respirer", "Sors de chez moi", "C'est chez moi, ici", "Cours", "Il en manque un", "J'ai gardé leurs dents", "Je n'ai jamais dormi" },
 		bouffon = { "Tu ne ris pas ?", "Encore une fois", "Je connais ton prénom", "Un, deux, trois…", "On a commencé sans toi", "Regarde, je ne bouge pas" },
 	},
 	Frayeurs = {

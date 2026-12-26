@@ -467,7 +467,7 @@ function UI.hanter(f)
 		return s
 	end
 	local fond = boucle(f.fond)
-	local voix, souffle, chez, mots, parle
+	local voix, souffle, chez, mots, dites, parle
 	local poursuivi, calme, dernier, prochain, suite = false, 0, -60, 0, 0
 	local function pres(ici) -- le chasseur le plus proche, s'il ne se cache pas
 		local mieux, distance = nil, f.portee
@@ -511,6 +511,9 @@ function UI.hanter(f)
 			for _, q in { f.vu, f.attente, table.unpack(f.cri[chasseur] or f.cri.cerf) } do
 				table.insert(liste, boucle(q))
 			end
+			for _, id in CONFIG.Paroles[chasseur] or {} do -- et la voix qu'il aura quand il l'aura pris
+				table.insert(liste, boucle({ id, 1 }))
+			end
 			game:GetService("ContentProvider"):PreloadAsync(liste)
 			for _, s in liste do
 				s:Destroy()
@@ -520,7 +523,7 @@ function UI.hanter(f)
 		if voix == f.souffle.cerf and CONFIG.Effets.souffle > 0 then
 			voix = { CONFIG.Effets.souffle, 1.1 }
 		end
-		mots, parle = CONFIG.Murmures[chasseur], os.clock() + CONFIG.Murmures.tous[1]
+		mots, dites, parle = CONFIG.Murmures[chasseur], CONFIG.Paroles[chasseur] or {}, os.clock() + CONFIG.Murmures.tous[1]
 	end
 	function H.tic() -- appelé à chaque image, agit quatre fois par seconde
 		local t = os.clock()
@@ -539,7 +542,11 @@ function UI.hanter(f)
 		end
 		if mots and t > parle then -- tiré au sort, jamais lié à la place du chasseur : ce n'est pas une alerte
 			parle = t + CONFIG.Murmures.tous[1] + math.random() * (CONFIG.Murmures.tous[2] - CONFIG.Murmures.tous[1])
-			UI.murmure(mots[math.random(#mots)])
+			if #dites > 0 and not poursuivi and math.random() < CONFIG.Murmures.voix then -- il le dit, tout contre l'oreille : une voix de nulle part, sans direction
+				UI.son(dites[math.random(#dites)], 1.2)
+			else
+				UI.murmure(mots[math.random(#mots)])
+			end
 		end
 		if t > prochain then
 			prochain = t + f.tous[1] + math.random() * (f.tous[2] - f.tous[1])
