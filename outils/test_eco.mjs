@@ -54,6 +54,10 @@ do
 	F.charger(h) assert(p.faits.objet == 4 and p.aides.butin and p.rang == 1 and p.passes.fourrures and p.equipe.pelage == "pelage_galaxie", "revenu")
 	assert(next(p.talents) == nil, "une fiche gonflée ne donne pas de talents au rang 1")
 	assert(p.pieces.Value == 12 and disque.joueur_8.verrou, "pieces relues, verrou pris") -- 6 déjà là + 6 du disque, un seul cadeau par jour
+	-- Les traînées ne sont plus vendues : leur prix revient une fois, pas deux
+	p.pieces.Value, p.possede = 0, {} disque.joueur_8.verrou, disque.joueur_8.pieces, disque.joueur_8.possede, disque.joueur_8.equipe = nil, 0, { "trainee_poussiere", "trainee_anneaux", "couronne" }, { trainee = "trainee_anneaux" }
+	F.charger(h) assert(p.pieces.Value == 1400 and p.possede.couronne and not p.possede.trainee_anneaux and not p.equipe.trainee, "remboursé : " .. p.pieces.Value)
+	F.partir(h) p.pieces.Value, p.possede = 0, {} F.charger(h) assert(p.pieces.Value == 1400, "remboursé deux fois : " .. p.pieces.Value)
 end
 -- La carrière : comptée, payée une fois par palier, gardée dans la fiche ; un rang donne son titre, qu'on ne peut pas acheter
 do

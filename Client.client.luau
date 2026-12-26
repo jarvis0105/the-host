@@ -674,8 +674,7 @@ DANSES.effets = {
 }
 do
 	DANSES.decors = UI.DECORS -- les accessoires des emotes, décrits dans Interface
-	DANSES.trainees = UI.TRAINEES -- décrites dans Interface
-	-- Un nuage de pièces accroché à un corps (effet, traînée, décor d'une emote) : refait quand `nom` change, détruit quand il n'y en a plus.
+	-- Un nuage de pièces accroché à un corps (effet, décor d'une emote) : refait quand `nom` change, détruit quand il n'y en a plus.
 	function DANSES.nuee(c, cle, nom, modele)
 		local n = c[cle]
 		if (n and n.nom) ~= nom then
@@ -684,46 +683,16 @@ do
 				c[cle], n = nil, nil
 			end
 			if modele then
-				n = { nom = nom, dossier = Instance.new("Folder"), pieces = {}, nes = {}, rang = 0 }
+				n = { nom = nom, dossier = Instance.new("Folder"), pieces = {} }
 				n.dossier.Name, n.dossier.Parent = "Effet", workspace
 				for k = 1, modele[1] do
-					n.pieces[k] = piece(Vector3.one * 0.1, BLANC, Enum.Material[modele[cle == "trace" and 4 or 2]], cle == "trace" and modele[5] or nil, n.dossier)
-					n.pieces[k].Transparency = cle == "trace" and 1 or 0
+					n.pieces[k] = piece(Vector3.one * 0.1, BLANC, Enum.Material[modele[2]], nil, n.dossier)
+					n.pieces[k].Transparency = 0
 				end
 				c[cle] = n
 			end
 		end
 		return n
-	end
-	function DANSES.semer(corps, c, t)
-		local nom = c.joueur and c.joueur:GetAttribute("Trainee")
-		local modele = DANSES.trainees[nom or ""]
-		local n = DANSES.nuee(c, "trace", modele and nom, modele)
-		local gauche, droite = corps:FindFirstChild("LeftFoot"), corps:FindFirstChild("RightFoot")
-		if not (n and gauche and droite and c.racine) then
-			return
-		end
-		local ici = c.racine.Position
-		ici = Vector3.new(ici.X, math.min(gauche.Position.Y - gauche.Size.Y / 2, droite.Position.Y - droite.Size.Y / 2), ici.Z)
-		local avant = n.avant or ici
-		local pas = (ici - avant).Magnitude
-		if pas > 14 or not n.avant then
-			n.avant = ici -- téléporté : on ne tire pas un trait à travers la place
-		elseif pas > 1.25 then
-			n.rang += 1
-			n.nes[n.rang % (modele[1] // modele[2])] = { t, CFrame.lookAt((avant + ici) / 2, ici), n.rang, pas }
-			n.avant = ici
-		end
-		for k, p in n.pieces do
-			local ne = n.nes[(k - 1) // modele[2]]
-			local u = ne and (t - ne[1]) / modele[3] or 1
-			if u < 1 then
-				p.Transparency = 0
-				modele[6](p, (k - 1) % modele[2] + 1, u, ne[2], ne[3], t, ne[4])
-			elseif p.Transparency < 1 then
-				p.Transparency = 1
-			end
-		end
 	end
 	-- Le compagnon : une pièce maîtresse par groupe (corps, tête, queue, pattes), le reste soudé dessus ; il ne coûte que sept déplacements par image.
 	local GABARIT = 1.25 -- dessinés tout petits, montrés un peu plus grands
@@ -915,7 +884,7 @@ sens.file.Name, sens.file.Size, sens.file.Parent = "Mouvement", 0, Lighting
 
 local function image(dt)
 	local cf = camera.CFrame
-	local dedans = enPartie() and not joueur:GetAttribute("Film") and not UI.dehors
+	local dedans = enPartie() and not joueur:GetAttribute("Film") and not UI.dehors and not UI.happe
 	do -- la lampe a un poids : elle suit le regard avec un temps de retard, tremble dans une main qui a peur, et faiblit quand il est là
 		local t, proche = os.clock(), joueur:GetAttribute("Danger") or 1
 		local main = 0.4 + (UI.secousses and math.max(0.75 - proche, 0) * 3 or 0)
@@ -1054,10 +1023,10 @@ local function image(dt)
 			son(SONS.grogne, 0.45)
 		end
 	end
-	camera.FieldOfView -= battement * 0.9
+	camera.FieldOfView -= UI.happe and 0 or battement * 0.9
 	local champ = not dedans and 70 or sprinte and 88 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 78 or 77
 	champ += dedans and UI.champ or 0
-	camera.FieldOfView += (champ - camera.FieldOfView) * math.min(dt * 7, 1)
+	camera.FieldOfView += UI.happe and 0 or (champ - camera.FieldOfView) * math.min(dt * 7, 1)
 
 	-- On voit ses propres jambes en baissant les yeux (Roblox cache tout le corps en première personne).
 	if dedans and perso and not cache then
@@ -1424,7 +1393,6 @@ do
 			end
 			DANSES.porterEffet(double, c, os.clock())
 			if c.joueur then
-				DANSES.semer(double, c, os.clock())
 				DANSES.apprivoiser(double, c, os.clock(), dt)
 			end
 			if c.mime then
@@ -2761,14 +2729,14 @@ local function abattre(t, angle)
 	animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 end
 function EFFETS.attrape(proprio, enCage)
-	local ombre
 	voile.BackgroundColor3 = Color3.new()
 	voile.BackgroundTransparency = 0
-	son(SONS.grogne, 0.5)
 	local d = proprio and proprio:FindFirstChild("Deguisement")
 	local source = d and d:FindFirstChild("Corps") or corps and corps:FindFirstChild("chasseur")
 	if source then
-		ombre = UI.jumpscare(scene, source, SONS, CONFIG.Frayeurs, function()
+		UI.jumpscare(function(noir)
+			voile.BackgroundTransparency = noir and 0 or 1
+		end, source, SONS, CONFIG.Frayeurs, function()
 			secousse = 1
 		end)
 	end
@@ -2777,20 +2745,13 @@ function EFFETS.attrape(proprio, enCage)
 	task.wait(1.25) -- plus rien, ni image ni son : le vide après le cri
 	son(SONS.choc, 0.9)
 	UI.son(enCage and 9114884923 or 1839909461, enCage and 1.8 or 0.7) -- la cage se referme, ou un dernier accord
-	if ombre then
-		ombre.Visible = true
-	end
 	local fond = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
 	UI.degrade(fond, rgb(9, 7, 10), rgb(58, 8, 14))
 	local vue = UI.affiche(fond, (enCage and "capture_" or "elimine_") .. UI.traqueur(), 1) or enCage and UI.scene(fond, "capture", 1)
 	if vue then
 		vue.ZIndex = 4
-		if ombre then
-			ombre:Destroy()
-			ombre = nil
-		end
 	end
-	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.74 or ombre and 0.68 or 0.5, 0.52), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 6 })
+	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.74 or 0.5, 0.52), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 6 })
 	adapterA(mots)
 	local titre = texte(mots, enCage and "CAPTURÉ" or "ÉLIMINÉ", UDim2.fromOffset(560, 128), UDim2.fromOffset(0, 20), 118, OS, UI.HUD)
 	titre.ZIndex = 7
@@ -2802,9 +2763,6 @@ function EFFETS.attrape(proprio, enCage)
 	task.wait(2.3)
 	fond:Destroy()
 	mots:Destroy()
-	if ombre then
-		ombre:Destroy()
-	end
 	animer(voile, 0.7, { BackgroundTransparency = 1 })
 end
 function EFFETS.alarme()

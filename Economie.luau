@@ -127,10 +127,17 @@ return function(o)
 			e.classe = res.classe
 		end
 		e.preference = res.preference or e.preference
+		local rendu = 0
 		for _, id in res.possede or {} do
 			if ARTICLES[id] then
 				e.possede[id] = true
+			else
+				rendu += Catalogue.Rendus[id] or 0 -- la fiche ne le garde pas : il n'est rendu qu'une fois
 			end
+		end
+		if rendu > 0 then
+			e.pieces.Value += rendu
+			task.delay(6, o.alerte, { joueur }, "Les traînées sont retirées : " .. rendu .. " pièces rendues", nil, 6)
 		end
 		for id, n in res.stock or {} do
 			if ARTICLES[id] and ARTICLES[id].conso then

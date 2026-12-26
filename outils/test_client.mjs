@@ -21,15 +21,15 @@ ev.ev.OnClientEvent.tirer("depart",new M.T([[1,van]]),false,new M.T());
 const zs=vu.map(p=>p.Z),bas=Math.min(...zs),haut=Math.max(...vu.map(p=>p.Y));const crete=vu.find(p=>p.Z<-150);
 console.log("depart :",vu.length,"images, z le plus loin",bas.toFixed(0),"hauteur max",haut.toFixed(1),"x sur la route",crete&&crete.X.toFixed(2),"retour",vu.length&&vu.at(-1).Z.toFixed(0));
 if(!(bas<-240&&Math.abs(haut-9)<.6&&crete&&Math.abs(crete.X)<.5))throw Error("trajet faux")}catch(e){console.log("ERREUR depart",e.message.slice(0,200),e.stack.split("\n").slice(1,7).join("|").slice(0,900))}
-// Le jumpscare, avec un vrai corps : deux regards au plus, un silence, puis la gueule plein cadre, visée sur les yeux ; jamais plus long que ce que le serveur attend.
+// Le jumpscare en cubes (aucun modèle chargé) : il se joue jusqu'au bout, puis le titre ; jamais plus long que ce que le serveur attend.
 {const V=M.V,CF=M.CF,p=mk("Model","Cerf",M.workspace),c=mk("Model","Corps",mk("Folder","Deguisement",p));
 const pose=(n,x,y,z,s)=>{const q=mk("Part",n,c);q.pr.Size=new V(...s);q.pr.CFrame=new CF(new V(x,y,z));q.pr.Position=q.pr.CFrame.p;q.pr.Transparency=0};
-pose("Head",0,5.66,0,[1.27,1.27,1.27]);for(const s of[-1,1]){pose("Eyes",s*.46,6.5,-.78,[.42,.24,.34]);const l=s<0?"Left":"Right";pose(l+"UpperArm",s*1.6,4.5,0,[.8,1.6,.8]);pose(l+"LowerArm",s*1.6,3.2,0,[.8,1.6,.8]);pose(l+"Hand",s*1.6,2.2,0,[.7,.6,.7])}
+pose("HumanoidRootPart",0,4,0,[2,2,1]);pose("Head",0,5.66,0,[1.27,1.27,1.27]);for(const s of[-1,1]){pose("Eyes",s*.46,6.5,-.78,[.42,.24,.34]);const l=s<0?"Left":"Right";pose(l+"UpperArm",s*1.6,4.5,0,[.8,1.6,.8]);pose(l+"LowerArm",s*1.6,3.2,0,[.8,1.6,.8]);pose(l+"Hand",s*1.6,2.2,0,[.7,.6,.7])}
 const UI=M.modules?.Interface;let T0=100;M.G.t.os.clock=()=>T0;M.G.t.task.wait=d=>{T0+=Math.max(d||.016,.016);return d};M.G.t.task.delay=(d,f,...a)=>f(...a);
 const cams=[],E=M.Inst.prototype.ecrit;M.Inst.prototype.ecrit=function(k,v){if(this.c==="Camera"&&k==="CFrame"&&this!==M.workspace.pr.CurrentCamera)cams.push([T0,v]);return E.call(this,k,v)};
 const txt=()=>g.ecran.desc().filter(x=>x.c==="TextLabel").map(x=>x.pr.Text);const vus=new Set(),W=M.G.t.task.wait;M.G.t.task.wait=d=>{for(const t of txt())vus.add(t);return W(d)};
 try{for(const cage of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;ev.ev.OnClientEvent.tirer("attrape",p,cage);const duree=T0-t,yeux=new V(0,6.5,-.78),pres=Math.min(...cams.map(([,q])=>Math.hypot(q.p.X-yeux.X,q.p.Y-yeux.Y,q.p.Z-yeux.Z)));
- if(!(duree>4.2&&duree<5.8&& /* dont 1,25 s de noir et de silence après le cri */ pres<1.2&&pres>.4))throw Error("durée "+duree.toFixed(2)+" distance "+pres.toFixed(2));if(k===5)console.log("ok jumpscare",cage?"cage":"éliminé",duree.toFixed(2)+" s, yeux à",pres.toFixed(2))}
+ if(!(duree>4.8&&duree<7.4 /* dont 1,25 s de noir et de silence après le cri ; les cadrages : test_scenettes.mjs */))throw Error("durée "+duree.toFixed(2));if(k===5)console.log("ok jumpscare",cage?"cage":"éliminé",duree.toFixed(2)+" s")}
  if(!vus.has("CAPTURÉ")||!vus.has("ÉLIMINÉ"))throw Error("titres absents");
  for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["livres",3],["voulu",5],["butin","b"],["gains",40],["surnoms",M.tab(["Ana : Roi du butin ($90)","Bob : Touriste","C : Touriste","D : Touriste","E : Touriste"])]]))}
  if(!vus.has("Ana : Roi du butin ($90)")||!vus.has("E : Touriste"))throw Error("surnoms absents");

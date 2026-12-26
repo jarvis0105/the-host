@@ -11,6 +11,10 @@ def lampe(p,w,c,r):
 for l in C.get('lampes',[]):lampe(*l)
 if C.get('torche'): # la lampe du raton, depuis ses yeux : puissance, angle, flou du bord
     f,an,fl=C['torche'];d=bpy.data.lights.new('t','SPOT');d.energy=f;d.color=(1,.84,.6);d.spot_size=math.radians(an);d.spot_blend=fl;d.shadow_soft_size=.15;o=bpy.data.objects.new('t',d);S.collection.objects.link(o);A_=K.to_3x3()@L;B_=K.to_3x3()@mu.Vector(C['vise']);o.location=A_;o.rotation_euler=(B_-A_).to_track_quat('-Z','Y').to_euler()
+for cl,p,dr,force,portee,angle,cc in C.get('spots',[]): # les lumières d'un jumpscare (test_scenettes.mjs) : classe, place, direction, force, portée, angle, couleur
+    sp=cl!='PointLight';d=bpy.data.lights.new('s','SPOT' if sp else 'POINT');d.energy=force*portee**1.45*(7 if sp else 3);d.color=[q**2.2 for q in cc];d.shadow_soft_size=.12
+    if sp:d.spot_size=math.radians(angle);d.spot_blend=.5
+    o=bpy.data.objects.new('s',d);S.collection.objects.link(o);o.location=K.to_3x3()@mu.Vector(p);o.rotation_euler=(K.to_3x3()@mu.Vector(dr)).to_track_quat('-Z','Y').to_euler()
 def lumineux(c,f):
     t=bpy.data.materials.new('e');t.use_nodes=True;N=t.node_tree.nodes;N.clear();e=N.new('ShaderNodeEmission');e.inputs[0].default_value=(*c,1);e.inputs[1].default_value=f;t.node_tree.links.new(e.outputs[0],N.new('ShaderNodeOutputMaterial').inputs[0]);return t
 if C.get('lune'):

@@ -1488,7 +1488,7 @@ local function fleurs() -- un sac à dos bleu semé de fleurs, sangles violettes
 	return l
 end
 
-C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "trainees", "Traînées" }, { "effets", "Effets, titres" }, { "emotes", "Emotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
+C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "effets", "Effets, titres" }, { "emotes", "Emotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
 
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 -- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
@@ -1610,30 +1610,6 @@ C.Articles = {
 	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "À la décharge et à la fête", reserve = true },
 	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
-	-- Traînées : semées derrière soi, à la décharge seulement (en partie, elles mèneraient le chasseur droit au raton).
-	{ id = "trainee_poussiere", onglet = "trainees", dessin = "nuage", nom = "Plâtre du plafond", prix = 100, slot = "trainee", couleur = rgb(196, 176, 148), anime = "poussiere", effet = "Pour les départs en trombe" },
-	{ id = "trainee_slime", onglet = "trainees", dessin = "boule", nom = "Gelée oubliée", prix = 200, slot = "trainee", couleur = rgb(120, 220, 60), anime = "slime", effet = "Ça colle un peu" },
-	{ id = "trainee_argent", onglet = "trainees", dessin = "liasse", nom = "Comète d'argent", prix = 450, slot = "trainee", couleur = rgb(214, 222, 240), anime = "argent", effet = "Elle suit chaque foulée" },
-	{ id = "trainee_etoile", onglet = "trainees", dessin = "etoile", nom = "Étoiles de sapin", prix = 300, slot = "trainee", couleur = rgb(255, 214, 84), anime = "etoile", effet = "Une par enjambée" },
-	{ id = "trainee_arc", onglet = "trainees", dessin = "arc", nom = "Pots de peinture", prix = 800, slot = "trainee", couleur = rgb(255, 120, 160), anime = "arc", effet = "Les six couleurs, bien rangées" },
-	{ id = "trainee_feu", onglet = "trainees", dessin = "flamme", nom = "Boîte d'allumettes", prix = 500, slot = "trainee", couleur = rgb(255, 118, 30), anime = "feu", effet = "Ne brûle pas la pelouse" },
-	{ id = "trainee_confetti", onglet = "trainees", dessin = "confetti", nom = "Factures déchirées", prix = 250, slot = "trainee", couleur = rgb(244, 98, 120), anime = "confetti", effet = "La fête, tout le temps" },
-	{ id = "trainee_comete", onglet = "trainees", dessin = "comete", nom = "Phare cassé", prix = 600, slot = "trainee", couleur = rgb(96, 170, 255), anime = "comete", effet = "Une longue queue bleue" },
-	{ id = "trainee_eclair", onglet = "trainees", dessin = "eclair", nom = "Éclair néon", prix = 700, slot = "trainee", couleur = rgb(80, 240, 255), anime = "eclair", effet = "Un zigzag qui grésille" },
-	{ id = "trainee_coeur", onglet = "trainees", dessin = "coeur", nom = "Cœurs", prix = 300, slot = "trainee", couleur = rgb(255, 84, 120), anime = "coeur", effet = "Ils montent en se balançant" },
-	{ id = "trainee_aurore", onglet = "trainees", dessin = "aurore", nom = "Aurore", prix = 900, slot = "trainee", couleur = rgb(96, 240, 176), anime = "aurore", effet = "Un rideau de lumière ondule derrière toi" },
-	{ id = "trainee_bulle", onglet = "trainees", dessin = "bulle", nom = "Bulles", prix = 220, slot = "trainee", couleur = rgb(170, 220, 255), anime = "bulle", effet = "Une odeur de lessive" },
-	{ id = "trainee_neige", onglet = "trainees", dessin = "flocon", nom = "Neige", prix = 350, slot = "trainee", couleur = rgb(236, 246, 255), anime = "neige", effet = "Il neige, mais seulement sur toi" },
-	{ id = "trainee_pattes", onglet = "trainees", dessin = "patte", nom = "Pattes de voleur", prix = 350, slot = "trainee", couleur = rgb(255, 214, 96), anime = "pattes", effet = "Des empreintes qui brillent. Mauvaise idée, pour un voleur" },
-	{ id = "trainee_ordures", onglet = "trainees", dessin = "poubelle", nom = "Poubelle trouée", prix = 300, slot = "trainee", couleur = rgb(250, 212, 60), anime = "ordures", effet = "Bananes, arêtes et canettes" },
-	{ id = "trainee_feuilles", onglet = "trainees", dessin = "feuille", nom = "Bourrasque d'automne", prix = 350, slot = "trainee", couleur = rgb(236, 142, 40), anime = "feuilles", effet = "Le vent te suit partout" },
-	{ id = "trainee_musique", onglet = "trainees", dessin = "note", nom = "Fanfare", prix = 450, slot = "trainee", couleur = rgb(84, 186, 246), anime = "musique", effet = "On t'entend venir, sans un bruit" },
-	{ id = "trainee_champignons", onglet = "trainees", dessin = "champignon", nom = "Champignons", prix = 500, slot = "trainee", couleur = rgb(218, 44, 40), anime = "champignons", effet = "Ne pas goûter" },
-	{ id = "trainee_fantomes", onglet = "trainees", dessin = "fantome", nom = "Petits fantômes", prix = 650, slot = "trainee", couleur = rgb(236, 240, 255), anime = "fantomes", effet = "Les anciens cambrioleurs" },
-	{ id = "trainee_givre", onglet = "trainees", dessin = "cristal", nom = "Pas de givre", prix = 700, slot = "trainee", couleur = rgb(110, 200, 250), anime = "givre", effet = "La glace pousse sous tes pattes" },
-	{ id = "trainee_police", onglet = "trainees", dessin = "ruban", nom = "Scène de crime", prix = 850, slot = "trainee", couleur = rgb(255, 206, 30), anime = "police", effet = "Ils te suivent, mais de loin" },
-	{ id = "trainee_butin", onglet = "trainees", dessin = "liasse", nom = "Sac percé", prix = 1100, slot = "trainee", couleur = rgb(255, 198, 50), anime = "butin", effet = "Tu perds tout ce que tu voles" },
-	{ id = "trainee_anneaux", onglet = "trainees", dessin = "anneau", nom = "Portails", prix = 1300, slot = "trainee", couleur = rgb(70, 236, 255), anime = "anneaux", effet = "Un par foulée. Ils ne mènent nulle part" },
 	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache ou marche discrètement.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
 	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
@@ -1694,7 +1670,9 @@ C.Raretes = { { "COMMUN", rgb(150, 146, 156) }, { "RARE", rgb(74, 140, 214) }, {
 function C.rarete(a)
 	return not a.conso and C.Raretes[a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
 end
-C.Essai = { trainee = true, compagnon = true, pelage = true, tete = true, visage = true, cou = true, dos = true, effet = true, demarche = true, emote = true, tenue = true, sac = true } -- ce qui se voit sur la place
+-- Articles retirés de la vente et du jeu : leur prix est rendu en pièces, une seule fois, au chargement de la fiche (Economie).
+C.Rendus = { trainee_poussiere = 100, trainee_slime = 200, trainee_argent = 450, trainee_etoile = 300, trainee_arc = 800, trainee_feu = 500, trainee_confetti = 250, trainee_comete = 600, trainee_eclair = 700, trainee_coeur = 300, trainee_aurore = 900, trainee_bulle = 220, trainee_neige = 350, trainee_pattes = 350, trainee_ordures = 300, trainee_feuilles = 350, trainee_musique = 450, trainee_champignons = 500, trainee_fantomes = 650, trainee_givre = 700, trainee_police = 850, trainee_butin = 1100, trainee_anneaux = 1300 }
+C.Essai = { compagnon = true, pelage = true, tete = true, visage = true, cou = true, dos = true, effet = true, demarche = true, emote = true, tenue = true, sac = true } -- ce qui se voit sur la place
 -- Teint un corps et lui met son costume. accrocher(corps, { membre }, propriétés, décalage, dossier) : celui du serveur soude, celui des portraits pose.
 local RATON = { Head = V(1.08, 1.1, 1.08), UpperTorso = V(2.32, 1.59, 1.17), LowerTorso = V(2.38, 0.37, 1.17) }
 for nom, t in { UpperArm = V(1.21, 1.16, 1.17), LowerArm = V(1.26, 1.04, 1.26), Hand = V(1.19, 0.29, 1.25), UpperLeg = V(1.11, 0.92, 1.09), LowerLeg = V(1.11, 0.87, 1.09), Foot = V(0.94, 0.29, 0.93) } do
@@ -2023,17 +2001,16 @@ function C.monter(l, nom)
 	return m, poses
 end
 C.Miniatures = {} -- les lieux en miniature, remplis par Interface
--- Ce que les clients dessinent, rangé en attributs sur le joueur. Effet et traînée se taisent en partie : ils trahiraient les ratons.
+-- Ce que les clients dessinent, rangé en attributs sur le joueur. L'effet se tait en partie : il trahirait les ratons.
 function C.annoncer(joueur, perso, equipe, calme)
 	local function choix(slot)
 		return C.ParId[equipe[slot] or ""]
 	end
-	local effet, trainee, compagnon = choix("effet"), choix("trainee"), choix("compagnon")
+	local effet, compagnon = choix("effet"), choix("compagnon")
 	joueur:SetAttribute("SacChoisi", equipe.sac)
 	joueur:SetAttribute("Demarche", equipe.demarche)
 	joueur:SetAttribute("Titre", equipe.titre and choix("titre").nom)
 	joueur:SetAttribute("EffetAnime", calme and effet and effet.anime or nil)
-	joueur:SetAttribute("Trainee", calme and trainee and trainee.anime or nil)
 	joueur:SetAttribute("Compagnon", compagnon and compagnon.id)
 	joueur:SetAttribute("Vehicule", equipe.vehicule)
 	joueur:SetAttribute("Outil", equipe.outil)
@@ -2041,7 +2018,7 @@ function C.annoncer(joueur, perso, equipe, calme)
 		return
 	end
 	local pe = Instance.new("ParticleEmitter")
-	pe.Name, pe.Color, pe.LightEmission = "Trainee", ColorSequence.new(effet.couleur), effet.lumineux and 1 or 0
+	pe.Name, pe.Color, pe.LightEmission = "Particules", ColorSequence.new(effet.couleur), effet.lumineux and 1 or 0
 	pe.Size = NumberSequence.new(effet.lumineux and 0.3 or 0.2)
 	pe.Rate, pe.Lifetime, pe.Speed, pe.SpreadAngle = 14, NumberRange.new(0.8, 1.6), NumberRange.new(1, 3), Vector2.new(180, 180)
 	if effet.fumee then

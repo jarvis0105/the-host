@@ -901,7 +901,7 @@ local function basculer()
 		majLueurs(nil)
 	end
 	nuit.Enabled = dedans
-	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
+	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans and statutTexte.Text ~= "" and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
 	livresVus = tableau:GetAttribute("Livres") or 0
 	majButins()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -954,15 +954,14 @@ end
 au("EnPartie", basculer)
 au("Role", basculer)
 au("Film", basculer)
-joueur:GetAttributeChangedSignal("Fenetre"):Connect(function() -- hors partie, le bandeau du haut laisse la place à la fenêtre ouverte
-	statut.Visible = not haut.Visible and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
-end)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
 local function majStatut()
 	local d = tableau:GetAttribute("Depart")
 	statutTexte.Text = d and "DÉPART DANS " .. d .. " · " .. (tableau:GetAttribute("Prevu") or "") or tableau:GetAttribute("EnManche") and "Partie en cours : la prochaine arrive" or tableau:GetAttribute("Statut") or ""
 	statutTexte.TextColor3 = d and UI.P.ROUGE or UI.P.ENCRE
+	statut.Visible = statutTexte.Text ~= "" and not haut.Visible and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
 end
+joueur:GetAttributeChangedSignal("Fenetre"):Connect(majStatut) -- hors partie, le bandeau du haut laisse la place à la fenêtre ouverte, et disparaît quand il n'a rien à dire
 for _, a in { "Statut", "Depart", "EnManche", "Prevu" } do
 	tableau:GetAttributeChangedSignal(a):Connect(majStatut)
 end

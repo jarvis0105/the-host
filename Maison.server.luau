@@ -2752,7 +2752,7 @@ local function ajouterTorche(joueur)
 	majTorche(joueur)
 end
 
--- Le sac acheté, puis ce que les clients dessinent eux-mêmes : démarche, titre, effet, traînée, compagnon, véhicule. Costumes et chapeaux sont déjà sur le corps.
+-- Le sac acheté, puis ce que les clients dessinent eux-mêmes : démarche, titre, effet, compagnon, véhicule. Costumes et chapeaux sont déjà sur le corps.
 local function porterCosmetiques(joueur)
 	local e, perso = etat[joueur], corpsDe(joueur)
 	local equipe = e and (e.essai or e.equipe)
@@ -3302,7 +3302,7 @@ local function mettreEnCage(joueur)
 		cage = cage or not c.occupant and c or nil
 	end
 	m.intrus[joueur], m.dejaCage[joueur], cage.occupant = "cage", true, joueur
-	m.pause = math.max(m.pause, os.clock() + CONFIG.DureeCapture + 1.3)
+	m.pause = math.max(m.pause, os.clock() + CONFIG.DureeCapture + 2.9)
 	local h = racine(joueur)
 	if h then
 		h.Anchored = true
@@ -3855,14 +3855,21 @@ local function jouerManche(joueurs, rng, maison)
 	for i = 1, C * R do
 		if colRang(i) ~= 2 then -- jamais dans le couloir
 			table.insert(pieces, i)
-			table.insert(lieux, centre(i) + V(rng:NextNumber(i == id(1, R) and 0 or -5, 5), 0, rng:NextNumber(-3, 5)))
+			local p
+			for essai = 1, 12 do -- jamais dans une colonne ni sous un rayonnage
+				p = centre(i) + V(rng:NextNumber(i == id(1, R) and 0 or -5, 5), 0, rng:NextNumber(-3 - essai / 3, 5 + essai / 3))
+				if maison.libre(p + V(0, 2.4, 0), V(3, 2, 3)) then
+					break
+				end
+			end
+			table.insert(lieux, p)
 		end
 	end
 	local quota = CONFIG.Quotas[math.clamp(#joueurs, 1, #CONFIG.Quotas)] + manche.diff.quota
 	Partie.semer(lieux, quota, rng)
 	for _, j in joueurs do
 		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
-		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. manche.diff.nom:lower() .. ". Vole " .. quota .. " objets, charge la camionnette." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
+		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. (maison.plan and CONFIG.Plans[maison.plan].nom .. ", " or "") .. manche.diff.nom:lower() .. ". Vole " .. quota .. " objets, charge la camionnette." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
 	preparerTiroirs(maison, rng)
 
@@ -4312,7 +4319,7 @@ while true do
 	place.compte.Text = string.format("TROUVER UNE PARTIE  %d/%d", #joueurs, CONFIG.JoueursMax)
 	tableau:SetAttribute("Prevu", #joueurs > 0 and Partie.prevu(joueurs) or nil)
 	if #joueurs < besoin then
-		annoncer(#joueurs == 0 and "Appuie sur Jouer ou entre dans le portail" or "En attente d'un autre bandit…")
+		annoncer(#joueurs == 0 and "" or "En attente d'un autre bandit…")
 		Salon.chercherAilleurs(joueurs)
 		task.wait(0.4)
 		continue

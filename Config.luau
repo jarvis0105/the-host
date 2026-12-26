@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "74.1 (25/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "75 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -28,6 +28,12 @@ local CONFIG = {
 		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "bouffon", detail = "Des armures vides veillent. Le Bouffon, lui, n'est pas vide. Gros lot : le trône du roi." },
 		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là. Gros lot : un distributeur." },
 	},
+	-- Trois architectures par lieu, tirées au sort à chaque partie, jamais la même deux fois de suite (Salon.luau, BATIR). `nom` : annoncé au départ.
+	Plans = {
+		sejour = { lieu = "manoir", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", nom = "la bibliothèque" }, ruine = { lieu = "manoir", nom = "l'aile effondrée" },
+		nef = { lieu = "chateau", nom = "la nef" }, cloitre = { lieu = "chateau", nom = "le cloître" }, colonnes = { lieu = "chateau", nom = "la salle aux colonnes" },
+		dedale = { lieu = "backrooms", nom = "les bureaux" }, bassins = { lieu = "backrooms", nom = "les bassins" }, entrepot = { lieu = "backrooms", nom = "l'entrepôt" },
+	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle, sauf la neige : les traces y durent plus longtemps.
 	Meteos = {
 		manoir = { { "pluie", 0.35 }, { "neige", 0.3 }, { "brume", 0.2 } },
@@ -38,6 +44,11 @@ local CONFIG = {
 		manoir = { ambiante = Color3.fromRGB(50, 50, 66), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
 		chateau = { ambiante = Color3.fromRGB(40, 48, 88), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
 		backrooms = { ambiante = Color3.fromRGB(84, 77, 50), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
+		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
+		ruine = { ambiante = Color3.fromRGB(46, 52, 78), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(236, 242, 255) },
+		cloitre = { ambiante = Color3.fromRGB(44, 54, 92), contraste = 0.17, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
+		bassins = { ambiante = Color3.fromRGB(70, 96, 96), contraste = 0.1, saturation = -0.06, teinte = Color3.fromRGB(234, 255, 250), brume = { 18, 110, Color3.fromRGB(62, 92, 90) } },
+		entrepot = { ambiante = Color3.fromRGB(52, 50, 48), contraste = 0.18, saturation = -0.2, teinte = Color3.fromRGB(255, 244, 226), brume = { 10, 84, Color3.fromRGB(30, 29, 28) } },
 	},
 	-- Les habitants de la décharge (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -266,7 +277,6 @@ local CONFIG = {
 		souffle = { cerf = { 9113985466, 0.6, 0.85 }, bouffon = { 9113985451, 0.7, 0.8 }, creature = { 9113983944, 3.2, 0.7 } }, -- sa respiration, collée à lui
 		portee = 40, -- au-delà, on ne l'entend plus respirer
 		morsure = { 9125474518, 1.7, 0.62, 0.4 }, -- le second choc, quand il mord
-		attente = { 9114039642, 1.5, 1, 1.5 }, -- le souffle qu'on aspire, dans le noir, avant le cri
 		cri = {
 			cerf = { { 9113985604, 2.2, 0.86 }, { 9125474518, 1.6, 0.8, 0.4 }, { 9041752524, 1.1 } },
 			bouffon = { { 9125474518, 2, 1.18, 0.4 }, { 9043345732, 1.8 }, { 9041752524, 1.1 } },
@@ -1046,6 +1056,15 @@ Maison vidée|Empty house
 Un objet de moins à livrer, mais bien moins de choix|One item less to deliver, but far less to pick from
 Sommeil lourd|Heavy sleeper
 Il faut deux fois plus de bruit pour le réveiller, ratons payés x0,8|It takes twice the noise to wake him, raccoons earn x0.8
+le grand séjour|the great hall
+la bibliothèque|the library
+l'aile effondrée|the collapsed wing
+la nef|the nave
+le cloître|the cloister
+la salle aux colonnes|the hall of pillars
+les bureaux|the offices
+les bassins|the pools
+l'entrepôt|the warehouse
 Le manoir|The Manor
 Un manoir de chasse. S'il neige, tes traces durent. Gros lot : un piano ou un ours.|A hunting manor. If it snows, your tracks last. Jackpot: a piano or a bear.
 Le château hanté|The Haunted Castle
@@ -1243,7 +1262,6 @@ Accessoires|Accessories
 Sacs|Bags
 Compagnons|Pets
 Véhicules|Vehicles
-Traînées|Trails
 Effets, titres|Effects, titles
 Démarches|Walks
 Pratique|Useful
@@ -1412,31 +1430,6 @@ Cendres du grenier|Attic ashes
 Électricité statique|Static electricity
 Étoiles du choc|Dizzy stars
 Poussière d'étoiles|Stardust
-Plâtre du plafond|Ceiling plaster
-Pour les départs en trombe|For quick getaways
-Gelée oubliée|Forgotten jelly
-Ça colle un peu|A bit sticky
-Comète d'argent|Silver comet
-Elle suit chaque foulée|Follows every stride
-Étoiles de sapin|Christmas stars
-Une par enjambée|One per step
-Pots de peinture|Paint cans
-Les six couleurs, bien rangées|All six colors, neatly lined up
-Boîte d'allumettes|Matchbox
-Ne brûle pas la pelouse|Doesn't burn the lawn
-Factures déchirées|Torn bills
-La fête, tout le temps|Party all the time
-Phare cassé|Broken headlight
-Une longue queue bleue|A long blue tail
-Éclair néon|Neon lightning
-Un zigzag qui grésille|A crackling zigzag
-Ils montent en se balançant|They sway as they rise
-Aurore|Aurora
-Un rideau de lumière ondule derrière toi|A curtain of light ripples behind you
-Bulles|Bubbles
-Une odeur de lessive|Smells like laundry
-Neige|Snow
-Il neige, mais seulement sur toi|It's snowing, but only on you
 Il garde son fromage pour lui|Keeps his cheese to himself
 Mini raton|Mini raccoon
 Le petit frère. Il apprend vite.|The little brother. Learns fast.
@@ -1942,26 +1935,6 @@ L'abeille est comprise dans le prix|The bee is included in the price
 Rayé jusqu'au bout de la queue|Striped right down to the tail
 Volé dans une tombe, jamais rendu|Stolen from a tomb, never returned
 Tombé dans le fût. Il a gardé le fût|Fell in the barrel. Kept the barrel
-Pattes de voleur|Thief's paws
-Des empreintes qui brillent. Mauvaise idée, pour un voleur|Glowing footprints. Bad idea, for a thief
-Poubelle trouée|Leaky trash can
-Bananes, arêtes et canettes|Bananas, fish bones and cans
-Bourrasque d'automne|Autumn gust
-Le vent te suit partout|The wind follows you everywhere
-Fanfare|Marching band
-On t'entend venir, sans un bruit|They hear you coming, without a sound
-Champignons|Mushrooms
-Ne pas goûter|Do not taste
-Petits fantômes|Little ghosts
-Les anciens cambrioleurs|The previous burglars
-Pas de givre|Frost steps
-La glace pousse sous tes pattes|Ice grows under your paws
-Scène de crime|Crime scene
-Ils te suivent, mais de loin|They follow you, from afar
-Sac percé|Ripped bag
-Tu perds tout ce que tu voles|You drop everything you steal
-Portails|Portals
-Un par foulée. Ils ne mènent nulle part|One per stride. They lead nowhere
 Canard en cavale|Runaway duck
 Il en a eu assez d'être lancé|He was tired of being thrown
 Renardeau|Fox cub
@@ -2077,8 +2050,6 @@ Un souci a coupé la partie. On repart !|Something broke the round. Starting aga
 Ce lieu est en panne : on joue au manoir|This place is broken: playing at the Manor
 TROUVER UNE PARTIE  {x}|FIND A ROUND  {x}
 TROUVER UNE PARTIE|FIND A ROUND
-Appuie sur Jouer ou entre dans le portail|Press Play or step into the portal
-Appuie sur JOUER ou entre dans le portail|Press PLAY or step into the portal
 En attente d'un autre bandit…|Waiting for another bandit…
 DÉPART DANS {n}  ({x})|STARTING IN {n}  ({x})
 Seul contre le chasseur : départ dans {n} s|Alone against the hunter: starting in {n} s
@@ -2158,6 +2129,7 @@ Le parquet n'a rien demandé|The floor did nothing wrong
 {n} sauvetages|{n} saves
 {n} sauvetage|{n} save
 {n} gros lots|{n} jackpots
+Les traînées sont retirées : {n} pièces rendues|Trails are gone: {n} coins refunded
 {n} gros lot|{n} jackpot
 {n} captures|{n} captures
 {n} coups|{n} hits
