@@ -2132,6 +2132,7 @@ Regarder|Watch
 Regarder  [L]|Watch  [L]
 Arrêter|Stop
 Inviter|Invite
+Voix des chasseurs : synthèse vocale|Hunters' voices: speech synthesis
 Insaisissable|Uncatchable
 1 voix|1 vote
 Avec un ami : +{n} % de pièces|With a friend: +{n}% coins

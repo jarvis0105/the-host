@@ -1011,7 +1011,7 @@ end, "podium" }
 pages.credits = { "CRÉDITS", function(p)
 	for k, d in {
 		{ "DON'T WAKE THE DEER", 46, P.ROUGE }, { "Idée et direction : Ryaan4980", 26, P.ENCRE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.ENCRE },
-		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.ENCRE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.ENCRE }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, P.ROUGE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.ROUGE },
+		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.ENCRE }, { "Voix des chasseurs : synthèse vocale", 26, P.ENCRE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.ENCRE }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, P.ROUGE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.ROUGE },
 	} do
 		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or nil)
 	end
@@ -1052,7 +1052,7 @@ end
 local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(704, 56), 1.3)
 local neuf
 for k, d in { { "Inventaire", "h_sacados", "I", "inventaire" }, { "Boutique", "h_boutique", "G", "boutique" }, { "Tâches", "h_quete", "T", "quetes" } } do
-	local b = etiquette(bas, d[1], d[2], d[3], UDim2.fromOffset(228, 56), UDim2.fromOffset((k - 1) * 238, 0), function()
+	local b = etiquette(bas, d[1], d[2], d[3], UDim2.fromOffset(({ 246, 226, 208 })[k], 56), UDim2.fromOffset(({ 0, 258, 496 })[k], 0), function()
 		if d[4] == "boutique" then
 			neuf.Visible = false
 		end
@@ -1300,6 +1300,7 @@ local function majTactile()
 		c.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	end
 	bas.Position = UDim2.new(0.5, 0, 1, tactile and -8 or -20)
+	prime.Visible = not tactile -- le bouton de saut est juste dessous
 	-- Au doigt, la fenêtre prend toute la hauteur : ses boutons grandissent d'autant.
 	local v, e = workspace.CurrentCamera.ViewportSize - GuiService:GetGuiInset(), hub:FindFirstChildOfClass("UIScale").Scale
 	echelleFenetre.Scale = tactile and math.max(1, math.min((v.Y - 12) / 600, (v.X - 24) / 880) / e) or 1

@@ -4208,8 +4208,8 @@ if RunService:IsStudio() then
 		elseif action == "degats" then -- nom = { joueur, cœurs }
 			etat[nom[1]].invulnerable = 0
 			return Partie.degats(nom[1], nom[2])
-		elseif action == "relever" then
-			Partie.reveler(nom, 2)
+		elseif action == "relever" then -- nom = joueur, pris
+			relever(nom)
 		elseif action == "choisirCerf" then -- nom = { faux joueurs, faux états, manche }
 			return Partie.choisirCerf(nom[1], nom[2], nom[3], Random.new(1))
 		elseif action == "finRepit" then
