@@ -859,7 +859,7 @@ local function basculer()
 		majLueurs(nil)
 	end
 	nuit.Enabled = dedans
-	haut.Visible = dedans or joueur:GetAttribute("Regarde") == true -- qui regarde voit le temps et le butin
+	haut.Visible = dedans or joueur:GetAttribute("Regarde") == true and joueur:GetAttribute("Film") ~= true -- qui regarde voit le temps et le butin
 	bandes[0].Visible, bandes[1].Visible = dedans, dedans
 	sommeVue = tableau:GetAttribute("Argent") or 0
 	majButins()

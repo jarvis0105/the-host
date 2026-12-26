@@ -2114,6 +2114,7 @@ local function ouvrirFilm(o)
 	film += 1
 	local ceFilm, bandes = film, {}
 	joueur:SetAttribute("Film", true)
+	barreVue.Visible = false
 	camera.CameraType = Enum.CameraType.Scriptable
 	for k, y in { 0, 1 } do
 		bandes[k] = cadre(scene, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(), ZIndex = 3 })
@@ -2478,7 +2479,7 @@ end
 -- À la dernière livraison (`dernier`), ceux qui jouent voient la fuite ; pour les autres, la maison est refaite.
 function EFFETS.depart(vans, dernier, equipage, cerf)
 	if dernier then
-		if enPartie() then
+		if enPartie() or joueur:GetAttribute("Regarde") then
 			fuite(vans, equipage, cerf)
 		end
 		return
