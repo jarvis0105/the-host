@@ -416,12 +416,7 @@ local CONFIG = {
 	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
 	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
 	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 12.2 },
-	-- Le hub : son centre (le feu de camp), puis chaque lieu par rapport à lui. Le décor et la minimap lisent les mêmes chiffres.
-	Hub = Vector3.new(0, 0, 135), -- côté rue : la façade se voit dès l'arrivée
-	LieuxHub = {
-		portail = Vector3.new(0, 0, -23), boutique = Vector3.new(-30, 0, -13), atelier = Vector3.new(31, 0, -12), club = Vector3.new(-42, 0, 17),
-		classement = Vector3.new(43, 0, 13), quetes = Vector3.new(27, 0, 27), cadeau = Vector3.new(-20, 0, 23),
-	},
+	Hub = Vector3.new(0, 0, 135), -- le hall : la grande salle est quinze studs plus au sud (Hub.luau)
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },

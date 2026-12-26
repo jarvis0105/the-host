@@ -3015,7 +3015,7 @@ end)
 -- FPS : en partie, le hub est retiré de l'affichage (chez soi seulement). La rue et le jardin restent : les ratons y arrivent.
 local profondeur = Instance.new("DepthOfFieldEffect") -- la place seulement : la forêt s'adoucit, les personnages restent nets
 profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, profondeur.NearIntensity, profondeur.Parent = 24, 38, 0.16, 0, Lighting
-local exterieur = { [workspace:WaitForChild("Decor"):WaitForChild("Hub")] = workspace.Decor, [workspace:WaitForChild("ZonesDepart")] = workspace }
+local exterieur = { [workspace:WaitForChild("Decor"):WaitForChild("Hub")] = workspace.Decor }
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
 local function penombre() -- et toute la lumière du lieu avec (UI.ambiance)
 	local m = workspace:FindFirstChild("Maison")

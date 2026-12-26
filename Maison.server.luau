@@ -12,7 +12,7 @@ local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config
 local LUMINOSITE = 1.6
 local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" }
 local HUB = CONFIG.Hub
-local LOBBY = CFrame.new(HUB + Vector3.new(-79, 4, 8.5)) * CFrame.Angles(0, -0.8, 0) -- dans le hall, entre l'escalier et la sortie
+local LOBBY = CFrame.new(HUB + Vector3.new(0, 4, 25)) -- au milieu de la grande salle, face à la porte de la maison
 local C, R, T = CONFIG.Colonnes, CONFIG.Rangees, CONFIG.TailleCase
 local H, P, HP = CONFIG.HauteurMur, CONFIG.LargeurPorte, CONFIG.HauteurPorte
 
@@ -2967,7 +2967,14 @@ do
 		return Economie.infos(joueur)
 	end
 
-	local function libre(joueur) -- sur la place, pas dans une manche en cours
+	function DEHORS.voter(joueur, cle, valeur) -- lieu ou difficulté, au hasard si la valeur est inconnue. Le même vote depuis l'écran et au pied d'une statue
+		joueur:SetAttribute(cle, type(valeur) == "string" and CONFIG[cle == "Lieu" and "Lieux" or "Difficultes"][valeur] and valeur or nil)
+		local choix = cle == "Lieu" and CONFIG.Lieux[joueur:GetAttribute("Lieu")]
+		if choix then
+			alerte({ joueur }, "Tu votes pour : " .. choix.nom, nil, 2)
+		end
+	end
+	local function libre(joueur) -- au hall, pas dans une manche en cours
 		return joueur:GetAttribute("EnPartie") ~= true
 	end
 	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", pas = "boolean", bascule = "boolean", champ = "number", taille = "number", vocal = "string", langue = "string" }
@@ -3028,13 +3035,9 @@ do
 				e.reglages[d[1]] = d[2]
 			end
 		end,
-		vote = function(joueur, d) -- lieu ou difficulté, au hasard si la valeur est inconnue
+		vote = function(joueur, d)
 			if type(d) == "table" and (d[1] == "Lieu" or d[1] == "Difficulte") then
-				joueur:SetAttribute(d[1], type(d[2]) == "string" and CONFIG[d[1] == "Lieu" and "Lieux" or "Difficultes"][d[2]] and d[2] or nil)
-				local choix = d[1] == "Lieu" and CONFIG.Lieux[joueur:GetAttribute("Lieu")]
-				if choix then
-					alerte({ joueur }, "Lieu demandé : " .. choix.nom, nil, 2)
-				end
+				DEHORS.voter(joueur, d[1], d[2])
 			end
 		end,
 		admin = function(joueur, d)
@@ -4003,7 +4006,7 @@ Economie = require(script.Parent:WaitForChild("Economie"))({
 })
 
 Salon = require(script.Parent:WaitForChild("Salon"))({
-	CONFIG = CONFIG, tableau = tableau, racine = racine, pret = pret, alerte = alerte, cercle = HUB + CONFIG.LieuxHub.portail, VIOLET = rgb(168, 92, 255),
+	CONFIG = CONFIG, tableau = tableau, racine = racine, pret = pret, alerte = alerte, VIOLET = rgb(168, 92, 255),
 	manche = function()
 		return manche
 	end,
@@ -4194,9 +4197,14 @@ if RunService:IsStudio() then
 	test.Parent = game:GetService("ServerStorage")
 end
 
----------------------------------------------------------------- Place : la décharge (module Hub) et la file (module Salon)
+---------------------------------------------------------------- Le hall (module Hub) et la file (module Salon)
 
-place = DEHORS.place({ rgb = rgb, HUB = HUB, LIEUX = CONFIG.LieuxHub, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, poserDecor = poserDecor, arbre = arbre, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, hall = Partie.hall, jouerSon = jouerSon })
+place = DEHORS.place({ HUB = HUB, lieux = CONFIG.Lieux, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, habiller = Salon.habillerHall, voter = function(joueur, lieu)
+	DEHORS.voter(joueur, "Lieu", lieu)
+end, toile = function(nom)
+	return "rbxassetid://" .. CONFIG.Tableaux[nom]
+end })
+Partie.alleger(decor.Hub)
 Salon.animer(decor, effetClient, jouerSon)
 Partie.vieillir(decor)
 

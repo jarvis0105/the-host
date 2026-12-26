@@ -1,481 +1,74 @@
--- Trash Bandits — tout le décor construit en blocs : la place, et le kit de meubles de la maison (à la fin). À mettre dans ServerScriptService (ModuleScript nommé Hub).
--- La place est une vraie décharge, de nuit, fermée par des conteneurs empilés. Quatre lieux autour du feu : la boutique (garage) à gauche, l'atelier à droite,
--- le club derrière à gauche, et au fond le départ : le portail et le camion, sous la grande enseigne rouge. Violet : boutique et portail. Orange : tout ce qui éclaire.
--- Le script Maison lui passe ses outils dans `o` ; renvoie { cercle, compte = étiquette du portail, classement = étiquette du panneau }.
+-- Trash Bandits — tout le décor construit en blocs : la grande salle du hub, et le kit de meubles de la maison (à la fin). À mettre dans ServerScriptService (ModuleScript nommé Hub).
+-- Le hub : une seule grande salle de manoir, cent studs sur soixante-dix, trente de haut. On y arrive face au nord : la porte de la maison entre deux escaliers, la galerie et le vitrail au-dessus.
+-- À l'ouest la boutique, à l'est la garde-robe, les tâches et le classement, au sud le feu. Une statue par chasseur : on y vote pour son lieu. Rien d'autre : pas de bibelots.
+-- Les boîtes posées par `objet` laissent la place aux objets sculptés (Salon.habillerHall) et ne gardent que leurs collisions.
+-- Le script Maison lui passe ses outils dans `o` ; renvoie { compte = l'étiquette au-dessus de la porte, classement = celle du panneau }.
 local function place(o)
-	local rgb, M, V, HUB = o.rgb, Enum.Material, Vector3.new, o.HUB
-	local Cy, Bo = Enum.PartType.Cylinder, Enum.PartType.Ball
-	local VIOLET, ROUGE, NOIR, ROUILLE, TOLE = rgb(132, 86, 190), rgb(140, 32, 32), rgb(26, 24, 25), rgb(112, 70, 48), rgb(104, 102, 98)
-	local DEBOUT = CFrame.Angles(0, 0, math.rad(90))
-	local rng = Random.new(21)
-	local d = Instance.new("Folder")
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	local Cy, Bo, DEBOUT = Enum.PartType.Cylinder, Enum.PartType.Ball, CFrame.Angles(0, 0, math.rad(90))
+	local NOYER, SOMBRE, NOIR, VELOURS, GALON, LAITON, FLAMME = C(84, 50, 34), C(50, 31, 24), C(22, 20, 22), C(116, 18, 26), C(196, 150, 70), C(168, 128, 62), C(255, 178, 84)
+	local MACHINE = Font.new("rbxasset://fonts/families/SpecialElite.json")
+	local L, P, H, GAL, PAS, GIRON = 50, 35, 30, 10.5, 0.6, 1.1 -- demi-largeur, demi-profondeur, hauteur ; plancher de la galerie, hauteur et profondeur d'une marche
+	local d, groupes = Instance.new("Folder"), {}
 	d.Name = "Hub"
-
-	local function b(taille, cf, couleur, matiere, forme, nom)
-		local p = o.bloc(d, taille, cf.Position, couleur, matiere, nom or "Hub", forme)
-		p.CFrame = cf
-		return p
-	end
+	local centre = CFrame.new(o.HUB + V(0, 0, 15))
 	local function ici(x, y, z, angle)
-		return CFrame.new(HUB + V(x, y, z)) * CFrame.Angles(0, math.rad(angle or 0), 0)
+		return centre * CFrame.new(x, y, z) * CFrame.Angles(0, math.rad(angle or 0), 0)
 	end
-	local function neon(taille, cf, couleur, portee)
-		local p = b(taille, cf, couleur, M.Neon)
-		p.CastShadow = false
-		if portee then
-			o.lumiere(p, portee, 0.9, couleur)
-		end
+	local function b(taille, cf, couleur, matiere, forme)
+		local p = o.bloc(d, taille, cf.Position, couleur, matiere, "Hub", forme)
+		p.CFrame, p.CastShadow = cf, taille.Magnitude > 5 and matiere ~= M.Neon
 		return p
 	end
-
-	local function sacs(x, z, n, rayon)
-		for k = 1, n do
-			local h = k > n * 0.65 and 2.4 or 0.9
-			local s = 1.8 + rng:NextNumber(0, 1)
-			b(V(s, s * 0.8, s), ici(x + rng:NextNumber(-rayon, rayon) / h, h, z + rng:NextNumber(-rayon, rayon) / h) * CFrame.Angles(rng:NextNumber(-0.4, 0.4), rng:NextNumber(0, 6), rng:NextNumber(-0.4, 0.4)), k % 4 == 0 and rgb(134, 106, 74) or k % 4 == 1 and rgb(58, 62, 60) or rgb(34, 34, 36), k % 4 == 0 and M.Cardboard or M.Rubber)
-		end
-	end
-	local function pneus(x, z, n)
-		for k = 0, n - 1 do
-			b(V(0.9, 3, 3), ici(x + rng:NextNumber(-0.2, 0.2), 0.45 + k * 0.9, z) * DEBOUT, k % 2 == 0 and NOIR or rgb(40, 39, 40), M.Rubber, Cy)
-		end
-	end
-	local function benne(cf)
-		b(V(10, 5, 5), cf * CFrame.new(0, 2.8, 0), rgb(62, 78, 70), M.CorrodedMetal)
-		b(V(10.5, 0.5, 5.5), cf * CFrame.new(0, 5.4, 0), rgb(48, 58, 54), M.CorrodedMetal)
-		b(V(9.6, 0.4, 4.6), cf * CFrame.new(0, 5.6, 0), NOIR)
-		b(V(10, 0.35, 5), cf * CFrame.new(0, 7.8, 3.2) * CFrame.Angles(math.rad(-68), 0, 0), rgb(48, 58, 54), M.CorrodedMetal)
-		for _, x in { -4.2, 4.2 } do
-			b(V(0.5, 1, 1), cf * CFrame.new(x, 0.5, -1.8), NOIR, nil, Cy)
-		end
-	end
-	local BOIS = { rgb(92, 70, 54), rgb(74, 57, 46), rgb(106, 82, 62), rgb(64, 52, 46) }
-	local POUTRE, FER, BETON = rgb(54, 42, 38), rgb(58, 56, 66), rgb(92, 88, 100)
-	local CHAUD = rgb(255, 176, 92) -- toutes les ampoules
-	local ROUGE_C, BLEU_C, VIOLET_C, VERT_C, ORANGE_C, GRIS_C = rgb(116, 40, 44), rgb(46, 62, 96), rgb(76, 62, 104), rgb(50, 76, 70), rgb(138, 76, 46), rgb(82, 80, 94)
-	local CREME, OR = rgb(226, 214, 212), rgb(236, 176, 62)
-	local OSWALD = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
-	local LIEUX = o.LIEUX
-	local function lieu(nom, angle)
-		return ici(LIEUX[nom].X, 0, LIEUX[nom].Z, angle)
-	end
-	local function auSol(taille, x, y, z, angle, couleur, matiere, forme)
-		local p = b(taille, ici(x, y, z, angle) * (forme and DEBOUT or CFrame.identity), couleur, matiere, forme)
-		p.CastShadow, p.CanCollide = false, false
-		return p
-	end
-	local function sansCorps(p) -- vu, jamais touché
+	local function vu(...) -- décor pur : ni choc, ni ombre
+		local p = b(...)
 		p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = false, false, false, false
 		return p
 	end
-
-	---------------------------------------------------------------- Sol : béton mouillé, fissures, flaques, ordures
-
-	local hasard = Random.new(11) -- à part : le reste du décor ne bouge pas quand on retouche le sol
-	local function entre(p, q)
-		return hasard:NextNumber(p, q)
+	local function lueur(cf, portee, force, couleur, nom) -- une lumière sans lampe visible ; « LueurBougie » : le script Menu la fait trembler
+		local p = vu(V(0.3, 0.3, 0.3), cf, couleur or FLAMME, M.Neon)
+		p.Transparency = 1
+		o.lumiere(p, portee, force, couleur or FLAMME).Name = nom or "LueurBougie"
+		return p
 	end
-	for l = 0, 7 do
-		local z, x = -28 + l * 10, -46 + l % 2 * 4
-		while x < 46 do
-			local large = math.min(rng:NextNumber(10, 15), 50 - x)
-			local cx, haut, angle = x + large / 2, 0.08 + rng:NextNumber(0, 0.05), rng:NextNumber(-0.7, 0.7)
-			local teinte = rgb(70, 66, 82):Lerp(rgb(50, 47, 62), rng:NextNumber())
-			local matiere, genre = rng:NextNumber() < 0.4 and M.Asphalt or M.Concrete, entre(0, 1)
-			if genre < 0.2 then -- la dalle a disparu : des planches récupérées à la place
-				for k = 0, 4 do
-					auSol(V(large - entre(0.3, 1.4), 0.2, 1.82), cx + entre(-0.3, 0.3), haut - entre(0, 0.04), z - 3.9 + k * 1.95, angle + entre(-1.4, 1.4), BOIS[(k + l) % 4 + 1], M.WoodPlanks)
-				end
-			elseif genre < 0.32 then -- deux tôles boulonnées
-				for _, c in { -1, 1 } do
-					auSol(V(large / 2 - 0.2, 0.2, 9.5), cx + c * large / 4, haut, z, angle, rgb(74, 74, 84):Lerp(rgb(104, 66, 46), entre(0, 0.5)), M.DiamondPlate)
-					for _, q in { -4.3, 4.3 } do
-						auSol(V(0.08, 0.5, 0.5), cx + c * (large / 2 - 0.7), haut + 0.12, z + q, 0, rgb(150, 146, 150), M.Metal, Cy)
-					end
-				end
-			elseif genre < 0.56 then -- dalle éclatée : la boue remonte entre les morceaux
-				local coupe = entre(0.35, 0.65)
-				for k, q in { { -0.5 + coupe / 2, coupe, -0.25 }, { coupe / 2, 1 - coupe, -0.25 }, { -0.5 + (1 - coupe) / 2, 1 - coupe, 0.25 }, { (1 - coupe) / 2, coupe, 0.25 } } do
-					auSol(V(large * q[2] - entre(0.4, 0.9), 0.2, entre(4.1, 4.6)), cx + q[1] * large, haut - entre(0, 0.05), z + q[3] * 9.75, angle + entre(-4, 4), teinte:Lerp(NOIR, k % 2 * 0.14), matiere).Reflectance = 0.04
-				end
-			else
-				auSol(V(large - 0.25, 0.2, 9.75), cx, haut, z, angle, teinte, matiere).Reflectance = 0.06 -- luisante : il vient de pleuvoir
-			end
-			if rng:NextNumber() < 0.5 then -- fissure en quatre brisures
-				local fx, fz, fa = cx + rng:NextNumber(-large / 3, large / 3), z - 4.7, rng:NextNumber(-30, 30)
-				for _ = 1, 4 do
-					local long = rng:NextNumber(1.4, 2.8)
-					local dx, dz = math.sin(math.rad(fa)), math.cos(math.rad(fa))
-					auSol(V(0.14, 0.03, long + 0.1), fx + dx * long / 2, haut + 0.11, fz + dz * long / 2, fa, rgb(24, 22, 30), M.Slate)
-					fx, fz, fa = fx + dx * long, fz + dz * long, fa + rng:NextNumber(20, 55) * (rng:NextNumber() < 0.5 and -1 or 1)
-				end
-			end
-			x += large
+	-- Un objet sculpté, et sa boîte en attendant. `ailleurs` : les autres exemplaires. `leger` : sans collision.
+	local function objet(nom, cf, echelle, taille, couleur, ailleurs, leger)
+		local boites = {}
+		for k, q in { cf, table.unpack(ailleurs or {}) } do
+			boites[k] = (leger and vu or b)(taille, q * CFrame.new(0, taille.Y / 2, 0), couleur or NOYER, M.Wood)
 		end
+		table.insert(groupes, { nom, cf, echelle or V(1, 1, 1), boites, ailleurs })
+		return boites[1]
 	end
-	for k, f in { { -8, 7, 13 }, { 20, 9, 10 }, { 32, 26, 8 } } do -- flaques
-		for q, r in { 1, 0.62, 0.5 } do -- trois ovales qui se chevauchent : un bord irrégulier, pas un rond
-			auSol(V(0.1, f[3] * r, f[3] * r * (0.5 + (k + q) % 3 * 0.12)), f[1] + (q - 1) * (k % 2 * 2 - 1) * f[3] * 0.24, 0.22 + k * 0.004 + q * 0.001, f[2] + (q == 2 and 0.16 or q == 3 and -0.2 or 0) * f[3], f[1] * 9 + q * 50, rgb(34, 36, 58), M.Glass, Cy).Reflectance = 0.22
-		end
-	end
-	for k = 1, 14 do -- terre et mousse au pied des conteneurs
-		local c, t = k % 2 == 0 and -1 or 1, rng:NextNumber(5, 10)
-		auSol(V(0.06, t, t * rng:NextNumber(0.45, 0.8)), c * rng:NextNumber(38, 46), 0.2 + k * 0.002, rng:NextNumber(-30, 40), rng:NextNumber(0, 360), k % 3 == 0 and rgb(50, 60, 44) or rgb(50, 42, 42), k % 3 == 0 and M.Grass or M.Mud, Cy)
-	end
-	for k = 0, 3 do -- flèches peintes, usées : de l'arrivée vers le portail
-		for _, c in { -1, 1 } do
-			auSol(V(0.7, 0.03, 3.2), -5.4 + c * 1, 0.235, 22 - k * 9, c * 42, rgb(196, 150, 58), M.Concrete).Transparency = 0.25 + k % 2 * 0.2
-		end
-	end
-	for _, c in { -1, 1 } do -- traces de pneus : un camion est sorti par là
-		for k = 0, 8 do
-			auSol(V(0.9, 0.02, 3), 15 + c * 1.7 + math.sin(k * 0.35) * 2.4, 0.23, 34 - k * 3.4, math.deg(math.cos(k * 0.35) * -0.22), rgb(24, 22, 26), M.Mud).Transparency = 0.2
-		end
-	end
-	for _, q in { { -17, 21 }, { 26, -2 } } do -- plaques d'égout, avec leurs barres
-		auSol(V(0.06, 3.6, 3.6), q[1], 0.24, q[2], 0, rgb(52, 50, 58), M.Metal, Cy)
-		for k = -2, 2 do
-			auSol(V(2.8 - math.abs(k) * 0.5, 0.04, 0.24), q[1], 0.29, q[2] + k * 0.55, 0, rgb(96, 92, 100), M.Metal)
-		end
-	end
-	for k = 0, 17 do -- pattes de raton : du portail au feu, puis à la boutique
-		local versFeu = k < 9
-		local t = versFeu and k / 9 or (k - 9) / 9
-		local x, z = versFeu and 1 + math.sin(t * 5) or -3 - t * 12, versFeu and -21 + t * 18 or -4 - t * 3
-		local angle, cote = versFeu and 0 or 75, k % 2 == 0 and -0.5 or 0.5
-		auSol(V(0.04, 0.6, 0.75), x + cote, 0.25, z, angle, rgb(26, 22, 26), M.Mud, Cy)
-		for q = -1, 1 do
-			auSol(V(0.04, 0.22, 0.3), x + cote + q * 0.24, 0.25, z + 0.5, angle, rgb(26, 22, 26), M.Mud, Cy)
-		end
-	end
-	---------------------------------------------------------------- Les conteneurs : ce sont les murs de la décharge
-
-	-- 18 de long (axe X), 8,4 de haut, 7,6 de profond. `vu` : côtés visibles (-1, 1), nervurés. `portes` : bout où sont les portes.
-	local function conteneur(cf, couleur, vu, portes)
-		local sombre = couleur:Lerp(NOIR, 0.45)
-		b(V(17.6, 7.8, 7.2), cf * CFrame.new(0, 4.2, 0), couleur, M.CorrodedMetal)
-		for k = 0, 3 do
-			b(V(0.6, 8.4, 0.6), cf * CFrame.new(k % 2 == 0 and -8.8 or 8.8, 4.2, k < 2 and -3.6 or 3.6), sombre, M.Metal)
-		end
-		for _, s in vu do
-			for _, y in { 0.35, 8.1 } do
-				b(V(17.2, 0.6, 0.5), cf * CFrame.new(0, y, s * 3.65), sombre, M.Metal)
-			end
-			for k = -4, 4 do
-				sansCorps(b(V(1, 6.9, 0.3), cf * CFrame.new(k * 1.88, 4.2, s * 3.7), couleur:Lerp(NOIR, 0.2 + k % 2 * 0.06), M.Metal))
-			end
-		end
-		if portes then
-			for _, z in { -1, 1 } do
-				b(V(0.25, 7.2, 3.1), cf * CFrame.new(portes * 8.9, 4.2, z * 1.65), couleur:Lerp(CREME, 0.08), M.CorrodedMetal)
-				b(V(0.24, 7.4, 0.22), cf * CFrame.new(portes * 9.1, 4.2, z * 0.7), rgb(126, 122, 130), M.Metal)
-			end
-		end
-	end
-	local A, B2 = { 1 }, { -1, 1 }
-	for _, c in { -- { x, étage, z, angle, couleur, faces, portes }
-		-- Le fond, de part et d'autre du portail
-		{ -18.4, 0, -37, 0, ROUGE_C, A }, { 18.4, 0, -37, 0, GRIS_C, A }, { -37, 0, -37, 0, BLEU_C, A }, { 37, 0, -37, 0, ORANGE_C, A },
-		{ -26, 1, -37, 1.5, VIOLET_C, A }, { 27, 1, -37, -1, ROUGE_C, A }, { 44.6, 1, -36, 4, BLEU_C, A }, { -43.6, 1, -36.4, -3, GRIS_C, A },
-		{ -52.4, 1, -31, 84, VERT_C, A },
-		-- À gauche, puis à droite : la face nervurée regarde la cour
-		{ -52, 0, -30, 90, GRIS_C, A }, { -52, 0, -12.2, 90, ROUGE_C, A }, { -52, 0, 13.2, 90, VERT_C, A }, { -52, 0, 31.8, 90, BLEU_C, A },
-		{ -52, 1, -13, 92, ORANGE_C, A }, { -51.6, 1, 8, 88, BLEU_C, A }, { -52, 1, 33, 90, ROUGE_C, A },
-		{ 52, 0, -24, -90, VERT_C, A }, { 52, 0, -5.4, -90, BLEU_C, A }, { 52, 0, 13.2, -90, ROUGE_C, A }, { 52, 0, 31.8, -90, GRIS_C, A },
-		{ 51.6, 1, -16, -88, GRIS_C, A }, { 52, 1, 5, -92, VIOLET_C, A }, { 52, 1, 27, -90, ORANGE_C, A }, 
-		-- Derrière l'arrivée
-		{ -37.6, 0, 46, 180, VIOLET_C, A }, { -18.8, 0, 46, 180, ORANGE_C, A }, { 18.8, 0, 46, 180, ROUGE_C, A }, { 37.6, 0, 46, 180, VERT_C, A },
-		{ -20, 1, 46, 182, GRIS_C, A }, { 27, 1, 46, 177, VIOLET_C, A },
-	} do
-		conteneur(ici(c[1], c[2] * 8.4, c[3], c[4]), c[5]:Lerp(NOIR, c[2] * 0.08), c[6], c[7])
-	end
-	-- Des gens vivent là-haut : fenêtres allumées découpées dans la tôle. { x, y, z, angle }
-	for _, f in { { -21, 13, -33.2, 0 }, { -31, 13, -33.2, 0 }, { 45, 13, -32, 4 }, { -48.2, 13, -9, 90 }, { -47.6, 13, 11, 90 }, { 48.2, 13, 3, -90 }, { 47.8, 13, 24, -90 }, } do
-		local cf = ici(f[1], f[2], f[3], f[4])
-		sansCorps(b(V(3.5, 2.9, 0.2), cf, NOIR, M.Metal))
-		sansCorps(neon(V(3, 2.4, 0.2), cf * CFrame.new(0, 0, 0.1), rgb(255, 170, 84)))
-		sansCorps(b(V(0.2, 2.4, 0.2), cf * CFrame.new(0, 0, 0.18), NOIR, M.Metal))
-		sansCorps(b(V(4.2, 0.2, 1.3), cf * CFrame.new(0, 1.8, 0.7) * CFrame.Angles(math.rad(16), 0, 0), ROUILLE, M.CorrodedMetal)) -- auvent de tôle
-	end
-
-	---------------------------------------------------------------- Carcasses, ferraille, camion
-
-	-- Épave : l'avant regarde -Z. `capot` ouvert ou non, `roues` ou posée sur des parpaings.
-	local function epave(cf, couleur, capot, roues)
-		local sombre = couleur:Lerp(NOIR, 0.4)
-		b(V(5.6, 1.4, 12.4), cf * CFrame.new(0, 1.8, 0), couleur, M.CorrodedMetal)
-		b(V(5.2, 0.8, 2.8), cf * CFrame.new(0, 2.8, 4.7), couleur, M.CorrodedMetal)
-		b(V(4.9, 1.5, 5.2), cf * CFrame.new(0, 3.2, 0.7), rgb(26, 30, 46), M.Glass)
-		b(V(5, 0.35, 4), cf * CFrame.new(0, 4.1, 0.9), couleur:Lerp(ROUILLE, 0.4), M.CorrodedMetal)
-		for _, x in { -2.4, 2.4 } do
-			for _, z in { -1.6, 0.8, 3 } do
-				b(V(0.25, 1.9, 0.35), cf * CFrame.new(x, 3.2, z) * CFrame.Angles(math.rad(z == 0.8 and 0 or z < 0 and 28 or -22), 0, 0), sombre, M.Metal)
-			end
-			b(V(0.2, 0.3, 1), cf * CFrame.new(x * 1.18, 2.1, 0.2), sombre, M.Metal) -- poignée
-			b(V(0.9, 0.5, 0.2), cf * CFrame.new(x * 0.82, 2.1, -6.2), rgb(150, 150, 160), M.Glass)
-			for _, z in { -3.9, 3.9 } do
-				if roues then
-					b(V(0.9, 2.3, 2.3), cf * CFrame.new(x * 1.1, 1.15, z), NOIR, M.Rubber, Cy)
-					b(V(0.95, 1, 1), cf * CFrame.new(x * 1.1, 1.15, z), rgb(104, 98, 96), M.CorrodedMetal, Cy)
-				else
-					b(V(1.4, 1.1, 1.6), cf * CFrame.new(x * 0.9, 0.55, z), BETON, M.Concrete)
-				end
-			end
-		end
-		b(V(5.8, 0.5, 0.4), cf * CFrame.new(0, 1.4, -6.35), rgb(110, 106, 110), M.Metal)
-		b(V(2.6, 0.7, 0.2), cf * CFrame.new(0, 2.1, -6.2), NOIR, M.Metal)
-		if capot then -- capot levé, moteur à nu
-			b(V(5.2, 0.25, 3.9), cf * CFrame.new(0, 4.1, -2.9) * CFrame.Angles(math.rad(58), 0, 0), couleur, M.CorrodedMetal)
-			b(V(2.6, 1, 2.2), cf * CFrame.new(0, 2.7, -4), rgb(70, 68, 74), M.DiamondPlate)
-			b(V(0.4, 0.9, 2.4), cf * CFrame.new(0.9, 3.1, -4), rgb(120, 74, 48), M.CorrodedMetal)
-		else
-			b(V(5.2, 0.6, 4), cf * CFrame.new(0, 2.7, -4) * CFrame.Angles(math.rad(-4), 0, 0), sombre, M.CorrodedMetal)
-		end
-	end
-	local function cube(cf, couleur) -- voiture passée à la presse
-		b(V(5, 3.2, 5), cf * CFrame.new(0, 1.6, 0), couleur, M.CorrodedMetal)
-		for k = 0, 4 do
-			b(V(rng:NextNumber(1.4, 3.4), rng:NextNumber(0.4, 1.2), 0.5), cf * CFrame.Angles(0, k * 1.57, 0) * CFrame.new(rng:NextNumber(-1, 1), rng:NextNumber(0.8, 2.6), 2.5) * CFrame.Angles(0, 0, rng:NextNumber(-0.5, 0.5)), k % 2 == 0 and rgb(120, 116, 120) or couleur:Lerp(NOIR, 0.4), M.Metal)
-		end
-	end
-	local function tas(x, z, rayon, n) -- ferraille : tôles, tuyaux, poutrelles, un frigo dedans
-		for k = 1, n do
-			local a, r = rng:NextNumber(0, 6.28), rng:NextNumber(0, rayon)
-			local h = (1 - r / rayon) * rayon * 0.62
-			local cf = ici(x + math.cos(a) * r, h * 0.7 + 0.4, z + math.sin(a) * r) * CFrame.Angles(rng:NextNumber(-0.6, 0.6), rng:NextNumber(0, 6), rng:NextNumber(-0.6, 0.6))
-			local teinte = ({ ROUILLE, rgb(88, 84, 92), ORANGE_C, BLEU_C })[k % 4 + 1]
-			if k % 5 == 0 then
-				b(V(rng:NextNumber(3, 6), 0.6, 0.6), cf, teinte, M.CorrodedMetal, Cy)
-			else
-				b(V(rng:NextNumber(1.6, 4), rng:NextNumber(0.4, 1.8), rng:NextNumber(1.4, 3.4)), cf, teinte, k % 2 == 0 and M.CorrodedMetal or M.Metal)
-			end
-		end
-	end
-	epave(ici(37, 0, 35, -34), rgb(70, 92, 112), true, false)
-	tas(-39, 34, 5, 20)
-	-- Le camion de la bande : c'est lui qui part en expédition. L'avant regarde -Z.
-	do
-		local cf, VERT = ici(21.5, 0, -28.6, 90), rgb(58, 88, 74)
-		b(V(5.8, 0.8, 16), cf * CFrame.new(0, 1.8, 0), NOIR, M.Metal)
-		b(V(6.2, 4.2, 4.2), cf * CFrame.new(0, 4.2, -6), VERT, M.Metal)
-		b(V(5.9, 1.9, 3.2), cf * CFrame.new(0, 7.1, -5.7), VERT:Lerp(NOIR, 0.2), M.Metal)
-		b(V(5.3, 1.8, 0.3), cf * CFrame.new(0, 6.9, -7.4) * CFrame.Angles(math.rad(-10), 0, 0), rgb(38, 46, 70), M.Glass)
-		b(V(6.6, 6.6, 9.4), cf * CFrame.new(0, 5.6, 1.2), VERT:Lerp(ROUILLE, 0.25), M.CorrodedMetal)
-		b(V(6.4, 5.4, 2.6), cf * CFrame.new(0, 4.8, 7), VERT:Lerp(NOIR, 0.3), M.CorrodedMetal)
-		b(V(5.2, 2.6, 0.3), cf * CFrame.new(0, 4, 8.3), NOIR)
-		b(V(6.6, 0.6, 0.6), cf * CFrame.new(0, 1.7, -8.3), rgb(130, 126, 130), M.Metal)
-		for _, x in { -1, 1 } do
-			for k = 0, 4 do
-				b(V(0.3, 6.6, 0.5), cf * CFrame.new(x * 3.4, 5.6, -2.8 + k * 2), VERT:Lerp(NOIR, 0.35), M.Metal)
-			end
-			b(V(0.2, 1.5, 2), cf * CFrame.new(x * 3.02, 6.9, -5.6), rgb(38, 46, 70), M.Glass)
-			for _, z in { -5.6, 2.8, 6 } do
-				b(V(1.1, 3, 3), cf * CFrame.new(x * 2.9, 1.5, z), NOIR, M.Rubber, Cy)
-				b(V(1.16, 1.3, 1.3), cf * CFrame.new(x * 2.9, 1.5, z), rgb(120, 112, 108), M.CorrodedMetal, Cy)
-			end
-			neon(V(1, 0.8, 0.2), cf * CFrame.new(x * 2.2, 3, -8.15), rgb(255, 220, 160))
-			b(V(0.5, 1, 0.3), cf * CFrame.new(x * 3.5, 6.4, -7.6), NOIR, M.Metal)
-		end
-		local phare = Instance.new("SpotLight")
-		phare.Range, phare.Brightness, phare.Angle, phare.Color, phare.Face = 26, 1.6, 60, rgb(255, 214, 150), Enum.NormalId.Front
-		phare.Parent = sansCorps(b(V(0.3, 0.3, 0.3), cf * CFrame.new(0, 3, -8.4), NOIR))
-		neon(V(0.9, 0.6, 0.9), cf * CFrame.new(0, 8.4, -5.4), rgb(255, 140, 40))
-		local flanc = o.panneau(d, V(7.4, 2.6, 0.1), Vector3.zero, VERT:Lerp(NOIR, 0.5), "DON'T WAKE\nTHE DEER", 62)
-		flanc.FontFace, flanc.TextColor3 = OSWALD, OR
-		flanc.Parent.Parent.CFrame = cf * CFrame.new(-3.62, 6.4, 1.2) * CFrame.Angles(0, math.rad(-90), 0)
-		for k = 0, 2 do
-			b(V(1.9, 1.7, 1.8), cf * CFrame.new(-1.5 + k * 1.5, 3.4 + k % 2 * 0.5, 8.4) * CFrame.Angles(k, k, 0), rgb(34, 34, 38), M.Rubber)
-		end
-	end
-
-	---------------------------------------------------------------- Caisses, pneus, sacs, réverbères
-
-	local function caisse(cf, t, couleur)
-		b(V(t, t, t), cf * CFrame.new(0, t / 2, 0), couleur, M.WoodPlanks)
-		for _, y in { 0.1, 0.9 } do
-			b(V(t + 0.24, t * 0.16, t + 0.24), cf * CFrame.new(0, t * y, 0), couleur:Lerp(NOIR, 0.35), M.Wood)
-		end
-		for _, x in { -1, 1 } do
-			b(V(t * 0.16, t, t + 0.2), cf * CFrame.new(x * t * 0.46, t / 2, 0), couleur:Lerp(NOIR, 0.35), M.Wood)
-		end
-	end
-	local BRUT, PEINT = rgb(112, 86, 62), rgb(66, 74, 80)
-	for _, c in { { -28, 0, 26, 4, 10, BRUT }, { -28.4, 4, 26, 2.8, 34, PEINT } } do
-		caisse(ici(c[1], c[2], c[3], c[5]), c[4], c[6])
-	end
-	for k, t in { { -33, 25 }, { 43, 21 } } do -- fûts de tôle
-		b(V(4, 2.7, 2.7), ici(t[1], 2, t[2], t[1] * 7) * DEBOUT, k % 2 == 0 and BLEU_C or ORANGE_C, M.CorrodedMetal, Cy)
-		for _, y in { 0.9, 2.1, 3.9 } do
-			b(V(0.24, 2.86, 2.86), ici(t[1], y, t[2]) * DEBOUT, ROUILLE, M.CorrodedMetal, Cy)
-		end
-	end
-	pneus(-16, 35, 4)
-	for _, e in { { 27, 39, 8, 5 } } do
-		sacs(e[1], e[2], e[3], e[4])
-	end
-	benne(ici(21, 0, 39, -8))
-	-- Réverbère de chantier : poteau de bois, potence, lanterne de tôle. haut = 0 : lanterne posée contre un mur. `vers` : côté de la potence.
-	local function lanterne(x, y, z, haut, portee, vers)
-		if haut > 0 then
-			b(V(0.8, haut + 1.6, 0.8), ici(x, haut / 2 + 0.8, z), POUTRE, M.Wood)
-			b(V(1.5, 0.7, 1.5), ici(x, 0.35, z), BETON, M.Concrete)
-			b(V(3.4, 0.4, 0.4), ici(x + vers * 1.5, haut + 1.1, z), POUTRE, M.Wood)
-			b(V(2.2, 0.3, 0.3), ici(x + vers * 0.9, haut + 0.2, z) * CFrame.Angles(0, 0, math.rad(vers * 42)), POUTRE, M.Wood)
-			x, y = x + vers * 2.7, haut - 0.6
-		end
-		b(V(1.9, 0.3, 1.9), ici(x, y + 1, z), NOIR, M.CorrodedMetal)
-		b(V(1.4, 0.24, 1.4), ici(x, y - 0.8, z), NOIR, M.CorrodedMetal)
-		for k = 0, 3 do
-			sansCorps(b(V(0.16, 1.6, 0.16), ici(x + (k % 2 - 0.5) * 1.2, y, z + (k // 2 - 0.5) * 1.2), NOIR, M.Metal))
-		end
-		o.lumiere(neon(V(0.9, 1.3, 0.9), ici(x, y, z), CHAUD), portee, 1.1, CHAUD)
-	end
-	lanterne(-25, 0, 11, 11, 26, 1)
-	lanterne(25, 0, 13, 11, 26, -1)
-	lanterne(-34, 0, 5, 10, 22, 1)
-	lanterne(34, 0, 2, 10, 22, -1)
-	lanterne(-15, 0, 33, 10, 20, 1)
-
-	---------------------------------------------------------------- Le feu dans son fût, un vieux canapé, la bande
-
-	local feu = HUB + V(3.4, 0, -6)
-	-- Deux vieux tapis volés sous le feu : on s'y assoit.
-	for k, q in { { -1.4, 1.6, 17, 12, 14, rgb(112, 36, 38), rgb(190, 140, 70) }, { 3.4, -2.2, 13, 10, -28, rgb(44, 58, 72), rgb(172, 158, 132) } } do
-		local cf = CFrame.new(feu + V(q[1], 0.24 + k * 0.03, q[2])) * CFrame.Angles(0, math.rad(q[5]), 0)
-		sansCorps(b(V(q[3], 0.05, q[4]), cf, q[6], M.Carpet))
-		for n, c in { { 1.2, q[7] }, { 2, q[6]:Lerp(NOIR, 0.45) }, { 4.4, q[7]:Lerp(q[6], 0.45) }, { 5.2, q[6] } } do -- galons emboîtés
-			sansCorps(b(V(q[3] - c[1], 0.05, q[4] - c[1]), cf * CFrame.new(0, n * 0.006, 0), c[2], M.Carpet))
-		end
-		for _, c in { -1, 1 } do -- franges
-			for n = 0, 7 do
-				sansCorps(b(V(0.7, 0.04, 0.35), cf * CFrame.new(c * (q[3] / 2 + 0.3), 0, (n - 3.5) * q[4] / 8), rgb(196, 176, 140), M.Fabric))
-			end
-		end
-	end
-	-- La cuve, percée de trous où l'on voit la braise.
-	b(V(0.3, 8.6, 8.6), CFrame.new(feu + V(0, 0.4, 0)) * DEBOUT, rgb(38, 34, 36), M.Slate, Cy)
-	b(V(2.1, 7, 7), CFrame.new(feu + V(0, 1.6, 0)) * DEBOUT, rgb(92, 54, 38), M.CorrodedMetal, Cy)
-	for _, y in { 0.8, 2.6 } do
-		b(V(0.3, 7.3, 7.3), CFrame.new(feu + V(0, y, 0)) * DEBOUT, rgb(58, 40, 34), M.CorrodedMetal, Cy)
-	end
-	for k = 0, 11 do
-		local a = CFrame.new(feu) * CFrame.Angles(0, k * math.pi / 6, 0)
-		sansCorps(neon(V(0.8, 0.45, 0.14), a * CFrame.new(0, 1.7, 3.46) * CFrame.Angles(0, 0, math.rad(k % 2 * 24 - 12)), rgb(255, 112, 34)))
-		b(V(1.3, 0.5, 0.3), a * CFrame.new(0, 2.95, 3.3) * CFrame.Angles(math.rad(k % 3 * 6), 0, math.rad(k % 2 * 8 - 4)), rgb(74, 46, 36), M.CorrodedMetal) -- le bord déchiqueté
-	end
-	local braise = neon(V(0.5, 6.2, 6.2), CFrame.new(feu + V(0, 2.5, 0)) * DEBOUT, rgb(214, 62, 20))
-	braise.Shape = Cy
-	for k = 0, 13 do -- charbons, les uns éteints, les autres vifs
-		local a, r = k * 2.4, 0.7 + k * 0.16
-		local cf = CFrame.new(feu + V(math.sin(a) * r, 2.85, math.cos(a) * r)) * CFrame.Angles(a, a * 2, k)
-		local c = b(V(0.8, 0.6, 0.7), cf, k % 3 == 0 and rgb(255, 150, 50) or rgb(34, 26, 26), k % 3 == 0 and M.Neon or M.Slate)
-		c.CastShadow = false
-	end
-	for k = 0, 6 do -- le bûcher : des rondins dressés en tente, rouges au bout
-		local cf = CFrame.new(feu + V(0, 2.6, 0)) * CFrame.Angles(0, k * 0.898, 0) * CFrame.new(0, 0, 1.9) * CFrame.Angles(math.rad(-27 - k % 2 * 5), 0, 0)
-		local long = 4.6 + k % 3 * 0.5
-		b(V(long, 0.75, 0.75), cf * CFrame.new(0, long / 2, 0) * DEBOUT, k % 2 == 0 and rgb(58, 40, 30) or rgb(78, 54, 38), M.Wood, Cy)
-		sansCorps(neon(V(0.5, 0.8, 0.8), cf * CFrame.new(0, long - 0.3, 0) * DEBOUT, rgb(255, 96, 30))).Shape = Cy
-	end
-	for k, q in { { 0, 0, 5.6, 2.3, rgb(255, 98, 24) }, { 0.1, 0, 4, 1.5, rgb(255, 184, 64) }, { 1.2, 0.5, 3.8, 1.5, rgb(255, 110, 28) }, { -1.1, 0.7, 3.4, 1.4, rgb(255, 128, 34) }, { -0.2, -1.3, 3.6, 1.5, rgb(255, 104, 26) } } do
-		for f = 0, 3 do -- une langue de feu : quatre lames minces en croix, pointues ; le Menu les fait danser
-			local l = Instance.new("WedgePart")
-			l.Name, l.Size, l.Color, l.Material, l.Transparency = "Flamme", V(0.12, q[3], q[4] / 2), q[5], M.Neon, k == 2 and 0.1 or 0.4
-			l.Anchored, l.CanCollide, l.CanQuery, l.CanTouch, l.CastShadow = true, false, false, false, false
-			l.CFrame = CFrame.new(feu + V(q[1], 2.7 + q[3] / 2, q[2])) * CFrame.Angles(0, k * 0.7 + f * math.pi / 2, 0) * CFrame.new(0, 0, -q[4] / 4)
-			l.Parent = d
-		end
-	end
-	-- Les vraies flammes : des particules, avec les images de feu livrées avec Roblox. { image, par seconde, durée, vitesse, taille de départ et maximum, écart, couleurs, lumière }
-	for _, q in {
-		{ "fire_main", 34, 0.5, 1.1, 7, 2.2, 3.4, 14, { rgb(255, 214, 120), rgb(255, 120, 30), rgb(150, 26, 10) }, 1 },
-		{ "fire_sparks_main", 9, 1.2, 2.4, 9, 0.5, 0.9, 26, { rgb(255, 220, 140), rgb(255, 150, 60), rgb(255, 80, 20) }, 1 },
-		{ "smoke_main", 5, 3, 5, 6, 2.5, 8, 10, { rgb(70, 52, 48), rgb(64, 58, 72), rgb(40, 38, 52) }, 0 },
-	} do
-		local p = Instance.new("ParticleEmitter")
-		p.Texture, p.Rate, p.Lifetime, p.Speed = "rbxasset://textures/particles/" .. q[1] .. ".dds", q[2], NumberRange.new(q[3], q[4]), NumberRange.new(q[5] * 0.6, q[5])
-		p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, q[6]), NumberSequenceKeypoint.new(0.35, q[7]), NumberSequenceKeypoint.new(1, q[10] == 1 and 0.2 or q[7] * 1.4) })
-		p.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.15, q[10] == 1 and 0.15 or 0.86), NumberSequenceKeypoint.new(1, 1) })
-		p.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, q[9][1]), ColorSequenceKeypoint.new(0.45, q[9][2]), ColorSequenceKeypoint.new(1, q[9][3]) })
-		p.EmissionDirection, p.SpreadAngle, p.Acceleration = Enum.NormalId.Right, Vector2.new(q[8], q[8]), V(0.8, 2, 0) -- la braise est un cylindre couché : sa droite est le haut
-		p.Rotation, p.RotSpeed, p.LightEmission, p.Parent = NumberRange.new(-25, 25), NumberRange.new(-40, 40), q[10], braise
-	end
-	local lueur = o.lumiere(sansCorps(b(V(0.4, 0.4, 0.4), CFrame.new(feu + V(0, 8, 0)), CHAUD, M.Neon)), 46, 2.3, rgb(255, 148, 70))
-	lueur.Name, lueur.Shadows = "LueurFeu", true -- la seule ombre portée du hub : elle ancre tout le monde au sol
-	do -- canapé éventré, caisse-table, fauteuil de voiture
-		local cf = CFrame.lookAt(feu + V(10.4, 0, 1.8), feu) -- l'avant regarde le feu
-		local TISSU = rgb(96, 44, 52)
-		b(V(8.4, 1.4, 3.4), cf * CFrame.new(0, 1.3, 0), TISSU, M.Fabric)
-		b(V(8.4, 2.6, 1), cf * CFrame.new(0, 2.9, 1.4) * CFrame.Angles(math.rad(8), 0, 0), TISSU:Lerp(NOIR, 0.15), M.Fabric)
-		for _, x in { -1, 1 } do
-			b(V(1, 2, 3.5), cf * CFrame.new(x * 4.2, 1.8, 0), TISSU:Lerp(NOIR, 0.25), M.Fabric)
-			b(V(3, 0.7, 2.6), cf * CFrame.new(x * 1.75, 2.3, -0.2) * CFrame.Angles(0, 0, math.rad(x * 3)), TISSU:Lerp(CREME, 0.12), M.Fabric)
-		end
-		b(V(1.2, 0.3, 1), cf * CFrame.new(1.4, 2.7, -0.4), CREME, M.Fabric) -- la mousse sort
-		caisse(cf * CFrame.new(-1, 0, -4), 1.9, BRUT)
-	end
-
-	-- Un objet du décor qui ouvre une page du menu.
 	local function ouvrePage(part, titre, page)
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText, prompt.ActionText, prompt.Style = titre, titre, Enum.ProximityPromptStyle.Custom
-		prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.Parent = 9, false, part
+		prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.Parent = 13, false, part
 		prompt.Triggered:Connect(function(joueur)
 			o.effetClient:FireClient(joueur, "menu", page)
 		end)
 	end
-	-- Enseigne au néon : plaque noire, tube autour, mot lumineux. Regarde +Z.
-	local function neonMot(cf, l, h, mot, couleur, px)
-		local e = o.panneau(d, V(l, h, 0.5), Vector3.zero, rgb(24, 20, 32), mot, px)
-		e.FontFace, e.TextColor3 = OSWALD, couleur:Lerp(Color3.new(1, 1, 1), 0.45)
-		e.Parent.LightInfluence, e.Parent.Brightness, e.Parent.Parent.CFrame = 0, 2, cf
+	local function ecriteau(cf, l, h, texte, px, couleur, fond) -- une planche sombre, un filet de laiton, des lettres de machine à écrire. Regarde +Z
+		local e = o.panneau(d, V(l, h, 0.3), Vector3.zero, fond or C(38, 25, 20), texte, px)
+		e.FontFace, e.TextColor3, e.Parent.Brightness = MACHINE, couleur or C(255, 206, 132), 1.6
+		e.Parent.Parent.CFrame = cf
 		for _, s in { -1, 1 } do
-			sansCorps(neon(V(l + 0.5, 0.24, 0.3), cf * CFrame.new(0, s * (h / 2 + 0.1), 0.2), couleur))
-			sansCorps(neon(V(0.24, h + 0.4, 0.3), cf * CFrame.new(s * (l / 2 + 0.1), 0, 0.2), couleur))
+			vu(V(l + 0.5, 0.22, 0.5), cf * CFrame.new(0, s * h / 2, 0), LAITON, M.Metal)
+			vu(V(0.22, h, 0.5), cf * CFrame.new(s * (l / 2 + 0.1), 0, 0), LAITON, M.Metal)
 		end
 		return e
 	end
-	local function couronne(cf, t) -- regarde +Z
-		sansCorps(neon(V(3.2 * t, 0.7 * t, 0.4), cf, OR))
-		for k = -1, 1 do
-			for _, c in { -1, 1 } do -- une pointe : deux coins dos à dos
-				local w = Instance.new("WedgePart")
-				w.Size, w.Color, w.Material, w.Anchored = V(0.4, (k == 0 and 2 or 1.6) * t, 0.52 * t), OR, M.Neon, true
-				w.CFrame = cf * CFrame.new((k * 1.07 + c * 0.26) * t, (k == 0 and 1.35 or 1.15) * t, 0) * CFrame.Angles(0, math.rad(-c * 90), 0)
-				w.Parent = d
-				sansCorps(w)
-			end
-			sansCorps(neon(V(0.5 * t, 0.5 * t, 0.5 * t), cf * CFrame.new(k * 1.07 * t, (k == 0 and 2.4 or 2) * t, 0), rgb(255, 214, 120))).Shape = Bo
-		end
+	local function peinture(cf, nom, l, h) -- une toile du jeu (CONFIG.Tableaux), dans un cadre doré
+		b(V(l + 1.2, h + 1.2, 0.4), cf, LAITON:Lerp(SOMBRE, 0.35), M.Metal).CanCollide = false
+		vu(V(l + 0.5, h + 0.5, 0.5), cf, NOIR, M.Wood)
+		local toile = vu(V(l, h, 0.5), cf * CFrame.new(0, 0, 0.06), C(30, 24, 22), M.SmoothPlastic)
+		local g, image = Instance.new("SurfaceGui"), Instance.new("ImageLabel")
+		g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence, g.Brightness = Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 40, 0.5, 1.4
+		image.Size, image.BackgroundTransparency, image.ScaleType, image.Image = UDim2.fromScale(1, 1), 1, Enum.ScaleType.Crop, o.toile(nom)
+		image.Parent, g.Parent = g, toile
 	end
-	-- Un lieu ouvert en façade (l'avant regarde -Z) : on y entre à pied. l, p, h : longueur, profondeur, hauteur.
-	local function batiment(cf, l, p, h, couleur, matiere, clarte)
-		local sombre = couleur:Lerp(NOIR, 0.4)
-		b(V(l + 1.4, 0.4, p + 1.6), cf * CFrame.new(0, 0.2, -0.3), rgb(84, 78, 88), M.Concrete)
-		b(V(l, h, 0.5), cf * CFrame.new(0, h / 2, p / 2), couleur, matiere)
-		b(V(l + 1.6, 0.6, p + 2.4), cf * CFrame.new(0, h + 0.3, -0.5) * CFrame.Angles(math.rad(-2), 0, 0), sombre, M.CorrodedMetal)
-		for _, x in { -1, 1 } do
-			b(V(0.5, h, p), cf * CFrame.new(x * l / 2, h / 2, 0), couleur, matiere)
-			b(V(1.2, h + 0.4, 1.2), cf * CFrame.new(x * l / 2, h / 2, -p / 2), sombre, M.Metal)
-			b(V(0.7, h, 0.3), cf * CFrame.new(x * l * 0.25, h / 2, p / 2 - 0.35), sombre, M.Metal)
-		end
-		b(V(l + 1.4, 1.5, 0.8), cf * CFrame.new(0, h - 0.6, -p / 2), sombre, M.Metal)
-		for _, x in { -l * 0.24, l * 0.24 } do -- lampes d'usine
-			b(V(0.12, 1, 0.12), cf * CFrame.new(x, h - 0.6, 0), NOIR)
-			b(V(0.4, 2, 2), cf * CFrame.new(x, h - 1.2, 0) * DEBOUT, rgb(48, 54, 58), M.Metal, Cy)
-			local a = neon(V(0.8, 0.5, 0.8), cf * CFrame.new(x, h - 1.6, 0), clarte)
-			if x > 0 then
-				o.lumiere(a, 22, 1.6, clarte)
-			end
-		end
-	end
-	local function socle(cf, couleur) -- présentoir cerclé de lumière
-		b(V(0.9, 4.4, 4.4), cf * CFrame.new(0, 0.45, 0) * DEBOUT, rgb(44, 40, 54), M.Metal, Cy)
-		sansCorps(neon(V(0.16, 4.6, 4.6), cf * CFrame.new(0, 0.86, 0) * DEBOUT, couleur)).Shape = Cy
-		b(V(0.1, 4, 4), cf * CFrame.new(0, 0.92, 0) * DEBOUT, rgb(58, 52, 70), M.Metal, Cy)
-	end
-	local function statue(role, numero, cf, taille, pnj) -- pnj : qui il est dans CONFIG.Pnj, donc ce qu'il raconte
-		local m = o.creerCorps(role, numero)
+	local function statue(role, numero, chasseur, cf, taille, pnj) -- pnj : qui il est dans CONFIG.Pnj, donc ce qu'il raconte
+		local m = o.creerCorps(role, numero, nil, nil, chasseur)
 		if m then -- seul le bassin est fixé : le script client les fait respirer
 			m:ScaleTo(m:GetScale() * taille)
 			m.HumanoidRootPart.Anchored = true
@@ -485,723 +78,281 @@ local function place(o)
 			m.Parent = d
 		end
 	end
-	---------------------------------------------------------------- 1. La boutique : un garage retapé
 
-	do
-		local cf = lieu("boutique", -138)
-		batiment(cf, 22, 13, 11, rgb(108, 72, 70), M.Brick, CHAUD)
-		b(V(20, 1.5, 1.5), cf * CFrame.new(0, 9.4, -5.6), rgb(120, 116, 124), M.Metal, Cy) -- rideau de fer enroulé
-		for k = 0, 1 do
-			b(V(20, 0.6, 0.2), cf * CFrame.new(0, 8.5 - k * 0.65, -5.9), rgb(104, 100, 110), M.Metal)
-		end
-		neonMot(cf * CFrame.new(0, 13.8, -6.6) * CFrame.Angles(0, math.pi, 0), 14, 3.8, "BOUTIQUE", rgb(176, 84, 255), 130)
-		couronne(cf * CFrame.new(0, 16.8, -6.6) * CFrame.Angles(0, math.pi, 0), 1.15)
-		o.lumiere(sansCorps(b(V(0.3, 0.3, 0.3), cf * CFrame.new(0, 12.6, -10), NOIR)), 20, 1.3, rgb(168, 84, 255))
-		for _, x in { -4.6, 4.6 } do
-			b(V(0.4, 3, 0.4), cf * CFrame.new(x, 12, -5.8), NOIR, M.Metal)
-		end
-		for x = 0, 4 do -- carrelage en damier
-			for z = 0, 1 do
-				local dalle = b(V(4, 0.06, 5.6), cf * CFrame.new(-8.2 + x * 4.1, 0.44, -2.6 + z * 5.7), (x + z) % 2 == 0 and rgb(46, 42, 54) or rgb(132, 124, 132), M.CeramicTiles)
-				dalle.CastShadow = false
+	---------------------------------------------------------------- Sol, murs, plafond
+
+	for k = 0, 6 do -- un parquet large, chaque lame d'un ton
+		b(V(L * 2, 0.6, 9.96), ici(0, 0, -30 + k * 10), SOMBRE:Lerp(NOYER, 0.25 + k * 37 % 5 * 0.12), M.WoodPlanks).Reflectance = 0.05
+	end
+	local PAPIER = C(58, 40, 36)
+	for _, s in { -1, 1 } do
+		b(V(L * 2 + 1.6, H + 1, 0.8), ici(0, H / 2, s * (P + 0.4)), PAPIER, M.WoodPlanks)
+		b(V(0.8, H + 1, P * 2), ici(s * (L + 0.4), H / 2, 0), PAPIER, M.WoodPlanks)
+	end
+	b(V(L * 2 + 2, 0.8, P * 2 + 2), ici(0, H + 0.4, 0), SOMBRE, M.WoodPlanks)
+	local POUTRE = NOYER:Lerp(NOIR, 0.4)
+	for _, z in { -25, -10, 6, 22 } do
+		b(V(L * 2, 1.5, 1.3), ici(0, H - 0.7, z), POUTRE, M.Wood)
+	end
+	for _, x in { -34, -12, 12, 34 } do
+		b(V(1, 1, P * 2), ici(x, H - 0.4, 0), POUTRE, M.Wood)
+	end
+	-- Le bas des murs : des panneaux de bois sculptés, tous les cinq studs, et une cimaise.
+	local panneaux = { [-1] = {}, [1] = {} }
+	for _, q in { { 0, P - 0.12, L, 180 }, { 0, -P + 0.12, L, 0 }, { -L + 0.12, 0, P, 90 }, { L - 0.12, 0, P, -90 } } do
+		local cf, demi = ici(q[1], 0.3, q[2], q[4]), q[3]
+		vu(V(demi * 2, 0.5, 0.7), cf * CFrame.new(0, 6.5, 0.2), SOMBRE, M.Wood)
+		vu(V(demi * 2, 0.8, 0.5), cf * CFrame.new(0, 0.4, 0.2), SOMBRE, M.Wood)
+		local n = math.floor(demi * 2 / 5)
+		for k = 1, n do
+			local ou = cf * CFrame.new((k - (n + 1) / 2) * 5, 0.6, 0)
+			if not (q[4] == 0 and math.abs(k - (n + 1) / 2) < 2) then -- pas devant la porte
+				table.insert(panneaux[k % 2 * 2 - 1], ou)
 			end
 		end
-		-- Trois socles : le skin du moment, un haut-de-forme, la couronne du passe VIP.
-		for k, c in { rgb(255, 176, 60), rgb(168, 84, 255), rgb(255, 60, 60) } do
-			socle(cf * CFrame.new(-6.4 + (k - 1) * 5.6, 0.4, 3), c)
+	end
+	for _, l in panneaux do
+		objet("lambris", table.remove(l, 1), V(1.04, 1.5, 1), V(4.9, 5.6, 0.24), NOYER, l, true)
+	end
+	local function pilier(x, z, haut, large) -- un poteau de bois, son socle et son chapiteau
+		b(V(large, haut, large), ici(x, haut / 2 + 0.3, z), SOMBRE, M.Wood)
+		vu(V(large + 0.7, 1.4, large + 0.7), ici(x, 1, z), POUTRE, M.Wood)
+		vu(V(large + 0.8, 0.9, large + 0.8), ici(x, haut - 0.4, z), LAITON:Lerp(NOIR, 0.35), M.Metal)
+		vu(V(large + 0.3, 0.5, large + 0.3), ici(x, haut - 1.4, z), POUTRE, M.Wood)
+	end
+	for _, s in { -1, 1 } do
+		for _, z in { -10, 6, 22 } do
+			pilier(s * 34, z, H - 1, 1.7)
+			for _, c in { -1, 1 } do -- deux aisseliers, sous la poutre
+				vu(V(0.7, 5, 0.7), ici(s * 34 + c * 2, H - 3.4, z) * CFrame.Angles(0, 0, math.rad(c * -42)), POUTRE, M.Wood)
+			end
 		end
-		statue("intrus", "Carry", cf * CFrame.new(-0.8, 1.4, 3), 1.15, "marchand")
-		b(V(3, 0.7, 0.7), cf * CFrame.new(-6.4, 2.8, 3) * DEBOUT, POUTRE, M.Wood, Cy)
-		b(V(0.24, 2.8, 2.8), cf * CFrame.new(-6.4, 4.4, 3) * DEBOUT, NOIR, M.Fabric, Cy)
-		b(V(2, 1.8, 1.8), cf * CFrame.new(-6.4, 5.5, 3) * DEBOUT, NOIR, M.Fabric, Cy)
-		b(V(0.4, 1.9, 1.9), cf * CFrame.new(-6.4, 4.8, 3) * DEBOUT, ROUGE, M.Fabric, Cy)
-		b(V(2.6, 1.6, 1.6), cf * CFrame.new(4.8, 2.6, 3) * DEBOUT, rgb(84, 36, 110), M.Fabric, Cy)
-		couronne(cf * CFrame.new(4.8, 4.6, 3) * CFrame.Angles(0, math.pi, 0), 0.8)
-		-- Étagère des sacs, casquettes au clou.
-		for _, y in { 3.2, 6 } do
-			b(V(0.4, 0.3, 9), cf * CFrame.new(10.2, y, 1), BOIS[3], M.Wood).Size = V(1.8, 0.3, 9)
+		for _, z in { -24.6, -10, 6, 22, 34.4 } do
+			vu(V(0.9, H, 1.6), ici(s * (L - 0.4), H / 2, z), SOMBRE, M.Wood)
 		end
-		for k, c in { rgb(98, 66, 128), rgb(190, 146, 62), rgb(44, 42, 44), rgb(142, 102, 64), rgb(58, 90, 84), rgb(150, 44, 50) } do
-			local y, z = k > 3 and 6 or 3.2, -2 + (k - 1) % 3 * 2.8
-			b(V(1.5, 1.6, 1.8), cf * CFrame.new(10, y + 0.95, z), c, k % 2 == 0 and M.Leather or M.Fabric)
-			b(V(0.7, 0.5, 0.8), cf * CFrame.new(10, y + 1.95, z), c:Lerp(NOIR, 0.25), M.Fabric)
+		for _, x in { 13, 34 } do
+			vu(V(1.6, H, 0.9), ici(s * x, H / 2, P - 0.4), SOMBRE, M.Wood)
+			vu(V(1.6, H - GAL, 0.9), ici(s * x, GAL + (H - GAL) / 2, -P + 0.4), SOMBRE, M.Wood)
 		end
-		for k, c in { rgb(176, 44, 48), rgb(66, 92, 150), rgb(96, 60, 150) } do
-			b(V(1.2, 1.3, 1.3), cf * CFrame.new(-10.3, 6, -3 + k * 2), c, M.Fabric, Bo)
-			b(V(1, 0.14, 1), cf * CFrame.new(-9.5, 5.8, -3 + k * 2), c:Lerp(NOIR, 0.2), M.Fabric)
-		end
-		-- Le comptoir, sa caisse, son bocal ; on passe à gauche pour entrer.
-		local comptoir = b(V(9, 3, 2), cf * CFrame.new(4.4, 1.9, -5.4), BOIS[2], M.WoodPlanks)
-		b(V(9.6, 0.4, 2.6), cf * CFrame.new(4.4, 3.5, -5.4), BOIS[3], M.Wood)
-		b(V(1.7, 1, 1.5), cf * CFrame.new(7.2, 4.2, -5.2), rgb(128, 44, 44), M.Metal)
-		b(V(1.5, 0.9, 0.5), cf * CFrame.new(7.2, 5.1, -4.8) * CFrame.Angles(math.rad(16), 0, 0), rgb(150, 54, 50), M.Metal)
-		b(V(1.3, 0.9, 0.9), cf * CFrame.new(1.4, 4.35, -5.4) * DEBOUT, rgb(180, 200, 204), M.Glass, Cy).Transparency = 0.5
-		b(V(0.7, 0.76, 0.76), cf * CFrame.new(1.4, 4.1, -5.4) * DEBOUT, OR, M.Metal, Cy)
-		b(V(1.2, 1.2, 1.2), cf * CFrame.new(3.4, 4.3, -5.4), rgb(86, 128, 74), M.Glass, Bo)
-		b(V(0.7, 1.3, 1.3), cf * CFrame.new(5.2, 4.05, -5.4) * DEBOUT, rgb(208, 162, 74), M.Plaster, Cy)
-		local prix = o.panneau(d, V(3, 3.8, 0.24), Vector3.zero, rgb(38, 44, 42), "SKINS\nCHAPEAUX\nSACS\n\nPAS DE\nCRÉDIT", 60)
-		prix.FontFace, prix.TextColor3 = OSWALD, rgb(226, 220, 204)
-		prix.Parent.Parent.CFrame = cf * CFrame.new(-9, 2.2, -8.6) * CFrame.Angles(math.rad(-10), math.rad(196), 0)
-		ouvrePage(comptoir, "BOUTIQUE", "boutique")
 	end
 
-	---------------------------------------------------------------- 2. L'atelier : tenues et réserve
+	---------------------------------------------------------------- Les deux escaliers et la galerie
 
-	do
-		local cf = lieu("atelier", 138)
-		batiment(cf, 21, 12, 10.4, rgb(82, 94, 108), M.WoodPlanks, rgb(255, 196, 130))
-		neonMot(cf * CFrame.new(0, 13, -6.2) * CFrame.Angles(0, math.pi, 0), 13, 3.4, "ATELIER", rgb(255, 150, 40), 120)
-		for _, x in { -4.4, 4.4 } do
-			b(V(0.4, 2.6, 0.4), cf * CFrame.new(x, 11.4, -5.6), NOIR, M.Metal)
-		end
-		-- Établi, étau, panneau d'outils.
-		local etabli = b(V(10, 0.6, 3), cf * CFrame.new(-4.4, 3.4, 4), BOIS[3], M.Wood)
-		for _, x in { -8.8, 0 } do
-			b(V(0.8, 3.1, 2.6), cf * CFrame.new(x, 1.9, 4), BOIS[2], M.Wood)
-		end
-		b(V(9.6, 1, 2.2), cf * CFrame.new(-4.4, 1.3, 4), FER, M.Metal)
-		b(V(9.6, 4, 0.2), cf * CFrame.new(-4.4, 6.6, 5.6), rgb(128, 92, 62), M.WoodPlanks)
-		for k = 0, 5 do -- clés, marteaux, scie
-			local x = -8.4 + k * 1.6
-			b(V(0.3, 2 + k % 2 * 0.6, 0.2), cf * CFrame.new(x, 6.5, 5.4), k % 2 == 0 and rgb(150, 146, 152) or BOIS[1], M.Metal)
-			b(V(1, 0.5, 0.24), cf * CFrame.new(x, 7.6 + k % 2 * 0.3, 5.4), k % 2 == 0 and rgb(150, 146, 152) or rgb(150, 44, 40), M.Metal)
-		end
-		b(V(1.2, 1, 1.6), cf * CFrame.new(-0.6, 4.2, 3.4), rgb(52, 86, 110), M.Metal)
-		b(V(2.4, 1.2, 1.4), cf * CFrame.new(-7, 4.3, 4.2), rgb(160, 40, 40), M.Metal) -- boîte à outils
-		b(V(1.4, 0.24, 0.24), cf * CFrame.new(-7, 5.1, 4.2), rgb(150, 146, 152), M.Metal)
-		-- Miroir et cabine d'essayage : ici on se change.
-		b(V(4, 7.4, 0.3), cf * CFrame.new(5, 4.3, 5.4), OR:Lerp(NOIR, 0.35), M.Metal)
-		b(V(3.4, 6.8, 0.2), cf * CFrame.new(5, 4.3, 5.2), rgb(120, 138, 170), M.Glass).Reflectance = 0.25
-		b(V(4.4, 0.24, 0.24), cf * CFrame.new(8.2, 8.4, 2.4) * CFrame.Angles(0, math.rad(90), 0), NOIR, M.Metal)
-		for k = 0, 3 do
-			b(V(0.4, 6.2, 1), cf * CFrame.new(8.2 + k % 2 * 0.25, 5.2, 0.8 + k), k % 2 == 0 and rgb(120, 34, 42) or rgb(92, 26, 34), M.Fabric)
-		end
-		socle(cf * CFrame.new(5, 0.4, 1), rgb(255, 150, 40))
-		statue("intrus", "Chaos", cf * CFrame.new(5, 1.4, 1), 1.15, "bricoleur")
-		-- Moteur pendu au palan, bidons, portant de tenues.
-		b(V(0.16, 4.4, 0.16), cf * CFrame.new(-7.4, 8, -2.6), rgb(150, 146, 152), M.Metal)
-		b(V(3, 1.6, 2), cf * CFrame.new(-7.4, 5, -2.6) * CFrame.Angles(0, 0.4, 0.1), rgb(78, 76, 84), M.DiamondPlate)
-		for k = 0, 2 do
-			b(V(0.4, 0.5, 0.5), cf * CFrame.new(-8.3 + k * 0.9, 6, -2.4) * DEBOUT, rgb(130, 84, 54), M.CorrodedMetal, Cy)
-		end
-		b(V(2.2, 1.7, 1.7), cf * CFrame.new(-9, 1.5, -5) * DEBOUT, rgb(150, 44, 40), M.Metal, Cy)
-		ouvrePage(etabli, "ATELIER", "inventaire")
+	local BORD = -P + 10 -- le devant de la galerie
+	b(V(L * 2, 0.8, 10), ici(0, GAL - 0.1, -P + 5), NOYER, M.WoodPlanks)
+	b(V(L * 2, 1.3, 0.8), ici(0, GAL - 0.7, BORD), SOMBRE, M.Wood)
+	vu(V(L * 2 - 2, 0.06, 4.4), ici(0, GAL + 0.34, -P + 5), GALON, M.Fabric)
+	vu(V(L * 2 - 2.8, 0.08, 3.7), ici(0, GAL + 0.35, -P + 5), VELOURS, M.Carpet)
+	for _, x in { -44, -24.6, -13.4, 13.4, 24.6, 44 } do
+		pilier(x, BORD + 0.2, GAL - 1, 1.2)
 	end
-
-	---------------------------------------------------------------- 3. Le club : un conteneur meublé de velours
-
-	do
-		local cf = lieu("club", -90)
-		batiment(cf, 18, 8, 8.8, VIOLET_C, M.Plaster, rgb(222, 160, 220))
-		neonMot(cf * CFrame.new(0, 11, -4.2) * CFrame.Angles(0, math.pi, 0), 12, 2.9, "CLUB PRIVÉ", rgb(255, 84, 190), 100)
-		statue("intrus", "Sneak", cf * CFrame.new(-1, 0.5, 1), 1.2, "videuse")
+	local n = math.round(GAL / PAS)
+	local rampes, marches, poteaux = {}, {}, {}
+	for _, s in { -1, 1 } do
+		local x = s * 19
+		for k = 1, n do -- de la première marche, au sud, à la galerie
+			local y, z = k * PAS + 0.3, BORD + (n - k + 0.5) * GIRON
+			b(V(9.4, y, GIRON + 0.02), ici(x, y / 2, z), SOMBRE:Lerp(NOYER, 0.35), M.Wood)
+			table.insert(marches, ici(x, y - 0.46, z - 0.06))
+			vu(V(5.6, 0.1, GIRON + 0.2), ici(x, y + 0.13, z + 0.06), VELOURS, M.Carpet)
+			vu(V(5.62, PAS, 0.08), ici(x, y - PAS / 2 + 0.1, z + GIRON / 2 + 0.1), VELOURS:Lerp(NOIR, 0.18), M.Carpet)
+			vu(V(6, 0.12, 0.12), ici(x, y - PAS + 0.26, z + GIRON / 2 + 0.16), LAITON, M.Metal)
+		end
+		local bas = BORD + n * GIRON
 		for _, c in { -1, 1 } do
-			for k = 0, 3 do
-				b(V(0.8, 7, 0.5), cf * CFrame.new(c * (8 - k * 0.72), 4.2, -3.6 - k % 2 * 0.25), k % 2 == 0 and rgb(84, 44, 108) or rgb(62, 34, 82), M.Fabric)
+			for q = 0, 1 do -- la main courante, en deux longueurs
+				local z = bas - (q + 0.5) * n * GIRON / 2
+				table.insert(rampes, ici(x + c * 4.4, 0.6 + q * GAL / 2, z))
 			end
-			for _, z in { -6.4, -10 } do
-				b(V(0.3, 3, 0.3), cf * CFrame.new(c * 4, 1.5, z), OR, M.Metal)
-				b(V(0.7, 0.7, 0.7), cf * CFrame.new(c * 4, 3.2, z), OR, M.Metal, Bo)
-			end
-			b(V(0.3, 0.3, 3.6), cf * CFrame.new(c * 4, 2.5, -8.2), ROUGE, M.Fabric)
+			local a, e = ici(x + c * 4.4, 3.4, bas).Position, ici(x + c * 4.4, GAL + 3.2, BORD).Position
+			local barre = b(V(0.5, 3, (e - a).Magnitude), CFrame.lookAt((a + e) / 2 - V(0, 1.2, 0), e - V(0, 1.2, 0)), SOMBRE, M.Wood)
+			barre.Transparency = 1 -- on ne passe pas à travers
+			table.insert(poteaux, ici(x + c * 4.4, 0.3, bas + 0.7))
+			table.insert(poteaux, ici(x + c * 4.7, GAL + 0.3, BORD + 0.2))
 		end
-		local passage = b(V(6, 0.08, 8), cf * CFrame.new(0, 0.3, -7.6), rgb(120, 26, 38), M.Fabric)
-		passage.CanCollide, passage.CastShadow = false, false
-		b(V(3, 3.4, 2.6), cf * CFrame.new(5.6, 2.1, 2.2), rgb(64, 62, 78), M.DiamondPlate) -- le coffre à code
-		b(V(0.3, 1.1, 1.1), cf * CFrame.new(5.6, 2.2, 0.8) * CFrame.Angles(0, math.rad(90), 0), OR, M.Metal, Cy)
-		b(V(5, 1.2, 2.4), cf * CFrame.new(-5.6, 1.1, 2.4), rgb(110, 34, 60), M.Leather)
-		b(V(5, 2, 0.8), cf * CFrame.new(-5.6, 2.4, 3.3), rgb(92, 28, 50), M.Leather)
-		local pupitre = b(V(2.4, 3.2, 1.4), cf * CFrame.new(2.4, 2, -2.4), BOIS[2], M.Wood)
-		b(V(2.8, 0.3, 1.8), cf * CFrame.new(2.4, 3.7, -2.4) * CFrame.Angles(math.rad(14), 0, 0), BOIS[3], M.Wood)
-		ouvrePage(pupitre, "CLUB PRIVÉ", "prive")
+	end
+	objet("hub_marche", table.remove(marches, 1), V(0.96, 1, 0.9), V(9.6, 0.2, 1.2), NOYER, marches, true)
+	objet("rampe_escalier", table.remove(rampes, 1), V(1, 1.06, n * GIRON / 2 / 8.69), V(0.4, 2.6, n * GIRON / 2), SOMBRE, rampes, true)
+	objet("hub_pilier_escalier", table.remove(poteaux, 1), V(1, 0.95, 1), V(1.2, 4.4, 1.2), SOMBRE, poteaux)
+	local travees = {}
+	for _, q in { { -37, 5 }, { 0, 5 }, { 37, 5 } } do -- le garde-corps : cinq travées de chaque côté et au milieu
+		local long = q[1] == 0 and 28 or 25.6
+		for k = 1, q[2] do
+			table.insert(travees, ici(q[1] + (k - 3) * long / 5, GAL + 0.3, BORD + 0.2))
+		end
+	end
+	objet("hub_rampe", table.remove(travees, 1), V(0.9, 0.95, 1), V(5.2, 3.2, 0.5), SOMBRE, travees)
+
+	---------------------------------------------------------------- Au nord : la porte de la maison, et le vitrail au-dessus
+
+	local MUR = -P + 0.3
+	b(V(15, 10, 1), ici(0, 5, MUR), NOIR, M.Wood)
+	for _, s in { -1, 1 } do
+		b(V(1.5, 10, 1.8), ici(s * 7.6, 5, MUR + 0.4), SOMBRE, M.Wood)
+		vu(V(0.35, 0.35, 0.8), ici(s * 0.9, 4.6, MUR + 1.2), LAITON, M.Metal)
+	end
+	objet("porte", ici(-3.35, 0.3, MUR + 0.7), V(1.02, 1.17, 1), V(6.6, 9.3, 0.6), NOYER, { ici(3.35, 0.3, MUR + 0.7) })
+	vu(V(13.4, 0.14, 0.3), ici(0, 0.4, MUR + 1.1), C(255, 46, 30), M.Neon) -- ce qui filtre dessous
+	lueur(ici(0, 1.4, MUR + 3), 20, 2.4, C(255, 52, 34))
+	for _, s in { -1, 1 } do
+		objet("applique_bois", ici(s * 11, 6.6, MUR), V(1.4, 1.4, 1.4), V(0.7, 2, 1), LAITON, nil, true)
+		lueur(ici(s * 11, 9, MUR + 1.4), 18, 1.1)
+	end
+	local compte = ecriteau(ici(0, GAL - 2.4, BORD + 0.5), 17, 2.5, "", 84)
+	for _, s in { -1, 1 } do
+		vu(V(0.12, 1.6, 0.12), ici(s * 7, GAL - 0.9, BORD + 0.5), LAITON, M.Metal)
+	end
+	objet("hub_vitrail", ici(0, GAL + 3.2, -P + 0.4), V(1.7, 1.5, 1), V(13.6, 15, 0.5), C(74, 98, 156), nil, true)
+	lueur(ici(0, 20, -P + 4), 34, 1.5, C(126, 146, 226), "LueurLune")
+	for _, q in { { -22, "couloir" }, { -39, "foret" }, { 22, "fenetre" }, { 39, "lac" } } do
+		peinture(ici(q[1], GAL + 9, -P + 0.6), q[2], 7, 9)
 	end
 
-	---------------------------------------------------------------- 4. Le départ : le portail, sous l'enseigne
+	---------------------------------------------------------------- Une statue par chasseur : on vote pour son lieu à ses pieds
 
-	local P = V(LIEUX.portail.X, 0, -32) -- pied du portail
-	local function porte(taille, x, y, z, couleur, matiere)
-		return b(taille, ici(P.X + x, y, P.Z + z), couleur, matiere)
+	for _, q in { { "manoir", 0, GAL + 0.3, -P + 5.4, 0 }, { "chateau", -11, 0.3, -20, 16 }, { "backrooms", 11, 0.3, -20, -16 } } do
+		local lieu, cf = o.lieux[q[1]], ici(q[2], q[3], q[4], q[5])
+		local socle = b(V(6, 1.4, 6), cf * CFrame.new(0, 0.7, 0), C(46, 42, 46), M.Marble)
+		vu(V(6.5, 0.35, 6.5), cf * CFrame.new(0, 1.3, 0), C(66, 60, 62), M.Marble)
+		vu(V(6.7, 0.5, 6.7), cf * CFrame.new(0, 0.25, 0), C(34, 31, 34), M.Marble)
+		ecriteau(cf * CFrame.new(0, 0.75, 3.2), 4.6, 0.8, lieu.nom:upper(), 34)
+		statue("proprio", nil, lieu.chasseur or "cerf", cf * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, math.pi, 0), 1)
+		lueur(cf * CFrame.new(0, 2.4, 4.6), 15, 1.5, C(255, 96, 60))
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.ObjectText, prompt.ActionText, prompt.Style = lieu.nom, "Voter pour ce lieu", Enum.ProximityPromptStyle.Custom
+		prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.Parent = 10, false, socle
+		prompt.Triggered:Connect(function(joueur)
+			o.voter(joueur, q[1])
+		end)
 	end
-	for _, c in { -1, 1 } do
-		porte(V(3.4, 14, 1), c * 8.2, 7, -0.6, FER, M.CorrodedMetal)
-		porte(V(1.4, 15, 1.8), c * 6.9, 7.5, 0.5, rgb(76, 60, 70), M.CorrodedMetal) -- montants de presse hydraulique
-		for k = 0, 3 do
-			porte(V(1.7, 0.5, 2.1), c * 6.9, 2 + k * 3.6, 0.5, k % 2 == 0 and OR:Lerp(NOIR, 0.25) or NOIR, M.Metal)
-		end
-	end
-	porte(V(20, 4, 1), 0, 12.6, -0.6, FER, M.CorrodedMetal)
-	porte(V(16, 1.6, 2.2), 0, 10.9, 0.6, rgb(76, 60, 70), M.CorrodedMetal)
-	porte(V(12.6, 10, 0.4), 0, 5, 0.2, rgb(70, 30, 138), M.Neon).CastShadow = false
-	local function spire(x, y, long, epais, angle, couleur, sortie)
-		local q = b(V(long, epais, 0.16), ici(P.X + x, 5 + y, P.Z + sortie) * CFrame.Angles(0, 0, angle), couleur, M.Neon)
-		q.Name, q.CastShadow, q.CanCollide, q.CanQuery, q.CanTouch = "Spirale", false, false, false, false
-	end
-	for bras = 0, 2 do
-		for k = 0, 10 do
-			local a, rayon = bras * math.pi * 2 / 3 + k * 0.42, 0.5 + k * 0.4
-			spire(math.cos(a) * rayon, math.sin(a) * rayon, 0.9 + rayon * 0.42, 0.45 + k * 0.05, a + math.pi / 2 + 0.3, rgb(214, 172, 255):Lerp(rgb(116, 58, 206), k / 10), 0.6 - k * 0.012)
-		end
-	end
-	spire(0, 0, 1.3, 1.3, 0.4, rgb(240, 222, 255), 0.66)
-	-- Trois anneaux d'éclats : le Menu les gonfle et les dégonfle à contretemps, l'image ondule comme de l'eau.
-	for anneau = 1, 3 do
-		for k = 0, 9 do
-			local a, rayon = k * math.pi / 5 + anneau * 0.3, 1.6 + anneau * 0.95
-			local q = b(V(0.55, 0.16, 0.12), ici(P.X + math.cos(a) * rayon, 5 + math.sin(a) * rayon, P.Z + 0.72) * CFrame.Angles(0, 0, a + math.pi / 2), rgb(236, 210, 255), M.Neon)
-			q.Name, q.Transparency, q.CastShadow, q.CanCollide, q.CanQuery, q.CanTouch = "Onde", 0.35, false, false, false, false
-			q:SetAttribute("Rang", anneau)
-		end
-	end
-	-- Particules : éclats aspirés vers le centre, brume au pied, étincelles qui s'échappent.
-	local souffle = porte(V(11, 9, 0.2), 0, 5, 1.2, NOIR)
-	souffle.Name, souffle.Transparency, souffle.CanCollide, souffle.CanQuery, souffle.CanTouch, souffle.CastShadow = "Souffle", 1, false, false, false, false
-	local function particules(rate, vie, vitesse, taille, couleur, opacite, acceleration, face)
-		local e = Instance.new("ParticleEmitter")
-		e.Rate, e.Lifetime, e.Speed, e.SpreadAngle, e.Acceleration, e.EmissionDirection = rate, vie, vitesse, Vector2.new(35, 35), acceleration, face
-		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.3, taille), NumberSequenceKeypoint.new(1, taille * 0.4) })
-		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, opacite), NumberSequenceKeypoint.new(1, 1) })
-		e.Color, e.LightEmission, e.Rotation, e.RotSpeed, e.Parent = ColorSequence.new(couleur, rgb(120, 60, 220)), 0.9, NumberRange.new(0, 360), NumberRange.new(-60, 60), souffle
-		return e
-	end
-	particules(14, NumberRange.new(1.2, 2.2), NumberRange.new(1, 2.5), 0.28, rgb(226, 190, 255), 0.1, V(0, 1.4, 0), Enum.NormalId.Back)
-	local brume = particules(5, NumberRange.new(2.5, 4), NumberRange.new(0.6, 1.4), 4.5, rgb(130, 80, 210), 0.82, V(0, -0.5, 0.6), Enum.NormalId.Back)
-	brume.Texture, brume.LightEmission = "rbxasset://textures/particles/smoke_main.dds", 0.4
-	d:FindFirstChild("Spirale"):SetAttribute("Axe", HUB + V(P.X, 5, P.Z)) -- le Menu fait tourner autour
-	local halo = o.lumiere(porte(V(0.4, 0.4, 0.4), 0, 5, 3, rgb(140, 100, 186), M.Neon), 24, 1.6, rgb(160, 96, 255))
-	halo.Name, halo.Parent.Transparency = "LueurPortail", 1
-	local compte = o.panneau(d, V(15, 2.4, 0.4), HUB + P + V(0, 13.4, 1), rgb(24, 20, 32), "TROUVER UNE PARTIE", 90)
-	compte.FontFace, compte.TextColor3, compte.Parent.LightInfluence = OSWALD, rgb(255, 214, 130), 0
 
-	-- L'enseigne, sur son échafaudage, au-dessus des conteneurs. Un peu de travers, comme le reste.
-	local HAUT = ici(P.X, 26, P.Z - 0.4) * CFrame.Angles(0, 0, math.rad(4))
-	for k = 0, 6 do
-		b(V(36 + k % 2 * 1.4, 2.2, 0.6), HAUT * CFrame.new(k % 3 * 0.5 - 0.5, -6.9 + k * 2.3, 0), rgb(56, 40, 42):Lerp(rgb(42, 32, 38), k % 2), M.WoodPlanks)
-	end
-	for _, x in { -18.6, -6.2, 6.2, 18.6 } do
-		b(V(0.9, 25, 0.9), ici(P.X + x, 22, P.Z - 1.4), FER, M.CorrodedMetal)
-	end
-	for _, c in { -1, 1 } do
-		for k = 0, 1 do
-			b(V(0.5, 14, 0.5), ici(P.X + c * 12.4, 13 + k * 12, P.Z - 1.6) * CFrame.Angles(0, 0, math.rad(k % 2 == 0 and 62 or -62)), FER, M.CorrodedMetal)
-		end
-		b(V(1, 16.4, 0.9), HAUT * CFrame.new(c * 18.2, 0, 0.3), POUTRE, M.Wood)
-	end
-	for _, y in { -8, 8 } do
-		b(V(38, 0.9, 0.9), HAUT * CFrame.new(0, y, 0.3), POUTRE, M.Wood)
-	end
-	for _, x in { -11, 0, 11 } do -- projecteurs en col de cygne
-		sansCorps(b(V(0.3, 0.3, 3.6), HAUT * CFrame.new(x, 9, 2), NOIR, M.Metal))
-		b(V(1.2, 1.9, 1.9), HAUT * CFrame.new(x, 8.6, 3.9) * DEBOUT, rgb(52, 56, 62), M.CorrodedMetal, Cy)
-	end
-	local rampe = Instance.new("SpotLight")
-	rampe.Range, rampe.Brightness, rampe.Angle, rampe.Color, rampe.Face = 34, 1.3, 120, CHAUD, Enum.NormalId.Front
-	rampe.Parent = sansCorps(b(V(0.3, 0.3, 0.3), CFrame.lookAt((HAUT * CFrame.new(0, 9, 9)).Position, (HAUT * CFrame.new(0, -2, 0)).Position), CHAUD))
-	o.lumiere(sansCorps(b(V(0.3, 0.3, 0.3), HAUT * CFrame.new(0, -5, 7), NOIR)), 34, 1.5, rgb(255, 40, 40))
-	-- Le logo est découpé dans la tôle : une tranche sombre et une face claire décalée. Lettres sur une grille de 5 × 7.
-	-- Chaque trait : { x, y, largeur, hauteur, rotation }.
-	local LETTRES = {
-		T = { { 2.5, 6.3, 5, 1.4 }, { 2.5, 2.8, 1.5, 5.6 } },
-		R = { { 0.75, 3.5, 1.5, 7 }, { 2.6, 6.3, 3.4, 1.4 }, { 2.6, 3.3, 3.4, 1.3 }, { 4.2, 4.8, 1.5, 3.2 }, { 3.6, 1.4, 1.5, 3.4, 22 } },
-		A = { { 1.25, 3.4, 1.5, 7.1, -11 }, { 3.75, 3.4, 1.5, 7.1, 11 }, { 2.5, 2.4, 2.4, 1.2 }, { 2.5, 6.4, 2, 1.2 } },
-		S = { { 2.5, 6.3, 4.6, 1.4 }, { 2.5, 3.5, 4.4, 1.4 }, { 2.5, 0.7, 4.6, 1.4 }, { 0.85, 4.9, 1.5, 2.6 }, { 4.15, 2.1, 1.5, 2.6 } },
-		H = { { 0.75, 3.5, 1.5, 7 }, { 4.25, 3.5, 1.5, 7 }, { 2.5, 3.5, 2.4, 1.4 } },
-		B = { { 0.75, 3.5, 1.5, 7 }, { 2.5, 6.3, 3.4, 1.4 }, { 2.5, 3.5, 3.4, 1.3 }, { 2.5, 0.7, 3.4, 1.4 }, { 4, 4.9, 1.5, 2.2 }, { 4.2, 2.1, 1.5, 2.4 } },
-		N = { { 0.75, 3.5, 1.5, 7 }, { 4.25, 3.5, 1.5, 7 }, { 2.5, 3.5, 1.5, 6.9, 27 } },
-		D = { { 0.75, 3.5, 1.5, 7 }, { 2.3, 6.3, 3, 1.4 }, { 2.3, 0.7, 3, 1.4 }, { 4.2, 3.5, 1.5, 4.9 } },
-		O = { { 0.75, 3.5, 1.5, 5.6 }, { 4.25, 3.5, 1.5, 5.6 }, { 2.5, 6.3, 3.6, 1.4 }, { 2.5, 0.7, 3.6, 1.4 } },
-		W = { { 0.8, 3.5, 1.4, 7, 7 }, { 5.4, 3.5, 1.4, 7, -7 }, { 2.3, 2.4, 1.3, 4.8, -16 }, { 3.9, 2.4, 1.3, 4.8, 16 } },
-		K = { { 0.75, 3.5, 1.5, 7 }, { 3, 5.1, 1.5, 4.4, -42 }, { 3, 1.9, 1.5, 4.4, 42 } },
-		E = { { 0.75, 3.5, 1.5, 7 }, { 2.7, 6.3, 3.6, 1.4 }, { 2.4, 3.5, 3, 1.3 }, { 2.7, 0.7, 3.6, 1.4 } },
-		["'"] = { { 0.6, 6, 1.2, 2.2, -10 } },
-		[" "] = {},
-	}
-	local function motEnRelief(base, mot, x, y, echelle, face, tranche)
-		local avance = 0
-		for k = 1, #mot do
-			local lettre = mot:sub(k, k)
-			local penche = CFrame.Angles(0, 0, math.rad((k * 37 % 5 - 2) * 2.2)) -- peintes à la main, aucune droite
-			local origine = base * CFrame.new(x + avance * echelle, y + (k * 23 % 3 - 1) * 0.28, 0) * penche
-			for n, t in LETTRES[lettre] do
-				local cf = origine * CFrame.new(t[1] * echelle, t[2] * echelle, 0) * CFrame.Angles(0, 0, math.rad(t[5] or 0))
-				b(V(t[3] * echelle + 0.24, t[4] * echelle + 0.24, 0.55), cf * CFrame.new(0.1, -0.1, 0.55), tranche, M.Metal)
-				b(V(t[3] * echelle, t[4] * echelle, 0.3), cf * CFrame.new(0, 0, 0.95 + n * 0.012), face, M.Neon).CastShadow = false
-			end
-			avance += lettre == "'" and 1.9 or lettre == " " and 2.6 or lettre == "W" and 7.1 or 5.9
-		end
-	end
-	motEnRelief(HAUT, "DON'T WAKE", -16.6, 1.6, 0.64, rgb(255, 34, 34), rgb(70, 8, 12))
-	motEnRelief(HAUT, "THE DEER", -16.4, -6.4, 0.76, rgb(255, 34, 34), rgb(70, 8, 12))
-	for k, c in { { -11.4, -7.6, 1.6 }, { -2.6, -7.9, 2.4 }, { 8.6, -7.7, 1.9 }, { 13.2, -7.5, 1.2 } } do -- la peinture a coulé
-		sansCorps(neon(V(0.3 + k % 2 * 0.12, c[3], 0.24), HAUT * CFrame.new(c[1], c[2] - c[3] / 2 + 0.9, 0.9), rgb(214, 24, 26)))
-	end
-	-- La tête de raton, peinte sur un conteneur : la signature de la bande.
-	local tete = ici(26.6, 12.2, -33.1, -1)
-	local GRIS, FONCE, CLAIR, PLAT = rgb(150, 144, 164), rgb(36, 31, 44), rgb(222, 214, 226), M.SmoothPlastic
-	local function trait(large, haut, x, y, sortie, angle, couleur)
-		b(V(large, haut, 0.5), tete * CFrame.new(x, y, sortie) * CFrame.Angles(0, 0, math.rad(angle)), couleur, PLAT).CastShadow = false
-	end
-	local function oreille(x, y, large, haut, sortie, angle, couleur) -- deux coins dos à dos : un triangle
-		for q = 0, 1 do
-			local w = Instance.new("WedgePart")
-			w.Name, w.Size, w.Color, w.Material, w.Anchored, w.CanCollide = "Hub", V(0.5, haut, large / 2), couleur, PLAT, true, false
-			w.CFrame = tete * CFrame.new(x, y, sortie) * CFrame.Angles(0, 0, math.rad(angle)) * CFrame.Angles(0, math.rad(90 + q * 180), 0) * CFrame.new(0, 0, -large / 4)
-			w.CastShadow, w.Parent = false, d
-		end
-	end
-	for _, c in { -1, 1 } do
-		oreille(c * 2.9, 3.6, 3.6, 3.8, 0, -c * 14, GRIS)
-		oreille(c * 2.9, 3.3, 2, 2.4, 0.2, -c * 14, FONCE)
-		trait(4.4, 4.4, c * 2.4, -0.4, 0, 45, GRIS)
-		trait(2.6, 2.6, c * 3.1, -1.2, 0.14, 45, CLAIR) -- joue claire
-		trait(3.4, 2.1, c * 2, -0.1, 0.3, c * 16, FONCE) -- masque
-		trait(1.9, 0.5, c * 2, 1.5, 0.3, c * 14, CLAIR) -- sourcil
-		b(V(0.5, 1.3, 1.3), tete * CFrame.new(c * 1.75, 0, 0.5) * CFrame.Angles(0, math.rad(90), 0), CLAIR, PLAT, Cy)
-		b(V(0.5, 0.8, 0.8), tete * CFrame.new(c * 1.6, 0, 0.6) * CFrame.Angles(0, math.rad(90), 0), NOIR, PLAT, Cy)
-	end
-	trait(5.4, 5.8, 0, 0.2, 0.02, 0, GRIS)
-	trait(1.2, 2.6, 0, 1.7, 0.22, 0, FONCE)
-	trait(2.4, 2.4, 0, -2, 0.4, 45, CLAIR)
-	trait(1.3, 0.8, 0, -1.2, 0.75, 0, NOIR)
-	trait(1.2, 0.18, 0, -2.3, 0.62, 0, NOIR)
-	-- Le cerf garde le portail, dressé sur une voiture pressée ; la bande se réchauffe au feu.
-	cube(ici(-12.4, 0, -21, 20), ROUILLE)
-	statue("proprio", nil, CFrame.lookAt(HUB + V(-12.4, 3.2, -21), HUB + V(0, 3.2, 10)), 1.15, "cerf")
-	statue("intrus", "Brain", CFrame.lookAt(HUB + V(9.6, 0.1, -13.4), HUB + V(4, 0.1, 10)), 1.35, "ancien")
+	---------------------------------------------------------------- Tapis : de l'arrivée à la porte, et vers les deux comptoirs
 
-	---------------------------------------------------------------- Au loin : la grue
+	local function tapis(l, p, x, z, y)
+		vu(V(l, 0.08, p), ici(x, 0.34 + y, z), GALON, M.Fabric)
+		vu(V(l - 0.8, 0.1, p - 0.8), ici(x, 0.35 + y, z), VELOURS, M.Carpet)
+	end
+	tapis(74, 7, 0, 10, 0)
+	tapis(10, 52, 0, -7, 0.02)
+	for k, t in { 11, 8.4, 5 } do -- le médaillon de l'arrivée
+		vu(V(t, 0.14 + k * 0.02, t), ici(0, 0.38, 10, 45), k % 2 == 1 and GALON or VELOURS, M.Carpet)
+	end
+
+	---------------------------------------------------------------- À l'ouest : la boutique
 
 	do
-		local cf = ici(39, 16.8, -37)
-		for k = 0, 3 do
-			b(V(0.6, 22, 0.6), cf * CFrame.new(k % 2 == 0 and -1.7 or 1.7, 11, k < 2 and -1.7 or 1.7), ORANGE_C, M.CorrodedMetal)
+		local x = -L
+		objet("ilot", ici(x + 9, 0.3, 3.4, 90), V(1, 1, 1), V(6.6, 4, 3.5), NOYER, { ici(x + 9, 0.3, 10, 90), ici(x + 9, 0.3, 16.6, 90) })
+		objet("bibliotheque", ici(x + 1.6, 0.3, 3.4, 90), V(1, 1.1, 1), V(6.1, 10, 2.2), SOMBRE, { ici(x + 1.6, 0.3, 10, 90), ici(x + 1.6, 0.3, 16.6, 90) })
+		for k, z in { 1.6, 5.6, 9, 13.4, 18 } do -- quelques belles prises, sur le comptoir
+			o.exposer(d, ici(x + 9, 5.2, z, 90), ({ 9, 0, 10, 15, 4 })[k])
 		end
-		for k = 0, 4 do
-			b(V(0.35, 5.6, 0.35), cf * CFrame.new(0, 2.2 + k * 4.4, 1.7) * CFrame.Angles(0, 0, math.rad(k % 2 == 0 and 38 or -38)), ORANGE_C, M.CorrodedMetal)
-			b(V(0.35, 5.6, 0.35), cf * CFrame.new(-1.7, 2.2 + k * 4.4, 0) * CFrame.Angles(math.rad(k % 2 == 0 and 38 or -38), 0, 0), ORANGE_C, M.CorrodedMetal)
-		end
-		b(V(5, 3.6, 5), cf * CFrame.new(0, 23.6, 0), rgb(120, 84, 40), M.CorrodedMetal)
-		sansCorps(neon(V(3, 1.6, 0.2), cf * CFrame.new(0, 23.8, 2.5), rgb(255, 176, 90)))
-		local bout = V(23, 45, -16) -- la flèche passe au-dessus de l'atelier
-		local depart, fin = cf.Position + V(0, 25, 0), HUB + bout
-		local fleche = CFrame.lookAt((depart + fin) / 2, fin)
-		local long = (fin - depart).Magnitude
-		for _, y in { -0.8, 0.8 } do
-			b(V(0.6, 0.6, long), fleche * CFrame.new(0, y, 0), ORANGE_C, M.CorrodedMetal)
-		end
-		for k = 0, 7 do
-			sansCorps(b(V(0.3, 2.4, 0.3), fleche * CFrame.new(0, 0, -long / 2 + (k + 0.5) * long / 8) * CFrame.Angles(math.rad(k % 2 == 0 and 48 or -48), 0, 0), ORANGE_C, M.CorrodedMetal))
-		end
-		b(V(4, 3, 3), fleche * CFrame.new(0, -0.6, long / 2 + 2), BETON, M.Concrete)
-		b(V(1.2, 1.6, 1.2), CFrame.new(fin - V(0, 1.4, 0)), NOIR, M.Metal) -- le crochet, à vide
+		local comptoir = b(V(3.8, 4.4, 20), ici(x + 9, 2.4, 10), NOYER, M.Wood)
+		comptoir.Transparency = 1
+		ouvrePage(comptoir, "BOUTIQUE", "boutique")
+		ecriteau(ici(x + 1, 13.6, 10, 90), 15, 3, "BOUTIQUE", 110)
+		lueur(ici(x + 7, 12, 10), 26, 1.7)
+		statue("intrus", "Carry", nil, ici(x + 5.4, 0.3, 10, -90), 1.15, "marchand")
 	end
 
-	---------------------------------------------------------------- Cadeau du jour, panneaux, guirlandes
+	---------------------------------------------------------------- À l'est : la garde-robe, les tâches, le classement
 
-	local paquet = b(V(4, 3.4, 4), ici(LIEUX.cadeau.X, 2.3, LIEUX.cadeau.Z, 24), rgb(96, 58, 150), M.Fabric)
-	b(V(5.4, 0.6, 5.4), ici(LIEUX.cadeau.X, 0.3, LIEUX.cadeau.Z, 24), BOIS[1], M.WoodPlanks)
-	b(V(4.3, 0.8, 4.3), paquet.CFrame * CFrame.new(0, 1.8, 0), VIOLET, M.Fabric)
-	for _, t in { V(0.8, 4.3, 4.4), V(4.4, 4.3, 0.8) } do
-		b(t, paquet.CFrame * CFrame.new(0, 0.12, 0), OR, M.Fabric)
-	end
-	for _, c in { -1, 1 } do
-		b(V(1.7, 0.8, 0.7), paquet.CFrame * CFrame.new(c * 0.85, 2.75, 0) * CFrame.Angles(0, 0, math.rad(c * 24)), OR, M.Fabric)
-	end
-	o.lumiere(paquet, 9, 0.6, CHAUD)
-	ouvrePage(paquet, "CADEAU DU JOUR", "cadeaux")
-
-	-- Panneau de tôle sur deux poteaux. Regarde +Z.
-	local function affiche(cf, l, h, texte, taille)
-		local e = o.panneau(d, V(l, h, 0.5), Vector3.zero, rgb(38, 32, 40), texte, taille)
-		e.FontFace, e.TextColor3 = OSWALD, rgb(240, 222, 188)
-		e.Parent.Parent.CFrame = cf * CFrame.new(0, 2.2 + h / 2, 0)
-		for _, x in { -1, 1 } do
-			b(V(0.9, h + 4, 0.9), cf * CFrame.new(x * (l / 2 + 0.4), h / 2 + 2, 0), FER, M.CorrodedMetal)
-		end
-		for _, y in { 2, 2.4 + h } do
-			b(V(l + 1.8, 0.8, 0.9), cf * CFrame.new(0, y, 0), POUTRE, M.Wood)
-		end
-		o.lumiere(sansCorps(b(V(l * 0.4, 0.3, 0.3), cf * CFrame.new(0, h + 3.2, 1.6), CHAUD, M.Neon)), 15, 1, CHAUD)
-		return e
-	end
-	local tableau = lieu("classement", -90)
-	local classement = affiche(tableau, 15, 13, "TOP VOLEURS", 58)
-	couronne(tableau * CFrame.new(0, 17, 0.2), 1)
-	ouvrePage(classement.Parent.Parent, "CLASSEMENT", "classement")
-	local quetes = affiche(lieu("quetes", -146), 11, 8, "QUÊTES DU JOUR\n\nTrois missions,\ntrois récompenses\n", 56)
-	for k = -1, 1 do -- avis de recherche punaisés sous le panneau
-		b(V(2.2, 1.6, 0.1), lieu("quetes", -146) * CFrame.new(k * 3, 3.1, 0.35) * CFrame.Angles(0, 0, math.rad(k * 5)), rgb(206, 186, 146), M.Cardboard)
-		b(V(0.3, 0.3, 0.16), lieu("quetes", -146) * CFrame.new(k * 3, 3.7, 0.45), ROUGE, M.Metal)
-	end
-	ouvrePage(quetes.Parent.Parent, "QUÊTES", "quetes")
-	-- Guirlandes tendues entre des poteaux : { x, hauteur, z }.
-	local function guirlande(p, q, creux)
-		local n = 8
-		local function point(t)
-			return HUB + p:Lerp(q, t) - V(0, math.sin(t * math.pi) * creux, 0)
-		end
-		for i = 0, n - 1 do
-			local p1, p2 = point(i / n), point((i + 1) / n)
-			b(V(0.12, 0.12, (p2 - p1).Magnitude), CFrame.lookAt((p1 + p2) / 2, p2), NOIR)
-			if i > 0 then
-				b(V(0.55, 0.65, 0.55), CFrame.new(p1 - V(0, 0.45, 0)), CHAUD, M.Neon).CastShadow = false
-			end
-		end
-	end
-
-	---------------------------------------------------------------- La place : ce qui la rend habitée
-
-	local ACIER = rgb(150, 148, 156)
-	-- Le chariot à restes : un vieux frigo sur roues, son auvent rayé, sa plaque chaude. Un décor, rien à acheter.
+	local classement
 	do
-		local cf = ici(13.4, 0.2, 28.6, 14) -- l'avant regarde la place
-		local CREME, RAYE = rgb(214, 198, 164), rgb(150, 44, 38)
-		b(V(9, 0.4, 4.6), cf * CFrame.new(0, 1.5, 0), POUTRE, M.WoodPlanks)
-		b(V(8.6, 2.6, 4), cf * CFrame.new(0, 3, 0), rgb(74, 108, 104), M.Metal)
-		b(V(8.7, 0.24, 0.12), cf * CFrame.new(0, 2.1, -2.02), CREME, M.Metal)
-		b(V(8.7, 0.24, 0.12), cf * CFrame.new(0, 3.9, -2.02), CREME, M.Metal)
-		b(V(9.6, 0.3, 5.2), cf * CFrame.new(0, 4.4, -0.2), BOIS[2], M.Wood)
-		for _, x in { -3.2, 3.2 } do
-			for _, z in { -2.2, 2.2 } do
-				b(V(0.5, 2.4, 2.4), cf * CFrame.new(x, 1.2, z) * CFrame.Angles(0, math.rad(90), 0), NOIR, M.Rubber, Cy)
-				b(V(0.56, 1.1, 1.1), cf * CFrame.new(x, 1.2, z) * CFrame.Angles(0, math.rad(90), 0), ACIER, M.Metal, Cy)
-			end
+		local x = L
+		objet("armoire", ici(x - 2.2, 0.3, -11, -90), V(1, 1.05, 1), V(5.5, 10, 3.8), SOMBRE, { ici(x - 2.2, 0.3, -17, -90) })
+		objet("paravent", ici(x - 5, 0.3, -4.6, -58), V(1.1, 1.2, 1), V(6, 7.4, 0.6), VELOURS)
+		local glace = b(V(0.3, 9, 5), ici(x - 0.9, 5.2, -5.4), C(150, 160, 176), M.Glass) -- la psyché
+		glace.Reflectance = 0.5
+		vu(V(0.24, 10, 6), ici(x - 0.75, 5.2, -5.4), LAITON, M.Metal)
+		ouvrePage(glace, "INVENTAIRE", "inventaire")
+		ecriteau(ici(x - 1, 13.6, -11, -90), 14, 2.6, "INVENTAIRE", 90)
+		lueur(ici(x - 7, 12, -10), 22, 1.4)
+		statue("intrus", "Chaos", nil, ici(x - 6.6, 0.3, -14, 80), 1.15, "bricoleur")
+
+		local tache = ecriteau(ici(x - 0.9, 8, 4, -90), 12, 9, "TÂCHES DU JOUR\n\nTrois missions,\ntrois récompenses", 66, C(60, 40, 28), C(176, 138, 92))
+		tache.Parent.Parent.Material, tache.Parent.LightInfluence = M.Cork, 1
+		for k = -1, 1 do -- punaisées dessous
+			vu(V(2.4, 1.8, 0.1), ici(x - 1.15, 4.6, 4 + k * 3.4, -90) * CFrame.Angles(0, 0, math.rad(k * 5)), C(206, 186, 146), M.Cardboard)
+			vu(V(0.3, 0.3, 0.16), ici(x - 1.25, 5.3, 4 + k * 3.4, -90), C(150, 24, 32), M.Metal)
 		end
-		for _, x in { -4.5, 4.5 } do
-			b(V(0.3, 5.6, 0.3), cf * CFrame.new(x, 7, 1.9), FER, M.Metal)
-			b(V(0.3, 4.6, 0.3), cf * CFrame.new(x, 6.6, -2.1), FER, M.Metal)
+		ouvrePage(tache.Parent.Parent, "TÂCHES", "quetes")
+		classement = ecriteau(ici(x - 0.9, 8.4, 18, -90), 13, 11, "TOP VOLEURS", 58)
+		ouvrePage(classement.Parent.Parent, "CLASSEMENT", "classement")
+		for _, z in { 4, 18 } do
+			vu(V(0.4, 0.4, 3.4), ici(x - 2.4, 15.2, z), LAITON, M.Metal)
+			lueur(ici(x - 4.4, 13, z), 20, 1.5)
 		end
-		for k = 0, 7 do
-			b(V(1.3, 0.18, 6.2), cf * CFrame.new(-4.55 + k * 1.3, 9.3, -0.5) * CFrame.Angles(math.rad(-10), 0, 0), k % 2 == 0 and CREME or RAYE, M.Fabric)
-			b(V(1.28, 0.9, 0.14), cf * CFrame.new(-4.55 + k * 1.3, 8.4, -3.55), k % 2 == 0 and CREME or RAYE, M.Fabric)
-		end
-		b(V(2.8, 0.24, 2.2), cf * CFrame.new(-2.6, 4.66, -0.4), NOIR, M.Metal) -- la plaque : trois brochettes, une poêle
-		for k = 0, 2 do
-			b(V(0.1, 0.1, 2.2), cf * CFrame.new(-3.4 + k * 0.6, 4.94, -0.5), BOIS[3], M.Wood)
-			for q = 0, 2 do
-				b(V(0.42, 0.36, 0.42), cf * CFrame.new(-3.4 + k * 0.6, 4.98, -1.1 + q * 0.5) * CFrame.Angles(0, k + q, 0), ({ rgb(150, 74, 40), rgb(96, 112, 54), rgb(190, 132, 52) })[(k + q) % 3 + 1], M.Slate)
-			end
-		end
-		b(V(0.24, 1.3, 1.3), cf * CFrame.new(-1.7, 4.9, -0.3) * DEBOUT, FER, M.Metal, Cy)
-		b(V(1.4, 1.5, 1.5), cf * CFrame.new(0.4, 5.2, 0.4) * DEBOUT, ACIER, M.Metal, Cy) -- la marmite, sa louche
-		b(V(0.1, 1.2, 1.2), cf * CFrame.new(0.4, 5.92, 0.4) * DEBOUT, rgb(134, 96, 44), M.Mud, Cy)
-		b(V(0.14, 1.8, 0.14), cf * CFrame.new(0.7, 6.5, 0.5) * CFrame.Angles(0, 0, -0.4), ACIER, M.Metal)
-		for k = 0, 3 do -- bocaux et conserves cabossées
-			b(V(0.9, 0.66, 0.66), cf * CFrame.new(1.9 + k * 0.76, 5, 1.2) * DEBOUT, ({ rgb(130, 48, 40), rgb(180, 150, 70), rgb(84, 108, 74), rgb(150, 148, 142) })[k + 1], k == 1 and M.Glass or M.Metal, Cy)
-		end
-		b(V(1.6, 0.16, 1.2), cf * CFrame.new(2.6, 4.66, -1.4) * CFrame.Angles(0, 0.3, 0), rgb(176, 130, 76), M.Cardboard)
-		b(V(1, 0.5, 0.5), cf * CFrame.new(2.6, 4.98, -1.4) * CFrame.Angles(0, 0.3, 0), rgb(190, 132, 70), M.Slate) -- un sandwich, déjà mordu
-		b(V(0.34, 0.56, 0.56), cf * CFrame.new(3.1, 5.02, -1.5) * CFrame.Angles(0, 0.8, 0), rgb(108, 128, 60), M.Fabric)
-		local ardoise = o.panneau(d, V(3.4, 3.4, 0.2), Vector3.zero, rgb(32, 36, 38), "MIDI\nles restes\n\nSOIR\nles restes\ndu midi", 60)
-		ardoise.FontFace, ardoise.TextColor3 = OSWALD, CREME
-		ardoise.Parent.Parent.CFrame = cf * CFrame.new(-6.6, 2.4, -1.2) * CFrame.Angles(math.rad(8), math.rad(160), 0)
-		b(V(3.8, 0.3, 0.5), cf * CFrame.new(-6.6, 0.6, -1.1) * CFrame.Angles(0, math.rad(-20), 0), BOIS[2], M.Wood)
-		o.lumiere(neon(V(1.2, 0.5, 0.5), cf * CFrame.new(0, 8.5, -0.4), CHAUD), 24, 1.6, CHAUD)
-		b(V(5, 1.4, 2.6), cf * CFrame.new(0.4, 0.7, 4), BOIS[1], M.WoodPlanks) -- une palette, pour dépasser du comptoir
-		statue("intrus", "Chaos", cf * CFrame.new(0.4, 1.4, 4), 1.05, "cuisinier")
 	end
 
-	-- Le salon des tricheurs : une bobine de chantier, des pneus à coussin, une partie de cartes en cours.
-	do
-		local cf = ici(17.4, 0.2, 11.4, 20)
-		for _, y in { 0.2, 2.6 } do
-			b(V(0.4, 5, 5), cf * CFrame.new(0, y, 0) * DEBOUT, BOIS[3], M.WoodPlanks, Cy)
-		end
-		b(V(2.4, 2.4, 2.4), cf * CFrame.new(0, 1.4, 0) * DEBOUT, BOIS[2], M.WoodPlanks, Cy)
-		for k = 0, 2 do
-			local a = k * 2.1 + 0.5
-			local s = cf * CFrame.new(math.cos(a) * 4.5, 0, math.sin(a) * 4.5) * CFrame.Angles(0, -a, 0)
-			for q = 0, 1 do
-				b(V(0.8, 2.8, 2.8), s * CFrame.new(q * 0.12, 0.4 + q * 0.8, 0) * DEBOUT, rgb(30, 29, 34), M.Rubber, Cy)
-			end
-			b(V(0.5, 2.3, 2.3), s * CFrame.new(0, 1.8, 0) * DEBOUT, ({ ROUGE, rgb(74, 96, 88), rgb(170, 124, 52) })[k + 1], M.Fabric, Cy)
-			for q = -1, 1 do -- sa main de cartes, posée face cachée
-				b(V(0.5, 0.05, 0.74), cf * CFrame.new(math.cos(a) * 1.7, 2.84 + q * 0.02, math.sin(a) * 1.7) * CFrame.Angles(0, -a + math.pi / 2 + q * 0.3, 0) * CFrame.new(q * 0.3, 0, 0), k == 1 and rgb(212, 206, 190) or rgb(134, 40, 40), M.Fabric)
-			end
-			for q = 0, k do -- les mises : des capsules
-				b(V(0.12, 0.4, 0.4), cf * CFrame.new(math.cos(a + 0.5) * 1.1, 2.86 + q * 0.12, math.sin(a + 0.5) * 1.1) * DEBOUT, OR, M.Metal, Cy)
-			end
-		end
-		b(V(0.9, 0.6, 0.6), cf * CFrame.new(0, 3.2, 0) * DEBOUT, FER, M.Metal, Cy) -- la lanterne
-		o.lumiere(neon(V(0.5, 0.6, 0.5), cf * CFrame.new(0, 3.9, 0), CHAUD), 14, 1.1, CHAUD)
-		b(V(0.2, 0.9, 0.9), cf * CFrame.new(0, 4.3, 0) * DEBOUT, FER, M.Metal, Cy)
-	end
-
-	-- Une vapeur qui monte des égouts.
-	for _, q in { { -17, 21 }, { 26, -2 } } do
-		local v = Instance.new("ParticleEmitter")
-		v.Texture, v.Rate, v.Lifetime, v.Speed = "rbxasset://textures/particles/smoke_main.dds", 4, NumberRange.new(3, 5), NumberRange.new(1.5, 2.5)
-		v.Size, v.Transparency = NumberSequence.new(1.5, 5), NumberSequence.new(0.86, 1)
-		v.Color, v.LightInfluence, v.SpreadAngle = ColorSequence.new(rgb(190, 186, 200)), 0.6, Vector2.new(12, 12)
-		v.Parent = sansCorps(b(V(2, 0.1, 2), ici(q[1], 0.3, q[2]), NOIR))
-		v.Parent.Transparency = 1
-	end
-	for k, q in { { -4, 13, 24 }, { 24, 15, 2 }, { 4, 14, 34 } } do -- trop d'ombre au sol : trois nappes de clair de lune, sans ombre portée
-		local nappe = sansCorps(b(V(0.2, 0.2, 0.2), ici(q[1], q[2], q[3]), NOIR))
-		nappe.Transparency = 1
-		o.lumiere(nappe, 34, 0.7, k == 2 and CHAUD or rgb(150, 160, 220))
-	end
-
-	---------------------------------------------------------------- La forêt, noire, derrière les conteneurs, et la lune
-
-	-- Quatre silhouettes tirées au sort : fourni, élancé, dégarni d'un côté, et mort. Chaque étage est deux coins dos à dos, croisés ou non.
-	local function coin(taille, cf, teinte)
-		local w = Instance.new("WedgePart")
-		w.Name, w.Size, w.Color, w.Material, w.CFrame = "Hub", taille, teinte, M.Grass, cf
-		w.Anchored, w.CastShadow, w.CanCollide, w.CanTouch, w.CanQuery, w.Parent = true, false, false, false, false, d
-	end
-	local rangSapin = 0
-	local function sapin(x, z, h, teinte)
-		rangSapin += 1
-		local sorte = rangSapin % 9 == 4 and "mort" or rangSapin % 3 == 0 and "elance" or rangSapin % 4 == 1 and "degarni" or "fourni"
-		local pied = ici(x, 0, z, rng:NextNumber(0, 360)) * CFrame.Angles(math.rad(rng:NextNumber(-4, 4)), 0, math.rad(rng:NextNumber(-4, 4)))
-		local tronc = rgb(58, 44, 40):Lerp(rgb(78, 70, 66), rng:NextNumber())
-		if sorte == "mort" then
-			b(V(h * 0.8, h * 0.05, h * 0.05), pied * CFrame.new(0, h * 0.4, 0) * DEBOUT, rgb(84, 76, 74), M.Wood, Cy)
-			for k = 0, 6 do
-				local long = h * (0.24 - k * 0.022)
-				b(V(long, 0.4, 0.4), pied * CFrame.new(0, h * (0.3 + k * 0.075), 0) * CFrame.Angles(0, k * 2.4, math.rad(24 + k * 5)) * CFrame.new(long / 2, 0, 0), rgb(76, 68, 66), M.Wood).CastShadow = false
-			end
-			return
-		end
-		local etages = sorte == "elance" and 5 or sorte == "degarni" and 3 or 4
-		local large = sorte == "elance" and 0.3 or sorte == "degarni" and 0.4 or 0.47
-		local bas = sorte == "degarni" and 0.4 or 0.17
-		teinte = teinte:Lerp(rng:NextNumber() < 0.5 and rgb(58, 74, 52) or rgb(40, 62, 74), rng:NextNumber(0, 0.45))
-		b(V(h * (bas + 0.14), h * 0.045, h * 0.045), pied * CFrame.new(0, h * (bas + 0.14) / 2, 0) * DEBOUT, tronc, M.Wood, Cy)
-		for k = 0, etages - 1 do
-			local t = h * large * (1 - k / etages * 0.82) * rng:NextNumber(0.88, 1.12)
-			local pas = (1 - bas) / etages
-			local haut = h * pas * 1.65
-			local centre = pied * CFrame.new(rng:NextNumber(-0.4, 0.4), h * (bas + pas * k) + haut / 2, rng:NextNumber(-0.4, 0.4)) * CFrame.Angles(0, k * 0.55, 0)
-			for q = 0, 3 do
-				if not (sorte == "degarni" and k < 2 and q == k) then -- il lui manque des branches
-					coin(V(t * (k == etages - 1 and 0.22 or 0.6), haut * (q % 2 == 0 and 1 or 0.93), t / 2), centre * CFrame.Angles(0, q * math.pi / 2, 0) * CFrame.new(0, 0, -t / 4), teinte:Lerp(rgb(74, 98, 92), k * 0.08 + q % 2 * 0.07))
-				end
-			end
-		end
-	end
-	for k = 0, 7 do
-		local c = k % 2 == 0 and -1 or 1
-		sapin(c * rng:NextNumber(64, 72) - (c < 0 and 74 or 0), -34 + (k // 2) * 22, rng:NextNumber(32, 44), rgb(30, 40, 56))
-	end
-	for k = 0, 3 do
-		sapin(-42 + k * 28, 92 + rng:NextNumber(0, 6), rng:NextNumber(28, 40), rgb(30, 40, 54))
-	end
-	for _, p in { { -64, -30 }, { 62, 16 }, { -64, 34 }, { 14, 94 } } do
-		o.arbre(HUB + V(p[1], 0, p[2]), 1.8)
-	end
-	-- La vraie lune est éteinte dans le ciel (script Maison), pour garder celle-ci à cette place.
-	local lune = CFrame.lookAt(HUB + V(-84, 74, -110), HUB + V(0, 6, 24))
-	for _, q in { { 32, 0, 0, 1.2, rgb(130, 126, 210), 0.88 }, { 24, 0, 0, 0.6, rgb(160, 156, 230), 0.74 }, { 18, 0, 0, 0, rgb(226, 222, 250), 0 }, { 4.2, -3.4, 2.6, -0.4, rgb(196, 192, 228), 0 }, { 2.8, 2.8, 4.2, -0.4, rgb(200, 196, 230), 0 }, { 3.6, 2.2, -3.6, -0.4, rgb(196, 192, 228), 0 } } do
-		local p = sansCorps(neon(V(0.4, q[1], q[1]), lune * CFrame.new(q[2], q[3], q[4]) * CFrame.Angles(0, math.rad(90), 0), q[5]))
-		p.Shape, p.Transparency = Cy, q[6]
-	end
-
-	---------------------------------------------------------------- Cercle de départ, au pied du portail
-
-	local z = Instance.new("Folder")
-	z.Name = "ZonesDepart"
-	local cercle = HUB + LIEUX.portail
-	local function disque(epaisseur, diametre, y, transparence, couleur, nom)
-		local p = o.bloc(z, V(epaisseur, diametre, diametre), Vector3.zero, couleur, M.Neon, nom, Cy)
-		p.CFrame = CFrame.new(cercle + V(0, y, 0)) * DEBOUT
-		p.Transparency, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = transparence, false, false, false, false
-		return p
-	end
-	disque(0.06, 14, 0.26, 0, rgb(150, 100, 220), "Anneau")
-	local verre = disque(0.1, 13.2, 0.29, 0.45, rgb(52, 32, 80), "ZoneDepart")
-	o.lumiere(verre, 11, 0.5, VIOLET)
-	local bas, haut = Instance.new("Attachment"), Instance.new("Attachment")
-	bas.Position, haut.Position = Vector3.zero, V(18, 0, 0) -- l'axe X du disque couché est vertical
-	bas.Parent, haut.Parent = verre, verre
-	for _, largeur in { 13, 10, 7, 4 } do
-		local f = Instance.new("Beam")
-		f.Attachment0, f.Attachment1, f.Width0, f.Width1 = bas, haut, largeur, largeur * 0.8
-		f.FaceCamera, f.Segments, f.LightEmission, f.Color = true, 1, 1, ColorSequence.new(VIOLET)
-		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.93), NumberSequenceKeypoint.new(0.5, 0.98), NumberSequenceKeypoint.new(1, 1) })
-		f.Parent = verre
-	end
-	z.Parent = workspace
-	---------------------------------------------------------------- L'arrière-cour, derrière l'arrivée : le musée du casse, la piste, et le mirador au milieu
+	---------------------------------------------------------------- Au sud : le feu, les fauteuils, le cadeau du jour, le salon privé
 
 	do
-		local ACIER, SOL = rgb(126, 122, 130), rgb(60, 57, 72)
-		-- Le tour : des conteneurs, comme devant. Au-dessus, quatre murs invisibles : le mirador est assez haut pour sauter dehors.
-		for _, c in {
-			{ -36, 0, 82, 180, GRIS_C }, { -18, 0, 82, 180, BLEU_C }, { 0, 0, 82, 180, ROUILLE }, { 18, 0, 82, 180, VERT_C }, { 36, 0, 82, 180, ROUGE_C },
-			{ -52, 0, 54, 90, ORANGE_C }, { -52, 0, 72, 90, ROUGE_C }, { 52, 0, 54, -90, BLEU_C }, { 52, 0, 72, -90, VIOLET_C },
-			{ -28, 1, 82, 181, ROUGE_C }, { 27, 1, 82, 178, BLEU_C }, { -52, 1, 63, 91, VERT_C }, { 52, 1, 64, -88, GRIS_C },
-		} do
-			conteneur(ici(c[1], c[2] * 8.4, c[3], c[4]), c[5], A)
+		local z = P
+		local foyer = vu(V(0.4, 0.4, 0.4), ici(0, 2.4, z - 4.4), FLAMME, M.Neon)
+		foyer.Name = "Feu"
+		o.lumiere(foyer, 32, 2, FLAMME).Name = "LueurBougie"
+		objet("hub_cheminee", ici(0, 0.3, z - 3.6, 180), V(1.3, 1.2, 1.1), V(13, 12, 5), C(70, 62, 62))
+		b(V(9, H - 12, 4), ici(0, 12 + (H - 12) / 2, z - 2), PAPIER, M.WoodPlanks).CanCollide = false
+		peinture(ici(0, 24.4, z - 4.3, 180), "cerf_hante", 6, 7)
+		tapis(22, 13, 0, z - 13, 0.03)
+		objet("canape", ici(0, 0.3, z - 19.6), V(1.1, 1.05, 1.05), V(10.6, 3.2, 4), VELOURS)
+		objet("fauteuil", ici(-8.6, 0.3, z - 13, 90), V(1.1, 1.1, 1.1), V(4.2, 3.4, 4), VELOURS, { ici(8.6, 0.3, z - 13, -90) })
+		objet("table_basse", ici(0, 0.3, z - 13), V(1.2, 0.85, 1.2), V(6, 2.4, 3.3), SOMBRE)
+		statue("intrus", "Brain", nil, ici(-13, 0.3, z - 9, -24), 1.2, "ancien")
+		local livres = {}
+		for _, x in { -30.6, -24, -17.4, 17.4, 24, 30.6 } do
+			table.insert(livres, ici(x, 0.3, z - 1.6, 180))
 		end
-		for _, m in { { 106, 1, 0, 78.4 }, { 1, 32, -48.4, 64 }, { 1, 32, 48.4, 64 }, { 106, 1, 0, 49.8 } } do
-			local mur = b(V(m[1], 40, m[2]), ici(m[3], 28.4, m[4]), NOIR)
-			mur.Transparency, mur.CanQuery, mur.CastShadow = 1, false, false
-		end
-		for k = 0, 11 do -- de grandes dalles, moins soignées que devant
-			auSol(V(15, 0.2, 13.6), -40 + k % 6 * 16, 0.08 + k % 3 * 0.02, 57.6 + k // 6 * 14, k % 5 - 2, SOL:Lerp(NOIR, k % 4 * 0.08), M.Concrete).Reflectance = 0.05
-		end
-		for k, f in { { -12, 60, 9 }, { 14, 72, 8 } } do
-			auSol(V(0.1, f[3], f[3] * 0.6), f[1], 0.24, f[2], k * 40, rgb(34, 36, 52), M.Glass, Cy).Reflectance = 0.3
-		end
-		-- L'entrée : un couloir entre deux conteneurs, un néon dessus, une flèche peinte depuis l'arrivée.
-		neonMot(ici(0, 10.4, 41.6, 180), 13, 2.8, "ARRIÈRE-COUR", rgb(255, 150, 40), 90)
-		b(V(19, 1.2, 1.2), ici(0, 8.4, 42.3), POUTRE, M.Wood)
-		b(V(19, 1.2, 1.2), ici(0, 8.4, 49.6), POUTRE, M.Wood)
-		o.lumiere(neon(V(5, 0.3, 0.5), ici(0, 7.6, 46), CHAUD), 20, 1.2, CHAUD)
-		for k = 0, 2 do
-			for _, c in { -1, 1 } do
-				auSol(V(0.7, 0.03, 3.2), c, 0.24, 30 + k * 4.4, c * -42, rgb(196, 150, 58), M.Concrete).Transparency = 0.25 + k % 2 * 0.2
-			end
-		end
+		objet("bibliotheque", table.remove(livres, 1), V(1.04, 1.25, 1), V(6.2, 11.4, 2.2), SOMBRE, livres)
+		objet("hub_horloge", ici(-39.6, 0.3, z - 1.4, 180), V(1.15, 1.15, 1.15), V(3, 10, 2), SOMBRE)
+		objet("hub_gramophone", ici(13.4, 3.1, z - 7, 200), V(1, 1, 1), V(1.6, 2.4, 1.6), LAITON, nil, true)
+		objet("gueridon", ici(13.4, 0.3, z - 7), V(1.1, 0.82, 1.1), V(2.4, 2.8, 2.4), SOMBRE)
 
-		-- Le musée du casse : le vrai butin, sa valeur et la place qu'il prend. On apprend quoi voler avant d'entrer dans la maison.
-		do
-			local cf = ici(33, 0, 72, 180)
-			b(V(25, 0.4, 11), cf * CFrame.new(0, 0.2, 0), rgb(84, 78, 88), M.Concrete)
-			b(V(25, 9.6, 0.5), cf * CFrame.new(0, 4.8, -5.4), rgb(72, 42, 44), M.WoodPlanks)
-			b(V(26, 0.5, 12), cf * CFrame.new(0, 9.8, -0.4) * CFrame.Angles(math.rad(3), 0, 0), ROUILLE, M.CorrodedMetal)
-			for _, x in { -1, 1 } do
-				b(V(0.5, 9.6, 10.4), cf * CFrame.new(x * 12.4, 4.8, 0), rgb(72, 42, 44), M.WoodPlanks)
-				b(V(0.9, 9.8, 0.9), cf * CFrame.new(x * 12.2, 4.9, 5.2), POUTRE, M.Wood)
-			end
-			neonMot(cf * CFrame.new(0, 11.6, 5.6), 17, 2.8, "MUSÉE DU CASSE", rgb(255, 196, 96), 90)
-			b(V(19, 0.05, 4), cf * CFrame.new(0, 0.44, 2.6), rgb(112, 36, 38), M.Carpet).CanCollide = false
-			for k, n in { 1, 2, 0, 4, 11, 12, 14 } do -- le diadème au milieu ; les autres viennent de la liste de Partie
-				local x, milieu = (k - 3.5) * 3.3 - 1.6, n == 0
-				if milieu then
-					x = 0
-				else
-					x = ({ -10, -6.7, 0, -3.4, 3.4, 6.7, 10 })[k]
-				end
-				local haut = milieu and 3 or 2.2
-				b(V(2.3, haut, 2.3), cf * CFrame.new(x, 0.4 + haut / 2, -2.6), rgb(50, 44, 52), M.Marble)
-				b(V(2.6, 0.24, 2.6), cf * CFrame.new(x, 0.5 + haut, -2.6), OR:Lerp(NOIR, 0.3), M.Metal)
-				local nom, valeur, places = o.exposer(d, cf * CFrame.new(x, haut + 1.75, -2.6) * CFrame.Angles(0, math.pi, 0), n)
-				local e = o.panneau(d, V(2.9, 1.5, 0.12), Vector3.zero, rgb(38, 32, 40), nom .. "\n$" .. valeur .. ", " .. places .. (places > 1 and " places" or " place") .. (milieu and "\ncompte double" or ""), 60)
-				e.FontFace, e.TextColor3 = OSWALD, milieu and OR or rgb(240, 222, 188)
-				e.Parent.Parent.CFrame = cf * CFrame.new(x, 1.5, -1.36) * CFrame.Angles(math.rad(-8), 0, 0)
-			end
-			for _, x in { -6.6, 6.6 } do
-				b(V(0.4, 1.5, 1.5), cf * CFrame.new(x, 8.4, 0.4) * DEBOUT, rgb(48, 54, 58), M.Metal, Cy)
-				o.lumiere(neon(V(0.7, 0.4, 0.7), cf * CFrame.new(x, 8, 0.4), CHAUD), 18, 1.5, CHAUD)
-			end
-			for k = -2, 1 do -- le cordon rouge
-				b(V(0.24, 2.4, 0.24), cf * CFrame.new(k * 5 + 2.5, 1.6, 0.4), OR, M.Metal)
-				if k < 1 then
-					b(V(4.8, 0.2, 0.2), cf * CFrame.new(k * 5 + 5, 2.5, 0.4), ROUGE, M.Fabric).CanCollide = false
-				end
-			end
+		local paquet = b(V(3, 2.4, 3), ici(39.6, 5.5, z - 5, 24), C(96, 58, 150), M.Fabric)
+		vu(V(3.2, 0.6, 3.2), paquet.CFrame * CFrame.new(0, 1.2, 0), C(132, 86, 190), M.Fabric)
+		for _, t in { V(0.6, 3.1, 3.3), V(3.3, 3.1, 0.6) } do
+			vu(t, paquet.CFrame * CFrame.new(0, 0.1, 0), GALON, M.Fabric)
 		end
+		for _, c in { -1, 1 } do
+			vu(V(1.2, 0.6, 0.5), paquet.CFrame * CFrame.new(c * 0.62, 2, 0) * CFrame.Angles(0, 0, math.rad(c * 24)), GALON, M.Fabric)
+		end
+		objet("buffet", ici(39.6, 0.3, z - 5, 180), V(1.2, 0.64, 1.3), V(7.2, 4, 3), NOYER)
+		ouvrePage(paquet, "CADEAU DU JOUR", "cadeaux")
 
-		-- La piste : des dalles récupérées qui s'allument sous les pas (le Menu les anime), une sono de machines à laver, deux habitués.
-		do
-			local cf = ici(-32, 0, 66, 90)
-			b(V(21, 0.5, 21), cf * CFrame.new(0, 0.25, 0), rgb(40, 38, 46), M.DiamondPlate)
-			for x = -2, 2 do
-				for z = -2, 2 do
-					local dalle = b(V(3.7, 0.16, 3.7), cf * CFrame.new(x * 4, 0.56, z * 4), ({ rgb(112, 58, 40), rgb(116, 84, 40), rgb(48, 74, 78) })[(x + z * 2) % 3 + 1], M.Neon, nil, "Dalle")
-					dalle.CastShadow = false
-				end
-			end
-			for _, x in { -1, 1 } do
-				for k = 0, 1 do
-					local c = cf * CFrame.new(x * 7.6, 2.3 + k * 3.7, -12.4) * CFrame.Angles(0, x * -0.24, 0)
-					b(V(3.6, 3.6, 3.2), c, k == 0 and rgb(176, 172, 164) or rgb(120, 146, 150), M.Metal)
-					for q, t in { { 2.7, FER }, { 2.2, NOIR }, { 0.8, ACIER } } do
-						b(V(0.2, t[1], t[1]), c * CFrame.new(0, -0.2, 1.6 + q * 0.06) * CFrame.Angles(0, math.rad(90), 0), t[2], M.Metal, Cy)
-					end
-				end
-			end
-			b(V(8, 3.2, 2.2), cf * CFrame.new(0, 1.9, -12.4), BOIS[2], M.WoodPlanks) -- la table de mixage : deux poubelles, leurs couvercles en platines
-			b(V(8.6, 0.3, 2.8), cf * CFrame.new(0, 3.6, -12.4), BOIS[3], M.Wood)
-			for _, x in { -2.2, 2.2 } do
-				b(V(0.2, 2.2, 2.2), cf * CFrame.new(x, 3.85, -12.4) * DEBOUT, ACIER, M.Metal, Cy)
-				b(V(0.24, 0.7, 0.7), cf * CFrame.new(x, 3.88, -12.4) * DEBOUT, ROUGE, M.Metal, Cy)
-			end
-			neonMot(cf * CFrame.new(0, 11.4, -13.6), 11, 2.8, "LA PISTE", rgb(255, 96, 60), 100)
-			for _, x in { -4.6, 4.6 } do
-				b(V(0.5, 12, 0.5), cf * CFrame.new(x, 6, -14), FER, M.CorrodedMetal)
-			end
-			o.lumiere(sansCorps(b(V(0.4, 0.4, 0.4), cf * CFrame.new(0, 7, 0), CHAUD, M.Neon)), 26, 1.7, rgb(255, 140, 80))
-			local affichette = o.panneau(d, V(4.4, 2.6, 0.2), Vector3.zero, rgb(38, 32, 40), "TOUCHE B\npour danser", 70)
-			affichette.FontFace, affichette.TextColor3 = OSWALD, rgb(240, 222, 188)
-			affichette.Parent.Parent.CFrame = cf * CFrame.new(0, 1.9, -11.2)
-			for k, q in { { "Chaos", 0, -15.2, 0.6, 2 }, { "Carry", 6, 4, 0.64, 4 } } do -- le DJ et son meilleur client
-				local corps = o.creerCorps("intrus", q[1])
-				if corps then
-					corps.HumanoidRootPart.Anchored = true
-					corps:AddTag("Statue")
-					corps:SetAttribute("Danse", q[5])
-					corps:SetAttribute("Pnj", k == 1 and "dj" or "danseur")
-					corps:PivotTo(cf * CFrame.new(q[2], q[4] + corps:GetAttribute("Bas"), q[3]) * CFrame.Angles(0, k == 1 and math.pi or 2.4, 0))
-					corps.Parent = d
-				end
-			end
-			b(V(3, 0.6, 2.4), cf * CFrame.new(0, 0.3, -15.2), BOIS[1], M.WoodPlanks) -- son estrade
-		end
-
-		-- Le mirador : un échafaudage à grimper, palier par palier. En haut : le manoir par-dessus les conteneurs, et une cloche que tout le hub entend.
-		do
-			local cx, cz, HAUT_T = 0, 67, 25
-			for k = 0, 3 do
-				b(V(0.8, HAUT_T + 7, 0.8), ici(cx + (k % 2 - 0.5) * 11, (HAUT_T + 7) / 2, cz + (k // 2 - 0.5) * 11), FER, M.CorrodedMetal)
-			end
-			for n = 0, 4 do
-				for k = 0, 1 do -- croisillons sur deux faces : les deux autres restent ouvertes
-					sansCorps(b(V(0.35, 12, 0.35), ici(cx + (k - 0.5) * 11.2, 2.8 + n * 5, cz) * CFrame.Angles(math.rad(n % 2 == 0 and 65 or -65), 0, 0), ORANGE_C, M.CorrodedMetal))
-				end
-			end
-			-- Les paliers montent en tournant : 4,2 studs d'écart, un saut suffit. Le cinquième est sous le trou.
-			for n = 1, 5 do
-				local angle = CFrame.new(HUB + V(cx, n * 4.2, cz)) * CFrame.Angles(0, (2 - n) * math.pi / 2, 0)
-				b(V(4.6, 0.4, 5), angle * CFrame.new(3.1, 0, 2.6), n % 2 == 0 and BOIS[1] or BOIS[3], M.WoodPlanks)
-				b(V(4.8, 0.3, 0.3), angle * CFrame.new(3.1, -0.3, 0.3), FER, M.Metal)
-				b(V(4.8, 0.3, 0.3), angle * CFrame.new(3.1, -0.3, 4.9), FER, M.Metal)
-			end
-			caisse(ici(cx + 3.4, 0, cz - 7.6, 14), 2.4, BRUT)
-			-- La plate-forme : trois quarts de plancher, le dernier quart est le trou par où l'on arrive.
-			local y = HAUT_T
-			b(V(5.6, 0.5, 11.6), ici(cx - 3, y, cz), BOIS[2], M.WoodPlanks)
-			b(V(6, 0.5, 5.6), ici(cx + 2.8, y, cz + 3), BOIS[4], M.WoodPlanks)
-			for _, r in { { 11.6, 0, -5.6, 0 }, { 11.6, 0, 5.6, 0 }, { 11.6, -5.6, 0, 90 }, { 11.6, 5.6, 0, 90 } } do -- garde-corps
-				for _, h in { 1.7, 3.2 } do
-					b(V(r[1], 0.3, 0.3), ici(cx + r[2], y + h, cz + r[3], r[4]), OR:Lerp(NOIR, 0.35), M.Metal)
-				end
-			end
-			b(V(13.4, 0.5, 13.4), ici(cx, y + 7.6, cz) * CFrame.Angles(math.rad(4), 0, 0), ROUILLE, M.CorrodedMetal)
-			o.lumiere(neon(V(0.8, 0.6, 0.8), ici(cx + 2, y + 6.9, cz + 2), CHAUD), 20, 1.2, CHAUD)
-			-- La longue-vue, braquée sur le manoir.
-			b(V(0.3, 3, 0.3), ici(cx - 3, y + 1.7, cz - 4), ACIER, M.Metal)
-			b(V(3.2, 0.8, 0.8), ici(cx - 3, y + 3.5, cz - 4.2, 90) * CFrame.Angles(0, 0, math.rad(6)), OR:Lerp(NOIR, 0.3), M.Metal, Cy)
-			-- La cloche : une casserole géante.
-			b(V(0.16, 1.6, 0.16), ici(cx - 3, y + 6.6, cz + 2.6), NOIR, M.Metal)
-			local cloche = b(V(1.8, 2.4, 2.4), ici(cx - 3, y + 4.9, cz + 2.6) * DEBOUT, OR:Lerp(ROUILLE, 0.35), M.Metal, Cy)
-			b(V(0.3, 2.9, 2.9), ici(cx - 3, y + 4, cz + 2.6) * DEBOUT, OR:Lerp(ROUILLE, 0.2), M.Metal, Cy)
-			local prompt = Instance.new("ProximityPrompt")
-			prompt.ObjectText, prompt.ActionText, prompt.Style = "Cloche", "Sonner", Enum.ProximityPromptStyle.Custom
-			prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.Parent = 7, false, cloche
-			local prochain = 0
-			prompt.Triggered:Connect(function()
-				if os.clock() > prochain then -- une fois toutes les quatre secondes, pour les oreilles des autres
-					prochain = os.clock() + 4
-					o.jouerSon("cloche", cloche.Position, 1.4, 0.7, 260)
-				end
-			end)
-		end
-		guirlande(V(-11, 12, 50), V(-22, 12, 78), 2)
-		guirlande(V(11, 12, 50), V(20.4, 10, 66.6), 2)
-		sacs(14, 77, 6, 4)
-		sacs(-13, 76, 5, 3)
-		pneus(44, 53, 4)
-		tas(43, 58, 4, 8)
-		epave(ici(24, 0, 55, 68), rgb(84, 92, 74), true, false)
+		objet("bureau", ici(-39.6, 0.3, z - 10, 180), V(1, 1.1, 1), V(7, 3.4, 3.5), NOYER)
+		ouvrePage(ecriteau(ici(-39.6, 4.6, z - 10.6, 180) * CFrame.Angles(math.rad(-20), 0, 0), 4.6, 1.7, "SALON PRIVÉ", 60).Parent.Parent, "SALON PRIVÉ", "prive")
+		lueur(ici(-38, 7, z - 8), 15, 1)
 	end
 
-	o.sapin = sapin
-	o.hall(d, o)
+	---------------------------------------------------------------- Fenêtres sur la lune, et les lustres
+
+	local cadres, rideaux = {}, { {}, {} }
+	for _, s in { -1, 1 } do
+		for _, z in { -17, 28 } do
+			local cf = ici(s * (L - 0.1), 12.4, z, s * -90)
+			table.insert(cadres, cf)
+			vu(V(7, 12, 0.2), cf * CFrame.new(0, 6.4, 0.05), C(88, 116, 190), M.Neon).Transparency = 0.25
+			for k, c in { -1, 1 } do
+				table.insert(rideaux[k], cf * CFrame.new(c * 4.3, -0.6, 0.7))
+			end
+			lueur(cf * CFrame.new(0, 5, 5), 22, 0.9, C(126, 150, 230), "LueurLune")
+		end
+		peinture(ici(s * (L - 0.6), 21, 6, s * -90), s < 0 and "bouffon" or "creature", 8, 10)
+	end
+	objet("fenetre", table.remove(cadres, 1), V(1.16, 2.1, 1), V(7.4, 12.6, 0.5), SOMBRE, cadres, true)
+	for _, l in rideaux do
+		objet("rideau", table.remove(l, 1), V(1.3, 1.95, 1.2), V(2.6, 13.6, 0.5), VELOURS, l, true)
+	end
+	for k, q in { { 0, 2, 2 }, { -23, -3, 1.4 }, { 23, -3, 1.4 }, { -23, 20, 1.4 }, { 23, 20, 1.4 } } do
+		local t, haut = q[3], 17 + k % 2 * 0.6
+		vu(V(0.2, H - haut - 6 * t, 0.2), ici(q[1], (H + haut + 6 * t) / 2, q[2]), LAITON:Lerp(NOIR, 0.4), M.Metal)
+		objet("hub_lustre", ici(q[1], haut, q[2]), V(t, t, t), V(5 * t, 1.4, 5 * t), LAITON, nil, true)
+		lueur(ici(q[1], haut - 1.6, q[2]), k == 1 and 52 or 42, k == 1 and 2.2 or 1.7)
+	end
 	d.Parent = o.decor
-	return { cercle = cercle, compte = compte, classement = classement }
+	o.habiller(groupes, d)
+	return { compte = compte, classement = classement }
 end
 
 ---------------------------------------------------------------- Le kit de meubles de la maison : des blocs simples, des détails qui se voient de loin

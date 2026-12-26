@@ -1,5 +1,5 @@
 -- Trash Bandits — qui joue avec qui. À mettre dans ServerScriptService (ModuleScript nommé Salon).
--- Public : bouton JOUER ou cercle de lumière ; un joueur resté seul est envoyé vers un serveur où quelqu'un attend.
+-- Public : les parties s'enchaînent, tout le hall y va ; un joueur resté seul est envoyé vers un serveur où quelqu'un attend.
 -- Privé : un serveur réservé et un code à donner aux copains. Les téléportations ne marchent que dans le jeu publié.
 local Players = game:GetService("Players")
 local HttpService = game:GetService("HttpService")
@@ -16,15 +16,11 @@ return function(o)
 	local prive = game.PrivateServerId ~= ""
 	o.tableau:SetAttribute("Prive", prive)
 
-	local function dansLeCercle(joueur)
-		local h = o.racine(joueur)
-		return h ~= nil and ((h.Position - o.cercle) * Vector3.new(1, 0, 1)).Magnitude < 7.5
-	end
-	-- La file : cercle ou bouton, dans l'ordre d'arrivée.
+	-- La file : tous ceux qui sont dans le hall, sauf « AFK », dans l'ordre d'arrivée.
 	local ordre, premierA = {}, nil -- premierA : depuis quand quelqu'un attend
 	function S.file()
 		for _, j in Players:GetPlayers() do
-			local dedans = o.pret(j) and (j:GetAttribute("EnFile") == true or dansLeCercle(j))
+			local dedans = o.pret(j) and j:GetAttribute("EnFile") == true
 			local k = table.find(ordre, j)
 			if dedans and not k then
 				table.insert(ordre, j)
