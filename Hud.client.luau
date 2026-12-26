@@ -95,7 +95,7 @@ for y = 0, 1 do
 	bandes[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.3), Visible = false }, y == 0 and 90 or -90, { { 0, 0.12 }, { 0.5, 0.62 }, { 1, 1 } })
 end
 local haut = groupe(commun, UDim2.fromOffset(460, 96), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
-local tempsBande, temps = bande(haut, "5:00", 34, UDim2.new(0.5, 0, 0, 2), Vector2.new(0.5, 0))
+local tempsBande, temps = bande(haut, "3:00", 34, UDim2.new(0.5, 0, 0, 2), Vector2.new(0.5, 0))
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
 UI.voile(objectif, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 2), ZIndex = 0 }, 0, { { 0, 1 }, { 0.5, 0.74 }, { 1, 1 } }) -- un fondu, pas une plaque : lisible même devant un néon
@@ -914,14 +914,16 @@ au("Role", basculer)
 au("Film", basculer)
 au("Regarde", basculer)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
-tableau:GetAttributeChangedSignal("Reste"):Connect(function()
-	local reste = tableau:GetAttribute("Reste") or 0
+local function compter()
+	local reste = tableau:GetAttribute("Reste") or CONFIG.Duree
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)
 	teinter(tempsBande, (tableau:GetAttribute("Alarme") or reste <= 30) and H.ROUGE or BLANC)
 	if reste == 30 or reste <= 10 then
 		bond(tempsBande, 1.12)
 	end
-end)
+end
+tableau:GetAttributeChangedSignal("Reste"):Connect(compter)
+compter()
 
 effet.OnClientEvent:Connect(function(nom, ...)
 	if EFFETS[nom] then

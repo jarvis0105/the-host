@@ -2136,6 +2136,7 @@ Ton sac est tombé là-bas : ${n}|Your bag dropped back there: ${n}
 Tu regardes la suite avec les autres|You watch the rest with the others
 pris|caught
 Hall|Lobby
+Hall  [L]|Lobby  [L]
 TÂCHES|TASKS
 Tâches|Tasks
 ${a}, {b} objets    {c}|${a}, {b} items    {c}

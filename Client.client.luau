@@ -1885,7 +1885,7 @@ end)
 ---------------------------------------------------------------- Regarder la partie en cours (depuis la place)
 
 local tableauVue = ReplicatedStorage:WaitForChild("PartieEnCours")
-local barreVue = cadre(jeu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(420, 54), BackgroundTransparency = 1, Visible = false })
+local barreVue = cadre(jeu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(572, 54), BackgroundTransparency = 1, Visible = false })
 local cible, nomCible = nil, nil
 local function candidats() -- ceux qui tiennent encore, puis le chasseur si c'est un joueur
 	local l = {}
@@ -1914,12 +1914,15 @@ bouton(barreVue, "", SANG, UDim2.fromOffset(54, 54), nil, function()
 	tourner(-1)
 end, "gauche")
 local _, etiquetteVue = bouton(barreVue, " ", CUIR, UDim2.fromOffset(280, 54), UDim2.fromOffset(70, 0), function()
-	joueur:SetAttribute("Regarde", nil) -- un clic sur le nom : retour au hall
+	tourner(1)
 end, "oeil")
 nomCible = etiquetteVue
 bouton(barreVue, "", SANG, UDim2.fromOffset(54, 54), UDim2.fromOffset(366, 0), function()
 	tourner(1)
 end, "droite")
+bouton(barreVue, UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and "Hall  [L]" or "Hall", CUIR, UDim2.fromOffset(136, 54), UDim2.fromOffset(436, 0), function()
+	joueur:SetAttribute("Regarde", nil)
+end)
 for a, sens in { [vuePrecedente] = -1, [vueSuivante] = 1 } do
 	a.Pressed:Connect(function()
 		if barreVue.Visible then
