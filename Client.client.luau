@@ -1332,6 +1332,7 @@ do
 				local tete = double:FindFirstChild("Head")
 				if tete and c.racine and c.joueur:GetAttribute("Pose") == "mur" then -- les bois dans le plâtre
 					gerbe("mur", tete.Position + c.racine.CFrame.LookVector * 2)
+					UI.fracas(tete.Position - c.racine.CFrame.LookVector, c.racine.CFrame.LookVector, 9)
 				end
 			end
 			if v > (c.actuelle == "course" and 16.8 or 18.5) then
@@ -2560,6 +2561,13 @@ function EFFETS.prise(source, genre, legende)
 		task.wait()
 	end
 	vue:Destroy()
+	local h = genre == "lancer" and joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+	if h then
+		UI.fracas(h.Position + Vector3.new(0, 3, 0), h.CFrame.LookVector)
+	end
+end
+function UI.trembler(force)
+	secousse = math.max(secousse, force)
 end
 function EFFETS.attrape(proprio, debout, genre)
 	voile.BackgroundColor3 = Color3.new()
@@ -2971,6 +2979,29 @@ task.spawn(function()
 	local function recenserLampes(maison)
 		table.clear(lampes)
 		table.clear(bougent)
+		-- Sous les dalles et les lampes pendues, la lumière se voit descendre jusqu'au sol. Elle s'éteint avec sa lampe.
+		for _, l in UI.details and etiquettes:GetTagged("Ombre") or {} do
+			local b = l.Parent
+			if b and b:IsDescendantOf(maison) and (b.Name == "Neon" or b.Name == "Lampe") and not b:FindFirstChild("Faisceau") then
+				local bas = workspace:Raycast(b.Position - V(0, 0.6, 0), V(0, -16, 0))
+				local h, dalle = bas and b.Position.Y - bas.Position.Y or 11, b.Name == "Neon"
+				local a0, a1, f = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+				a0.Name, a1.Name, f.Name = "Faisceau", "Faisceau", "Faisceau"
+				a0.Parent, a1.Parent = b, b
+				a0.WorldPosition, a1.WorldPosition = b.Position - V(0, 0.2, 0), b.Position - V(0, h, 0)
+				f.Attachment0, f.Attachment1, f.Width0, f.Width1, f.FaceCamera, f.Segments = a0, a1, dalle and 3.2 or 0.8, dalle and 7.5 or 6, true, 2
+				f.LightEmission, f.LightInfluence = 1, 0
+				f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.84), NumberSequenceKeypoint.new(0.4, 0.93), NumberSequenceKeypoint.new(1, 1) })
+				local function suivre()
+					f.Enabled, f.Color = l.Enabled ~= false and (l.Brightness or 1) > 0.05, ColorSequence.new(l.Color)
+				end
+				suivre()
+				f.Parent = b
+				for _, quoi in { "Enabled", "Brightness", "Color" } do
+					l:GetPropertyChangedSignal(quoi):Connect(suivre)
+				end
+			end
+		end
 		local parPlace = {}
 		local function place(p)
 			return math.round(p.X * 2) .. ":" .. math.round(p.Z * 2)

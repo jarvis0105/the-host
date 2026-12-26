@@ -872,7 +872,7 @@ do
 		end
 		local n_changes = 0
 		for _ in changes do n_changes += 1 end
-		assert(n_changes >= 5, lieu .. " : " .. n_changes .. " meubles à lui")
+		assert(n_changes >= (lieu == "backrooms" and 2 or 5), lieu .. " : " .. n_changes .. " meubles à lui")
 		local bains_apres = 0
 		for _, a in mz.armoires do if a.ProximityPrompt.ObjectText == noms_bain[lieu] then bains_apres += 1 end end
 		assert(#mz.armoires == cachettes - (lieu == "backrooms" and 4 or 0) and bains_apres == bains, "les cachettes restent, sous leur nom (sauf les quatre de l'étage des Backrooms, retiré)")

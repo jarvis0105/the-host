@@ -3090,7 +3090,7 @@ return function(o)
 	end
 	-- 4. Les voix du lieu : on reconnaît une pièce les yeux fermés. Un meuble remplacé perd le bruit de l'ancien ; ici, chacun reçoit le sien.
 	-- Les tableaux, quand tous les murs sont montés : chaque œuvre une seule fois, aussi loin que possible des autres (CONFIG.Murs). Le reste des murs reste nu.
-	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true }
+	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
 	local PAROIS = { Mur = true, PapierPeint = true, Lambris = true, Plinthe = true, Tableau = true, Boite = true, Sol = true, Plafond = true }
 	local function toile(cf, nom, l, o, d) -- cf : le mur, au milieu de la toile, l'avant vers -Z. Rend la largeur prise
 		local q = CONFIG.Tableaux[nom]
@@ -3175,9 +3175,9 @@ return function(o)
 			end
 			local bannieres = {}
 			for _, p in fixes do
-				if p.Parent and (p.Position - cf.Position).Magnitude < 9 then
+				if p.Parent and (p.Position - cf.Position).Magnitude < 9 + p.Size.Magnitude / 2 then
 					local e, t = cf:PointToObjectSpace(p.Position), cf:VectorToObjectSpace(p.CFrame:VectorToWorldSpace(p.Size))
-					if math.abs(e.X) < (l + math.abs(t.X)) / 2 and math.abs(e.Y) < (h + math.abs(t.Y)) / 2 and e.Z > -7 and e.Z < (OUVERTURES[p.Name] and 2 or 0.4) then
+					if math.abs(e.X) < (l + math.abs(t.X)) / 2 and math.abs(e.Y) < (h + math.abs(t.Y)) / 2 and e.Z > -7 - math.abs(t.Z) / 2 and e.Z < (OUVERTURES[p.Name] and 2 or 0.4) then
 						if p.Name ~= "Banniere" then
 							return false
 						end

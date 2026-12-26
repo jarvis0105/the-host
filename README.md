@@ -43,12 +43,12 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | Au hall | |
 |---|---|
 | I, G, T | Inventaire, Boutique, Tâches |
-| P | Mon raton : classe, rôle, difficulté, salon privé |
+| P | Mon raton : tenue, rôle (raton ou chasseur), difficulté, salon privé |
 | L | Regarder la partie en cours, ou revenir au hall |
 | B | Emotes |
 | M | Menu ; en partie, la pause (la partie continue) |
 
-**Ratons sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. Les classes gardent leur avantage permanent.
+**Ratons sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. **Un seul raton pour tous** (version 80) : même corps, sac de quatre places, même vitesse, même bruit ; la tenue change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
@@ -69,7 +69,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
-**Ratons sculptés** ([images](apercus/ratons-72.jpg)) : les quatre classes, leurs accessoires et un bloc aux arêtes douces pour les costumes, dans `modeles/monstres/ratons.glb`, faits par `python3 outils/sculpture/ratons.py` d'après `modeles/meshy/raton.stl`, le modèle du créateur. Pour les renvoyer : la même action, avec « ratons ratons_poil », puis recopier les numéros dans `Modeles3D` et `PoilRatons` (l'image du pelage : **coupée**, à 0, parce que Roblox ignore sa transparence et montre des traits noirs et blancs ; même chose pour `UsureVestiaire`). À 0, ou si le lot ne charge pas, les ratons en cubes reviennent.
+**Ratons sculptés** ([images](apercus/ratons-72.jpg)) : les corps, leurs accessoires et un bloc aux arêtes douces pour les costumes, dans `modeles/monstres/ratons.glb`, faits par `python3 outils/sculpture/ratons.py` d'après `modeles/meshy/raton.stl`, le modèle du créateur. Pour les renvoyer : la même action, avec « ratons ratons_poil », puis recopier les numéros dans `Modeles3D` et `PoilRatons` (l'image du pelage : **coupée**, à 0, parce que Roblox ignore sa transparence et montre des traits noirs et blancs ; même chose pour `UsureVestiaire`). À 0, ou si le lot ne charge pas, les ratons en cubes reviennent.
 
 **Vestiaire sculpté** ([images](apercus/vestiaire-64.jpg)) : les costumes et chapeaux des ratons, dans `modeles/monstres/vestiaire.glb`, faits par `python3 outils/sculpture/vestiaire.py`. Pour les renvoyer : la même action, avec « vestiaire vestiaire_usure », puis recopier les numéros dans `Modeles3D` et `UsureVestiaire`. À 0, les costumes en blocs reviennent.
 
@@ -91,7 +91,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *La porte de trop*, blanche, donne sur un couloir noir qui s'allonge à chaque passage et ressort ailleurs. Aux Backrooms presque toujours, plus rarement au manoir et au château. Au bout de 22 s dedans, il recrache le raton, et le chasseur l'entend.
 - *Des erreurs de construction* : escalier dans le plafond, fenêtre sur des briques, porte à mi-hauteur, table au plafond. Elles ne servent à rien.
 
-**Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir mêle papier vieil or et murs de rondins, tapis rouge et peaux, foyer de galets. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : des bureaux, plus rien d'une maison. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
+**Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir mêle papier vieil or et murs de rondins, tapis rouge et peaux, foyer de galets. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : presque vierges (version 80), des murs, des néons, des cachettes, des tiroirs et le butin. Ne pas les remeubler. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
 **Cours et sous-sols** ([images](apercus/lieux-71.jpg)) : seize objets dans `modeles/dehors/dehors.glb`, faits par `outils/meubles/dehors.py`, placés par `COUR` et `CAVES` dans `Salon.luau`. Même envoi, avec « dehors », numéro dans `Dehors3D`.
 
@@ -103,7 +103,10 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Résultat** : une petite carte en bas, sept secondes, qui ne bloque rien (`UI.resultat`). Les grands écrans de victoire, de défaite et « Il t'a eu » n'existent plus ; leurs illustrations servent encore de secours au jumpscare.
 
-**Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
+**Tableaux** ([images](apercus/tableaux-80.jpg)) : de vraies peintures du domaine public, jamais rognées, une seule fois chacune par partie, loin des portes et sans rien devant (`S.accrocher`, `Salon.luau`). Manoir : *La Nuit étoilée*, *Dante et Virgile*, *Scène de chasse sous la neige*, et des avis de recherche (le raton, le cerf). Château : *Stańczyk*, *La Nuit étoilée*, *Le Chevalier aux fleurs*. Backrooms : aucun. Les cinq au hall. Listes et numéros : `Tableaux` et `Murs` (`Config.luau`).
+- *Cadres* : sculptés et dorés, chacun aux proportions de sa toile, avec plaque et lampe (`modeles/cadres`, faits par `outils/meubles/cadres.py`). Même envoi, avec « cadres », numéro dans `Cadres3D`. À 0, de simples plaques.
+- *Drapés* : Roblox interdit la nudité, même partielle et même peinte. Les corps nus de deux tableaux portent des vêtements ajoutés par `python3 outils/tableaux/draper.py <dossier des originaux>`. Ne pas envoyer les originaux.
+- *Avis de recherche* : `python3 outils/tableaux/avis.py`. Pour renvoyer une image : la même action, avec « tableau_nuit » par exemple.
 
 **Le culot paie** : esquiver la hache de peu rapporte 4 pièces et du souffle. Réglage : `Esquive`.
 
@@ -167,11 +170,11 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
 - **Pris** ([images](apercus/morts-79.jpg)) : le jumpscare, la mise à mort, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis on se retrouve debout près des camionnettes, sans son sac : une fois par partie, deux avec un flacon de sels (`Releves`). Aucun écran, aucun bouton. Ensuite, on regarde les autres.
-- **Mises à mort** : la tête et la colonne qui se dévissent, le raton lancé contre l'écran, ou avalé tout rond. Le chasseur la voit de ses yeux, les copains proches aussi. **Façon dessin animé, exprès** : os blancs, étoiles, bruit de bouchon, ni chair ni sang ; Roblox réserve la violence réaliste aux adultes. Tirage : `Mises` ; gestes : `UI.MORTS` (`Interface.luau`) ; contrôle : `node test_morts.mjs`.
-- **Voix des ratons** : chaque classe a ses cris, quand elle a peur, vole ou se fait prendre (`Cris`). Les sons sont dans `modeles/effets`.
+- **Mises à mort** : la tête et la colonne qui se dévissent, le raton lancé contre l'écran, ou avalé tout rond. Le chasseur la voit de ses yeux, les copains proches aussi. **Façon dessin animé, exprès** : os blancs, étoiles, bruit de bouchon, ni chair ni sang ; Roblox réserve la violence réaliste aux adultes. Tirage : `Mises` ; gestes : `UI.MORTS` (`Interface.luau`) ; contrôle : `node test_morts.mjs`. Touffes de poils et miettes d'os giclent pendant qu'il tire (`UI.GICLEES`) ; lancé, le raton finit dans un mur : plâtre, poussière, fissures (`UI.impact`), comme le chasseur au bout d'une charge ratée.
+- **Voix des ratons** : quatre voix tirées au sort, avec leurs cris de peur, de vol et de prise (`Cris`). Les sons sont dans `modeles/effets`.
 - **Éliminé** : on regarde ceux qui tiennent encore, on change de joueur avec les flèches, et on fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
 - De 1 à 5 joueurs : quatre ratons au plus, et un chasseur.
-- **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs, et un de plus par copain : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), sans jamais rattraper un raton qui sprinte sac vide ; un sac plein ou un souffle à bout suffisent à se faire prendre. À mesure que son niveau monte, il entend et voit plus loin, cherche plus longtemps et ruse davantage, et les ratons gagnent 4 % de pièces de plus par niveau. Il voit devant lui, rien dans le dos ni à travers les murs. **Il s'acharne sur un seul raton** (`tenace`) : les autres en profitent. Une ronde sur cinq passe dehors. Mesuré avec les copains sur des parties simulées, 24 par réglage : seul, un débutant tient 79 % du temps au niveau 1 ; un bon joueur, 83 % au niveau 4 et 62 % au niveau 10. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
+- **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs, et un de plus par copain : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), sans jamais rattraper un raton qui sprinte sac vide ; un sac plein ou un souffle à bout suffisent à se faire prendre. À mesure que son niveau monte, il entend et voit plus loin, cherche plus longtemps et ruse davantage, et les ratons gagnent 4 % de pièces de plus par niveau. Il voit devant lui, rien dans le dos ni à travers les murs. **Il s'acharne sur un seul raton** (`tenace`) : les autres en profitent. Une ronde sur cinq passe dehors. Mesuré avec les copains sur des parties simulées, 24 par réglage : seul, un débutant tient 62 % du temps au niveau 1 et un bon joueur 96 % au niveau 4 (version 80) ; 62 % au niveau 10 (version 79). Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
 - Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À 0:00, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
 - **Touché par un objet lancé**, le chasseur se protège ([image](apercus/effroi-72.jpg)) : la Créature lève une jambe et se cache derrière ses mains (`Poses`).
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
@@ -204,7 +207,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Démarches** ([images](apercus/marche-72.jpg)) : le pied reste planté là où il se pose, le bassin passe par-dessus, le corps penche dans les virages. À l'arrêt, chaque chasseur a trois manies ([images](apercus/manies-72.jpg)), coupées dès qu'il voit quelqu'un. Réglages : `CONFIG.Pas`, `CONFIG.guetter`.
 - **Visages** : les ratons clignent des yeux, regardent autour d'eux, remuent les oreilles et la queue. Quand le chasseur est à moins de 34 studs, leurs yeux s'arrondissent et la queue se hérisse ; s'ils le voient, ils tournent la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le raton est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du raton part par saccades. « Secousses et flashs : Doux » la supprime.
-- Classes : **Costaud** (5 places), **Ombre** (peu bruyante), **Cerveau** (voit les prix), **Chaos** (faux bruits).
+- **Prix** : à moins de 24 studs, on lit la valeur du butin (`PrixVu`).
 - Si quelqu'un part, son butin reste par terre et la partie continue. Si le chasseur part, les ratons gagnent.
 
 ## Publier et configurer

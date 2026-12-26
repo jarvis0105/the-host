@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "79 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "80 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -83,11 +83,8 @@ local CONFIG = {
 			glas = { 9113804573, 1.1, 220, 0.75 },
 		},
 		backrooms = {
-			meubles = {
-				GrandeCheminee = { 9112889325, 0.35, 44, 0.7, courant = true }, Frigo = { 9112889082, 0.2, 26, courant = true }, PosteOrdi = { 9112889082, 0.14, 18, 1.2, courant = true },
-				ChauffeEau = { 9126190860, 0.4, 30, 0.8 }, Lavabo = { 9126190860, 0.35, 24 },
-			},
-			lampes = { 9112823813, 0.2, 30, une = 5, courant = true }, -- le bourdonnement des néons, partout et nulle part
+			meubles = {},
+			lampes = { 9112823813, 0.24, 34, une = 3, courant = true }, -- plus un meuble : rien que le bourdonnement des néons, partout et nulle part
 		},
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
@@ -426,7 +423,7 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
-CONFIG.Cadres3D = 0 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
+CONFIG.Cadres3D = 135648412272354 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
@@ -490,12 +487,12 @@ CONFIG.Modeles3D = {
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
 -- Peintures du domaine public, jamais rognées (CREDITS.md). Roblox interdit la nudité, même peinte : deux d'entre elles portent des drapés ajoutés (outils/tableaux/draper.py). Les avis de recherche viennent de avis.py : tous les ratons se ressemblent, donc un seul visage.
 CONFIG.Tableaux = {
-	nuit = { 74340840688847, 1.263, 5.4, "Vincent van Gogh, 1889" },
+	nuit = { 101163141843020, 1.263, 5.4, "Vincent van Gogh, 1889" },
 	chasse = { 74180975585339, 1.216, 5.4, "Gustave Courbet, 1864" },
-	dante = { 111111111, 0.7975, 4, "William Bouguereau, 1850" },
-	stanczyk = { 124224201774999, 1.344, 5.4, "Jan Matejko, 1862" },
-	chevalier = { 222222222, 1.6, 6.2, "Georges Rochegrosse, 1894" },
-	avis_raton = { 333333333, 0.75 }, avis_cerf = { 444444444, 0.75 },
+	dante = { 137602852446979, 0.7975, 4, "William Bouguereau, 1850" },
+	stanczyk = { 116648271032245, 1.344, 5.4, "Jan Matejko, 1862" },
+	chevalier = { 121863603479492, 1.6, 6.2, "Georges Rochegrosse, 1894" },
+	avis_raton = { 136465054912831, 0.75 }, avis_cerf = { 140369616274032, 0.75 },
 }
 -- Ce qu'on accroche dans chaque lieu. Aux Backrooms, rien.
 CONFIG.Murs = {

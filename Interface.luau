@@ -1384,10 +1384,87 @@ local CADRES = {
 	lancer = { Vector3.new(-2.6, 4.2, -1), Vector3.new(-2.6, 4.2, -1), Vector3.new(0.2, 5.8, 12), 48 },
 	devore = { Vector3.new(-2.9, 3.6, 1), Vector3.new(-1.8, 4.4, 2.6), Vector3.new(0.1, 7.2, 12), 46 },
 }
+-- Ce qui gicle ou s'écroule. Chaque éclat suit une courbe calculée d'avance : pas de physique, donc la même chose partout, même dans une vignette 3D. Jamais de rouge : du poil, de l'os, du plâtre.
+-- o : couleurs, taille { min, max }, elan (vitesse commune), souffle (vitesse au hasard), sol (hauteur où ils se posent), vie (secondes), plat (des copeaux), matiere. Rend la fonction qui les place, vraie tant qu'il en reste.
+function UI.eclater(parent, ou, n, o)
+	local alea, L = Random.new(), {}
+	for k = 1, n do
+		local t = alea:NextNumber(o.taille[1], o.taille[2])
+		local p = Instance.new("Part")
+		p.Name, p.Material, p.Color = "Eclat", Enum.Material[o.matiere or "SmoothPlastic"], o.couleurs[k % #o.couleurs + 1]:Lerp(rgb(12, 11, 12), alea:NextNumber(0, 0.3))
+		p.Size = Vector3.new(t, t * alea:NextNumber(o.plat and 0.12 or 0.5, o.plat and 0.3 or 0.9), t * alea:NextNumber(0.5, 1.1))
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.CFrame, p.Parent = true, false, false, false, t > 0.5, CFrame.new(ou), parent
+		local v = (o.elan or Vector3.zero) * alea:NextNumber(0.5, 1.2) + alea:NextUnitVector() * o.souffle * alea:NextNumber(0.35, 1)
+		local tombe = o.sol and math.max(ou.Y - o.sol - t * 0.3, 0) or nil
+		local pose = tombe and (v.Y + math.sqrt(v.Y * v.Y + 2 * 34 * tombe)) / 34 or math.huge -- l'instant où il touche le sol
+		L[k] = { p, v, CFrame.Angles(alea:NextNumber(0, 6), alea:NextNumber(0, 6), 0), alea:NextUnitVector() * alea:NextNumber(4, 15), pose, (o.vie or 1.4) * alea:NextNumber(0.7, 1.2) }
+	end
+	return function(t)
+		local reste = false
+		for _, q in L do
+			local p, u = q[1], math.min(t, q[5])
+			if p.Parent and t < q[6] then
+				reste = true
+				local tour = CFrame.fromAxisAngle(q[4].Unit, q[4].Magnitude * u)
+				p.CFrame = CFrame.new(ou + q[2] * u - Vector3.yAxis * 17 * u * u) * tour * q[3]
+				p.Transparency = math.clamp((t - q[6] + 0.35) / 0.35, 0, 1)
+			elseif p.Parent then
+				p:Destroy()
+			end
+		end
+		return reste
+	end
+end
+-- Une grosse bouffée de poussière, qui voile l'image puis retombe ; et des grains qui flottent après elle.
+function UI.poussiere(parent, ou, n, taille, couleur, vie)
+	local a = Instance.new("Part")
+	a.Name, a.Size, a.Transparency, a.Anchored, a.CanCollide, a.CanTouch, a.CanQuery, a.CFrame, a.Parent = "Poussiere", Vector3.one * 0.2, 1, true, false, false, false, CFrame.new(ou), parent
+	for k, d in { { n, taille, vie, 0.42, 7 }, { n * 2, 0.09, vie * 2.4, 0.3, 3 } } do
+		local e = Instance.new("ParticleEmitter")
+		local planche = k == 1 and CONFIG.Effets.fumee > 0
+		e.Enabled, e.Texture = false, planche and "rbxassetid://" .. CONFIG.Effets.fumee or k == 1 and "rbxasset://textures/particles/smoke_main.dds" or "rbxasset://textures/particles/sparkles_main.dds"
+		if planche then
+			e.FlipbookLayout, e.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+		end
+		e.Lifetime, e.Speed, e.SpreadAngle, e.Rotation = NumberRange.new(d[3] * 0.6, d[3]), NumberRange.new(d[5] * 0.3, d[5]), Vector2.new(180, 180), NumberRange.new(0, 360)
+		e.Size = k == 1 and NumberSequence.new({ NumberSequenceKeypoint.new(0, d[2] * 0.5), NumberSequenceKeypoint.new(0.2, d[2] * 1.5), NumberSequenceKeypoint.new(1, d[2] * 2.4) }) or NumberSequence.new(d[2])
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, d[4]), NumberSequenceKeypoint.new(0.35, d[4] + 0.2), NumberSequenceKeypoint.new(1, 1) })
+		e.Color, e.LightInfluence, e.Drag, e.Acceleration, e.Parent = ColorSequence.new(couleur), 0.6, 4, Vector3.new(0, k == 1 and 0.6 or -0.4, 0), a
+		e:Emit(d[1])
+	end
+	Debris:AddItem(a, vie * 2.6)
+end
+-- Un corps lancé à pleine force dans un mur : le plâtre éclate, la poussière sort, des fissures restent un moment. Rend tout de suite la main.
+function UI.impact(ou, normale, couleur, force)
+	local doigt = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+	local dossier = Instance.new("Folder")
+	dossier.Name, dossier.Parent = "Impact", workspace
+	local sol = workspace:Raycast(ou + normale * 1.5, Vector3.new(0, -14, 0))
+	local clair = couleur:Lerp(rgb(206, 200, 190), 0.4)
+	local n = math.ceil((doigt and 9 or 20) * force)
+	local place = UI.eclater(dossier, ou + normale * 0.4, n, { couleurs = { couleur, couleur:Lerp(rgb(20, 18, 18), 0.5), clair }, taille = { 0.25, 0.95 }, elan = normale * 13 * force + Vector3.new(0, 7, 0), souffle = 11 * force, sol = sol and sol.Position.Y or ou.Y - 6, vie = 5, matiere = "Slate" })
+	UI.poussiere(dossier, ou + normale * 1.2, doigt and 6 or 14, 2.6 * force, clair, 1.7)
+	local mur = CFrame.lookAlong(ou, normale)
+	for k = 1, 9 do -- les fissures, en étoile
+		local a, l = k * 0.7 + math.random() * 0.5, (0.8 + math.random() * 1.9) * force
+		local f = Instance.new("Part")
+		f.Name, f.Size, f.Color, f.Material = "Fissure", Vector3.new(l, 0.05 + math.random() * 0.09, 0.04), couleur:Lerp(rgb(8, 7, 8), 0.86), Enum.Material.Slate
+		f.Anchored, f.CanCollide, f.CanTouch, f.CanQuery, f.CastShadow = true, false, false, false, false
+		f.CFrame, f.Parent = mur * CFrame.Angles(0, 0, a) * CFrame.new(l / 2 + 0.12, 0, -0.03), dossier
+	end
+	task.spawn(function()
+		local t0 = os.clock()
+		while place(os.clock() - t0) do
+			task.wait()
+		end
+		task.wait(4)
+		dossier:Destroy()
+	end)
+end
 -- Le double du raton, prêt à être manié : sa pose, sa colonne, ses étoiles. `parent` : où le mettre.
 function UI.proie(source, parent)
 	local m = source:Clone()
-	local r = { modele = m, os = {}, etoiles = {}, blocs = {} }
+	local r = { modele = m, parent = parent, os = {}, etoiles = {}, blocs = {}, gerbes = {}, suite = 1 }
 	for _, p in m:GetDescendants() do
 		if p:IsA("BasePart") then
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.LocalTransparencyModifier = true, false, false, false, 0
@@ -1400,6 +1477,8 @@ function UI.proie(source, parent)
 			end
 		end
 	end
+	local dos = m:FindFirstChild("LowerTorso") or m.Head
+	r.poils = { dos.Color:Lerp(rgb(120, 116, 128), 0.5), rgb(38, 35, 40), rgb(74, 70, 80) } -- des touffes de son pelage
 	r.poser = UI.articuler(m)
 	r.poser(CFrame.identity, {})
 	local tete, buste = m.Head, m.UpperTorso
@@ -1421,10 +1500,37 @@ function UI.proie(source, parent)
 	m.Parent = parent
 	return r
 end
+-- Les giclées de poils et de miettes d'os, à quel instant et depuis où : pendant qu'on tire, quand ça lâche, à chaque bouchée.
+UI.GICLEES = {
+	tete = { { 0.38, 7, 5 }, { 0.5, 8, 6 }, { 0.62, 9, 6 }, { 0.74, 11, 7 }, { 0.88, 30, 13, 14 } }, -- { instant, touffes, souffle, os }
+	lancer = { { 1.12, 12, 8 }, { 1.5, 34, 15, 3 } },
+	devore = { { 0.56, 10, 6 }, { 0.78, 14, 7, 3 }, { 1, 14, 7, 5 }, { 1.95, 8, 8, 6 } },
+}
+function UI.gicler(genre, t, r, m)
+	local L = UI.GICLEES[genre]
+	while L[r.suite] and t >= L[r.suite][1] do
+		local q, tete = L[r.suite], r.modele.Head
+		r.suite += 1
+		if genre ~= "lancer" or q[1] < 1.3 or m.vitre then -- le choc contre l'écran : chez la victime seulement
+			local ou = genre == "devore" and m.bouche or genre == "tete" and tete.Position - tete.CFrame.UpVector * r.crane or r.modele.UpperTorso.Position
+			local sol, elan = r.sol, m.avant * (genre == "devore" and 5 or 2) + HAUT * 3
+			table.insert(r.gerbes, { t, UI.eclater(r.parent, ou, q[2], { couleurs = r.poils, taille = { 0.1, 0.34 }, elan = elan, souffle = q[3], sol = sol, vie = 1.5, plat = true, matiere = "Fabric" }) })
+			if q[4] then
+				table.insert(r.gerbes, { t, UI.eclater(r.parent, ou, q[4], { couleurs = { rgb(240, 234, 214), rgb(222, 212, 186) }, taille = { 0.08, 0.26 }, elan = elan * 1.5, souffle = q[3], sol = sol, vie = 1.9 }) })
+			end
+		end
+	end
+	for k = #r.gerbes, 1, -1 do
+		if not r.gerbes[k][2](t - r.gerbes[k][1]) then
+			table.remove(r.gerbes, k)
+		end
+	end
+end
 -- L'image de la mise à mort à l'instant t. `m.vitre` : la caméra de la victime, contre laquelle il s'écrase.
 function UI.executer(genre, t, r, m)
 	local base, pose, vers, tire, gueule = UI.MORTS[genre].proie(t, m, r)
 	r.poser(base, pose)
+	UI.gicler(genre, t, r, m)
 	local tete = r.modele.Head
 	if vers then
 		local depart, cou = tete.Position, base * Vector3.new(0, r.cou, 0)
@@ -1500,6 +1606,7 @@ function UI.assister(genre, chasseur, source)
 	local dossier = Instance.new("Folder")
 	dossier.Name, dossier.Parent = "Proie", workspace
 	local r = UI.proie(source, dossier)
+	r.sol = chasseur.HumanoidRootPart.Position.Y - 3
 	local t0, dits = os.clock(), 0
 	while os.clock() - t0 < M.monde and chasseur:IsDescendantOf(workspace) do
 		local t, m = os.clock() - t0, UI.prises(chasseur)
@@ -1513,7 +1620,36 @@ function UI.assister(genre, chasseur, source)
 		end
 		task.wait()
 	end
+	local prise = genre == "lancer" and UI.prises(chasseur)
 	dossier:Destroy()
+	if prise then
+		UI.fracas(prise.gauche, prise.avant)
+	end
+end
+-- Lancé : le premier mur devant lui l'arrête, et le plâtre vole.
+function UI.fracas(depart, sens, portee) -- portee : le chasseur lui-même, tête la première, au bout de sa charge
+	local q = RaycastParams.new()
+	q.FilterType, q.RespectCanCollide = Enum.RaycastFilterType.Exclude, true
+	local ignores = {}
+	for _, j in Players:GetPlayers() do
+		table.insert(ignores, j.Character)
+	end
+	for _, etiquette in { "CerfBot", "Complice" } do
+		for _, m in game:GetService("CollectionService"):GetTagged(etiquette) do
+			table.insert(ignores, m)
+		end
+	end
+	q.FilterDescendantsInstances = ignores
+	local r = workspace:Raycast(depart, (sens + Vector3.new(0, portee and 0 or 0.12, 0)).Unit * (portee or 48), q)
+	if r and r.Instance then
+		task.delay(portee and 0 or r.Distance / 74, function()
+			UI.impact(r.Position, r.Normal, r.Instance.Color, 1)
+			local loin = (workspace.CurrentCamera.CFrame.Position - r.Position).Magnitude
+			if not portee and UI.trembler and loin < 60 then
+				UI.trembler(1.1 * (1 - loin / 60))
+			end
+		end)
+	end
 end
 -- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart. Rend faux si la scène a raté.
 -- `proie`, `genre` : le corps du joueur et la mise à mort tirée par le serveur ; elle se joue dans le même couloir, après la morsure.
@@ -1757,6 +1893,8 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		reflet.Brightness, flou.Size = 0.9, 0
 		task.wait(0.16)
 		local r, dits = UI.proie(proie, decor), 0
+		r.sol = SCENE.Y
+		local claire, eboulis = teinte.TintColor, nil
 		jouer({ d = M.film, lampe = 1.5, fond = 1 }, function(u, t)
 			local pose, leve, ouvre = M.corps(t)
 			UI.visage(visages, ouvre)
@@ -1771,10 +1909,23 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				dits += 1
 				UI.bruitage(M.sons[dits][2], M.sons[dits][3])
 				if M.sons[dits][2] == "pop" or M.sons[dits][2] == "splat" then
+					r.choc = t -- l'image rougit et blanchit d'un coup
+					if M.sons[dits][2] == "splat" then -- il finit contre l'écran : le plafond tombe, la poussière envahit le couloir
+						local ici, gris = SCENE * vue, rgb(150, 146, 140)
+						eboulis = { t, UI.eclater(decor, (ici * CFrame.new(0, 3.4, -6)).Position, 26, { couleurs = { gris, rgb(82, 78, 76), rgb(190, 184, 174) }, taille = { 0.3, 1.1 }, elan = Vector3.new(0, 1, 0), souffle = 9, sol = r.sol, vie = 4, matiere = "Slate" }) }
+						UI.poussiere(decor, (ici * CFrame.new(0, 0, -7)).Position, 16, 3, rgb(196, 190, 180), 1.6)
+					elseif not doux then
+						UI.poussiere(decor, r.modele.Head.Position, 5, 1.1, rgb(150, 146, 150), 0.9)
+					end
 					secouer()
 					UI.vibrer("GameplayCollision")
 				end
 			end
+			if eboulis then
+				eboulis[2](t - eboulis[1])
+			end
+			local eclair = r.choc and not doux and math.max(1 - (t - r.choc) / 0.55, 0) or 0
+			teinte.TintColor, teinte.Brightness = claire:Lerp(rgb(255, 96, 84), eclair * 0.6), eclair * eclair * 0.28
 			pres.CFrame = SCENE * CFrame.new(-1.8, 6.5, 7.5)
 			local choc = doux and 0 or genre == "tete" and math.max(0.3 - math.abs(t - 0.95), 0) * 8 or genre == "lancer" and math.max(0.25 - math.abs(t - 1.55), 0) * 10 or 0
 			camera.CFrame, camera.FieldOfView = SCENE * vue * T((math.random() - 0.5) * choc, (math.random() - 0.5) * choc), C[4]

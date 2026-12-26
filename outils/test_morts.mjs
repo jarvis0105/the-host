@@ -34,7 +34,7 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 			UI.essai, UI.secousses = "nu", true
 			debut(qui, genre)
 			n += 1
-			local modele, proie = G:FindFirstChild(qui == "cerf" and "chasseur" or qui), G:FindFirstChild(ratons[n % 4 + 1])
+			local modele, proie = G:FindFirstChild(qui == "cerf" and "chasseur" or qui), G:FindFirstChild(ratons[1])
 			assert(UI.jumpscare(function() end, modele:Clone(), { os = 1, grogne = 1 }, CONFIG.Frayeurs, function() end, proie, genre) == true, "la scène a raté")
 			fin("film")
 			local chasseur = modele:Clone()
