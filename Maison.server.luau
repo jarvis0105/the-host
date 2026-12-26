@@ -3140,12 +3140,10 @@ function bruit(joueur, portee)
 		return -- il a l'habitude de fouiller
 	end
 	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
-	if h and Partie.troubler(portee * CONFIG.Sommeil.parStud, h.Position) then
-		effetClient:FireClient(joueur, "entendu")
-	elseif h and pp and (h.Position - pp.Position).Magnitude <= portee then
-		effetClient:FireClient(manche.proprio, "bruit", joueur.Character)
+	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
+	if h and not Partie.troubler(portee * CONFIG.Sommeil.parStud, h.Position) and pp and (h.Position - pp.Position).Magnitude <= portee then
+		effetClient:FireClient(manche.proprio, "bruit", joueur.Character) -- le raton, lui, n'en sait rien : l'écran ne doit pas affirmer qu'il est repéré
 		manche.proprio:SetAttribute("Bruit", os.clock())
-		effetClient:FireClient(joueur, "entendu")
 	end
 end
 

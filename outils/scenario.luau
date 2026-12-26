@@ -1,4 +1,5 @@
 
+Partie.plans.deriver = function() end -- ses boucles sans fin prendraient tout le temps du simulateur ; test_derive.mjs les joue
 local function perso(j, p)
 	local c = creer("Model") c.Name = j.Name
 	local h = creer("Part") h.Name, h.Size, h.CFrame = "HumanoidRootPart", V(2, 2, 1), CFrame.new(p or V(0, 4, 156))

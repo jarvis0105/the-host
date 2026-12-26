@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "75 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "76 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
@@ -304,6 +304,10 @@ local CONFIG = {
 	-- La peur : à moins de `portee` studs du chasseur, un raton se crispe et frissonne (l'image, chez tous). S'il file en courant loin de lui, au même étage : `vitesse`, et encore `reste` secondes après.
 	Frisson = { portee = 34, vitesse = 1.1, reste = 1.5 },
 	-- Le Flair (et ses cousins) fait briller les ratons proches à travers les murs, à la couleur du chasseur. Caché ou à pas de loup, on y échappe. `bot` : sa portée quand l'ordinateur joue.
+	-- Les lieux qui se dérèglent pendant la partie (Salon.luau, S.deriver). Labyrinthe : `murs` absents à la fois, refaits toutes les `rythme` secondes, seulement dans le dos des joueurs.
+	-- Bassins : l'eau monte toutes les `maree` secondes, reste `haute` secondes, et les pas portent `couvre` fois moins loin. Porte de trop : `chance` hors des Backrooms (elle y est dès que deux murs nus le permettent),
+	-- longueur du couloir au départ et au plus, `allonge` à chaque passage, `repos` entre deux passages d'un joueur, un grognement après `grogne` secondes, dehors après `patience`.
+	Derives = { murs = 4, rythme = { 26, 44 }, maree = { 45, 70 }, montee = 5, haute = 16, hauteur = 2.5, couvre = 0.55, chance = 0.5, longueur = { 42, 130 }, allonge = 18, repos = 25, grogne = 7, patience = 22 },
 	Revele = { portee = 60, bot = 40, duree = 4 },
 	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir
 	RechargeCourant = 45,
@@ -1547,14 +1551,12 @@ Frapper|Hit
 Boule|Bomb
 Lancer|Throw
 Trop lourd, tout craque|Too heavy, everything creaks
-On t'entend|They hear you
 Silencieux|Silent
 Tu brilles, il te voit !|You glow, it sees you!
 La peur te donne des ailes|Fear gives you wings
 {a}, ${b}, {n} places|{a}, ${b}, {n} slots
 Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
 Camionnette|Van
-Repéré !|Spotted!
 Avec un ami : +{n} % de pièces.|With a friend: +{n}% coins.
 Sans joueur chasseur : ordinateur niveau {a} sur {b}.|No hunter player: computer level {a} of {b}.
 Sans joueur chasseur : ordinateur niveau {a} sur {b}. Pièces x{c}.|No hunter player: computer level {a} of {b}. Coins x{c}.
@@ -2130,6 +2132,10 @@ Le parquet n'a rien demandé|The floor did nothing wrong
 {n} sauvetage|{n} save
 {n} gros lots|{n} jackpots
 Les traînées sont retirées : {n} pièces rendues|Trails are gone: {n} coins refunded
+Ce couloir n'était pas là tout à l'heure|That hallway wasn't there before
+L'eau monte. Elle couvre le bruit de tes pas|The water is rising. It covers your footsteps
+Derrière la porte, il n'y a qu'un mur|Behind the door, there's only a wall
+Le couloir t'a recraché|The hallway spat you out
 {n} gros lot|{n} jackpot
 {n} captures|{n} captures
 {n} coups|{n} hits

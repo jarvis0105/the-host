@@ -453,10 +453,10 @@ au("Endurance", function()
 	fondSouffle.Visible = e < 100 -- plein, il n'apprend rien
 end)
 local function majPas()
-	local a, porte = joueur:GetAttribute("Allure"), joueur:GetAttribute("Porte")
+	local porte = joueur:GetAttribute("Porte")
 	local seul = porte and porte:sub(-1) == "1"
 	local vu, fuite = joueur:GetAttribute("Revele"), joueur:GetAttribute("Fuite")
-	pasTexte.Text = vu and "Tu brilles, il te voit !" or seul and "Trop lourd, tout craque" or fuite and "La peur te donne des ailes" or a == "sprint" and "On t'entend" or "" -- marcher ou se faufiler : rien à dire
+	pasTexte.Text = vu and "Tu brilles, il te voit !" or seul and "Trop lourd, tout craque" or fuite and "La peur te donne des ailes" or "" -- courir s'entend, mais seulement s'il est à portée : ne jamais l'affirmer
 	teinter(pasBande, not vu and not seul and fuite and H.JAUNE or (vu or seul) and H.ROUGE or BLANC)
 end
 au("Allure", majPas)
@@ -582,14 +582,6 @@ end
 
 -- Le danger ne s'écrit pas : les bords, le cœur, le souffle et la caméra le disent (script Client).
 
--- Repéré : le cerf vient de nous entendre.
-local repereBande = bande(raton, "Repéré !", 36, UDim2.fromScale(0.5, 0.34), CENTRE, H.ROUGE)
-fondre(repereBande, 0, 1)
-function EFFETS.entendu()
-	fondre(repereBande, 0.04, 0)
-	bond(repereBande, 1.25)
-	task.delay(0.5, fondre, repereBande, 0.8, 1, Enum.EasingStyle.Quint)
-end
 -- Dépôt : la valeur s'envole vers les baluchons du haut.
 function EFFETS.livre(total)
 	if joueur:GetAttribute("Debutant") then

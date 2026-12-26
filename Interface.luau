@@ -1376,15 +1376,15 @@ UI.POSES = {
 	debout = { Waist = T(-7), Neck = T(7), LeftShoulder = T(9, 0, -7), RightShoulder = T(9, 0, 7), LeftElbow = T(12), RightElbow = T(16) },
 	tapi = { Root = T(-26), Waist = T(-34), Neck = T(56), LeftShoulder = T(78, 0, -14), RightShoulder = T(66, 0, 16), LeftElbow = T(8), RightElbow = T(16), LeftHip = T(112, 0, -14), RightHip = T(96, 0, 16), LeftKnee = T(-128), RightKnee = T(-118), LeftAnkle = T(42), RightAnkle = T(46) },
 	pantin = { Waist = T(-16), Neck = T(14), LeftShoulder = T(64, 0, -58), RightShoulder = T(58, 0, 62), LeftElbow = T(-4, 0, -40), RightElbow = T(-4, 0, 44), LeftWrist = T(-50), RightWrist = T(-54), LeftHip = T(12), LeftKnee = T(-24), RightHip = T(-2) },
-	approche = { Root = T(-8), Waist = T(-20), Neck = T(28), LeftShoulder = T(38, 0, -16), RightShoulder = T(30, 0, 20), LeftElbow = T(24), RightElbow = T(14), LeftHip = T(26), LeftKnee = T(-28), LeftAnkle = T(8), RightHip = T(-2), RightKnee = T(-10), RightAnkle = T(14) },
-	saut = { Root = T(-18), Waist = T(-20), Neck = T(38), LeftShoulder = T(108, 0, -16), RightShoulder = T(122, 0, 12), LeftElbow = T(30), RightElbow = T(38), LeftWrist = T(-34), RightWrist = T(-30), LeftHip = T(66), LeftKnee = T(-84), RightHip = T(-8), RightKnee = T(-34) },
+	approche = { Root = T(-8), Waist = T(-20), Neck = T(28), LeftShoulder = T(66, 0, -14), RightShoulder = T(52, 0, 18), LeftElbow = T(18), RightElbow = T(26), LeftWrist = T(-22), RightWrist = T(-26), LeftHip = T(26), LeftKnee = T(-28), LeftAnkle = T(8), RightHip = T(-2), RightKnee = T(-10), RightAnkle = T(14) },
+	saut = { Root = T(-18), Waist = T(-20), Neck = T(38), LeftShoulder = T(98, 0, -20), RightShoulder = T(86, 0, 24), LeftElbow = T(10), RightElbow = T(6), LeftWrist = T(-40), RightWrist = T(-34), LeftHip = T(66), LeftKnee = T(-84), RightHip = T(-8), RightKnee = T(-34) },
 	prise = { Waist = T(-12), Neck = T(12), LeftShoulder = T(74, 0, -12), RightShoulder = T(80, 0, 12), LeftElbow = T(52, 0, 12), RightElbow = T(46, 0, -12), LeftWrist = T(-24), RightWrist = T(-24) },
 }
 -- La fin, réglée sur chaque visage : { distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, tête levée }, à l'arrivée du saut puis à la morsure.
 UI.GUEULES = {
 	cerf = { { 4.6, -0.86, -0.3, 40, 4 }, { 2.35, -0.46, -0.3, 42, 5 } },
 	bouffon = { { 2.7, -0.36, -0.06, 42, 0 }, { 1.2, -0.36, -0.06, 54, 4 } },
-	creature = { { 3.2, -0.42, -0.1, 40, -2 }, { 1.3, -0.4, -0.08, 48, -4 } },
+	creature = { { 3.2, -0.42, -0.1, 40, -2 }, { 1.12, -0.44, -0.08, 50, -4 } },
 }
 -- Un temps : d durée · z sa distance (z2 : où il arrive) · pose · v gueule, 0 à 1 (v2) · fond, lampe : quelle lumière est allumée · noir : rien · vide : le couloir sans lui · son { numéro, volume, vitesse, début }
 local OS, GRELOT, RALE = 9119559518, 9113782484, 9113985466
@@ -1392,16 +1392,16 @@ local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creat
 local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
 UI.PEURS = {
 	complet = function(q) -- la planche : au bout, tout près, sur toi
-		return { { d = 0.16, noir = true }, { d = 0.95, z = 35, z2 = 34, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.6, z = 10.5, z2 = 9.8, pose = "approche", v = 0.2, lampe = 1 }, { d = 0.1, noir = true } }
+		return { { d = 0.16, noir = true }, { d = 0.95, z = 57, z2 = 54, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.6, z = 9, z2 = 8.2, pose = "approche", v = 0.2, lampe = 1 }, { d = 0.1, noir = true } }
 	end,
 	disparu = function(q) -- il était là. La lumière saute : plus personne
-		return { { d = 0.16, noir = true }, { d = 0.7, z = 34, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 1.2, 1.1 } }, { d = 0.85, vide = true, fond = 1, lampe = 0.6 }, { d = 0.12, noir = true } }
+		return { { d = 0.16, noir = true }, { d = 0.7, z = 56, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 1.2, 1.1 } }, { d = 0.85, vide = true, fond = 1, lampe = 0.6 }, { d = 0.12, noir = true } }
 	end,
 	marche = function(q) -- à chaque retour de la lumière, il a avancé
-		return { { d = 0.4, z = 35, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 0.9, 1.2 } }, { d = 0.36, z = 20, pose = "debout", fond = 1, lampe = 0.5 }, { d = 0.24, noir = true, son = { OS, 1.2, 1 } }, { d = 0.4, z = 10, pose = "approche", v = 0.3, lampe = 1 }, { d = 0.12, noir = true } }
+		return { { d = 0.4, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 0.9, 1.2 } }, { d = 0.36, z = 26, pose = "debout", fond = 1, lampe = 0.5 }, { d = 0.24, noir = true, son = { OS, 1.2, 1 } }, { d = 0.4, z = 8.8, pose = "approche", v = 0.3, lampe = 1 }, { d = 0.12, noir = true } }
 	end,
 	charge = function(q) -- il ne se cache pas : il court, du fond du couloir jusqu'à toi
-		return { { d = 0.5, z = 35, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.75, z = 34, z2 = 8, pose = "approche", court = true, fond = 1, lampe = 1, v = 0.1, v2 = 0.5, son = { OS, 1.4, 0.8 } } }
+		return { { d = 0.5, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.95, z = 56, z2 = 8, pose = "approche", court = true, fond = 1, lampe = 1, v = 0.1, v2 = 0.5, son = { OS, 1.4, 0.8 } } }
 	end,
 	nu = function() -- rien : la lampe s'éteint, et il est déjà en l'air
 		return { { d = 0.34, noir = true } }
@@ -1476,7 +1476,7 @@ function UI.articuler(double)
 	end
 end
 local SCENE = CFrame.new(0, 1800, 0) -- au milieu de rien : ni la carte, ni les autres joueurs, ni la pluie
-function UI.couloir(qui, plan) -- douze studs de haut, des piliers, une porte ouverte au fond sur la lumière. Lui regarde vers -Z, toi vers +Z
+function UI.couloir(qui, plan) -- soixante studs, des portes fermées des deux côtés, une seule ouverte au fond, sur la lumière. Lui regarde vers -Z, toi vers +Z
 	local c, autre, d = UI.COULOIRS[qui], UI.COULOIRS[plan or ""], Instance.new("Folder")
 	d.Name = "Couloir"
 	local mur, sol, bas = (autre or c).mur, (autre or c).sol, (autre or c).bas
@@ -1487,24 +1487,32 @@ function UI.couloir(qui, plan) -- douze studs de haut, des piliers, une porte ou
 		q.Anchored, q.CanCollide, q.CanTouch, q.CastShadow, q.Parent = true, false, false, true, d
 		return q
 	end
-	b(0, -0.5, 24, 14, 1, 64, sol)
-	b(0, 12.5, 24, 14, 1, 64, mur, 0.5)
+	b(0, -0.5, 32, 14, 1, 84, sol).Reflectance = 0.1 -- un sol humide : la lumière du fond y traîne
+	b(0, 12.5, 32, 14, 1, 84, mur, 0.5)
 	for _, s in { -1, 1 } do
-		for k = 0, 3 do -- le mur, en travées : à gauche, l'une d'elles manque
+		for k = 0, 5 do -- à gauche, une travée manque : de là vient une lumière rasante
 			if not (s < 0 and k == 1) then
 				b(s * 5.7, 6, k * 12, 1, 12, 12, mur, k * 0.06)
 				b(s * 5.1, 1.3, k * 12, 0.4, 2.6, 12, bas)
 			end
 			b(s * 4.7, 6, k * 12 + 6 - s * 1.5, 1.5, 12, 1.7, mur, 0.18) -- les piliers ne se répondent pas
 			b(s * 4.6, 0.7, k * 12 + 6 - s * 1.5, 1.9, 1.4, 2.1, bas)
+			if k > 1 then
+				b(s * 5.08, 4.2, k * 12 + 0.6, 0.3, 8.4, 4.4, bas, 0.45) -- les portes, fermées
+				b(s * 4.98, 8.7, k * 12 + 0.6, 0.6, 0.6, 5.6, bas)
+				b(s * 4.98, 4.3, k * 12 - 1.9, 0.6, 8.6, 0.6, bas)
+				b(s * 4.98, 4.3, k * 12 + 3.1, 0.6, 8.6, 0.6, bas)
+			end
 		end
-		b(s * 4.3, 6, 41, 3.6, 12, 1, mur, 0.1) -- la porte du fond
-		b(s * 2.5, 4.7, 41, 0.5, 9.4, 1.4, bas)
+		b(s * 4.3, 6, 65, 3.6, 12, 1, mur, 0.1) -- la porte du fond
+		b(s * 2.5, 4.7, 65, 0.5, 9.4, 1.4, bas)
 	end
-	b(0, 10.7, 41, 5.4, 2.6, 1, mur, 0.1)
-	b(0, 9.4, 41, 5.4, 0.5, 1.4, bas)
-	b(0, 6, 55, 16, 14, 1, mur) -- la pièce d'où vient la lumière
-	b(0, 11.6, 21, 11, 0.9, 1.2, bas)
+	for k = 1, 5 do -- des plafonniers morts
+		b(k % 2 == 0 and 0.5 or -0.3, 11.9, k * 12 - 3, 4.4, 0.25, 1.8, { rgb(96, 98, 100), "SmoothPlastic" })
+	end
+	b(0, 10.7, 65, 5.4, 2.6, 1, mur, 0.1)
+	b(0, 9.4, 65, 5.4, 0.5, 1.4, bas)
+	b(0, 6, 79, 16, 14, 1, mur) -- la pièce d'où vient la lumière
 	b(-5.4, 10.6, 12, 0.7, 2.8, 12, mur, 0.2)
 	local chaise = CFrame.new(3.1, 0.9, 27) * T(78, 40, 0) -- une chaise renversée
 	for _, q in { { 0, 0, 0, 1.9, 0.25, 1.9 }, { 0, 1.5, 0.85, 1.9, 2.8, 0.2 }, { -0.8, -1, -0.8, 0.22, 2, 0.22 }, { 0.8, -1, -0.8, 0.22, 2, 0.22 }, { -0.8, -1, 0.8, 0.22, 2, 0.22 }, { 0.8, -1, 0.8, 0.22, 2, 0.22 } } do
@@ -1521,10 +1529,20 @@ function UI.couloir(qui, plan) -- douze studs de haut, des piliers, une porte ou
 		return l, p
 	end
 	local feux = {}
-	feux.fond = lumiere("SpotLight", CFrame.lookAt(Vector3.new(0, 7, 53), Vector3.new(0, 4.4, 0)), { Color = c.fond, Brightness = 9, Range = 60, Angle = 62, Shadows = true, Face = Enum.NormalId.Front })
-	feux.piece = lumiere("PointLight", CFrame.new(0, 7, 49), { Color = c.fond, Brightness = 3.4, Range = 15 })
-	feux.flanc = lumiere("SpotLight", CFrame.lookAt(Vector3.new(-13, 7, 12), Vector3.new(6, 3, 17)), { Color = c.fond, Brightness = 5, Range = 34, Angle = 58, Shadows = true, Face = Enum.NormalId.Front })
+	feux.fond = lumiere("SpotLight", CFrame.lookAt(Vector3.new(0, 7, 77), Vector3.new(0, 4.4, 20)), { Color = c.fond, Brightness = 10, Range = 60, Angle = 62, Shadows = true, Face = Enum.NormalId.Front })
+	feux.piece = lumiere("PointLight", CFrame.new(0, 7, 72), { Color = c.fond, Brightness = 3.8, Range = 16 })
+	feux.flanc = lumiere("SpotLight", CFrame.lookAt(Vector3.new(-13, 7, 12), Vector3.new(6, 3, 17)), { Color = c.fond, Brightness = 6.5, Range = 36, Angle = 66, Shadows = true, Face = Enum.NormalId.Front })
 	return d, feux, lumiere
+end
+function UI.portes(double) -- la tête et ce qu'elle porte, visages compris : les morceaux assez grands pour se voir
+	local l = {}
+	for _, p in double:FindFirstChild("Details") and double.Details:GetChildren() or {} do
+		local quoi = p:IsA("BasePart") and p:GetAttribute("Membre")
+		if quoi and (OUVERTS[quoi] or quoi == "Machoire" or quoi == "Palais" or quoi == "Crocs" or quoi == "Bois") then
+			table.insert(l, p)
+		end
+	end
+	return l
 end
 function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart
 	local camera, partie = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
@@ -1540,6 +1558,10 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 	end
 	local qui, sculpte = double:GetAttribute("Chasseur") or "cerf", double:GetAttribute("Sculpte")
 	local c, doux = UI.COULOIRS[qui], not UI.secousses
+	local arme = double:FindFirstChild("Hache", true)
+	if arme then
+		arme:Destroy() -- les mains nues : ce sont elles qui viennent vers toi
+	end
 	local bouger = UI.articuler(double)
 	bouger(SCENE, {}, 0, 2)
 	if not sculpte then -- encore en cubes : il se déplace d'un bloc, gueule ouverte
@@ -1589,14 +1611,14 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 
 	-- La scène, et l'image : tout est rendu tel quel à la fin.
 	local decor, feux, lumiere = UI.couloir(qui, partie and partie:GetAttribute("Plan"))
-	local lampe, porteur = lumiere("SpotLight", CFrame.identity, { Color = c.lampe, Brightness = 0, Range = 42, Angle = 86, Shadows = true, Face = Enum.NormalId.Front })
+	local lampe, porteur = lumiere("SpotLight", CFrame.identity, { Color = c.lampe, Brightness = 0, Range = 34, Angle = 82, Shadows = true, Face = Enum.NormalId.Front })
 	local reflet, pres = lumiere("PointLight", CFrame.identity, { Color = c.fond:Lerp(Color3.new(1, 1, 1), 0.45), Brightness = 0, Range = 9 })
 	decor.Parent = workspace
 	local flou, teinte = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect")
 	flou.Name, flou.Size, flou.Parent = "Peur", 0, Lighting
 	teinte.Name, teinte.Contrast, teinte.Saturation, teinte.TintColor, teinte.Parent = "Peur", 0.22, c.sat, c.teinte, Lighting
-	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd }, {}
-	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd = rgb(7, 7, 10), rgb(7, 7, 10), 0, 0, 100000
+	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
+	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(7, 7, 10), rgb(7, 7, 10), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend la couleur du fond
 	for _, g in ecran:GetChildren() do -- ni plan, ni points, ni sac : rien entre lui et toi
 		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" then
 			cachees[g], g.Enabled = true, false
@@ -1607,7 +1629,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 	camera.CameraType = Enum.CameraType.Scriptable
 
 	local ok, erreur = pcall(function() -- quoi qu'il arrive, l'écran, la lumière et la caméra reviennent
-		local oeil, horloge, puissance = Vector3.new(0, 4.7, 0), 0, 0
+		local oeil, horloge, puissance = Vector3.new(0, 3.9, 0), 0, 0
 		local function montrer(cf, champ)
 			camera.CFrame, camera.FieldOfView = SCENE * cf, champ
 			porteur.CFrame = camera.CFrame * CFrame.new(0.5, -0.8, 0.3) * T(1.5, 0.8)
@@ -1618,7 +1640,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 		end
 		local function allumer(fond, main)
 			feux.fond.Enabled, feux.piece.Enabled, feux.flanc.Enabled = fond > 0, fond > 0, fond > 0 or main > 0
-			puissance = main * 5
+			puissance = main * 3.4
 			lampe.Brightness = puissance
 		end
 		local function jouer(pas, mouvement)
@@ -1662,14 +1684,14 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 					bouger(SCENE * CFrame.new(0, 0, z), pose, tique, machoire)
 					bouger(SCENE * CFrame.new(0, SCENE.Y - hauteur(), z), pose, tique, machoire) -- les pieds au sol, quelle que soit la pose
 				end
-				local but = Vector3.new(0, 4.6, 30)
+				local but = Vector3.new(0, 4.6, 55)
 				if not pas.vide then
 					but = SCENE:PointToObjectSpace(regard())
-					but = Vector3.new(0, 4.7 + (but.Y - 4.7) * 0.72, but.Z)
+					but = Vector3.new(0, oeil.Y + (but.Y - oeil.Y) * 0.72, but.Z)
 				end
 				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06, 0) -- c'est toi qui trembles
 				flou.Size = pas.court and 2 + u * 6 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
-				montrer(CFrame.lookAt(oeil + souffle, but), (pas.lampe or 0) >= 1 and 58 or 32)
+				montrer(CFrame.lookAt(oeil + souffle, but), (pas.lampe or 0) >= 1 and 56 or 24)
 			end)
 		end
 		-- Le saut, puis la gueule. Le cri part avec lui.
@@ -1678,7 +1700,25 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 		end
 		UI.son(sons.os, 0.9)
 		secouer()
-		local G, mordu = UI.GUEULES[qui], false
+		local G, mordu, cote = UI.GUEULES[qui], false, math.random() < 0.5 and -1 or 1 -- la tête se penche, d'un côté ou de l'autre
+	-- Le flou qui file vers les bords : Roblox n'en a pas, alors deux échos transparents de sa tête, un peu plus grands, partent du centre de l'image.
+	local echos = {}
+	for _, p in sculpte and not doux and UI.details and decor and UI.portes(double) or {} do
+		for k = 1, 2 do
+			local e = p:Clone()
+			e:ClearAllChildren()
+			e.Name, e.CastShadow, e.Parent = "Echo", false, decor
+			table.insert(echos, { e, p, k, p.Size })
+		end
+	end
+	local function filer(force, distance) -- `force` : de combien ils s'écartent
+		local centre = SCENE * Vector3.new(0, oeil.Y, distance)
+		for _, e in echos do
+			local k = 1 + force * e[3]
+			e[1].Size, e[1].CFrame = e[4] * k, e[2].CFrame.Rotation + centre + (e[2].Position - centre) * k
+			e[1].Transparency = e[2].Transparency > 0.5 and 1 or 0.48 + 0.16 * e[3]
+		end
+	end
 		local function tenir(distance, bas, dessus, leve, pose, ouvre, machoire, monte) -- son visage exactement là, devant la caméra
 			UI.visage(visages, ouvre)
 			bouger(SCENE, pose, leve, machoire)
@@ -1692,10 +1732,11 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 			local k = u * u
 			local loin = 9.5 + (G[1][1] - 9.5) * k
 			local cf = tenir(loin, G[1][2], G[1][3], G[1][5], UI.POSES.saut, 0.25 + 0.35 * u, 8 + 16 * u, (1 - k) * 0.8)
-			flou.Size = doux and 3 or 4 + 9 * math.sin(u * math.pi)
+			flou.Size = doux and 3 or 2 + 5 * math.sin(u * math.pi)
 			reflet.Brightness = u * 0.7
 			pres.CFrame = SCENE * CFrame.new(oeil + Vector3.new(0, -1.1, 0.5))
-			montrer(cf * T(0, 0, doux and 0 or 7 * math.sin(u * math.pi)), 74 + (G[1][4] - 74) * k)
+			filer(0.03 + 0.05 * u, loin)
+		montrer(cf * T(0, 0, doux and 0 or 6 * u * cote), 74 + (G[1][4] - 74) * k)
 		end)
 		jouer({ d = 0.95, lampe = 1, fond = 1 }, function(u, t)
 			local k = math.clamp((t - 0.22) / 0.5, 0, 1)
@@ -1715,8 +1756,9 @@ function UI.jumpscare(rideau, source, sons, f, secouer) -- rideau(vrai) : l'écr
 			end
 			local cf, pente = tenir(entre(1), entre(2), entre(3), entre(5), UI.POSES.prise, ouvre, n)
 			local force = doux and 0 or mordu and 4.2 or 3 * math.max(1 - t * 2, 0.25)
-			flou.Size = doux and 1 or math.max(9 - t * 40, 0) + (t > 0.62 and (t - 0.62) * 34 or 2.4)
-			montrer(cf * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, math.deg(math.atan(pente)) + (math.random() - 0.5) * force), entre(4) + (doux and 0 or 6 * math.max(1 - t * 5, 0)))
+			filer(0.035 + 0.04 * math.max(1 - t * 4, 0) + (t > 0.62 and (t - 0.62) * 0.16 or 0), entre(1))
+		flou.Size = doux and 1 or math.max(9 - t * 40, 0) + (t > 0.62 and (t - 0.62) * 34 or 1)
+			montrer(cf * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, math.deg(math.atan(pente)) + (doux and 0 or (6 + 9 * k) * cote) + (math.random() - 0.5) * force), entre(4) + (doux and 0 or 6 * math.max(1 - t * 5, 0)))
 		end)
 	end)
 	if not ok then
