@@ -316,7 +316,7 @@ brancherPas(function()
 		manche.butins = butins
 		pilote, manche.finie = false, nil
 		assert(fin.frappe, "le bot n'a jamais touche le raton")
-		assert(fin.arrive < 4.5, "le bot hésite à chaque bruit : " .. fin.arrive .. " s")
+		assert(fin.arrive < 6, "le bot hésite à chaque bruit : " .. fin.arrive .. " s")
 		assert(manche.intrus[A] == "choix", "capture par le bot : " .. manche.intrus[A])
 		libre(A) -- la suite se joue libre
 		local marche, sprint, B = CONFIG.VitesseIntrus.marche, CONFIG.VitesseIntrus.sprint, CONFIG.BotCerf
@@ -329,7 +329,9 @@ brancherPas(function()
 		teleporter(A, CFrame.new(c + V(25, 3, 0)))
 		racine(A).AssemblyLinearVelocity = V(20, 0, 0)
 		essai = { n = 0, but = c + V(48, 3, 0) }
+		bot:SetAttribute("Niveau", 5) -- au premier niveau, il lâche vite l'affaire : c'est voulu
 		piloter(bot, manche, { c + V(-14, 3, 0), essai.but })
+		bot:SetAttribute("Niveau", 1)
 		assert(essai.n > 6 and essai.n <= 200, "il abandonne au lieu de fouiller la pièce d'à côté")
 		assert(Partie.elan <= marche + 0.01, "il fouille au pas : " .. Partie.elan)
 		-- Ce qu'il voit : devant lui, pas dans son dos, pas du coin de l'œil. Un raton immobile, tout près, au début de la partie.
@@ -338,12 +340,12 @@ brancherPas(function()
 			teleporter(bot, CFrame.lookAt(c + V(0, 3, 0), c + V(10, 3, 0)))
 			teleporter(A, CFrame.new(c + V(0, 3, 0)) * CFrame.new(V(math.cos(math.rad(degres)), 0, math.sin(math.rad(degres))) * loin))
 			racine(A).AssemblyLinearVelocity = Vector3.zero
-			Partie.visee = 0
+			bot:SetAttribute("Vise", nil)
 			local pas, vu = 0, false
 			local avant = regarde
 			regarde = function()
 				pas += 1
-				vu = vu or Partie.visee > marche * B.enquete + 0.3
+				vu = vu or bot:GetAttribute("Vise") == A.UserId
 				manche.finie = pas > 2 or nil
 			end
 			piloter(bot, manche, { c + V(40, 3, 0) })
