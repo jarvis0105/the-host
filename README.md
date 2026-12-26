@@ -2,14 +2,14 @@
 
 *Ancien nom : Trash Bandits, abandonné parce qu'un autre jeu Roblox le porte déjà. Le dépôt, le fichier de la place et les magasins de sauvegarde gardent les anciens noms.*
 
-Jeu Roblox d'horreur-comédie en multijoueur : **un chasseur monstrueux contre un à quatre ratons voleurs**, joués par de vraies personnes ; seul, on affronte un chasseur joué par l'ordinateur. Le but des ratons tient en une phrase : **tenir trois minutes dans la maison, et en sortir avec le plus de butin possible**. Le chasseur, lui, doit les attraper tous avant 0:00.
+Jeu Roblox d'horreur-comédie en multijoueur : **un chasseur monstrueux contre une bande de ratons voleurs**. Le but des ratons tient en une phrase : **tenir jusqu'à 0:00 dans la maison, et en sortir avec le plus de butin possible**. Le chasseur, lui, doit les attraper tous avant. De un à cinq joueurs ; quand on est peu, l'ordinateur complète.
 
 **Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire). Sources et licences : [CREDITS.md](CREDITS.md).
 
-![Le hall, image calculée hors de Roblox](apercus/hall-78.jpg)
+![Le hall et les écrans, images calculées hors de Roblox](apercus/ecrans-79.jpg)
 
 ## Ouvrir le jeu
-Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un raton contre l'ordinateur ; choisis « Plutôt chasseur » dans Ma partie pour être le chasseur, sans adversaire. À plusieurs : onglet Test → Clients et serveurs.
+Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un raton contre l'ordinateur ; « Jouer le chasseur », au hall, te donne trois ratons de l'ordinateur à attraper. À plusieurs : onglet Test → Clients et serveurs.
 
 ## Où va chaque script
 | Fichier | Emplacement dans Studio | Type | Rôle |
@@ -37,24 +37,24 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | Saut, puis Saut en l'air | Plonger : passer sous son bras (coûte du souffle) | 1 | Flair : traces fraîches, et les ratons proches brillent |
 | E | Voler, soulever ou poser le gros lot, se cacher | 2 | Charge (gare aux murs) |
 | Clic | Lancer ce qu'on a ramassé | 3 | Piège à loup (3 au plus) |
-| F | Lampe | 4 | Cadenas sur le butin proche |
+| | | 4 | Cadenas sur le butin proche |
 | | | 5 | Embuscade : silence total |
 
 | Au hall | |
 |---|---|
 | I, G, T | Inventaire, Boutique, Tâches |
-| P | Ma partie : lieu, raton, rôle, difficulté, salon privé |
+| P | Mon raton : classe, rôle, difficulté, salon privé |
 | L | Regarder la partie en cours, ou revenir au hall |
 | B | Emotes |
 | M | Menu ; en partie, la pause (la partie continue) |
 
-**Ratons sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes, la lampe et ce qu'on ramasse. Les classes gardent leur avantage permanent.
+**Ratons sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. Les classes gardent leur avantage permanent.
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le raton se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
 Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 
-**Lieu et difficulté** : au hall, chacun vote pour un lieu, sur les trois photos du haut ou au pied d'une statue ; le plus demandé gagne. Sans aucun vote, une toute première partie se joue au manoir, les autres au hasard. Le choix suit le joueur dans un salon privé. Si un lieu ne se construit pas, la partie part au manoir et l'écran le dit. Trois lieux : le manoir, un manoir de chasse ([images](apercus/manoir-35.jpg)) où les traces durent plus longtemps s'il neige ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent le chasseur bot, le nombre d'objets et les pièces des ratons ; la durée reste de trois minutes. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
+**Lieu et difficulté** : au hall, chacun vote pour un lieu, sur les trois photos du haut ou au pied d'une statue ; le plus demandé gagne. Sans aucun vote, une toute première partie se joue au manoir, les autres au hasard. Le choix suit le joueur dans un salon privé. Si un lieu ne se construit pas, la partie part au manoir et l'écran le dit. Trois lieux : le manoir, un manoir de chasse ([images](apercus/manoir-35.jpg)) où les traces durent plus longtemps s'il neige ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent le chasseur bot, le nombre d'objets et les pièces des ratons ; la durée ne dépend que du nombre de joueurs. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
 
 **Chasseurs** : le cerf au manoir. Mêmes force, vitesse et touches pour les autres. Chacun a ses boutons, sa couleur, son piège (à loup, boîte à ressort, flaque noire) et sa façon d'attacher le butin (cadenas, gros nœud, moisissure), mais les touches 1, 3 et 4 font la même chose ; seules la 2 et la 5 agissent autrement (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
 | | 2 | 5 |
@@ -73,7 +73,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Vestiaire sculpté** ([images](apercus/vestiaire-64.jpg)) : les costumes et chapeaux des ratons, dans `modeles/monstres/vestiaire.glb`, faits par `python3 outils/sculpture/vestiaire.py`. Pour les renvoyer : la même action, avec « vestiaire vestiaire_usure », puis recopier les numéros dans `Modeles3D` et `UsureVestiaire`. À 0, les costumes en blocs reviennent.
 
-**Pattes et lampe du raton** ([images](apercus/mains-72.jpg)) : `modeles/monstres/mains.glb`, fait par `python3 outils/sculpture/poignes.py <dossier>`. Même envoi, avec « mains », numéro dans `Modeles3D`. À 0, les anciennes mains reviennent.
+**Pattes du raton** ([images](apercus/mains-72.jpg)) : `modeles/monstres/mains.glb`, fait par `python3 outils/sculpture/poignes.py <dossier>`. Même envoi, avec « mains », numéro dans `Modeles3D`. À 0, les anciennes mains reviennent. La lampe du lot ne sert plus.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
@@ -97,11 +97,11 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([images](apercus/hud-74.jpg)) : des mots fins et des traits, sans plaque ; chaque chose ne s'affiche que quand elle sert.
+**HUD** ([images](apercus/ecrans-79.jpg)) : des mots fins et des traits, sans plaque ; ni plan, ni liste de joueurs. Chaque chose ne s'affiche que quand elle sert.
 
-**Menus** ([images](apercus/menus-73.jpg)) : le papier se lit, le ruban se clique, le surligneur dit ce qui est choisi. Les matières sont dans `modeles/interface`, faites par `python3 outils/interface.py`. Même envoi que les modèles, avec « interface », numéros dans `Images`. À 0, une couleur unie.
+**Menus** ([images](apercus/ecrans-79.jpg)) : cartes sombres, une seule police (Montserrat), l'ambre pour agir. Composants : `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
 
-**Écrans de fin** ([images](apercus/ecrans-54.jpg)) : dix illustrations dans `modeles/ecrans`. Pour en renvoyer une : la même action que les modèles, avec « ecrans » ou « ecran_victoire », puis recopier le numéro dans `Affiches` (`Config.luau`). À 0, l'ancienne scène en cubes revient.
+**Résultat** : une petite carte en bas, sept secondes, qui ne bloque rien (`UI.resultat`). Les grands écrans de victoire, de défaite et « Il t'a eu » n'existent plus ; leurs illustrations servent encore de secours au jumpscare.
 
 **Tableaux** : huit peintures à l'huile (`modeles/tableaux`), faites par nos scripts d'après les vrais modèles (`outils/tableaux`). En ligne depuis la version 33.1. Pour en renvoyer un : la même action que les modèles, avec « tableaux », puis recopier les numéros dans `Tableaux` (`Config.luau`). À 0, les anciens tableaux en 3D restent.
 
@@ -111,7 +111,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Hall** ([images](apercus/hall-78.jpg)) : une seule grande salle de manoir. En face, la porte rouge entre deux escaliers, la galerie et son vitrail, et une statue par chasseur : E à ses pieds vote pour son lieu. À l'ouest la boutique ; à l'est la garde-robe, les tâches et le classement ; au sud la cheminée, le cadeau et le salon privé. Environ 1 200 pièces, contre 6 220 pour l'ancienne décharge. Tout est dans `place` (`Hub.luau`), les matières dans `P.vieillir` (`Partie.luau`). Ne pas y remettre de bibelots.
 
-**Les parties s'enchaînent** ([écrans](apercus/ecrans-78.jpg)) : dès qu'on arrive au hall, on joue la prochaine. Vote et compte à rebours (8 s seul, 20 s à plusieurs, `Entracte`), partie, bilan, et on recommence. « Pause » laisse passer son tour ; seul, le départ attend qu'on ait fermé sa fenêtre. Un nouveau venu lit d'abord une page.
+**Les parties s'enchaînent** ([écrans](apercus/ecrans-78.jpg)) : dès qu'on arrive au hall, on joue la prochaine. Vote et compte à rebours (5 s seul, 15 s à plusieurs, `Entracte`), partie, résultat, et on recommence. « Pause » laisse passer son tour ; seul, le départ attend qu'on ait fermé sa fenêtre. Un nouveau venu lit d'abord une page.
 
 **Chance d'être le chasseur** : affichée en pour cent, et c'est la vraie (`P.choisirCerf`). Elle monte tant qu'on ne l'a pas été, retombe à zéro juste après, triple si on le demande, tombe au quart si on n'en veut pas. « Être le prochain » (400 pièces) l'assure. L'ordinateur garde 30 % des parties à plusieurs si personne ne veut le rôle.
 
@@ -119,7 +119,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Le break du cerf** : dans la rue, secouer sa voiture (E) lance son alarme trois secondes plus tard. Elle attire le chasseur dehors ; une fois par minute. Réglages : `Break`.
 
-**Lampe (F)** : elle éclaire loin et entoure ce que son faisceau touche, le butin en or, les pièges à loup en rouge, jamais à travers un mur. Le cerf la voit.
+**Plus de lampe torche** : les lieux sont un peu plus clairs, une faible lueur froide suit la vue, le butin proche se cerne d'or (38 studs) et les pièges de rouge (22 studs).
 
 **Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre sans bruit, courir la fait claquer ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
@@ -160,15 +160,18 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
  **V** sert à parler si tu as choisi « Touche V ».
 
 ## Règles
-- **Le but** : trois minutes à tenir (`Duree`). À 0:00, ceux qui sont encore debout s'enfuient avec le convoi, et ce qu'ils ont dans leur sac compte aussi. Tout le monde pris avant : le chasseur gagne.
+- **Le but** : tenir jusqu'à 0:00. **La durée dépend du nombre de joueurs** : 2 min seul, puis 2 min 30, 3 min, 3 min 30 et 4 min à cinq (`Durees`). À 0:00, ceux qui sont encore debout s'enfuient avec le convoi, et ce qu'ils ont dans leur sac compte aussi. Tout le monde pris avant : le chasseur gagne.
+- **Peu de joueurs** : à un ou deux ratons, l'ordinateur ajoute des copains pour être trois (Gus, Nono, Zouzou…). Ils volent le petit butin, fuient, crient, et se font prendre : ils occupent le chasseur. Seul, on peut aussi être le chasseur, contre trois d'entre eux. À deux vrais joueurs face à face, le raton a une vie de plus (`ReleveSeul`). Réglages : `Complices` ; `bande = 0` les retire.
 - **Le départ** : les ratons ont 12 s d'avance (`DelaiProprio`), affichées à l'écran ; puis il crie, et il chasse.
-- **La dernière minute** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le raton le plus proche, sauf s'il est caché (`Derniere`, `Flaire`).
-- **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant la dernière minute. Réglages : `Berceuse`.
+- **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le raton le plus proche, sauf s'il est caché (`Flaire`).
+- **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
-- **Pris** ([écran](apercus/ecrans-78.jpg)) : le jumpscare, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis pourquoi il t'a eu et deux choix. **Se relever**, une seule fois par partie, près des camionnettes, sans son sac (`Releves` ; un flacon de sels de la boutique en donne une de plus) ; ou **regarder**. Sans réponse en 8 s, on se relève.
+- **Pris** ([images](apercus/morts-79.jpg)) : le jumpscare, la mise à mort, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis on se retrouve debout près des camionnettes, sans son sac : une fois par partie, deux avec un flacon de sels (`Releves`). Aucun écran, aucun bouton. Ensuite, on regarde les autres.
+- **Mises à mort** : la tête et la colonne qui se dévissent, le raton lancé contre l'écran, ou avalé tout rond. Le chasseur la voit de ses yeux, les copains proches aussi. **Façon dessin animé, exprès** : os blancs, étoiles, bruit de bouchon, ni chair ni sang ; Roblox réserve la violence réaliste aux adultes. Tirage : `Mises` ; gestes : `UI.MORTS` (`Interface.luau`) ; contrôle : `node test_morts.mjs`.
+- **Voix des ratons** : chaque classe a ses cris, quand elle a peur, vole ou se fait prendre (`Cris`). Les sons sont dans `modeles/effets`.
 - **Éliminé** : on regarde ceux qui tiennent encore, on change de joueur avec les flèches, et on fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
 - De 1 à 5 joueurs : quatre ratons au plus, et un chasseur.
-- **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs, et un de plus par copain : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), sans jamais rattraper un raton qui sprinte sac vide ; un sac plein ou un souffle à bout suffisent à se faire prendre. À mesure que son niveau monte, il entend et voit plus loin, cherche plus longtemps et ruse davantage, et les ratons gagnent 4 % de pièces de plus par niveau. Il voit devant lui, rien dans le dos ni à travers les murs. **Il s'acharne sur un seul raton** (`tenace`) : les autres en profitent. Une ronde sur cinq passe dehors. Mesuré sur environ 150 parties simulées : seul, un débutant tient une fois sur deux au niveau 1 ; un bon joueur, 100 %, 83 %, 67 % et 50 % aux niveaux 1, 4, 7 et 10 ; à quatre débutants, la moitié est encore debout à la fin. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
+- **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs, et un de plus par copain : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), sans jamais rattraper un raton qui sprinte sac vide ; un sac plein ou un souffle à bout suffisent à se faire prendre. À mesure que son niveau monte, il entend et voit plus loin, cherche plus longtemps et ruse davantage, et les ratons gagnent 4 % de pièces de plus par niveau. Il voit devant lui, rien dans le dos ni à travers les murs. **Il s'acharne sur un seul raton** (`tenace`) : les autres en profitent. Une ronde sur cinq passe dehors. Mesuré avec les copains sur des parties simulées, 24 par réglage : seul, un débutant tient 79 % du temps au niveau 1 ; un bon joueur, 83 % au niveau 4 et 62 % au niveau 10. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
 - Dès qu'un raton charge du butin, la camionnette file vers l'horizon avec un raton au volant, puis revient. À 0:00, c'est la fuite, un film de 11 s : les ratons sautent à l'arrière, le cerf les poursuit et prend un sac poubelle dans la figure. Si tu changes sa durée, `Route.film` dans `Config.luau` fait attendre le bilan.
 - **Touché par un objet lancé**, le chasseur se protège ([image](apercus/effroi-72.jpg)) : la Créature lève une jambe et se cache derrière ses mains (`Poses`).
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
@@ -177,7 +180,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - Le **gros lot**, un par lieu : piano à queue ou ours empaillé au manoir, trône du roi, distributeur. Il vaut 150 pièces et compte pour deux objets, mais ne rentre dans aucun sac : on le porte. Seul, on avance au pas et tout craque ; un copain prend l'autre bout (E) et on marche presque normalement, sans courir. Un coup, une cachette, ou plus de 12 studs entre les deux, et on lâche. Livré à deux, chacun touche la somme entière. Réglages : `GrosLot` dans `Config.luau`, modèles dans `GROS` (`Partie.luau`).
 - Le **Diadème maudit** (un par manche) remplit un sac entier mais compte double ; le cerf est prévenu quand on le prend.
 - Chaque livraison soigne une blessure et rend tout le souffle. Avec un copain dans le cercle, elle vaut 25 % de plus.
-- **Toucher, c'est prendre.** Dès que le chasseur touche un raton (4,6 studs, sans mur entre eux), c'est le jumpscare : ni coup, ni raton à terre. Caché, on ne risque rien. Un joueur chasseur peut aussi donner un coup de hache, qui porte un peu plus loin. Un piège à loup blesse ; au deuxième, on est pris. En haut à gauche, un point par raton : blanc, il va bien ; rouge, blessé ; ambre, pris ; éteint, éliminé. Réglages : `CaptureDirecte` et `Contact` dans `Config.luau`.
+- **Toucher, c'est prendre.** Dès que le chasseur touche un raton (4,6 studs, sans mur entre eux), c'est le jumpscare : ni coup, ni raton à terre. Caché, on ne risque rien. Un joueur chasseur peut aussi donner un coup de hache, qui porte un peu plus loin. Un piège à loup blesse ; au deuxième, on est pris. Réglages : `CaptureDirecte` et `Contact` dans `Config.luau`.
 - **Le plongeon** : Saut une seconde fois en l'air. Une poussée à plat, un quart du souffle, et un instant où il ne peut pas te prendre. On ne peut pas l'enchaîner. Réglages : `Plongeon`.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le chasseur entend un raton qui passe dessus ; le raton entend le chasseur, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. On n'y respire que 14 s (un trait se vide à l'écran), et il faut 8 s avant la suivante. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le chasseur peut fouiller avec E. Réglages : `Cachette`.
@@ -208,7 +211,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 1. Fichier → Publier sur Roblox. Nombre maximum de joueurs : **5**.
 2. Paramètres du jeu → Sécurité → **activer l'accès aux API** (sauvegarde).
 3. Paramètres du jeu → Communication → **activer le micro**. Seuls les comptes autorisés par Roblox ont la voix.
-4. Remplir le questionnaire de contenu en déclarant le **sang** (cartoon) et la **peur**.
+4. Remplir le questionnaire de contenu en déclarant la **violence** (mises à mort façon dessin animé), le **sang** (cartoon) et la **peur**. [Règles de Roblox](https://create.roblox.com/docs/en-us/production/promotion/content-maturity.md).
 5. Classement : dans le Creator Hub, déclarer le magasin ordonné `TrashBandits_Butin` pour l'onglet Global de Roblox. Le panneau du hub marche sans cela.
 
 ## Achats en Robux

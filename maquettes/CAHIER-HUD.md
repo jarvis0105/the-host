@@ -3,9 +3,9 @@
 Code : `Hud.client.luau` (les écrans), `Interface.luau` (police, couleurs, dessins), `Client.client.luau` (boutons au doigt).
 Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni événement, ni attribut côté serveur.
 
-## Règles communes en partie (version 74, « minimaliste, premium »)
+## Règles communes en partie (version 79)
 - **Rien ne s'affiche s'il ne sert pas maintenant.** Souffle plein, sac vide, copains en forme, consigne déjà lue : l'écran se vide.
-- Ni plaque, ni papier, ni ruban, ni portrait. Un léger fondu sombre derrière la consigne et le sac ; seul le plan a un fond.
+- Ni plaque, ni plan, ni liste de joueurs, ni portrait. Un léger fondu sombre derrière la consigne et le sac.
 - Une police, Montserrat, en 34, 27, 20 et 17. Des traits de 3 px. Marge de 28 px.
 - Une information ne se dit qu'une fois : des traits **ou** un nombre.
 - Blanc = information. Ambre = butin, copain pris. Rouge = danger. Gris = fini ou secondaire.
@@ -18,7 +18,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Autour du centre | Un arc par bruit entendu dans le dos ou sur le côté (trois au plus, quatre secondes), avec sa distance ; rien si le bruit est devant : la maison le montre déjà | effets `bruit` et `leurre` |
 | Haut centre | Temps (rouge à la fin) ; dessous, ratons encore debout et valeur déjà sortie, en négatif | `Reste`, `Libres`, `Argent` |
 | Haut gauche | Le nom du chasseur ; dessous, trois barres : un raton est près | `Proximite` |
-| Haut droite | Les mêmes points et les mêmes noms que chez les ratons ; dessous, la consigne | `Statut`, `DeboutA` |
+| Haut droite | La consigne, huit secondes | `Consigne` |
 | Bas centre | Cinq capacités, aux noms, icônes et couleur du chasseur (`Chasseurs`, `Config.luau`) ; leurs explications pendant les douze secondes d'avance seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
 | Dans la maison | Lueur ambre d'un raton au sac plein ou qui porte le gros lot ; rien s'il est caché | `Sac`, `SacMax`, `Porte`, `Statut`, `Cache` |
 | Départ | « Tu les laisses entrer », petit compte à rebours | `Reveil` |
@@ -26,10 +26,10 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 ## Ratons : les mêmes traits, sans dessin
 | Zone | Contenu | Lit |
 |---|---|---|
-| Haut gauche | Un point par raton, le mien d'abord : blanc, rouge blessé, ambre pris, éteint éliminé ; un nom seulement s'il lui arrive quelque chose | `Vie`, `Statut` |
+| Haut gauche | Rien | |
 | Haut centre | Temps ; dessous, la somme déjà sortie, en ambre ; au début, « Il part en chasse dans n s » | `Reste`, `Argent`, `Lache` |
 | Tout l'écran | Gauche, droite et haut ambre quand le cerf approche, rouges quand il est là, avec un éclair et une caméra saccadée. Rien en bas, pas de dessin. | `Danger` |
-| Haut droite | Plan ; dessous, la consigne, ambre quand c'est une aide : pour un raton, toujours là, elle dit quoi faire maintenant (chercher, livrer, sac plein) ; pour le chasseur, huit secondes. L'aide des premières parties prend sa place 10 s. | positions, `Sac`, `Consigne` |
+| Haut droite | La consigne, ambre quand c'est une aide. L'aide des premières parties prend sa place 10 s. | `Sac`, `Consigne` |
 | Bas gauche | Flèche et distance de la camionnette, si le sac n'est pas vide ou si on porte le gros lot | position, `Porte` |
 | Bas centre | Le souffle ; dans une cachette, l'air qui reste ; un mot sur le bruit seulement en portant seul le gros lot ; « Lancer » si j'ai un objet | `Endurance`, `Air`, `Porte`, `Projectile` |
 | Bas droite | Le sac : la valeur et un trait par place, ambre quand il est plein, effacés quand il est vide. Le nom du gros lot reste au-dessus tant qu'on le porte. | `Sac`, `SacMax`, `Porte` |
@@ -40,17 +40,14 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 ## Téléphone
 - Boutons ronds de 53 px (62 px pour l'action principale), en deux arcs autour du **saut de Roblox**, qu'il ne faut jamais recouvrir. Réglages : `arc` et `angle` dans `creerAction`, `Client.client.luau`.
 - Recharge : un anneau de traits autour du bouton, les secondes au centre.
-- **La même grille que l'ordinateur** : équipe en haut à gauche, temps au centre, plan à droite. Deux écarts, à cause des pouces : le sac se range sous le plan, la flèche de la camionnette disparaît (le plan suffit).
+- **La même grille que l'ordinateur**, flèche de la camionnette comprise.
 
 ## Menus et hub
-- **L'écran du hall** ([image](../apercus/ecrans-78.jpg)) : en haut, où l'on va et quand (trois photos, une voix chacune, le compte à rebours, ou la partie en cours et « Regarder ») ; en bas, Inventaire, Boutique, Tâches ; à gauche, la partie et la chance d'être le chasseur ; à droite, les pièces, le cadeau, les emotes et les amis. Chaque touche est écrite sur son étiquette, au clavier seulement. Rien au milieu.
-- La fenêtre : une chemise kraft, le titre sur son onglet, une feuille dedans. Composants dans `Interface.luau`, ne pas refaire un style dans un menu : `UI.feuille`, `UI.filet`, `UI.regle`, `UI.choix`, `UI.bouton`, `UI.bande`, `UI.tampon`, `UI.imprime`.
-- Un seul ruban jaune par écran, pour l'action principale.
-- Les images 3D sont des photos au bord blanc (`cliche`, `Menu.client.luau`), légèrement de travers ; un trombone au plus par feuille.
-- Icônes à l'encre sur le papier. En couleur seulement dans les vignettes de la boutique, où la couleur distingue deux skins.
-- Un tampon se réserve à un résultat : rareté, « Payée », « Pris », « À toi ! ».
-- Le ruban jaune et noir est réservé à la page Admin.
+- **L'écran du hall** ([image](../apercus/ecrans-79.jpg)) : en haut, où l'on va et quand (trois lieux, une voix chacun, le compte à rebours, ou la partie en cours et « Regarder ») ; en bas, Raton, Inventaire, Boutique, Tâches ; à gauche, le niveau et la chance d'être le chasseur ; à droite, les pièces, le cadeau, la pause, les emotes et les amis. **Aucun bouton pour jouer** : la partie part toute seule. Rien au milieu.
+- La fenêtre : une carte sombre aux coins arrondis, bord fin. Composants dans `Interface.luau`, ne pas refaire un style dans un menu : `UI.carte`, `UI.contour`, `UI.regle`, `UI.jauge`, `UI.badge`, `UI.bouton`, `UI.choix`.
+- Un seul bouton ambre plein par écran, pour l'action principale. Ambre aussi pour ce qui est choisi, rouge pour le danger.
+- Le résultat d'une partie : une carte en bas, sept secondes, sans rien bloquer. Jamais de grand écran de fin.
 - Une fenêtre ouverte assombrit la place. Au doigt, elle prend toute la hauteur.
 
 ## À ne pas changer
-Centre libre, séparation nette des deux rôles ; en partie, la sobriété ; dans les menus, les trois matières et leur sens (papier : lire, ruban : cliquer, surligneur : choisi).
+Centre libre, séparation nette des deux rôles ; en partie, la sobriété ; dans les menus, une police, des cartes sombres, une couleur d'action.

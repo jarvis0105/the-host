@@ -20,16 +20,12 @@ local C = {
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
--- Le dossier du casse. Trois polices, trois métiers : la machine à écrire titre, l'étroite se lit, celle de l'étiqueteuse se clique.
-UI.HUD = Font.fromEnum(Enum.Font.SpecialElite)
-UI.TITRE = UI.HUD
-UI.CORPS = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Regular)
-UI.GRAS = Font.new("rbxasset://fonts/families/RobotoCondensed.json", Enum.FontWeight.Bold)
-UI.BANDE = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Bold)
--- Sur le papier : l'encre, l'encre passée, le crayon rouge, le vert du tampon, le surligneur.
-UI.P = { ENCRE = rgb(33, 27, 23), PASSE = rgb(82, 68, 54), ROUGE = rgb(150, 26, 20), VERT = rgb(34, 84, 46), PAPIER = rgb(204, 191, 164), FLUO = rgb(255, 202, 54) }
--- Le plastique des étiquettes. Un bouton demandé dans une couleur de C prend le ruban qui lui correspond.
-UI.R = { NOIR = rgb(30, 29, 31), JAUNE = rgb(238, 176, 44), ROUGE = rgb(172, 30, 28), VERT = rgb(42, 104, 58), GRIS = rgb(96, 91, 87) }
+-- Une seule police, celle du HUD : grasse pour titrer et cliquer, moyenne pour lire.
+UI.HUD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
+UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
+UI.CORPS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium)
+-- La nuit et une seule lumière. Trois profondeurs de bleu-noir (fond, carte, survol) ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre.
+UI.P = { TEXTE = rgb(242, 244, 248), DOUX = rgb(150, 159, 176), AMBRE = rgb(255, 184, 64), VERT = rgb(104, 211, 145), ROUGE = rgb(255, 96, 88), FOND = rgb(14, 16, 22), CARTE = rgb(25, 29, 38), SURVOL = rgb(38, 44, 57), NOIR = rgb(20, 17, 10) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -54,14 +50,14 @@ end
 -- L'image d'une partie : la lumière du lieu, sa brume, un grain de pellicule, et les néons en fin de vie. `lieu` est nil au hall.
 local Lighting = game:GetService("Lighting")
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
-local NOIR, hasard = rgb(24, 24, 32), Random.new()
+local NOIR, hasard = rgb(40, 43, 60), Random.new()
 local etalonnage, grain, voile, enCours, anime
 local function ambianceDe(lieu) -- l'architecture tirée au sort a parfois sa propre lumière
 	local p = game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	local plan = p and p:GetAttribute("Plan") or ""
 	return CONFIG.Plans[plan] and CONFIG.Plans[plan].lieu == lieu and CONFIG.Ambiances[plan] or CONFIG.Ambiances[lieu or ""] or CONFIG.Ambiances.manoir
 end
-function UI.penombre(lieu, noir) -- on lit toute la pièce sans lampe ; courant coupé, la lampe redevient indispensable
+function UI.penombre(lieu, noir) -- on lit toute la pièce : le raton n'a pas de lampe ; courant coupé, on devine encore les murs
 	return noir and NOIR or ambianceDe(lieu).ambiante
 end
 local function grener() -- quinze images par seconde suffisent : le grain saute, il ne glisse pas
@@ -179,115 +175,104 @@ function UI.plonger(h, sens)
 		camera.CFrame *= CFrame.new(0, -1.2 * k, 0) * CFrame.Angles(-0.16 * k, 0, 0.07 * k)
 	end)
 end
--- Après le jumpscare : la voix du chasseur dans le noir, puis pourquoi on s'est fait prendre et ce qu'on peut faire. `debout` : il peut encore se relever.
--- Rend la main quand le joueur a choisi, quand le serveur a tranché à sa place, ou au bout de trois secondes s'il est éliminé.
-function UI.prise(scene, debout, cause, perdu, action)
-	local joueur, S = Players.LocalPlayer, game:GetService("UserInputService")
-	local qui, seul = UI.traqueur(), true -- seul : personne d'autre à regarder
-	for _, j in Players:GetPlayers() do
-		seul = seul and (j == joueur or not j:GetAttribute("EnPartie") or j:GetAttribute("Role") ~= "intrus")
-	end
-	local parole = (CONFIG.Paroles[qui] or CONFIG.Paroles.cerf).fin
-	task.wait(0.8) -- plus rien, ni image ni son : le vide après le cri
+-- Après le jumpscare : le vide, puis la voix du chasseur dans le noir. Rien à lire, rien à choisir ; le serveur le relève tout seul, ou il devient spectateur.
+function UI.adieu()
+	local parole = (CONFIG.Paroles[UI.traqueur()] or CONFIG.Paroles.cerf).fin
+	task.wait(0.7)
 	if parole > 0 then
 		UI.son(parole, 2.6)
-		task.wait(1.9)
 	end
-	local fond = UI.cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(7, 6, 9), ZIndex = 4 })
-	local vue = UI.affiche(fond, "elimine_" .. qui, 1)
-	if vue then
-		vue.ZIndex = 4
-	end
-	local appareil = S.PreferredInput == Enum.PreferredInput.Touch and 3 or S.PreferredInput == Enum.PreferredInput.Gamepad and 2 or 1
-	local boite = UI.cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.72 or 0.5, 0.5), Size = UDim2.fromOffset(560, 420), BackgroundTransparency = 1, ZIndex = 6 })
-	UI.adapter(boite)
-	local mots, doigt = UI.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6 }), Instance.new("UIScale")
-	doigt.Scale, doigt.Parent = appareil == 3 and 1.5 or 1, mots -- au doigt, des boutons à la taille du pouce
-	local function ligne(texte, y, taille, couleur)
-		local l = UI.texte(mots, texte, UDim2.fromOffset(560, taille + 8), UDim2.fromOffset(0, y), taille, couleur, UI.HUD)
-		l.ZIndex = 7
-		return l
-	end
-	local titre, e = ligne(debout and "IL T'A EU" or "ÉLIMINÉ", 10, 104, UI.H.OS), Instance.new("UIScale")
-	e.Scale, e.Parent = UI.secousses and 1.5 or 1, titre
-	UI.animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
-	UI.son(1839909461, 0.6) -- un dernier accord
-	UI.animer(UI.cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(280, 132), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = UI.H.ROUGE, ZIndex = 7 }), 0.7, { Size = UDim2.fromOffset(470, 3) })
-	local def = CONFIG.Causes[cause or ""]
-	if def then -- ce que le serveur a vraiment constaté ; rien si on ne sait pas
-		ligne(def[1], 156, 32, UI.H.ROUGE)
-		ligne(def[2]:gsub("{(%w+)}", function(nom)
-			return CONFIG.Touches[nom][appareil]
-		end), 200, 23, UI.H.JAUNE)
-	end
-	local choisi, limite = false, os.clock() + (debout and CONFIG.DelaiChoix or cause and 3 or 2.3)
-	local touches
-	if debout then
-		if (perdu or 0) > 0 then
-			ligne("Ton sac est tombé là-bas : $" .. perdu, 240, 20, UI.H.CENDRE)
-		end
-		local function choisir(quoi)
-			if not choisi then
-				choisi = true
-				action:FireServer(quoi)
-			end
-		end
-		local clavier = appareil == 1
-		local b = UI.bouton(mots, clavier and "Se relever  [E]" or "Se relever", C.JAUNE, UDim2.fromOffset(290, 70), UDim2.fromOffset(0, 292), function()
-			choisir("relever")
-		end)
-		local autre = seul and "Arrêter" or "Regarder"
-		UI.bouton(mots, clavier and autre .. "  [L]" or autre, C.CUIR, UDim2.fromOffset(250, 70), UDim2.fromOffset(310, 292), function()
-			choisir("regarder")
-		end)
-		if appareil == 2 then
-			game:GetService("GuiService").SelectedObject = b
-		end
-		touches = S.InputBegan:Connect(function(i)
-			if i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.L then
-				choisir(i.KeyCode == Enum.KeyCode.E and "relever" or "regarder")
-			end
-		end)
-		UI.animer(UI.cadre(mots, { Position = UDim2.fromOffset(0, 376), Size = UDim2.fromOffset(290, 3), BackgroundColor3 = UI.H.JAUNE, ZIndex = 7 }), limite - os.clock(), { Size = UDim2.fromOffset(0, 3) }, Enum.EasingStyle.Linear) -- sans réponse, on se relève
-	else
-		ligne(seul and "La nuit s'arrête ici" or "Tu regardes la suite avec les autres", def and 240 or 170, 20, UI.H.CENDRE)
-	end
-	local vu = os.clock()
-	while os.clock() < limite + (debout and 2 or 0) do
-		if debout and os.clock() > vu + 0.3 and (joueur:GetAttribute("Statut") ~= "choix" or joueur:GetAttribute("EnPartie") == false) then
-			break -- relevé, éliminé, ou la partie vient de finir
-		elseif debout and os.clock() > limite and not choisi then
-			choisi = true
-			action:FireServer("relever")
-		end
-		task.wait(0.05)
-	end
-	if touches then
-		touches:Disconnect()
-	end
-	fond:Destroy()
-	boite:Destroy()
+	task.wait(CONFIG.Adieu - 0.7)
 end
--- Les boutons de l'écran de fin. Pour une fin de partie : rejouer tout de suite, la boutique, le hall. Un cadeau n'a que « Continuer » et la boutique.
-function UI.suites(parent, x, d, tenu, choisir)
-	local liste = not d.camp and { { "Continuer", C.JAUNE, 250, "" }, { "Boutique", C.CUIR, 180, "boutique" } }
-		or { { tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Rejouer", C.JAUNE, 230, "file" }, { "Boutique", C.CUIR, 160, "boutique" }, { "Hall", C.CUIR, 160, "" } }
-	local large = (#liste - 1) * 12
-	for _, b in liste do
-		large += b[3]
-	end
-	local gauche = 500 + x - large / 2
-	for k, b in liste do
-		local q = UI.bouton(parent, b[1], b[2], UDim2.fromOffset(b[3], 64), UDim2.fromOffset(gauche, 506), function()
-			choisir(b[4])
+-- Quelqu'un vient d'y passer : son cri à lui, plein et net tout près, sourd et noyé d'écho à l'autre bout de la maison. Puis le chasseur en rit, ou s'en veut.
+function UI.mort(position, classe, qui)
+	local loin = math.clamp(((position or camera.CFrame.Position) - camera.CFrame.Position).Magnitude / 150, 0, 1)
+	local function crier(id, volume, apres)
+		if (id or 0) == 0 then
+			return
+		end
+		task.delay(apres, function()
+			local s = UI.son(id, volume * (1 - loin * 0.55), 0.97 + math.random() * 0.06)
+			local mur, echo = Instance.new("EqualizerSoundEffect"), Instance.new("ReverbSoundEffect")
+			mur.HighGain, mur.MidGain, mur.LowGain, mur.Parent = -30 * loin, -9 * loin, 0, s
+			echo.DecayTime, echo.WetLevel, echo.DryLevel, echo.Parent = 1 + loin * 3, -14 + loin * 12, -loin * 5, s
 		end)
-		if k == 1 then
-			if game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Gamepad then
-				game:GetService("GuiService").SelectedObject = q
+	end
+	crier((CONFIG.Cris[classe] or CONFIG.Cris.Carry).mort, 1.5, 0)
+	crier((CONFIG.Paroles[qui] or CONFIG.Paroles.cerf).rire, 1.1, 2.1)
+end
+-- Le résultat d'une partie, ou le cadeau du jour : une carte en bas de l'écran, sept secondes, par-dessus la fête ou le hall. Elle ne bloque rien.
+-- d : gains, titre, butin, surnom, nuits, battu, fete (elle se joue derrière : la carte descend tout en bas). rang : { texte, part, promu }, demandé au serveur quand la carte est déjà là.
+function UI.resultat(d, rang)
+	local P, gui = UI.P, UI.ecran("Resultat", 22)
+	local avant = ecran:FindFirstChild("Resultat")
+	if avant and avant ~= gui then
+		avant:Destroy()
+	end
+	UI.adapter(gui, 0.6)
+	local jeton = UI.cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 140), Size = UDim2.fromOffset(620, 112), BackgroundTransparency = 1 })
+	local carte = UI.carte(jeton, UDim2.fromScale(1, 1), UDim2.new())
+	carte.BackgroundColor3, carte.BackgroundTransparency = P.FOND, 0.08
+	UI.resultatA = os.clock()
+	local somme = UI.gauche(UI.texte(carte, "+0", UDim2.fromOffset(170, 52), UDim2.fromOffset(26, 16), 46, P.AMBRE))
+	UI.gauche(UI.texte(carte, d.vip and "pièces, x2 avec le VIP" or "pièces", UDim2.fromOffset(170, 22), UDim2.fromOffset(27, 70), 17, P.DOUX, UI.CORPS))
+	UI.cadre(carte, { Position = UDim2.fromOffset(204, 22), Size = UDim2.fromOffset(1, 68), BackgroundColor3 = P.TEXTE, BackgroundTransparency = 0.85 })
+	UI.gauche(UI.texte(carte, d.titre, UDim2.fromOffset(384, 28), UDim2.fromOffset(224, 14), 23, P.TEXTE))
+	UI.gauche(UI.texte(carte, d.battu and "Record : $" .. d.meilleur or d.nuits and d.nuits > 0 and d.gagne and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or d.butin or d.surnom or "", UDim2.fromOffset(384, 22), UDim2.fromOffset(224, 43), 17, (d.battu or d.gagne and d.nuits) and P.AMBRE or P.DOUX, UI.CORPS))
+	local function ranger() -- en bas de l'image pendant la fête, au-dessus des boutons dès qu'on est au hall
+		UI.animer(jeton, 0.5, { Position = UDim2.new(0.5, 0, 1, Players.LocalPlayer:GetAttribute("Film") and -28 or UserInputService.PreferredInput == Enum.PreferredInput.Touch and -140 or -116) }, Enum.EasingStyle.Quint)
+	end
+	ranger()
+	local suivi = Players.LocalPlayer:GetAttributeChangedSignal("Film"):Connect(ranger)
+	task.spawn(function()
+		for k = 1, 24 do
+			if not somme.Parent then
+				return
+			end
+			somme.Text = "+" .. math.floor(d.gains * k / 24)
+			if k % 4 == 0 and d.gains > 0 then
+				UI.son(93529351909119, 0.12, 0.9 + k * 0.03)
+			end
+			task.wait(0.03)
+		end
+	end)
+	task.spawn(function()
+		local r = rang and rang()
+		if r and carte.Parent then
+			UI.gauche(UI.texte(carte, r[1], UDim2.fromOffset(200, 20), UDim2.fromOffset(224, 74), 16, r[3] and P.AMBRE or P.DOUX, UI.CORPS))
+			UI.jauge(carte, UDim2.fromOffset(432, 81), UDim2.fromOffset(164, 6), r[2])
+			if r[3] then
+				UI.son(93529351909119, 0.8, 1.2)
 			end
 		end
-		gauche += b[3] + 12
+	end)
+	task.delay(7, function()
+		suivi:Disconnect()
+		if gui.Parent then
+			UI.animer(jeton, 0.4, { Position = UDim2.new(0.5, 0, 1, 140) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Wait()
+			gui:Destroy()
+		end
+	end)
+	return gui
+end
+-- Ceux qui jouent : les joueurs, et les copains de l'ordinateur (étiquette « Complice »), qui portent leurs attributs sur leur corps. Mêmes noms des deux côtés.
+local doublures = setmetatable({}, { __mode = "k" })
+function UI.bandits()
+	local l = Players:GetPlayers()
+	for _, m in game:GetService("CollectionService"):GetTagged("Complice") do
+		if m:IsDescendantOf(workspace) then
+			local d = doublures[m]
+			if not d then
+				d = { Character = m, DisplayName = m:GetAttribute("Nom") or "Gus", UserId = 0 }
+				function d.GetAttribute(_, nom)
+					return m:GetAttribute(nom)
+				end
+				doublures[m] = d
+			end
+			table.insert(l, d)
+		end
 	end
+	return l
 end
 -- Inviter ses amis Roblox : ils arrivent sur ce serveur, dans la même file. Rend faux si le compte n'y a pas droit.
 function UI.inviter()
@@ -320,7 +305,7 @@ function UI.son(id, volume, vitesse, debut)
 end
 -- Les musiques de fin : { numéro, volume, vitesse, premier temps, durée d'un temps }. Le banjo est ralenti de 128 à 120 battements par minute, l'allure des danses.
 UI.AIRS = { raton = { 1836262281, 0.32, 0.9375, 0.112, 0.46875 }, chasseur = { 1841982236, 0.65, 1 } }
-function UI.air(nom, encore) -- joue tant que `encore` répond oui (trois secondes de battement, le temps que le bilan arrive), l'ambiance s'efface dessous
+function UI.air(nom, encore) -- joue tant que `encore` répond oui (trois secondes de battement, le temps que le résultat arrive), l'ambiance s'efface dessous
 	local a, avant, ambiance = UI.AIRS[nom], UI.enAir, workspace:FindFirstChild("MusiqueAmbiance")
 	if avant then
 		avant:Destroy()
@@ -385,11 +370,11 @@ function UI.empreinte(id, pied)
 		TweenService:Create(p, TweenInfo.new(3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Transparency = 1 }):Play()
 	end
 end
--- La fête se saute : une fois tout le monde d'accord, le serveur passe au bilan.
+-- La fête se saute : une fois tout le monde d'accord, retour au hall.
 function UI.passer(encore, action)
 	local gui = UI.ecran("Passer", 21)
 	UI.adapter(gui)
-	local dit = UI.texte(gui, "Saute pour passer", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 1, -44), 21, C.OS, UI.HUD)
+	local dit = UI.texte(gui, "Saute pour passer", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0, 44), 19, C.OS, UI.CORPS)
 	local saut = game:GetService("UserInputService").JumpRequest:Connect(function()
 		if UI.lu(dit) ~= "On attend les autres…" then
 			dit.Text = "On attend les autres…"
@@ -643,85 +628,55 @@ function UI.arrondir(objet, rayon, epaisseur, couleur)
 	end
 end
 local arrondir = UI.arrondir
--- Les matières (modeles/interface), numéros dans CONFIG.Images. À 0 ou refusée : la couleur unie dessous suffit à lire.
-function UI.matiere(parent, nom, props, coins)
-	props.Classe, props.Name, props.BackgroundTransparency = "ImageLabel", "Img_" .. nom, props.BackgroundTransparency or 1
-	props.Image = CONFIG.Images[nom] ~= 0 and "rbxassetid://" .. CONFIG.Images[nom] or ""
-	if coins then
-		props.ScaleType, props.SliceCenter, props.SliceScale = Enum.ScaleType.Slice, coins, props.SliceScale or 0.5
-	end
-	return UI.cadre(parent, props)
-end
--- Une plaque sombre, pour ce qui se lit sur l'image : le bilan de fin, la bande d'état.
-function UI.lisere(objet, rayon)
-	arrondir(objet, math.min(rayon or 3, 3), 1, UI.H.OS)
-	objet.UIStroke.Transparency = 0.82
+-- Une carte : un fond sombre, un filet à peine clair. `serre` : des coins plus petits, pour ce qui est petit.
+function UI.contour(objet, rayon, couleur)
+	arrondir(objet, rayon or 10, 1, couleur or UI.P.TEXTE)
+	objet.UIStroke.Transparency = couleur and 0 or 0.9
 	return objet
 end
-function UI.panneau(parent, taille, position, ancre, rayon)
-	return UI.lisere(cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = UI.H.CHARBON, BackgroundTransparency = 0.12 }), rayon)
+function UI.carte(parent, taille, position, ancre, rayon)
+	return UI.contour(cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = UI.P.CARTE }), rayon or 12)
 end
--- Une feuille : `ombre` la décolle de ce qu'il y a dessous.
-function UI.feuille(parent, taille, position, ancre, teinte)
-	local f = cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundTransparency = 1 })
-	cadre(f, { Position = UDim2.fromOffset(3, 5), Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.62, ZIndex = -1 })
-	UI.matiere(f, "papier", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.P.PAPIER, BackgroundTransparency = 0, ImageColor3 = teinte or C.BLANC, ScaleType = Enum.ScaleType.Crop, ZIndex = 0 })
-	return f
-end
--- Un filet à l'encre autour d'un cadre posé sur le papier.
-function UI.filet(objet, epais)
-	arrondir(objet, 2, epais or 1, UI.P.ENCRE)
-	objet.UIStroke.Transparency = 0.55
-	return objet
-end
--- Un trait de séparation à l'encre.
+-- Un trait de séparation, à peine visible.
 function UI.regle(parent, x, y, large, voile)
-	return cadre(parent, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(large, 1), BackgroundColor3 = UI.P.ENCRE, BackgroundTransparency = voile or 0.6 })
+	return cadre(parent, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(large, 1), BackgroundColor3 = UI.P.TEXTE, BackgroundTransparency = voile or 0.9 })
 end
--- Un tampon : le mot encadré, de travers, un peu passé.
-function UI.tampon(parent, mot, px, position, couleur, angle, large)
-	local f = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(large, px * 1.5), Rotation = angle or -6, BackgroundTransparency = 1 })
-	arrondir(f, 3, 2, couleur)
-	f.UIStroke.Transparency = 0.15
-	local t = UI.texte(f, mot, UDim2.new(1, -12, 1, -4), UDim2.fromOffset(6, 3), px, couleur, UI.TITRE)
-	t.TextTransparency = 0.08
-	return f, t
+-- Une jauge : rend sa partie pleine.
+function UI.jauge(parent, position, taille, part, couleur)
+	local fond = cadre(parent, { Position = position, Size = taille, BackgroundColor3 = UI.P.SURVOL })
+	arrondir(fond, 20, 0)
+	local plein = cadre(fond, { Size = UDim2.fromScale(math.clamp(part, 0, 1), 1), BackgroundColor3 = couleur or UI.P.AMBRE })
+	arrondir(plein, 20, 0)
+	return plein, fond
+end
+-- Un badge : un mot dans une pastille teintée (rareté, « Payée », « Pris »).
+function UI.badge(parent, mot, px, position, couleur, large)
+	local f = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(large, px * 1.7), BackgroundColor3 = couleur:Lerp(UI.P.FOND, 0.72) })
+	arrondir(f, 20, 0)
+	return f, UI.texte(f, mot, UDim2.new(1, -16, 0.72, 0), UDim2.new(0, 8, 0.14, 0), px, couleur:Lerp(C.BLANC, 0.25))
 end
 function UI.hausser(t) -- majuscules, accents compris
 	return (t:upper():gsub("\195([\160-\182\184-\190])", function(c)
 		return "\195" .. string.char(c:byte() - 32)
 	end):gsub("\197\147", "\197\146"))
 end
--- Le ruban de l'étiqueteuse : du plastique plat, un reflet en haut, une ombre en bas, des lettres gaufrées.
-function UI.plastique(f, couleur)
-	f.BackgroundColor3 = couleur
-	local d = Instance.new("UIGradient")
-	d.Rotation, d.Parent = 90, f
-	d.Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, C.BLANC), ColorSequenceKeypoint.new(0.07, Color3.new(0.9, 0.9, 0.9)), ColorSequenceKeypoint.new(0.86, Color3.new(0.8, 0.8, 0.8)), ColorSequenceKeypoint.new(1, Color3.new(0.52, 0.52, 0.52)) })
-	return f
+-- Une étiquette dont la largeur suit le texte. Rend la pastille et son texte ; UI.teinter change sa couleur.
+local function encre(couleur) -- sombre sur l'ambre et le clair, claire sur le reste
+	return couleur.R * 0.3 + couleur.G * 0.6 + couleur.B * 0.1 > 0.55 and UI.P.NOIR or UI.P.TEXTE
 end
-local function gaufrer(t, couleur) -- là où la lettre pousse, le plastique blanchit
-	local s = t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
-	local clair = couleur.R > 0.7
-	s.Color, s.Transparency, s.Thickness, s.Parent = couleur:Lerp(C.BLANC, clair and 0.5 or 0.3), 0.45, 1, t
-	t.TextColor3 = clair and UI.P.ENCRE or rgb(244, 239, 228)
-end
--- Une étiquette dont la largeur suit le texte. Rend la bande et son texte ; UI.teinter change sa couleur.
 function UI.bande(parent, contenu, px, position, ancre, couleur, marge)
-	local f = UI.plastique(cadre(parent, { Name = "Bande", Position = position, AnchorPoint = ancre or Vector2.zero, Size = UDim2.fromOffset(20, math.round(px * 1.5)), AutomaticSize = Enum.AutomaticSize.X }), couleur or UI.R.NOIR)
-	arrondir(f, 2, 0)
+	local f = cadre(parent, { Name = "Bande", Position = position, AnchorPoint = ancre or Vector2.zero, Size = UDim2.fromOffset(20, math.round(px * 1.6)), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = couleur or UI.P.FOND })
+	arrondir(f, 30, 0)
 	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency, t.FontFace, t.TextSize, t.Text, t.AutomaticSize = 1, UI.BANDE, px, contenu, Enum.AutomaticSize.X
-	t:SetAttribute("Capitales", true)
+	t.BackgroundTransparency, t.FontFace, t.TextSize, t.Text, t.AutomaticSize, t.TextColor3 = 1, UI.GRAS, px, contenu, Enum.AutomaticSize.X, encre(f.BackgroundColor3)
 	local bords = Instance.new("UIPadding")
-	bords.PaddingLeft, bords.PaddingRight, bords.Parent = UDim.new(0, marge or px * 0.55), UDim.new(0, px * 0.55), t
-	local function mesurer() -- une police à chasse fixe se mesure sans la dessiner
-		local l = #t.Text:gsub("[\128-\191]", "") * px * 0.456 + (marge or px * 0.55) + px * 0.55
-		t.Size, f.Size = UDim2.new(0, l, 1, 0), UDim2.fromOffset(l, math.round(px * 1.5))
+	bords.PaddingLeft, bords.PaddingRight, bords.Parent = UDim.new(0, marge or px * 0.7), UDim.new(0, px * 0.7), t
+	local function mesurer()
+		local l = #t.Text:gsub("[\128-\191]", "") * px * 0.5 + (marge or px * 0.7) + px * 0.7
+		t.Size, f.Size = UDim2.new(0, l, 1, 0), UDim2.fromOffset(l, math.round(px * 1.6))
 		f.Visible = t.Text ~= ""
 	end
 	t:GetPropertyChangedSignal("Text"):Connect(mesurer)
-	gaufrer(t, f.BackgroundColor3)
 	mesurer()
 	t.Parent = f
 	return f, t
@@ -731,32 +686,15 @@ function UI.teinter(f, couleur)
 		f.BackgroundColor3 = couleur
 		for _, t in f:GetChildren() do
 			if t:IsA("TextLabel") then
-				gaufrer(t, couleur)
+				t.TextColor3 = encre(couleur)
 			end
 		end
 	end
 end
--- Ruban de chantier : des bandes jaunes et noires en un seul cadre.
-function UI.ruban(parent, taille, position, ancre)
-	local r = cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = C.BLANC, BorderSizePixel = 0 })
-	local points = {}
-	for k = 0, 8 do
-		local c = k % 2 == 0 and C.JAUNE or C.NUIT
-		table.insert(points, ColorSequenceKeypoint.new(k == 0 and 0 or k / 9 + 0.002, c))
-		table.insert(points, ColorSequenceKeypoint.new((k + 1) / 9, c))
-	end
-	local d = Instance.new("UIGradient")
-	d.Rotation, d.Color, d.Parent = 35, ColorSequence.new(points), r
-	return r
-end
--- Ce qui est choisi (vignette, classe) est entouré au crayon rouge ; `non` : l'inverse.
+-- Ce qui est choisi (vignette, raton, lieu) est cerné d'ambre ; `non` : l'inverse.
 function UI.choisir(objet, non)
 	local trait = objet.UIStroke
-	trait.Thickness, trait.Color, trait.Transparency = non and 1 or 3, non and UI.P.ENCRE or UI.P.ROUGE, non and 0.7 or 0
-end
--- Un coup de surligneur derrière un mot.
-function UI.surligner(parent, taille, position)
-	return UI.matiere(parent, "surligneur", { Size = taille, Position = position, ImageColor3 = UI.P.FLUO, BackgroundColor3 = UI.P.FLUO, BackgroundTransparency = CONFIG.Images.surligneur == 0 and 0.2 or 1, ZIndex = 0 })
+	trait.Thickness, trait.Color, trait.Transparency = non and 1 or 2, non and UI.P.TEXTE or UI.P.AMBRE, non and 0.9 or 0
 end
 function UI.degrade(objet, haut, bas, angle)
 	local d = Instance.new("UIGradient")
@@ -766,9 +704,9 @@ end
 function UI.texte(parent, contenu, taille, position, tailleTexte, couleur, police)
 	local t = cadre(parent, { Classe = "TextLabel", BackgroundTransparency = 1, Size = taille, Position = position or UDim2.new(), FontFace = police or UI.TITRE, Text = contenu, TextColor3 = couleur or OS, TextScaled = true })
 	local trait = Instance.new("UIStroke")
-	trait.Color, trait.Thickness, trait.Parent = NUIT, math.clamp((tailleTexte or 40) / 32, 0.7, 2.5), t
+	trait.Color, trait.Thickness, trait.Transparency, trait.Parent = NUIT, math.clamp((tailleTexte or 40) / 40, 0.6, 1.8), 0.45, t
 	local e = couleur or OS
-	trait.Enabled = e.R * 0.3 + e.G * 0.6 + e.B * 0.1 > 0.36 -- de l'encre sur du papier : pas de contour
+	trait.Enabled = e.R * 0.3 + e.G * 0.6 + e.B * 0.1 > 0.36 -- un texte sombre n'a pas besoin d'ombre
 	local limite = Instance.new("UITextSizeConstraint")
 	limite.MaxTextSize, limite.Parent = tailleTexte or 40, t
 	return t
@@ -794,7 +732,7 @@ function UI.voile(parent, props, angle, cles)
 end
 -- Deux passes : toutes les formes épaissies en noir (le contour), puis les couleurs par-dessus. `hote` a une taille en pixels.
 -- teinte : remplace la couleur principale du dessin (première forme), pour les articles de la boutique.
--- encre, fond : le dessin en une seule encre, comme imprimé sur le papier. plein : sans nuance ni contour, comme gaufré dans le ruban.
+-- encre, fond : le dessin en une seule couleur, ses parties claires en `encre`, ses creux en `fond`. plein : sans nuance ni contour.
 function UI.dessiner(hote, nom, teinte, encre, fond, plein)
 	hote:ClearAllChildren()
 	local dessin = ICONES[nom]
@@ -804,11 +742,11 @@ function UI.dessiner(hote, nom, teinte, encre, fond, plein)
 	local aplat = plein or nom:sub(1, 2) == "h_" or dessin.plat -- déjà d'une seule couleur : le clair devient l'encre
 	local function imprimer(c)
 		local l = c.R * 0.3 + c.G * 0.6 + c.B * 0.1
-		return aplat and (l > 0.3 and encre or fond) or fond:Lerp(encre, math.clamp(1.02 - l * 1.25, 0, 1))
+		return aplat and (l > 0.3 and encre or fond) or fond:Lerp(encre, math.clamp(0.12 + l * 1.25, 0, 1))
 	end
 	local toile = cadre(hote, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = dessin.rot or 0 })
 	local principale = dessin[1][5]
-	for passe = (dessin.plat or encre and aplat) and 2 or 1, 2 do
+	for passe = (dessin.plat or encre) and 2 or 1, 2 do
 		for _, f in ipairs(dessin) do
 			local p = cadre(toile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(f[1] / 100, f[2] / 100), Size = UDim2.fromScale(f[3] / 100, f[4] / 100), Rotation = f[7] or 0, BackgroundColor3 = passe == 1 and (encre or NUIT) or encre and imprimer(teinte and f[5] == principale and teinte or f[5]) or teinte and f[5] == principale and teinte or f[5] })
 			arrondir(p, 0, passe == 1 and math.max(encre and 1 or 1.5, hote.Size.Y.Offset * (encre and 0.035 or 0.055)) or 0, encre or NUIT)
@@ -816,9 +754,9 @@ function UI.dessiner(hote, nom, teinte, encre, fond, plein)
 		end
 	end
 end
-function UI.imprime(parent, nom, taille, position, ancre, teinte) -- la même icône, à l'encre sur le papier
+function UI.picto(parent, nom, taille, position, ancre, couleur, fond) -- la même icône, d'une seule couleur
 	local h = UI.icone(parent, "", taille, position, ancre)
-	UI.dessiner(h, nom, teinte, UI.P.ENCRE, UI.P.PAPIER)
+	UI.dessiner(h, nom, nil, couleur or UI.P.TEXTE, fond or UI.P.CARTE)
 	return h
 end
 function UI.icone(parent, nom, taille, position, ancre, teinte)
@@ -827,65 +765,59 @@ function UI.icone(parent, nom, taille, position, ancre, teinte)
 	return hote
 end
 
--- Tout ce qui se clique est une étiquette de plastique. `couleur` : celle de C (jaune, l'action principale ; cuir, les autres).
-local RUBANS = { [C.JAUNE] = UI.R.JAUNE, [C.CUIR] = UI.R.NOIR, [C.MOUSSE] = UI.R.VERT, [C.ETEINT] = UI.R.GRIS, [C.SANG] = UI.R.ROUGE }
+-- Un bouton. `couleur` : celle de C. Jaune, l'action principale, une seule par écran ; cuir, les autres.
+local FONDS = { [C.JAUNE] = UI.P.AMBRE, [C.CUIR] = UI.P.SURVOL, [C.MOUSSE] = rgb(46, 128, 84), [C.ETEINT] = UI.P.CARTE, [C.SANG] = rgb(190, 48, 48) }
 function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
-	for c, r in RUBANS do
+	for c, r in FONDS do
 		couleur = c == couleur and r or couleur
 	end
-	local b = UI.plastique(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new() }), couleur)
-	local h = taille.Y.Offset
-	arrondir(b, 2, 1, Color3.new())
-	b.UIStroke.Transparency = 0.6
+	local h, clair = taille.Y.Offset, encre(couleur)
+	local b = UI.contour(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new(), BackgroundColor3 = couleur }), 10)
 	local e = Instance.new("UIScale")
 	e.Parent = b
-	local g = dessin and contenu ~= "" and h * 0.95 or 8 -- la place du dessin
+	local g = dessin and contenu ~= "" and h * 0.86 or 10 -- la place du dessin
 	local etiquette = Instance.new("TextLabel")
-	etiquette.BackgroundTransparency, etiquette.FontFace, etiquette.TextScaled, etiquette.Text = 1, UI.BANDE, true, contenu
-	etiquette.Size, etiquette.Position = UDim2.new(1, -g - 8, 0.76, 0), UDim2.new(0, g, 0.13, 0)
-	etiquette:SetAttribute("Capitales", true)
+	etiquette.BackgroundTransparency, etiquette.FontFace, etiquette.TextScaled, etiquette.Text, etiquette.TextColor3 = 1, UI.GRAS, true, contenu, couleur == UI.P.CARTE and UI.P.DOUX or clair
+	etiquette.Size, etiquette.Position = UDim2.new(1, -g - 10, 0.7, 0), UDim2.new(0, g, 0.15, 0)
 	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize, limite.Parent = math.clamp(h * 0.52, 15, 38), etiquette
-	gaufrer(etiquette, couleur)
+	limite.MaxTextSize, limite.Parent = math.clamp(h * 0.4, 15, 28), etiquette
 	etiquette.Parent = b
 	if dessin then
-		UI.dessiner(UI.icone(b, "", h * (contenu == "" and 0.56 or 0.5), UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.54, 0.48, 0)), dessin, nil, etiquette.TextColor3, couleur, true)
+		UI.dessiner(UI.icone(b, "", h * (contenu == "" and 0.52 or 0.46), UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.52, 0.5, 0)), dessin, nil, clair, couleur, true)
 	end
-	local function gros(oui)
-		UI.animer(e, 0.1, { Scale = oui and 1.03 or 1 })
-		UI.animer(b, 0.1, { BackgroundColor3 = oui and couleur:Lerp(C.BLANC, 0.16) or couleur })
+	local function survoler(oui)
+		UI.animer(b, 0.12, { BackgroundColor3 = oui and couleur:Lerp(C.BLANC, 0.14) or couleur })
+		if oui and UI.enTrain ~= b then -- un tic à peine audible : la souris vient d'arriver dessus
+			UI.enTrain = b
+			UI.son(88442833509532, 0.09, 1.7)
+		end
 	end
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do -- souris et manette
 		b[signal]:Connect(function()
-			gros(oui)
+			survoler(oui)
 		end)
 	end
 	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
-		e.Scale = 0.94
+		e.Scale = 0.95
 		UI.animer(e, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
 		surClic()
 	end)
 	return b, etiquette
 end
 
--- Un choix parmi plusieurs, sur le papier : des mots séparés d'un filet, le bon est surligné. options = { { valeur, mot }… }
+-- Un choix parmi plusieurs : une piste sombre, le bon posé dessus, en ambre. options = { { valeur, mot }… }
 function UI.choix(parent, options, valeur, taille, position, surChoix)
-	local fond = UI.filet(cadre(parent, { Size = taille, Position = position, BackgroundTransparency = 1 }))
-	local l = taille.X.Offset / #options
+	local fond = UI.contour(cadre(parent, { Size = taille, Position = position, BackgroundColor3 = UI.P.FOND }), 10)
+	local l = (taille.X.Offset - 6) / #options
 	for k, o in options do
 		local pris = o[1] == valeur
-		local b = cadre(fond, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = UI.P.ENCRE, BackgroundTransparency = 1, Size = UDim2.fromOffset(l, taille.Y.Offset), Position = UDim2.fromOffset((k - 1) * l, 0) })
-		if pris then
-			UI.surligner(b, UDim2.new(1, -8, 1, -8), UDim2.fromOffset(4, 4))
-		end
-		if k > 1 then
-			cadre(b, { Size = UDim2.new(0, 1, 1, 0), BackgroundColor3 = UI.P.ENCRE, BackgroundTransparency = 0.6 })
-		end
-		texte(b, o[2], UDim2.new(1, -14, 0.66, 0), UDim2.new(0, 7, 0.17, 0), 23, pris and UI.P.ENCRE or UI.P.PASSE, pris and UI.GRAS or UI.CORPS)
+		local b = cadre(fond, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = pris and UI.P.AMBRE or UI.P.SURVOL, BackgroundTransparency = pris and 0 or 1, Size = UDim2.new(0, l, 1, -6), Position = UDim2.fromOffset(3 + (k - 1) * l, 3) })
+		arrondir(b, 8, 0)
+		texte(b, o[2], UDim2.new(1, -14, 0.62, 0), UDim2.new(0, 7, 0.19, 0), 19, pris and UI.P.NOIR or UI.P.DOUX, pris and UI.GRAS or UI.CORPS)
 		for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 			b[signal]:Connect(function()
-				UI.animer(b, 0.1, { BackgroundTransparency = oui and not pris and 0.88 or 1 })
+				UI.animer(b, 0.1, { BackgroundTransparency = (pris or oui) and 0 or 1 })
 			end)
 		end
 		b.Activated:Connect(function()
@@ -977,28 +909,23 @@ function UI.objet(parent, article, taille, position, tourne)
 	end)
 	return vue
 end
--- Achat réussi : la feuille de l'article tombe sur la table, et le tampon s'abat dessus.
+-- Achat réussi : la carte de l'article monte, tourne un instant dans la lumière, puis s'en va.
 function UI.feter(parent, nom, rarete, dessiner)
-	local f = UI.feuille(parent, UDim2.fromOffset(320, 400), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	f.ZIndex, f.Rotation = 50, -3
-	UI.matiere(f, "photo", { Position = UDim2.fromOffset(20, 20), Size = UDim2.fromOffset(280, 270), BackgroundColor3 = rgb(50, 53, 50), BackgroundTransparency = 0 })
-	local vue = cadre(f, { Position = UDim2.fromOffset(5, -10), Size = UDim2.fromOffset(310, 300), BackgroundTransparency = 1 })
+	local f = UI.carte(parent, UDim2.fromOffset(340, 420), UDim2.fromScale(0.5, 0.56), Vector2.new(0.5, 0.5), 18)
+	f.ZIndex = 50
+	UI.choisir(f)
+	local vue = cadre(f, { Position = UDim2.fromOffset(15, 14), Size = UDim2.fromOffset(310, 290), BackgroundTransparency = 1 })
 	dessiner(vue)
-	texte(f, nom, UDim2.fromOffset(280, 36), UDim2.fromOffset(20, 302), 30, UI.P.ENCRE)
-	texte(f, rarete and rarete[1] or "Dans ta réserve", UDim2.fromOffset(280, 24), UDim2.fromOffset(20, 346), 20, UI.P.PASSE, UI.CORPS)
+	texte(f, nom, UDim2.fromOffset(300, 34), UDim2.fromOffset(20, 314), 28, UI.P.TEXTE)
+	texte(f, rarete and rarete[1] or "Dans ta réserve", UDim2.fromOffset(300, 22), UDim2.fromOffset(20, 350), 17, UI.P.DOUX, UI.CORPS)
+	UI.badge(f, "À toi !", 18, UDim2.fromOffset(170, 392), UI.P.AMBRE, 110)
 	local e = Instance.new("UIScale")
-	e.Scale, e.Parent = 1.5, f
-	UI.animer(e, 0.18, { Scale = 1 }, Enum.EasingStyle.Quint)
-	task.delay(0.35, function()
-		local t = UI.tampon(f, "À toi !", 46, UDim2.fromOffset(210, 262), UI.P.ROUGE, -14, 190)
-		t.ZIndex = 5
-		local g = Instance.new("UIScale")
-		g.Scale, g.Parent = 2.2, t
-		UI.animer(g, 0.12, { Scale = 1 }, Enum.EasingStyle.Quint)
-		UI.son(93529351909119, 0.7)
-	end)
+	e.Scale, e.Parent = 0.86, f
+	UI.animer(e, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+	UI.animer(f, 0.35, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Quint)
+	UI.son(93529351909119, 0.7)
 	task.delay(2.1, function()
-		UI.animer(e, 0.25, { Scale = 0 }).Completed:Wait()
+		UI.animer(e, 0.2, { Scale = 0 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Wait()
 		f:Destroy()
 	end)
 end
@@ -1308,182 +1235,6 @@ function UI.peindre(vue, monde, scene)
 	vue.LightDirection, vue.Ambient, vue.ImageColor3 = Vector3.new(-0.5, -0.8, -0.7), rgb(168, 154, 140), rgb(246, 228, 196)
 end
 
----------------------------------------------------------------- Les scènes des grands écrans : victoire, défaite, capture. Des images fixes : une seule image à calculer, même sur téléphone.
-
-UI.SCENES = {}
-do
-	local V, A, Cy, Bo = Vector3.new, function(x, y, z)
-		return CFrame.Angles(math.rad(x or 0), math.rad(y or 0), math.rad(z or 0))
-	end, Enum.PartType.Cylinder, Enum.PartType.Ball
-	local DEBOUT, FACE = A(0, 0, 90), A(0, 90, 0)
-	local NOIR, OR, OR2, JUTE = rgb(16, 14, 18), rgb(255, 190, 52), rgb(214, 138, 30), rgb(176, 132, 82)
-	local function rond(b, h, d, x, y, z, c) -- un cylindre debout, posé en y
-		b(h, d, d, x, y + h / 2 - d / 2, z, c, Cy, DEBOUT)
-	end
-	local function sac(b, x, y, z, t, c)
-		b(t, t * 0.94, t, x, y - t * 0.08, z, c, Bo)
-		rond(b, t * 0.22, t * 0.2, x, y + t * 0.8, z, c:Lerp(NOIR, 0.35))
-		b(t * 0.34, t * 0.2, t * 0.12, x - t * 0.1, y + t * 0.96, z, c, nil, A(0, 0, 24))
-		b(t * 0.34, t * 0.2, t * 0.12, x + t * 0.12, y + t * 0.96, z, c, nil, A(0, 0, -30))
-	end
-	local function poubelle(b, x, z, h, d, c)
-		rond(b, h, d, x, 0, z, c)
-		for k = 0, 9 do -- les nervures de la tôle
-			local a = k * math.pi / 5
-			b(0.12, h * 0.8, 0.12, x + math.sin(a) * d * 0.495, h * 0.08, z + math.cos(a) * d * 0.495, c:Lerp(NOIR, 0.28), nil, CFrame.Angles(0, a, 0))
-		end
-		rond(b, 0.24, d * 1.1, x, h - 0.2, z, c:Lerp(rgb(255, 255, 255), 0.22))
-		rond(b, 0.2, d * 1.04, x, 0, z, c:Lerp(NOIR, 0.4))
-		rond(b, 0.05, d * 0.96, x, h + 0.02, z, NOIR)
-		for k = 0, 8 do -- le butin qui déborde
-			local a = k * 0.7
-			local t = 0.7 + k % 3 * 0.16
-			b(t, t, t, x + math.sin(a) * d * 0.34, h - 0.24, z + math.cos(a) * d * 0.34, ({ OR, rgb(74, 128, 150), OR2, rgb(150, 58, 48) })[k % 4 + 1], k % 2 == 0 and Bo or nil, CFrame.Angles(a, a, 0))
-		end
-	end
-	local function piece(b, x, y, z, r)
-		b(0.12, 0.6, 0.6, x, y, z, OR, Cy, r or DEBOUT)
-		b(0.14, 0.36, 0.36, x, y + 0.12, z, OR2, Cy, r or DEBOUT)
-	end
-	UI.SCENES.victoire = { peindre = function(b, corps)
-		poubelle(b, -4.3, -0.6, 3, 2.9, rgb(70, 108, 78))
-		poubelle(b, 0, -1.2, 3.9, 3.1, rgb(134, 140, 144))
-		poubelle(b, 4.3, -0.6, 2.7, 2.9, rgb(98, 88, 120))
-		corps("raton2", -4.3, 3.1, -0.6, 0.18, { BrasG = A(0, 0, -148), BrasD = A(0, 0, 128), JambeG = A(14, 0, -12), JambeD = A(-6, 0, 12), Tete = A(4, 0, 9), Corps = A(0, 0, 5) })
-		corps("raton1", 0, 4, -1.2, -0.08, { BrasG = A(0, 0, -164), BrasD = A(0, 0, 118), JambeG = A(0, 0, -10), JambeD = A(0, 0, 10), Tete = A(8, 0, -5) })
-		corps("raton5", 4.3, 2.8, -0.6, -0.22, { BrasG = A(0, 0, -122), BrasD = A(0, 0, 152), JambeG = A(-8, 0, -12), JambeD = A(12, 0, 12), Tete = A(4, 0, -10), Corps = A(0, 0, -6) })
-		-- La coupe, au bout du bras levé
-		local x, y, z = 2.1, 9, -1.1
-		rond(b, 0.24, 1, x, y, z, rgb(70, 46, 30))
-		rond(b, 0.5, 0.3, x, y + 0.24, z, OR2)
-		b(1.3, 1.2, 1.3, x, y + 0.5, z, OR, Bo)
-		rond(b, 0.62, 1.3, x, y + 1.1, z, OR)
-		rond(b, 0.12, 1.5, x, y + 1.66, z, OR:Lerp(rgb(255, 255, 255), 0.4))
-		for _, s in { -1, 1 } do
-			b(0.5, 0.14, 0.18, x + s * 0.82, y + 1.5, z, OR2)
-			b(0.14, 0.6, 0.18, x + s * 1.02, y + 0.98, z, OR2)
-			b(0.5, 0.14, 0.18, x + s * 0.76, y + 0.9, z, OR2, nil, A(0, 0, s * 30))
-		end
-		sac(b, -6.7, 0, 0.6, 2.2, rgb(40, 38, 48))
-		sac(b, -2.2, 0, 2, 2, JUTE)
-		sac(b, 1.9, 0, 1.9, 2.3, rgb(46, 43, 54))
-		for k = 0, 15 do
-			piece(b, (k * 4.3) % 12.1 - 6, 0, 2.6 + k % 4 * 0.5)
-		end
-		return { V(0, 6.6, 21), V(0, 5.5, 0), 36 }
-	end }
-	-- Une pièce vue de l'intérieur : sol, mur du fond et poutres, assez larges pour tous les écrans.
-	local function planches(b, z0, sol, n)
-		for k = 0, n do
-			b(60, 0.4, 1.9, 0, -0.42, z0 + k * 2, sol:Lerp(NOIR, k % 3 * 0.14))
-		end
-	end
-	UI.SCENES.defaite = { lumiere = rgb(255, 196, 150), ambiance = rgb(88, 74, 84), peindre = function(b, corps)
-		planches(b, -13, rgb(116, 70, 44), 13)
-		b(60, 22, 0.6, 0, 0, -14, rgb(86, 46, 42))
-		b(60, 3.4, 0.3, 0, 0, -13.6, rgb(70, 42, 32))
-		b(60, 0.4, 0.5, 0, 3.4, -13.5, rgb(104, 64, 42))
-		for k = -5, 5 do
-			b(0.7, 22, 0.7, k * 6 + 3, 0, -13.5, rgb(62, 38, 32))
-		end
-		b(60, 1, 0.9, 0, 12.6, -13.4, rgb(62, 38, 32))
-		-- La porte ouverte sur la nuit, le cerf devant
-		b(5.4, 10.4, 0.3, -8.2, 0, -13.3, rgb(112, 70, 44))
-		b(4.4, 9.8, 0.3, -8.2, 0, -13.1, rgb(38, 56, 92))
-		b(0.2, 1.9, 1.9, -7.2, 7, -13, rgb(226, 220, 190), Cy, FACE)
-		for k = 0, 3 do
-			b(0.26, 6.4 + k % 2 * 1.6, 0.1, -10 + k * 1.2, 0, -12.9, rgb(20, 28, 46), nil, A(0, 0, k * 3 - 4))
-		end
-		-- La fenêtre, la commode renversée, le tapis
-		b(4.6, 5.4, 0.3, 14.5, 5, -13.3, rgb(112, 70, 44))
-		b(3.8, 4.6, 0.3, 14.5, 5.4, -13.1, rgb(38, 56, 92))
-		b(0.3, 4.6, 0.3, 14.5, 5.4, -12.9, rgb(112, 70, 44))
-		b(3.8, 0.3, 0.3, 14.5, 7.5, -12.9, rgb(112, 70, 44))
-		b(4.6, 3, 2.4, -14.4, 0, -10.8, rgb(104, 60, 38))
-		for k = 0, 1 do
-			b(4, 1.1, 0.2, -14.4, 0.3 + k * 1.3, -9.5, rgb(130, 80, 50))
-			b(0.5, 0.2, 0.2, -14.4, 0.8 + k * 1.3, -9.3, OR2)
-		end
-		rond(b, 0.06, 13, -4.6, 0, -4, rgb(108, 28, 34))
-		rond(b, 0.08, 11, -4.6, 0, -4, rgb(84, 24, 36))
-		corps("chasseur", -8.4, 0, -5.4, 0.62, { BrasD = A(150, 0, 24), BrasG = A(64, 0, -26), JambeG = A(24), JambeD = A(-22), Tete = A(-6, 0, 6), Corps = A(-8) })
-		-- Le raton détale, son sac sur l'épaule, et sème ses pièces
-		corps("raton1", -3.2, 0.4, -2.2, 0.8, { BrasD = A(136, 0, -16), BrasG = A(-58, 0, -18), JambeG = A(52), JambeD = A(-48), Tete = A(6, 0, -6), Corps = A(-13) })
-		sac(b, -4.9, 2.3, -3, 2.3, JUTE)
-		for k = 0, 6 do
-			piece(b, -4.6 - k * 0.55, k % 3 * 0.8, -0.6 + k % 4 * 0.6, k % 3 == 0 and DEBOUT or A(k * 40, k * 50, 60))
-		end
-		return { V(0, 5, 15), V(0, 4.9, -6), 38 }
-	end }
-	UI.SCENES.capture = { lumiere = rgb(255, 190, 134), ambiance = rgb(72, 70, 88), peindre = function(b, corps)
-		-- La cave : dalles, murs de pierre
-		for i = 0, 7 do
-			for k = -8, 8 do
-				b(3.4, 0.4, 2.5, k * 3.5 + i % 2 * 1.7, -0.42, -10 + i * 2.6, rgb(66, 62, 70):Lerp(NOIR, (i * 3 + k * 5) % 4 * 0.09))
-			end
-		end
-		b(64, 25, 0.4, 0, -1, -12, rgb(30, 28, 36))
-		b(64, 0.3, 26, 0, -0.6, 0, rgb(30, 28, 36))
-		for i = 0, 8 do
-			for k = -9, 9 do
-				b(3, 1.5, 0.5, k * 3.2 + i % 2 * 1.6, 0.1 + i * 1.65, -11.7, rgb(72, 68, 80):Lerp(NOIR, (i * 5 + k * 7) % 5 * 0.1))
-			end
-		end
-		b(64, 1.3, 1.6, 0, 12, -9, rgb(64, 42, 30))
-		-- La cage : des montants de bois, des barreaux, un cadenas
-		local X, BOIS, FER = 4.4, rgb(122, 78, 48), rgb(98, 102, 112)
-		b(8.2, 0.5, 6.4, X, 0, -2, BOIS)
-		b(8.2, 0.6, 6.4, X, 8.6, -2, BOIS:Lerp(NOIR, 0.15))
-		for _, sx in { -1, 1 } do
-			for _, sz in { -1, 1 } do
-				b(0.8, 8.4, 0.8, X + sx * 3.7, 0.3, -2 + sz * 2.8, BOIS)
-				for _, y in { 0.8, 7.9 } do
-					b(1, 0.5, 1, X + sx * 3.7, y, -2 + sz * 2.8, FER)
-				end
-			end
-			for k = -2, 2 do
-				rond(b, 8.2, 0.24, X + sx * 3.7, 0.4, -2 + k, FER)
-			end
-		end
-		for k = -3, 3 do
-			rond(b, 8.2, 0.24, X + k * 0.98, 0.4, -4.8, FER:Lerp(NOIR, 0.3))
-			if k ~= 0 then -- un barreau manque au milieu : on voit son visage
-				rond(b, 8.2, 0.28, X + (k > 0 and 0.4 or -0.4) + k * 0.94, 0.4, 0.8, FER)
-			end
-		end
-		b(7, 0.36, 0.3, X, 1.2, 0.9, FER)
-		b(7, 0.36, 0.3, X, 7.6, 0.9, FER)
-		corps("raton1", X, 0.5, -1.4, -0.12, { BrasG = A(78, 0, 14), BrasD = A(78, 0, -14), Tete = A(-13, 0, 8) })
-		b(1.3, 1.2, 0.5, X + 3.5, 3.4, 1.5, OR2)
-		b(0.24, 0.4, 0.1, X + 3.5, 3.8, 1.78, NOIR)
-		for _, s in { -1, 1 } do
-			b(0.2, 0.8, 0.2, X + 3.5 + s * 0.36, 4.5, 1.5, FER)
-		end
-		b(0.92, 0.2, 0.2, X + 3.5, 5.2, 1.5, FER)
-		-- Dans l'ombre : caisses et sacs
-		b(3.6, 3.4, 3.4, -12.5, 0, -8, rgb(92, 60, 40), nil, A(0, 14, 0))
-		b(2.8, 2.6, 2.8, -12.2, 3.4, -8, rgb(80, 52, 36), nil, A(0, -10, 0))
-		sac(b, -9.4, 0, -6.4, 2.8, rgb(40, 38, 48))
-		sac(b, -14, 0, -4.2, 3.2, rgb(34, 32, 42))
-		sac(b, 13.4, 0, -6, 3, rgb(40, 38, 48))
-		return { V(0, 5, 19.4), V(0, 4.8, -4), 34 }
-	end }
-end
--- Pose une scène dans un écran. Sans taille : tout l'écran, quelle que soit l'échelle du parent.
-function UI.scene(parent, nom, echelle, taille, position)
-	local scene = UI.SCENES[nom]
-	local v = workspace.CurrentCamera.ViewportSize
-	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Scene_" .. nom, BackgroundTransparency = 1, Size = taille or UDim2.fromOffset(v.X / echelle + 4, v.Y / echelle + 4), AnchorPoint = position and Vector2.zero or Vector2.new(0.5, 0.5), Position = position or UDim2.fromScale(0.5, 0.5) })
-	task.spawn(function()
-		local monde = Instance.new("WorldModel")
-		monde.Parent = vue
-		UI.peindre(vue, monde, scene)
-		vue.ImageColor3 = vue:GetAttribute("Ombre") and rgb(20, 14, 26) or C.BLANC
-		vue.LightDirection, vue.LightColor, vue.Ambient = Vector3.new(-0.45, -0.7, -0.8), scene.lumiere or rgb(255, 236, 206), scene.ambiance or rgb(140, 122, 112)
-	end)
-	return vue
-end
-
 -- Une illustration plein écran (modeles/ecrans), qui avance à peine. Rend nil si elle n'est pas en ligne. `nuit` : la moitié droite s'éteint, sous le texte.
 function UI.affiche(parent, nom, echelle)
 	local id = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).Affiches[nom] or 0
@@ -1739,8 +1490,223 @@ function UI.surgir(parent, qui, sons, f, secouer)
 		vue:Destroy()
 	end
 end
+---------------------------------------------------------------- Les mises à mort
+
+-- De la comédie noire, jamais du gore : la tête saute comme un bouchon, la colonne est un os de dessin animé, et l'on ne voit ni chair, ni plaie, ni sang.
+-- Roblox classe « gore » toute blessure crue, réservée aux plus de 18 ans : ne pas franchir cette limite.
+-- corps(t) : la pose du chasseur, sa tête levée, sa gueule (0 à 1). proie(t, m, r) : où est le raton, sa pose, puis ce qu'on tire de lui.
+-- m : { gauche, droite, bouche, avant }, les mains, la gueule et la direction du chasseur, dans le monde ; `face` : où regarde le raton, s'il ne regarde pas comme lui. monde, film : durées chez les témoins et chez la victime.
+local function douce(a, b, t)
+	local k = math.clamp((t - a) / (b - a), 0, 1)
+	return k * k * (3 - 2 * k)
+end
+local HAUT = Vector3.yAxis
+local function gigoter(t, force) -- il se débat
+	local s = math.sin(t * 24) * force
+	return { LeftShoulder = T(70 + s * 42, 0, -46), RightShoulder = T(70 - s * 42, 0, 46), LeftHip = T(24 + s * 46), RightHip = T(24 - s * 46), LeftKnee = T(-42), RightKnee = T(-42), Neck = T(-4, math.sin(t * 17) * 20 * force) }
+end
+UI.MORTS = {
+	tete = { monde = 2.3, film = 2.7,
+		sons = { { 0.35, "etire", 1.1 }, { 0.9, "pop", 1.5 }, { 1.9, "couic", 0.7 } },
+		corps = function(t)
+			local leve, haut = douce(0, 0.3, t), douce(0.88, 1, t)
+			local tremble = t > 0.35 and t < 0.9 and math.sin(t * 60) * 2 or 0
+			return { Waist = T(-8 + haut * 14 + tremble * 0.4), Neck = T(4 - leve * 10 + haut * 8, haut * -16, haut * 6), LeftShoulder = T(16 + 34 * leve, 0, -16), LeftElbow = T(56, 0, 10), RightShoulder = T(20 + 66 * leve + haut * 58 + tremble, 0, 10), RightElbow = T(58 - haut * 44, 0, -8) }, haut * -4, haut * 0.3
+		end,
+		proie = function(t, m, r)
+			local tenu = m.gauche:Lerp(m.droite, 0.42 - 0.5 * douce(0.86, 1.1, t))
+			local pose = gigoter(t, t < 0.9 and 1 or 0)
+			if t > 1.1 then -- le corps cherche sa tête, là où elle était
+				local k, tape = douce(1.1, 1.35, t), math.sin(t * 13) * 14
+				pose.LeftShoulder, pose.RightShoulder = T(150 * k + tape, 0, 10), T(150 * k - tape, 0, -10)
+				pose.LeftElbow, pose.RightElbow = T(40), T(40)
+				pose.LeftHip, pose.RightHip = T(8 + math.sin(t * 6) * 8), T(8 - math.sin(t * 6) * 8)
+			end
+			local pied = Vector3.new(tenu.X, math.min(m.gauche.Y, m.droite.Y), tenu.Z) + m.avant * 0.7 - HAUT * (r.cou - 0.1)
+			local base = CFrame.lookAlong(pied, m.face or m.avant)
+			local etire = 0.35 * douce(0.35, 0.88, t) + (t > 0.88 and 1 or 0) * 9
+			return base, pose, m.droite - HAUT * (r.crane * 0.9), etire
+		end },
+	lancer = { monde = 1.15, film = 2.5,
+		sons = { { 0.4, "tourne", 1 }, { 1.12, "couic", 0.8 }, { 1.5, "splat", 1.6 } },
+		corps = function(t)
+			local tour, lache = douce(0.35, 0.5, t) * (1 - douce(1.12, 1.3, t)), douce(1.08, 1.2, t)
+			local a = t * 17
+			return { Waist = T(-8 + math.sin(a) * 6 * tour - lache * 22, math.cos(a) * 10 * tour - lache * 24), Neck = T(8 + lache * 14), LeftShoulder = T(96 + 60 * tour + math.sin(a) * 16 * tour - lache * 26, 0, 6 + math.cos(a) * 18 * tour), LeftElbow = T(24 * (1 - tour)), RightShoulder = T(24, 0, 34 * tour + 8), RightElbow = T(36) }, lache * 6, lache * 0.8
+		end,
+		proie = function(t, m, r)
+			local cote = m.avant:Cross(HAUT)
+			local elan = math.max(t - 0.4, 0)
+			local tour = -elan * elan * 26 -- de plus en plus vite, comme une fronde
+			local face = CFrame.fromMatrix(m.gauche, m.face and -cote or cote, HAUT)
+			local pose = gigoter(t, 1)
+			if t < 1.12 or not m.vitre then
+				return face * CFrame.Angles(0, 0, tour) * CFrame.new(0, -r.cou, 0), pose
+			end
+			-- Chez la victime seulement : il traverse le couloir et s'écrase contre l'écran, bras en croix ; puis il glisse.
+			local k, glisse = math.clamp((t - 1.12) / 0.38, 0, 1), math.max(t - 1.95, 0)
+			local colle = k >= 1 and 1 or 0
+			pose = { LeftShoulder = T(30 + 30 * colle, 0, -104), RightShoulder = T(30 + 30 * colle, 0, 104), LeftElbow = T(34), RightElbow = T(34), LeftHip = T(10, 0, -34), RightHip = T(10, 0, 34), LeftKnee = T(-20), RightKnee = T(-20), Neck = T(6, 0, 14 * colle) }
+			local but = m.vitre * CFrame.new(0, 0.1 - glisse * glisse * 5 - glisse * 0.4, 0) * CFrame.Angles(0, 0, -0.16) * CFrame.new(0, -r.cou - r.crane * 0.7, 0)
+			return (face * CFrame.new(0, -r.cou, 0)):Lerp(but, k * k) * CFrame.Angles(0, 0, (1 - k) * 11), pose
+		end },
+	devore = { monde = 2.2, film = 2.6,
+		sons = { { 0.55, "couic", 0.7 }, { 1.2, "gloups", 1.5 }, { 1.95, "rot", 1.4 } },
+		corps = function(t)
+			local leve, avale, rot = douce(0, 0.4, t), douce(1.15, 1.4, t), t > 1.9 and math.exp(-(t - 1.9) * 4) or 0
+			local bas = 1 - avale
+			return { Waist = T(4 + leve * 12 * bas - rot * 12), Neck = T(10 + leve * 34 * bas + avale * 4 - rot * 10), LeftShoulder = T(30 + 132 * leve - avale * 96, 0, -4), LeftElbow = T(30 + avale * 30, 0, 16), RightShoulder = T(30 + 132 * leve - avale * 96, 0, 4), RightElbow = T(30 + avale * 30, 0, -16) }, 0, t < 1.15 and leve or t < 1.8 and (math.sin(t * 22) > 0 and 0.25 or 0) or rot
+		end,
+		proie = function(t, m, r) -- la tête la première ; tout ce qui passe ses dents disparaît
+			local chute = math.clamp((t - 0.5) / 0.65, 0, 1)
+			local par = math.floor(chute * 3) / 3 + math.clamp((chute * 3 % 1) * 1.6, 0, 1) / 3 -- trois bouchées
+			local y = m.bouche.Y + (r.cou + r.crane * 2 + 0.1) * (1 - par) - (r.cou + 1.6) * par
+			local base = CFrame.lookAlong(Vector3.new(m.bouche.X, y, m.bouche.Z), m.face or m.avant) * CFrame.Angles(0, 0, math.pi)
+			local pose = gigoter(t, 1)
+			pose.LeftShoulder, pose.RightShoulder = T(20, 0, -24 * (1 - par)), T(20, 0, 24 * (1 - par))
+			return base, pose, nil, nil, t > 0.45 and m.bouche.Y + 0.15 or nil
+		end },
+}
+-- La caméra de la victime, dans le couloir : d'où elle part, où elle arrive, ce qu'elle vise, son champ. Le chasseur est à douze studs.
+local CADRES = {
+	tete = { Vector3.new(-3.6, 4.4, -3), Vector3.new(-2.4, 5.2, -1.6), Vector3.new(0.2, 6.4, 11), 40 },
+	lancer = { Vector3.new(-2.6, 4.2, -1), Vector3.new(-2.6, 4.2, -1), Vector3.new(0.2, 5.8, 12), 48 },
+	devore = { Vector3.new(-2.9, 3.6, 1), Vector3.new(-1.8, 4.4, 2.6), Vector3.new(0.1, 7.2, 12), 46 },
+}
+-- Le double du raton, prêt à être manié : sa pose, sa colonne, ses étoiles. `parent` : où le mettre.
+function UI.proie(source, parent)
+	local m = source:Clone()
+	local r = { modele = m, os = {}, etoiles = {}, blocs = {} }
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.LocalTransparencyModifier = true, false, false, false, 0
+			p.Transparency = p:GetAttribute("Avant") or p.Transparency
+			table.insert(r.blocs, p)
+			if p.Name == "Humeur" then -- son visage à cet instant : l'effroi, bouche ouverte
+				p.Transparency = UI.HUMEURS.frayeur.montre[p:GetAttribute("Humeur")] and 0 or 1
+			elseif p.Name == "Museau" then
+				p.Transparency = 1
+			end
+		end
+	end
+	r.poser = UI.articuler(m)
+	r.poser(CFrame.identity, {})
+	local tete, buste = m.Head, m.UpperTorso
+	r.crane = tete.Size.Y / 2
+	r.cou = buste.Position.Y + buste.Size.Y * 0.42 -- au-dessus de sa racine
+	local function morceau(taille, couleur, matiere)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color, p.Material = "Os", taille, couleur, Enum.Material[matiere]
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow, p.Transparency, p.Parent = true, false, false, false, false, 1, m
+		return p
+	end
+	for k = 1, 11 do -- des vertèbres rondes, chacune avec ses deux ailettes et son épine
+		local x = 1.12 - k * 0.035
+		r.os[k] = { morceau(Vector3.new(0.4, 0.2, 0.36) * x, rgb(240, 234, 214), "SmoothPlastic"), morceau(Vector3.new(0.86, 0.1, 0.14) * x, rgb(226, 217, 192), "SmoothPlastic"), morceau(Vector3.new(0.12, 0.1, 0.5) * x, rgb(226, 217, 192), "SmoothPlastic") }
+	end
+	for k = 1, 5 do
+		r.etoiles[k] = morceau(Vector3.new(0.24, 0.24, 0.08), rgb(255, 214, 84), "Neon")
+	end
+	m.Parent = parent
+	return r
+end
+-- L'image de la mise à mort à l'instant t. `m.vitre` : la caméra de la victime, contre laquelle il s'écrase.
+function UI.executer(genre, t, r, m)
+	local base, pose, vers, tire, gueule = UI.MORTS[genre].proie(t, m, r)
+	r.poser(base, pose)
+	local tete = r.modele.Head
+	if vers then
+		local depart, cou = tete.Position, base * Vector3.new(0, r.cou, 0)
+		local d = vers - depart
+		d = d.Magnitude > tire and d.Unit * tire or d
+		local libre = t - 0.88 -- depuis que la tête a sauté
+		local ballant = libre > 0 and math.sin(libre * 9) * math.exp(-libre * 1.6) * 26 or 0
+		pose.Neck = CFrame.new(base:VectorToObjectSpace(d)) * T(libre > 0 and 8 or -6, libre > 0 and math.sin(libre * 4) * 14 or 0, ballant)
+		r.poser(base, pose)
+		-- La colonne : d'abord tendue entre le corps et la tête, puis libre, elle pend et fouette.
+		local haut = tete.Position - tete.CFrame.UpVector * r.crane * 0.8
+		local lache = douce(0.12, 0.42, libre)
+		local fouet = tete.CFrame.RightVector * math.sin(libre * 11) * math.exp(-libre * 1.3) * 1.5
+		local bas = cou:Lerp(haut - HAUT * 2.5 + fouet, lache)
+		local avant = haut
+		for k, v in r.os do
+			local u = k / #r.os
+			local p = haut:Lerp(bas, u) + tete.CFrame.RightVector * math.sin(u * 5 + libre * 14) * 0.16 * lache * u
+			local voit = tire > 0.2 and (bas - haut).Magnitude > 0.14 * k
+			local axe = (avant - p).Magnitude > 0.02 and (avant - p).Unit or HAUT
+			local cote = tete.CFrame.RightVector
+			cote = (cote - axe * cote:Dot(axe)).Unit
+			local cf = CFrame.fromMatrix(p, cote, axe)
+			avant = p
+			v[1].CFrame, v[2].CFrame, v[3].CFrame = cf, cf, cf * CFrame.new(0, 0, 0.2)
+			for _, x in v do
+				x.Transparency = voit and 0 or 1
+			end
+		end
+		for k, e in r.etoiles do -- trente-six chandelles
+			local a = t * 5 + k * math.pi * 0.4
+			e.CFrame = CFrame.new(tete.Position + Vector3.new(math.cos(a) * r.crane * 1.7, r.crane * 1.35 + math.sin(a * 2) * 0.12, math.sin(a) * r.crane * 1.7)) * CFrame.Angles(0, -a, math.pi / 4)
+			e.Transparency = libre > 0.35 and 0 or 1
+		end
+	end
+	if genre == "devore" then
+		for _, p in r.blocs do
+			p.LocalTransparencyModifier = gueule and p.Position.Y < gueule and 1 or 0
+		end
+		local v, vol = r.os[1], t - 1.95 -- un petit os ressort avec le rot
+		local p = m.bouche + m.avant * (0.6 + vol * 5) + HAUT * (vol * 3.4 - vol * vol * 9)
+		for k, x in v do
+			x.CFrame, x.Transparency = CFrame.new(p) * CFrame.Angles(vol * 11, vol * 7, 0) * CFrame.new(0, 0, k == 3 and 0.2 or 0), vol > 0 and vol < 1.1 and 0 or 1
+		end
+	end
+end
+-- Chez un chasseur : où sont ses mains et sa gueule. Rend nil si le corps n'est pas là en entier.
+function UI.prises(corps)
+	local g, d, t = corps:FindFirstChild("LeftHand"), corps:FindFirstChild("RightHand"), corps:FindFirstChild("Head")
+	local base = corps:FindFirstChild("HumanoidRootPart")
+	if not (g and d and t and base) then
+		return nil
+	end
+	local sens = base.CFrame.LookVector * Vector3.new(1, 0, 1)
+	return { gauche = g.Position, droite = d.Position, bouche = t.Position + t.CFrame.LookVector * t.Size.Z * 0.45 + HAUT * 0.2, avant = sens.Magnitude > 0.1 and sens.Unit or -Vector3.zAxis }
+end
+function UI.bruitage(nom, volume, ou) -- un bruit de mise à mort, dans le monde si on dit où
+	local id = CONFIG.Effets[nom] or 0
+	if id == 0 then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.Name, s.SoundId, s.Volume, s.PlaybackSpeed, s.SoundGroup, s.RollOffMaxDistance, s.Parent = "Bruitage", "rbxassetid://" .. id, volume, 0.95 + math.random() * 0.1, UI.effets, 110, ou or script
+	s:Play()
+	Debris:AddItem(s, 6)
+end
+-- Chez les témoins : le chasseur prend la pose (attribut Pose, script Client), et ce double suit ses mains.
+function UI.assister(genre, chasseur, source)
+	local M = UI.MORTS[genre]
+	if not (M and chasseur and source and source:FindFirstChild("Head") and source:FindFirstChild("UpperTorso") and UI.prises(chasseur)) then
+		return
+	end
+	local dossier = Instance.new("Folder")
+	dossier.Name, dossier.Parent = "Proie", workspace
+	local r = UI.proie(source, dossier)
+	local t0, dits = os.clock(), 0
+	while os.clock() - t0 < M.monde and chasseur:IsDescendantOf(workspace) do
+		local t, m = os.clock() - t0, UI.prises(chasseur)
+		if not m then
+			break
+		end
+		UI.executer(genre, t, r, m)
+		while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
+			dits += 1
+			UI.bruitage(M.sons[dits][2], M.sons[dits][3], chasseur.Head)
+		end
+		task.wait()
+	end
+	dossier:Destroy()
+end
 -- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart. Rend faux si la scène a raté.
-function UI.jumpscare(rideau, source, sons, f, secouer)
+-- `proie`, `genre` : le corps du joueur et la mise à mort tirée par le serveur ; elle se joue dans le même couloir, après la morsure.
+function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	local camera, partie = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	local double = source:Clone()
 	for _, p in double:GetDescendants() do
@@ -1968,6 +1934,45 @@ function UI.jumpscare(rideau, source, sons, f, secouer)
 			flou.Size = doux and 1 or math.max(9 - t * 40, 0) + (t > 0.62 and (t - 0.62) * 34 or 1)
 			montrer(cf * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, math.deg(math.atan(pente)) + (doux and 0 or (6 + 9 * k) * cote) + (math.random() - 0.5) * force), entre(4) + (doux and 0 or 6 * math.max(1 - t * 5, 0)))
 		end)
+		local M = UI.MORTS[genre or ""]
+		if not (M and sculpte and proie and proie:FindFirstChild("Head") and proie:FindFirstChild("UpperTorso")) then
+			return
+		end
+		-- La mise à mort. On sort de ses yeux : le chasseur en pied, au milieu du couloir, et ton raton dans ses mains.
+		rideau(true)
+		for _, e in echos do
+			e[1]:Destroy()
+		end
+		reflet.Brightness, flou.Size = 0.9, 0
+		task.wait(0.16)
+		local r, dits = UI.proie(proie, decor), 0
+		jouer({ d = M.film, lampe = 1.5, fond = 1 }, function(u, t)
+			local pose, leve, ouvre = M.corps(t)
+			UI.visage(visages, ouvre)
+			bouger(SCENE * CFrame.new(0, 0, 12), pose, leve, 2 + 34 * ouvre)
+			bouger(SCENE * CFrame.new(0, SCENE.Y - hauteur(), 12), pose, leve, 2 + 34 * ouvre)
+			local C = CADRES[genre]
+			local vue = CFrame.lookAt(C[1]:Lerp(C[2], u), C[3])
+			local m = UI.prises(double)
+			m.vitre = SCENE * vue * CFrame.new(0, 0, -3.7) * CFrame.Angles(0, math.pi, 0)
+			UI.executer(genre, t, r, m)
+			while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
+				dits += 1
+				UI.bruitage(M.sons[dits][2], M.sons[dits][3])
+				if M.sons[dits][2] == "pop" or M.sons[dits][2] == "splat" then
+					secouer()
+					UI.vibrer("GameplayCollision")
+				end
+			end
+			pres.CFrame = SCENE * CFrame.new(-1.8, 6.5, 7.5)
+			local choc = doux and 0 or genre == "tete" and math.max(0.3 - math.abs(t - 0.95), 0) * 8 or genre == "lancer" and math.max(0.25 - math.abs(t - 1.55), 0) * 10 or 0
+			camera.CFrame, camera.FieldOfView = SCENE * vue * T((math.random() - 0.5) * choc, (math.random() - 0.5) * choc), C[4]
+			porteur.CFrame = camera.CFrame * CFrame.new(1.2, 1.4, 0.3)
+			if UI.temoinMort then
+				UI.temoinMort(double, camera, decor, t, r)
+			end
+			task.wait()
+		end)
 	end)
 	if not ok then
 		warn("Jumpscare : " .. tostring(erreur))
@@ -2157,9 +2162,9 @@ local function crier(p, c, t)
 	if t > v.a then
 		v.a = t + 0.2
 		local bas = 0
-		for _, j in Players:GetPlayers() do
+		for _, j in UI.bandits() do
 			local s = j:GetAttribute("Statut")
-			bas += (s == "aterre" or s == "cage" or s == "attrape") and 1 or 0
+			bas += (s == "aterre" or s == "choix" or s == "attrape") and 1 or 0
 		end
 		local quoi = bas > v.bas and t > v.rire + 6 and "rire" or c.fixe > 0.3 and t > v.hurle + 40 and t > v.rire + 5 and "hurle"
 		v.bas = bas
@@ -2215,7 +2220,13 @@ function UI.vivant(p, c, t, pas)
 			crin.Size = c.crin * Vector3.new(1 + g + c.herisse * 0.13, 1 + c.herisse * 0.05, 1 + g * 1.6 + c.herisse * 0.16)
 		end
 	end
-	local ouvert = crier(p, c, t)
+	local ouvert, mort = crier(p, c, t), c.joueur and UI.MORTS[(c.joueur:GetAttribute("Pose") or ""):sub(6)]
+	local bouche = 0 -- pendant une mise à mort, c'est elle qui dit de combien sa gueule s'ouvre
+	if mort then
+		local depuis = workspace:GetServerTimeNow() - (c.joueur:GetAttribute("PoseA") or 0)
+		bouche = depuis < mort.monde and select(3, mort.corps(depuis)) or 0
+		ouvert = math.max(ouvert, bouche * 36)
+	end
 	local crie, depuis = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19, t - (c.coup or -9)
 	local m = c.pieces.Machoire
 	local tic = math.abs(c.casse or 0) > 8 or c.fixe > 0.3
@@ -2268,6 +2279,7 @@ function UI.vivant(p, c, t, pas)
 		local dt = t - (c.gueuleA or t)
 		c.gueuleA = t
 		local but = crie and (depuis < 1.1 and 1 or 0.93 + math.sin(t * 13) * 0.07) or math.abs(c.casse or 0) > 8 and 0.25 or 0
+		but = math.max(but, bouche)
 		c.gueule = c.gueule or 0
 		c.gueule += math.clamp(but - c.gueule, -dt * 2.4, dt * 4.5)
 		UI.visage(c.pieces, c.gueule)

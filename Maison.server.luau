@@ -1,5 +1,5 @@
 -- Trash Bandits : un joueur incarne le cerf chasseur, un à quatre joueurs incarnent les ratons voleurs.
--- Les ratons partent du hall, tiennent trois minutes dans la maison et rapportent le butin ; le chasseur les prend dès qu'il les touche.
+-- Les ratons partent du hall, tiennent deux à quatre minutes dans la maison (Durees) et rapportent le butin ; le chasseur les prend dès qu'il les touche.
 -- Ce script construit la maison (différente à chaque manche), habille les joueurs et déroule les manches.
 -- Règles et capacités : Partie. Achats et sauvegarde : Economie. Files et parties privées : Salon. Décor de la place : Hub.
 -- À mettre dans ServerScriptService (Script). Le décor se construit seul au lancement.
@@ -259,18 +259,8 @@ local function vitesse(joueur, v)
 end
 
 -- Sur la place : on se voit de dos (3e personne). Dans la maison : première personne, pour la peur.
--- La lampe torche ne sert que dans la maison : allumée en partie, éteinte sur la place (touche F pour la couper).
-local function majTorche(joueur)
-	local tete = joueur.Character and joueur.Character:FindFirstChild("Head")
-	local torche = tete and tete:FindFirstChild("Torche")
-	if torche then
-		torche.Enabled = joueur:GetAttribute("EnPartie") == true and joueur:GetAttribute("TorcheEteinte") ~= true
-	end
-end
-
 local function camera(joueur, premierePersonne)
 	joueur:SetAttribute("EnPartie", premierePersonne)
-	majTorche(joueur)
 	if premierePersonne then
 		joueur.CameraMode = Enum.CameraMode.LockFirstPerson
 	else
@@ -2501,23 +2491,6 @@ local function decorer(perso, role, equipe, enJeu)
 		else
 			Catalogue.armer(perso, accrocherModele(perso, "RightHand", "Hache", CFrame.new(perso:GetAttribute("Paume") or Vector3.new(0, 0.43, 0)) * CFrame.new(0, -0.58, -0.9) * CFrame.Angles(math.rad(-90), 0, 0) * CFrame.Angles(0, math.rad(-90), 0), 1.05), equipe.arme) -- le tranchant vers le bas
 		end
-	else
-		local lot, main, zero = Catalogue.Sculptures.mains, perso.LeftHand, nil
-		for _, q in lot or {} do
-			zero = zero or q[1] == "Zero" and CFrame.new(-q[3].Position) -- sa place seule : chaque pièce garde le demi-tour de l'import
-		end
-		for _, q in zero and lot or {} do -- la même lampe que celle qu'il voit dans sa patte
-			if q[1] == "Lampe" or q[1] == "LampeVerre" then
-				local p, ici, w = q[2]:Clone(), zero * q[3], Instance.new("WeldConstraint")
-				p.Name, p.Size = "LampeTorche", p.Size * 0.6
-				p.CFrame = main.CFrame * CFrame.new(0, -main.Size.Y * 0.3, -0.3) * (CFrame.new(ici.Position * 0.6) * ici.Rotation)
-				w.Part0, w.Part1, w.Parent = main, p, p
-				p.Parent = perso:FindFirstChild("Accessoires")
-			end
-		end
-		if not zero then
-			accrocherModele(perso, "LeftHand", "LampeTorche", CFrame.new(0, -main.Size.Y * 0.3, -0.5), 0.8)
-		end
 	end
 end
 
@@ -2715,22 +2688,6 @@ local function eclabousser(ici, dossier, ampleur)
 	end)
 end
 
-local function ajouterTorche(joueur)
-	local tete = joueur.Character and joueur.Character:FindFirstChild("Head")
-	if tete and not tete:FindFirstChild("Torche") then
-		local torche = Instance.new("SpotLight")
-		torche.Name = "Torche"
-		torche.Face = Enum.NormalId.Front
-		torche.Range = 40
-		torche.Angle = 55
-		torche.Brightness = 2.5
-		torche.Color = rgb(255, 236, 200)
-		torche.Shadows = true
-		torche.Parent = tete
-	end
-	majTorche(joueur)
-end
-
 -- Le sac acheté, puis ce que les clients dessinent eux-mêmes : démarche, titre, effet, compagnon, véhicule. Costumes et chapeaux sont déjà sur le corps.
 local function porterCosmetiques(joueur)
 	local e, perso = etat[joueur], corpsDe(joueur)
@@ -2779,7 +2736,6 @@ local function changerTenue(joueur, voulue)
 		dossier.Parent = perso
 		voiler(perso, true, dossier)
 	end
-	ajouterTorche(joueur)
 	porterCosmetiques(joueur)
 end
 
@@ -2844,7 +2800,7 @@ do
 		p:SetAttribute("Place", q[3])
 	end
 	poignes.Parent = d
-	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "LampeTorche", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
+	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
 		local m = MODELES:FindFirstChild(nom)
 		if m then
 			m:Clone().Parent = d
@@ -3065,10 +3021,6 @@ do
 		emote = function(joueur, id)
 			Partie.mimer(joueur, id)
 		end,
-		torche = function(joueur, allumee)
-			joueur:SetAttribute("TorcheEteinte", allumee ~= true)
-			majTorche(joueur)
-		end,
 		creerPrive = function(joueur)
 			Salon.creer(joueur)
 		end,
@@ -3251,13 +3203,18 @@ end
 -- Retour à la place après un délai (jumpscare ou fondu). Le corps attend sous la carte, l'écran est couvert.
 local function quitterMaison(joueur, delai, ensuite)
 	local m = manche
-	m.pause = math.max(m.pause, os.clock() + delai + (delai > 1 and 2.9 or 1.3)) -- l'écran « Capturé » reste lisible avant le bilan
+	m.pause, m.pauseDe = math.max(m.pause, os.clock() + delai + (delai > 1 and CONFIG.Adieu + 0.3 or 1.3)), joueur -- le chasseur finit sa phrase avant la suite
 	local h = racine(joueur)
 	if h then
 		h.Anchored = true
 		teleporter(joueur, CFrame.new(0, -200, 0))
 	end
-	task.delay(delai, function()
+	local rentre = false
+	local function rentrer() -- au bout du délai, ou dès que l'écran du joueur a fini sa scène
+		if rentre then
+			return
+		end
+		rentre = true
 		local h2 = joueur.Parent and racine(joueur)
 		if h2 then
 			h2.Anchored = false
@@ -3269,25 +3226,34 @@ local function quitterMaison(joueur, delai, ensuite)
 		deshabiller(joueur)
 		vitesse(joueur, CONFIG.VitesseHub)
 		ensuite()
-	end)
+	end
+	if etat[joueur] then
+		etat[joueur].rentrer = rentrer
+	end
+	task.delay(delai, rentrer)
 end
 
--- Éliminé : son personnage rentre au hall, et sa caméra suit ceux qui tiennent encore (script Client).
+-- Éliminé : son personnage rentre au hall, et sa caméra suit ceux qui tiennent encore (script Client). Un copain de l'ordinateur disparaît sous la carte.
 local function eliminer(joueur, delai)
 	manche.intrus[joueur] = "attrape"
+	if type(joueur) == "table" then
+		racine(joueur).Anchored = true
+		joueur.Character:PivotTo(CFrame.new(0, -200, 0))
+		return
+	end
 	quitterMaison(joueur, delai, function()
 		direRole(joueur, "")
 	end)
 end
 
--- Pris : le jumpscare, puis deux boutons. Se relever près des camionnettes, ou regarder la suite. Sans réponse, il se relève.
+-- Pris : le jumpscare, la phrase du chasseur dans le noir, puis il se retrouve debout près des camionnettes. Tout seul : ni écran, ni bouton.
 local function peutSeRelever(joueur)
 	local e = etat[joueur]
 	return (e.releves or 0) > 0 or not e.sels and (e.stock.crochet or 0) > 0
 end
 local function relever(joueur)
 	local m, e, h = manche, etat[joueur], racine(joueur)
-	if not (m and e and h) or m.finie or m.intrus[joueur] ~= "choix" or os.clock() < (e.choixA or 0) then
+	if not (m and e and h) or m.finie or m.intrus[joueur] ~= "choix" then
 		return
 	elseif (e.releves or 0) > 0 then
 		e.releves -= 1
@@ -3303,20 +3269,23 @@ local function relever(joueur)
 	teleporter(joueur, CFrame.lookAlong(Partie.depart + V(0, 3, 0), Vector3.zAxis))
 	joueur:SetAttribute("Statut", "actif")
 	effetClient:FireClient(joueur, "releve")
+	if not peutSeRelever(joueur) then
+		task.delay(3.4, alerte, { joueur }, "Dernière vie", SANG, 2.2)
+	end
 	local autres = tousLesJoueurs()
 	table.remove(autres, table.find(autres, joueur))
 	alerte(autres, joueur.DisplayName .. " s'est relevé !", MOUSSE, 2.5)
 end
-local function proposer(joueur)
+local function reprendre(joueur)
 	local m, h = manche, racine(joueur)
-	m.intrus[joueur], etat[joueur].choixA = "choix", os.clock() + CONFIG.DureeCapture - 0.5 -- pas de choix avant la fin du jumpscare
-	m.pause = math.max(m.pause, os.clock() + CONFIG.DureeCapture + 2.9)
+	m.intrus[joueur], etat[joueur].choixA = "choix", os.clock() + 4 -- pas debout avant : un client pressé ne saute pas sa capture
+	m.pause, m.pauseDe = math.max(m.pause, os.clock() + CONFIG.DureeCapture + CONFIG.Adieu + 0.3), joueur
 	if h then
 		h.Anchored = true
 		teleporter(joueur, CFrame.new(0, -200, 0)) -- il attend sous la carte, l'écran est couvert
 	end
-	task.delay(CONFIG.DureeCapture + CONFIG.DelaiChoix + 5, function() -- l'écran répond toujours avant ; sauf si le joueur a décroché
-		if manche == m and etat[joueur] and m.intrus[joueur] == "choix" then
+	task.delay(CONFIG.DureeCapture + CONFIG.Adieu, function()
+		if manche == m and etat[joueur] then
 			relever(joueur)
 		end
 	end)
@@ -3352,47 +3321,86 @@ function surTrou(joueur, trou)
 	bruit(joueur, CONFIG.PorteeBruit.tiroir)
 end
 
+-- La mise à mort : le chasseur s'arrête le temps de la faire, et ce qu'il reste du raton retombe après. Jamais de sang : la tête roule, le corps vole, ou il n'en reste rien.
+function DEHORS.achever(joueur, h, hp, corps, genre, debout)
+	local m, copie, ou, sens = manche, corps and corps:Clone(), corps and corps:GetPivot(), hp and hp.CFrame.LookVector or -h.CFrame.LookVector
+	local duree = genre and CONFIG.DureeMises[genre] or 0
+	if genre then
+		m.occupe = os.clock() + duree
+		DEHORS.figer()
+		task.delay(duree + 0.05, function()
+			if manche == m and not m.finie then
+				DEHORS.figer()
+			end
+		end)
+		Partie.pose(m.proprio, "mort_" .. genre)
+		if m.proprio ~= joueur then
+			effetClient:FireClient(m.proprio, "prise", corps, genre, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"))
+		end
+	end
+	task.delay(duree, function()
+		if manche ~= m or not copie then
+			return
+		end
+		local ici = hp and hp.Parent and hp.Position + hp.CFrame.LookVector * 3 or h.Position
+		if genre then
+			ou, sens = CFrame.lookAlong(ici + V(0, 1.5, 0), hp.CFrame.LookVector), hp.CFrame.LookVector
+		end
+		if genre ~= "devore" then
+			local mou = corpsMou(copie, ou, m.maison.dossier, genre == "lancer" and sens * 74 + V(0, 26, 0) or genre and V(0, 4, 0) or sens * 26 + V(0, 24, 0), debout and 6 or nil)
+			if genre == "tete" then -- la tête part de son côté
+				local cou = mou:FindFirstChild("Head") and mou.Head:FindFirstChildWhichIsA("BallSocketConstraint", true)
+				for _, l in mou:GetDescendants() do
+					cou = cou or l:IsA("BallSocketConstraint") and (l.Attachment1 and l.Attachment1.Parent == mou:FindFirstChild("Head") or l.Attachment0 and l.Attachment0.Parent == mou:FindFirstChild("Head")) and l or nil
+				end
+				if cou then
+					cou:Destroy()
+					mou.Head.AssemblyLinearVelocity = sens * 12 + V(0, 18, 0)
+				end
+			end
+			jouerSon("bonk", ici, 1)
+			task.delay(genre == "lancer" and 0.6 or 0.2, jouerSon, "chute", ici, 1)
+		end
+		eclat(ici + V(0, 2, 0), { rgb(150, 146, 160), rgb(238, 232, 212) }, 26, { taille = 0.4, vitesse = 9 }) -- des touffes de poils et des miettes d'os
+	end)
+end
 local function attraper(joueur)
 	if not (manche and (manche.intrus[joueur] == "actif" or manche.intrus[joueur] == "aterre")) or manche.finie or etat[joueur].dieu then
 		return
-	end
-	local perdu = 0
-	for _, objet in etat[joueur].sac or {} do
-		perdu += objet:GetAttribute("Valeur")
 	end
 	Partie.lacher(joueur)
 	Partie.reveler(joueur)
 	sortirArmoire(joueur)
 	joueur:SetAttribute("Projectile", nil)
 	manche.intrus[joueur] = "attrape"
-	local debout, trahi = peutSeRelever(joueur), etat[joueur].trahi
+	local debout, trahi = type(joueur) ~= "table" and peutSeRelever(joueur), etat[joueur].trahi
 	etat[joueur].pris = true
-	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, debout, trahi and os.clock() - trahi[2] < 20 and trahi[1] or nil, perdu) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
-	local h = racine(joueur)
+	-- Comment il finit : une des façons de ce chasseur (Mises, Config.luau). Sans chasseur (un accident), il tombe, c'est tout.
+	local h, corps, hp = racine(joueur), corpsDe(joueur), manche.proprio and racine(manche.proprio)
+	local choix = CONFIG.Mises[select(2, Partie.chasseur())]
+	local genre = hp and corps and h and (h.Position - hp.Position).Magnitude < 16 and choix[math.random(#choix)] or nil
+	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, debout, genre) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
+	local cause = trahi and os.clock() - trahi[2] < 20 and CONFIG.Causes[trahi[1]]
+	if cause and type(joueur) ~= "table" then -- ce que le serveur a vraiment constaté, en une ligne, une fois l'image revenue
+		task.delay(CONFIG.DureeCapture + CONFIG.Adieu + 0.6, alerte, { joueur }, cause, SANG, 2.6)
+	end
 	if h then
-		-- Le corps s'envole et retombe comme une poupée de chiffon : pour de bon s'il est éliminé, six secondes sinon.
-		jouerSon("bonk", h.Position, 1)
-		jouerSon("os", h.Position, 1)
-		jouerSon("sifflet", h.Position, 0.7)
-		task.delay(0.7, jouerSon, "chute", h.Position, 1)
-		task.delay(0.9, jouerSon, "couine", h.Position, 0.8)
-		eclat(h.Position, { rgb(150, 10, 20) }, 40, { taille = 0.5, vitesse = 16 })
-		local corps, hp = corpsDe(joueur), manche.proprio and racine(manche.proprio)
-		if corps then
-			local fuite = hp and h.Position - hp.Position or -h.CFrame.LookVector
-			fuite = V(fuite.X, 0, fuite.Z)
-			local mou = corpsMou(corps:Clone(), corps:GetPivot(), manche.maison.dossier, (fuite.Magnitude > 0.1 and fuite.Unit or Vector3.xAxis) * 26 + V(0, 24, 0), debout and 6 or nil)
-			if manche.proprio then
-				effetClient:FireClient(manche.proprio, "prise", corps, mou, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"))
-				Partie.pose(manche.proprio, "prise")
+		-- Chacun crie à sa façon, et toute la maison l'entend, d'autant plus étouffé qu'on est loin (UI.mort). Puis le chasseur s'amuse, ou s'excuse.
+		for _, j in tousLesJoueurs() do
+			if j ~= joueur then
+				effetClient:FireClient(j, "mort", h.Position, joueur:GetAttribute("Classe"), select(2, Partie.chasseur()), genre, manche.proprio and manche.proprio.Character or nil, corps)
+				if manche.intrus[j] and manche.intrus[j] ~= "parti" then
+					alerte({ j }, joueur.DisplayName .. (debout and " s'est fait prendre" or " ne reviendra pas"), OCRE, 2.4)
+				end
 			end
 		end
-		eclabousser(h.Position, manche.maison.dossier, 1.5)
+		DEHORS.achever(joueur, h, hp, corps, genre, debout)
 	end
 	joueur:SetAttribute("Danger", 1)
 	if debout then
-		proposer(joueur)
+		reprendre(joueur)
 	else
+		etat[joueur].choixA = os.clock() + 4
 		eliminer(joueur, CONFIG.DureeCapture)
 	end
 	if manche.proprio then
@@ -3403,9 +3411,10 @@ end
 
 -- Vitesse du propriétaire selon le moment : au départ ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
-	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or Partie.statue(manche.proprio)
+	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0) or Partie.statue(manche.proprio)
 	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and Partie.elan or CONFIG.VitesseProprio + (manche.alarme and 2 or 0))
 end
+DEHORS.figer = vitesseProprio
 
 local function sonner(proprio, h, regle)
 	manche.sonne = os.clock() + regle.duree
@@ -3595,7 +3604,7 @@ function surArmoire(joueur, placard)
 	end
 end
 
--- La dernière minute : lampes rouges, sirène, le chasseur s'énerve et sent à peu près où sont les ratons (CONFIG.Flaire).
+-- Le dernier tiers : lampes rouges, sirène, le chasseur s'énerve et sent à peu près où sont les ratons (CONFIG.Flaire).
 local function alarmer(maison)
 	manche.alarme = true
 	tableau:SetAttribute("Alarme", true)
@@ -3611,7 +3620,7 @@ local function alarmer(maison)
 	if manche.proprio then
 		vitesseProprio()
 	end
-	alerte(tousLesJoueurs(), "DERNIÈRE MINUTE ! Il te sent. Tiens bon !", SANG, 4)
+	alerte(tousLesJoueurs(), "Ça se termine ! Il te sent. Tiens bon !", SANG, 4)
 end
 
 Partie = require(script.Parent:WaitForChild("Partie"))({
@@ -3638,7 +3647,7 @@ local function feter(gagnants, perdants, proprio, contreBot)
 		return
 	end
 	local chasseurGagne = gagnants[1] == proprio
-	local o, noms, presents = chasseurGagne and FETES.chasseur or FETES.ratons, {}, {}
+	local o, presents = chasseurGagne and FETES.chasseur or FETES.ratons, {}
 	local figurants, cerf, danseurs = {}, nil, 0
 	local function installer(j, position, danse, pose)
 		if not (j.Parent and racine(j)) then
@@ -3696,12 +3705,8 @@ local function feter(gagnants, perdants, proprio, contreBot)
 			arme:Destroy() -- confisquée
 		end
 	end
-	for _, j in gagnants do
-		local titre = j:GetAttribute("Titre")
-		table.insert(noms, j.DisplayName .. (titre and ", " .. titre or ""))
-	end
 	for _, j in presents do
-		effetClient:FireClient(j, "fete", o, chasseurGagne and "LA CHASSE EST BONNE" or #gagnants == 1 and "LE SEUL SURVIVANT" or "ILS ONT TENU !", table.concat(noms, "  •  "), CONFIG.DureeFete, cerf)
+		effetClient:FireClient(j, "fete", o, CONFIG.DureeFete, cerf)
 	end
 	for _, j in presents do
 		j:SetAttribute("Passe", nil)
@@ -3737,25 +3742,28 @@ end
 local numeroManche = 0
 local function jouerManche(joueurs, rng, maison)
 	numeroManche += 1
-	-- Seul, tu es le raton contre un cerf joué par l'ordinateur (en Studio, « Plutôt cerf » te laisse seul dans la maison, pour l'essayer).
+	-- Seul, tu es le raton contre un chasseur joué par l'ordinateur ; ou le chasseur, si tu l'as demandé, contre une bande jouée par l'ordinateur.
 	-- À plusieurs, c'est lui aussi, de temps en temps, si personne ne demande le rôle. Jamais à cinq : il n'y a que quatre places de raton.
 	local proprio = nil
-	local seul = #joueurs == 1 and not (RunService:IsStudio() and joueurs[1]:GetAttribute("Preference") == "cerf")
-	if seul or #joueurs >= 2 and rng:NextNumber() < Partie.partDuBot(joueurs, etat) then
+	if rng:NextNumber() < Partie.partDuBot(joueurs, etat) then
 		proprio = Partie.creerBot(joueurs)
 	else
 		proprio = table.remove(joueurs, Partie.choisirCerf(joueurs, etat, numeroManche, rng))
 		etat[proprio].dernierCerf = numeroManche
 		consommer(proprio, "ticket")
 	end
+	local complices = proprio and Partie.creerComplices(joueurs) or {} -- à un ou deux ratons, l'ordinateur complète la bande
+	local bande = table.clone(joueurs)
+	table.move(complices, 1, #complices, #bande + 1, bande)
 	manche = {
+		complices = complices,
 		proprio = proprio,
 		intrus = {}, -- [joueur] = "actif", "choix" (pris, il peut se relever), "attrape" (éliminé) ou "parti" ; "aterre" si CaptureDirecte est coupé
-		ordre = table.clone(joueurs),
+		ordre = table.clone(bande),
 		gains = {},
 		parts = {}, -- [joueur] = la valeur qu'il a sortie
 		maison = maison,
-		essai = #joueurs == 0, -- le cerf seul en Studio : la manche dure quand même
+		essai = #joueurs == 0 and #complices == 0, -- le cerf seul en Studio : la manche dure quand même
 		prochaineFrappe = os.clock() + CONFIG.DelaiProprio,
 		reveil = 0,
 		sonne = -math.huge, -- jusqu'à quand le cerf est sonné
@@ -3778,16 +3786,18 @@ local function jouerManche(joueurs, rng, maison)
 	pieceCerf = fond[rng:NextInteger(1, #fond)]
 	manche.apparitionProprio = CFrame.new(centre(pieceCerf) + V(0, 3, 0))
 
-	for k, j in joueurs do
+	for k, j in bande do
 		manche.intrus[j] = "actif"
-		placer(j, CFrame.lookAlong(V((k - (#joueurs + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis))
+		placer(j, CFrame.lookAlong(V((k - (#bande + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis))
 		etat[j].endurance, etat[j].prochainBruit, etat[j].bouge = 100, 0, false
 		etat[j].energie, etat[j].chaussettes = consommer(j, "energie"), consommer(j, "chaussettes")
 		habiller(j, "intrus")
 		Partie.preparerJoueur(j, true)
 		changerAllure(j, "marche")
 		direRole(j, "")
-		alerte({ j }, "Trois minutes à tenir. Entre, vole, et charge les camionnettes derrière.", nil, 4)
+		if #joueurs == 1 and type(proprio) ~= "table" then
+			etat[j].releves = (etat[j].releves or 0) + CONFIG.ReleveSeul -- seul face à un vrai joueur
+		end
 		etape(j, 2, "Premiere manche lancee")
 	end
 	if proprio then
@@ -3820,10 +3830,10 @@ local function jouerManche(joueurs, rng, maison)
 			table.insert(lieux, p)
 		end
 	end
-	Partie.semer(lieux, CONFIG.Objets[math.clamp(#joueurs, 1, #CONFIG.Objets)] + manche.diff.objets, rng, manche.apparitionProprio.Position)
+	Partie.semer(lieux, CONFIG.Objets[math.clamp(#bande, 1, #CONFIG.Objets)] + manche.diff.objets, rng, manche.apparitionProprio.Position)
 	for _, j in joueurs do
 		local classe = CONFIG.Classes[j:GetAttribute("Classe")]
-		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. (maison.plan and CONFIG.Plans[maison.plan].nom .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. math.round(manche.diff.duree / 60) .. " minutes, emporte le plus de butin possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
+		effetClient:FireClient(j, "role", classe.titre, CONFIG.Lieux[manche.lieu].nom .. ", " .. (maison.plan and CONFIG.Plans[maison.plan].nom .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", emporte le plus de butin possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
 	preparerTiroirs(maison, rng)
 
@@ -3834,6 +3844,13 @@ local function jouerManche(joueurs, rng, maison)
 		local couloir = colRang(i) == 2
 		local p = centre(i) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
 		creerProjectile(noms[i % #noms + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
+	end
+	local rondes = table.clone(lieux)
+	for i = 1, C * R do
+		table.insert(rondes, centre(i) + V(0, 3, 0))
+	end
+	for _, j in complices do
+		task.spawn(Partie.piloterComplice, j, manche, rondes)
 	end
 	if type(proprio) == "table" then
 		for i = 1, C * R do -- sa ronde : toutes les pièces, le couloir, le jardin
@@ -3892,34 +3909,36 @@ local function jouerManche(joueurs, rng, maison)
 				j:SetAttribute("Danger", niveau)
 			end
 		end
-		local libres, actif, attend = 0, nil, false
+		local libres, vrais, actif, attend = 0, 0, nil, false
 		for j, s in manche.intrus do
 			libres += (s == "actif" or s == "aterre") and 1 or 0
+			vrais += (s == "actif" or s == "aterre") and (type(j) ~= "table" or #joueurs == 0) and 1 or 0 -- sans vrai raton debout, c'est fini : les copains ne jouent pas seuls
 			actif = s == "actif" and j or actif
 			attend = attend or s == "choix" -- pris, mais il peut encore se relever
 		end
-		if libres == 1 and actif and proprio and #manche.ordre >= 2 and not manche.dernier and not attend then
+		if libres == 1 and actif and type(actif) ~= "table" and proprio and #manche.ordre >= 2 and not manche.dernier and not attend then
 			dernierSurvivant(actif, proprio.Character)
 		end
 		local reste = math.max(0, math.ceil(manche.fin - os.clock()))
 		tableau:SetAttribute("Reste", reste)
-		if reste <= CONFIG.Derniere and reste > 0 and not manche.alarme then
+		if reste <= manche.diff.duree / 3 and reste > 0 and not manche.alarme then
 			alarmer(maison)
 		end
-		if manche.victoire or manche.perdue or libres == 0 and not attend and not manche.essai or reste <= 0 or (proprio and not proprio.Parent) then
+		if manche.victoire or manche.perdue or vrais == 0 and not attend and not manche.essai or reste <= 0 or (proprio and not proprio.Parent) then
 			break
 		end
 		task.wait(0.1)
 	end
 
 	manche.finie = true -- plus de capture pendant qu'on attend la fin du dernier jumpscare
-	local survivants = {}
+	local survivants, debout = {}, 0
 	for j, s in manche.perdue and {} or manche.intrus do
 		if s == "actif" and j.Parent and racine(j) then
 			table.insert(survivants, j)
+			debout += (type(j) ~= "table" or #joueurs == 0) and 1 or 0
 		end
 	end
-	local intrusGagnent, reste = #survivants > 0, tableau:GetAttribute("Reste") or 0
+	local intrusGagnent, reste = debout > 0, tableau:GetAttribute("Reste") or 0
 	manche.victoire = intrusGagnent -- lu par le bot : il est dans le film
 	if intrusGagnent then
 		Partie.fuir(manche, survivants)
@@ -3960,14 +3979,16 @@ local function jouerManche(joueurs, rng, maison)
 			local tenu = table.find(survivants, j) ~= nil
 			local gagne = tenu or j == proprio and not intrusGagnent
 			local vide = tenu and (parts[j] or 0) == 0
-			bilans[j] = {
-				titre = gagne and (tenu and "TU AS TENU !" or "VICTOIRE !") or j ~= proprio and intrusGagnent and "ÉLIMINÉ" or "DÉFAITE",
-				texte = vide and "Vivant, mais les poches vides : pas de prime" or j == proprio and intrusGagnent and (#survivants == 1 and "Un raton s'est enfui" or #survivants .. " ratons se sont enfuis") or intrusGagnent and (tenu and "La bande s'enfuit avec le butin !" or "Les autres se sont enfuis sans toi") or Partie.chasseur().victoire,
+			local gains, moi = manche.gains[j] or 0, nil
+			for _, x in surnoms do -- son surnom de la nuit
+				moi = moi or x:sub(1, #j.DisplayName + 3) == j.DisplayName .. " : " and x:sub(#j.DisplayName + 4) or nil
+			end
+			bilans[j] = { -- une ligne posée sur l'image pendant quelques secondes (UI.resultat) : ni écran, ni bouton
+				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "Personne n'est sorti" or #survivants == 1 and "Un raton s'est enfui" or #survivants .. " ratons se sont enfuis") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
 				gagne = gagne,
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
-				reste = j ~= proprio and not intrusGagnent and reste or nil,
-				butin = j ~= proprio and #joueurs > 1 and "Butin sauvé : $" .. argent .. ", dont $" .. (parts[j] or 0) .. " à toi" or "Butin sauvé : $" .. argent .. ", " .. livres .. (livres > 1 and " objets" or " objet"),
-				gains = manche.gains[j] or 0, surnoms = surnoms,
+				butin = j ~= proprio and #bande > 1 and "Butin : $" .. argent .. ", dont $" .. (parts[j] or 0) .. " à toi" or "Butin : $" .. argent,
+				gains = gains, surnom = moi,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
 			if j ~= proprio and not vide then
@@ -3987,6 +4008,7 @@ local function jouerManche(joueurs, rng, maison)
 			j:SetAttribute("Danger", 1)
 		end
 	end
+	Partie.retirerComplices(manche)
 	manche = nil
 	tableau:SetAttribute("EnManche", nil)
 	tableau:SetAttribute("Alarme", nil)
@@ -4004,12 +4026,12 @@ local function jouerManche(joueurs, rng, maison)
 			end
 		end
 	end
-	feter(gagnants, perdants, proprio, type(proprio) == "table")
-	for j, bilan in bilans do
+	for j, bilan in bilans do -- avant la fête : il se lit par-dessus
 		if j.Parent then
-			effetClient:FireClient(j, "bilan", bilan)
+			effetClient:FireClient(j, "resultat", bilan)
 		end
 	end
+	feter(gagnants, perdants, proprio, type(proprio) == "table")
 end
 
 ---------------------------------------------------------------- Joueurs
@@ -4051,7 +4073,6 @@ local function surPersonnage(joueur, perso)
 	end)
 	perso:WaitForChild("HumanoidRootPart")
 	task.wait() -- laisse Roblox finir de placer le personnage avant de le déplacer
-	ajouterTorche(joueur) -- les autres voient ton faisceau (le script client en ajoute une sur ta caméra)
 	if manche and manche.proprio == joueur then
 		placer(joueur, manche.apparitionProprio)
 		vitesseProprio()
@@ -4148,10 +4169,15 @@ game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent:Connect(fun
 	local s = manche and manche.intrus[joueur]
 	if quoi == "sortir" then -- sauter ou courir dans une cachette
 		sortirArmoire(joueur)
-	elseif quoi == "relever" then
-		relever(joueur)
-	elseif quoi == "regarder" and s == "choix" and not manche.finie and os.clock() >= (etat[joueur].choixA or 0) then
-		eliminer(joueur, 0.2)
+	elseif quoi == "vu" and etat[joueur] and manche and os.clock() >= (etat[joueur].choixA or 0) then -- son écran a fini de montrer la capture : inutile de le laisser dans le noir
+		if s == "choix" then
+			relever(joueur)
+		elseif s == "attrape" and etat[joueur].rentrer then
+			etat[joueur].rentrer()
+			if manche.pauseDe == joueur then
+				manche.pause = os.clock() + 0.2
+			end
+		end
 	end
 	if quoi ~= "abandonner" or not etat[joueur] or manche.finie or s ~= "actif" and s ~= "aterre" and s ~= "choix" then
 		return
@@ -4259,6 +4285,7 @@ function DEHORS.tenter(joueurs, rng, maison) -- dans une fonction à part : ce s
 		local bot = manche and type(manche.proprio) == "table" and manche.proprio
 		if manche then
 			manche.finie = true
+			Partie.retirerComplices(manche)
 		end
 		manche = nil
 		tableau:SetAttribute("EnManche", nil)

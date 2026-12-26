@@ -1,5 +1,7 @@
 # Bilan de la version 77.1, et ce que la version 78 en a fait
 
+*Depuis (version 79) : durée selon le nombre de joueurs, copains de l'ordinateur quand on est peu, plus de lampe ni de plan, mises à mort, menus modernes. Détail : étape 85 de [CONTEXTE.md](CONTEXTE.md). Pas encore renoté.*
+
 Fait le 26 décembre 2026, à la demande du créateur : « teste tout le jeu, note, regarde ce qu'il manque, améliore ». Mesures : 162 parties jouées par des ratons simulés contre le vrai chasseur, dans les vrais lieux ; tous les écrans photographiés. **Rien n'a été vu ni écouté dans Roblox** : le plaisir de jeu à plusieurs, la fluidité et les sons restent à juger par lui.
 
 ## Note de la 77.1 : 10 / 20

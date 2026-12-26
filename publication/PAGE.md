@@ -6,17 +6,17 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 
 `video.mp4` porte encore l'ancien nom : ne pas la mettre.
 
-**Phrase d'accroche :** Trois minutes. Volez tout. Sortez vivants.
+**Phrase d'accroche :** Quelques minutes. Volez tout. Sortez vivants.
 
-**Description** (version 78) :
+**Description** (version 79) :
 
 ```
-Trois minutes. Une maison pleine de trésors. Et quelque chose qui marche derrière toi.
+Quelques minutes. Une maison pleine de trésors. Et quelque chose qui marche derrière toi.
 
 1 chasseur contre 1 à 4 ratons voleurs.
 
 RATONS
-- Tiens trois minutes, vole tout ce qui brille en or
+- Tiens jusqu'à 0:00, vole tout ce qui brille en or
 - Charge la camionnette : ce qui est dedans est à toi
 - Courir s'entend. Cache-toi, ou plonge sous son bras
 - Pris ? Tu te relèves une fois. Ensuite, tu regardes
@@ -27,7 +27,7 @@ CHASSEUR
 - Attrape-les tous avant 0:00
 
 3 lieux, 3 chasseurs : le Cerf, le Bouffon, la Créature.
-Seul ? C'est l'ordinateur qui chasse.
+Peu de monde ? L'ordinateur complète l'équipe.
 
 Premier jeu, encore en test : dis-nous ce qui cloche !
 ```
@@ -35,12 +35,12 @@ Premier jeu, encore en test : dis-nous ce qui cloche !
 **Description en anglais** (à mettre en premier : le public de Roblox est surtout anglophone ; miniatures `-en`) :
 
 ```
-Three minutes. A house full of treasure. And something walking behind you.
+A few minutes. A house full of treasure. And something walking behind you.
 
 1 hunter vs 1 to 4 raccoon burglars.
 
 RACCOONS
-- Survive three minutes, steal everything that glows gold
+- Survive until 0:00, steal everything that glows gold
 - Load the van: what's inside is yours
 - Running is loud. Hide, or dive under his arm
 - Caught? You get back up once. After that, you watch
@@ -51,7 +51,7 @@ HUNTER
 - Catch them all before 0:00
 
 3 places, 3 hunters: the Deer, the Jester, the Creature.
-Playing alone? The computer hunts you.
+Not many players? The computer fills the team.
 
 First game, still in testing: tell us what's wrong!
 ```
@@ -59,7 +59,7 @@ First game, still in testing: tell us what's wrong!
 **Texte promotionnel** (à partager) :
 
 ```
-4 ratons. 1 manoir. 1 cerf avec une hache. 3 minutes.
+4 ratons. 1 manoir. 1 cerf avec une hache.
 Volez tout, chargez la camionnette et restez en vie… ou soyez le cerf.
 Horreur et fous rires sur Roblox. Tu joues quel camp ?
 ```

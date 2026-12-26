@@ -48,6 +48,8 @@ local function avancerBot(bot) -- ce que ferait la physique en un dixième de se
 	end
 end
 CONFIG.ChanceContrat = 0 -- la partie 9 les essaie un par un
+local BANDE = CONFIG.Complices.bande
+CONFIG.Complices.bande = 0 -- les copains de l'ordinateur ont leur partie à eux, la 20
 local debuter, avance = Partie.debuter, 0 -- `avance` : ce que les ratons ont vraiment, mesuré sur place
 function Partie.debuter(m) local t = os.clock() debuter(m) avance = m.reveil - t end
 local demander = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent -- ce que l'écran du joueur envoie
@@ -211,20 +213,18 @@ brancherPas(function()
 		CONFIG.CaptureDirecte = true
 		tirer(A.Character.Humanoid.Died) -- réinitialisé : c'est une capture comme une autre
 		assert(manche.intrus[A] == "choix" and etat[A].releves == 1, "pris : " .. tostring(manche.intrus[A]))
-		tirer(demander, A, "relever")
-		assert(manche.intrus[A] == "choix", "pas de choix avant la fin du jumpscare")
 		fin.mort = os.clock()
-	elseif fin.mort and not fin.revenu and os.clock() > fin.mort + CONFIG.DureeCapture then
-		fin.revenu = true
+	elseif fin.mort and not fin.attend and os.clock() > fin.mort + CONFIG.DureeCapture then
+		fin.attend = true
 		perso(A)
 		surPersonnage(A, A.Character)
 		assert(ici(A).Y < -100 and racine(A).Anchored, "revenu, il attend sous la carte")
 		assert(A:GetAttribute("EnPartie") == true and A:GetAttribute("Role") == "intrus", "toujours en partie")
-		tirer(demander, A, "relever")
+		assert(manche.intrus[A] == "choix", "pas debout avant la fin de la phrase")
+	elseif fin.attend and not fin.revenu and os.clock() > fin.mort + CONFIG.DureeCapture + CONFIG.Adieu + 0.3 then
+		fin.revenu = true
 		assert(manche.intrus[A] == "actif" and not racine(A).Anchored and (ici(A) - Partie.depart).Magnitude < 5, "relevé près des camionnettes")
 		assert(etat[A].releves == 0 and etat[A].vie == CONFIG.Vies and etat[A].invulnerable > os.clock() + CONFIG.ReleveRepit - 1, "en forme, et un instant intouchable")
-		tirer(demander, A, "relever") tirer(demander, A, "regarder")
-		assert(manche.intrus[A] == "actif", "ces deux ordres ne servent qu'au moment du choix")
 		perso(A) surPersonnage(A, A.Character)
 		assert((ici(A) - Partie.depart).Magnitude < 5, "réinitialisé : aux camionnettes, pas au hall")
 		tirer(A.Character.Humanoid.Died)
@@ -411,8 +411,8 @@ jouerManche({ A }, r3, mz3)
 effetClient.FireClient = envoyer
 assert(avantLivre and tableau:GetAttribute("Livres") == 2 and tableau:GetAttribute("Argent") == vendu, "le sac de celui qui a tenu compte : $" .. tostring(tableau:GetAttribute("Argent")) .. " au lieu de $" .. vendu)
 assert(os.clock() - avantLivre >= CONFIG.Route.film, "le convoi est parti avant le bilan")
-local b3 = envois3.bilan[1]
-assert(b3.gagne and b3.titre == "TU AS TENU !" and b3.camp == "raton" and b3.reste == nil and b3.butin:find("$" .. vendu, 1, true), "bilan : " .. b3.titre .. ", " .. b3.butin)
+local b3 = envois3.resultat[1]
+assert(b3.gagne and b3.titre == "Tu as tenu" and b3.camp == "raton" and b3.butin:find("$" .. vendu, 1, true), "bilan : " .. b3.titre .. ", " .. b3.butin)
 A:SetAttribute("Vehicule", nil)
 print("3. depart du convoi : bon")
 
@@ -492,9 +492,8 @@ brancherPas(function()
 		teleporter(A, objet.CFrame) actions[objet.ProximityPrompt](A)
 		attraper(A)
 		assert(manche.intrus[A] == "choix" and #etat[A].sac == 0 and objet.Parent == mz5.dossier, "pris : son butin reste par terre")
-	elseif etapes == 1 and os.clock() > quand + CONFIG.DureeCapture then
-		tirer(demander, A, "relever")
-		assert(manche.intrus[A] == "actif", "relevé")
+	elseif etapes == 1 and os.clock() > quand + CONFIG.DureeCapture + CONFIG.Adieu + 0.3 then
+		assert(manche.intrus[A] == "actif", "relevé tout seul")
 		etapes, quand = 2, os.clock()
 	elseif etapes == 2 and os.clock() > quand + 4 then
 		etat[A].stock.crochet = 2 -- des sels
@@ -503,7 +502,7 @@ brancherPas(function()
 		etapes, quand = 3, os.clock()
 	elseif etapes == 3 and manche.intrus[A] == "actif" then -- pas de réponse
 		local attente = os.clock() - quand
-		assert(attente > CONFIG.DelaiChoix and attente < CONFIG.DureeCapture + CONFIG.DelaiChoix + 6, "relevé tout seul en " .. attente .. " s")
+		assert(math.abs(attente - CONFIG.DureeCapture - CONFIG.Adieu) < 1, "relevé tout seul en " .. attente .. " s")
 		assert(etat[A].stock.crochet == 1, "un flacon bu")
 		etapes, quand = 4, os.clock()
 	elseif etapes == 4 and os.clock() > quand + 4 then
@@ -654,7 +653,7 @@ do
 			manche.gele = true vitesseProprio()
 			if n == 3 then
 				assert(#manche.butins == math.round(CONFIG.Objets[1] * (c.part or 1)), id .. " : objets " .. #manche.butins)
-				assert(math.abs(manche.fin - manche.debut - CONFIG.Duree - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
+				assert(math.abs(manche.fin - manche.debut - CONFIG.Durees[1] - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
 				assert(math.abs(avance - CONFIG.DelaiProprio + (c.avance or 0)) < 0.1, id .. " : avance " .. avance)
 				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
 				if c.prix then
@@ -1193,14 +1192,14 @@ print("16. toucher, c'est prendre : bon")
 do
 	local bilans, vraiFire = {}, effetClient.FireClient
 	effetClient.FireClient = function(soi, j, nom, a, ...)
-		if nom == "bilan" then bilans[j] = a end
+		if nom == "resultat" then bilans[j] = a end
 		return vraiFire(soi, j, nom, a, ...)
 	end
 	etat[D].preference, etat[D].dernierCerf = "cerf", nil
 	for _, j in { A, B, D } do etat[j].chargeOk, etat[j].faits, etat[j].bouge = true, {}, false j:SetAttribute("EnFile", true) end
 	local r, mz = maisonNeuve()
 	Partie.regler({ A, B, D }, mz, r)
-	local n, quand, avantA, prix = 0, nil, nil, 0
+	local n, quand, avantA, prix, vus = 0, nil, nil, 0, 0
 	brancherPas(function()
 		n += 1
 		if not manche or manche.finie then return end
@@ -1209,10 +1208,17 @@ do
 			attraper(B)
 			assert(manche.intrus[B] == "choix" and not manche.dernier, "Bob peut encore se relever")
 			quand = os.clock()
-		elseif quand and manche.intrus[B] == "choix" and os.clock() > quand + CONFIG.DureeCapture then
-			tirer(demander, B, "regarder")
-			assert(manche.intrus[B] == "attrape", "il préfère regarder")
+		elseif quand and manche.intrus[B] == "choix" then -- son écran dit « vu » : trop tôt, on l'ignore ; à temps, il est debout aussitôt
+			tirer(demander, B, "vu")
+			assert((manche.intrus[B] == "actif") == (os.clock() >= quand + 4), "« vu » après " .. os.clock() - quand .. " s : " .. manche.intrus[B])
+			vus += 1
+		elseif quand and manche.intrus[B] == "actif" and os.clock() > quand + CONFIG.DureeCapture + CONFIG.Adieu + 0.5 then
+			etat[B].invulnerable = 0
+			attraper(B)
+			assert(manche.intrus[B] == "attrape", "la seconde fois, il est éliminé : " .. manche.intrus[B])
+			quand = os.clock()
 		elseif quand and manche.intrus[B] == "attrape" and os.clock() > quand + CONFIG.DureeCapture + 3 then
+			assert(vus > 1, "« vu » jamais essayé : " .. vus)
 			assert(manche.dernier == A, "Ana est la dernière")
 			local objet = manche.butins[4]
 			teleporter(A, objet.CFrame) actions[objet.ProximityPrompt](A)
@@ -1224,20 +1230,20 @@ do
 	jouerManche({ A, B, D }, r, mz)
 	effetClient.FireClient = vraiFire
 	local a, b, d = bilans[A], bilans[B], bilans[D]
-	assert(a.titre == "TU AS TENU !" and a.gagne and a.camp == "raton", "Ana : " .. a.titre)
-	assert(b.titre == "ÉLIMINÉ" and not b.gagne and b.reste == nil, "Bob : " .. b.titre)
-	assert(d.titre == "DÉFAITE" and not d.gagne and d.texte == "Un raton s'est enfui", "Dan : " .. d.titre .. ", " .. d.texte)
+	assert(a.titre == "Tu as tenu" and a.gagne and a.camp == "raton", "Ana : " .. a.titre)
+	assert(b.titre == "Les autres sont sortis sans toi" and not b.gagne, "Bob : " .. b.titre)
+	assert(d.titre == "Un raton s'est enfui" and not d.gagne, "Dan : " .. d.titre)
 	local gagne, attendu = etat[A].pieces.Value - avantA, (prix + CONFIG.Gains.Victoire + CONFIG.Gains.Dernier + CONFIG.Gains.Intact)
 	assert(gagne >= attendu and (gagne - attendu) % 10 == 0, "pièces d'Ana : " .. gagne .. " au lieu de " .. attendu) -- en plus : un succès, et selon le jour une quête
 	assert(a.meilleur == prix and etat[A].faits.record == prix and A:GetAttribute("Record") == prix, "son record")
 	assert(A:GetAttribute("EnFile") == true and B:GetAttribute("EnFile") == nil, "qui n'a pas bougé ne repart pas")
-	-- Caché trois minutes sans rien voler : vivant, mais ni prime, ni nuit de plus
+	-- Caché jusqu'au bout sans rien voler : vivant, mais ni prime, ni nuit de plus
 	r, mz = maisonNeuve()
 	Partie.regler({ A }, mz, r)
 	n, bilans[A] = 0, nil
 	local avant, nuits = etat[A].pieces.Value, A:GetAttribute("Nuits")
 	effetClient.FireClient = function(soi, j, nom, a, ...)
-		if nom == "bilan" then bilans[j] = a end
+		if nom == "resultat" then bilans[j] = a end
 		return vraiFire(soi, j, nom, a, ...)
 	end
 	brancherPas(function()
@@ -1246,7 +1252,7 @@ do
 	end)
 	jouerManche({ A }, r, mz)
 	effetClient.FireClient = vraiFire
-	assert(bilans[A].gagne and bilans[A].texte:find("poches vides", 1, true) and bilans[A].nuits == nil and A:GetAttribute("Nuits") == nuits, "poches vides : " .. bilans[A].texte)
+	assert(bilans[A].gagne and bilans[A].titre:find("poches vides", 1, true) and bilans[A].nuits == nil and A:GetAttribute("Nuits") == nuits, "poches vides : " .. bilans[A].titre)
 	assert(bilans[A].gains == 0 and etat[A].pieces.Value - avant < CONFIG.Gains.Victoire + 1, "pas de prime : " .. etat[A].pieces.Value - avant)
 	for _, j in { A, B, D } do etat[j].chargeOk, etat[j].faits = false, {} end
 	print("17. qui a tenu, qui regarde, qui n'a rien volé : bon")
@@ -1310,6 +1316,86 @@ do
 	assert(B:GetAttribute("Chance") == 100 and compter(10, 50)[2] == 50, "un ticket passe devant")
 	etat[B].stock.ticket, etat[A].dernierCerf = nil, nil
 	print("19. chance d'être le chasseur : bon")
+end
+
+---- 20. À un ou deux ratons, l'ordinateur complète la bande : ils ont un corps, se font prendre pour de bon, et la partie s'arrête avec le dernier vrai raton
+CONFIG.Complices.bande = BANDE
+do
+	local r, mz = maisonNeuve()
+	etat[A].preference, etat[D].preference = "auto", "auto"
+	Partie.regler({ A }, mz, r)
+	assert(math.abs(Partie.diff.duree - CONFIG.Durees[1] - (Partie.contrat.duree or 0)) < 1, "seul : la partie la plus courte")
+	local n, vus, morts, pousse = 0, nil, {}, {}
+	local avant = effetClient.FireClient
+	effetClient.FireClient = function(soi, j, nom, ...)
+		if j == A and nom == "mort" then table.insert(morts, { ... }) end
+		return avant(soi, j, nom, ...)
+	end
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		manche.contrat = {}
+		vus = vus or manche.complices
+		manche.reveil = os.clock() + 999
+		teleporter(manche.proprio, CFrame.new(V(0, 4, 400))) -- loin : on regarde d'abord la bande au travail
+		for _, c in vus do
+			if manche.intrus[c] == "actif" then avancerBot(c) end
+		end
+		if not pousse.dedans then pousse.dedans = true Partie.tic() pousse.dedans = false end -- leur cerveau occupe le premier plan : c'est ici que la partie avance
+		if n == 4 then
+			assert(#vus == BANDE - 1 and #manche.butins == CONFIG.Objets[BANDE], "bande : " .. #vus .. " copains, " .. #manche.butins .. " objets")
+			local classes = { [A:GetAttribute("Classe")] = true }
+			for _, c in vus do
+				assert(c.Character:HasTag("Complice") and c:GetAttribute("Role") == "intrus" and c.Character:FindFirstChild("HumanoidRootPart"), c.DisplayName .. " : son corps")
+				assert(not classes[c:GetAttribute("Classe")], "deux fois la même classe")
+				classes[c:GetAttribute("Classe")] = true
+			end
+		elseif n > 4 and not morts.fait and os.clock() > manche.debut + 8 then
+			morts.fait = true
+			local c = vus[1]
+			attraper(c)
+			assert(manche.intrus[c] == "attrape", "pris, il ne se relève pas")
+			assert(#morts == 1 and morts[1][2] == c:GetAttribute("Classe"), "tout le monde l'entend")
+			Partie.degats(vus[2], 9, V(0, 0, 0))
+			assert(manche.intrus[vus[2]] == "attrape", "le chasseur les prend comme les autres")
+			assert(manche.intrus[A] == "actif" and not manche.finie, "la partie continue pour le vrai raton")
+			manche.fin = os.clock() + 0.5
+		end
+	end)
+	jouerManche({ A }, r, mz)
+	effetClient.FireClient = avant
+	assert(morts.fait, "partie 20 allée au bout")
+	for _, c in vus do
+		assert(etat[c] == nil and c.Character.Parent == nil, "rangé")
+	end
+	print("20. la bande de l'ordinateur : bon") -- ce qu'ils volent et livrent se voit avec jouer.sh (« argent » moins « moi »)
+	-- Seul, et chasseur : trois ratons de l'ordinateur en face ; tous pris, il gagne
+	r, mz = maisonNeuve()
+	etat[D].preference, etat[D].stock.ticket = "cerf", nil
+	assert(Partie.partDuBot({ D }, etat) == 0, "seul, il peut demander à chasser")
+	Partie.regler({ D }, mz, r)
+	local bilan
+	effetClient.FireClient = function(soi, j, nom, a, ...)
+		if j == D and nom == "resultat" then bilan = a end
+		return avant(soi, j, nom, a, ...)
+	end
+	n, vus = 0, nil
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		vus = manche.complices
+		if n == 3 then
+			assert(manche.proprio == D and #vus == BANDE, "chasseur contre " .. #vus)
+		elseif n > 3 and n <= 3 + BANDE then
+			etat[vus[n - 3]].invulnerable = 0
+			attraper(vus[n - 3])
+		end
+	end)
+	jouerManche({ D }, r, mz)
+	effetClient.FireClient = avant
+	assert(bilan and bilan.gagne and bilan.titre == "Personne n'est sorti", "il gagne : " .. tostring(bilan and bilan.titre))
+	etat[D].preference = "auto"
+	print("20. seul, en chasseur : bon")
 end
 
 print("TOUT BON : manches")

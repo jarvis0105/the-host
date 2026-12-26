@@ -1,5 +1,5 @@
 -- Trash Bandits — les deux HUD (StarterPlayer > StarterPlayerScripts, LocalScript nommé « Hud »).
--- Même ossature pour les deux rôles : temps, butin et alerte en haut, l'objectif à droite, les capacités en bas, les sens à gauche.
+-- Même ossature pour les deux rôles : temps, butin et alerte en haut, l'objectif à droite, les capacités en bas. Ni plan, ni liste de joueurs.
 -- Le centre reste libre. L'objectif et les alertes se montrent quand ils changent, puis s'effacent ; le danger, lui, reste sur les bords de l'écran.
 -- Pas de plaque ni de personnage : du texte clair et des traits fins, posés sur l'image que ses bords noirs rendent lisible.
 -- Tout se lit dans les attributs publiés par le serveur.
@@ -134,7 +134,7 @@ local function majEtape()
 	end
 	local t, alarme = conseil or joueur:GetAttribute("Consigne"), tableau:GetAttribute("Alarme")
 	if not t and estCerf() then
-		t = alarme and "Dernière minute : tu les sens. Prends-les tous" or "Attrape-les tous avant 0:00"
+		t = alarme and "Ça se termine : tu les sens. Prends-les tous" or "Attrape-les tous avant 0:00"
 	elseif not t then
 		local pris = 0
 		for _, b in (joueur:GetAttribute("Sac") or ""):split("|") do
@@ -161,7 +161,7 @@ local function majEtape()
 		if not t and alarme then
 			t = pris > 0 and "Reste en vie : à 0:00, ton sac compte aussi" or "Reste en vie jusqu'à 0:00"
 		end
-		t = t or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein, tu brilles : file à la camionnette" or pris > 0 and "Mets ton butin à l'abri, aux camionnettes" or "Cherche ce qui brille en or sous ta lampe"
+		t = t or pris >= (joueur:GetAttribute("SacMax") or CONFIG.Places) and "Sac plein, tu brilles : file à la camionnette" or pris > 0 and "Mets ton butin à l'abri, aux camionnettes" or "Cherche ce qui brille en or"
 	end
 	if UI.lu(etape) ~= t then
 		etape.Text = t
@@ -299,77 +299,9 @@ end
 local function debout(j) -- secondes avant qu'un raton à terre se relève
 	return math.max(0, math.ceil((j:GetAttribute("DeboutA") or 0) - workspace:GetServerTimeNow()))
 end
--- Ce qui arrive à un raton : une phrase courte et sa couleur. Les deux HUD le disent avec les mêmes mots. Rien s'il va bien.
-local function etatDe(j)
-	local s = j:GetAttribute("Statut") or "actif"
-	return s == "actif" and "" or s == "aterre" and "à terre, " .. debout(j) .. " s" or s == "choix" and "pris" or s == "attrape" and "éliminé" or "parti",
-		(s == "aterre" or s == "choix") and H.JAUNE or H.CENDRE
-end
-local function ratons()
-	local l = {}
-	for _, j in Players:GetPlayers() do
-		if j:GetAttribute("Role") == "intrus" and j:GetAttribute("Statut") then
-			table.insert(l, j)
-		end
-	end
-	table.sort(l, function(a, b)
-		return a.UserId < b.UserId
-	end)
-	return l
-end
-
 ---------------------------------------------------------------- HUD des ratons
 
 local raton = ecranHud("HudRaton")
--- Les ratons, les mêmes signes pour les deux camps : un point chacun, le sien d'abord. Blanc, il va bien ; rouge, blessé ; ambre, pris mais il peut se relever ; éteint, éliminé.
--- Un nom ne s'écrit que s'il lui arrive quelque chose, et quelques secondes seulement s'il est éliminé.
-local function listeRatons(parent, droite)
-	local g = groupe(parent, UDim2.fromOffset(300, 130), UDim2.new(), Vector2.new(droite and 1 or 0, 0))
-	local bord, points, noms, vus = droite and 1 or 0, {}, {}, {}
-	for k = 1, CONFIG.JoueursMax - 1 do
-		points[k] = cadre(g, { AnchorPoint = Vector2.new(bord, 0), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = BLANC })
-		arrondir(points[k], 5, 0)
-		local f, l = bande(g, "", 18, UDim2.new(bord, 0, 0, 0), Vector2.new(bord, 0))
-		noms[k] = { cadre = f, texte = l }
-	end
-	return g, function()
-		local l, blesse, rang = ratons(), (joueur:GetAttribute("Vie") or CONFIG.Vies) < CONFIG.Vies, 0
-		table.sort(l, function(a, b)
-			return a == joueur and b ~= joueur or b ~= joueur and a ~= joueur and a.UserId < b.UserId
-		end)
-		for k, p in points do
-			local j, dit, couleur = l[k], "", BLANC
-			p.Visible = j ~= nil and (#l > 1 or droite or blesse)
-			if j then
-				local s, etat = j:GetAttribute("Statut") or "actif", etatDe(j)
-				local blesseIci = j == joueur and blesse and s == "actif"
-				couleur = s == "choix" and H.JAUNE or (s == "aterre" or blesseIci) and H.ROUGE or s ~= "actif" and GRIS or BLANC
-				if vus[j] == nil or vus[j][1] ~= s then
-					if vus[j] and s ~= "actif" then
-						bond(p, 2)
-					end
-					vus[j] = { s, os.clock() }
-				end
-				if etat ~= "" and (s == "choix" or s == "aterre" or os.clock() - vus[j][2] < 6) or blesseIci then
-					dit = (j == joueur and "Toi" or j.DisplayName) .. " : " .. (etat ~= "" and etat or "blessé")
-				end
-				p.Position = UDim2.new(bord, (k - 1) * 17 * (droite and -1 or 1), 0, 4)
-				p.BackgroundColor3, p.BackgroundTransparency = couleur, couleur == GRIS and 0.6 or 0
-			end
-			local n = noms[k]
-			if UI.lu(n.texte) ~= dit then
-				n.texte.Text = dit
-			end
-			n.texte.TextColor3 = couleur
-			if dit ~= "" then
-				n.cadre.Position = UDim2.new(bord, 0, 0, 22 + rang * 25)
-				rang += 1
-			end
-		end
-		return rang
-	end
-end
-local equipe, majEquipe = listeRatons(raton, false)
 -- L'avance : combien de secondes avant qu'il se mette en chasse. Ensuite, plus rien.
 local arrivee, arriveeMot = bande(raton, "", 20, UDim2.new(0.5, 0, 0, 82), Vector2.new(0.5, 0))
 local arriveeVue
@@ -419,14 +351,15 @@ end)
 local function majPas()
 	local porte = joueur:GetAttribute("Porte")
 	local seul = porte and porte:sub(-1) == "1"
-	local vu, fuite = joueur:GetAttribute("Revele"), joueur:GetAttribute("Fuite")
-	pasTexte.Text = vu and "Tu brilles, il te voit !" or seul and "Trop lourd, tout craque" or fuite and "La peur te donne des ailes" or "" -- courir s'entend, mais seulement s'il est à portée : ne jamais l'affirmer
-	teinter(pasBande, not vu and not seul and fuite and H.JAUNE or (vu or seul) and H.ROUGE or BLANC)
+	local vu, fuite, blesse = joueur:GetAttribute("Revele"), joueur:GetAttribute("Fuite"), (joueur:GetAttribute("Vie") or CONFIG.Vies) < CONFIG.Vies and joueur:GetAttribute("Statut") == "actif"
+	pasTexte.Text = vu and "Tu brilles, il te voit !" or seul and "Trop lourd, tout craque" or fuite and "La peur te donne des ailes" or blesse and "Blessé : au prochain piège, tu es pris" or "" -- courir s'entend, mais seulement s'il est à portée : ne jamais l'affirmer
+	teinter(pasBande, not vu and not seul and fuite and H.JAUNE or (vu or seul or blesse) and H.ROUGE or BLANC)
 end
 au("Allure", majPas)
 au("Porte", majPas)
 au("Revele", majPas)
 au("Fuite", majPas)
+au("Vie", majPas)
 
 -- Le sac : sa valeur, puis une case par place. Le nom et le prix de l'objet passent au-dessus quand on le ramasse.
 local sac = groupe(raton, UDim2.fromOffset(170, 44), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1))
@@ -488,33 +421,7 @@ au("Sac", majSac)
 au("SacMax", majSac)
 au("Porte", majSac)
 
--- Le plan : quelques traits, la rue en haut, la camionnette en bas.
-local plan = groupe(raton, UDim2.fromOffset(150, 176), UDim2.new(), Vector2.new(1, 0))
-local fondPlan = cadre(plan, { Position = UDim2.fromOffset(8, 0), Size = UDim2.fromOffset(134, 170), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45 })
-arrondir(fondPlan, 10, 0)
-local ECHELLE = 0.9 -- pixels par stud
-local function surCarte(p)
-	return UDim2.fromOffset(75 - math.clamp(p.X, -60, 60) * ECHELLE, 64 - math.clamp(p.Z, -100, 58) * ECHELLE)
-end
-do
-	local T = CONFIG.TailleCase
-	arrondir(cadre(plan, { AnchorPoint = CENTRE, Position = surCarte(Vector3.zero), Size = UDim2.fromOffset(CONFIG.Colonnes * T * ECHELLE + 4, CONFIG.Rangees * T * ECHELLE + 4), BackgroundTransparency = 1 }), 3, 1, GRIS)
-	for c = 1, CONFIG.Colonnes do
-		for l = 1, CONFIG.Rangees do
-			local p = Vector3.new((c - (CONFIG.Colonnes + 1) / 2) * T, 0, (l - (CONFIG.Rangees + 1) / 2) * T)
-			cadre(plan, { AnchorPoint = CENTRE, Position = surCarte(p), Size = UDim2.fromOffset(T * ECHELLE - 2, T * ECHELLE - 2), BackgroundColor3 = BLANC, BackgroundTransparency = c == 2 and 0.94 or 0.84 }) -- le couloir se voit mieux
-		end
-	end
-	icone(plan, "h_camion", 20, surCarte(CONFIG.Decharge), nil, BLANC)
-end
-local moi = groupe(plan, UDim2.fromOffset(24, 24), UDim2.new())
-moi.ZIndex = 5
-icone(moi, "h_fleche", 20, UDim2.fromScale(0.5, 0.5), nil, H.JAUNE)
--- L'œil au trésor (outil offert par un rang) : une flèche autour de nous sur le plan, et la pastille du retour tant que le sac est vide.
-local filon = groupe(plan, UDim2.fromOffset(58, 58), UDim2.new())
-filon.ZIndex, filon.Visible = 5, false
-arrondir(cadre(filon, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(29, 9), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = H.CHARBON }), 9, 0)
-icone(filon, "h_fleche", 14, UDim2.fromOffset(29, 9), nil, H.JAUNE)
+-- L'œil au trésor (outil offert par un rang) : la flèche du retour montre le plus beau butin tant que le sac est vide.
 local function tresor() -- le plus cher que le sac peut encore prendre
 	local mieux, valeur, libre = nil, 0, (joueur:GetAttribute("SacMax") or CONFIG.Places) - sacVu
 	for _, o in joueur:GetAttribute("Outil") == "outil_oeil" and game:GetService("CollectionService"):GetTagged("Butin") or {} do
@@ -525,13 +432,6 @@ local function tresor() -- le plus cher que le sac peut encore prendre
 	end
 	return mieux
 end
-local points = {} -- [joueur] = point d'un copain
-local function repere(couleur, diametre)
-	local p = cadre(plan, { AnchorPoint = CENTRE, Size = UDim2.fromOffset(diametre, diametre), BackgroundColor3 = couleur, ZIndex = 4 })
-	arrondir(p, diametre, 0)
-	return p
-end
-
 -- Le retour : une flèche vers la camionnette et sa distance, seulement quand le sac a quelque chose à livrer.
 local retour, but = bande(raton, "", 20, UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1), nil, 30)
 local versRetour = icone(retour, "h_fleche", 18, UDim2.new(0, 10, 0.5, 0), nil, H.JAUNE)
@@ -584,10 +484,6 @@ function EFFETS.reperage(liste)
 	for _, objet in liste do
 		if objet then
 			montrerPrix(objet, 7)
-			local p = repere(H.JAUNE, 10)
-			p.Position = surCarte(objet.Position)
-			bond(p, 2)
-			task.delay(12, p.Destroy, p)
 		end
 	end
 end
@@ -694,9 +590,6 @@ au("Proximite", function()
 	approcheVue = n
 end)
 
-local proies, majProies = listeRatons(cerf, true)
-proies.Position = UDim2.new(1, -MARGE, 0, 20)
-
 -- La lueur : un raton que le chasseur vient de flairer brille à sa couleur, pour lui à travers les murs, pour ses copains sans les traverser. Sinon, un sac plein brille de loin en ambre, un raton à terre en rouge. Marcher discrètement ou se cacher l'éteint.
 local lueurs = {} -- [joueur] = contour
 local function lueur(j, h)
@@ -724,7 +617,7 @@ local function lueur(j, h)
 	return pris > 0 and pris >= (j:GetAttribute("SacMax") or CONFIG.Places) and AMBRE or nil
 end
 local function majLueurs(h) -- h : le corps du cerf, ou rien pour tout éteindre
-	for _, j in Players:GetPlayers() do
+	for _, j in UI.bandits() do
 		local couleur, contour = h and j ~= joueur and lueur(j, h), lueurs[j]
 		if couleur and not (contour and contour.Parent == j.Character) then -- premier passage, ou nouveau corps
 			if contour then
@@ -890,21 +783,18 @@ local function basculer()
 		local d = k - (CONFIG.PiegesMax + 1) / 2
 		m.Position = pouvoirs[3].rond and UDim2.new(0.5, d * 9, 0.5, 22) or UDim2.new(0.5, 24, 0.5, -4 + d * 9)
 	end
-	-- Une seule grille pour tous les écrans : l'équipe en haut à gauche, le temps au centre, le plan à droite, le sac en bas.
-	-- Au doigt, les boutons prennent le bas à droite : le sac se range sous le plan, et la consigne passe sous le temps.
-	equipe.Position = UDim2.fromOffset(tactile and MARGE + 10 or MARGE, 20)
+	-- Une seule grille pour tous les écrans : le temps au centre, la consigne à droite, la camionnette et le sac en bas.
+	-- Au doigt, les boutons prennent le bas à droite et le pouce gauche le bas à gauche : la camionnette et le sac montent, la consigne passe sous le temps.
 	legendeFin = dedans and os.clock() + (role == "proprio" and CONFIG.DelaiProprio + 12 or 16) or 0
 	aideNote.Position = UDim2.new(0.5, 0, 1, tactile and -40 or -MARGE - 132)
-	local e = plan:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
-	e.Parent, e.Scale = plan, tactile and 0.66 or 0.8
-	plan.Position = UDim2.new(1, -MARGE, 0, 12)
 	objectif.AnchorPoint = Vector2.new(tactile and 0.5 or 1, 0)
-	objectif.Position = tactile and UDim2.new(0.5, 0, 0, role == "proprio" and 96 or 122) or UDim2.new(1, -MARGE, 0, role == "proprio" and 128 or 160)
+	objectif.Position = tactile and UDim2.new(0.5, 0, 0, role == "proprio" and 96 or 122) or UDim2.new(1, -MARGE, 0, 20)
 	tailleObjectif()
 	etape.Position, etape.Size = UDim2.fromOffset(0, 4), UDim2.new(1, 0, 1, -6)
 	montrerObjectif()
-	sac.AnchorPoint, sac.Position, echelleSac.Scale = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 140) or UDim2.new(1, -MARGE, 1, -MARGE), tactile and 0.72 or 1
-	prisBande.AnchorPoint, prisBande.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 176) or UDim2.new(1, -MARGE, 1, -MARGE - 52)
+	sac.AnchorPoint, sac.Position, echelleSac.Scale = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 20) or UDim2.new(1, -MARGE, 1, -MARGE), tactile and 0.72 or 1
+	prisBande.AnchorPoint, prisBande.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 56) or UDim2.new(1, -MARGE, 1, -MARGE - 52)
+	retour.AnchorPoint, retour.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(MARGE + 10, 20) or UDim2.new(0, MARGE, 1, -MARGE)
 	marche.Position = tactile and UDim2.new(0.5, -40, 1, -22) or UDim2.new(0.5, 0, 1, -MARGE - 116)
 	majSac()
 	majMain()
@@ -915,7 +805,7 @@ au("Film", basculer)
 au("Regarde", basculer)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
 local function compter()
-	local reste = tableau:GetAttribute("Reste") or CONFIG.Duree
+	local reste = tableau:GetAttribute("Reste") or CONFIG.Durees[1]
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)
 	teinter(tempsBande, (tableau:GetAttribute("Alarme") or reste <= 30) and H.ROUGE or BLANC)
 	if reste == 30 or reste <= 10 then
@@ -990,28 +880,9 @@ RunService.Heartbeat:Connect(function()
 		sac.Visible = debut or sacVu > 0 -- le gros lot a sa propre étiquette
 	end
 	if raton.Enabled and h then
-		moi.Position = surCarte(h.Position)
-		local v = camera.CFrame.LookVector
-		moi.Rotation = math.deg(math.atan2(-v.X, v.Z))
-		for _, j in Players:GetPlayers() do
-			local hj = j ~= joueur and j:GetAttribute("Role") == "intrus" and j.Character and j.Character:FindFirstChild("HumanoidRootPart")
-			if hj then
-				points[j] = points[j] or repere(BLANC, 8)
-				points[j].Position = surCarte(hj.Position)
-				points[j].BackgroundColor3 = j:GetAttribute("Statut") == "choix" and H.JAUNE or BLANC
-			elseif points[j] then
-				points[j]:Destroy()
-				points[j] = nil
-			end
-		end
 		local or_ = tresor()
-		filon.Visible = or_ ~= nil
-		if or_ then
-			local d = or_.Position - h.Position
-			filon.Position, filon.Rotation = surCarte(h.Position), math.deg(math.atan2(-d.X, d.Z)) -- la rue est en haut du plan
-		end
 		local charge = sacVu > 0 or joueur:GetAttribute("Porte") ~= nil
-		retour.Visible = (charge or or_ ~= nil) and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+		retour.Visible = charge or or_ ~= nil
 		if retour.Visible then
 			local vers = charge and CONFIG.Decharge or or_.Position
 			local x, y, loin = autour(h, vers)
@@ -1021,14 +892,13 @@ RunService.Heartbeat:Connect(function()
 				but.Text = dit
 			end
 		end
-		majEquipe()
 		majLueurs(h)
 		majArrivee()
 		majAir()
 		if aTerre.Visible then
 			local seul = true -- personne pour venir : on ne promet rien
-			for _, j in ratons() do
-				seul = seul and (j == joueur or j:GetAttribute("Statut") ~= "actif")
+			for _, j in Players:GetPlayers() do
+				seul = seul and (j == joueur or j:GetAttribute("Role") ~= "intrus" or j:GetAttribute("Statut") ~= "actif")
 			end
 			espoir.Text = seul and "Il vient te chercher" or "Un copain peut te relever avant la capture"
 			compteTerre.Text = "Debout dans " .. debout(joueur) .. " s"
@@ -1045,7 +915,6 @@ RunService.Heartbeat:Connect(function()
 			majSens(h)
 		end
 		majLueurs(h)
-		majProies()
 		majCapacites()
 	end
 	-- Voix : jamais inventée, on ne fait que lire l'état du micro Roblox.

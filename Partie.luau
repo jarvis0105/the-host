@@ -1535,6 +1535,7 @@ return function(o)
 			objet.Parent = nil -- dans le sac
 			table.insert(e.sac, objet)
 			majSac(joueur)
+			P.dire(joueur, "hop", 0.4)
 			if def == DIADEME and m.proprio then -- le prendre se paie : le cerf sait où ça s'est passé
 				o.effetClient:FireClient(m.proprio, "leurre", h.Position)
 				o.alerte({ m.proprio }, "On vole le Diadème maudit !", ROUGE, 3)
@@ -1734,7 +1735,7 @@ return function(o)
 			table.insert(equipe, j)
 		end
 		P.garer(equipe)
-		m.butins, m.pieges, m.traces, m.livres, m.argent = {}, {}, {}, 0, 0
+		m.butins, m.pieges, m.traces, m.vises, m.livres, m.argent = {}, {}, {}, {}, 0, 0
 		m.contrat, m.debut = P.contrat, os.clock()
 		tableau:SetAttribute("Livres", 0)
 		tableau:SetAttribute("Argent", 0)
@@ -1875,7 +1876,7 @@ return function(o)
 		return sur and CONFIG.Lieux[id].nom or "Lieu au hasard"
 	end
 	P.lieu, P.contrat, P.duree = "manoir", {}, 14
-	P.diff = setmetatable({ duree = CONFIG.Duree, gains = 1 }, { __index = CONFIG.Difficultes.normal })
+	P.diff = setmetatable({ duree = CONFIG.Durees[1], gains = 1 }, { __index = CONFIG.Difficultes.normal })
 	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne
 		return CONFIG.chasseur(P.lieu)
 	end
@@ -1940,7 +1941,7 @@ return function(o)
 			c = CONFIG.Contrats[id]
 		end
 		local base = CONFIG.Difficultes[diff]
-		P.contrat, P.diff = c, setmetatable({ duree = CONFIG.Duree + (c.duree or 0), gains = base.gains * (c.gains or 1) * prime, ouie = c.ouie }, { __index = base })
+		P.contrat, P.diff = c, setmetatable({ duree = CONFIG.Durees[math.clamp(#joueurs, 1, #CONFIG.Durees)] + (c.duree or 0), gains = base.gains * (c.gains or 1) * prime, ouie = c.ouie }, { __index = base })
 		tableau:SetAttribute("Contrat", id)
 		tableau:SetAttribute("Gele", nil)
 		tableau:SetAttribute("Diff", diff)
@@ -2177,7 +2178,7 @@ return function(o)
 		end
 		o.effetClient:FireClient(joueur, "livre", total)
 		o.eclat(racine(joueur).Position, { VERT, rgb(255, 200, 90) }, 60, { lumineux = true })
-		o.jouerSon("couine", racine(joueur).Position, 0.6)
+		P.dire(joueur, "gagne")
 		if m.proprio then
 			o.alerte({ m.proprio }, "Du butin vient de partir : $" .. total, ROUGE, 2.5)
 		end
@@ -2791,9 +2792,9 @@ return function(o)
 	-- Pour les règles, c'est un joueur comme un autre : une table avec les mêmes noms (Character, GetAttribute, DisplayName…). Ses attributs sont
 	-- posés sur son corps, où le script client les lit (étiquette « CerfBot »). Il ne triche pas : il voit devant lui, il entend, il se souvient.
 	local PathfindingService = game:GetService("PathfindingService")
-	function P.creerBot(joueurs) -- `joueurs` : les ratons, dont les rangs donnent son niveau
+	local function automate(etiquette, nom, numero, classe)
 		local modele = Instance.new("Model")
-		modele.Name = "CerfBot"
+		modele.Name = etiquette
 		local h = o.creerPart({ Name = "HumanoidRootPart", Size = V(2, 2, 1), Position = V(0, -200, 0), Transparency = 1, Anchored = false }, modele)
 		local tete = o.creerPart({ Name = "Head", Size = V(1, 1, 1), Position = V(0, -198.4, 0), Transparency = 1, Anchored = false, CanCollide = false, Massless = true }, modele)
 		local w = Instance.new("WeldConstraint")
@@ -2801,25 +2802,40 @@ return function(o)
 		local humain = Instance.new("Humanoid")
 		humain.RigType, humain.HipHeight, humain.RequiresNeck = Enum.HumanoidRigType.R15, 2, false -- ni jambes ni cou : le corps qu'on voit est posé dessus
 		humain.DisplayDistanceType, humain.Parent = Enum.HumanoidDisplayDistanceType.None, modele
+		for _, chute in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll } do
+			humain:SetStateEnabled(chute, false)
+		end
 		modele.PrimaryPart, modele.Parent = h, workspace
 		h:SetNetworkOwner(nil)
-		modele:AddTag("CerfBot")
-		modele:SetAttribute("Classe", "Carry")
-		local rangs = {}
+		modele:AddTag(etiquette)
+		modele:SetAttribute("Classe", classe)
+		modele:SetAttribute("Nom", nom)
+		local bot = { Character = modele, DisplayName = nom, Name = etiquette, UserId = numero, Parent = modele }
+		function bot.GetAttribute(_, cle)
+			return modele:GetAttribute(cle)
+		end
+		function bot.SetAttribute(_, cle, valeur)
+			modele:SetAttribute(cle, valeur)
+		end
+		function bot.entendre() end -- ce que le serveur dirait à son écran ; P.piloter l'écoute
+		etat[bot] = { equipe = {}, stock = {}, passes = {}, possede = {}, faits = {}, endurance = 100, prochainBruit = 0, etape = 99 }
+		return bot
+	end
+	local function franchir(m) -- une porte fermée n'arrête pas leur chemin : ils l'ouvrent
+		for _, p in m.maison.dossier:GetChildren() do
+			if p.Name == "Porte" and p:FindFirstChildOfClass("ProximityPrompt") and not p:FindFirstChildOfClass("PathfindingModifier") then
+				local passe = Instance.new("PathfindingModifier")
+				passe.PassThrough, passe.Parent = true, p
+			end
+		end
+	end
+	function P.creerBot(joueurs) -- `joueurs` : les ratons, dont les rangs donnent son niveau
+		local bot, rangs = automate("CerfBot", chasseur().nom, 0, "Carry"), {}
 		for _, j in joueurs or {} do
 			table.insert(rangs, etat[j] and etat[j].rang or 1)
 		end
-		modele:SetAttribute("Niveau", math.min(CONFIG.niveauBot(rangs) + (P.nuit or 1) - 1, 10))
-		tableau:SetAttribute("Niveau", modele:GetAttribute("Niveau"))
-		local bot = { Character = modele, DisplayName = chasseur().nom, Name = "CerfBot", UserId = 0, Parent = modele }
-		function bot.GetAttribute(_, nom)
-			return modele:GetAttribute(nom)
-		end
-		function bot.SetAttribute(_, nom, valeur)
-			modele:SetAttribute(nom, valeur)
-		end
-		function bot.entendre() end -- ce que le serveur dirait à l'écran du cerf ; P.piloter l'écoute
-		etat[bot] = { equipe = {}, stock = {}, passes = {}, endurance = 100, prochainBruit = 0, etape = 99 }
+		bot:SetAttribute("Niveau", math.min(CONFIG.niveauBot(rangs) + (P.nuit or 1) - 1, 10))
+		tableau:SetAttribute("Niveau", bot:GetAttribute("Niveau"))
 		return bot
 	end
 	-- Le départ : il laisse quelques secondes aux ratons, il crie, et la chasse commence.
@@ -2839,6 +2855,10 @@ return function(o)
 					if s ~= "parti" then
 						o.alerte({ j }, chasseur().nom .. " est en chasse !", ROUGE, 2.5)
 					end
+				end
+				local parole = CONFIG.Paroles[select(2, chasseur())].depart
+				if (parole or 0) > 0 then -- il parle à toute la maison
+					o.jouerSon(parole, nil, 1.4)
 				end
 			end
 		end)
@@ -2877,6 +2897,202 @@ return function(o)
 		tableau:SetAttribute("Niveau", nil)
 		bot.Parent = nil
 		bot.Character:Destroy()
+	end
+
+	-- Les copains : à un ou deux ratons, l'ordinateur complète la bande (Complices, Config.luau). Ils volent le petit butin, paniquent, se font prendre.
+	-- Mêmes règles que tout le monde : même vitesse, même sac, même bruit. Pris, ils ne se relèvent pas.
+	function P.creerComplices(joueurs)
+		local classes, noms, liste = {}, table.clone(CONFIG.Complices.noms), {}
+		local prises = {}
+		for _, j in joueurs do
+			prises[j:GetAttribute("Classe") or ""] = true
+		end
+		for id in CONFIG.Classes do
+			if not prises[id] then
+				table.insert(classes, id)
+			end
+		end
+		table.sort(classes)
+		Random.new():Shuffle(classes)
+		Random.new():Shuffle(noms)
+		for k = 1, math.max(CONFIG.Complices.bande - #joueurs, 0) do
+			table.insert(liste, automate("Complice", noms[k], -k, classes[(k - 1) % #classes + 1]))
+		end
+		return liste
+	end
+	function P.retirerComplices(m)
+		for _, bot in m and m.complices or {} do
+			etat[bot] = nil
+			bot.Parent = nil
+			bot.Character:Destroy()
+		end
+	end
+	-- La voix d'un raton (Cris, Config.luau), au plus une toutes les huit secondes. Elle ne prévient pas l'ordinateur ; un joueur chasseur, lui, l'entend de près.
+	function P.dire(joueur, quoi, chance)
+		local e, h, t = etat[joueur], racine(joueur), os.clock()
+		local cris = CONFIG.Cris[joueur:GetAttribute("Classe") or ""]
+		if e and h and cris and (cris[quoi] or 0) > 0 and t > (e.voixA or 0) and math.random() < (chance or 1) then
+			e.voixA = t + 8
+			o.jouerSon(cris[quoi], h, 1.1, 0.97 + math.random() * 0.06, 60)
+		end
+	end
+	function P.piloterComplice(bot, m, lieux)
+		local C, h, humain, e = CONFIG.Complices, racine(bot), bot.Character:FindFirstChildOfClass("Humanoid"), etat[bot]
+		local chemins = { PathfindingService:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = false }), PathfindingService:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = true }) }
+		franchir(m)
+		local points, rang, but, calculeA, bloqueA, bloqueP = {}, 1, nil, 0, os.clock(), h.Position
+		local function aller(p) -- vrai : il y est ; faux : pas de chemin
+			local t = os.clock()
+			if ((h.Position - p) * V(1, 0, 1)).Magnitude < 4.5 and math.abs(h.Position.Y - p.Y) < 5 then
+				return true
+			end
+			if not but or (p - but).Magnitude > 4 or t > calculeA + 6 then
+				but, calculeA, points = p, t, {}
+				for _, essai in chemins do
+					local ok = pcall(essai.ComputeAsync, essai, h.Position, p)
+					if ok and essai.Status == Enum.PathStatus.Success then
+						points, rang = essai:GetWaypoints(), 2
+						break
+					end
+				end
+				if not points[1] then
+					but = nil
+					return false
+				end
+			end
+			while points[rang] and ((points[rang].Position - h.Position) * V(1, 0, 1)).Magnitude < 2.2 do
+				rang += 1
+			end
+			local w = points[rang]
+			if not w then
+				but = nil
+				return true
+			end
+			humain.Jump = w.Action == Enum.PathWaypointAction.Jump
+			humain:MoveTo(w.Position)
+			if (h.Position - bloqueP).Magnitude > 3 then
+				bloqueA, bloqueP = t, h.Position
+			elseif t > bloqueA + 1.4 and humain.WalkSpeed > 0 then -- coincé contre un meuble : il saute, recalcule, et au pire on le pose au point suivant
+				humain.Jump, but = true, nil
+				if t > bloqueA + 5 then
+					bot.Character:PivotTo(CFrame.new(w.Position + V(0, 4, 0)) * h.CFrame.Rotation)
+					bloqueA = t
+				end
+			end
+			return nil
+		end
+		local function menace() -- où est le chasseur, s'il le voit ou s'il est tout près
+			local hp = m.proprio and racine(m.proprio)
+			if not hp or os.clock() < m.reveil or m.proprio:GetAttribute("Embuscade") then
+				return nil
+			end
+			local d = hp.Position - h.Position
+			if d.Magnitude < C.sent or d.Magnitude < C.vue and workspace:Raycast(h.Position + V(0, 1.4, 0), d, (function()
+				local filtre = RaycastParams.new()
+				filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, m.proprio.Character }, true
+				return filtre
+			end)()) == nil then
+				return hp.Position
+			end
+			return nil
+		end
+		local function refuge(danger) -- loin de lui, sans passer devant lui
+			local mieux, note = ZONE, -math.huge
+			for _, p in lieux do
+				local vers, fuite = p - h.Position, h.Position - danger
+				local n = (p - danger).Magnitude - vers.Magnitude * 0.7 + (vers.Magnitude > 1 and fuite.Magnitude > 1 and vers.Unit:Dot(fuite.Unit) * 26 or 0) + math.random() * 8
+				if n > note then
+					mieux, note = p, n
+				end
+			end
+			return mieux
+		end
+		local function la(b) -- encore dans la maison : ni dans un sac, ni déjà chargé dans une camionnette
+			return b ~= nil and b.Parent == m.maison.dossier and b.ProximityPrompt.Enabled
+		end
+		local function convoite() -- le petit butin d'abord, et jamais sous le nez d'un joueur : le beau est pour lui
+			local mieux, note, libre = nil, math.huge, math.min(C.places, capacite(bot, e)) - places(e)
+			for _, b in m.butins do
+				if la(b) and not b:GetAttribute("Protege") and b:GetAttribute("Places") <= libre and (not m.vises[b] or m.vises[b] == bot) then
+					local n = (b.Position - h.Position).Magnitude + b:GetAttribute("Valeur") * C.modeste
+					for j, s in m.intrus do
+						local hj = type(j) ~= "table" and s == "actif" and racine(j)
+						n += hj and (hj.Position - b.Position).Magnitude < 16 and 400 or 0
+					end
+					if n < note and n < 380 then
+						mieux, note = b, n
+					end
+				end
+			end
+			return mieux
+		end
+		local pause, abri, abriA, cible, flane = os.clock() + 1 + math.random() * 2, nil, 0, nil, nil
+		local peurA, fige = 0, 0
+		local function changer(b)
+			if cible then
+				m.vises[cible] = nil
+			end
+			cible = b
+			if b then
+				m.vises[b] = bot
+			end
+		end
+		while o.manche() == m and not m.finie and m.intrus[bot] == "actif" and h.Parent do
+			local t, danger = os.clock(), menace()
+			if danger and t > peurA + 6 then -- il vient de le voir : un cri, et parfois ses pattes ne répondent plus
+				P.dire(bot, "peur")
+				fige = math.random() < C.fige and t + 1.2 or t + 0.25
+				abri = nil
+			end
+			peurA = danger and t or peurA
+			if t < fige then
+				humain:MoveTo(h.Position)
+			elseif danger or abri and t < peurA + 2.5 then
+				if not abri or t > abriA + 3.5 or aller(abri) ~= nil then
+					abri, abriA = refuge(danger or h.Position), t
+				end
+				if e.endurance > 20 and bot:GetAttribute("Allure") ~= "sprint" then
+					o.changerAllure(bot, "sprint")
+				end
+			else
+				abri = nil
+				if bot:GetAttribute("Allure") == "sprint" then
+					o.changerAllure(bot, "marche")
+				end
+				local plein = places(e) >= math.min(C.places, capacite(bot, e)) or places(e) > 0 and m.fin - t < 30
+				if t < pause then
+					humain:MoveTo(h.Position)
+				elseif plein then
+					changer(nil)
+					aller(ZONE + V(0, 3, 0)) -- la livraison se fait toute seule dans le cercle
+				else
+					if not la(cible) then
+						changer(convoite())
+					end
+					if cible then
+						local va = aller(cible.Position)
+						if va then
+							humain:MoveTo(h.Position)
+							task.wait(0.6)
+							if la(cible) and m.intrus[bot] == "actif" and o.actions[cible.ProximityPrompt] then
+								o.actions[cible.ProximityPrompt](bot)
+							end
+							changer(nil)
+							pause = os.clock() + C.pause * (0.6 + math.random() * 0.8) -- ils prennent leur temps : le gros du butin est pour les vrais joueurs
+						elseif va == false then
+							m.vises[cible], cible = true, nil -- inaccessible : plus personne n'essaie
+						end
+					else -- plus rien pour lui : il traîne
+						flane = flane or lieux[math.random(#lieux)]
+						if aller(flane) ~= nil then
+							flane, pause = nil, t + 1 + math.random() * 2
+						end
+					end
+				end
+			end
+			task.wait(0.1)
+		end
+		changer(nil)
 	end
 
 	-- `lieux` : où il fait sa ronde.
@@ -2924,9 +3140,6 @@ return function(o)
 		local h, humain = racine(bot), bot.Character:FindFirstChildOfClass("Humanoid")
 		-- Un chemin à pied d'abord ; en sautant seulement s'il n'y en a pas d'autre.
 		local chemin, bond = PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = false }), PathfindingService:CreatePath({ AgentRadius = 2, AgentHeight = 6, AgentCanJump = true })
-		for _, chute in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll } do
-			humain:SetStateEnabled(chute, false)
-		end
 		local gond, pivot = Instance.new("AlignOrientation"), Instance.new("Attachment") -- quand il se tourne sur place, il pivote au lieu de sauter d'un angle à l'autre
 		pivot.Parent = h
 		gond.Mode, gond.Attachment0, gond.MaxTorque, gond.Responsiveness, gond.Enabled = Enum.OrientationAlignmentMode.OneAttachment, pivot, math.huge, 9, true
@@ -2945,10 +3158,9 @@ return function(o)
 		for _, p in m.maison.dossier:GetChildren() do
 			if p.Name == "Porte" and p:FindFirstChildOfClass("ProximityPrompt") then
 				table.insert(portes, p)
-				local passe = Instance.new("PathfindingModifier") -- une porte fermée n'arrête pas son chemin : il l'ouvre
-				passe.PassThrough, passe.Parent = true, p
 			end
 		end
+		franchir(m)
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge = nil, nil, nil, 0
 		local guet = 1.4 -- combien de temps il reste à écouter
@@ -3410,8 +3622,9 @@ return function(o)
 	end
 	-- La part que garde l'ordinateur : tout si on est seul ; sinon un peu, quand personne ne demande le rôle. Jamais à cinq, il n'y a que quatre places de raton.
 	function P.partDuBot(joueurs, etats)
-		if #joueurs < 2 then
-			return 1
+		if #joueurs < 2 then -- seul : « Plutôt chasseur » le met contre une bande jouée par l'ordinateur
+			local e = etats[joueurs[1]]
+			return e and (e.preference == "cerf" or (e.stock.ticket or 0) > 0) and CONFIG.Complices.bande > 0 and 0 or 1
 		end
 		for _, j in joueurs do
 			if etats[j].preference == "cerf" or (etats[j].stock.ticket or 0) > 0 then
@@ -3498,7 +3711,7 @@ return function(o)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = {}, {}, 0, 0, 0, 0, nil, nil
 		e.vie, e.poursuite, e.nuit, e.gros, e.fuite, e.revele = CONFIG.Vies, 0, {}, nil, 0, nil
-		e.releves, e.sels, e.pris, e.choixA, e.abri, e.prochaineCache = CONFIG.Releves, nil, nil, nil, 0, nil
+		e.releves, e.sels, e.pris, e.abri, e.prochaineCache, e.voixA = CONFIG.Releves, nil, nil, 0, nil, 0
 		joueur:SetAttribute("Revele", nil)
 		joueur:SetAttribute("Fuite", nil)
 		joueur:SetAttribute("Frisson", nil)
@@ -3665,7 +3878,7 @@ return function(o)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.gros and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
 				end
-				if CONFIG.CaptureDirecte and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
+				if CONFIG.CaptureDirecte and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
 					local filtre = RaycastParams.new()
 					filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { m.proprio.Character, j.Character }, true
 					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.degats(j, 9, hp.Position) then

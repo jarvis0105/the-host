@@ -1,5 +1,5 @@
 -- Trash Bandits — menus du hub (StarterPlayer > StarterPlayerScripts, LocalScript nommé « Menu »).
--- Jouer, boutique, inventaire, quêtes, paramètres, chat vocal, crédits, cadeaux et classement. Le serveur décide de tout : ici on affiche et on demande.
+-- Raton, boutique, inventaire, quêtes, paramètres, chat vocal, crédits, cadeaux et classement. Le serveur décide de tout : ici on affiche et on demande.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -8,21 +8,17 @@ local VoiceChatService = game:GetService("VoiceChatService")
 local UI = require(ReplicatedStorage:WaitForChild("Interface"))
 local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
 local Catalogue = require(ReplicatedStorage:WaitForChild("Catalogue"))
--- Le dossier du casse : le papier se lit, le ruban se clique, le surligneur dit ce qui est choisi. Composants dans Interface.
-local C, P, cadre, icone, arrondir, animer, bouton, gauche, feuille, filet = UI.C, UI.P, UI.cadre, UI.imprime, UI.arrondir, UI.animer, UI.bouton, UI.gauche, UI.feuille, UI.filet
+-- Des cartes sombres sur la nuit ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre. Composants dans Interface.
+local C, P, cadre, icone, arrondir, animer, bouton, gauche, carte, contour = UI.C, UI.P, UI.cadre, UI.picto, UI.arrondir, UI.animer, UI.bouton, UI.gauche, UI.carte, UI.contour
 local function texte(parent, contenu, taille, position, px, couleur, police)
-	return UI.texte(parent, contenu, taille, position, px, couleur or P.ENCRE, police)
+	return UI.texte(parent, contenu, taille, position, px, couleur or P.TEXTE, police)
 end
-local function barre(parent, x, y, large, haut, part, couleur) -- une jauge tracée au stylo, remplie à l'encre
-	local fond = filet(cadre(parent, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(large, haut), BackgroundTransparency = 1 }))
-	return cadre(fond, { Position = UDim2.fromOffset(2, 2), Size = UDim2.new(math.clamp(part, 0, 1), -4 * math.clamp(part, 0, 1), 1, -4), BackgroundColor3 = couleur or P.ENCRE })
-end
-local function cliche(parent, taille, position, fond) -- une photo : bord blanc, fond sombre
-	local f = cadre(parent, { Size = taille, Position = position, BackgroundColor3 = Color3.fromRGB(231, 226, 214) })
-	local d = Instance.new("UIStroke")
-	d.Color, d.Transparency, d.Parent = P.ENCRE, 0.7, f
-	local vue = UI.matiere(f, "photo", { Position = UDim2.fromOffset(8, 8), Size = fond or UDim2.new(1, -16, 1, -16), BackgroundColor3 = Color3.fromRGB(50, 53, 50), BackgroundTransparency = 0, ScaleType = Enum.ScaleType.Crop })
-	return f, vue
+local function survoler(b, repos, actif) -- souris et manette
+	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
+		b[signal]:Connect(function()
+			animer(b, 0.12, { BackgroundColor3 = oui and (actif or P.SURVOL) or repos or P.CARTE })
+		end)
+	end
 end
 
 local joueur = Players.LocalPlayer
@@ -45,18 +41,20 @@ local pied = cadre(accueil, { Size = UDim2.fromScale(1, 1), BackgroundTransparen
 local total = joueur.leaderstats:WaitForChild("Butin")
 local rafraichir, basculerPage
 
-local argent = feuille(accueil, UDim2.fromOffset(196, 46), UDim2.new(1, -216, 0, 14))
-icone(argent, "piece", 30, UDim2.fromOffset(26, 23))
-local argentTexte = texte(argent, "", UDim2.fromOffset(100, 34), UDim2.fromOffset(48, 7), 29)
-bouton(argent, "", C.JAUNE, UDim2.fromOffset(36, 34), UDim2.new(1, -42, 0, 6), function()
+local argent = carte(accueil, UDim2.fromOffset(170, 48), UDim2.new(1, -20, 0, 18))
+UI.icone(argent, "piece", 26, UDim2.fromOffset(24, 24))
+Instance.new("UIScale", argent)
+argent.AnchorPoint = Vector2.new(1, 0)
+local argentTexte = gauche(texte(argent, "", UDim2.fromOffset(84, 30), UDim2.fromOffset(44, 9), 22))
+bouton(argent, "", C.CUIR, UDim2.fromOffset(34, 34), UDim2.new(1, -41, 0, 7), function()
 	basculerPage("robux")
 end, "plus")
--- En haut à gauche : ta fiche de police, ton nom, ton niveau.
-local identite = feuille(pied, UDim2.fromOffset(338, 100), UDim2.fromOffset(20, 16))
-identite.Rotation = -1
-local _, rond = cliche(identite, UDim2.fromOffset(80, 88), UDim2.fromOffset(8, 6), UDim2.new(1, -12, 1, -12))
-rond.Position = UDim2.fromOffset(6, 6)
-UI.matiere(identite, "trombone", { Position = UDim2.fromOffset(38, -16), Size = UDim2.fromOffset(17, 42), Rotation = 5, ZIndex = 4 })
+-- En haut à gauche : ton raton, ton nom, ton niveau.
+local identite = carte(pied, UDim2.fromOffset(290, 76), UDim2.fromOffset(20, 18))
+local echelleFiche = Instance.new("UIScale")
+echelleFiche.Parent = identite
+local rond = cadre(identite, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = P.SURVOL })
+arrondir(rond, 10, 0)
 local function majVisage()
 	local ancien = rond:FindFirstChildOfClass("ViewportFrame")
 	if ancien then
@@ -66,11 +64,11 @@ local function majVisage()
 end
 joueur:GetAttributeChangedSignal("Classe"):Connect(majVisage)
 majVisage()
-gauche(texte(identite, joueur.DisplayName, UDim2.fromOffset(226, 32), UDim2.fromOffset(100, 10), 28))
-local niveauTexte = gauche(texte(identite, "", UDim2.fromOffset(100, 24), UDim2.fromOffset(100, 43), 21, P.ROUGE, UI.GRAS))
-local xpTexte = texte(identite, "", UDim2.fromOffset(122, 22), UDim2.fromOffset(204, 44), 18, P.PASSE, UI.CORPS)
+gauche(texte(identite, joueur.DisplayName, UDim2.fromOffset(196, 24), UDim2.fromOffset(80, 11), 20))
+local niveauTexte = gauche(texte(identite, "", UDim2.fromOffset(90, 18), UDim2.fromOffset(80, 36), 15, P.AMBRE, UI.GRAS))
+local xpTexte = texte(identite, "", UDim2.fromOffset(100, 18), UDim2.fromOffset(176, 36), 14, P.DOUX, UI.CORPS)
 xpTexte.TextXAlignment = Enum.TextXAlignment.Right
-local pleinNiveau = barre(identite, 100, 73, 226, 13, 0)
+local pleinNiveau = UI.jauge(identite, UDim2.fromOffset(80, 59), UDim2.fromOffset(196, 5), 0)
 -- Le niveau n'est qu'une lecture du butin total : 100 $, puis 300, 600, 1000…
 local function majPieces()
 	argentTexte.Text = tostring(pieces.Value):reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")
@@ -78,7 +76,7 @@ local function majPieces()
 	local n = math.floor((1 + math.sqrt(1 + 4 * x)) / 2)
 	niveauTexte.Text, xpTexte.Text = "Niveau " .. n, total.Value - 50 * n * (n - 1) .. " / " .. 100 * n .. " XP" -- un dollar volé vaut un point
 	local part = math.clamp((x - n * (n - 1)) / (2 * n), 0, 1)
-	animer(pleinNiveau, 0.4, { Size = UDim2.new(part, -4 * part, 1, -4) })
+	animer(pleinNiveau, 0.4, { Size = UDim2.fromScale(part, 1) })
 end
 pieces.Changed:Connect(majPieces)
 total.Changed:Connect(majPieces)
@@ -87,42 +85,34 @@ majPieces()
 ---------------------------------------------------------------- Fenêtre unique : une page à la fois
 
 -- Une fenêtre ouverte assombrit la place : on ne lit qu'une chose à la fois.
-local ombre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.45, Visible = false })
+local ombre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.35, Visible = false })
 local fenetre = cadre(hub, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, 24), Size = UDim2.fromOffset(880, 600), BackgroundTransparency = 1, Visible = false, Active = true })
 local echelleFenetre = Instance.new("UIScale")
 echelleFenetre.Parent = fenetre
--- Une chemise kraft, son onglet qui porte le titre, et la feuille du jour posée dedans.
-local KRAFT = Color3.fromRGB(142, 108, 72)
-cadre(fenetre, { Position = UDim2.fromOffset(6, 52), Size = UDim2.new(1, 0, 1, -44), BackgroundColor3 = Color3.new(), BackgroundTransparency = 0.6, ZIndex = -2 })
-local onglet3 = cadre(fenetre, { Position = UDim2.fromOffset(14, 0), Size = UDim2.fromOffset(400, 60), BackgroundColor3 = KRAFT, ZIndex = -1 })
-arrondir(onglet3, 10, 0)
-UI.matiere(fenetre, "kraft", { Position = UDim2.fromOffset(0, 44), Size = UDim2.new(1, 0, 1, -44), BackgroundColor3 = KRAFT, BackgroundTransparency = 0, ScaleType = Enum.ScaleType.Crop, ZIndex = -1 })
-UI.matiere(fenetre, "papier", { Position = UDim2.fromOffset(9, 55), Size = UDim2.new(1, -18, 1, -64), BackgroundColor3 = P.PAPIER, BackgroundTransparency = 0, ScaleType = Enum.ScaleType.Crop, ZIndex = 0 })
-local chantier = cadre(fenetre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }) -- la page Admin seulement
-UI.ruban(chantier, UDim2.fromOffset(190, 14), UDim2.new(1, -26, 1, 0), Vector2.new(1, 0.5))
-local dessinPage = icone(fenetre, "", 32, UDim2.fromOffset(46, 23))
-local titrePage = gauche(texte(fenetre, "", UDim2.fromOffset(326, 38), UDim2.fromOffset(76, 6), 33))
+arrondir(cadre(fenetre, { Position = UDim2.fromOffset(-20, -10), Size = UDim2.new(1, 40, 1, 20), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.03, ZIndex = -1 }), 20, 1, P.SURVOL)
+local dessinPage = icone(fenetre, "", 26, UDim2.fromOffset(20, 31))
+local titrePage = gauche(texte(fenetre, "", UDim2.fromOffset(430, 36), UDim2.fromOffset(46, 13), 28))
 local corps = cadre(fenetre, { Position = UDim2.fromOffset(20, 70), Size = UDim2.new(1, -40, 1, -86), BackgroundTransparency = 1 })
 local generation = 0 -- une page remplacée n'écrit plus rien
 local occupe = false
-local function majOccupe() -- seul dans le hall, le départ attend qu'on ait fini de lire : une fenêtre, ou le bilan
-	local oui = ouverte ~= nil or joueur:GetAttribute("Bilan") == true
+local function majOccupe() -- seul dans le hall, le départ attend qu'on ait fini de lire sa fenêtre
+	local oui = ouverte ~= nil 
 	if oui ~= occupe then
 		occupe = oui
 		action:FireServer("occupe", oui)
 	end
 end
-joueur:GetAttributeChangedSignal("Bilan"):Connect(majOccupe)
 local function fermer()
 	ouverte = nil
 	generation += 1
 	fenetre.Visible, ombre.Visible, pied.Visible = false, false, true
 	joueur:SetAttribute("Fenetre", nil) -- lu par le HUD : son bandeau s'efface derrière une fenêtre
-	argent.Parent, argent.Position = accueil, UDim2.new(1, -216, 0, 14)
+	argent.Parent, argent.Position = accueil, UDim2.new(1, -20, 0, 18)
 	GuiService.SelectedObject = nil
+	argent.UIScale.Scale = UserInputService.PreferredInput == Enum.PreferredInput.Touch and 1.32 or 1
 	majOccupe()
 end
-local fermeture = bouton(fenetre, "", C.CUIR, UDim2.fromOffset(44, 38), UDim2.new(1, -44, 0, 0), fermer, "croix")
+local fermeture = bouton(fenetre, "", C.CUIR, UDim2.fromOffset(44, 44), UDim2.new(1, -46, 0, 8), fermer, "croix")
 fermeture.Modal = true -- en partie, la vue à la première personne tient la souris : une fenêtre ouverte la rend
 local function vider()
 	generation += 1
@@ -141,10 +131,12 @@ local function ouvrir(nom)
 	vider()
 	titrePage.Text, fenetre.Visible, ombre.Visible, pied.Visible = p[1], true, true, false
 	joueur:SetAttribute("Fenetre", true)
-	chantier.Visible = nom == "admin"
-	UI.dessiner(dessinPage, p[3], nil, P.ENCRE, KRAFT)
+	UI.dessiner(dessinPage, p[3], nil, P.AMBRE, P.FOND)
+	fenetre.Position = UDim2.new(0.5, 0, 0.5, 14)
+	animer(fenetre, 0.22, { Position = UDim2.fromScale(0.5, 0.5) }, Enum.EasingStyle.Quint)
 	if not joueur:GetAttribute("EnPartie") then -- une seule bourse à l'écran : elle suit la fenêtre
-		argent.Parent, argent.Position = fenetre, UDim2.new(1, -252, 0, -6)
+		argent.Parent, argent.Position = fenetre, UDim2.new(1, -58, 0, 6)
+		argent.UIScale.Scale = 1
 	end
 	p[2](corps)
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
@@ -164,7 +156,7 @@ local function demander()
 	return ok and g == generation and i or nil
 end
 local function defilant(parent, taille, position, case)
-	local s = cadre(parent, { Classe = "ScrollingFrame", Size = taille, Position = position, BackgroundTransparency = 1, ScrollBarThickness = 8, ScrollBarImageColor3 = P.ENCRE, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
+	local s = cadre(parent, { Classe = "ScrollingFrame", Size = taille, Position = position, BackgroundTransparency = 1, ScrollBarThickness = 5, ScrollBarImageColor3 = P.DOUX, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y })
 	local marge = Instance.new("UIPadding")
 	marge.PaddingLeft, marge.PaddingTop, marge.PaddingBottom, marge.Parent = UDim.new(0, 6), UDim.new(0, 6), UDim.new(0, 10), s
 	local grille = Instance.new("UIGridLayout")
@@ -177,7 +169,7 @@ local function petit(parent, contenu, taille, position, px, couleur)
 	return t
 end
 
----------------------------------------------------------------- Jouer
+---------------------------------------------------------------- Mon raton : qui l'on est, contre qui, avec qui. Le lieu se choisit au hall
 
 local DESSIN_CLASSE = { Carry = "force", Sneak = "ombre", Brain = "oeil", Chaos = "megaphone" }
 local CIEL = { -- derrière chaque lieu en miniature, le ciel de l'endroit
@@ -193,129 +185,76 @@ local function ordonner(liste) -- { au hasard, puis les entrées de Config dans 
 	end
 	return t
 end
-local MARQUEUR = Font.fromEnum(Enum.Font.PermanentMarker) -- écrit à la main au bas des photos, nulle part ailleurs
-pages.jouer = { "MA PARTIE", function(p)
-	-- Où : quatre photos de repérage. La bonne est surlignée, un trombone dessus.
-	local lieux, voulu = ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard"
-	table.insert(lieux, 1, { "hasard", "Au hasard" })
-	local retenu
-	local voix = {}
-	for _, j in Players:GetPlayers() do
-		local v = j:GetAttribute("Lieu") or "hasard"
-		voix[v] = (voix[v] or 0) + 1
-	end
-	for k, d in lieux do
-		local pris = d[1] == voulu
-		local b, vue = cliche(p, UDim2.fromOffset(200, 170), UDim2.fromOffset((k - 1) * 213, 2), UDim2.new(1, -16, 0, 116))
-		b.Rotation = ({ -1.2, 0.8, -0.6, 1.1 })[k]
-		local ciel = cadre(vue, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.15 })
-		UI.degrade(ciel, CIEL[d[1]][1], CIEL[d[1]][2])
-		UI.objet(vue, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromScale(1, 1), UDim2.new())
-		if pris then
-			UI.surligner(b, UDim2.fromOffset(180, 36), UDim2.fromOffset(10, 128))
-			UI.matiere(b, "trombone", { Position = UDim2.fromOffset(158, -14), Size = UDim2.fromOffset(20, 50), Rotation = 6, ZIndex = 4 })
-		end
-		texte(b, d[2], UDim2.new(1, -24, 0, 32), UDim2.fromOffset(12, 130), 27, P.ENCRE, MARQUEUR)
-		if d[1] ~= "hasard" and voix[d[1]] and #Players:GetPlayers() > 1 then -- qui d'autre le veut
-			UI.bande(b, voix[d[1]] .. " voix", 15, UDim2.fromOffset(12, 98), nil, UI.R.JAUNE).ZIndex = 3
-		end
-		local clic = cadre(b, { Classe = "TextButton", Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
-		for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
-			clic[signal]:Connect(function()
-				animer(b, 0.12, { BackgroundColor3 = oui and Color3.fromRGB(255, 250, 238) or Color3.fromRGB(231, 226, 214) })
-			end)
-		end
-		clic.Activated:Connect(function()
-			UI.son(88442833509532, 0.5)
-			retenu.Text = "Envoi au serveur…" -- la page se redessine dès qu'il a répondu
-			action:FireServer("vote", { "Lieu", d[1] ~= "hasard" and d[1] })
-		end)
-	end
-	-- Qui : les quatre ratons.
+pages.raton = { "Mon raton", function(p)
 	local choisie = joueur:GetAttribute("Classe")
 	for id, d in CONFIG.Classes do
-		local b = filet(cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset((d.ordre - 1) * 213, 184), Size = UDim2.fromOffset(200, 96), BackgroundColor3 = P.ENCRE, BackgroundTransparency = 1 }))
-		UI.choisir(b, id ~= choisie)
-		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(78, 88), UDim2.fromOffset(2, 4), 6)
-		gauche(texte(b, d.titre, UDim2.fromOffset(116, 26), UDim2.fromOffset(80, 8), 23))
-		local e = gauche(petit(b, d.effet, UDim2.fromOffset(114, 54), UDim2.fromOffset(80, 36), 19, P.PASSE))
+		local pris = id == choisie
+		local b = contour(cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset((d.ordre - 1) * 213, 4), Size = UDim2.fromOffset(201, 286), BackgroundColor3 = pris and P.SURVOL or P.CARTE }), 14)
+		UI.choisir(b, not pris)
+		UI.portrait(b, UI.PORTRAIT[id], UDim2.fromOffset(185, 178), UDim2.fromOffset(8, 10), nil, nil, pris)
+		texte(b, d.titre, UDim2.fromOffset(180, 26), UDim2.fromOffset(10, 196), 20, pris and P.AMBRE or P.TEXTE)
+		local e = petit(b, d.effet, UDim2.fromOffset(170, 44), UDim2.fromOffset(15, 226), 16, P.DOUX)
 		e.TextYAlignment = Enum.TextYAlignment.Top
-		for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
-			b[signal]:Connect(function()
-				animer(b, 0.12, { BackgroundTransparency = oui and 0.9 or 1 })
-			end)
-		end
+		survoler(b, pris and P.SURVOL or P.CARTE)
 		b.Activated:Connect(function()
 			UI.son(88442833509532, 0.5)
 			action:FireServer("classe", id)
 		end)
 	end
 	local difficulte = joueur:GetAttribute("Difficulte") or "normal"
-	UI.choix(p, { { "auto", "Peu importe" }, { "raton", "Plutôt raton" }, { "cerf", "Plutôt chasseur" } }, joueur:GetAttribute("Preference") or "auto", UDim2.fromOffset(413, 44), UDim2.fromOffset(0, 292), function(v)
+	gauche(texte(p, "Ton rôle", UDim2.fromOffset(300, 22), UDim2.fromOffset(2, 306), 17, P.DOUX, UI.CORPS))
+	UI.choix(p, { { "auto", "Peu importe" }, { "raton", "Raton" }, { "cerf", "Chasseur" } }, joueur:GetAttribute("Preference") or "auto", UDim2.fromOffset(414, 46), UDim2.fromOffset(0, 332), function(v)
 		action:FireServer("preference", v)
 	end)
-	UI.choix(p, ordonner(CONFIG.Difficultes), difficulte, UDim2.fromOffset(413, 44), UDim2.fromOffset(426, 292), function(v)
+	gauche(texte(p, "Difficulté", UDim2.fromOffset(300, 22), UDim2.fromOffset(428, 306), 17, P.DOUX, UI.CORPS))
+	UI.choix(p, ordonner(CONFIG.Difficultes), difficulte, UDim2.fromOffset(414, 46), UDim2.fromOffset(426, 332), function(v)
 		action:FireServer("vote", { "Difficulte", v })
 	end)
-	local enFile = joueur:GetAttribute("EnFile") == true
-	bouton(p, enFile and "Je fais une pause" or "Je joue", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(413, 78), UDim2.fromOffset(0, 350), function()
-		action:FireServer("file", not enFile)
-	end, enFile and "croix" or "jouer")
-	local gain = CONFIG.Difficultes[difficulte].gains
-	local rangs = {}
+	local gain, rangs = CONFIG.Difficultes[difficulte].gains, {}
 	for _, j in Players:GetPlayers() do
 		if j == joueur or j:GetAttribute("EnFile") then
 			table.insert(rangs, j:GetAttribute("Niveau") or 1)
 		end
 	end
-	retenu = gauche(texte(p, voulu == "hasard" and "Aucun choix : ce sera au hasard" or "Ton choix : " .. CONFIG.Lieux[voulu].nom, UDim2.fromOffset(409, 24), UDim2.fromOffset(2, 436), 21))
-	gauche(petit(p, (CONFIG.Lieux[voulu] and CONFIG.Lieux[voulu].detail or "Le lieu le plus demandé l'emporte, sinon c'est le hasard.") .. "\nSans joueur chasseur : ordinateur niveau " .. CONFIG.niveauBot(rangs) .. " sur " .. CONFIG.BotCerf.niveau.max .. "." .. (gain ~= 1 and " Pièces x" .. tostring(gain):gsub("%.", ",") .. "." or ""), UDim2.fromOffset(409, 44), UDim2.fromOffset(2, 462), 18, P.PASSE))
-	local suite = joueur:GetAttribute("Nuits") or 0
-	gauche(petit(p, suite > 0 and "Nuit " .. suite + 1 .. " : pièces +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(suite, CONFIG.Nuits.max) .. " %, record " .. (joueur:GetAttribute("NuitsRecord") or suite) or "Avec un ami : +" .. CONFIG.BonusAmi * 100 .. " % de pièces.", UDim2.fromOffset(409, 24), UDim2.fromOffset(428, 482), 20, suite > 0 and P.ROUGE or P.PASSE)) -- sa série l'attend
-	local prive = filet(cadre(p, { Position = UDim2.fromOffset(426, 350), Size = UDim2.fromOffset(413, 124), BackgroundTransparency = 1 }))
+	local suite, n = joueur:GetAttribute("Nuits") or 0, #Players:GetPlayers()
+	local duree = CONFIG.Durees[math.clamp(n, 1, #CONFIG.Durees)]
+	-- À gauche, ce qui t'attend : la durée, la bande, l'ordinateur, ta série.
+	local infosJeu = carte(p, UDim2.fromOffset(414, 116), UDim2.fromOffset(0, 394))
+	gauche(texte(infosJeu, duree // 60 .. " min" .. (duree % 60 > 0 and " " .. duree % 60 or "") .. " à tenir", UDim2.fromOffset(380, 26), UDim2.fromOffset(18, 12), 21))
+	gauche(petit(infosJeu, (n < CONFIG.Complices.bande and "L'ordinateur complète la bande. " or "") .. "Chasseur ordinateur : niveau " .. CONFIG.niveauBot(rangs) .. " sur " .. CONFIG.BotCerf.niveau.max .. (gain ~= 1 and ", pièces x" .. tostring(gain):gsub("%.", ",") or ""), UDim2.fromOffset(380, 38), UDim2.fromOffset(18, 42), 15, P.DOUX))
+	gauche(texte(infosJeu, suite > 0 and "Nuit " .. suite + 1 .. " : pièces +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(suite, CONFIG.Nuits.max) .. " %, record " .. (joueur:GetAttribute("NuitsRecord") or suite) or "Avec un ami : +" .. CONFIG.BonusAmi * 100 .. " % de pièces", UDim2.fromOffset(380, 20), UDim2.fromOffset(18, 84), 16, suite > 0 and P.AMBRE or P.DOUX, UI.CORPS))
+	local prive = carte(p, UDim2.fromOffset(414, 116), UDim2.fromOffset(426, 394))
 	if tableau:GetAttribute("Prive") then
-		texte(prive, "Salon privé", UDim2.fromOffset(380, 24), UDim2.fromOffset(13, 6), 22, P.PASSE)
-		texte(prive, tableau:GetAttribute("Code") or "······", UDim2.fromOffset(380, 46), UDim2.fromOffset(13, 30), 46, P.ROUGE)
-		bouton(prive, "Retour au public", C.CUIR, UDim2.fromOffset(300, 40), UDim2.fromOffset(53, 80), function()
+		gauche(texte(prive, "Salon privé", UDim2.fromOffset(180, 22), UDim2.fromOffset(18, 14), 16, P.DOUX, UI.CORPS))
+		gauche(texte(prive, tableau:GetAttribute("Code") or "······", UDim2.fromOffset(200, 48), UDim2.fromOffset(18, 42), 40, P.AMBRE))
+		bouton(prive, "Retour au public", C.CUIR, UDim2.fromOffset(180, 46), UDim2.fromOffset(220, 35), function()
 			action:FireServer("quitterPrive")
 		end)
 		return
 	end
-	bouton(prive, "Inviter un ami", C.CUIR, UDim2.fromOffset(190, 48), UDim2.fromOffset(12, 10), function()
+	bouton(prive, "Inviter un ami", C.CUIR, UDim2.fromOffset(190, 44), UDim2.fromOffset(12, 11), function()
 		if not UI.inviter() then
-			retenu.Text = "Les invitations sont indisponibles ici"
+			UI.son(9118027586, 0.3)
 		end
 	end)
-	bouton(prive, "Créer un salon", C.CUIR, UDim2.fromOffset(187, 48), UDim2.fromOffset(214, 10), function()
+	bouton(prive, "Créer un salon", C.CUIR, UDim2.fromOffset(190, 44), UDim2.fromOffset(212, 11), function()
 		action:FireServer("creerPrive")
 	end)
-	local saisie = cadre(prive, { Classe = "TextBox", Position = UDim2.fromOffset(12, 66), Size = UDim2.fromOffset(190, 48), BackgroundColor3 = Color3.fromRGB(231, 226, 214), Text = "", PlaceholderText = "Code", PlaceholderColor3 = P.PASSE, TextColor3 = P.ENCRE, FontFace = UI.HUD, TextSize = 28, ClearTextOnFocus = false })
-	filet(saisie)
+	local saisie = contour(cadre(prive, { Classe = "TextBox", Position = UDim2.fromOffset(12, 62), Size = UDim2.fromOffset(190, 44), BackgroundColor3 = P.FOND, Text = "", PlaceholderText = "Code", PlaceholderColor3 = P.DOUX, TextColor3 = P.TEXTE, FontFace = UI.HUD, TextSize = 20, ClearTextOnFocus = false }), 10)
 	saisie:GetPropertyChangedSignal("Text"):Connect(function()
 		saisie.Text = saisie.Text:upper():gsub("[^%w]", ""):sub(1, 6)
 	end)
-	bouton(prive, "Rejoindre", C.CUIR, UDim2.fromOffset(187, 48), UDim2.fromOffset(214, 66), function()
+	bouton(prive, "Rejoindre", C.CUIR, UDim2.fromOffset(190, 44), UDim2.fromOffset(212, 62), function()
 		action:FireServer("rejoindrePrive", saisie.Text)
 	end)
-end, "jouer" }
-for _, a in { "Classe", "Preference", "EnFile", "Lieu", "Difficulte", "Nuits" } do
+end, "raton" }
+for _, a in { "Classe", "Preference", "EnFile", "Difficulte", "Nuits" } do
 	joueur:GetAttributeChangedSignal(a):Connect(function()
-		rafraichir("jouer")
+		rafraichir("raton")
 	end)
 end
-local function suivre(j) -- les voix des autres
-	if j ~= joueur then
-		j:GetAttributeChangedSignal("Lieu"):Connect(function()
-			rafraichir("jouer")
-		end)
-	end
-end
-Players.PlayerAdded:Connect(suivre)
-for _, j in Players:GetPlayers() do
-	suivre(j)
-end
 tableau:GetAttributeChangedSignal("Code"):Connect(function()
-	rafraichir("jouer")
+	rafraichir("raton")
 end)
 
 ---------------------------------------------------------------- Boutique
@@ -354,19 +293,13 @@ local function rayon(p, mien)
 		end
 	end
 	local haut = math.min(86.6, 519 / math.ceil(#rayons / 2))
-	for k, o in rayons do -- le rayon choisi est en jaune
+	for k, o in rayons do -- le rayon choisi est en ambre
 		local ici = o[1] == onglet
-		local b = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(80, haut - 4), Position = UDim2.fromOffset((k - 1) % 2 * 84, (k - 1) // 2 * haut), BackgroundColor3 = P.ENCRE, BackgroundTransparency = 1 })
-		if ici then
-			UI.surligner(b, UDim2.fromScale(1, 1), UDim2.new())
-		end
-		icone(b, ONGLET_ICONE[o[1]], haut < 80 and 32 or 38, UDim2.fromScale(0.5, 0.36))
-		texte(b, o[2], UDim2.fromOffset(78, 21), UDim2.fromOffset(1, haut - 28), 18, P.ENCRE, ici and UI.GRAS or UI.CORPS)
-		for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
-			b[signal]:Connect(function()
-				animer(b, 0.1, { BackgroundTransparency = oui and not ici and 0.9 or 1 })
-			end)
-		end
+		local b = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(80, haut - 6), Position = UDim2.fromOffset((k - 1) % 2 * 86, (k - 1) // 2 * haut), BackgroundColor3 = ici and P.AMBRE or P.CARTE })
+		arrondir(b, 10, 0)
+		icone(b, ONGLET_ICONE[o[1]], haut < 80 and 28 or 32, UDim2.fromScale(0.5, 0.38), nil, ici and P.NOIR or P.TEXTE, ici and P.AMBRE or P.CARTE)
+		texte(b, o[2], UDim2.fromOffset(72, 17), UDim2.fromOffset(4, haut - 28), 14, ici and P.NOIR or P.DOUX, ici and UI.GRAS or UI.CORPS)
+		survoler(b, ici and P.AMBRE or P.CARTE, ici and P.AMBRE)
 		b.Activated:Connect(function()
 			UI.son(88442833509532, 0.5)
 			onglet, rang = o[1], 1
@@ -379,19 +312,17 @@ local function rayon(p, mien)
 	end
 	-- À gauche l'article choisi tourne dans la lumière ; à droite sa fiche et tout le rayon en vignettes.
 	local fiches = {}
-	local function carte(nom, detail, prix, etat, surClic, dessiner, vignette, rarete, essayer, cout, sonne)
+	local function presenter(nom, detail, prix, etat, surClic, dessiner, vignette, rarete, essayer, cout, sonne)
 		table.insert(fiches, { son = sonne, nom = nom, detail = detail, prix = prix, etat = etat, surClic = surClic, dessiner = dessiner, vignette = vignette, rarete = rarete, essayer = essayer, cout = cout })
 	end
 	local vitrine = cadre(p, { Position = UDim2.fromOffset(174, 0), Size = UDim2.fromOffset(666, 511), BackgroundTransparency = 1 })
-	cadre(vitrine, { Position = UDim2.fromOffset(0, 4), Size = UDim2.fromOffset(1, 500), BackgroundColor3 = P.ENCRE, BackgroundTransparency = 0.6 })
-	local photo, vue = cliche(vitrine, UDim2.fromOffset(350, 486), UDim2.fromOffset(16, 8), UDim2.new(1, -16, 1, -60)) -- la pièce à conviction : l'article tourne devant la toise
-	photo.Rotation = -0.8
-	UI.matiere(photo, "trombone", { Position = UDim2.fromOffset(286, -16), Size = UDim2.fromOffset(24, 60), Rotation = -4, ZIndex = 4 })
-	local article = cadre(vue, { Position = UDim2.fromOffset(-18, -22), Size = UDim2.fromOffset(370, 470), BackgroundTransparency = 1 })
-	local legende = texte(photo, "", UDim2.new(1, -30, 0, 36), UDim2.new(0, 15, 1, -44), 27, P.ENCRE, MARQUEUR)
-	local cachet -- la rareté, au tampon sur la photo
-	local fiche = cadre(vitrine, { Position = UDim2.fromOffset(384, 0), Size = UDim2.fromOffset(276, 511), BackgroundTransparency = 1 })
-	local vignettes = cadre(vitrine, { Position = UDim2.fromOffset(384, onglet == "robux" and 146 or 122), Size = UDim2.fromOffset(282, onglet == "robux" and 194 or 218), BackgroundTransparency = 1, Classe = "ScrollingFrame", ScrollBarThickness = 5, ScrollBarImageColor3 = P.ENCRE, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.Y })
+	local photo = carte(vitrine, UDim2.fromOffset(350, 511), UDim2.fromOffset(10, 0), nil, 16) -- l'article tourne, éclairé par-dessous
+	UI.degrade(photo, C.BLANC, Color3.fromRGB(150, 160, 190), 270)
+	local article = cadre(photo, { Position = UDim2.fromOffset(-10, 10), Size = UDim2.fromOffset(370, 470), BackgroundTransparency = 1 })
+	local legende = texte(photo, "", UDim2.fromOffset(200, 24), UDim2.fromOffset(75, 474), 17, P.DOUX, UI.CORPS)
+	local cachet -- la rareté, en badge dans le coin
+	local fiche = cadre(vitrine, { Position = UDim2.fromOffset(378, 0), Size = UDim2.fromOffset(284, 511), BackgroundTransparency = 1 })
+	local vignettes = cadre(vitrine, { Position = UDim2.fromOffset(378, onglet == "robux" and 146 or 122), Size = UDim2.fromOffset(288, onglet == "robux" and 194 or 222), BackgroundTransparency = 1, Classe = "ScrollingFrame", ScrollBarThickness = 4, ScrollBarImageColor3 = P.DOUX, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.Y })
 	local function montrer(k)
 		rang = math.clamp(k, 1, #fiches)
 		local a = fiches[rang]
@@ -401,27 +332,26 @@ local function rayon(p, mien)
 		for _, v in vignettes:GetChildren() do
 			UI.choisir(v, v.Name ~= tostring(rang))
 		end
-		gauche(texte(fiche, a.nom, UDim2.fromOffset(270, 42), UDim2.fromOffset(0, 8), 34))
-		legende.Text = a.etat == "equipe" and "Sur toi" or a.etat == "possede" and "À toi" or "Pièce n° " .. rang
+		gauche(texte(fiche, a.nom, UDim2.fromOffset(276, 36), UDim2.fromOffset(2, 6), 26))
+		legende.Text = a.etat == "equipe" and "Sur toi" or a.etat == "possede" and "À toi" or rang .. " / " .. #fiches
 		if cachet then
 			cachet:Destroy()
 		end
-		cachet = a.rarete and UI.tampon(photo, a.rarete[1], 30, UDim2.fromOffset(94, 398), a.rarete[2]:Lerp(C.BLANC, 0.25), -9, 150)
+		cachet = a.rarete and UI.badge(photo, a.rarete[1], 15, UDim2.fromOffset(72, 28), a.rarete[2], 112)
 		if cachet then
 			cachet.ZIndex = 3
 		end
-		UI.regle(fiche, 0, 54, 270)
 		if type(a.detail) == "table" then -- ce que donne un passe, coché
 			for n, avantage in a.detail do
-				icone(fiche, "coche", 22, UDim2.fromOffset(11, 48 + n * 30))
-				gauche(texte(fiche, avantage, UDim2.fromOffset(238, 26), UDim2.fromOffset(32, 35 + n * 30), 21, P.ENCRE, UI.CORPS))
+				icone(fiche, "coche", 18, UDim2.fromOffset(11, 48 + n * 30), nil, P.VERT, P.FOND)
+				gauche(texte(fiche, avantage, UDim2.fromOffset(238, 26), UDim2.fromOffset(32, 35 + n * 30), 17, P.TEXTE, UI.CORPS))
 			end
 		else
-			gauche(petit(fiche, a.detail, UDim2.fromOffset(270, 56), UDim2.fromOffset(0, 62), 20, P.PASSE)).TextYAlignment = Enum.TextYAlignment.Top
+			gauche(petit(fiche, a.detail, UDim2.fromOffset(276, 62), UDim2.fromOffset(2, 48), 17, P.DOUX)).TextYAlignment = Enum.TextYAlignment.Top
 		end
 		if a.cout then
-			icone(fiche, "piece", 32, UDim2.fromOffset(17, 368))
-			gauche(texte(fiche, tostring(a.cout), UDim2.fromOffset(200, 42), UDim2.fromOffset(42, 348), 38))
+			UI.icone(fiche, "piece", 26, UDim2.fromOffset(15, 368))
+			gauche(texte(fiche, tostring(a.cout), UDim2.fromOffset(200, 42), UDim2.fromOffset(36, 347), 28))
 		end
 		local couleur = a.etat == "equipe" and C.MOUSSE or a.etat == "indisponible" and C.ETEINT or C.JAUNE
 		bouton(fiche, a.prix, couleur, UDim2.fromOffset(276, 58), UDim2.fromOffset(0, 392), a.surClic)
@@ -432,7 +362,7 @@ local function rayon(p, mien)
 	local function ranger() -- toutes les vignettes, puis l'article en cours
 		vignettes.CanvasSize = UDim2.fromOffset(0, math.ceil(#fiches / 5) * 54) -- cinq par rang, quatre rangs visibles
 		for k, a in fiches do
-			local v = filet(cadre(vignettes, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(231, 226, 214), BackgroundTransparency = 0.45, Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(2 + (k - 1) % 5 * 54, 2 + (k - 1) // 5 * 54) }))
+			local v = contour(cadre(vignettes, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = P.CARTE, Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(2 + (k - 1) % 5 * 55, 2 + (k - 1) // 5 * 54) }), 9)
 			v.Activated:Connect(function()
 				UI.son(88442833509532, 0.5)
 				montrer(k)
@@ -444,10 +374,10 @@ local function rayon(p, mien)
 				UI.icone(v, a.vignette[1], 34, UDim2.fromScale(0.5, 0.5), nil, a.vignette[2]) -- en couleur : c'est elle qui distingue deux skins
 			end
 			if a.rarete then -- une pastille de rareté dans le coin
-				arrondir(cadre(v, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = a.rarete[2] }), 1, 0)
+				arrondir(cadre(v, { Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = a.rarete[2] }), 4, 0)
 			end
 			if a.etat == "equipe" or a.etat == "possede" then
-				icone(v, "coche", 16, UDim2.new(1, -8, 1, -8))
+				icone(v, "coche", 15, UDim2.new(1, -9, 1, -9), nil, P.VERT, P.CARTE)
 			end
 		end
 		montrer(rang)
@@ -462,7 +392,7 @@ local function rayon(p, mien)
 			for n, x in avantages do
 				avantages[n] = x:sub(1, 1):upper() .. x:sub(2)
 			end
-			carte(d.nom, avantages, e.possede and "À toi !" or e.dispo and "Voir le prix" or "Bientôt", e.possede and "equipe" or not e.dispo and "indisponible", function()
+			presenter(d.nom, avantages, e.possede and "À toi !" or e.dispo and "Voir le prix" or "Bientôt", e.possede and "equipe" or not e.dispo and "indisponible", function()
 				if not e.possede then
 					action:FireServer("passe", nom)
 				end
@@ -474,7 +404,7 @@ local function rayon(p, mien)
 			end, { vip and "couronne" or nom == "collection" and "h_trophee" or "chapeau" })
 		end
 		for k, d in i.packs do
-			carte(d.nom, d.effet or d.pieces .. " pièces", d.dispo and "Voir le prix" or "Bientôt", not d.dispo and "indisponible", function()
+			presenter(d.nom, d.effet or d.pieces .. " pièces", d.dispo and "Voir le prix" or "Bientôt", not d.dispo and "indisponible", function()
 				action:FireServer("pack", k)
 			end, function(f)
 				UI.icone(f, ROBUX_ICONE[k] or "sac", 200, UDim2.fromOffset(185, 250))
@@ -515,7 +445,7 @@ local function rayon(p, mien)
 			end
 			attendu = nil
 		end
-		carte(a.nom, a.conso and a.effet .. "\nEn réserve : " .. (i.stock[a.id] or 0) .. " / 3" or a.effet, prix, equipe and "equipe" or possede and "possede" or a.rang and "indisponible", function()
+		presenter(a.nom, a.conso and a.effet .. "\nEn réserve : " .. (i.stock[a.id] or 0) .. " / 3" or a.effet, prix, equipe and "equipe" or possede and "possede" or a.rang and "indisponible", function()
 			attendu = { a.id, possede, i.stock[a.id] or 0 }
 			action:FireServer("article", a.id)
 			task.wait(0.35)
@@ -538,8 +468,8 @@ local function rayon(p, mien)
 	end
 	ranger()
 end
-pages.boutique = { "BOUTIQUE", rayon, "h_boutique" }
-pages.inventaire = { "INVENTAIRE", function(p)
+pages.boutique = { "Boutique", rayon, "h_boutique" }
+pages.inventaire = { "Inventaire", function(p)
 	rayon(p, true)
 end, "h_sacados" }
 
@@ -549,15 +479,16 @@ local carriere = false -- l'onglet ouvert : quêtes du jour, ou carrière
 local function pageCarriere(p, moi)
 	local rang, suite = CONFIG.Rangs[moi.rang], CONFIG.Rangs[moi.rang + 1]
 	local f = cadre(p, { Position = UDim2.fromOffset(0, 58), Size = UDim2.fromOffset(840, 104), BackgroundTransparency = 1 })
-	UI.matiere(f, "rond", { Position = UDim2.fromOffset(8, 2), Size = UDim2.fromOffset(98, 98), ImageColor3 = P.ROUGE })
-	texte(f, tostring(moi.rang), UDim2.fromOffset(84, 58), UDim2.fromOffset(15, 24), 56, P.ROUGE)
+	local numero = cadre(f, { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = P.CARTE })
+	arrondir(numero, 44, 3, P.AMBRE)
+	texte(numero, tostring(moi.rang), UDim2.fromScale(1, 0.56), UDim2.fromScale(0, 0.22), 44, P.AMBRE)
 	gauche(texte(f, rang.nom, UDim2.fromOffset(400, 42), UDim2.fromOffset(126, 14), 38))
-	barre(f, 126, 64, 400, 18, suite and (moi.points - rang.points) / (suite.points - rang.points) or 1)
-	gauche(petit(f, suite and "Encore " .. suite.points - moi.points .. " de réputation" or "Dernier rang. Respect.", UDim2.fromOffset(290, 24), UDim2.fromOffset(546, 61), 20, P.PASSE))
+	UI.jauge(f, UDim2.fromOffset(126, 64), UDim2.fromOffset(400, 8), suite and (moi.points - rang.points) / (suite.points - rang.points) or 1)
+	gauche(petit(f, suite and "Encore " .. suite.points - moi.points .. " de réputation" or "Dernier rang. Respect.", UDim2.fromOffset(290, 24), UDim2.fromOffset(546, 61), 20, P.DOUX))
 	if suite then
-		gauche(petit(f, "Ensuite : " .. suite.nom, UDim2.fromOffset(290, 24), UDim2.fromOffset(546, 10), 21, P.ENCRE))
+		gauche(petit(f, "Ensuite : " .. suite.nom, UDim2.fromOffset(290, 24), UDim2.fromOffset(546, 10), 21, P.TEXTE))
 		icone(f, "piece", 20, UDim2.fromOffset(556, 48))
-		gauche(texte(f, "+" .. suite.pieces .. (suite.points >= 1000 and (moi.rang + 1) % 2 == 1 and " et un titre" or ""), UDim2.fromOffset(250, 24), UDim2.fromOffset(572, 36), 21, P.ROUGE))
+		gauche(texte(f, "+" .. suite.pieces .. (suite.points >= 1000 and (moi.rang + 1) % 2 == 1 and " et un titre" or ""), UDim2.fromOffset(250, 24), UDim2.fromOffset(572, 36), 21, P.AMBRE))
 	end
 	for k, s in CONFIG.Succes do
 		local fait, palier = moi.succes[k], 1
@@ -570,13 +501,13 @@ local function pageCarriere(p, moi)
 		UI.regle(g, 0, 0, 410)
 		icone(g, s.icone, 42, UDim2.fromOffset(30, 42))
 		gauche(texte(g, s.nom, UDim2.fromOffset(230, 26), UDim2.fromOffset(64, 6), 23))
-		gauche(petit(g, s.texte:format(but), UDim2.fromOffset(340, 22), UDim2.fromOffset(64, 32), 19, P.PASSE))
+		gauche(petit(g, s.texte:format(but), UDim2.fromOffset(340, 22), UDim2.fromOffset(64, 32), 19, P.DOUX))
 		for n = 1, 3 do -- trois cases : les paliers gagnés
-			local c = filet(cadre(g, { Position = UDim2.fromOffset(328 + n * 20, 12), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = P.ROUGE, BackgroundTransparency = fait >= s.paliers[n] and 0 or 1 }))
+			local c = contour(cadre(g, { Position = UDim2.fromOffset(328 + n * 20, 12), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = P.AMBRE, BackgroundTransparency = fait >= s.paliers[n] and 0 or 1 }))
 			c.UIStroke.Transparency = 0.3
 		end
-		barre(g, 64, 60, 220, 12, fait / but, fini and P.VERT)
-		texte(g, fini and "Terminé" or math.min(fait, but) .. " / " .. but .. "   +" .. CONFIG.PiecesSucces[palier], UDim2.fromOffset(112, 22), UDim2.fromOffset(296, 55), 19, fini and P.VERT or P.ENCRE, UI.GRAS)
+		UI.jauge(g, UDim2.fromOffset(64, 60), UDim2.fromOffset(220, 8), fait / but, fini and P.VERT)
+		texte(g, fini and "Terminé" or math.min(fait, but) .. " / " .. but .. "   +" .. CONFIG.PiecesSucces[palier], UDim2.fromOffset(112, 22), UDim2.fromOffset(296, 55), 19, fini and P.VERT or P.TEXTE, UI.GRAS)
 	end
 end
 -- Talents et outil : tout vient des rangs, rien ne s'achète.
@@ -594,15 +525,15 @@ local function pageTalents(p, i)
 		UI.regle(f, 0, 0, 410)
 		icone(f, dessin, 46, UDim2.fromOffset(32, 48))
 		gauche(texte(f, nom, UDim2.fromOffset(222, 28), UDim2.fromOffset(72, 8), 24))
-		local t = gauche(petit(f, detail, UDim2.fromOffset(226, 44), UDim2.fromOffset(72, 36), 19, P.PASSE))
+		local t = gauche(petit(f, detail, UDim2.fromOffset(226, 44), UDim2.fromOffset(72, 36), 19, P.DOUX))
 		t.TextYAlignment = Enum.TextYAlignment.Top
 		return f
 	end
 	local tete = cadre(p, { Position = UDim2.fromOffset(0, 58), Size = UDim2.fromOffset(840, 58), BackgroundTransparency = 1 })
-	UI.matiere(tete, "rond", { Position = UDim2.fromOffset(8, 2), Size = UDim2.fromOffset(52, 52), ImageColor3 = moi.libres > 0 and P.ROUGE or P.PASSE })
-	texte(tete, tostring(moi.libres), UDim2.fromOffset(40, 34), UDim2.fromOffset(14, 13), 32, moi.libres > 0 and P.ROUGE or P.PASSE)
+	arrondir(cadre(tete, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(48, 48), BackgroundColor3 = P.CARTE }), 24, 2, moi.libres > 0 and P.AMBRE or P.SURVOL)
+	texte(tete, tostring(moi.libres), UDim2.fromOffset(40, 28), UDim2.fromOffset(12, 14), 24, moi.libres > 0 and P.AMBRE or P.DOUX)
 	gauche(texte(tete, moi.libres > 1 and "points à placer" or moi.libres == 1 and "point à placer" or "Prochain point au prochain rang", UDim2.fromOffset(290, 30), UDim2.fromOffset(72, 15), 25))
-	gauche(petit(tete, "Un point et des outils viennent avec les rangs. Rien ne s'achète.", UDim2.fromOffset(260, 44), UDim2.fromOffset(376, 8), 19, P.PASSE))
+	gauche(petit(tete, "Un point et des outils viennent avec les rangs. Rien ne s'achète.", UDim2.fromOffset(260, 44), UDim2.fromOffset(376, 8), 19, P.DOUX))
 	local place = 0
 	for k, t in CONFIG.Talents do
 		local n = moi.talents[t.id] or 0
@@ -610,7 +541,7 @@ local function pageTalents(p, i)
 		local bilan = table.concat(t.bilan:format(math.round(math.max(n, 1) * t.pas * t.echelle * 10) / 10):split("."), ",")
 		local f = ligne(0, k, t.icone, t.nom, t.texte .. " : " .. bilan .. (n == 0 and " par niveau" or ""))
 		for x = 1, CONFIG.NiveauxTalent do
-			filet(cadre(f, { Position = UDim2.fromOffset(72 + (x - 1) * 62, 78), Size = UDim2.fromOffset(56, 9), BackgroundColor3 = P.ROUGE, BackgroundTransparency = x <= n and 0 or 1 }))
+			contour(cadre(f, { Position = UDim2.fromOffset(72 + (x - 1) * 62, 78), Size = UDim2.fromOffset(56, 9), BackgroundColor3 = P.AMBRE, BackgroundTransparency = x <= n and 0 or 1 }))
 		end
 		if n >= CONFIG.NiveauxTalent then
 			icone(f, "coche", 34, UDim2.fromOffset(374, 44))
@@ -632,7 +563,7 @@ local function pageTalents(p, i)
 		bouton(tete, "Tout reprendre", C.CUIR, UDim2.fromOffset(170, 42), UDim2.fromOffset(658, 8), demande("talent", ""))
 	end
 end
-pages.quetes = { "TÂCHES", function(p)
+pages.quetes = { "Tâches", function(p)
 	local i = demander()
 	if not i then
 		return
@@ -651,27 +582,22 @@ pages.quetes = { "TÂCHES", function(p)
 	end
 	for k, q in i.quetes do -- une liste à cocher
 		local fini = q.fait >= q.but
-		local f = cadre(p, { Position = UDim2.fromOffset(0, 62 + (k - 1) * 132), Size = UDim2.fromOffset(840, 126), BackgroundTransparency = 1 })
-		UI.regle(f, 0, 0, 838)
-		local case = filet(cadre(f, { Position = UDim2.fromOffset(12, 40), Size = UDim2.fromOffset(42, 42), BackgroundTransparency = 1 }), 2)
-		case.UIStroke.Transparency = 0.15
-		if fini then
-			UI.dessiner(UI.icone(f, "", 52, UDim2.fromOffset(36, 56)), "h_coche", nil, P.ROUGE, P.PAPIER)
-		end
-		icone(f, q.icone, 56, UDim2.fromOffset(110, 61))
-		local dit = gauche(texte(f, q.texte, UDim2.fromOffset(500, 40), UDim2.fromOffset(156, 20), 31, fini and P.PASSE or P.ENCRE))
+		local f = carte(p, UDim2.fromOffset(840, 120), UDim2.fromOffset(0, 62 + (k - 1) * 132), nil, 14)
+		arrondir(cadre(f, { Position = UDim2.fromOffset(20, 24), Size = UDim2.fromOffset(72, 72), BackgroundColor3 = fini and P.VERT:Lerp(P.CARTE, 0.75) or P.SURVOL }), 14, 0)
+		icone(f, fini and "h_coche" or q.icone, 40, UDim2.fromOffset(56, 60), nil, fini and P.VERT, P.SURVOL)
+		local dit = gauche(texte(f, q.texte, UDim2.fromOffset(520, 30), UDim2.fromOffset(114, 26), 22, fini and P.DOUX or P.TEXTE))
 		dit.TextWrapped = false
-		barre(f, 156, 74, 400, 20, q.fait / q.but, fini and P.VERT)
-		gauche(texte(f, q.fait .. " / " .. q.but, UDim2.fromOffset(110, 30), UDim2.fromOffset(572, 69), 24, P.PASSE, UI.CORPS))
+		UI.jauge(f, UDim2.fromOffset(114, 72), UDim2.fromOffset(400, 8), q.fait / q.but, fini and P.VERT)
+		gauche(texte(f, q.fait .. " / " .. q.but, UDim2.fromOffset(110, 22), UDim2.fromOffset(534, 65), 17, P.DOUX, UI.CORPS))
 		if fini then
-			UI.tampon(f, "Payée", 38, UDim2.fromOffset(748, 60), P.VERT, -8, 146)
+			UI.badge(f, "Payée", 18, UDim2.fromOffset(758, 60), P.VERT, 110)
 		else
-			icone(f, "piece", 34, UDim2.fromOffset(706, 60))
-			gauche(texte(f, "+" .. q.pieces, UDim2.fromOffset(110, 46), UDim2.fromOffset(730, 40), 40))
+			UI.icone(f, "piece", 28, UDim2.fromOffset(714, 60))
+			gauche(texte(f, "+" .. q.pieces, UDim2.fromOffset(96, 36), UDim2.fromOffset(736, 42), 28))
 		end
 	end
 	local reste = 86400 - os.time() % 86400
-	petit(p, (i.charge and "" or "Ta sauvegarde se charge. ") .. "Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans " .. reste // 3600 .. " h " .. reste // 60 % 60 .. ".", UDim2.fromOffset(830, 26), UDim2.fromOffset(4, 474), 20, P.PASSE)
+	petit(p, (i.charge and "" or "Ta sauvegarde se charge. ") .. "Payées toutes seules, dès qu'elles sont finies. Trois nouvelles dans " .. reste // 3600 .. " h " .. reste // 60 % 60 .. ".", UDim2.fromOffset(830, 26), UDim2.fromOffset(4, 474), 20, P.DOUX)
 end, "h_quete" }
 
 ---------------------------------------------------------------- Réglages
@@ -696,12 +622,12 @@ local function choix(p, y, nom, options, valeur, surChoix)
 end
 local VOLUMES = { { 0, "Muet" }, { 0.35, "Bas" }, { 0.7, "Moyen" }, { 1, "Fort" } }
 local volet = "options"
-pages.reglages = { "PARAMÈTRES", function(p)
+pages.reglages = { "Paramètres", function(p)
 	UI.choix(p, { { "options", "Réglages" }, { "touches", "Touches" } }, volet, UDim2.fromOffset(400, 44), UDim2.fromOffset(4, 0), function(v)
 		volet = v
 		rafraichir("reglages")
 	end)
-	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(300, 20), UDim2.fromOffset(532, 12), 18, P.PASSE).TextXAlignment = Enum.TextXAlignment.Right
+	petit(p, "Version " .. CONFIG.Version, UDim2.fromOffset(300, 20), UDim2.fromOffset(532, 12), 18, P.DOUX).TextXAlignment = Enum.TextXAlignment.Right
 	if volet == "options" then
 		local OUI = { { true, "Oui" }, { false, "Non" } }
 		for k, d in {
@@ -720,14 +646,14 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		end
 	else
 		local TOUCHES = {
-			"Raton", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", "F : lampe",
-			"Chasseur", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
+			"Raton", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", 
+			"Chasseur", "Clic : coup de hache    E : ouvrir, fouiller", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
 			local colonne, ligne = (k - 1) // 5, (k - 1) % 5
-			gauche(petit(p, t, UDim2.fromOffset(410, ligne == 0 and 32 or 28), UDim2.fromOffset(4 + colonne * 424, 70 + ligne * 54), ligne == 0 and 30 or 22, ligne == 0 and P.ROUGE or P.ENCRE))
+			gauche(petit(p, t, UDim2.fromOffset(410, ligne == 0 and 32 or 28), UDim2.fromOffset(4 + colonne * 424, 70 + ligne * 54), ligne == 0 and 30 or 22, ligne == 0 and P.AMBRE or P.TEXTE))
 		end
-		petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 370), 20, P.PASSE)
+		petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour lancer ou frapper, X pour agir.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 370), 20, P.DOUX)
 	end
 	for k, d in { { "Comment jouer", "tuto" }, { "Chat vocal", "vocal" }, { "Crédits", "credits" }, { "Admin", "admin" }, { "Codes", "codes" } } do
 		if (d[2] ~= "codes" or joueur:GetAttribute("Codes") and not joueur:GetAttribute("EnPartie")) and (d[2] ~= "admin" or joueur:GetAttribute("Admin")) then
@@ -738,23 +664,24 @@ pages.reglages = { "PARAMÈTRES", function(p)
 	end
 end, "h_rouage" }
 
----------------------------------------------------------------- Comment jouer : à la première visite, une seule page et « Jouer » (page 0) ; les six autres sont dans Paramètres
+---------------------------------------------------------------- Comment jouer : à la première visite, une seule page (page 0) ; les six autres sont dans Paramètres
 
 local leconA = 1
-pages.tuto = { "COMMENT JOUER", function(p)
+pages.tuto = { "Comment jouer", function(p)
 	if not reglages.tuto then
 		regler("tuto", true)
 		leconA = 0
 	end
 	local lecon, prefere = CONFIG.Tuto[leconA] or CONFIG.Accueil, UserInputService.PreferredInput
 	local appareil = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
-	local photo, scene = cliche(p, UDim2.fromOffset(290, 412), UDim2.fromOffset(6, 4), UDim2.new(1, -16, 1, -60))
-	photo.Rotation = -1.2
-	texte(photo, leconA == 0 and "Premier casse" or leconA .. " / " .. #CONFIG.Tuto, UDim2.fromOffset(250, 36), UDim2.new(0, 20, 1, -46), 28, P.ENCRE, MARQUEUR)
+	local scene = carte(p, UDim2.fromOffset(300, 412), UDim2.fromOffset(2, 4), nil, 16)
+	if leconA > 0 then
+		texte(scene, leconA .. " / " .. #CONFIG.Tuto, UDim2.fromOffset(200, 22), UDim2.new(0, 50, 1, -34), 16, P.DOUX, UI.CORPS)
+	end
 	if lecon[2] == "vehicule" then
-		UI.icone(scene, "h_camion", 190, UDim2.fromScale(0.5, 0.5))
+		icone(scene, "h_camion", 170, UDim2.fromScale(0.5, 0.48), nil, P.AMBRE)
 	else
-		UI.portrait(scene, lecon[2], UDim2.fromScale(1, 1), UDim2.new())
+		UI.portrait(scene, lecon[2], UDim2.new(1, 0, 1, -40), UDim2.fromOffset(0, 6))
 	end
 	gauche(texte(p, lecon[1], UDim2.fromOffset(516, 50), UDim2.fromOffset(322, 4), 42))
 	for k = 1, 3 do
@@ -764,24 +691,24 @@ pages.tuto = { "COMMENT JOUER", function(p)
 		icone(ligne, d[1], 60, UDim2.fromOffset(52, 54))
 		gauche(petit(ligne, d[2]:gsub("{(%w+)}", function(nom)
 			return CONFIG.Touches[nom][appareil]
-		end), UDim2.fromOffset(410, 92), UDim2.fromOffset(104, 11), 27, P.ENCRE))
+		end), UDim2.fromOffset(410, 92), UDim2.fromOffset(104, 11), 27, P.TEXTE))
 	end
-	local fin, enPartie = leconA == #CONFIG.Tuto, joueur:GetAttribute("EnPartie")
+	local fin = leconA == #CONFIG.Tuto
 	local function aller(vers)
 		leconA = vers
 		ouvrir("tuto")
 	end
 	if leconA == 0 then
-		bouton(p, "Jouer", C.JAUNE, UDim2.fromOffset(300, 70), UDim2.fromOffset(536, 418), function()
+		bouton(p, "Compris", C.JAUNE, UDim2.fromOffset(300, 62), UDim2.fromOffset(536, 424), function()
 			leconA = 1
-			fermer() -- il joue déjà : tout le hall part ensemble
-		end, "jouer")
+			fermer() -- la partie part toute seule
+		end)
 		bouton(p, "Les règles", C.CUIR, UDim2.fromOffset(180, 58), UDim2.fromOffset(340, 424), function()
 			aller(1)
 		end)
 		return
 	end
-	bouton(p, fin and (enPartie and "Compris" or "Jouer") or "Suivant", C.JAUNE, UDim2.fromOffset(200, 58), UDim2.fromOffset(636, 428), function()
+	bouton(p, fin and "Compris" or "Suivant", C.JAUNE, UDim2.fromOffset(200, 58), UDim2.fromOffset(636, 428), function()
 		if not fin then
 			aller(leconA + 1)
 		else
@@ -802,7 +729,7 @@ end, "h_patte" }
 
 local cibleAdmin, sur = joueur, false -- `sur` : on a déjà cliqué une fois sur Expulser
 local ETATS = { actif = { "libre", C.MOUSSE }, aterre = { "à terre", C.ROUILLE }, choix = { "pris", C.JAUNE }, attrape = { "éliminé", C.ETEINT } }
-pages.admin = { "ADMIN", function(p)
+pages.admin = { "Admin", function(p)
 	if not joueur:GetAttribute("Admin") then
 		return
 	end
@@ -814,7 +741,7 @@ pages.admin = { "ADMIN", function(p)
 	local jeSuis = joueur:GetAttribute("EnPartie") == true
 	-- Des boutons en grille. Chacun : { ordre, texte, possible maintenant ?, allumé ? }. Ce qui ne servirait à rien est éteint.
 	local function grille(titre, x, y, large, parRang, ordres)
-		gauche(texte(p, titre, UDim2.fromOffset(large, 24), UDim2.fromOffset(x, y), 22, P.ROUGE))
+		gauche(texte(p, titre, UDim2.fromOffset(large, 24), UDim2.fromOffset(x, y), 22, P.AMBRE))
 		local l = (large - (parRang - 1) * 8) / parRang
 		for k, d in ordres do
 			local b = bouton(p, d[2], d[4] and C.JAUNE or d[1] == "expulser" and sur and C.SANG or C.CUIR, UDim2.fromOffset(l, 42), UDim2.fromOffset(x + (k - 1) % parRang * (l + 8), y + 30 + (k - 1) // parRang * 48), function()
@@ -840,11 +767,11 @@ pages.admin = { "ADMIN", function(p)
 		end
 	end
 	-- La partie d'un coup d'œil, tenue à jour tant que la page est ouverte.
-	local fiche = filet(cadre(p, { Size = UDim2.fromOffset(832, 60), Position = UDim2.fromOffset(4, 0), BackgroundTransparency = 1 }))
-	cadre(fiche, { Position = UDim2.fromOffset(18, 23), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = enManche and P.VERT or P.PASSE })
+	local fiche = contour(cadre(p, { Size = UDim2.fromOffset(832, 60), Position = UDim2.fromOffset(4, 0), BackgroundTransparency = 1 }))
+	cadre(fiche, { Position = UDim2.fromOffset(18, 23), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = enManche and P.VERT or P.DOUX })
 	local lieu = CONFIG.Lieux[tableau:GetAttribute("Lieu") or ""]
 	gauche(texte(fiche, enManche and (lieu and lieu.nom or "Partie") .. ", " .. (CONFIG.Difficultes[tableau:GetAttribute("Diff") or "normal"] or CONFIG.Difficultes.normal).nom or "Pas de partie en cours", UDim2.fromOffset(400, 28), UDim2.fromOffset(46, 6), 25))
-	gauche(texte(fiche, #Players:GetPlayers() .. " en ligne, version " .. CONFIG.Version, UDim2.fromOffset(400, 20), UDim2.fromOffset(46, 34), 17, P.PASSE, UI.CORPS))
+	gauche(texte(fiche, #Players:GetPlayers() .. " en ligne, version " .. CONFIG.Version, UDim2.fromOffset(400, 20), UDim2.fromOffset(46, 34), 17, P.DOUX, UI.CORPS))
 	local compte = texte(fiche, "", UDim2.fromOffset(330, 34), UDim2.fromOffset(486, 13), 27)
 	compte.TextXAlignment = Enum.TextXAlignment.Right
 	task.spawn(function()
@@ -855,17 +782,17 @@ pages.admin = { "ADMIN", function(p)
 		end
 	end)
 	-- À gauche : qui est là, et ce qu'on peut faire pour lui.
-	gauche(texte(p, "Joueurs", UDim2.fromOffset(300, 24), UDim2.fromOffset(4, 72), 22, P.ROUGE))
+	gauche(texte(p, "Joueurs", UDim2.fromOffset(300, 24), UDim2.fromOffset(4, 72), 22, P.AMBRE))
 	local liste = defilant(p, UDim2.fromOffset(404, 178), UDim2.fromOffset(0, 100), UDim2.new(1, -20, 0, 42))
 	for _, j in Players:GetPlayers() do
 		local b = bouton(liste, "", j == cibleAdmin and C.JAUNE or C.CUIR, UDim2.fromOffset(380, 42), nil, function()
 			cibleAdmin, sur = j, false
 			rafraichir("admin")
 		end)
-		local encre = j == cibleAdmin and P.ENCRE or C.OS
+		local encre = j == cibleAdmin and P.NOIR or P.TEXTE
 		local e = j:GetAttribute("EnPartie") and (j:GetAttribute("Role") == "proprio" and { "chasseur", C.ROUILLE } or ETATS[j:GetAttribute("Statut") or ""]) or { j:GetAttribute("EnFile") and "en file" or "hall", C.CREME }
 		gauche(texte(b, j.DisplayName .. (j == joueur and " (toi)" or ""), UDim2.fromOffset(240, 26), UDim2.fromOffset(14, 8), 23, encre, UI.GRAS)).UIStroke.Enabled = false
-		local s = texte(b, e[1], UDim2.fromOffset(104, 20), UDim2.fromOffset(262, 11), 19, j == cibleAdmin and P.ENCRE or e[2], UI.CORPS)
+		local s = texte(b, e[1], UDim2.fromOffset(104, 20), UDim2.fromOffset(262, 11), 19, j == cibleAdmin and P.NOIR or e[2], UI.CORPS)
 		s.TextXAlignment, s.UIStroke.Enabled = Enum.TextXAlignment.Right, false
 	end
 	local vivant = enManche and cibleAdmin:GetAttribute("EnPartie") == true and cibleAdmin:GetAttribute("Role") ~= "proprio"
@@ -879,7 +806,7 @@ pages.admin = { "ADMIN", function(p)
 		{ "lancer", "Lancer", not enManche, not enManche }, { "temps", "+1 minute", enManche }, { "geler", tableau:GetAttribute("Gele") and "Dégeler" or "Geler le bot", enManche, enManche and tableau:GetAttribute("Gele") },
 		{ "courant", "Courant", enManche }, { "ratons", "Ratons gagnent", enManche }, { "cerf", "Chasseur gagne", enManche },
 	})
-	gauche(texte(p, "Prochain lieu : ton choix l'emporte", UDim2.fromOffset(412, 24), UDim2.fromOffset(424, 202), 22, P.ROUGE))
+	gauche(texte(p, "Prochain lieu : ton choix l'emporte", UDim2.fromOffset(412, 24), UDim2.fromOffset(424, 202), 22, P.AMBRE))
 	UI.choix(p, ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 232), function(v)
 		action:FireServer("vote", { "Lieu", joueur:GetAttribute("Lieu") ~= v and v }) -- un second clic rend le hasard
 		task.delay(0.35, rafraichir, "admin")
@@ -915,32 +842,32 @@ joueur.ChildAdded:Connect(function(x)
 		rafraichir("vocal")
 	end
 end)
-pages.vocal = { "CHAT VOCAL", function(p)
+pages.vocal = { "Chat vocal", function(p)
 	local g = generation
-	local etat = texte(p, "Vérification…", UDim2.fromOffset(830, 36), UDim2.fromOffset(4, 0), 30, P.ROUGE)
+	local etat = texte(p, "Vérification…", UDim2.fromOffset(830, 36), UDim2.fromOffset(4, 0), 30, P.AMBRE)
 	gauche(etat)
 	choix(p, 56, "Mon micro", { { "ouvert", "Ouvert" }, { "touche", "Touche V" }, { "muet", "Coupé" } }, reglages.vocal, function(v)
 		regler("vocal", v)
 		majMicro()
 		rafraichir("vocal")
 	end)
-	gauche(petit(p, "La voix est de proximité : plus on est loin, moins on s'entend. Le chasseur t'entend aussi… Sur manette, garde R3 enfoncé pour parler ; sur téléphone, touche le micro en bas à droite.", UDim2.fromOffset(830, 50), UDim2.fromOffset(4, 114), 20, P.PASSE))
+	gauche(petit(p, "La voix est de proximité : plus on est loin, moins on s'entend. Le chasseur t'entend aussi… Sur manette, garde R3 enfoncé pour parler ; sur téléphone, touche le micro en bas à droite.", UDim2.fromOffset(830, 50), UDim2.fromOffset(4, 114), 20, P.DOUX))
 	gauche(texte(p, "Qui a le micro", UDim2.fromOffset(400, 28), UDim2.fromOffset(4, 176), 27))
 	local liste = defilant(p, UDim2.new(1, 0, 0, 220), UDim2.fromOffset(0, 210), UDim2.fromOffset(260, 44))
 	for _, j in Players:GetPlayers() do
-		local f = filet(cadre(liste, { BackgroundTransparency = 1 }), 2)
+		local f = contour(cadre(liste, { BackgroundTransparency = 1 }))
 		local i = icone(f, "micro", 28, UDim2.fromOffset(22, 22))
-		gauche(petit(f, j.DisplayName, UDim2.fromOffset(200, 30), UDim2.fromOffset(46, 7), 21, P.ENCRE))
+		gauche(petit(f, j.DisplayName, UDim2.fromOffset(200, 30), UDim2.fromOffset(46, 7), 21, P.TEXTE))
 		task.spawn(function()
 			while g == generation and j.Parent do
 				local m = j:FindFirstChildOfClass("AudioDeviceInput")
 				i.Visible = m ~= nil
-				f.UIStroke.Color = m and m.Active and not m.Muted and P.VERT or P.ENCRE
+				f.UIStroke.Color = m and m.Active and not m.Muted and P.VERT or P.TEXTE
 				task.wait(0.2)
 			end
 		end)
 	end
-	gauche(petit(p, "Pour bloquer ou signaler quelqu'un, passe par le menu de Roblox (Échap).", UDim2.fromOffset(830, 24), UDim2.fromOffset(4, 446), 19, P.PASSE))
+	gauche(petit(p, "Pour bloquer ou signaler quelqu'un, passe par le menu de Roblox (Échap).", UDim2.fromOffset(830, 24), UDim2.fromOffset(4, 446), 19, P.DOUX))
 	local ok, permis = pcall(VoiceChatService.IsVoiceEnabledForUserIdAsync, VoiceChatService, joueur.UserId)
 	if g ~= generation then
 		return
@@ -955,8 +882,8 @@ end, "micro" }
 
 ---------------------------------------------------------------- Cadeaux, classement, crédits
 
-pages.cadeaux = { "CADEAU DU JOUR", function(p)
-	petit(p, "Reviens chaque jour : le cadeau grossit pendant sept jours. Un jour manqué, et on repart au premier.", UDim2.fromOffset(830, 44), UDim2.fromOffset(4, 0), 21, P.PASSE)
+pages.cadeaux = { "Cadeau du jour", function(p)
+	petit(p, "Reviens chaque jour : le cadeau grossit pendant sept jours. Un jour manqué, et on repart au premier.", UDim2.fromOffset(830, 44), UDim2.fromOffset(4, 0), 21, P.DOUX)
 	local i = demander()
 	if not i then
 		return
@@ -964,22 +891,22 @@ pages.cadeaux = { "CADEAU DU JOUR", function(p)
 	local cadeau = CONFIG.CadeauQuotidien
 	for k = 1, cadeau.joursMax do
 		local pris, ici = k <= i.serie, k == i.serie
-		local f = filet(cadre(p, { Position = UDim2.fromOffset((k - 1) * 120 + 2, 70), Size = UDim2.fromOffset(110, 176), BackgroundTransparency = 1 }))
+		local f = contour(cadre(p, { Position = UDim2.fromOffset((k - 1) * 120 + 2, 70), Size = UDim2.fromOffset(110, 176), BackgroundTransparency = 1 }))
 		UI.choisir(f, not ici)
 		texte(f, "Jour " .. k, UDim2.new(1, -8, 0, 28), UDim2.fromOffset(4, 8), 25)
 		icone(f, "cadeau", 58, UDim2.fromOffset(55, 82))
 		texte(f, "$" .. cadeau.base + cadeau.parJour * (k - 1), UDim2.new(1, -8, 0, 34), UDim2.fromOffset(4, 130), 30)
 		if pris then
-			UI.tampon(f, "Pris", 28, UDim2.fromOffset(55, 84), P.ROUGE, -14, 84)
+			UI.badge(f, "Pris", 14, UDim2.fromOffset(55, 118), P.VERT, 70)
 		end
 	end
-	petit(p, i.charge and "Cadeau d'aujourd'hui déjà dans ta poche." or "Ta sauvegarde se charge : le cadeau arrive avec elle.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 268), 23, P.ENCRE)
+	petit(p, i.charge and "Cadeau d'aujourd'hui déjà dans ta poche." or "Ta sauvegarde se charge : le cadeau arrive avec elle.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 268), 23, P.TEXTE)
 end, "cadeau" }
-pages.codes = { "CODES", function(p)
+pages.codes = { "Codes", function(p)
 	icone(p, "ticket", 130, UDim2.fromOffset(420, 90))
-	petit(p, "Un code ne sert qu'une fois par joueur. On les annonce sur la page du jeu.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 176), 21, P.PASSE)
-	local saisie = cadre(p, { Classe = "TextBox", Position = UDim2.fromOffset(180, 226), Size = UDim2.fromOffset(300, 62), BackgroundColor3 = Color3.fromRGB(231, 226, 214), Text = "", PlaceholderText = "Ton code", PlaceholderColor3 = P.PASSE, TextColor3 = P.ENCRE, FontFace = UI.HUD, TextSize = 28, ClearTextOnFocus = false })
-	filet(saisie)
+	petit(p, "Un code ne sert qu'une fois par joueur. On les annonce sur la page du jeu.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 176), 21, P.DOUX)
+	local saisie = cadre(p, { Classe = "TextBox", Position = UDim2.fromOffset(180, 226), Size = UDim2.fromOffset(300, 62), BackgroundColor3 = P.FOND, Text = "", PlaceholderText = "Ton code", PlaceholderColor3 = P.DOUX, TextColor3 = P.TEXTE, FontFace = UI.HUD, TextSize = 28, ClearTextOnFocus = false })
+	contour(saisie)
 	saisie:GetPropertyChangedSignal("Text"):Connect(function()
 		saisie.Text = saisie.Text:upper():gsub("[^%w]", ""):sub(1, 20)
 	end)
@@ -990,7 +917,7 @@ pages.codes = { "CODES", function(p)
 		end
 	end)
 end, "ticket" }
-pages.classement = { "TOP VOLEURS", function(p)
+pages.classement = { "Top voleurs", function(p)
 	local i = demander()
 	if not i then
 		return
@@ -999,19 +926,19 @@ pages.classement = { "TOP VOLEURS", function(p)
 	for k, e in i.classement do
 		local f = cadre(liste, { LayoutOrder = k, BackgroundTransparency = 1 })
 		if k == 1 then
-			UI.surligner(f, UDim2.new(1, 0, 1, 2), UDim2.fromOffset(0, -1))
+			arrondir(cadre(f, { Size = UDim2.new(1, 0, 1, 2), Position = UDim2.fromOffset(0, -1), BackgroundColor3 = P.CARTE }), 8, 0)
 		end
-		texte(f, tostring(k), UDim2.fromOffset(50, 34), UDim2.fromOffset(4, 4), 30, P.ROUGE)
-		gauche(petit(f, e.nom, UDim2.fromOffset(480, 30), UDim2.fromOffset(70, 6), 24, P.ENCRE))
+		texte(f, tostring(k), UDim2.fromOffset(50, 34), UDim2.fromOffset(4, 4), 30, P.AMBRE)
+		gauche(petit(f, e.nom, UDim2.fromOffset(480, 30), UDim2.fromOffset(70, 6), 24, P.TEXTE))
 		local s = texte(f, "$" .. e.total, UDim2.fromOffset(180, 34), UDim2.new(1, -196, 0, 4), 28)
 		s.TextXAlignment = Enum.TextXAlignment.Right
-		cadre(f, { Position = UDim2.new(0, 0, 1, 5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = P.ENCRE, BackgroundTransparency = 0.7 })
+		cadre(f, { Position = UDim2.new(0, 0, 1, 5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = P.TEXTE, BackgroundTransparency = 0.7 })
 	end
 end, "podium" }
-pages.credits = { "CRÉDITS", function(p)
+pages.credits = { "Crédits", function(p)
 	for k, d in {
-		{ "DON'T WAKE THE DEER", 46, P.ROUGE }, { "Idée et direction : Ryaan4980", 26, P.ENCRE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.ENCRE },
-		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.ENCRE }, { "Voix des chasseurs : synthèse vocale", 26, P.ENCRE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.ENCRE }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, P.ROUGE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.ROUGE },
+		{ "DON'T WAKE THE DEER", 46, P.AMBRE }, { "Idée et direction : Ryaan4980", 26, P.TEXTE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.TEXTE },
+		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.TEXTE }, { "Voix des chasseurs et des ratons : synthèse vocale", 26, P.TEXTE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.TEXTE }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, P.AMBRE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.AMBRE },
 	} do
 		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or nil)
 	end
@@ -1029,95 +956,112 @@ function basculerPage(page)
 		ouvrir(page)
 	end
 end
--- L'écran du hall. En haut, où l'on va et quand ; en bas, trois étiquettes ; à gauche la partie et la chance d'être le chasseur ; à droite les emotes et les amis.
--- Chaque touche est écrite sur son étiquette, au clavier seulement.
+-- L'écran du hall. En haut, où l'on va et quand ; en bas, les quatre pages ; à gauche, la chance d'être le chasseur ; à droite, les pièces, les emotes et les amis.
+-- Chaque touche est écrite dans son coin, au clavier seulement.
 local capuchons, groupes = {}, {}
-local function groupe(ancre, position, taille, doigt) -- doigt : son échelle au téléphone
+local function groupe(ancre, position, taille, doigt, ailleurs) -- doigt, ailleurs : son échelle et sa place au téléphone
 	local g, e = cadre(pied, { AnchorPoint = ancre, Position = position, Size = taille, BackgroundTransparency = 1 }), Instance.new("UIScale")
 	e.Parent = g
-	table.insert(groupes, { e, doigt, g, position })
+	table.insert(groupes, { e, doigt, g, position, ailleurs or position })
 	return g
 end
-local function etiquette(parent, mot, dessin, lettre, taille, position, surClic, couleur)
-	local b, t = bouton(parent, mot, couleur or C.CUIR, taille, position, surClic, dessin)
+local function capuchon(b, lettre)
+	local c = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = P.SURVOL, ZIndex = 3 })
+	arrondir(c, 6, 0)
+	texte(c, lettre, UDim2.fromScale(1, 0.7), UDim2.fromScale(0, 0.15), 13, P.DOUX, UI.GRAS).ZIndex = 4
+	table.insert(capuchons, c)
+end
+local function pastille(parent, mot, dessin, lettre, taille, position, surClic) -- une carte qui se clique : le dessin au-dessus du mot, ou à côté si elle est basse
+	local haute = taille.Y.Offset > 60
+	local b = contour(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new(), BackgroundColor3 = P.CARTE }), 12)
+	if dessin then
+		icone(b, dessin, haute and 30 or 22, haute and UDim2.new(0.5, 0, 0, 29) or UDim2.new(0, mot == "" and taille.X.Offset / 2 or 26, 0.5, 0))
+	end
+	local x = haute and 6 or dessin and 46 or 8
+	local t = texte(b, mot, UDim2.new(1, -x - (haute and 6 or lettre and 32 or 8), 0, 20), haute and UDim2.new(0, 6, 1, -30) or UDim2.new(0, x, 0.5, -10), 16)
+	if dessin and not haute then
+		gauche(t)
+	end
+	survoler(b)
+	b.Activated:Connect(function()
+		UI.son(88442833509532, 0.5)
+		surClic()
+	end)
 	if lettre then
-		t.Size += UDim2.fromOffset(-32, 0)
-		local c = cadre(b, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(231, 226, 214), ZIndex = 3 })
-		arrondir(c, 4, 0)
-		texte(c, lettre, UDim2.fromScale(1, 1), UDim2.new(), 21, P.ENCRE, UI.GRAS).ZIndex = 4
-		table.insert(capuchons, c)
+		capuchon(b, lettre)
 	end
 	return b, t
 end
-local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(704, 56), 1.3)
+local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(548, 78), 1.42, UDim2.new(0.5, 0, 1, -8))
 local neuf
-for k, d in { { "Inventaire", "h_sacados", "I", "inventaire" }, { "Boutique", "h_boutique", "G", "boutique" }, { "Tâches", "h_quete", "T", "quetes" } } do
-	local b = etiquette(bas, d[1], d[2], d[3], UDim2.fromOffset(({ 246, 226, 208 })[k], 56), UDim2.fromOffset(({ 0, 258, 496 })[k], 0), function()
+for k, d in { { "Raton", "h_patte", "P", "raton" }, { "Inventaire", "h_sacados", "I", "inventaire" }, { "Boutique", "h_boutique", "G", "boutique" }, { "Tâches", "h_quete", "T", "quetes" } } do
+	local b = pastille(bas, d[1], d[2], d[3], UDim2.fromOffset(128, 78), UDim2.fromOffset((k - 1) * 140, 0), function()
 		if d[4] == "boutique" then
 			neuf.Visible = false
 		end
 		basculerPage(d[4])
 	end)
-	b.Rotation = ({ -0.6, 0.4, -0.3 })[k] -- collées à la main
 	if d[4] == "boutique" then -- jusqu'à la première visite
-		neuf = cadre(b, { Position = UDim2.new(0, -5, 0, -5), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = C.SANG })
-		arrondir(neuf, 6, 0)
+		neuf = cadre(b, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = P.AMBRE })
+		arrondir(neuf, 5, 0)
 		neuf.ZIndex = 3
 	end
 end
 
--- En haut : trois photos, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
-local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(536, 190), 1.2)
-local _, voteMot = UI.bande(vote, "", 26, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0), UI.R.NOIR)
-local photos = {}
+-- En haut : le compte à rebours, et trois lieux, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 18), UDim2.fromOffset(560, 164), 1.3)
+local tete = carte(vote, UDim2.fromOffset(300, 46), UDim2.fromOffset(130, 0))
+local voteTemps = gauche(texte(tete, "", UDim2.fromOffset(78, 28), UDim2.fromOffset(18, 9), 24))
+local voteMot = texte(tete, "", UDim2.fromOffset(180, 20), UDim2.fromOffset(102, 13), 15, P.DOUX, UI.CORPS)
+voteMot.TextXAlignment = Enum.TextXAlignment.Right
+local lieux = {}
 for k, d in ordonner(CONFIG.Lieux) do
-	local b, vue = cliche(vote, UDim2.fromOffset(168, 134), UDim2.fromOffset((k - 1) * 184, 52), UDim2.new(1, -16, 0, 88))
-	b.Rotation = ({ -1.1, 0.6, 1.2 })[k]
-	local ciel = cadre(vue, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.15 })
-	UI.degrade(ciel, CIEL[d[1]][1], CIEL[d[1]][2])
-	UI.objet(vue, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromScale(1, 1), UDim2.new())
-	local fluo = UI.surligner(b, UDim2.fromOffset(150, 28), UDim2.fromOffset(9, 100))
-	texte(b, d[2], UDim2.new(1, -20, 0, 27), UDim2.fromOffset(10, 101), 23, P.ENCRE, MARQUEUR)
-	local f, mot = UI.bande(b, "1 voix", 16, UDim2.fromOffset(14, 70), nil, UI.R.JAUNE)
-	f.ZIndex = 3
-	local clic = cadre(b, { Classe = "TextButton", Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
-	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
-		clic[signal]:Connect(function()
-			animer(b, 0.12, { BackgroundColor3 = oui and Color3.fromRGB(255, 250, 238) or Color3.fromRGB(231, 226, 214) })
-		end)
-	end
-	clic.Activated:Connect(function()
+	local b = contour(cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(176, 100), Position = UDim2.fromOffset((k - 1) * 192, 58), BackgroundColor3 = C.BLANC, ClipsDescendants = true }), 14)
+	UI.degrade(b, CIEL[d[1]][1], CIEL[d[1]][2])
+	UI.objet(b, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromOffset(176, 92), UDim2.fromOffset(0, -12))
+	local ombre = cadre(b, { Position = UDim2.fromScale(0, 0.5), Size = UDim2.fromScale(1, 0.5), BackgroundColor3 = P.FOND })
+	arrondir(ombre, 14, 0)
+	local fondu = Instance.new("UIGradient")
+	fondu.Rotation, fondu.Transparency, fondu.Parent = 90, NumberSequence.new(1, 0.1), ombre
+	local nom = gauche(texte(b, d[2], UDim2.new(1, -24, 0, 22), UDim2.new(0, 12, 1, -30), 17))
+	local f, mot = UI.bande(b, "", 13, UDim2.new(1, -8, 0, 8), Vector2.new(1, 0), P.AMBRE)
+	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
 		action:FireServer("vote", { "Lieu", joueur:GetAttribute("Lieu") ~= d[1] and d[1] }) -- un second clic retire sa voix
 	end)
-	photos[d[1]] = { b, fluo, f, mot }
+	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
+		b[signal]:Connect(function()
+			animer(b, 0.15, { Position = UDim2.fromOffset((k - 1) * 192, oui and 54 or 58) }, Enum.EasingStyle.Quint)
+		end)
+	end
+	lieux[d[1]] = { b, nom, mot, f }
 end
-local regard = etiquette(vote, "Regarder", "oeil", "L", UDim2.fromOffset(236, 52), UDim2.fromOffset(150, 52), function()
+local regard = pastille(vote, "Regarder la partie", "oeil", "L", UDim2.fromOffset(240, 50), UDim2.fromOffset(160, 58), function()
 	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
-end, C.JAUNE)
-
--- À gauche : la partie (raton, rôle, difficulté, salon privé), et la vraie chance d'être tiré au sort, calculée par le serveur.
-local gaucheHall = groupe(Vector2.new(0, 0), UDim2.fromOffset(20, 178), UDim2.fromOffset(240, 230), 1.15)
-etiquette(gaucheHall, "Ma partie", "jouer", "P", UDim2.fromOffset(240, 52), UDim2.new(), function()
-	basculerPage("jouer")
 end)
-local chance = feuille(gaucheHall, UDim2.fromOffset(240, 158), UDim2.fromOffset(0, 68))
-chance.Rotation = -0.8
-icone(chance, "cerf", 40, UDim2.fromOffset(34, 40))
-local chanceDit = gauche(petit(chance, "Ta chance d'être le chasseur", UDim2.fromOffset(160, 50), UDim2.fromOffset(66, 14), 20, P.ENCRE))
-local chanceMot = texte(chance, "", UDim2.fromOffset(200, 48), UDim2.fromOffset(20, 60), 46, P.ROUGE)
+
+-- À gauche : la vraie chance d'être tiré au sort comme chasseur, calculée par le serveur.
+local gaucheHall = groupe(Vector2.new(0, 0), UDim2.fromOffset(20, 106), UDim2.fromOffset(290, 124), 1.32, UDim2.fromOffset(20, 130))
+local chance = carte(gaucheHall, UDim2.fromOffset(290, 124), UDim2.new())
+icone(chance, "cerf", 30, UDim2.fromOffset(28, 30))
+local chanceDit = gauche(petit(chance, "Chasseur au prochain tirage", UDim2.fromOffset(150, 36), UDim2.fromOffset(52, 12), 15, P.DOUX))
+local chanceMot = texte(chance, "", UDim2.fromOffset(84, 34), UDim2.fromOffset(196, 13), 28, P.AMBRE)
+chanceMot.TextXAlignment = Enum.TextXAlignment.Right
+local chanceJauge, chanceFond = UI.jauge(chance, UDim2.fromOffset(16, 56), UDim2.fromOffset(258, 4), 0)
 local sur = 0 -- jusqu'à quand un second clic achète
 local ticket
 for _, a in Catalogue.Articles do
 	ticket = a.id == "ticket" and a or ticket
 end
 local prochainBouton, prochainMot
-prochainBouton, prochainMot = bouton(chance, "Être le prochain", C.CUIR, UDim2.fromOffset(212, 38), UDim2.fromOffset(14, 110), function()
-	if os.clock() > sur then -- deux clics : le premier dit le prix
+prochainBouton, prochainMot = bouton(chance, "Être le prochain", C.CUIR, UDim2.fromOffset(258, 40), UDim2.fromOffset(16, 72), function()
+	if joueur:GetAttribute("EnFile") and #Players:GetPlayers() == 1 then -- seul : pas de tirage, il choisit son camp
+		action:FireServer("preference", joueur:GetAttribute("Preference") == "cerf" and "raton" or "cerf")
+	elseif os.clock() > sur then -- deux clics : le premier dit le prix
 		sur = os.clock() + 3
 		prochainMot.Text = ticket.prix .. " pièces ?"
 		task.delay(3.1, function()
-			if os.clock() > sur then
+			if os.clock() > sur and UI.lu(prochainMot) == ticket.prix .. " pièces ?" then
 				prochainMot.Text = "Être le prochain"
 			end
 		end)
@@ -1128,40 +1072,39 @@ prochainBouton, prochainMot = bouton(chance, "Être le prochain", C.CUIR, UDim2.
 	end
 end)
 
--- À droite : les réglages et la pause en haut, les emotes et les amis au milieu.
-local coin = groupe(Vector2.new(1, 0), UDim2.new(1, -20, 0, 152), UDim2.fromOffset(196, 48), 1.15)
-etiquette(coin, "", "h_rouage", nil, UDim2.fromOffset(48, 48), UDim2.fromOffset(148, 0), function()
+-- À droite : le cadeau, les réglages et la pause en haut, les emotes et les amis au milieu.
+local coin = groupe(Vector2.new(1, 0), UDim2.new(1, -20, 0, 136), UDim2.fromOffset(170, 46), 1.32, UDim2.new(1, -20, 0, 172))
+pastille(coin, "", "h_rouage", nil, UDim2.fromOffset(48, 46), UDim2.fromOffset(122, 0), function()
 	basculerPage("reglages")
 end)
-local afk, afkMot = etiquette(coin, "Pause", nil, nil, UDim2.fromOffset(136, 48), UDim2.new(), function()
+local afk, afkMot = pastille(coin, "Pause", nil, nil, UDim2.fromOffset(112, 46), UDim2.new(), function()
 	action:FireServer("file", joueur:GetAttribute("EnFile") ~= true)
 end)
-local droite = groupe(Vector2.new(1, 0.5), UDim2.new(1, -20, 0.5, 20), UDim2.fromOffset(228, 168), 1.15)
-etiquette(droite, "Emotes", "danse", "B", UDim2.fromOffset(228, 50), UDim2.new(), function()
+local droite = groupe(Vector2.new(1, 0.5), UDim2.new(1, -20, 0.5, 10), UDim2.fromOffset(170, 110), 1.32, UDim2.new(1, -20, 0.5, -30))
+pastille(droite, "Emotes", "danse", "B", UDim2.fromOffset(170, 50), UDim2.new(), function()
 	UI.roue(true)
 end)
-etiquette(droite, "Inviter", "raton", nil, UDim2.fromOffset(228, 50), UDim2.fromOffset(0, 60), function()
+local _, inviteMot = pastille(droite, "Inviter", "raton", nil, UDim2.fromOffset(170, 50), UDim2.fromOffset(0, 60), function()
 	if not UI.inviter() then
 		UI.son(9118027586, 0.3)
 	end
 end)
-local prime = feuille(droite, UDim2.fromOffset(228, 38), UDim2.fromOffset(0, 118))
-petit(prime, "Avec un ami : +" .. math.round(CONFIG.BonusAmi * 100) .. " % de pièces", UDim2.fromOffset(212, 26), UDim2.fromOffset(8, 6), 19, P.ENCRE)
+inviteMot.Position = UDim2.new(0, 46, 0.5, -19)
+gauche(texte(inviteMot.Parent, "+" .. math.round(CONFIG.BonusAmi * 100) .. " % de pièces", UDim2.fromOffset(118, 16), UDim2.fromOffset(46, 27), 13, P.AMBRE, UI.CORPS))
 
--- Le micro, sous la fiche. Point vert : on t'entend ; gris : coupé ou absent.
-local voixBouton = bouton(pied, "", C.CUIR, UDim2.fromOffset(44, 40), UDim2.fromOffset(20, 126), function()
+-- Le micro, à côté de la fiche. Point vert : on t'entend ; gris : coupé ou absent.
+local voixBouton = pastille(identite, "", "h_micro", nil, UDim2.fromOffset(48, 46), UDim2.fromOffset(302, 0), function()
 	basculerPage("vocal")
-end, "micro")
-local voixPoint = cadre(voixBouton, { Position = UDim2.new(1, -12, 0, 0), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.ETEINT })
-arrondir(voixPoint, 6, 0)
+end)
+local voixPoint = cadre(voixBouton, { Position = UDim2.new(1, -13, 0, 5), Size = UDim2.fromOffset(8, 8), BackgroundColor3 = P.DOUX })
+arrondir(voixPoint, 4, 0)
 
 -- Le passe VIP, en bas à gauche : son seul avantage, écrit en clair. Seulement s'il est en vente, et tant qu'on ne l'a pas.
-local vip = cadre(pied, { Size = UDim2.fromOffset(340, 100), Position = UDim2.new(0, 20, 1, -14), AnchorPoint = Vector2.new(0, 1), BackgroundTransparency = 1 })
-UI.matiere(vip, "note", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = P.PAPIER, BackgroundTransparency = CONFIG.Images.note == 0 and 0 or 1, ZIndex = 0 }, Rect.new(24, 24, 616, 120))
-icone(vip, "couronne", 56, UDim2.fromOffset(44, 44))
-gauche(texte(vip, CONFIG.Passes.vip.nom, UDim2.fromOffset(140, 30), UDim2.fromOffset(86, 10), 27))
-gauche(texte(vip, CONFIG.Passes.vip.effet, UDim2.fromOffset(240, 24), UDim2.fromOffset(86, 50), 19, P.PASSE, UI.CORPS))
-bouton(vip, "Voir", C.JAUNE, UDim2.fromOffset(84, 32), UDim2.fromOffset(242, 10), function()
+local vip = carte(pied, UDim2.fromOffset(300, 78), UDim2.new(0, 20, 1, -20), Vector2.new(0, 1))
+icone(vip, "couronne", 34, UDim2.fromOffset(36, 39), nil, P.AMBRE)
+gauche(texte(vip, CONFIG.Passes.vip.nom, UDim2.fromOffset(120, 24), UDim2.fromOffset(66, 14), 19))
+gauche(texte(vip, CONFIG.Passes.vip.effet, UDim2.fromOffset(150, 30), UDim2.fromOffset(66, 38), 14, P.DOUX, UI.CORPS)).TextWrapped = true
+bouton(vip, "Voir", C.CUIR, UDim2.fromOffset(68, 40), UDim2.fromOffset(218, 19), function()
 	basculerPage("robux")
 end)
 
@@ -1174,26 +1117,38 @@ local function majHall()
 			voix[v] = (voix[v] or 0) + 1
 		end
 	end
-	for id, q in photos do
+	for id, q in lieux do
 		local n = voix[id] or 0
-		q[1].Visible, q[2].Visible = not enCours, mien == id
-		q[4].Text = n > 0 and n .. " voix" or "" -- vide, l'étiquette s'efface
+		q[1].Visible = not enCours
+		UI.choisir(q[1], mien ~= id)
+		q[2].TextColor3 = mien == id and P.AMBRE or P.TEXTE
+		q[3].Text = n > 0 and not seul and n .. " voix" or "" -- vide, la pastille s'efface
 	end
 	local reste, libres = tableau:GetAttribute("Reste") or 0, tableau:GetAttribute("Libres") or 0
-	voteMot.Text = enCours and string.format("Partie en cours  %d:%02d  %d debout", reste // 60, reste % 60, libres)
-		or not joue and "En pause : tu ne pars pas" or depart and "Vote pour le lieu  0:" .. string.format("%02d", depart) or "Vote pour le lieu"
+	voteTemps.Text = enCours and string.format("%d:%02d", reste // 60, reste % 60) or joue and depart and string.format("0:%02d", depart) or ""
+	voteTemps.TextColor3 = not enCours and depart and depart <= 3 and P.AMBRE or P.TEXTE
+	voteMot.Text = enCours and "Partie en cours, " .. libres .. " debout" or not joue and "En pause : tu ne pars pas" or "Vote pour le lieu"
+	local sansHeure = voteTemps.Text == ""
+	voteMot.Size, voteMot.Position = UDim2.fromOffset(sansHeure and 264 or 180, 20), UDim2.fromOffset(sansHeure and 18 or 102, 13)
+	voteMot.TextXAlignment = sansHeure and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right
 	regard.Visible = enCours
-	afkMot.Text = joue and "Pause" or "Je joue"
-	UI.teinter(afk, joue and UI.R.NOIR or UI.R.JAUNE)
-	chanceDit.Text = seul and "Seul, c'est l'ordinateur qui chasse" or "Ta chance d'être le chasseur"
-	chanceMot.Text = seul and "" or (joue and joueur:GetAttribute("Chance") or 0) .. " %"
-	prochainBouton.Visible = not seul
-	chance.Size = UDim2.fromOffset(240, seul and 78 or 158)
+	afkMot.Text = joue and "Pause" or "Reprendre"
+	afkMot.TextColor3 = joue and P.TEXTE or P.AMBRE
+	local chasse = joueur:GetAttribute("Preference") == "cerf"
+	local part = seul and (chasse and 100 or 0) or joue and joueur:GetAttribute("Chance") or 0
+	chanceDit.Text = seul and (chasse and "Seul contre trois ratons de l'ordinateur" or "Seul, c'est l'ordinateur qui chasse") or "Chasseur au prochain tirage"
+	chanceDit.Size = UDim2.fromOffset(seul and 222 or 150, 36)
+	chanceMot.Text = seul and "" or part .. " %"
+	chanceFond.Visible = not seul
+	animer(chanceJauge, 0.4, { Size = UDim2.fromScale(part / 100, 1) })
+	if os.clock() > sur then
+		prochainMot.Text = seul and (chasse and "Jouer un raton" or "Jouer le chasseur") or "Être le prochain"
+	end
 end
 for _, a in { "EnManche", "Depart", "Reste", "Libres", "Statut" } do
 	tableau:GetAttributeChangedSignal(a):Connect(majHall)
 end
-for _, a in { "EnFile", "Chance" } do
+for _, a in { "EnFile", "Chance", "Preference" } do
 	joueur:GetAttributeChangedSignal(a):Connect(majHall)
 end
 local function suivreHall(j)
@@ -1241,7 +1196,7 @@ task.spawn(function()
 				if UI.lu(p[2]) ~= (titre or "") then
 					p[2].Text = titre or ""
 				end
-				UI.teinter(p[3], j:GetAttribute("Titre") and UI.R.JAUNE or UI.R.NOIR)
+				UI.teinter(p[3], j:GetAttribute("Titre") and P.AMBRE or P.FOND)
 			end
 		end
 	end
@@ -1249,11 +1204,10 @@ end)
 
 ---------------------------------------------------------------- Récompense du jour, sous l'argent
 
-local jour = feuille(pied, UDim2.fromOffset(196, 66), UDim2.new(1, -216, 0, 72))
-jour.Rotation = 1.2
-icone(jour, "cadeau", 40, UDim2.fromOffset(32, 33))
-gauche(texte(jour, "Cadeau du jour", UDim2.fromOffset(128, 24), UDim2.fromOffset(60, 8), 21, P.ENCRE, UI.CORPS))
-local jourTemps = gauche(texte(jour, "", UDim2.fromOffset(128, 28), UDim2.fromOffset(60, 32), 26, P.ROUGE))
+local jour = carte(groupe(Vector2.new(1, 0), UDim2.new(1, -20, 0, 76), UDim2.fromOffset(170, 50), 1.32, UDim2.new(1, -20, 0, 94)), UDim2.fromOffset(170, 50), UDim2.new())
+UI.icone(jour, "cadeau", 28, UDim2.fromOffset(25, 25))
+gauche(texte(jour, "Cadeau", UDim2.fromOffset(110, 16), UDim2.fromOffset(48, 8), 13, P.DOUX, UI.CORPS))
+local jourTemps = gauche(texte(jour, "", UDim2.fromOffset(110, 20), UDim2.fromOffset(48, 24), 17))
 cadre(jour, { Classe = "TextButton", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "" }).Activated:Connect(function()
 	basculerPage("cadeaux")
 end)
@@ -1285,7 +1239,7 @@ task.spawn(function()
 		jourTemps.Text = string.format("%02d:%02d:%02d", reste // 3600, reste // 60 % 60, reste % 60)
 		local m = monMicro()
 		local ouvert = m ~= nil and not m.Muted
-		voixPoint.BackgroundColor3 = ouvert and C.MOUSSE or C.ETEINT
+		voixPoint.BackgroundColor3 = ouvert and P.VERT or P.DOUX
 	end
 end)
 -- Au doigt, le pouce gauche occupe le bas : le menu remonte.
@@ -1294,13 +1248,14 @@ local vipPossede = false
 local function majTactile()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	for _, q in groupes do
-		q[1].Scale = tactile and q[2] or 1
+		q[1].Scale, q[3].Position = tactile and q[2] or 1, tactile and q[5] or q[4]
 	end
+	echelleFiche.Scale = tactile and 1.32 or 1
+	argent.UIScale.Scale = tactile and argent.Parent == accueil and 1.32 or 1
 	for _, c in capuchons do
 		c.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	end
 	bas.Position = UDim2.new(0.5, 0, 1, tactile and -8 or -20)
-	prime.Visible = not tactile -- le bouton de saut est juste dessous
 	-- Au doigt, la fenêtre prend toute la hauteur : ses boutons grandissent d'autant.
 	local v, e = workspace.CurrentCamera.ViewportSize - GuiService:GetGuiInset(), hub:FindFirstChildOfClass("UIScale").Scale
 	echelleFenetre.Scale = tactile and math.max(1, math.min((v.Y - 12) / 600, (v.X - 24) / 880) / e) or 1
@@ -1328,16 +1283,13 @@ end
 
 ---------------------------------------------------------------- Pause : la partie continue derrière
 
-local pause = cadre(hub, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.14, Visible = false })
+local pause = cadre(hub, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12, Visible = false })
 local centre = cadre(pause, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1000, 560), BackgroundTransparency = 1 })
-local logo = UI.texte(centre, "Don't Wake the Deer", UDim2.fromOffset(560, 70), UDim2.fromOffset(60, 92), 58, C.OS)
+local logo = UI.texte(centre, "Don't Wake the Deer", UDim2.fromOffset(560, 60), UDim2.fromOffset(60, 100), 46, P.TEXTE)
 gauche(logo)
-cadre(centre, { Position = UDim2.fromOffset(60, 168), Size = UDim2.fromOffset(500, 2), BackgroundColor3 = UI.H.ROUGE })
-local liste = feuille(centre, UDim2.fromOffset(300, 400), UDim2.fromOffset(660, 92))
-liste.Rotation = 1.2
-UI.matiere(liste, "trombone", { Position = UDim2.fromOffset(244, -18), Size = UDim2.fromOffset(24, 60), Rotation = 4, ZIndex = 4 })
-local gens = cadre(liste, { Position = UDim2.fromOffset(0, 62), Size = UDim2.new(1, 0, 1, -62), BackgroundTransparency = 1 })
-gauche(texte(liste, "Joueurs", UDim2.fromOffset(200, 34), UDim2.fromOffset(20, 16), 31))
+local liste = carte(centre, UDim2.fromOffset(300, 400), UDim2.fromOffset(660, 104), nil, 16)
+local gens = cadre(liste, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58), BackgroundTransparency = 1 })
+gauche(texte(liste, "Joueurs", UDim2.fromOffset(200, 26), UDim2.fromOffset(20, 18), 20))
 local abandon, abandonTexte
 local function mettrePause(oui)
 	pause.Visible = oui
@@ -1352,25 +1304,25 @@ local function mettrePause(oui)
 	end
 	abandon.Visible, abandonTexte.Text = joueur:GetAttribute("Role") == "intrus", "Quitter la partie"
 	gens:ClearAllChildren()
-	liste.Size = UDim2.fromOffset(300, 84 + #Players:GetPlayers() * 50)
+	liste.Size = UDim2.fromOffset(300, 70 + #Players:GetPlayers() * 50)
 	for k, j in Players:GetPlayers() do
 		local f = cadre(gens, { Position = UDim2.fromOffset(20, (k - 1) * 50), Size = UDim2.new(1, -40, 0, 46), BackgroundTransparency = 1 })
 		UI.regle(f, 0, 0, 260)
 		icone(f, j:GetAttribute("Role") == "proprio" and "cerf" or "raton", 30, UDim2.fromOffset(16, 24))
-		gauche(petit(f, j.DisplayName, UDim2.fromOffset(210, 28), UDim2.fromOffset(42, 10), 23, P.ENCRE))
+		gauche(petit(f, j.DisplayName, UDim2.fromOffset(210, 28), UDim2.fromOffset(42, 10), 23, P.TEXTE))
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
 		GuiService:Select(centre)
 	end
 end
-bouton(centre, "Reprendre", C.JAUNE, UDim2.fromOffset(400, 74), UDim2.fromOffset(60, 200), function()
+bouton(centre, "Reprendre", C.JAUNE, UDim2.fromOffset(340, 64), UDim2.fromOffset(60, 196), function()
 	mettrePause(false)
 end)
-bouton(centre, "Paramètres", C.CUIR, UDim2.fromOffset(340, 56), UDim2.fromOffset(60, 290), function()
+bouton(centre, "Paramètres", C.CUIR, UDim2.fromOffset(340, 56), UDim2.fromOffset(60, 272), function()
 	mettrePause(false)
 	ouvrir("reglages")
 end, "reglages")
-abandon, abandonTexte = bouton(centre, "Quitter la partie", C.CUIR, UDim2.fromOffset(340, 56), UDim2.fromOffset(60, 356), function()
+abandon, abandonTexte = bouton(centre, "Quitter la partie", C.CUIR, UDim2.fromOffset(340, 56), UDim2.fromOffset(60, 340), function()
 	if UI.lu(abandonTexte) == "Quitter la partie" then
 		abandonTexte.Text = "Sûr ? Ton butin tombe"
 	else
@@ -1378,8 +1330,8 @@ abandon, abandonTexte = bouton(centre, "Quitter la partie", C.CUIR, UDim2.fromOf
 		mettrePause(false)
 	end
 end, "croix")
-gauche(UI.texte(centre, "La partie continue pendant la pause", UDim2.fromOffset(500, 26), UDim2.fromOffset(60, 428), 22, C.CREME, UI.CORPS))
-local contrat = gauche(UI.texte(centre, "", UDim2.fromOffset(560, 28), UDim2.fromOffset(60, 458), 23, C.JAUNE))
+gauche(UI.texte(centre, "La partie continue pendant la pause", UDim2.fromOffset(500, 26), UDim2.fromOffset(60, 416), 17, P.DOUX, UI.CORPS))
+local contrat = gauche(UI.texte(centre, "", UDim2.fromOffset(560, 28), UDim2.fromOffset(60, 446), 18, P.AMBRE))
 local function majContrat()
 	local c = CONFIG.Contrats[tableau:GetAttribute("Contrat") or ""]
 	contrat.Text = c and "Contrat : " .. (c.prix and c.nom or c.effet) or ""
@@ -1397,10 +1349,10 @@ touche("Menu", K.M, K.ButtonSelect).Pressed:Connect(function()
 	elseif joueur:GetAttribute("EnPartie") then
 		mettrePause(not pause.Visible)
 	else
-		ouvrir("jouer")
+		ouvrir("raton")
 	end
 end)
-for lettre, page in { I = "inventaire", G = "boutique", T = "quetes", P = "jouer" } do -- au hall seulement : en partie, `ouvrir` refuse
+for lettre, page in { I = "inventaire", G = "boutique", T = "quetes", P = "raton" } do -- au hall seulement : en partie, `ouvrir` refuse
 	touche("Page" .. lettre, K[lettre]).Pressed:Connect(function()
 		if accueil.Visible and not UserInputService:GetFocusedTextBox() then
 			basculerPage(page)
@@ -1442,7 +1394,7 @@ joueur:GetAttributeChangedSignal("Film"):Connect(basculer)
 basculer()
 effet.OnClientEvent:Connect(function(nom, page) -- les comptoirs du hall
 	if nom == "menu" then
-		ouvrir(page == "prive" and "jouer" or page)
+		ouvrir((page == "prive" or page == "jouer") and "raton" or page)
 	end
 end)
 joueur:GetAttributeChangedSignal("Page"):Connect(function() -- demandé par le script Client
@@ -1478,14 +1430,14 @@ do
 		action:FireServer("emote", id)
 	end
 	local function rondelle(id, dessin, nom, taille, x, y, couleur)
-		local b = cadre(disque, { Classe = "TextButton", Name = id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = UI.R.NOIR })
-		arrondir(b, taille / 2, 2, couleur)
-		UI.dessiner(icone(b, "", taille * 0.4, UDim2.fromScale(0.5, 0.36)), dessin, nil, C.OS, UI.R.NOIR)
-		local t = texte(b, nom, UDim2.fromOffset(taille - 16, taille * 0.32), UDim2.new(0.5, -(taille - 16) / 2, 0.58, 0), taille > 100 and 20 or 18, C.OS, UI.CORPS)
+		local b = cadre(disque, { Classe = "TextButton", Name = id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = P.CARTE })
+		arrondir(b, taille / 2, couleur == C.JAUNE and 2 or 1, couleur == C.JAUNE and P.AMBRE or P.SURVOL)
+		icone(b, dessin, taille * 0.38, UDim2.fromScale(0.5, 0.36))
+		local t = texte(b, nom, UDim2.fromOffset(taille - 16, taille * 0.32), UDim2.new(0.5, -(taille - 16) / 2, 0.58, 0), taille > 100 and 16 or 14, P.TEXTE, UI.CORPS)
 		t.TextWrapped = true
 		local function eclairer(oui)
 			survol = oui and id or survol == id and nil or survol
-			b.BackgroundColor3, b.ZIndex = oui and UI.R.ROUGE or UI.R.NOIR, oui and 3 or 1
+			b.BackgroundColor3, b.ZIndex = oui and P.SURVOL or P.CARTE, oui and 3 or 1
 			animer(b, 0.1, { Size = UDim2.fromOffset(taille * (oui and 1.1 or 1), taille * (oui and 1.1 or 1)) })
 		end
 		b.MouseEnter:Connect(function()

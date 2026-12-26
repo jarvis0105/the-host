@@ -33,6 +33,7 @@ STRICT=1 PARTIES="1 2 3" node test_manche.mjs
 STRICT=1 PARTIES="11 12" node test_manche.mjs
 STRICT=1 PARTIES="13 14 15" node test_manche.mjs
 STRICT=1 PARTIES="16 17 18 19" node test_manche.mjs
+STRICT=1 PARTIES="20" node test_manche.mjs
 STRICT=1 PARTIES="4" node test_manche.mjs
 STRICT=1 PARTIES="5 6 7" node test_manche.mjs
 STRICT=1 PARTIES="8 10" node test_manche.mjs
@@ -47,6 +48,7 @@ node test_regard.mjs
 node test_sang.mjs
 node test_saut.mjs
 node test_scenettes.mjs
+node test_morts.mjs
 node test_sons.mjs backrooms
 node test_tenues.mjs
 node test_touches.mjs

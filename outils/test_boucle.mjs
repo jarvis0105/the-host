@@ -45,7 +45,7 @@ brancherPas(function()
 	local d = tableau:GetAttribute("Depart")
 	if d then departs[d] = true end
 	if manche and not manche.finie then
-		if not enCours then enCours = true parties += 1 noms = {} for j in manche.intrus do table.insert(noms, j.Name) end table.sort(noms) end
+		if not enCours then enCours = true parties += 1 noms = {} for j in manche.intrus do if type(j) ~= "table" then table.insert(noms, j.Name) end end table.sort(noms) end
 		for j in manche.intrus do if etat[j] then etat[j].bouge, etat[j].invulnerable = true, os.clock() + 9 end end
 	elseif not manche then
 		enCours = false
@@ -56,7 +56,7 @@ brancherPas(function()
 		exiger(not manche and not d, "parti sans lui")
 		if depuis() > 12 then tirer(dire, A, "occupe", false) exiger(A:GetAttribute("EnFile") == true and not A:GetAttribute("Occupe"), "sa fenêtre fermée, il est de la partie") suite("il lit, on l'attend") end
 	elseif etape == 2 then -- le compte à rebours, qui s'arrête quand il rouvre une fenêtre
-		if d == 5 and not A:GetAttribute("Occupe") then A:SetAttribute("Occupe", true) quand = os.clock() end
+		if d == 3 and not A:GetAttribute("Occupe") then A:SetAttribute("Occupe", true) quand = os.clock() end
 		if A:GetAttribute("Occupe") then
 			exiger(not manche, "parti pendant qu'il lisait")
 			if depuis() > 6 then A:SetAttribute("Occupe", nil) suite("une fenêtre ouverte retient le départ") end
