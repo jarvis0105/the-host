@@ -1461,13 +1461,13 @@ C.Articles = {
 	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(40, 40, 78), costume = minuit, clair = 0.3, ventre = rgb(150, 158, 204), nuit = rgb(18, 18, 34), effet = "Une mèche d'argent et le col relevé" },
 	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), costume = miel, clair = 0.3, ventre = rgb(255, 226, 150), nuit = rgb(82, 46, 20), effet = "L'abeille est comprise dans le prix" },
 	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 100, slot = "pelage", couleur = rgb(240, 124, 178), costume = bonbon, clair = 0.3, ventre = rgb(255, 226, 238), nuit = rgb(150, 40, 92), effet = "Rayé jusqu'au bout de la queue" },
-	{ id = "pelage_toxique", onglet = "skins", nom = "Raton radioactif", prix = 900, slot = "pelage", couleur = rgb(46, 62, 44), clair = 0.16, ventre = rgb(30, 42, 30), nuit = rgb(20, 28, 20), costume = radioactif, effet = "Il brille à la décharge, pas en partie" }, -- l'ancien « Raton toxique » : même identifiant, ceux qui l'ont le gardent
+	{ id = "pelage_toxique", onglet = "skins", nom = "Raton radioactif", prix = 900, slot = "pelage", couleur = rgb(46, 62, 44), clair = 0.16, ventre = rgb(30, 42, 30), nuit = rgb(20, 28, 20), costume = radioactif, effet = "Il brille au hall, pas en partie" }, -- l'ancien « Raton toxique » : même identifiant, ceux qui l'ont le gardent
 	{ id = "pelage_or", onglet = "skins", nom = "Raton doré", prix = 3000, slot = "pelage", couleur = rgb(238, 178, 52), matiere = M.Metal, clair = 0.18, ventre = rgb(250, 208, 96), nuit = rgb(172, 112, 28), costume = pharaon, effet = "Volé dans une tombe, jamais rendu" },
 	{ id = "tenue_eboueur", onglet = "accessoires", nom = "Gilet d'éboueur", prix = 300, slot = "tenue", plat = true, costume = gilet, dessin = "gilet", effet = "Se porte par-dessus ton pelage" },
 	{ id = "tete_carton", onglet = "chapeaux", nom = "Carton sur la tête", prix = 450, slot = "tete", costume = carton, dessin = "carton", effet = "Personne ici. Juste un carton." },
 	{ id = "pelage_galaxie", onglet = "skins", nom = "Raton galaxie", passe = "fourrures", slot = "pelage", couleur = rgb(38, 24, 92), clair = 0.2, ventre = rgb(26, 16, 66), nuit = rgb(14, 10, 38), costume = galaxie, effet = "Avec la Garde-robe : une planète rien qu'à lui" },
 	{ id = "pelage_diamant", onglet = "skins", nom = "Bandit de diamant", prix = 4000, slot = "pelage", couleur = rgb(140, 218, 246), matiere = M.Glass, clair = 0.5, ventre = rgb(222, 246, 255), nuit = rgb(62, 134, 186), costume = diamant, effet = "Volé pièce par pièce, porté d'un coup" },
-	{ id = "pelage_flamme", onglet = "skins", nom = "Bandit de flammes", prix = 1500, slot = "pelage", couleur = rgb(56, 34, 32), clair = 0.14, ventre = rgb(38, 24, 24), nuit = rgb(24, 16, 18), costume = flamme, effet = "Il brille à la décharge, pas en partie" },
+	{ id = "pelage_flamme", onglet = "skins", nom = "Bandit de flammes", prix = 1500, slot = "pelage", couleur = rgb(56, 34, 32), clair = 0.14, ventre = rgb(38, 24, 24), nuit = rgb(24, 16, 18), costume = flamme, effet = "Il brille au hall, pas en partie" },
 	{ id = "pelage_roi", onglet = "skins", nom = "Roi de minuit", prix = 1800, slot = "pelage", couleur = rgb(44, 50, 112), clair = 0.25, ventre = rgb(168, 176, 220), nuit = rgb(22, 22, 52), costume = roi, effet = "La couronne s'efface sous un autre chapeau" },
 	{ id = "pelage_lune", onglet = "skins", nom = "Lumière de la lune", prix = 1200, slot = "pelage", couleur = rgb(186, 194, 222), clair = 0.3, ventre = rgb(214, 220, 240), nuit = rgb(58, 66, 112), costume = lune, effet = "Un croissant derrière la tête" },
 	{ id = "pelage_dechet", plat = true, onglet = "skins", nom = "Déchet toxique", prix = 700, slot = "pelage", couleur = rgb(112, 122, 62), clair = 0.25, ventre = rgb(176, 192, 104), nuit = rgb(58, 46, 66), costume = dechet, effet = "Tombé dans le fût. Il a gardé le fût" },
@@ -1565,15 +1565,15 @@ C.Articles = {
 	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, effet = "Touche B" },
 
 	-- Visibles à la décharge et sur le podium, jamais pendant la partie : ils trahiraient les ratons.
-	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "À la décharge et à la fête" },
-	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "À la décharge et à la fête", reserve = true },
-	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "À la décharge et à la fête" },
-	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), anime = "billets", effet = "À la décharge et à la fête" },
+	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "Au hall et à la fête" },
+	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "Au hall et à la fête", reserve = true },
+	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "Au hall et à la fête" },
+	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), anime = "billets", effet = "Au hall et à la fête" },
 
-	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", effet = "À la décharge et à la fête" },
-	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "À la décharge et à la fête", reserve = true },
-	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "À la décharge et à la fête", reserve = true },
-	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "À la décharge et à la fête", reserve = true },
+	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", effet = "Au hall et à la fête" },
+	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "Au hall et à la fête", reserve = true },
+	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "Au hall et à la fête", reserve = true },
+	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
 	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache ou marche discrètement.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },

@@ -2537,7 +2537,7 @@ function EFFETS.role(nom, objectif)
 		t.Text, t.TextTransparency = "", 0
 		t.TextColor3, t.UIStroke.Transparency = t == grand and teinte or rgb(170, 164, 180), 1
 	end
-	local phrase = role() ~= "proprio" and "Minuit. La maison dort encore…" or "Des griffes sur ton parquet…"
+	local phrase = role() ~= "proprio" and "Minuit. La porte est ouverte…" or "Des griffes sur ton parquet…"
 	for k in utf8.codes(phrase) do
 		intro.Text = phrase:sub(1, (utf8.offset(phrase, 2, k) or #phrase + 1) - 1)
 		task.wait(0.055)

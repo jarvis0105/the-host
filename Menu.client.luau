@@ -863,7 +863,7 @@ pages.admin = { "ADMIN", function(p)
 			rafraichir("admin")
 		end)
 		local encre = j == cibleAdmin and P.ENCRE or C.OS
-		local e = j:GetAttribute("EnPartie") and (j:GetAttribute("Role") == "proprio" and { "chasseur", C.ROUILLE } or ETATS[j:GetAttribute("Statut") or ""]) or { j:GetAttribute("EnFile") and "en file" or "décharge", C.CREME }
+		local e = j:GetAttribute("EnPartie") and (j:GetAttribute("Role") == "proprio" and { "chasseur", C.ROUILLE } or ETATS[j:GetAttribute("Statut") or ""]) or { j:GetAttribute("EnFile") and "en file" or "hall", C.CREME }
 		gauche(texte(b, j.DisplayName .. (j == joueur and " (toi)" or ""), UDim2.fromOffset(240, 26), UDim2.fromOffset(14, 8), 23, encre, UI.GRAS)).UIStroke.Enabled = false
 		local s = texte(b, e[1], UDim2.fromOffset(104, 20), UDim2.fromOffset(262, 11), 19, j == cibleAdmin and P.ENCRE or e[2], UI.CORPS)
 		s.TextXAlignment, s.UIStroke.Enabled = Enum.TextXAlignment.Right, false

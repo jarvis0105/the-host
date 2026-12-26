@@ -498,9 +498,9 @@ CONFIG.Tableaux = { cerf = 114381265591491, cerf_hante = 79227706583388, bouffon
 CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.
 CONFIG.Paroles = {
-	cerf = { fin = 72078486415117, 96229414949733, 125106306509419 },
+	cerf = { fin = 72078486415117, 123683933399831, 125106306509419 },
 	bouffon = { fin = 116011865219032, 99929849712938, 83539494207914 },
-	creature = { fin = 76887047006822, 124035459650927 },
+	creature = { fin = 76887047006822, 124035459650927, 97700560055425 },
 }
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781 }
@@ -1063,8 +1063,6 @@ Normal|Normal
 Cauchemar|Nightmare
 Commande spéciale|Special order
 {x} : payé triple|{x}: pays triple
-Livraison express|Express delivery
-Une minute de moins, ratons payés x1,5|One minute less, raccoons earn x1.5
 Quartier en panne|Blackout
 Le courant saute souvent, ratons payés x1,25|The power keeps failing, raccoons earn x1.25
 Oreilles fines|Sharp ears
@@ -1072,9 +1070,6 @@ On entend les ratons de plus loin, ratons payés x1,3|Raccoons are heard from fa
 Pièges mortels|Deadly traps
 Un seul piège à loup et tu es pris, ratons payés x1,25|One bear trap and you're caught, raccoons earn x1.25
 Maison vidée|Empty house
-Un objet de moins à livrer, mais bien moins de choix|One item less to deliver, but far less to pick from
-Sommeil lourd|Heavy sleeper
-Il faut deux fois plus de bruit pour le réveiller, ratons payés x0,8|It takes twice the noise to wake him, raccoons earn x0.8
 le grand séjour|the great hall
 la bibliothèque|the library
 l'aile effondrée|the collapsed wing
@@ -1088,10 +1083,6 @@ Le manoir|The Manor
 Un manoir de chasse. S'il neige, tes traces durent. Gros lot : un piano ou un ours.|A hunting manor. If it snows, your tracks last. Jackpot: a piano or a bear.
 Le château hanté|The Haunted Castle
 Le château|The Castle
-Ne bouge plus|Freeze
-Il replonge|Back to sleep
-Tu l'as réveillé… COURS !|You woke it up… RUN!
-{autre} l'a réveillé… COURS !|{autre} woke it up… RUN!
 Des armures vides veillent. Le Bouffon, lui, n'est pas vide. Gros lot : le trône du roi.|Empty armors stand guard. The Jester is not empty. Jackpot: the king's throne.
 Les Backrooms|The Backrooms
 Quand les néons sautent, la Créature est là. Gros lot : un distributeur.|When the lights flicker, the Creature is here. Jackpot: a vending machine.
@@ -1106,30 +1097,12 @@ Si ça fait « clic », recule.|If it goes "click", step back.
 T'es sur la liste ? Moi non plus.|You on the list? Me neither.
 Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.|Walk softly, {nom}. Runners get heard. The ones who get heard never get found.
 Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs.|No full bags inside. They glow, and he sees through walls.
-Le plat du jour, c'est hier.|Today's special is yesterday's.
-C'est du poulet. Je crois. Ça a eu des plumes.|It's chicken. I think. It had feathers once.
-Mange, {nom}. On court mieux le ventre plein que le sac plein.|Eat, {nom}. You run better with a full belly than a full bag.
 Le Vieux|The Old One
 J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.|There were five of us on my crew. I still have the van key.
 Quand la maison se tait, compte jusqu'à trois. Puis cours.|When the house goes quiet, count to three. Then run.
 Il ne chasse pas pour manger. Il chasse pour que ça se taise.|He doesn't hunt to eat. He hunts to make it quiet.
 Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore.|The Backrooms? I left a shoe there. It's still walking.
-DJ Poubelle|DJ Trashcan
-Quoi ? PARLE PLUS FORT !|What? SPEAK UP!
-Celui-là, je l'ai samplé dans un broyeur.|I sampled this one from a garbage crusher.
-Danse tant que t'es ici, {nom}. Là-bas, plus personne ne danse.|Dance while you're here, {nom}. Nobody dances over there.
-Je m'arrête quand la musique s'arrête.|I stop when the music stops.
-J'ai plus de genoux depuis mardi.|My knees have been gone since Tuesday.
-Il dort|He's asleep
-Il remue…|He's stirring…
-Il va se réveiller !|He's about to wake up!
 Toucher|Touch
-NE. ME. RÉVEILLE. PAS.|DON'T. WAKE. ME.
-Vieux pickup|Old pickup
-Klaxonner|Honk
-TUUUT|HOOONK
-« …kkrr… si vous m'entendez… il est déjà dans la… kkrr… »|"…kkrr… if you can hear me… he's already in the… kkrr…"
-Batterie à plat. La radio, elle, continue.|Dead battery. The radio keeps going anyway.
 Pattes agiles|Quick paws
 Vitesse|Speed
 Ressorts|Springs
@@ -1184,19 +1157,14 @@ LE CHAOS|CHAOS
 Mégaphone|Megaphone
 Fouille les tiroirs en silence|Searches drawers silently
 Charge 4 objets dans la camionnette|Load 4 items into the van
-Libère 2 copains de leur cage|Free 2 friends from their cage
 Joue 3 parties|Play 3 rounds
 Fouille 4 tiroirs|Search 4 drawers
 Livre un gros lot|Deliver a jackpot
-Vole pour 250 $ de butin|Steal $250 of loot
 Touche le chasseur avec 2 objets lancés|Hit the hunter with 2 thrown objects
-Gagne une partie|Win a round
 Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
-Cette jauge, c'est son sommeil. Au trait, il lève la tête : ne bouge plus.|This gauge is its sleep. Past the mark, it lifts its head: freeze.
 Ce qui brille en or se vole : {tenir}.|If it glows gold, steal it: {tenir}.
 Trop gros pour ton sac. À deux, ça roule.|Too big for your bag. Carry it together.
 Sac lourd, raton lent. Fais plusieurs voyages.|Heavy bag, slow raccoon. Make several trips.
-Courir s'entend. En discret ({discret}), silence… sauf sac plein.|Running is loud. Sneak ({discret}) for silence… unless your bag is full.
 Sors de sa vue, puis cache-toi dans une armoire.|Break his line of sight, then hide in a wardrobe.
 Un piège blesse. Une livraison soigne.|Traps wound. Deliveries heal.
 À bout de souffle ! Marche un peu.|Out of breath! Walk a little.
@@ -1205,12 +1173,6 @@ Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.|Throw 
 Cet arc montre un bruit. Tourne-toi vers lui.|This arc shows a noise. Turn toward it.
 Fouille les armoires, les lits, les baignoires.|Search wardrobes, beds and bathtubs.
 Tu es un raton voleur|You are a raccoon burglar
-Entre dans la maison et vole assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
-Le chasseur dort. Un bruit de trop, et il lève la tête. Là, ne bouge plus !|The hunter is asleep. One noise too many and it lifts its head: freeze!
-Ne réveille pas le cerf|Don't wake the deer
-Vole ce qui brille en or, et charge-le dans la camionnette, derrière la maison.|Steal what glows gold and load it into the van behind the house.
-Le cerf dort. Un bruit de trop, et il lève la tête. Là, ne bouge plus !|The deer is asleep. One noise too many and it lifts its head: freeze!
-S'il se réveille, il te prend dès qu'il te touche. Cours, puis cache-toi.|If it wakes up, one touch and it has you. Run, then hide.
 Les règles|The rules
 Premier casse|First heist
 En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
@@ -1220,20 +1182,12 @@ Approche-toi, puis {tenir} pour le prendre.|Get close, then {tenir} to grab it.
 Sac plein, tu es lent et le chasseur te voit briller. Va livrer.|With a full bag you're slow and the hunter sees you glow. Go deliver.
 2. Livre-le|2. Deliver it
 Les camionnettes attendent derrière la maison. Le plan les montre.|The vans wait behind the house. The map shows them.
-Va jusqu'à elles avec ton butin : il se charge tout seul.|Walk up to them with your loot: it loads by itself.
-Chaque livraison soigne une blessure.|Each delivery heals a wound.
 3. Échappe au chasseur|3. Escape the hunter
 Courir ({courir}) s'entend de loin.|Running ({courir}) is heard from afar.
-Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte.|Sneaking ({discret}) is silent, unless your bag is full: it jingles.
 Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire.|Is he chasing you? Break his sight, then hide: wardrobe, bed, bathtub.
 4. Reste en vie|4. Stay alive
-Un cœur par raton. S'il te touche, tu es pris. Deux pièges aussi.|One heart per raccoon. If he touches you, you're caught. Two traps too.
-Pris, tu vas en cage à la cave. La deuxième fois, c'est fini.|Caught, you go to a cage in the basement. The second time, it's over.
-Un copain en cage ? Descends à la cave et {tenir} pour l'ouvrir.|Friend in a cage? Go down to the basement and {tenir} to open it.
-Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir.|If captured, you go to a cage in the basement. A friend can open it.
 croix, haut|D-pad up
 bouton lampe|flashlight button
-bouton des pas|footsteps button
 bouton lancer|throw button
 clic|click
 Maj|Shift
@@ -1253,8 +1207,6 @@ Déménageur|Mover
 Livre {n} objets|Deliver {n} items
 Bande gagnante|Winning crew
 Gagne {n} parties|Win {n} rounds
-Ange gardien|Guardian angel
-Libère {n} copains de leur cage|Free {n} friends from their cage
 Batterie de cuisine|Kitchen drummer
 Touche le chasseur {n} fois|Hit the hunter {n} times
 Curieux|Nosy
@@ -1285,7 +1237,6 @@ Coffre de pièces|Chest of coins
 Montagne de pièces|Mountain of coins
 Être le chasseur|Be the hunter
 Tu es le chasseur à la prochaine partie|You're the hunter next round
-Panier du voleur|Burglar's basket
 Skins|Skins
 Chapeaux|Hats
 Accessoires|Accessories
@@ -1296,13 +1247,11 @@ Effets, titres|Effects, titles
 Démarches|Walks
 Pratique|Useful
 Raton minuit|Midnight raccoon
-Pelage de ton raton|Your raccoon's fur
 Raton miel|Honey raccoon
 Raton bonbon|Candy raccoon
 Raton radioactif|Radioactive raccoon
-Il brille à la décharge, pas en partie|Glows at the junkyard, not in rounds
+Il brille au hall, pas en partie|Glows in the lobby, not in rounds
 Raton doré|Golden raccoon
-Pour ceux qui ont tout volé|For those who stole it all
 Gilet d'éboueur|Garbage vest
 Se porte par-dessus ton pelage|Worn over your fur
 Carton sur la tête|Box on the head
@@ -1317,7 +1266,6 @@ La couronne s'efface sous un autre chapeau|The crown hides under another hat
 Lumière de la lune|Moonlight
 Un croissant derrière la tête|A crescent behind the head
 Déchet toxique|Toxic waste
-Le fond du fût lui coule dessus|The bottom of the barrel drips on him
 Ombre|Shadow
 L'air invisible. Seulement l'air.|Looks invisible. Only looks.
 Pain d'épice|Gingerbread
@@ -1407,7 +1355,6 @@ Dans les bois du cerf|In the deer's antlers
 Bonnet de Noël|Christmas hat
 Sur la tête du cerf|On the deer's head
 Poêle en fonte|Cast iron pan
-Remplace la hache du cerf|Replaces the deer's axe
 Butin de ferme|Farm loot
 Toile de jute et bretelles de cuir|Burlap and leather straps
 Sac de survie|Survival pack
@@ -1451,7 +1398,7 @@ Touche B : il médite au-dessus du sol|Press B: meditates above the ground
 Danse du bac|Bin dance
 Danse du butin|Loot dance
 Nuage de mouches|Cloud of flies
-À la décharge et à la fête|At the junkyard and the party
+Au hall et à la fête|In the lobby and at the party
 Étincelles violettes|Purple sparks
 Braises|Embers
 Pluie de billets|Raining cash
@@ -1513,11 +1460,9 @@ Raton : tu cours 40 % plus longtemps|Raccoon: you run 40% longer
 Fromage|Cheese
 Raton (touche H) : soigne une blessure|Raccoon (press H): heals a wound
 Crochet|Lockpick
-Raton : ouvre ta propre cage, une fois|Raccoon: opens your own cage, once
 Boule puante|Stink bomb
 Raton (touche T) : le chasseur s'étouffe 2 s|Raccoon (press T): the hunter chokes for 2 s
 Café noir|Black coffee
-Chasseur : réveillé 8 s plus tôt|Hunter: wakes up 8 s earlier
 Rôle : le chasseur|Role: the hunter
 COMMUN|COMMON
 RARE|RARE
@@ -1560,24 +1505,19 @@ Nature morte (très morte)|Still life (very still)
 Le Radeau de la Poubelle|The Raft of the Trashcan
 La Cène des ratons|The Raccoons' Supper
 Le maître des lieux|The master of the house
-Un objet de plus et ils gagnent|One more item and they win
-Protège ton butin|Protect your loot
 Sac plein, tu brilles : file à la camionnette|Full bag: you glow! Get to the van
 Porte ton butin aux camionnettes, derrière la maison|Take your loot to the vans, behind the house
 Cherche ce qui brille en or sous ta lampe|Look for what glows gold under your flashlight
-{a} : en cage|{a}: caged
 à terre, {n} s|down, {n} s
 à terre|down
 en cage|caged
 éliminé|out
-Blessé : encore un piège et tu tombes|Wounded: one more trap and you're down
 Pouvoir|Power
 Clic|Click
 Frapper|Hit
 Boule|Bomb
 Lancer|Throw
 Trop lourd, tout craque|Too heavy, everything creaks
-Silencieux|Silent
 Tu brilles, il te voit !|You glow, it sees you!
 La peur te donne des ailes|Fear gives you wings
 {a}, ${b}, {n} places|{a}, ${b}, {n} slots
@@ -1585,7 +1525,6 @@ Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
 Camionnette|Van
 Avec un ami : +{n} % de pièces.|With a friend: +{n}% coins.
 Sans joueur chasseur : ordinateur niveau {a} sur {b}.|No hunter player: computer level {a} of {b}.
-Sans joueur chasseur : ordinateur niveau {a} sur {b}. Pièces x{c}.|No hunter player: computer level {a} of {b}. Coins x{c}.
 Sur toi|On you
 À toi|Yours
 Pièce n° {n}|Exhibit {n}
@@ -1596,10 +1535,8 @@ Toi|You
 blessé|wounded
 Tu es à terre|You're down
 Un copain peut te relever avant la capture|A friend can revive you before you're captured
-Tu dors. Un bruit de trop te réveillera ({n} s au plus)|You're asleep. One noise too many will wake you ({n} s at most)
 Debout !|Up!
 DÉPART DANS {n} · {x}|STARTING IN {n} · {x}
-Partie en cours : la prochaine arrive|Round in progress: the next one is coming
 Trésor|Treasure
 En haut|Up
 En bas|Down
@@ -1610,7 +1547,6 @@ Niveau {n}|Level {n}
 JOUER|PLAY
 Au hasard|Random
 Lieu au hasard|Random place
-Choisis le lieu|Pick the place
 Aucun choix : ce sera au hasard|No pick: it will be random
 Ton choix : {x}|Your pick: {x}
 Envoi au serveur…|Sending…
@@ -1618,26 +1554,15 @@ Envoi au serveur…|Sending…
 Peu importe|Any role
 Plutôt raton|Raccoon
 Plutôt chasseur|Hunter
-Quitter la file|Leave the queue
-Trouver une partie|Find a round
 Le lieu le plus demandé l'emporte, sinon c'est le hasard.|The most requested place wins, otherwise it's random.
 Boîte à musique|Music box
-Remonter la berceuse|Wind up the lullaby
-La berceuse joue… Il dort plus profond.|The lullaby plays… He sleeps deeper.
-La berceuse joue. Il arrive : éloigne-toi !|The lullaby plays. He's coming: get away!
-Avec cette alarme, plus rien ne l'endort !|With this alarm, nothing can put him to sleep!
-Il s'est endormi devant la boîte… Plus un bruit.|He fell asleep by the box… Not a sound.
-Il était trop loin pour s'endormir.|He was too far away to fall asleep.
 Nuits tenues de suite : {a}. Record : {b}|Nights survived in a row: {a}. Best: {b}
-Tu retombes à la nuit {n}|You fall back to night {n}
 Nuit {a} : +{b} %|Night {a}: +{b}%
 Nuit {a} : pièces +{b} %, record {c}|Night {a}: coins +{b}%, best {c}
 Plus tard|Later
-Avec un ami : +{n} % de pièces. Sans joueur chasseur : ordinateur niveau {a} sur {b}, il monte avec vos rangs.|With a friend: +{n}% coins. No player hunter: computer level {a} of {b}, it rises with your ranks.
 Salon privé|Private room
 Salon privé {x}|Private room {x}
 Retour au public|Back to public
-Créer un salon privé|Create a private room
 Rejoindre|Join
 Essayer|Try on
 Voir le prix|See price
@@ -1687,9 +1612,6 @@ Non|No
 Touches|Controls
 Raton|Raccoon
 Chasseur|Hunter
-Maj : courir    Ctrl / C : discret|Shift: run    Ctrl / C: sneak
-Clic : frapper ou lancer    E : agir|Click: hit or throw    E: act
-F : lampe    B : emote|F: flashlight    B: emote
 Clic : coup de hache    E : capturer, ouvrir|Click: axe    E: capture, open
 1 Flair   2 Charge   3 Piège|1 Scent   2 Charge   3 Trap
 4 Cadenas   5 Embuscade|4 Padlock   5 Ambush
@@ -1710,7 +1632,7 @@ Pas de partie en cours|No round in progress
 {n} en file|{n} in queue
 Joueurs|Players
 en file|in queue
-décharge|junkyard
+hall|lobby
 libre|free
 chasseur|hunter
 {x} (toi)|{x} (you)
@@ -1790,41 +1712,30 @@ Regarder la partie|Watch the round
 Il ne reste que toi…|You're the only one left…
 DERNIER SURVIVANT|LAST SURVIVOR
 Tu le vois à travers les murs. Bonne chance.|You see him through walls. Good luck.
-Minuit. La maison dort encore…|Midnight. The house is still asleep…
+Minuit. La porte est ouverte…|Midnight. The door is unlocked…
 Des griffes sur ton parquet…|Claws on your floorboards…
 CAPTURÉ|CAPTURED
 ÉLIMINÉ|ELIMINATED
-En cage, à la cave|Caged in the basement
-{x} t'a eu pour de bon|{x} got you for good
-Un copain peut t'ouvrir. Seul, un complice viendra une fois.|A friend can open it. Alone, an accomplice comes once.
-Il t'a entendu courir|It heard you running
+Il t'a entendu courir|He heard you running
 Cours pour fuir, jamais pour fouiller.|Run to escape, never to loot.
-Il a entendu tes pas|It heard your footsteps
-Tout près de lui, avance discrètement : {autre}.|When it is close, sneak: {autre}.
+Il a entendu tes pas|He heard your footsteps
 Une latte a craqué sous toi|A floorboard creaked under you
-En marche discrète, elles ne grincent pas.|They never creak while you sneak.
-Il t'a entendu fouiller|It heard you looting
+Il t'a entendu fouiller|He heard you looting
 Attends qu'il s'éloigne avant de prendre.|Wait until it walks away before you grab.
-Il a entendu une porte|It heard a door
-Discrètement, une porte s'ouvre sans bruit.|Sneaking opens doors silently.
+Il a entendu une porte|He heard a door
 Ton sac plein a tinté|Your full bag jingled
 Va livrer avant qu'il soit plein.|Deliver before it is full.
-Il t'a vu|It saw you
-Coupe sa vue : un meuble, une porte, une cachette.|Break its line of sight: furniture, a door, a hiding spot.
-Il a ouvert ta cachette|It opened your hiding spot
+Il t'a vu|He saw you
+Coupe sa vue : un meuble, une porte, une cachette.|Break his line of sight: furniture, a door, a hiding spot.
+Il a ouvert ta cachette|He opened your hiding spot
 Ne te cache jamais sous ses yeux.|Never hide while it is watching.
 Deux pièges se sont refermés sur toi|Two traps snapped shut on you
 Ta lampe les entoure en rouge.|Your flashlight outlines them in red.
-Tu l'as réveillé, et il était tout près|You woke it up, and it was right there
-« Ne bouge plus » : lâche tout et attends.|"Freeze": drop everything and wait.
 Rejouer|Play again
 Décharge|Junkyard
 Inviter un ami|Invite a friend
 Créer un salon|Private room
 Les invitations sont indisponibles ici|Invites are not available here
-Tu peux regarder la fin de la partie.|You can watch the end of the round.
-Il ne manquait qu'un objet !|Only one item short!
-Il manquait {n} objets|{n} items short
 Continuer|Continue
 Nouveau rang : {x} !|New rank: {x}!
 {x} : encore {n}|{x}: {n} to go
@@ -1871,7 +1782,6 @@ LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
 Départ dans un instant|Starting in a moment
 Victoire des ratons|Raccoons win
-Victoire du cerf|Hunter wins
 De nouveau mortel|Mortal again
 Cerf bot gelé|Bot frozen
 Cerf bot libéré|Bot unfrozen
@@ -1887,7 +1797,6 @@ Près de {x}|Next to {x}
 Il est juste devant toi|He's right in front of you
 Impossible maintenant|Not possible right now
 Travail d'équipe : +25 % !|Teamwork: +25%!
-Ils ont sorti du butin : {x}|They got loot out: {x}
 Capturer / Relever|Capture / Revive
 Debout ! On file !|Up! Let's go!
 À terre ! Un copain peut te relever…|You're down! A friend can revive you…
@@ -1903,14 +1812,10 @@ Tous tes pièges sont posés ({x})|All your traps are set ({x})
 Piège à loup|Bear trap
 Désamorcer|Disarm
 Aucun objet à enchaîner ici|Nothing to chain here
-{x} est réveillé… COURS !|{x} is awake… RUN!
-Il dort : ne le réveille pas !|He's asleep: don't wake him!
 Un placard claque : il va voir|A cupboard slams: he goes to look
-{x} se rendort… Plus un bruit.|{x} goes back to sleep… Not a sound.
 Quel culot !{x}|What nerve!{x}
 Esquivé !{x}|Dodged!{x}
 Ça pue trop par là. Garde ta maison !|It stinks too much over there. Guard your house!
-CLAC ! Un piège à loup|SNAP! A bear trap
 Un raton est pris dans ton piège !|A raccoon is caught in your trap!
 Se cacher / fouiller|Hide / search
 Armoire|Wardrobe
@@ -1930,12 +1835,9 @@ JARDIN  >|GARDEN  >
 JARDIN|GARDEN
 MAISON|HOUSE
 Cage|Cage
-Libérer|Free
 PENSION POUR RATONS|RACCOON BOARDING HOUSE
 Placard sous l'escalier|Cupboard under the stairs
 DÉFENSE D'ENTRER !|KEEP OUT!
-Tu as déjà un marteau !|You already have a hammer!
-Un marteau ! {n} coups avant qu'il casse|A hammer! {n} hits before it breaks
 Un reste de pizza : une blessure en moins|Leftover pizza: one wound less
 Un plan ! Le butin le plus proche se voit à travers les murs|A map! The nearest loot glows through the walls
 {n} pièces au fond du tiroir|{n} coins at the bottom of the drawer
@@ -1945,42 +1847,21 @@ Canard|Duck
 Citrouille|Pumpkin
 Marteau|Hammer
 Lance d'abord ce que tu tiens (clic)|Throw what you're holding first (click)
-La hache est tombée.|The axe has fallen.
-Attrapé par la queue !|Caught by the tail!
-Le chasseur t'a flairé !|The hunter sniffed you out!
-Une place de plus au-dessus de la cheminée.|One more spot above the fireplace.
 Tableau électrique|Fuse box
 Couper le courant|Cut the power
 Pas touche, c'est le tableau du chasseur !|Hands off, that's the hunter's fuse box!
 Le tableau recharge… ({x})|The fuse box is recharging… ({x})
 Le courant est coupé…|The power is out…
-Lieu demandé : {x}|Requested place: {x}
 Essai : {x}|Trying on: {x}
-Attrapé ! Regarde la fin de la partie avec le bouton du bas|Caught! Watch the end of the round with the button below
-Psst ! Ton complice crochète la serrure…|Psst! Your accomplice is picking the lock…
-Il ne reviendra pas une deuxième fois|He won't come a second time
-En cage ! Un complice est en route, tiens bon|Caged! An accomplice is on the way, hang on
-En cage ! Un autre raton peut te libérer|Caged! Another raccoon can free you
-{x} est en cage à la cave ! {n} s pour le libérer|{x} is caged in the basement! {n} s to free them
-Impossible seul. Ton complice arrive…|You can't alone. Your accomplice is coming…
-Il te faudrait un crochet (boutique) ou un copain…|You'd need a lockpick (shop) or a friend…
-{x} : libéré par un complice !|{x}: freed by an accomplice!
-{x} s'est échappé de sa cage !|{x} escaped from the cage!
 Trop gros pour passer !|Too big to fit!
 Ça ne passera jamais là-dedans !|That will never fit in there!
 Reprends ton souffle… ({x})|Catch your breath… ({x})
-{x} : EN CAGE|{x}: CAGED
 {x} : ÉLIMINÉ|{x}: ELIMINATED
 Raton attrapé ! +{n}|Raccoon caught! +{n}
 Il ne reste que {x}|Only {x} is left
-Il est sur ses gardes : fuis !|He's on guard: run!
-BONK ! Encore un coup|BONK! One more hit
-BONK ! Le marteau a cassé|BONK! The hammer broke
 En pleine tête !|Right in the head!
 COUIC ! En pleine tête|SQUEAK! Right in the head
 DRRRING ! En pleine tête|RIIING! Right in the head
-Pas encore… ({x})|Not yet… ({x})
-Plus de boule puante (boutique)|Out of stink bombs (shop)
 Vide…|Empty…
 Caché ! Saute, Maj ou E pour sortir|Hidden! Jump, Shift or E to get out
 Une mèche d'argent et le col relevé|A silver lock and a turned-up collar
@@ -2022,31 +1903,26 @@ Is it five o'clock yet?|Is it five o'clock yet?
 I had a desk here|I had a desk here
 Don't cry. I tried that|Don't cry. I tried that
 Je t'entends respirer|I can hear you breathing
-Tu m'as réveillé|You woke me
 C'est chez moi, ici|This is my home
 Cours|Run
 Il en manque un|One is missing
 J'ai gardé leurs dents|I kept their teeth
 Je n'ai jamais dormi|I was never asleep
-Il fallait me laisser dormir|You should have let me sleep
 Tu ne ris pas ?|You're not laughing?
 Encore une fois|One more time
 Je connais ton prénom|I know your name
 Un, deux, trois…|One, two, three…
 On a commencé sans toi|We started without you
 Regarde, je ne bouge pas|Look, I'm not moving
-C'était drôle, non ?|That was funny, wasn't it?
 Le bouton danse|The dance button
 Par ici !|Over here!
 Il arrive !|He's coming!
 À l'aide !|Help!
 Plus un bruit…|Not a sound…
 Ce qui brille en or se vole. Approche-toi et {tenir}|What glows gold can be stolen. Get close and {tenir}
-Il dort : marche sans bruit ({discret})|He's asleep: walk silently ({discret})
 Premiers pas {a} / {b}|First steps {a} / {b}
 Première livraison : +{n} pièces. Tu connais le métier !|First delivery: +{n} coins. You know the trade!
 Danse|Dance
-Tes emotes|Your emotes
 D'autres emotes à la boutique|More emotes in the shop
 Réglages|Options
 Maintenir|Hold
@@ -2088,28 +1964,15 @@ Moisissure|Mold
 Moisi|Mold
 Recouvre le butin proche, long à gratter|Covers nearby loot, slow to scrape off
 CLAC ! {a}|SNAP! {a}
-ALARME ! Dépêche-toi !|ALARM! Hurry up!
 LA CHASSE EST BONNE|A GOOD HUNT
-ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!
-Entre par la porte. Les camionnettes t'attendent derrière.|Go in through the front door. The vans wait out back.
-{x}. Vole {n} objets, charge la camionnette.{y}|{x}. Steal {n} items, load the van.{y}
 Les ratons gagnent !|The raccoons win!
 {x} gagne !|{x} wins!
 VICTOIRE !|VICTORY!
 DÉFAITE|DEFEAT
-Les ratons ont réussi leur cambriolage !|The raccoons pulled off the heist!
-Butin volé : {a} / {b} objets, ${c}|Loot stolen: {a} / {b} items, ${c}
 Un souci a coupé la partie. On repart !|Something broke the round. Starting again!
 Ce lieu est en panne : on joue au manoir|This place is broken: playing at the Manor
-TROUVER UNE PARTIE  {x}|FIND A ROUND  {x}
-TROUVER UNE PARTIE|FIND A ROUND
-En attente d'un autre bandit…|Waiting for another bandit…
 DÉPART DANS {n}  ({x})|STARTING IN {n}  ({x})
-Seul contre le chasseur : départ dans {n} s|Alone against the hunter: starting in {n} s
-La partie commence dans {n} s|The round starts in {n} s
-PARTIE EN COURS…|ROUND IN PROGRESS…
 ATELIER|WORKSHOP
-CLUB PRIVÉ|PRIVATE CLUB
 CLASSEMENT|LEADERBOARD
 CHAPEAUX|HATS
 SACS|BAGS
@@ -2118,16 +1981,11 @@ CRÉDIT|CREDIT
 QUÊTES DU JOUR|DAILY QUESTS
 Trois missions,|Three missions,
 trois récompenses|three rewards
-MIDI|LUNCH
 SOIR|DINNER
-les restes|leftovers
-du midi|from lunch
 ARRIÈRE-COUR|BACKYARD
-MUSÉE DU CASSE|HEIST MUSEUM
 compte double|counts double
 LA PISTE|DANCE FLOOR
 TOUCHE B|PRESS B
-pour danser|to dance
 Armoire de jardin|Garden cabinet
 PAS TOUCHE À MON CAMION|HANDS OFF MY TRUCK
 Casier du garage|Garage locker
@@ -2150,7 +2008,6 @@ DEMAIN, ÇA CHANGE|TOMORROW WILL BE DIFFERENT
 Butin|Loot
 Pièces|Coins
 Langue|Language
-Couper le contact|Turn off
 Bas|Low
 Passer|Skip
 Bouffon de minuit|Midnight Jester
@@ -2179,8 +2036,6 @@ Du jus de tomate. Sans doute|Tomato juice. Probably
 Pas : braises|Steps: embers
 Le parquet n'a rien demandé|The floor did nothing wrong
 Écouter|Listen
-{n} sauvetages|{n} saves
-{n} sauvetage|{n} save
 {n} gros lots|{n} jackpots
 Les traînées sont retirées : {n} pièces rendues|Trails are gone: {n} coins refunded
 Ce couloir n'était pas là tout à l'heure|That hallway wasn't there before
@@ -2197,5 +2052,100 @@ Le couloir t'a recraché|The hallway spat you out
 Encore {n} de réputation|{n} reputation to go
 Pièces gagnées x2|Coins earned x2
 {a} : {b} ({c})|{a}: {b} ({c})
+Nuit longue|Long night
+Une minute de plus à tenir, ratons payés x1,3|One more minute to survive, raccoons earn x1.3
+Moitié moins de butin, ratons payés x1,6|Half the loot, raccoons earn x1.6
+Il est pressé|He's in a hurry
+Le chasseur part cinq secondes plus tôt, ratons payés x1,25|The hunter starts five seconds earlier, raccoons earn x1.25
+Sors de chez moi|Get out of my house
+De tout près, même la marche s'entend. Garde tes distances.|Up close, even walking is heard. Keep your distance.
+Dans les couloirs, contourne les lattes sombres.|In the hallways, step around the dark boards.
+Poussée en marchant, une porte ne fait pas de bruit.|Push a door while walking and it stays silent.
+Tiens jusqu'au bout sans te faire prendre|Last the whole round without getting caught
+Vole pour 400 $ de butin|Steal $400 worth of loot
+Il est tout près. Courir s'entend, marcher presque pas.|He's close. Running is loud, walking barely.
+En l'air, saute encore : tu plonges sous son bras.|In mid-air, jump again: you dive under his arm.
+Recommence, et reste en vie jusqu'à 0:00|Do it again, and stay alive until 0:00
+Trois minutes à tenir|Survive three minutes
+Tiens trois minutes dans la maison, et vole tout ce qui brille en or.|Survive three minutes in the house, and steal everything that glows gold.
+Charge-le dans la camionnette, derrière la maison : là, il est à toi.|Load it into the van behind the house: then it's yours.
+Tiens trois minutes dans la maison, et pars avec le plus de butin possible.|Survive three minutes in the house, and leave with as much loot as you can.
+Un chasseur rôde dans la maison. S'il te touche, tu es pris.|A hunter prowls the house. If he touches you, you're caught.
+Va jusqu'à elles : ton butin se charge tout seul, et personne ne peut te le reprendre.|Walk up to them: your loot loads by itself, and nobody can take it back.
+À la fin, ce que tu as encore dans ton sac compte aussi, si tu es debout.|At the end, whatever is still in your bag counts too, if you're standing.
+Courir ({courir}) s'entend de loin. Marcher, presque pas, sauf sac plein : il tinte.|Running ({courir}) is heard from afar. Walking barely, unless your bag is full: it jingles.
+Saute, puis saute encore en l'air : tu plonges. De quoi passer sous son bras.|Jump, then jump again in mid-air: you dive. Enough to slip under his arm.
+S'il te touche, tu es pris, et ton sac tombe. Deux pièges aussi.|If he touches you, you're caught and your bag drops. Two traps do it too.
+Tu peux te relever une fois, près des camionnettes. Ensuite, tu regardes les autres.|You can get back up once, by the vans. After that, you watch the others.
+À la dernière minute, l'alarme sonne : il se lève pour de bon. Tiens bon !|In the last minute, the alarm rings: he can sense you. Hold on!
+Courant d'air|Draft
+{n} nuits sans être pris|{n} nights uncaught
+{n} nuit sans être pris|{n} night uncaught
+Dernière minute : tu les sens. Prends-les tous|Last minute: you can sense them. Get them all
+Attrape-les tous avant 0:00|Catch them all before 0:00
+Reste en vie : à 0:00, ton sac compte aussi|Stay alive: at 0:00, your bag counts too
+Reste en vie jusqu'à 0:00|Stay alive until 0:00
+Mets ton butin à l'abri, aux camionnettes|Get your loot to safety, at the vans
+Ton souffle|Your breath
+Tu les laisses entrer… {n}|You're letting them in… {n}
+Il part en chasse dans {n} s|He starts hunting in {n} s
+MA PARTIE|MY ROUND
+Ma partie|My round
+Je fais une pause|Take a break
+Je joue|I'm playing
+Partie en cours  {x}  {n} debout|Round in progress  {x}  {n} standing
+En pause : tu ne pars pas|On a break: you won't be sent in
+Vote pour le lieu|Vote for the place
+Vote pour le lieu  {x}|Vote for the place  {x}
+Seul, c'est l'ordinateur qui chasse|Alone, the computer hunts you
+Ta chance d'être le chasseur|Your chance of being the hunter
+Être le prochain|Be the next one
+{n} pièces ?|{n} coins?
+Il restait {n} s à tenir|{n} s left to survive
+Ton record : ${n}|Your best: ${n}
+Victoire du chasseur|Hunter wins
+{x} est en chasse !|{x} is hunting!
+Le chauffeur s'impatiente et klaxonne. Il arrive, file !|The driver loses patience and honks. He's coming, go!
+Tu votes pour : {x}|Your vote: {x}
+{x} s'est relevé !|{x} got back up!
+DERNIÈRE MINUTE ! Il te sent. Tiens bon !|LAST MINUTE! He can sense you. Hold on!
+Trois minutes à tenir. Entre, vole, et charge les camionnettes derrière.|Three minutes to survive. Get in, steal, and load the vans out back.
+{a}. Tiens {n} minutes, emporte le plus de butin possible.|{a}. Survive {n} minutes, take as much loot as you can.
+Plus d'air ! Tu as dû sortir|Out of air! You had to come out
+TU AS TENU !|YOU SURVIVED!
+Vivant, mais les poches vides : pas de prime|Alive, but empty-handed: no bonus
+Un raton s'est enfui|One raccoon got away
+{n} ratons se sont enfuis|{n} raccoons got away
+La bande s'enfuit avec le butin !|The gang gets away with the loot!
+Les autres se sont enfuis sans toi|The others got away without you
+Butin sauvé : ${n}, dont ${x} à toi|Loot saved: ${n}, ${x} of it yours
+Butin sauvé : ${n}, {x} objets|Loot saved: ${n}, {x} items
+Butin sauvé : ${n}, {x} objet|Loot saved: ${n}, {x} item
+ON T'ATTEND|WAITING FOR YOU
+DÉPART DANS {n}|STARTING IN {n}
+La remonter|Wind it up
+La boîte à musique joue. Il arrive : éloigne-toi !|The music box is playing. He's coming: get away!
+Il écoute… Profites-en !|He's listening… Make the most of it!
+Voter pour ce lieu|Vote for this place
+IL T'A EU|HE GOT YOU
+Se relever|Get up
+Se relever  [E]|Get up  [E]
+Regarder|Watch
+Regarder  [L]|Watch  [L]
+Ton sac est tombé là-bas : ${n}|Your bag dropped back there: ${n}
+Tu regardes la suite avec les autres|You watch the rest with the others
+pris|caught
+Hall|Lobby
+TÂCHES|TASKS
+Tâches|Tasks
+${a}, {b} objets    {c}|${a}, {b} items    {c}
+Livre %d objets|Deliver %d items
+Touche le chasseur %d fois|Hit the hunter %d times
+Lieux où tu as gagné : %d|Places where you won: %d
+Bacs à linge|Laundry bins
+Du butin vient de partir : ${n}|Loot just left: ${n}
+LE SEUL SURVIVANT|THE LAST ONE STANDING
+Sans joueur chasseur : ordinateur niveau {a} sur {b}. Pièces x{c}.|No hunter player: computer level {a} of {b}. Coins x{c}.
+Expulsé par un administrateur.|Kicked by an administrator.
 ]==]
 return CONFIG
