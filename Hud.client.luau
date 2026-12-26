@@ -931,7 +931,7 @@ effet.OnClientEvent:Connect(function(nom, ...)
 	end
 end)
 
--- Les signaux de la roue : une bulle au-dessus de la tête, visible à travers les murs, seulement entre ratons (et de tous à la décharge).
+-- Les signaux de la roue : une bulle au-dessus de la tête, visible à travers les murs, seulement entre ratons (et de tous au hall).
 do
 	local function montrer(j)
 		local s = CONFIG.Signaux[1]
@@ -1050,7 +1050,7 @@ RunService.Heartbeat:Connect(function()
 	end
 	-- Voix : jamais inventée, on ne fait que lire l'état du micro Roblox.
 	local moiParle, entree = parle(joueur)
-	micro.Visible = entree ~= nil and joueur:GetAttribute("EnPartie") == true -- à la décharge, le Menu a sa propre carte
+	micro.Visible = entree ~= nil and joueur:GetAttribute("EnPartie") == true -- au hall, le Menu a sa propre carte
 	if micro.Visible then
 		croix.Visible = entree.Muted
 		local couleur = moiParle and H.JAUNE or entree.Muted and H.CENDRE or H.OS
@@ -1060,7 +1060,7 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 end)
--- Un petit micro au-dessus de ceux qui ont la voix ouverte, à la décharge seulement : en partie, il trahirait les ratons.
+-- Un petit micro au-dessus de ceux qui ont la voix ouverte, au hall seulement : en partie, il trahirait les ratons.
 task.spawn(function()
 	while true do
 		for _, j in Players:GetPlayers() do

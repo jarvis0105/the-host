@@ -7,7 +7,7 @@ local C = {}
 local V, M, Cy, Bo = Vector3.new, Enum.Material, Enum.PartType.Cylinder, Enum.PartType.Ball
 
 -- Costumes : ce qu'un skin ajoute au corps. { membre, taille, place depuis son centre, couleur, matière, forme, rotation en degrés }.
--- Mesurés sur le Costaud et sur le cerf ; `costumer` les met à l'échelle des autres corps. Neon : ne brille qu'à la décharge, en partie il trahirait le raton.
+-- Mesurés sur le Costaud et sur le cerf ; `costumer` les met à l'échelle des autres corps. Neon : ne brille qu'au hall, en partie il trahirait le raton.
 local T, B, FACE = "Head", "UpperTorso", V(0, 90, 0)
 local function carton() -- une vraie boîte retournée sur la tête : le visage sort par un trou, les rabats pendent
 	local BRUN, SOMBRE, BANDE = rgb(190, 146, 98), rgb(146, 106, 66), rgb(212, 180, 130)
@@ -1564,7 +1564,7 @@ C.Articles = {
 	{ id = "emote_danse2", onglet = "emotes", nom = "Danse du bac", prix = 250, slot = "emote", anim = 507776043, boucle = true, effet = "Touche B" },
 	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, effet = "Touche B" },
 
-	-- Visibles à la décharge et sur le podium, jamais pendant la partie : ils trahiraient les ratons.
+	-- Visibles au hall et à la fête, jamais pendant la partie : ils trahiraient les ratons.
 	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "Au hall et à la fête" },
 	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "Au hall et à la fête" },
@@ -1575,7 +1575,7 @@ C.Articles = {
 	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
-	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache ou marche discrètement.
+	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
 	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
 	{ id = "compagnon_herisson", onglet = "compagnons", nom = "Pelote à épingles", prix = 700, slot = "compagnon", animal = herisson, effet = "Tout reste accroché à ses piquants" },

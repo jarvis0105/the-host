@@ -1,5 +1,5 @@
 -- Trash Bandits : un joueur incarne le cerf chasseur, un à quatre joueurs incarnent les ratons voleurs.
--- Les ratons partent de la décharge, vident la maison et rapportent le butin ; le cerf les met à terre et les capture.
+-- Les ratons partent du hall, tiennent trois minutes dans la maison et rapportent le butin ; le chasseur les prend dès qu'il les touche.
 -- Ce script construit la maison (différente à chaque manche), habille les joueurs et déroule les manches.
 -- Règles et capacités : Partie. Achats et sauvegarde : Economie. Files et parties privées : Salon. Décor de la place : Hub.
 -- À mettre dans ServerScriptService (Script). Le décor se construit seul au lancement.
@@ -2188,7 +2188,7 @@ task.spawn(function()
 		terrain:FillBlock(CFrame.new(x, -4, 88), Vector3.new(100, 4, 24), Enum.Material.Ground) -- sous la rue
 	end
 	terrain:FillBlock(CFrame.new(0, -4, -98), Vector3.new(90, 4, 34), Enum.Material.Mud) -- le parking du convoi
-	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 21), Vector3.new(118, 4, 130), Enum.Material.Mud) -- décharge du hub et son arrière-cour
+	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 21), Vector3.new(118, 4, 130), Enum.Material.Mud) -- sous le hall
 	terrain:FillBlock(CFrame.new(C * T / 2 + 7.8, -4, 62), Vector3.new(12, 4, 40), Enum.Material.Pavement) -- allée du garage
 	-- Collines tout autour : on ne voit plus le bord du monde.
 	for k = 0, 17 do
@@ -2239,7 +2239,7 @@ atmo.Density = 0.34
 atmo.Offset = 0.15
 atmo.Color = rgb(50, 44, 108) -- nuit bleue tirant sur le violet
 local ciel = effet("Sky")
-ciel.MoonAngularSize, ciel.SunAngularSize = 0, 0 -- la lune du décor est posée au-dessus de la décharge (Hub)
+ciel.MoonAngularSize, ciel.SunAngularSize = 0, 0 -- la lune du décor est posée à la main (Hub)
 atmo.Decay = rgb(58, 38, 88)
 atmo.Glare = 0
 atmo.Haze = 1.7
@@ -2273,7 +2273,7 @@ function effetClient:FireAllClients(...)
 	self.evenement:FireAllClients(...)
 end
 
-local tableau = Instance.new("Configuration") -- Statut, Reste, Alarme, Quota, Livres, Argent, Libres, File…
+local tableau = Instance.new("Configuration") -- Statut, Reste, Alarme, Livres, Argent, Libres, File…
 tableau.Name = "PartieEnCours"
 tableau.Parent = game:GetService("ReplicatedStorage")
 
@@ -2743,7 +2743,7 @@ local function porterCosmetiques(joueur)
 		ancien:Destroy()
 	end
 	local calme = joueur:GetAttribute("EnPartie") ~= true
-	if calme and equipe.sac and equipe.dos ~= "dos_fusee" and perso:FindFirstChild("UpperTorso") then -- à la décharge, on montre son sac
+	if calme and equipe.sac and equipe.dos ~= "dos_fusee" and perso:FindFirstChild("UpperTorso") then -- au hall, on montre son sac
 		Catalogue.poserSac(perso, Catalogue.ParId[equipe.sac], joueur:GetAttribute("Classe") == "Carry" and 2.2 or 1.5, accrocher, "Cosmetiques")
 	end
 	Catalogue.annoncer(joueur, perso, equipe, calme)
@@ -3942,7 +3942,7 @@ local function jouerManche(joueurs, rng, maison)
 	local livres, argent, parts = manche.livres, manche.argent, manche.parts
 	local participants, surnoms = {}, nil
 	for _, j in joueurs do
-		if manche.intrus[j] ~= "parti" then -- qui a quitté reste tranquille à la décharge
+		if manche.intrus[j] ~= "parti" then -- qui a quitté reste tranquille au hall
 			table.insert(participants, j)
 		end
 	end

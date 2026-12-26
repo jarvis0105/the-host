@@ -51,7 +51,7 @@ workspace.DescendantAdded:Connect(ranger)
 for _, d in workspace:GetDescendants() do
 	ranger(d)
 end
--- L'image d'une partie : la lumière du lieu, sa brume, un grain de pellicule, et les néons en fin de vie. `lieu` est nil à la décharge.
+-- L'image d'une partie : la lumière du lieu, sa brume, un grain de pellicule, et les néons en fin de vie. `lieu` est nil au hall.
 local Lighting = game:GetService("Lighting")
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 local NOIR, hasard = rgb(24, 24, 32), Random.new()
@@ -268,7 +268,7 @@ function UI.prise(scene, debout, cause, perdu, action)
 	fond:Destroy()
 	boite:Destroy()
 end
--- Les boutons de l'écran de fin. Pour une fin de partie : rejouer tout de suite, la boutique, la décharge. Un cadeau n'a que « Continuer » et la boutique.
+-- Les boutons de l'écran de fin. Pour une fin de partie : rejouer tout de suite, la boutique, le hall. Un cadeau n'a que « Continuer » et la boutique.
 function UI.suites(parent, x, d, tenu, choisir)
 	local liste = not d.camp and { { "Continuer", C.JAUNE, 250, "" }, { "Boutique", C.CUIR, 180, "boutique" } }
 		or { { tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Rejouer", C.JAUNE, 230, "file" }, { "Boutique", C.CUIR, 160, "boutique" }, { "Hall", C.CUIR, 160, "" } }
@@ -2054,7 +2054,7 @@ local function humeurDe(c, t, dt)
 		c.sacVu = sac
 	end
 	if statut and statut ~= "actif" then
-		return "peur" -- à terre ou en cage
+		return "peur" -- à terre, ou pris
 	elseif t < (c.sursaut or 0) then
 		return "surprise"
 	elseif c.peur and c.peur > 0.55 and menace then

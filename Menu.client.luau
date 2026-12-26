@@ -231,7 +231,7 @@ pages.jouer = { "MA PARTIE", function(p)
 			action:FireServer("vote", { "Lieu", d[1] ~= "hasard" and d[1] })
 		end)
 	end
-	-- Qui : les quatre complices.
+	-- Qui : les quatre ratons.
 	local choisie = joueur:GetAttribute("Classe")
 	for id, d in CONFIG.Classes do
 		local b = filet(cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset((d.ordre - 1) * 213, 184), Size = UDim2.fromOffset(200, 96), BackgroundColor3 = P.ENCRE, BackgroundTransparency = 1 }))
@@ -1096,7 +1096,7 @@ local regard = etiquette(vote, "Regarder", "oeil", "L", UDim2.fromOffset(236, 52
 	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
 end, C.JAUNE)
 
--- À gauche : la partie (complice, rôle, difficulté, salon privé), et la vraie chance d'être tiré au sort, calculée par le serveur.
+-- À gauche : la partie (raton, rôle, difficulté, salon privé), et la vraie chance d'être tiré au sort, calculée par le serveur.
 local gaucheHall = groupe(Vector2.new(0, 0), UDim2.fromOffset(20, 178), UDim2.fromOffset(240, 230), 1.15)
 etiquette(gaucheHall, "Ma partie", "jouer", "P", UDim2.fromOffset(240, 52), UDim2.new(), function()
 	basculerPage("jouer")

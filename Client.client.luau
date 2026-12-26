@@ -635,7 +635,7 @@ function DANSES.chef(t, c) -- à quatre temps ; au grand final, les deux bras et
 	local x, y = math.sin(u * math.pi), math.abs(math.cos(u * math.pi))
 	return flechir({ Waist = A(-6 + fort * y * 16, x * 10, 0), Neck = A(6 + fort * 10 - y * 8, -x * 8, x * 5), LeftShoulder = A(76 + y * 40 * fort, 0, -20 - x * 26 * fort), RightShoulder = A(76 + y * 52, 0, 16 + x * 34), LeftElbow = A(60 - fort * 30), RightElbow = A(52 - y * 30) }, c, 12 + y * 12 * fort)
 end
--- Effets portés à la décharge, faits de petites pièces : { nombre, matière, mouvement(pièce, rang, corps, temps, c) }. Le serveur n'en demande jamais pendant une partie.
+-- Effets portés au hall, faits de petites pièces : { nombre, matière, mouvement(pièce, rang, corps, temps, c) }. Le serveur n'en demande jamais pendant une partie.
 local MIETTES = { rgb(214, 160, 92), rgb(176, 118, 62), rgb(236, 196, 132), rgb(206, 92, 78), rgb(94, 158, 178) }
 DANSES.effets = {
 	billets = { 27, "SmoothPlastic", UI.billets },
@@ -2778,7 +2778,7 @@ function EFFETS.attrape(proprio, debout, cause, perdu)
 		UI.surgir(scene, UI.traqueur(), SONS, CONFIG.Frayeurs, secouer)
 	end
 	if not enPartie() then
-		sens.basculer() -- la partie s'est finie pendant ce temps : la lumière de la décharge, pas celle de la maison
+		sens.basculer() -- la partie s'est finie pendant ce temps : la lumière du hall, pas celle de la maison
 	end
 	UI.taire(0.75)
 	UI.prise(scene, debout, cause, perdu, action)
@@ -4017,13 +4017,4 @@ do
 	end)
 end
 
--- Le mur de télés de la décharge grésille.
-task.spawn(function()
-	while true do
-		for _, t in not enPartie() and game:GetService("CollectionService"):GetTagged("Tele") or {} do
-			t.Transparency = math.random() < 0.15 and 0.75 or 0
-		end
-		task.wait(0.12)
-	end
-end)
 basculer()

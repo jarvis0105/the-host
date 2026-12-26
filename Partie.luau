@@ -3655,7 +3655,7 @@ return function(o)
 			end
 			if s == "actif" and h and e then
 				e.derniereposition = h.Position
-				-- La peur donne des jambes : il court, il s'éloigne d'un chasseur réveillé. Une embuscade reste muette.
+				-- La peur donne des jambes : il court, il s'éloigne d'un chasseur déjà parti. Une embuscade reste muette.
 				local loin, va = hp and (h.Position - hp.Position) or V(0, 0, 0), h.AssemblyLinearVelocity * V(1, 0, 1)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.gros and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
