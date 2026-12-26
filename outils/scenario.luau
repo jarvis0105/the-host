@@ -738,7 +738,10 @@ end
 do
 	local dit = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent
 	for _, j in { A, B } do j:SetAttribute("Lieu", nil) end
-	assert(Partie.prevu({ A }) == "Lieu au hasard", "sans vote, pas de lieu annoncé")
+	etat[A].faits.manche = 0
+	assert(Partie.prevu({ A }) == "Le manoir", "une première partie, sans vote : au manoir")
+	etat[A].faits.manche = 1
+	assert(Partie.prevu({ A }) == "Lieu au hasard", "ensuite, sans vote, pas de lieu annoncé")
 	do -- la roue : une emote pas achetée est refusée, une achetée passe, un signal part, et rien ne bouge dans une cachette
 		local e = etat[A]
 		local avant = { e.possede.emote_dodo, e.equipe.emote }

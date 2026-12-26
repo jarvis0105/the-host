@@ -1861,8 +1861,17 @@ return function(o)
 		table.sort(meilleurs)
 		return meilleurs[rng:NextInteger(1, #meilleurs)], haut > 0, #meilleurs == 1
 	end
+	local function lieuDe(joueurs, rng) -- sans aucun vote, une toute première partie se joue au manoir : une vraie maison, plus facile à lire qu'un labyrinthe
+		local id, vote, sur = voter(joueurs, "Lieu", CONFIG.Lieux, rng)
+		for _, j in vote and {} or joueurs do
+			if (etat[j].faits.manche or 0) == 0 then
+				return "manoir", true
+			end
+		end
+		return id, sur
+	end
 	function P.prevu(joueurs) -- le lieu qui partirait maintenant, affiché pendant l'attente
-		local id, _, sur = voter(joueurs, "Lieu", CONFIG.Lieux, Random.new())
+		local id, sur = lieuDe(joueurs, Random.new())
 		return sur and CONFIG.Lieux[id].nom or "Lieu au hasard"
 	end
 	P.lieu, P.contrat, P.duree = "manoir", {}, 14
@@ -1936,7 +1945,7 @@ return function(o)
 		tableau:SetAttribute("Gele", nil)
 		tableau:SetAttribute("Diff", diff)
 		if not maison.lieu then -- déjà choisi si un départ vient d'être annulé
-			maison.lieu = secours or voter(joueurs, "Lieu", CONFIG.Lieux, rng)
+			maison.lieu = secours or lieuDe(joueurs, rng)
 			P.lieu = maison.lieu -- avant le décor : certains décors regardent qui habite là
 			local meteo = CONFIG.meteo(P.lieu, math.random())
 			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes

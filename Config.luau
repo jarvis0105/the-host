@@ -2130,6 +2130,13 @@ Se relever|Get up
 Se relever  [E]|Get up  [E]
 Regarder|Watch
 Regarder  [L]|Watch  [L]
+Arrêter|Stop
+Inviter|Invite
+Insaisissable|Uncatchable
+1 voix|1 vote
+Avec un ami : +{n} % de pièces|With a friend: +{n}% coins
+Arrêter  [L]|Stop  [L]
+La nuit s'arrête ici|The night ends here
 Ton sac est tombé là-bas : ${n}|Your bag dropped back there: ${n}
 Tu regardes la suite avec les autres|You watch the rest with the others
 pris|caught

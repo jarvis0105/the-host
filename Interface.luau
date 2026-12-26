@@ -183,7 +183,10 @@ end
 -- Rend la main quand le joueur a choisi, quand le serveur a tranché à sa place, ou au bout de trois secondes s'il est éliminé.
 function UI.prise(scene, debout, cause, perdu, action)
 	local joueur, S = Players.LocalPlayer, game:GetService("UserInputService")
-	local qui = UI.traqueur()
+	local qui, seul = UI.traqueur(), true -- seul : personne d'autre à regarder
+	for _, j in Players:GetPlayers() do
+		seul = seul and (j == joueur or not j:GetAttribute("EnPartie") or j:GetAttribute("Role") ~= "intrus")
+	end
 	local parole = (CONFIG.Paroles[qui] or CONFIG.Paroles.cerf).fin
 	task.wait(0.8) -- plus rien, ni image ni son : le vide après le cri
 	if parole > 0 then
@@ -233,7 +236,8 @@ function UI.prise(scene, debout, cause, perdu, action)
 		local b = UI.bouton(mots, clavier and "Se relever  [E]" or "Se relever", C.JAUNE, UDim2.fromOffset(290, 70), UDim2.fromOffset(0, 292), function()
 			choisir("relever")
 		end)
-		UI.bouton(mots, clavier and "Regarder  [L]" or "Regarder", C.CUIR, UDim2.fromOffset(250, 70), UDim2.fromOffset(310, 292), function()
+		local autre = seul and "Arrêter" or "Regarder"
+		UI.bouton(mots, clavier and autre .. "  [L]" or autre, C.CUIR, UDim2.fromOffset(250, 70), UDim2.fromOffset(310, 292), function()
 			choisir("regarder")
 		end)
 		if appareil == 2 then
@@ -246,7 +250,7 @@ function UI.prise(scene, debout, cause, perdu, action)
 		end)
 		UI.animer(UI.cadre(mots, { Position = UDim2.fromOffset(0, 376), Size = UDim2.fromOffset(290, 3), BackgroundColor3 = UI.H.JAUNE, ZIndex = 7 }), limite - os.clock(), { Size = UDim2.fromOffset(0, 3) }, Enum.EasingStyle.Linear) -- sans réponse, on se relève
 	else
-		ligne("Tu regardes la suite avec les autres", def and 240 or 170, 20, UI.H.CENDRE)
+		ligne(seul and "La nuit s'arrête ici" or "Tu regardes la suite avec les autres", def and 240 or 170, 20, UI.H.CENDRE)
 	end
 	local vu = os.clock()
 	while os.clock() < limite + (debout and 2 or 0) do
