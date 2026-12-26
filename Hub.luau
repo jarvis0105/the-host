@@ -275,7 +275,7 @@ local function place(o)
 		statue("intrus", "Chaos", nil, ici(x - 6.6, 0.3, -14, 80), 1.15, "bricoleur")
 
 		local tache = ecriteau(ici(x - 0.9, 8, 4, -90), 12, 9, "TÂCHES DU JOUR\n\nTrois missions,\ntrois récompenses", 66, C(60, 40, 28), C(176, 138, 92))
-		tache.Parent.Parent.Material, tache.Parent.LightInfluence = M.Cork, 1
+		tache.Parent.Parent.Material, tache.Parent.LightInfluence = M.Cardboard, 1
 		for k = -1, 1 do -- punaisées dessous
 			vu(V(2.4, 1.8, 0.1), ici(x - 1.15, 4.6, 4 + k * 3.4, -90) * CFrame.Angles(0, 0, math.rad(k * 5)), C(206, 186, 146), M.Cardboard)
 			vu(V(0.3, 0.3, 0.16), ici(x - 1.25, 5.3, 4 + k * 3.4, -90), C(150, 24, 32), M.Metal)
