@@ -1,4 +1,4 @@
--- Trash Bandits — tout le décor construit en blocs : la grande salle du hub, et le kit de meubles de la maison (à la fin). À mettre dans ServerScriptService (ModuleScript nommé Hub).
+-- Trash Bandits — tout le décor construit en blocs : la place, et le kit de meubles de la maison (à la fin). À mettre dans ServerScriptService (ModuleScript nommé Hub).
 -- Le hub : une seule grande salle de manoir, cent studs sur soixante-dix, trente de haut. On y arrive face au nord : la porte de la maison entre deux escaliers, la galerie et le vitrail au-dessus.
 -- À l'ouest la boutique, à l'est la garde-robe, les tâches et le classement, au sud le feu. Une statue par chasseur : on y vote pour son lieu. Rien d'autre : pas de bibelots.
 -- Les boîtes posées par `objet` laissent la place aux objets sculptés (Salon.habillerHall) et ne gardent que leurs collisions.
