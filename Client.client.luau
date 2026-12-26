@@ -1625,7 +1625,7 @@ local function majTactile()
 		end
 	end
 	for _, t in tactiles do
-		t[1].Visible = tactile and (enPartie() and (t[2] == nil or t[2] == role()) and not (role() == "intrus" and (t[1].Name == "Danser" or t[1].Name == "Frapper" and not joueur:GetAttribute("Projectile"))) or t[1].Name == "Danser" and not enPartie()) -- la roue des emotes, à la décharge aussi
+		t[1].Visible = tactile and enPartie() and (t[2] == nil or t[2] == role()) and not (role() == "intrus" and (t[1].Name == "Danser" or t[1].Name == "Frapper" and not joueur:GetAttribute("Projectile"))) -- au hall, la roue des emotes a son étiquette
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
@@ -1884,13 +1884,14 @@ end)
 
 ---------------------------------------------------------------- Regarder la partie en cours (depuis la place)
 
+local tableauVue = ReplicatedStorage:WaitForChild("PartieEnCours")
 local barreVue = cadre(jeu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(420, 54), BackgroundTransparency = 1, Visible = false })
 local cible, nomCible = nil, nil
-local function candidats()
+local function candidats() -- ceux qui tiennent encore, puis le chasseur si c'est un joueur
 	local l = {}
 	for _, j in Players:GetPlayers() do
-		if j ~= joueur and j:GetAttribute("EnPartie") == true and j.Character then
-			table.insert(l, j)
+		if j ~= joueur and j:GetAttribute("EnPartie") == true and j.Character and j:GetAttribute("Statut") ~= "choix" then
+			table.insert(l, j:GetAttribute("Role") == "intrus" and 1 or #l + 1, j)
 		end
 	end
 	return l
@@ -1901,7 +1902,7 @@ local function regarder(j)
 	if sujet then
 		camera.CameraSubject = sujet
 	end
-	nomCible.Text = j and j.DisplayName or "Regarder la partie"
+	nomCible.Text = j and j.DisplayName or "Retour au hall"
 end
 local function tourner(sens)
 	local l = candidats()
@@ -1913,11 +1914,7 @@ bouton(barreVue, "", SANG, UDim2.fromOffset(54, 54), nil, function()
 	tourner(-1)
 end, "gauche")
 local _, etiquetteVue = bouton(barreVue, " ", CUIR, UDim2.fromOffset(280, 54), UDim2.fromOffset(70, 0), function()
-	if cible then
-		regarder(nil) -- un clic sur le nom : retour à la place
-	else
-		tourner(1)
-	end
+	joueur:SetAttribute("Regarde", nil) -- un clic sur le nom : retour au hall
 end, "oeil")
 nomCible = etiquetteVue
 bouton(barreVue, "", SANG, UDim2.fromOffset(54, 54), UDim2.fromOffset(366, 0), function()
@@ -1932,13 +1929,33 @@ for a, sens in { [vuePrecedente] = -1, [vueSuivante] = 1 } do
 end
 UI.fantome(barreVue, action)
 regarder(nil)
+-- Regarder : au hall avec le bouton ou L (script Menu, attribut « Regarde ») ; tout seul quand on est éliminé.
+joueur:GetAttributeChangedSignal("Regarde"):Connect(function()
+	local oui = joueur:GetAttribute("Regarde") == true
+	barreVue.Visible = oui
+	regarder(oui and candidats()[1] or nil)
+	if sens.basculer then
+		sens.basculer()
+	end
+end)
 task.spawn(function()
+	local dejaVu = false -- une fois par partie : s'il rentre au hall, on le laisse tranquille
 	while true do
-		barreVue.Visible = not enPartie() and #candidats() > 0
-		if cible and (not cible.Parent or cible:GetAttribute("EnPartie") ~= true) then
-			regarder(barreVue.Visible and candidats()[1] or nil)
+		task.wait(0.4)
+		local enCours, l = tableauVue:GetAttribute("EnManche") == true, candidats()
+		if not enCours then
+			dejaVu = false
 		end
-		task.wait(0.5)
+		if joueur:GetAttribute("Regarde") then
+			if not enCours or enPartie() or not l[1] then
+				joueur:SetAttribute("Regarde", nil)
+			elseif not table.find(l, cible) then -- il est pris : au suivant
+				regarder(l[1])
+			end
+		elseif enCours and not dejaVu and not enPartie() and joueur:GetAttribute("Statut") == "attrape" and l[1] and not joueur:GetAttribute("Film") then
+			dejaVu = true
+			joueur:SetAttribute("Regarde", true)
+		end
 	end
 end)
 
@@ -1958,6 +1975,9 @@ local function flash(couleur, depart, duree)
 end
 
 local bilan = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1000, 600), BackgroundTransparency = 1, Visible = false })
+bilan:GetPropertyChangedSignal("Visible"):Connect(function() -- seul au hall, le départ attend qu'on l'ait lu (script Menu)
+	joueur:SetAttribute("Bilan", bilan.Visible or nil)
+end)
 adapterA(bilan)
 
 -- Caché : deux battants à persiennes se referment, on épie entre les lattes. Les vraies portes deviennent invisibles pour soi.
@@ -2835,8 +2855,8 @@ function EFFETS.bilan(d)
 		texte(bilan, "Il restait " .. d.reste .. " s à tenir", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
 	end
 	local tenu = d.nuits and not perdu -- les nuits de suite : la suivante est à un bouton
-	if d.nuits then
-		texte(bilan, tenu and "Nuits tenues de suite : " .. d.nuits .. ". Record : " .. d.record or "Tu retombes à la nuit " .. d.nuits + 1, UDim2.fromOffset(700, 24), UDim2.fromOffset(150 + x, perdu and 274 or 252), perdu and 16 or 22, perdu and OS or JAUNE).ZIndex = 2
+	if tenu then
+		texte(bilan, "Nuits tenues de suite : " .. d.nuits .. ". Record : " .. d.record, UDim2.fromOffset(700, 24), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
 	end
 	if d.surnoms then -- ce que chacun a fait de sa nuit, en deux colonnes ; sa propre ligne en jaune
 		local seul, rangs = #d.surnoms == 1, math.ceil(#d.surnoms / 2)
@@ -2864,7 +2884,7 @@ function EFFETS.bilan(d)
 	if d.butin then
 		texte(plaque, d.butin, UDim2.fromOffset(330, 25), UDim2.fromOffset(15, 62), 22, UI.P.PASSE, UI.CORPS)
 		if d.battu then
-			UI.tampon(plaque, "RECORD", 24, UDim2.fromOffset(318, 24), UI.P.ROUGE, 12)
+			UI.tampon(plaque, "RECORD", 19, UDim2.fromOffset(312, 24), UI.P.ROUGE, 11, 88)
 		end
 		if d.meilleur and d.meilleur > 0 then
 			texte(plaque, "Ton record : $" .. d.meilleur, UDim2.fromOffset(330, 20), UDim2.fromOffset(15, 88), 18, d.battu and UI.P.ROUGE or UI.P.PASSE, UI.CORPS)
@@ -3021,13 +3041,13 @@ local function penombre() -- et toute la lumière du lieu avec (UI.ambiance)
 	local m = workspace:FindFirstChild("Maison")
 	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
 	local noir = m and m:GetAttribute("Noir")
-	UI.ambiance(enPartie() and (lieu or "manoir") or nil, noir)
+	UI.ambiance((enPartie() or joueur:GetAttribute("Regarde")) and (lieu or "manoir") or nil, noir)
 	return UI.penombre(lieu, noir)
 end
 workspace.ChildAdded:Connect(function(m)
 	if m.Name == "Maison" then
 		m:GetAttributeChangedSignal("Noir"):Connect(function()
-			if enPartie() then
+			if enPartie() or joueur:GetAttribute("Regarde") then
 				animer(Lighting, 0.4, { Ambient = penombre() })
 			end
 		end)
@@ -3035,7 +3055,8 @@ workspace.ChildAdded:Connect(function(m)
 end)
 local function basculer()
 	local dedans = enPartie()
-	viseur.Visible, vignette.Visible = dedans, dedans
+	local voit = dedans or joueur:GetAttribute("Regarde") == true -- la lumière de la maison vaut aussi pour qui la regarde
+	viseur.Visible, vignette.Visible = dedans, voit
 	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
 	for d, chez in exterieur do
 		d.Parent = not dedans and chez or nil
@@ -3044,10 +3065,10 @@ local function basculer()
 		sens[dedans and "entrer" or "sortir"]()
 	end
 	hanter()
-	profondeur.Enabled = not dedans
-	Lighting.Brightness = dedans and 0 or soleil
+	profondeur.Enabled = not voit
+	Lighting.Brightness = voit and 0 or soleil
 	local fond = penombre()
-	Lighting.Ambient = dedans and fond or ambiance
+	Lighting.Ambient = voit and fond or ambiance
 	animer(vent, 2, { Volume = dedans and sens.vent or 0 })
 	if not dedans then
 		for _, h in scene:GetChildren() do
@@ -3060,7 +3081,7 @@ local function basculer()
 		cible = nil
 		regarder(nil)
 	end
-	animer(filtre, 0.8, dedans and { TintColor = lieu == "chateau" and rgb(248, 241, 244) or rgb(255, 240, 216), Contrast = lieu == "chateau" and 0.14 or 0.22, Saturation = lieu == "backrooms" and 0.06 or 0.2 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
+	animer(filtre, 0.8, voit and { TintColor = lieu == "chateau" and rgb(248, 241, 244) or rgb(255, 240, 216), Contrast = lieu == "chateau" and 0.14 or 0.22, Saturation = lieu == "backrooms" and 0.06 or 0.2 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
 	majMusique()
 	majTactile()
 end

@@ -203,10 +203,6 @@ for _, a in { "Debutant", "Consigne", "Sac", "SacMax" } do
 	joueur:GetAttributeChangedSignal(a):Connect(majEtape)
 end
 
--- Hors manche : une ligne d'état, dans le style de la place.
-local statut = UI.feuille(commun, UDim2.fromOffset(440, 44), UDim2.new(0.5, 0, 0, 10), Vector2.new(0.5, 0))
-local statutTexte = UI.texte(statut, "", UDim2.new(1, -28, 0.7, 0), UDim2.new(0, 14, 0.17, 0), 25, UI.P.ENCRE, UI.HUD)
-
 -- Une seule ligne d'alerte, sous l'étape : elle arrive avec un petit rebond et s'efface.
 local alerte = groupe(commun, UDim2.fromOffset(720, 40), UDim2.new(0.5, 0, 0, 160))
 alerte.Visible = false
@@ -875,7 +871,8 @@ local function basculer()
 		majLueurs(nil)
 	end
 	nuit.Enabled = dedans
-	haut.Visible, bandes[0].Visible, bandes[1].Visible, statut.Visible = dedans, dedans, dedans, not dedans and statutTexte.Text ~= "" and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
+	haut.Visible = dedans or joueur:GetAttribute("Regarde") == true -- qui regarde voit le temps et le butin
+	bandes[0].Visible, bandes[1].Visible = dedans, dedans
 	sommeVue = tableau:GetAttribute("Argent") or 0
 	task.spawn(majButins)
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
@@ -927,18 +924,8 @@ end
 au("EnPartie", basculer)
 au("Role", basculer)
 au("Film", basculer)
+au("Regarde", basculer)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
-local function majStatut()
-	local d = tableau:GetAttribute("Depart")
-	statutTexte.Text = d and "DÉPART DANS " .. d .. " · " .. (tableau:GetAttribute("Prevu") or "") or tableau:GetAttribute("EnManche") and "Partie en cours : la prochaine arrive" or tableau:GetAttribute("Statut") or ""
-	statutTexte.TextColor3 = d and UI.P.ROUGE or UI.P.ENCRE
-	statut.Visible = statutTexte.Text ~= "" and not haut.Visible and not joueur:GetAttribute("Film") and not joueur:GetAttribute("Fenetre")
-end
-joueur:GetAttributeChangedSignal("Fenetre"):Connect(majStatut) -- hors partie, le bandeau du haut laisse la place à la fenêtre ouverte, et disparaît quand il n'a rien à dire
-for _, a in { "Statut", "Depart", "EnManche", "Prevu" } do
-	tableau:GetAttributeChangedSignal(a):Connect(majStatut)
-end
-majStatut()
 tableau:GetAttributeChangedSignal("Reste"):Connect(function()
 	local reste = tableau:GetAttribute("Reste") or 0
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)

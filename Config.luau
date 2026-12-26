@@ -180,7 +180,7 @@ local CONFIG = {
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
-		attenteSeul = 3, -- secondes à attendre un autre joueur avant de lancer une partie seul
+		attenteSeul = 2, -- secondes à attendre un autre joueur avant de lancer le compte à rebours seul
 		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
 		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
@@ -292,7 +292,7 @@ local CONFIG = {
 		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin" },
 		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille les tiroirs en silence" },
 	},
-	CompteARebours = 10, -- dans le cercle de lumière
+	Entracte = { seul = 8, plusieurs = 20 }, -- secondes au hall entre deux parties, le temps de voter ; seul, il attend qu'on ait fermé sa fenêtre
 	PiecesTiroir = 15,
 	DureeCapture = 4.4, -- le jumpscare
 	-- Pourquoi on s'est fait prendre : { ce que le serveur a vraiment constaté, le conseil }. Affiché après le jumpscare. Rien si on ne sait pas. {touche} : celle de l'appareil.

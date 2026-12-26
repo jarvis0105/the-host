@@ -195,9 +195,11 @@ function UI.prise(scene, debout, cause, perdu, action)
 	if vue then
 		vue.ZIndex = 4
 	end
-	local mots = UI.cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.72 or 0.5, 0.5), Size = UDim2.fromOffset(560, 420), BackgroundTransparency = 1, ZIndex = 6 })
-	UI.adapter(mots)
 	local appareil = S.PreferredInput == Enum.PreferredInput.Touch and 3 or S.PreferredInput == Enum.PreferredInput.Gamepad and 2 or 1
+	local boite = UI.cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.72 or 0.5, 0.5), Size = UDim2.fromOffset(560, 420), BackgroundTransparency = 1, ZIndex = 6 })
+	UI.adapter(boite)
+	local mots, doigt = UI.cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 6 }), Instance.new("UIScale")
+	doigt.Scale, doigt.Parent = appareil == 3 and 1.5 or 1, mots -- au doigt, des boutons à la taille du pouce
 	local function ligne(texte, y, taille, couleur)
 		local l = UI.texte(mots, texte, UDim2.fromOffset(560, taille + 8), UDim2.fromOffset(0, y), taille, couleur, UI.HUD)
 		l.ZIndex = 7
@@ -260,7 +262,7 @@ function UI.prise(scene, debout, cause, perdu, action)
 		touches:Disconnect()
 	end
 	fond:Destroy()
-	mots:Destroy()
+	boite:Destroy()
 end
 -- Les boutons de l'écran de fin. Pour une fin de partie : rejouer tout de suite, la boutique, la décharge. Un cadeau n'a que « Continuer » et la boutique.
 function UI.suites(parent, x, d, tenu, choisir)

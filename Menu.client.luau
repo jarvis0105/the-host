@@ -104,6 +104,15 @@ local dessinPage = icone(fenetre, "", 32, UDim2.fromOffset(46, 23))
 local titrePage = gauche(texte(fenetre, "", UDim2.fromOffset(326, 38), UDim2.fromOffset(76, 6), 33))
 local corps = cadre(fenetre, { Position = UDim2.fromOffset(20, 70), Size = UDim2.new(1, -40, 1, -86), BackgroundTransparency = 1 })
 local generation = 0 -- une page remplacée n'écrit plus rien
+local occupe = false
+local function majOccupe() -- seul dans le hall, le départ attend qu'on ait fini de lire : une fenêtre, ou le bilan
+	local oui = ouverte ~= nil or joueur:GetAttribute("Bilan") == true
+	if oui ~= occupe then
+		occupe = oui
+		action:FireServer("occupe", oui)
+	end
+end
+joueur:GetAttributeChangedSignal("Bilan"):Connect(majOccupe)
 local function fermer()
 	ouverte = nil
 	generation += 1
@@ -111,6 +120,7 @@ local function fermer()
 	joueur:SetAttribute("Fenetre", nil) -- lu par le HUD : son bandeau s'efface derrière une fenêtre
 	argent.Parent, argent.Position = accueil, UDim2.new(1, -216, 0, 14)
 	GuiService.SelectedObject = nil
+	majOccupe()
 end
 local fermeture = bouton(fenetre, "", C.CUIR, UDim2.fromOffset(44, 38), UDim2.new(1, -44, 0, 0), fermer, "croix")
 fermeture.Modal = true -- en partie, la vue à la première personne tient la souris : une fenêtre ouverte la rend
@@ -127,6 +137,7 @@ local function ouvrir(nom)
 		return
 	end
 	ouverte = nom
+	majOccupe()
 	vider()
 	titrePage.Text, fenetre.Visible, ombre.Visible, pied.Visible = p[1], true, true, false
 	joueur:SetAttribute("Fenetre", true)
@@ -183,7 +194,7 @@ local function ordonner(liste) -- { au hasard, puis les entrées de Config dans 
 	return t
 end
 local MARQUEUR = Font.fromEnum(Enum.Font.PermanentMarker) -- écrit à la main au bas des photos, nulle part ailleurs
-pages.jouer = { "JOUER", function(p)
+pages.jouer = { "MA PARTIE", function(p)
 	-- Où : quatre photos de repérage. La bonne est surlignée, un trombone dessus.
 	local lieux, voulu = ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard"
 	table.insert(lieux, 1, { "hasard", "Au hasard" })
@@ -247,7 +258,7 @@ pages.jouer = { "JOUER", function(p)
 		action:FireServer("vote", { "Difficulte", v })
 	end)
 	local enFile = joueur:GetAttribute("EnFile") == true
-	bouton(p, enFile and "Quitter la file" or "Trouver une partie", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(413, 78), UDim2.fromOffset(0, 350), function()
+	bouton(p, enFile and "Je fais une pause" or "Je joue", enFile and C.CUIR or C.JAUNE, UDim2.fromOffset(413, 78), UDim2.fromOffset(0, 350), function()
 		action:FireServer("file", not enFile)
 	end, enFile and "croix" or "jouer")
 	local gain = CONFIG.Difficultes[difficulte].gains
@@ -621,7 +632,7 @@ local function pageTalents(p, i)
 		bouton(tete, "Tout reprendre", C.CUIR, UDim2.fromOffset(170, 42), UDim2.fromOffset(658, 8), demande("talent", ""))
 	end
 end
-pages.quetes = { "QUÊTES", function(p)
+pages.quetes = { "TÂCHES", function(p)
 	local i = demander()
 	if not i then
 		return
@@ -763,8 +774,7 @@ pages.tuto = { "COMMENT JOUER", function(p)
 	if leconA == 0 then
 		bouton(p, "Jouer", C.JAUNE, UDim2.fromOffset(300, 70), UDim2.fromOffset(536, 418), function()
 			leconA = 1
-			action:FireServer("file", true) -- dans la file tout de suite, sans choisir ni lieu ni difficulté ; la fenêtre se ferme quand le serveur a répondu
-			fermer()
+			fermer() -- il joue déjà : tout le hall part ensemble
 		end, "jouer")
 		bouton(p, "Les règles", C.CUIR, UDim2.fromOffset(180, 58), UDim2.fromOffset(340, 424), function()
 			aller(1)
@@ -776,11 +786,7 @@ pages.tuto = { "COMMENT JOUER", function(p)
 			aller(leconA + 1)
 		else
 			leconA = 1
-			if enPartie then
-				fermer()
-			else
-				ouvrir("jouer")
-			end
+			fermer()
 		end
 	end)
 	bouton(p, leconA > 1 and "Retour" or "Passer", C.CUIR, UDim2.fromOffset(150, 58), UDim2.fromOffset(472, 428), function()
@@ -1023,52 +1029,133 @@ function basculerPage(page)
 		ouvrir(page)
 	end
 end
--- Le menu : un seul bloc, une ligne par page. { mot, icône, page }
-local menu = cadre(pied, { Size = UDim2.fromOffset(262, 300), BackgroundTransparency = 1 })
-local echelleMenu, neuf = Instance.new("UIScale"), nil
-echelleMenu.Parent = menu
-local lignes = {}
-for k, d in { { "Jouer", "jouer", "jouer" }, { "Boutique", "h_boutique", "boutique" }, { "Inventaire", "h_sacados", "inventaire" }, { "Quêtes", "h_quete", "quetes" }, { "Paramètres", "h_rouage", "reglages" } } do
-	local b = bouton(menu, d[1], k == 1 and C.JAUNE or C.CUIR, UDim2.fromOffset(k == 1 and 262 or 216, k == 1 and 64 or 48), nil, function()
-		if d[3] == "boutique" then
+-- L'écran du hall. En haut, où l'on va et quand ; en bas, trois étiquettes ; à gauche la partie et la chance d'être le chasseur ; à droite les emotes et les amis.
+-- Chaque touche est écrite sur son étiquette, au clavier seulement.
+local capuchons, groupes = {}, {}
+local function groupe(ancre, position, taille, doigt) -- doigt : son échelle au téléphone
+	local g, e = cadre(pied, { AnchorPoint = ancre, Position = position, Size = taille, BackgroundTransparency = 1 }), Instance.new("UIScale")
+	e.Parent = g
+	table.insert(groupes, { e, doigt, g, position })
+	return g
+end
+local function etiquette(parent, mot, dessin, lettre, taille, position, surClic, couleur)
+	local b, t = bouton(parent, mot, couleur or C.CUIR, taille, position, surClic, dessin)
+	if lettre then
+		t.Size += UDim2.fromOffset(-32, 0)
+		local c = cadre(b, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -9, 0.5, 0), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(231, 226, 214), ZIndex = 3 })
+		arrondir(c, 4, 0)
+		texte(c, lettre, UDim2.fromScale(1, 1), UDim2.new(), 21, P.ENCRE, UI.GRAS).ZIndex = 4
+		table.insert(capuchons, c)
+	end
+	return b, t
+end
+local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(704, 56), 1.3)
+local neuf
+for k, d in { { "Inventaire", "h_sacados", "I", "inventaire" }, { "Boutique", "h_boutique", "G", "boutique" }, { "Tâches", "h_quete", "T", "quetes" } } do
+	local b = etiquette(bas, d[1], d[2], d[3], UDim2.fromOffset(228, 56), UDim2.fromOffset((k - 1) * 238, 0), function()
+		if d[4] == "boutique" then
 			neuf.Visible = false
 		end
-		basculerPage(d[3])
-	end, d[2])
-	b.Rotation = ({ -1.2, 0.5, -0.4, 0.7, -0.6 })[k] -- collées à la main
-	for _, x in b:GetChildren() do
-		if x:IsA("TextLabel") then
-			gauche(x)
-		end
-	end
-	lignes[k] = b
-	if d[3] == "boutique" then -- jusqu'à la première visite
-		neuf = cadre(b, { Position = UDim2.new(1, -22, 0.5, -6), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.SANG })
+		basculerPage(d[4])
+	end)
+	b.Rotation = ({ -0.6, 0.4, -0.3 })[k] -- collées à la main
+	if d[4] == "boutique" then -- jusqu'à la première visite
+		neuf = cadre(b, { Position = UDim2.new(0, -5, 0, -5), Size = UDim2.fromOffset(13, 13), BackgroundColor3 = C.SANG })
 		arrondir(neuf, 6, 0)
 		neuf.ZIndex = 3
 	end
 end
--- Avant le premier objet livré : jouer, la boutique, les paramètres. Inventaire et quêtes arrivent ensuite, quand ils veulent dire quelque chose.
-local function trierMenu()
-	local rang = 0
-	for k, b in lignes do
-		b.Visible = total.Value > 0 or k ~= 3 and k ~= 4
-		if b.Visible then
-			b.Position = UDim2.fromOffset(0, rang == 0 and 0 or 18 + rang * 57)
-			rang += 1
-		end
+
+-- En haut : trois photos, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 12), UDim2.fromOffset(536, 190), 1.2)
+local _, voteMot = UI.bande(vote, "", 26, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0), UI.R.NOIR)
+local photos = {}
+for k, d in ordonner(CONFIG.Lieux) do
+	local b, vue = cliche(vote, UDim2.fromOffset(168, 134), UDim2.fromOffset((k - 1) * 184, 52), UDim2.new(1, -16, 0, 88))
+	b.Rotation = ({ -1.1, 0.6, 1.2 })[k]
+	local ciel = cadre(vue, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.15 })
+	UI.degrade(ciel, CIEL[d[1]][1], CIEL[d[1]][2])
+	UI.objet(vue, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromScale(1, 1), UDim2.new())
+	local fluo = UI.surligner(b, UDim2.fromOffset(150, 28), UDim2.fromOffset(9, 100))
+	texte(b, d[2], UDim2.new(1, -20, 0, 27), UDim2.fromOffset(10, 101), 23, P.ENCRE, MARQUEUR)
+	local f, mot = UI.bande(b, "1 voix", 16, UDim2.fromOffset(14, 70), nil, UI.R.JAUNE)
+	f.ZIndex = 3
+	local clic = cadre(b, { Classe = "TextButton", Text = "", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 5 })
+	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
+		clic[signal]:Connect(function()
+			animer(b, 0.12, { BackgroundColor3 = oui and Color3.fromRGB(255, 250, 238) or Color3.fromRGB(231, 226, 214) })
+		end)
 	end
+	clic.Activated:Connect(function()
+		UI.son(88442833509532, 0.5)
+		action:FireServer("vote", { "Lieu", joueur:GetAttribute("Lieu") ~= d[1] and d[1] }) -- un second clic retire sa voix
+	end)
+	photos[d[1]] = { b, fluo, f, mot }
 end
-total.Changed:Connect(trierMenu)
-trierMenu()
--- Le micro, à côté du nom. Point vert : on t'entend ; gris : coupé ou absent.
-local voixBouton = bouton(pied, "", C.CUIR, UDim2.fromOffset(44, 44), UDim2.fromOffset(372, 18), function()
+local regard = etiquette(vote, "Regarder", "oeil", "L", UDim2.fromOffset(236, 52), UDim2.fromOffset(150, 52), function()
+	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
+end, C.JAUNE)
+
+-- À gauche : la partie (complice, rôle, difficulté, salon privé), et la vraie chance d'être tiré au sort, calculée par le serveur.
+local gaucheHall = groupe(Vector2.new(0, 0), UDim2.fromOffset(20, 178), UDim2.fromOffset(240, 230), 1.15)
+etiquette(gaucheHall, "Ma partie", "jouer", "P", UDim2.fromOffset(240, 52), UDim2.new(), function()
+	basculerPage("jouer")
+end)
+local chance = feuille(gaucheHall, UDim2.fromOffset(240, 158), UDim2.fromOffset(0, 68))
+chance.Rotation = -0.8
+icone(chance, "cerf", 40, UDim2.fromOffset(34, 40))
+local chanceDit = gauche(petit(chance, "Ta chance d'être le chasseur", UDim2.fromOffset(160, 50), UDim2.fromOffset(66, 14), 20, P.ENCRE))
+local chanceMot = texte(chance, "", UDim2.fromOffset(200, 48), UDim2.fromOffset(20, 60), 46, P.ROUGE)
+local sur = 0 -- jusqu'à quand un second clic achète
+local ticket
+for _, a in Catalogue.Articles do
+	ticket = a.id == "ticket" and a or ticket
+end
+local prochainBouton, prochainMot
+prochainBouton, prochainMot = bouton(chance, "Être le prochain", C.CUIR, UDim2.fromOffset(212, 38), UDim2.fromOffset(14, 110), function()
+	if os.clock() > sur then -- deux clics : le premier dit le prix
+		sur = os.clock() + 3
+		prochainMot.Text = ticket.prix .. " pièces ?"
+		task.delay(3.1, function()
+			if os.clock() > sur then
+				prochainMot.Text = "Être le prochain"
+			end
+		end)
+	else
+		sur = 0
+		prochainMot.Text = "Être le prochain"
+		action:FireServer("article", "ticket")
+	end
+end)
+
+-- À droite : les réglages et la pause en haut, les emotes et les amis au milieu.
+local coin = groupe(Vector2.new(1, 0), UDim2.new(1, -20, 0, 152), UDim2.fromOffset(196, 48), 1.15)
+etiquette(coin, "", "h_rouage", nil, UDim2.fromOffset(48, 48), UDim2.fromOffset(148, 0), function()
+	basculerPage("reglages")
+end)
+local afk, afkMot = etiquette(coin, "Pause", nil, nil, UDim2.fromOffset(136, 48), UDim2.new(), function()
+	action:FireServer("file", joueur:GetAttribute("EnFile") ~= true)
+end)
+local droite = groupe(Vector2.new(1, 0.5), UDim2.new(1, -20, 0.5, 20), UDim2.fromOffset(228, 168), 1.15)
+etiquette(droite, "Emotes", "danse", "B", UDim2.fromOffset(228, 50), UDim2.new(), function()
+	UI.roue(true)
+end)
+etiquette(droite, "Inviter", "raton", nil, UDim2.fromOffset(228, 50), UDim2.fromOffset(0, 60), function()
+	if not UI.inviter() then
+		UI.son(9118027586, 0.3)
+	end
+end)
+local prime = feuille(droite, UDim2.fromOffset(228, 38), UDim2.fromOffset(0, 118))
+petit(prime, "Avec un ami : +" .. math.round(CONFIG.BonusAmi * 100) .. " % de pièces", UDim2.fromOffset(212, 26), UDim2.fromOffset(8, 6), 19, P.ENCRE)
+
+-- Le micro, sous la fiche. Point vert : on t'entend ; gris : coupé ou absent.
+local voixBouton = bouton(pied, "", C.CUIR, UDim2.fromOffset(44, 40), UDim2.fromOffset(20, 126), function()
 	basculerPage("vocal")
 end, "micro")
 local voixPoint = cadre(voixBouton, { Position = UDim2.new(1, -12, 0, 0), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = C.ETEINT })
 arrondir(voixPoint, 6, 0)
 
--- En bas à gauche, le passe VIP : son seul avantage, écrit en clair. Caché quand on l'a.
+-- Le passe VIP, en bas à gauche : son seul avantage, écrit en clair. Seulement s'il est en vente, et tant qu'on ne l'a pas.
 local vip = cadre(pied, { Size = UDim2.fromOffset(340, 100), Position = UDim2.new(0, 20, 1, -14), AnchorPoint = Vector2.new(0, 1), BackgroundTransparency = 1 })
 UI.matiere(vip, "note", { Size = UDim2.fromScale(1, 1), BackgroundColor3 = P.PAPIER, BackgroundTransparency = CONFIG.Images.note == 0 and 0 or 1, ZIndex = 0 }, Rect.new(24, 24, 616, 120))
 icone(vip, "couronne", 56, UDim2.fromOffset(44, 44))
@@ -1078,13 +1165,55 @@ bouton(vip, "Voir", C.JAUNE, UDim2.fromOffset(84, 32), UDim2.fromOffset(242, 10)
 	basculerPage("robux")
 end)
 
--- En bas à droite, le classement.
-local podium = bouton(pied, "Classement", C.CUIR, UDim2.fromOffset(216, 48), UDim2.new(1, -20, 1, -20), function()
-	basculerPage("classement")
-end, "h_trophee")
-podium.AnchorPoint = Vector2.new(1, 1)
+local function majHall()
+	local enCours, depart, joue = tableau:GetAttribute("EnManche") == true, tableau:GetAttribute("Depart"), joueur:GetAttribute("EnFile") == true
+	local voix, mien, seul = {}, joueur:GetAttribute("Lieu"), #Players:GetPlayers() == 1
+	for _, j in Players:GetPlayers() do
+		local v = j:GetAttribute("EnFile") and j:GetAttribute("Lieu")
+		if v then
+			voix[v] = (voix[v] or 0) + 1
+		end
+	end
+	for id, q in photos do
+		local n = voix[id] or 0
+		q[1].Visible, q[2].Visible = not enCours, mien == id
+		q[4].Text = n > 0 and n .. " voix" or "" -- vide, l'étiquette s'efface
+	end
+	local reste, libres = tableau:GetAttribute("Reste") or 0, tableau:GetAttribute("Libres") or 0
+	voteMot.Text = enCours and string.format("Partie en cours  %d:%02d  %d debout", reste // 60, reste % 60, libres)
+		or not joue and "En pause : tu ne pars pas" or depart and "Vote pour le lieu  0:" .. string.format("%02d", depart) or "Vote pour le lieu"
+	regard.Visible = enCours
+	afkMot.Text = joue and "Pause" or "Je joue"
+	UI.teinter(afk, joue and UI.R.NOIR or UI.R.JAUNE)
+	chanceDit.Text = seul and "Seul, c'est l'ordinateur qui chasse" or "Ta chance d'être le chasseur"
+	chanceMot.Text = seul and "" or (joue and joueur:GetAttribute("Chance") or 0) .. " %"
+	prochainBouton.Visible = not seul
+	chance.Size = UDim2.fromOffset(240, seul and 78 or 158)
+end
+for _, a in { "EnManche", "Depart", "Reste", "Libres", "Statut" } do
+	tableau:GetAttributeChangedSignal(a):Connect(majHall)
+end
+for _, a in { "EnFile", "Chance" } do
+	joueur:GetAttributeChangedSignal(a):Connect(majHall)
+end
+local function suivreHall(j)
+	for _, a in { "Lieu", "EnFile" } do
+		j:GetAttributeChangedSignal(a):Connect(majHall)
+	end
+end
+for _, j in Players:GetPlayers() do
+	suivreHall(j)
+end
+Players.PlayerAdded:Connect(function(j)
+	suivreHall(j)
+	majHall()
+end)
+Players.PlayerRemoving:Connect(function()
+	task.defer(majHall)
+end)
+majHall()
 
----------------------------------------------------------------- Les titres : au-dessus des têtes, à la décharge seulement
+---------------------------------------------------------------- Les titres : au-dessus des têtes, au hall seulement
 
 task.spawn(function()
 	local plaques = {} -- [joueur] = { plaque, texte }
@@ -1120,7 +1249,7 @@ end)
 
 ---------------------------------------------------------------- Récompense du jour, sous l'argent
 
-local jour = feuille(pied, UDim2.fromOffset(196, 66), UDim2.new(1, -216, 0, 74))
+local jour = feuille(pied, UDim2.fromOffset(196, 66), UDim2.new(1, -216, 0, 72))
 jour.Rotation = 1.2
 icone(jour, "cadeau", 40, UDim2.fromOffset(32, 33))
 gauche(texte(jour, "Cadeau du jour", UDim2.fromOffset(128, 24), UDim2.fromOffset(60, 8), 21, P.ENCRE, UI.CORPS))
@@ -1129,110 +1258,25 @@ cadre(jour, { Classe = "TextButton", Size = UDim2.fromScale(1, 1), BackgroundTra
 	basculerPage("cadeaux")
 end)
 
--- Le portail tourne : toutes les pièces bougent en un seul appel, et seulement si on est sur la place.
-task.spawn(function()
-	local pieces3D, depart, axe = {}, {}, nil
-	local ondes, halo = {}, nil
-	while true do
-		task.wait(1 / 30)
-		if not accueil.Visible then
-			continue
-		end
-		local decor = workspace:FindFirstChild("Decor")
-		local place = decor and decor:FindFirstChild("Hub")
-		if place and not axe then
-			for _, p in place:GetChildren() do
-				if p.Name == "Spirale" then
-					table.insert(pieces3D, p)
-					axe = axe or p:GetAttribute("Axe")
-				end
-			end
-			for k, p in axe and pieces3D or {} do
-				depart[k] = p.CFrame - axe
-			end
-			for _, p in axe and place:GetChildren() or {} do
-				if p.Name == "Onde" then
-					table.insert(ondes, { p, p.CFrame - axe, p:GetAttribute("Rang") })
-				end
-			end
-			halo = place:FindFirstChild("LueurPortail", true)
-		end
-		if axe then
-			local tour, places = CFrame.new(axe) * CFrame.Angles(0, 0, -os.clock() * 0.5), {}
-			for k, cf in depart do
-				places[k] = tour * cf
-			end
-			local toutes = table.clone(pieces3D)
-			local t = os.clock()
-			for k, o in ondes do -- distorsion : chaque anneau respire à contretemps, et ondule le long de son tour
-				local v = o[2].Position
-				local angle = math.atan2(v.Y, v.X)
-				local gonfle = 1 + 0.14 * math.sin(t * 2.6 - o[3] * 1.3) + 0.06 * math.sin(angle * 3 + t * 3.4)
-				table.insert(toutes, o[1])
-				table.insert(places, CFrame.new(axe) * CFrame.Angles(0, 0, t * 0.25) * (o[2].Rotation + v * Vector3.new(gonfle, gonfle, 1)))
-			end
-			workspace:BulkMoveTo(toutes, places, Enum.BulkMoveMode.FireCFrameChanged)
-			if halo then -- battement lent, avec un sursaut toutes les six secondes
-				halo.Brightness = 1.5 + 0.5 * math.sin(t * 2.6) + math.max(0, 1 - t % 6 * 2.5) * 1.6
-			end
-		end
-	end
-end)
-local flammes, lueur, dalles, bougies = {}, nil, {}, {}
+local bougies = {}
 task.spawn(function()
 	while true do
 		task.wait(0.1)
 		if not accueil.Visible then
 			continue
 		end
-		-- Le feu de camp respire, même derrière une fenêtre.
 		local decor = workspace:FindFirstChild("Decor")
-		local place = decor and decor:FindFirstChild("Hub")
+		local salle = decor and decor:FindFirstChild("Hub")
 		local t = os.clock()
-		if place and not flammes[1] then
-			for _, p in place:GetChildren() do
-				if p.Name == "Flamme" then
-					table.insert(flammes, { p, p.Size, p.CFrame })
-				elseif p.Name == "Dalle" then
-					table.insert(dalles, { p, p.Color:Lerp(C.NUIT, 0.72), p.Color:Lerp(C.OS, 0.25), 0 })
-				end
-			end
-			lueur = place:FindFirstChild("LueurFeu", true)
-			for _, l in place:GetDescendants() do -- les lustres et le feu du hall
+		if salle and not bougies[1] then
+			for _, l in salle:GetDescendants() do -- les lustres, les appliques et le feu
 				if l.Name == "LueurBougie" then
 					table.insert(bougies, { l, l.Brightness })
 				end
 			end
 		end
 		for k, q in bougies do
-			q[1].Brightness = q[2] * (1 + math.noise(t * 2.6, k * 5.3) * 0.3)
-		end
-		for k, f in flammes do
-			local h = 1 + math.noise(t * 2.2, (k + 3) // 4 * 7.3) * 0.7
-			f[1].Size = f[2] * Vector3.new(1, h, 1)
-			f[1].CFrame = f[3] + Vector3.new(math.noise(t * 1.6, (k + 3) // 4) * 0.3, f[2].Y * (h - 1) / 2, 0)
-		end
-		-- La piste de l'arrière-cour : un damier qui change à chaque temps, et la dalle où l'on marche s'allume puis s'éteint doucement.
-		local moi = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
-		if dalles[1] and moi and (moi.Position - dalles[1][1].Position).Magnitude < 70 then -- de loin, personne ne la voit
-			local pieds = {}
-			for _, j in Players:GetPlayers() do
-				local h = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
-				table.insert(pieds, h and h.Position or nil)
-			end
-			for k, q in dalles do
-				local p = q[1].Position
-				q[4] = math.max(q[4] - 0.12, (k + math.floor(t * 2)) % 2 * 0.3)
-				for _, h in pieds do
-					if math.abs(h.X - p.X) < 2 and math.abs(h.Z - p.Z) < 2 and h.Y - p.Y < 7 then
-						q[4] = 1
-					end
-				end
-				q[1].Color = q[2]:Lerp(q[3], q[4])
-			end
-		end
-		if lueur then
-			lueur.Brightness = 1.7 + math.noise(t * 3, 4) * 0.8
+			q[1].Brightness = q[2] * (1 + math.noise(t * 2.6, k * 5.3) * 0.22)
 		end
 		if not pied.Visible then
 			continue
@@ -1249,40 +1293,24 @@ local pauseBouton
 local vipPossede = false
 local function majTactile()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	menu.AnchorPoint, menu.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(20, 124) or UDim2.new(0, 20, 1, -130)
-	echelleMenu.Scale = tactile and 1.35 or 1 -- des lignes assez hautes pour le pouce
-	podium.AnchorPoint, podium.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -20, 0, 150) or UDim2.new(1, -20, 1, -20) -- le bouton de saut est en bas à droite
+	for _, q in groupes do
+		q[1].Scale = tactile and q[2] or 1
+	end
+	for _, c in capuchons do
+		c.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	end
+	bas.Position = UDim2.new(0.5, 0, 1, tactile and -8 or -20)
 	-- Au doigt, la fenêtre prend toute la hauteur : ses boutons grandissent d'autant.
 	local v, e = workspace.CurrentCamera.ViewportSize - GuiService:GetGuiInset(), hub:FindFirstChildOfClass("UIScale").Scale
 	echelleFenetre.Scale = tactile and math.max(1, math.min((v.Y - 12) / 600, (v.X - 24) / 880) / e) or 1
 	fenetre.Position = UDim2.new(0.5, 0, 0.5, 0)
-	vip.Visible = not tactile and not vipPossede
+	vip.Visible = not tactile and not vipPossede and CONFIG.Passes.vip.id ~= 0
 	pauseBouton.Visible = tactile and joueur:GetAttribute("EnPartie") == true
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
 	task.defer(majTactile) -- après l'échelle du hub
 end)
-local file = feuille(pied, UDim2.fromOffset(440, 54), UDim2.new(0.5, 0, 1, -24), Vector2.new(0.5, 1))
-file.Visible = false
-local fileTexte = gauche(texte(file, "", UDim2.fromOffset(300, 34), UDim2.fromOffset(16, 11), 26))
-bouton(file, "Quitter", C.CUIR, UDim2.fromOffset(106, 38), UDim2.fromOffset(326, 8), function()
-	action:FireServer("file", false)
-end)
-local function majFile()
-	file.Visible = joueur:GetAttribute("EnFile") == true
-	fileTexte.Text = "File " .. (tableau:GetAttribute("File") or 0) .. "/" .. CONFIG.JoueursMax .. " · " .. (tableau:GetAttribute("Prevu") or "")
-end
-tableau:GetAttributeChangedSignal("Prevu"):Connect(majFile)
-joueur:GetAttributeChangedSignal("EnFile"):Connect(function()
-	majFile()
-	if joueur:GetAttribute("EnFile") then
-		fermer() -- place libre : on se promène en attendant
-	end
-end)
-tableau:GetAttributeChangedSignal("File"):Connect(majFile)
-majFile()
-
 local K = Enum.KeyCode
 local contexte = Instance.new("InputContext")
 contexte.Name, contexte.Parent = "TrashBanditsMenu", ReplicatedStorage
@@ -1371,6 +1399,19 @@ touche("Menu", K.M, K.ButtonSelect).Pressed:Connect(function()
 		ouvrir("jouer")
 	end
 end)
+for lettre, page in { I = "inventaire", G = "boutique", T = "quetes", P = "jouer" } do -- au hall seulement : en partie, `ouvrir` refuse
+	touche("Page" .. lettre, K[lettre]).Pressed:Connect(function()
+		if accueil.Visible and not UserInputService:GetFocusedTextBox() then
+			basculerPage(page)
+		end
+	end)
+end
+touche("Regarder", K.L, K.ButtonL1).Pressed:Connect(function()
+	local oui = joueur:GetAttribute("Regarde") == true
+	if oui or accueil.Visible and tableau:GetAttribute("EnManche") and not UserInputService:GetFocusedTextBox() then
+		joueur:SetAttribute("Regarde", not oui or nil)
+	end
+end)
 local voix = touche("Parler", K.V, K.ButtonR3)
 voix.StateChanged:Connect(function()
 	parler = voix:GetState() == true
@@ -1387,17 +1428,18 @@ muet.Activated:Connect(function()
 end)
 
 local function basculer()
-	local visible = joueur:GetAttribute("EnPartie") ~= true and joueur:GetAttribute("Film") ~= true
+	local visible = joueur:GetAttribute("EnPartie") ~= true and joueur:GetAttribute("Film") ~= true and joueur:GetAttribute("Regarde") ~= true
 	accueil.Visible = visible
 	mettrePause(false)
 	majTactile()
-	muet.Visible = not visible -- à la décharge, la page Chat vocal suffit
+	muet.Visible = not visible -- au hall, la page Chat vocal suffit
 	fermer()
 end
 joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
+joueur:GetAttributeChangedSignal("Regarde"):Connect(basculer)
 joueur:GetAttributeChangedSignal("Film"):Connect(basculer)
 basculer()
-effet.OnClientEvent:Connect(function(nom, page) -- comptoirs de la décharge
+effet.OnClientEvent:Connect(function(nom, page) -- les comptoirs du hall
 	if nom == "menu" then
 		ouvrir(page == "prive" and "jouer" or page)
 	end

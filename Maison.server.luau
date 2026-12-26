@@ -3092,6 +3092,13 @@ do
 		if quoi == "allure" then
 			changerAllure(joueur, valeur)
 			return
+		elseif quoi == "occupe" then -- une fenêtre ouverte au hall ; la première refermée, un nouveau venu entre dans la danse
+			joueur:SetAttribute("Occupe", valeur == true or nil)
+			if valeur ~= true and not etat[joueur].accueilli then
+				etat[joueur].accueilli = true
+				joueur:SetAttribute("EnFile", true)
+			end
+			return
 		elseif quoi == "frapper" then
 			frapper(joueur, valeur)
 			return
@@ -3156,6 +3163,7 @@ local function majCourse(joueur, e, h)
 	local sprinte = joueur:GetAttribute("Allure") == "sprint" and Vector2.new(v.X, v.Z).Magnitude > 10
 	e.endurance = math.clamp(e.endurance + (sprinte and (e.energie and -1.8 or -2.5) or 1.2), 0, 100)
 	joueur:SetAttribute("Endurance", math.floor(e.endurance / 5) * 5)
+	e.bouge = e.bouge or v.Magnitude > 4
 	if e.endurance == 0 then
 		changerAllure(joueur, "marche")
 	end
@@ -3709,12 +3717,9 @@ local function jouerManche(joueurs, rng, maison)
 	numeroManche += 1
 	-- Seul, tu es le raton contre un cerf joué par l'ordinateur (en Studio, « Plutôt cerf » te laisse seul dans la maison, pour l'essayer).
 	-- À plusieurs, c'est lui aussi, de temps en temps, si personne ne demande le rôle. Jamais à cinq : il n'y a que quatre places de raton.
-	local proprio, demande = nil, false
-	for _, j in joueurs do
-		demande = demande or etat[j].preference == "cerf" or (etat[j].stock.ticket or 0) > 0
-	end
+	local proprio = nil
 	local seul = #joueurs == 1 and not (RunService:IsStudio() and joueurs[1]:GetAttribute("Preference") == "cerf")
-	if seul or #joueurs >= 2 and #joueurs < CONFIG.JoueursMax and not demande and rng:NextNumber() < CONFIG.BotCerf.chance then
+	if seul or #joueurs >= 2 and rng:NextNumber() < Partie.partDuBot(joueurs, etat) then
 		proprio = Partie.creerBot(joueurs)
 	else
 		proprio = table.remove(joueurs, Partie.choisirCerf(joueurs, etat, numeroManche, rng))
@@ -3753,9 +3758,8 @@ local function jouerManche(joueurs, rng, maison)
 
 	for k, j in joueurs do
 		manche.intrus[j] = "actif"
-		j:SetAttribute("EnFile", nil)
 		placer(j, CFrame.lookAlong(V((k - (#joueurs + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis))
-		etat[j].endurance, etat[j].prochainBruit = 100, 0
+		etat[j].endurance, etat[j].prochainBruit, etat[j].bouge = 100, 0, false
 		etat[j].energie, etat[j].chaussettes = consommer(j, "energie"), consommer(j, "chaussettes")
 		habiller(j, "intrus")
 		Partie.preparerJoueur(j, true)
@@ -3765,7 +3769,6 @@ local function jouerManche(joueurs, rng, maison)
 		etape(j, 2, "Premiere manche lancee")
 	end
 	if proprio then
-		proprio:SetAttribute("EnFile", nil)
 		placer(proprio, manche.apparitionProprio)
 		vitesse(proprio, 0)
 		habiller(proprio, "proprio")
@@ -3954,6 +3957,9 @@ local function jouerManche(joueurs, rng, maison)
 				table.insert(perdants, j)
 			end
 			etape(j, 3, "Premiere manche finie")
+			if j ~= proprio and not etat[j].bouge then -- parti boire un verre : les parties continuent sans lui
+				j:SetAttribute("EnFile", nil)
+			end
 			direRole(j, "")
 			j:SetAttribute("Danger", 1)
 		end
@@ -4067,6 +4073,10 @@ local function accueillir(joueur)
 		if etat[joueur] == e then
 			joueur:SetAttribute("Preference", e.preference)
 			joueur:SetAttribute("FicheChargee", e.chargeOk)
+			if e.reglages.tuto and not e.accueilli then -- déjà venu : il joue d'office. Un nouveau lit d'abord sa page
+				e.accueilli = true
+				joueur:SetAttribute("EnFile", true)
+			end
 			if joueur:GetAttribute("EnPartie") ~= true then
 				joueur:SetAttribute("Classe", e.classe)
 				deshabiller(joueur)
@@ -4270,32 +4280,38 @@ local rng, maison = preparerMaison()
 
 while true do
 	local joueurs, besoin = Salon.file(), Salon.besoin()
-	place.compte.Text = string.format("TROUVER UNE PARTIE  %d/%d", #joueurs, CONFIG.JoueursMax)
+	place.compte.Text = #joueurs == 0 and "PERSONNE ?" or "BIENTÔT"
 	tableau:SetAttribute("Prevu", #joueurs > 0 and Partie.prevu(joueurs) or nil)
+	Partie.annoncerChances(joueurs, etat, numeroManche + 1)
 	if #joueurs < besoin then
-		annoncer(#joueurs == 0 and "" or "En attente d'un autre bandit…")
 		Salon.chercherAilleurs(joueurs)
 		task.wait(0.4)
 		continue
 	end
 	-- Si trop de monde sort pendant le compte à rebours, on annule. Équipe au complet : on n'attend plus.
-	local t = tableau:GetAttribute("Presse") and 2 or #joueurs == 1 and 5 or CONFIG.CompteARebours -- seul : on a déjà attendu
+	local t = tableau:GetAttribute("Presse") and 2 or CONFIG.Entracte[#joueurs == 1 and "seul" or "plusieurs"]
 	while t > 0 and #joueurs >= besoin do
-		t = #joueurs == CONFIG.JoueursMax and math.min(t, 5) or t
-		place.compte.Text = string.format("DÉPART DANS %d  (%d/%d)", t, #joueurs, CONFIG.JoueursMax)
-		annoncer((#joueurs == 1 and "Seul contre le chasseur : départ dans " or "La partie commence dans ") .. t .. " s")
-		tableau:SetAttribute("Depart", t)
-		tableau:SetAttribute("Prevu", Partie.prevu(joueurs))
-		task.wait(1)
-		t -= 1
+		if #joueurs == 1 and joueurs[1]:GetAttribute("Occupe") and not tableau:GetAttribute("Presse") then -- seul, il a le temps de lire
+			place.compte.Text = "ON T'ATTEND"
+			tableau:SetAttribute("Depart", nil)
+			task.wait(0.3)
+		else
+			t = #joueurs == CONFIG.JoueursMax and math.min(t, 8) or t
+			place.compte.Text = "DÉPART DANS " .. t
+			tableau:SetAttribute("Depart", t)
+			task.wait(1)
+			t -= 1
+		end
 		joueurs = Salon.file()
+		tableau:SetAttribute("Prevu", Partie.prevu(joueurs))
+		Partie.annoncerChances(joueurs, etat, numeroManche + 1)
 	end
 	tableau:SetAttribute("Depart", nil)
 	tableau:SetAttribute("Presse", nil)
 	if #joueurs < besoin then
 		continue
 	end
-	place.compte.Text = "PARTIE EN COURS…"
+	place.compte.Text = "ILS SONT DEDANS"
 	-- Fondu au noir avant la téléportation, puis on repart avec ceux qui sont encore là.
 	for _, j in joueurs do
 		effetClient:FireClient(j, "fondu", CONFIG.DureeDepart)
