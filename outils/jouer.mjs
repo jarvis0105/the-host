@@ -96,6 +96,7 @@ s+=`
 	pont.jouer = function(l, lieu, plan, niv, diff)
 		CONFIG.ChanceContrat = 0
 		CONFIG.niveauBot = function() return niv end
+		Partie.partDuBot = function() return 2 end -- à plusieurs aussi, c'est l'ordinateur qui chasse : personne n'est là pour jouer le chasseur
 		for _, j in l do etat[j].lieu = lieu etat[j].difficulte = diff j:SetAttribute("Lieu", lieu) j:SetAttribute("Difficulte", diff) end
 		local rng, maison = preparerMaison()
 		Partie.plans.voulu = plan

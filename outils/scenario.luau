@@ -278,7 +278,7 @@ brancherPas(function()
 		-- Son niveau suit la moyenne des rangs, plus vite qu'eux.
 		assert(bot:GetAttribute("Niveau") == 1 and tableau:GetAttribute("Niveau") == 1, "débutant : niveau 1")
 		local N = CONFIG.niveauBot
-		assert(N({ 1 }) == 1 and N({ 7 }) == 10 and N({ 1, 7 }) == N({ 4 }) and N({}) == 1, "niveau : la moyenne")
+		assert(N({ 1 }) == 1 and N({ 7 }) == 10 and N({ 1, 7 }) == N({ 7, 1 }) and N({ 1, 1 }) == N({ 1 }) + CONFIG.BotCerf.niveau.parRaton and N({}) == 1, "niveau : la moyenne, et un de plus par copain")
 		for r = 2, 7 do
 			assert(N({ r }) - N({ r - 1 }) >= 1 and N({ r }) > r, "il monte plus vite que le joueur : rang " .. r)
 		end

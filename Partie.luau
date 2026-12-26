@@ -2954,8 +2954,12 @@ return function(o)
 		local guet = 1.4 -- combien de temps il reste à écouter
 		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
 		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
+		local acharne = nil -- celui qu'il a vu en dernier : tant qu'il s'en souvient, les bruits lointains des autres ne l'en détournent pas
 		bot.entendre = function(nom, a)
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
+			if nom == "bruit" and p and acharne and a ~= acharne.Character and os.clock() < vueA + R.memoire and (p - h.Position).Magnitude > 14 then
+				return
+			end
 			if p then -- un bruit donne une direction, pas une position exacte
 				-- Les bruits se font concurrence : il garde sa piste, sauf si c'est le même raton, un bruit plus proche, ou s'il n'entend plus rien depuis un moment.
 				-- Déjà en route, il ne se remet pas à réfléchir : sinon un raton qui court le ferait hésiter à chaque pas.
@@ -2975,13 +2979,14 @@ return function(o)
 			return workspace:Raycast(yeux, vers - yeux, filtre) == nil
 		end
 		local function regarder()
-			local meilleur, distance, bord = nil, math.huge, math.cos(math.rad(R.cone / 2))
+			local meilleur, distance, mieux, bord = nil, math.huge, math.huge, math.cos(math.rad(R.cone / 2))
 			for j, s in m.intrus do
 				local hj, e = racine(j), etat[j]
 				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > (m.limite or LIMITE) + 1 then
 					local d = hj.Position - h.Position
-					if d.Magnitude < math.min(R.vue, distance) and (d.Magnitude < 5 or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
-						meilleur, distance = j, d.Magnitude
+					local cout = d.Magnitude * (j == proie and CONFIG.BotCerf.tenace or 1) -- il s'acharne : à plusieurs, il ne saute pas de l'un à l'autre
+					if d.Magnitude < R.vue and cout < mieux and (d.Magnitude < 5 or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
+						meilleur, distance, mieux = j, d.Magnitude, cout
 					end
 				end
 			end
@@ -3180,7 +3185,7 @@ return function(o)
 						end)
 					end
 				end
-				proie, vueA, piste, cachette, ronde, balaie = vu, t, nil, nil, nil, nil
+				proie, acharne, vueA, piste, cachette, ronde, balaie = vu, vu, t, nil, nil, nil, nil
 				poursuivre()
 				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de rester figé
 					P.pouvoir(bot, 5)

@@ -22,7 +22,7 @@ Fait le 26 décembre 2026, à la demande du créateur : « teste tout le jeu, no
 | Des parties qui s'enchaînent | Vote du lieu, compte à rebours, chance d'être le chasseur affichée en pour cent, record battu. |
 | Un hub qui donne envie | Une seule grande salle de manoir, avec les trois chasseurs en statue. |
 | Des pièces dont on se souvient | Une scène au milieu de chaque pièce : table dressée, bibliothèque, salle d'armes, crypte. |
-| Une difficulté réglée | Un débutant tient une fois sur deux au niveau 1. Un bon joueur : 100 %, 83 %, 67 %, 44 % aux niveaux 1, 4, 7 et 10. |
+| Une difficulté réglée | Un débutant tient une fois sur deux au niveau 1. Un bon joueur : 100 %, 83 %, 67 %, 50 % aux niveaux 1, 4, 7 et 10. À quatre débutants, la moitié est encore debout à la fin. |
 
 ## Ce qui manque encore
 1. **Trois ou quatre vraies personnes dans la même partie.** C'est la seule chose que je ne peux pas simuler, et c'est elle qui dira si le jeu est amusant.

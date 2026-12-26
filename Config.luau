@@ -5,7 +5,7 @@ local CONFIG = {
 	-- La partie : tenir `Duree` secondes et emporter le plus de valeur possible (règle du créateur, version 78). À `Derniere` secondes de la fin, l'alarme : il se lève pour de bon.
 	Duree = 180,
 	Derniere = 60,
-	Objets = { 14, 17, 20, 23 }, -- butin semé dans la maison, selon le nombre de ratons ; les plus chers dorment près du chasseur
+	Objets = { 14, 18, 22, 26 }, -- butin semé dans la maison, selon le nombre de ratons ; les plus chers dorment près du chasseur
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton) ; objets : butin en plus ou en moins ; gains : pièces des ratons.
 	Difficultes = {
 		facile = { ordre = 1, nom = "Facile", cerf = { 0, 0.5 }, vitesse = -0.08, objets = 2, gains = 0.7 },
@@ -100,7 +100,7 @@ local CONFIG = {
 		charme = 12, ouie = 130, -- à moins de `charme` studs, il s'arrête pour écouter ; `ouie` : d'où on l'entend
 		repos = 25, -- secondes entre deux airs
 	},
-	Flaire = { 13, 6 }, -- la dernière minute : toutes les combien de secondes il sent où est le raton le plus proche (premier, dernier niveau du bot)
+	Flaire = { 13, 4 }, -- la dernière minute : toutes les combien de secondes il sent où est le raton le plus proche (premier, dernier niveau du bot)
 	Abri = { duree = 12, ouvert = 14 }, -- les camionnettes protègent `duree` secondes ; ensuite, le chasseur peut y entrer pendant `ouvert` secondes
 	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
@@ -176,12 +176,12 @@ local CONFIG = {
 		attenteSeul = 2, -- secondes à attendre un autre joueur avant de lancer le compte à rebours seul
 		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
-		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
+		niveau = { max = 10, parRang = 1.5, parRaton = 1, gain = 0.04 }, -- parRaton : un niveau de plus par copain, sinon il est débordé. gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
 		ronde = { 0.64, 0.78 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
 		poursuite = { 0.68, 0.98 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
-		ouie = { 0.6, 1.25 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
+		ouie = { 0.6, 1.45 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
 		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
 		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
@@ -189,16 +189,17 @@ local CONFIG = {
 		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 62, 72, 100, 120 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 38, 46, 70, 84 }, -- distance à laquelle il voit un raton
-			memoire = { 4, 6, 13, 18 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			cone = { 62, 72, 106, 130 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 38, 46, 76, 94 }, -- distance à laquelle il voit un raton
+			memoire = { 4, 6, 17, 26 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
-			fouille = { 0.08, 0.2, 0.4, 0.62 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			fouille = { 0.08, 0.2, 0.5, 0.75 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
 			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (jamais au début)
-			charge = { 0.015, 0.03, 0.055, 0.11 }, -- chance de charger, dix fois par seconde, quand la voie est libre
+			charge = { 0.015, 0.03, 0.08, 0.16 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
+		tenace = 0.45, -- il garde sa proie tant qu'un autre raton n'est pas deux fois plus près
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
 		-- Ce que chaque gardien y change. charge : { durée, part du sprint d'un raton } ; virage : sa vitesse quand il tourne ;
 		-- couloir : il ne charge que si la voie est libre sur cette longueur ; neons : distance où les lampes sautent à son passage.
@@ -541,7 +542,7 @@ function CONFIG.niveauBot(rangs)
 	for _, r in rangs do
 		total += r
 	end
-	return math.clamp(math.round(1 + (total / math.max(#rangs, 1) - 1) * n.parRang), 1, n.max)
+	return math.clamp(math.round(1 + (total / math.max(#rangs, 1) - 1) * n.parRang + math.max(#rangs - 1, 0) * n.parRaton), 1, n.max)
 end
 -- L'anglais (lu par UI.traduire, dans Interface). Une ligne : français|anglais. {n} : un nombre ; {autre} : n'importe quoi, traduit à son tour.
 -- Le pas. On décide où le pied se pose et combien de temps il y reste, puis on calcule la jambe : le pied ne patine jamais. (Avant, les angles étaient des sinus, et le pied glissait à 70 % de la vitesse.)

@@ -126,7 +126,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | # | Risque | Détail |
 |---|---|---|
 | 1 | **Fluidité** | Pièces visibles à la version 78 : hall environ 1 060 (6 220 avant), manoir 4 100, château 3 700, Backrooms 2 040 ; de 63 à 72 lampes par lieu. Objets sculptés : environ 405 000 triangles au manoir, 325 000 au château, 130 000 aux Backrooms. Un chasseur : 41 000 à 60 000, avec ses têtes cachées. À surveiller sur téléphone. |
-| 2 | **Le bot** | Réglé sur des parties simulées (étape 84), jamais dans Roblox. Un débutant tient une fois sur deux au niveau 1 ; un bon joueur 100 %, 83 %, 67 %, 44 % aux niveaux 1, 4, 7, 10. S'il est trop dur ou trop mou : `poursuite`, puis `ouie` et `vue` dans `BotCerf`. |
+| 2 | **Le bot** | Réglé sur des parties simulées (étape 84), jamais dans Roblox. Un débutant tient une fois sur deux au niveau 1 ; un bon joueur 100 %, 83 %, 67 %, 50 % aux niveaux 1, 4, 7, 10. À plusieurs, un niveau de plus par copain, et il s'acharne sur un seul raton (`tenace`). S'il est trop dur ou trop mou : `poursuite`, puis `ouie` et `vue` dans `BotCerf`. **Moins de 24 parties simulées par réglage ne veut rien dire** : 16 parties donnaient 44 %, 12 autres 92 %. |
 | 3 | **Aide jamais vue par un débutant** | Dix phrases, au bon moment, une fois par compte (étape 20). À vérifier avec quelqu'un qui n'a jamais joué : comprend-il sans qu'on lui parle ? |
 | 4 | **Équilibre à plusieurs** | Jamais joué. Un joueur chasseur n'est pas l'ordinateur : douze secondes d'avance, trois minutes et une relève suffisent-elles ? `DelaiProprio`, `Duree`, `Releves`. |
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
