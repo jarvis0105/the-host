@@ -2710,6 +2710,7 @@ return function(o)
 		joueur:SetAttribute("Vie", e.vie)
 		e.nuit.recu = (e.nuit.recu or 0) + 1
 		if e.vie == 0 and CONFIG.CaptureDirecte then -- plus d'attente par terre : le chasseur l'a
+			e.trahi = origine and e.trahi or { "piege", os.clock() }
 			o.attraper(joueur)
 			return true
 		end
@@ -3228,6 +3229,9 @@ return function(o)
 		m.sommeil[2] = os.clock()
 		if m.sommeil[1] >= 100 then
 			m.fautif = qui
+			if qui then
+				etat[qui].trahi = { "reveil", os.clock() }
+			end
 			P.reveiller()
 			o.effetClient:FireClient(m.proprio, "leurre", ou) -- il sait d'où venait le bruit de trop
 		end
@@ -3576,6 +3580,10 @@ return function(o)
 			local vu, d = regarder()
 			if vu then
 				viser(vu)
+				local trahi = etat[vu].trahi
+				if not trahi or t > trahi[2] + 8 or trahi[1] == "vu" then -- un bruit l'a amené ici : c'est le bruit, la cause
+					etat[vu].trahi = { "vu", t }
+				end
 				if proie ~= vu then -- sa tête pivote vers lui ; le corps ne suit qu'après
 					local neuf = t > vueA + 8
 					depuis = neuf and t + R.repere or depuis
@@ -3892,7 +3900,7 @@ return function(o)
 	end
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
-		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v = {}, {}, 0, 0, 0, 0, nil
+		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = {}, {}, 0, 0, 0, 0, nil, nil
 		e.vie, e.poursuite, e.nuit, e.gros, e.fuite, e.revele = CONFIG.Vies, 0, {}, nil, 0, nil
 		joueur:SetAttribute("Revele", nil)
 		joueur:SetAttribute("Fuite", nil)

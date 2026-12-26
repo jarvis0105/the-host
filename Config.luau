@@ -188,7 +188,7 @@ local CONFIG = {
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
-		attenteSeul = 5, -- secondes à attendre un autre joueur avant de lancer une partie seul
+		attenteSeul = 3, -- secondes à attendre un autre joueur avant de lancer une partie seul
 		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
 		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
@@ -304,6 +304,19 @@ local CONFIG = {
 	CompteARebours = 10, -- dans le cercle de lumière
 	PiecesTiroir = 15,
 	DureeCapture = 4.4, -- jumpscare, avant le retour à la place
+	-- Pourquoi on s'est fait prendre : { ce que le serveur a vraiment constaté, le conseil }. Affiché sur « Capturé ». Rien si on ne sait pas. {touche} : celle de l'appareil.
+	Causes = {
+		course = { "Il t'a entendu courir", "Cours pour fuir, jamais pour fouiller." },
+		marche = { "Il a entendu tes pas", "Tout près de lui, avance discrètement : {discret}." },
+		latte = { "Une latte a craqué sous toi", "En marche discrète, elles ne grincent pas." },
+		tiroir = { "Il t'a entendu fouiller", "Attends qu'il s'éloigne avant de prendre." },
+		porte = { "Il a entendu une porte", "Discrètement, une porte s'ouvre sans bruit." },
+		tinte = { "Ton sac plein a tinté", "Va livrer avant qu'il soit plein." },
+		vu = { "Il t'a vu", "Coupe sa vue : un meuble, une porte, une cachette." },
+		cachette = { "Il a ouvert ta cachette", "Ne te cache jamais sous ses yeux." },
+		piege = { "Deux pièges se sont refermés sur toi", "Ta lampe les entoure en rouge." },
+		reveil = { "Tu l'as réveillé, et il était tout près", "« Ne bouge plus » : lâche tout et attends." },
+	},
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 8, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
 	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton discret ou caché. 0 = jamais
@@ -334,7 +347,7 @@ local CONFIG = {
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
-		sommeil = "Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.",
+		sommeil = "Cette jauge, c'est son sommeil. Au trait, il lève la tête : ne bouge plus.",
 		butin = "Ce qui brille en or se vole : {tenir}.",
 		gros = "Trop gros pour ton sac. À deux, ça roule.",
 		sac = "Sac lourd, raton lent. Fais plusieurs voyages.",
@@ -362,8 +375,10 @@ local CONFIG = {
 	},
 	PrimePremiere = 100, -- pièces, à la toute première livraison
 	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
+	-- La toute première page, une seule : le jeu en trois lignes, puis « Jouer » lance la partie. Le reste s'apprend en jouant (PremiersPas), ou dans Tuto.
+	Accueil = { "Ne réveille pas le cerf", "raton1", { "h_butin", "Vole ce qui brille en or, et charge-le dans la camionnette, derrière la maison." }, { "oeil", "Le cerf dort. Un bruit de trop, et il lève la tête. Là, ne bouge plus !" }, { "courir", "S'il se réveille, il te prend dès qu'il te touche. Cours, puis cache-toi." } },
 	Tuto = {
-		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entre dans la maison et vole assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
+		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entre dans la maison et vole assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Un bruit de trop, et il lève la tête. Là, ne bouge plus !" }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
 		{ "1. Trouve le butin", "raton3", { "lampe", "Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
@@ -403,7 +418,7 @@ local CONFIG = {
 		{ nom = "Roi du butin", raisons = { "butin" }, min = 60, mot = "$" },
 		{ nom = "Gardien féroce", raisons = { "attrape" }, min = 1, mot = "capture" },
 		{ nom = "Main lourde", raisons = { "lancer" }, min = 2, mot = "coup" },
-		{ nom = "Aimant à hache", raisons = { "recu" }, min = 2, mot = "coup" },
+		{ nom = "Aimant à ennuis", raisons = { "recu" }, min = 2, mot = "ennui" },
 		{ nom = "Vide-tiroirs", raisons = { "tiroir" }, min = 2, mot = "tiroir" },
 		{ nom = "Petites mains", raisons = { "butin" }, min = 1, mot = "$" },
 	},
@@ -437,7 +452,7 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
-CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
+CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },
@@ -498,7 +513,7 @@ CONFIG.Modeles3D = {
 	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 97518627152825, vestiaire = 132210684057492, mains = 100796604861110, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
-CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, bouffon = 0, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
+CONFIG.Tableaux = { cerf = 114381265591491, cerf_hante = 79227706583388, bouffon = 140397793440524, creature = 132659053963738, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
 CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
@@ -1079,6 +1094,10 @@ Le manoir|The Manor
 Un manoir de chasse. S'il neige, tes traces durent. Gros lot : un piano ou un ours.|A hunting manor. If it snows, your tracks last. Jackpot: a piano or a bear.
 Le château hanté|The Haunted Castle
 Le château|The Castle
+Ne bouge plus|Freeze
+Il replonge|Back to sleep
+Tu l'as réveillé… COURS !|You woke it up… RUN!
+{autre} l'a réveillé… COURS !|{autre} woke it up… RUN!
 Des armures vides veillent. Le Bouffon, lui, n'est pas vide. Gros lot : le trône du roi.|Empty armors stand guard. The Jester is not empty. Jackpot: the king's throne.
 Les Backrooms|The Backrooms
 Quand les néons sautent, la Créature est là. Gros lot : un distributeur.|When the lights flicker, the Creature is here. Jackpot: a vending machine.
@@ -1179,7 +1198,7 @@ Vole pour 250 $ de butin|Steal $250 of loot
 Touche le chasseur avec 2 objets lancés|Hit the hunter with 2 thrown objects
 Gagne une partie|Win a round
 Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
-Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.|This bar is his sleep. Stop running and it drops.
+Cette jauge, c'est son sommeil. Au trait, il lève la tête : ne bouge plus.|This gauge is its sleep. Past the mark, it lifts its head: freeze.
 Ce qui brille en or se vole : {tenir}.|If it glows gold, steal it: {tenir}.
 Trop gros pour ton sac. À deux, ça roule.|Too big for your bag. Carry it together.
 Sac lourd, raton lent. Fais plusieurs voyages.|Heavy bag, slow raccoon. Make several trips.
@@ -1193,7 +1212,13 @@ Cet arc montre un bruit. Tourne-toi vers lui.|This arc shows a noise. Turn towar
 Fouille les armoires, les lits, les baignoires.|Search wardrobes, beds and bathtubs.
 Tu es un raton voleur|You are a raccoon burglar
 Entre dans la maison et vole assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
-Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille.|The hunter is asleep. Every noise fills his gauge: when it's full, he wakes up.
+Le chasseur dort. Un bruit de trop, et il lève la tête. Là, ne bouge plus !|The hunter is asleep. One noise too many and it lifts its head: freeze!
+Ne réveille pas le cerf|Don't wake the deer
+Vole ce qui brille en or, et charge-le dans la camionnette, derrière la maison.|Steal what glows gold and load it into the van behind the house.
+Le cerf dort. Un bruit de trop, et il lève la tête. Là, ne bouge plus !|The deer is asleep. One noise too many and it lifts its head: freeze!
+S'il se réveille, il te prend dès qu'il te touche. Cours, puis cache-toi.|If it wakes up, one touch and it has you. Run, then hide.
+Les règles|The rules
+Premier casse|First heist
 En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
 1. Trouve le butin|1. Find the loot
 Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit.|What you can steal glows gold in your flashlight. {lampe} turns it off: the hunter sees it.
@@ -1250,7 +1275,8 @@ Gros bras|Big arms
 Roi du butin|Loot king
 Gardien féroce|Fierce keeper
 Main lourde|Heavy hand
-Aimant à hache|Axe magnet
+Aimant à ennuis|Trouble magnet
+{n} ennuis|{n} mishaps
 Vide-tiroirs|Drawer raider
 Petites mains|Small paws
 Touriste|Tourist
@@ -1777,6 +1803,31 @@ CAPTURÉ|CAPTURED
 En cage, à la cave|Caged in the basement
 {x} t'a eu pour de bon|{x} got you for good
 Un copain peut t'ouvrir. Seul, un complice viendra une fois.|A friend can open it. Alone, an accomplice comes once.
+Il t'a entendu courir|It heard you running
+Cours pour fuir, jamais pour fouiller.|Run to escape, never to loot.
+Il a entendu tes pas|It heard your footsteps
+Tout près de lui, avance discrètement : {autre}.|When it is close, sneak: {autre}.
+Une latte a craqué sous toi|A floorboard creaked under you
+En marche discrète, elles ne grincent pas.|They never creak while you sneak.
+Il t'a entendu fouiller|It heard you looting
+Attends qu'il s'éloigne avant de prendre.|Wait until it walks away before you grab.
+Il a entendu une porte|It heard a door
+Discrètement, une porte s'ouvre sans bruit.|Sneaking opens doors silently.
+Ton sac plein a tinté|Your full bag jingled
+Va livrer avant qu'il soit plein.|Deliver before it is full.
+Il t'a vu|It saw you
+Coupe sa vue : un meuble, une porte, une cachette.|Break its line of sight: furniture, a door, a hiding spot.
+Il a ouvert ta cachette|It opened your hiding spot
+Ne te cache jamais sous ses yeux.|Never hide while it is watching.
+Deux pièges se sont refermés sur toi|Two traps snapped shut on you
+Ta lampe les entoure en rouge.|Your flashlight outlines them in red.
+Tu l'as réveillé, et il était tout près|You woke it up, and it was right there
+« Ne bouge plus » : lâche tout et attends.|"Freeze": drop everything and wait.
+Rejouer|Play again
+Décharge|Junkyard
+Inviter un ami|Invite a friend
+Créer un salon|Private room
+Les invitations sont indisponibles ici|Invites are not available here
 Tu peux regarder la fin de la partie.|You can watch the end of the round.
 Il ne manquait qu'un objet !|Only one item short!
 Il manquait {n} objets|{n} items short

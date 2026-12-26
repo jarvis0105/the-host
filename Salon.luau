@@ -3288,12 +3288,11 @@ return function(o)
 			lever(false)
 			m.guet, m.guetA = nil, t + G.repos
 			if bouge then
-				m.fautif = bouge
+				m.fautif, outils.etat[bouge].trahi = bouge, { "reveil", t }
 				P.reveiller()
 				outils.effetClient:FireClient(m.proprio, "leurre", o.racine(bouge).Position)
 			else
 				z[1], z[2] = math.min(z[1], G.apres), t
-				outils.effetClient:FireAllClients("replonge")
 				if math.random() < dose(G.feinte) then
 					m.feinte, m.guetA = true, t + 1.1
 				end

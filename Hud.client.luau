@@ -418,10 +418,55 @@ local function majSommeil()
 end
 tableau:GetAttributeChangedSignal("Sommeil"):Connect(majSommeil)
 majSommeil()
+cadre(sommeilFond, { AnchorPoint = CENTRE, Position = UDim2.fromScale(CONFIG.Sommeil.guet.seuil / 100, 0.5), Size = UDim2.fromOffset(2, 9), BackgroundColor3 = BLANC }) -- passé ce trait, il lève la tête
+-- « Ne bouge plus » : il a remué dans son sommeil, il écoute. Le seul mot en grand de tout l'affichage, parce que c'est le seul ordre qu'on ne doit pas rater.
+local guet = groupe(raton, UDim2.fromOffset(600, 110), UDim2.new(0.5, 0, 0.3, 0), CENTRE)
+guet.Visible = false
+local guetBande, guetMot = bande(guet, "", 46, UDim2.fromOffset(300, 40), CENTRE)
+local guetPlein, guetFond = jauge(guet, 240, 3, UDim2.fromOffset(300, 86), CENTRE, H.ROUGE)
+guetFond.BackgroundColor3, guetFond.BackgroundTransparency = BLANC, 0.75
+local guetNumero, ecoute = 0, false -- ecoute : la maison retient son souffle avec nous
+joueur:GetAttributeChangedSignal("Guet"):Connect(function()
+	local depart, duree = joueur:GetAttribute("Guet"), tableau:GetAttribute("GuetDuree")
+	if not (depart and duree) then
+		return
+	end
+	guetNumero += 1
+	local n = guetNumero
+	guet.Visible, guetFond.Visible, guetMot.Text = true, false, "Ne bouge plus"
+	teinter(guetBande, BLANC)
+	bond(guetBande, 1.25)
+	UI.vibrer("UINotification")
+	local coeur = UI.son(9043365842, 0.8, 0.85)
+	while n == guetNumero and joueur:GetAttribute("Guet") == depart and tableau:GetAttribute("Sommeil") do
+		local reste = depart + duree - workspace:GetServerTimeNow()
+		if reste < -1.5 then
+			break -- le serveur s'est tu : on n'affiche rien qu'on ne sache pas
+		elseif reste <= duree and not ecoute then
+			ecoute, guetFond.Visible = true, true
+			teinter(guetBande, H.ROUGE)
+			UI.vibrer("GameplayCollision")
+		end
+		guetPlein.Size = UDim2.fromScale(math.clamp(reste / duree, 0, 1), 1)
+		task.wait()
+	end
+	coeur:Destroy()
+	task.wait(0.12) -- le réveil et la fin de l'écoute arrivent ensemble
+	if n ~= guetNumero then
+		return
+	end
+	ecoute, guetFond.Visible = false, false
+	if tableau:GetAttribute("Sommeil") then
+		guetMot.Text = "Il replonge"
+		teinter(guetBande, H.VERT)
+		task.wait(1.1)
+	end
+	guet.Visible = guet.Visible and n ~= guetNumero
+end)
 do -- Tant qu'il dort, la maison respire avec lui : la lumière baisse à chaque inspiration. Plus sa jauge monte, plus c'est rapide et profond. Un joueur attentif sent venir le réveil sans lire l'écran.
 	local souffle = Instance.new("ColorCorrectionEffect")
 	souffle.Name, souffle.Enabled, souffle.Parent = "SouffleMaison", false, game:GetService("Lighting")
-	local phase, force = 0, 0
+	local phase, force, retenu = 0, 0, 0
 	game:GetService("RunService").Heartbeat:Connect(function(dt)
 		local z = tableau:GetAttribute("Sommeil")
 		local dedans = z and joueur:GetAttribute("EnPartie") and joueur:GetAttribute("Role") == "intrus"
@@ -432,6 +477,10 @@ do -- Tant qu'il dort, la maison respire avec lui : la lumière baisse à chaque
 			phase += dt * math.pi * 2 / (4.8 - (z or 0) * 0.029)
 			local creux = (0.5 - 0.5 * math.cos(phase)) ^ 2
 			souffle.Brightness, souffle.Contrast, souffle.Saturation = -0.055 * creux * force, 0.10 * creux * force, -0.28 * creux * force
+			retenu += ((ecoute and 1 or 0) - retenu) * math.min(dt * 6, 1) -- pendant qu'il écoute, les couleurs s'en vont
+			souffle.Brightness -= 0.03 * retenu
+			souffle.Contrast += 0.16 * retenu
+			souffle.Saturation -= 0.62 * retenu
 		end
 	end)
 end

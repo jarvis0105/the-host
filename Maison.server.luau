@@ -3142,9 +3142,14 @@ function bruit(joueur, portee)
 	if classe == "Chaos" and portee == CONFIG.PorteeBruit.tiroir then
 		return -- il a l'habitude de fouiller
 	end
+	local quoi
+	for nom, p in CONFIG.PorteeBruit do
+		quoi = p == portee and (nom == "sprint" and "course" or nom) or quoi
+	end
 	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
 	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
 	if h and not Partie.troubler(portee * CONFIG.Sommeil.parStud, h.Position, joueur) and pp and (h.Position - pp.Position).Magnitude <= portee then
+		etat[joueur].trahi = quoi and { quoi, os.clock() } or etat[joueur].trahi
 		effetClient:FireClient(manche.proprio, "bruit", joueur.Character) -- le raton, lui, n'en sait rien : l'écran ne doit pas affirmer qu'il est repéré
 		manche.proprio:SetAttribute("Bruit", os.clock())
 	end
@@ -3411,7 +3416,8 @@ local function attraper(joueur, copainDehors) -- copainDehors : force la mise en
 		enCage = enCage or s == "actif"
 	end
 	enCage = enCage and not manche.dejaCage[joueur]
-	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, enCage) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
+	local trahi = etat[joueur].trahi
+	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, enCage, trahi and os.clock() - trahi[2] < 20 and trahi[1] or nil) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
 	local h = racine(joueur)
 	if h then
 		-- Le corps s'envole et retombe comme une poupée de chiffon : pour de bon s'il est éliminé, six secondes sinon.
@@ -3602,6 +3608,7 @@ function surArmoire(joueur, placard)
 		for j, s in manche.intrus do
 			if s == "actif" and etat[j] and etat[j].cache == placard then
 				sortirArmoire(j)
+				etat[j].trahi = { "cachette", os.clock() }
 				Partie.degats(j, 4) -- trouvé : à terre d'un coup
 				trouve = true
 			end
@@ -4326,7 +4333,7 @@ while true do
 		continue
 	end
 	-- Si trop de monde sort pendant le compte à rebours, on annule. Équipe au complet : on n'attend plus.
-	local t = tableau:GetAttribute("Presse") and 2 or #joueurs == 1 and 8 or CONFIG.CompteARebours -- seul : on a déjà attendu
+	local t = tableau:GetAttribute("Presse") and 2 or #joueurs == 1 and 5 or CONFIG.CompteARebours -- seul : on a déjà attendu
 	while t > 0 and #joueurs >= besoin do
 		t = #joueurs == CONFIG.JoueursMax and math.min(t, 5) or t
 		place.compte.Text = string.format("DÉPART DANS %d  (%d/%d)", t, #joueurs, CONFIG.JoueursMax)

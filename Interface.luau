@@ -30,7 +30,7 @@ UI.BANDE = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight
 UI.P = { ENCRE = rgb(33, 27, 23), PASSE = rgb(82, 68, 54), ROUGE = rgb(150, 26, 20), VERT = rgb(34, 84, 46), PAPIER = rgb(204, 191, 164), FLUO = rgb(255, 202, 54) }
 -- Le plastique des étiquettes. Un bouton demandé dans une couleur de C prend le ruban qui lui correspond.
 UI.R = { NOIR = rgb(30, 29, 31), JAUNE = rgb(238, 176, 44), ROUGE = rgb(172, 30, 28), VERT = rgb(42, 104, 58), GRIS = rgb(96, 91, 87) }
-UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24) }
+UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
 local NUIT, ETEINT, CUIR, JAUNE, OS, SANG, ROUILLE, MOUSSE = C.NUIT, C.ETEINT, C.CUIR, C.JAUNE, C.OS, C.SANG, C.ROUILLE, C.MOUSSE
@@ -150,6 +150,53 @@ function UI.taire(duree)
 			Debris:AddItem(e, duree)
 		end
 	end
+end
+-- Sous « Capturé » : ce qui l'a trahi et comment l'éviter, puis ce qui se passe maintenant.
+function UI.pourquoi(mots, enCage, cause)
+	local def, prefere = CONFIG.Causes[cause or ""], game:GetService("UserInputService").PreferredInput
+	local appareil = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
+	local function ligne(texte, y, taille, couleur)
+		local l = UI.texte(mots, texte, UDim2.fromOffset(560, taille + 6), UDim2.fromOffset(0, y), taille, couleur, UI.HUD)
+		l.ZIndex = 7
+	end
+	local suite = enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois." or "Tu peux regarder la fin de la partie."
+	if not def then
+		ligne(enCage and "En cage, à la cave" or CONFIG.chasseur(game:GetService("ReplicatedStorage").PartieEnCours:GetAttribute("Lieu")).nom .. " t'a eu pour de bon", 176, 34, UI.H.ROUGE)
+		ligne(suite, 224, 22, OS)
+		return
+	end
+	ligne(def[1], 176, 34, UI.H.ROUGE)
+	ligne(def[2]:gsub("{(%w+)}", function(nom)
+		return CONFIG.Touches[nom][appareil]
+	end), 222, 24, UI.H.JAUNE)
+	ligne(suite, 262, 19, OS)
+end
+-- Les boutons de l'écran de fin. Pour une fin de partie : rejouer tout de suite, la boutique, la décharge. Un cadeau n'a que « Continuer » et la boutique.
+function UI.suites(parent, x, d, tenu, choisir)
+	local liste = not d.camp and { { "Continuer", C.JAUNE, 250, "" }, { "Boutique", C.CUIR, 180, "boutique" } }
+		or { { tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Rejouer", C.JAUNE, 230, "file" }, { "Boutique", C.CUIR, 160, "boutique" }, { "Décharge", C.CUIR, 160, "" } }
+	local large = (#liste - 1) * 12
+	for _, b in liste do
+		large += b[3]
+	end
+	local gauche = 500 + x - large / 2
+	for k, b in liste do
+		local q = UI.bouton(parent, b[1], b[2], UDim2.fromOffset(b[3], 64), UDim2.fromOffset(gauche, 506), function()
+			choisir(b[4])
+		end)
+		if k == 1 then
+			if game:GetService("UserInputService").PreferredInput == Enum.PreferredInput.Gamepad then
+				game:GetService("GuiService").SelectedObject = q
+			end
+		end
+		gauche += b[3] + 12
+	end
+end
+-- Inviter ses amis Roblox : ils arrivent sur ce serveur, dans la même file. Rend faux si le compte n'y a pas droit.
+function UI.inviter()
+	local S, joueur = game:GetService("SocialService"), game:GetService("Players").LocalPlayer
+	local ok, permis = pcall(S.CanSendGameInviteAsync, S, joueur)
+	return ok and permis and pcall(S.PromptGameInvite, S, joueur) or false
 end
 local vibreurs = {}
 function UI.vibrer(genre) -- manette et téléphone : « GameplayCollision », « GameplayExplosion », « UIClick »… Sans moteur, il ne se passe rien
@@ -2442,15 +2489,25 @@ local function pantinEndormi(t, c)
 	return p
 end
 -- Il dort à genoux, la tête sur la poitrine. Le souffle monte et descend ; un sursaut de temps en temps.
+-- Quand il remue (attribut « Guette »), sa tête se lève et balaie lentement la pièce ; puis elle retombe.
 function UI.dormir(t, c)
+	local g = c and c.joueur and c.joueur:GetAttribute("Guette")
+	local eveil = c and (c.eveil or 0) + ((g and workspace:GetServerTimeNow() - g < 9 and 1 or 0) - (c.eveil or 0)) * 0.09 or 0
+	if c then
+		c.eveil = eveil
+	end
+	local regard = math.sin(t * 1.15) * 44 * eveil
 	if c and c.genre == "bouffon" and c.articulations and c.articulations.Root then
-		return pantinEndormi(t, c)
+		local p = pantinEndormi(t, c)
+		p.Neck = p.Neck:Lerp(A(10, math.round(regard / 15) * 15, 12), eveil) -- par saccades : un pantin
+		p.Waist = p.Waist:Lerp(A(-8), eveil)
+		return p
 	end
 	local bras = c and c.sabots and 34 or 16 -- les siens sont plus longs : ils passeraient sous le plancher
 	local souffle, sursaut = math.sin(t * 1.35), fondu(8.6, 8.7, t % 9) * (1 - fondu(8.75, 9, t % 9))
 	return agenouiller({
-		Waist = A(-20 + souffle * 3 + sursaut * 6),
-		Neck = A(-34 + souffle * 2 + sursaut * 14, 0, 7),
+		Waist = A(-20 + (souffle * 3 + sursaut * 6) * (1 - eveil) + 12 * eveil, regard * 0.25),
+		Neck = A(-34 + (souffle * 2 + sursaut * 14) * (1 - eveil) + 44 * eveil, regard, 7 * (1 - eveil)),
 		LeftShoulder = A(bras + souffle * 2, 0, -8), RightShoulder = A(bras + souffle * 2, 0, 8), LeftElbow = A(bras), RightElbow = A(bras),
 	}, c, 1)
 end

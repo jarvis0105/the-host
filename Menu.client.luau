@@ -270,9 +270,14 @@ pages.jouer = { "JOUER", function(p)
 		end)
 		return
 	end
-	bouton(prive, "Créer un salon privé", C.CUIR, UDim2.fromOffset(389, 48), UDim2.fromOffset(12, 10), function()
+	bouton(prive, "Inviter un ami", C.CUIR, UDim2.fromOffset(190, 48), UDim2.fromOffset(12, 10), function()
+		if not UI.inviter() then
+			retenu.Text = "Les invitations sont indisponibles ici"
+		end
+	end)
+	bouton(prive, "Créer un salon", C.CUIR, UDim2.fromOffset(187, 48), UDim2.fromOffset(214, 10), function()
 		action:FireServer("creerPrive")
-	end, "cadenas")
+	end)
 	local saisie = cadre(prive, { Classe = "TextBox", Position = UDim2.fromOffset(12, 66), Size = UDim2.fromOffset(190, 48), BackgroundColor3 = Color3.fromRGB(231, 226, 214), Text = "", PlaceholderText = "Code", PlaceholderColor3 = P.PASSE, TextColor3 = P.ENCRE, FontFace = UI.HUD, TextSize = 28, ClearTextOnFocus = false })
 	filet(saisie)
 	saisie:GetPropertyChangedSignal("Text"):Connect(function()
@@ -722,19 +727,19 @@ pages.reglages = { "PARAMÈTRES", function(p)
 	end
 end, "h_rouage" }
 
----------------------------------------------------------------- Comment jouer : cinq pages, ouvertes toutes seules à la première visite
+---------------------------------------------------------------- Comment jouer : à la première visite, une seule page et « Jouer » (page 0) ; les six autres sont dans Paramètres
 
 local leconA = 1
 pages.tuto = { "COMMENT JOUER", function(p)
 	if not reglages.tuto then
 		regler("tuto", true)
-		leconA = 1
+		leconA = 0
 	end
-	local lecon, prefere = CONFIG.Tuto[leconA], UserInputService.PreferredInput
+	local lecon, prefere = CONFIG.Tuto[leconA] or CONFIG.Accueil, UserInputService.PreferredInput
 	local appareil = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
 	local photo, scene = cliche(p, UDim2.fromOffset(290, 412), UDim2.fromOffset(6, 4), UDim2.new(1, -16, 1, -60))
 	photo.Rotation = -1.2
-	texte(photo, leconA .. " / " .. #CONFIG.Tuto, UDim2.fromOffset(250, 36), UDim2.new(0, 20, 1, -46), 28, P.ENCRE, MARQUEUR)
+	texte(photo, leconA == 0 and "Premier casse" or leconA .. " / " .. #CONFIG.Tuto, UDim2.fromOffset(250, 36), UDim2.new(0, 20, 1, -46), 28, P.ENCRE, MARQUEUR)
 	if lecon[2] == "vehicule" then
 		UI.icone(scene, "h_camion", 190, UDim2.fromScale(0.5, 0.5))
 	else
@@ -754,6 +759,17 @@ pages.tuto = { "COMMENT JOUER", function(p)
 	local function aller(vers)
 		leconA = vers
 		ouvrir("tuto")
+	end
+	if leconA == 0 then
+		bouton(p, "Jouer", C.JAUNE, UDim2.fromOffset(300, 70), UDim2.fromOffset(536, 418), function()
+			leconA = 1
+			action:FireServer("file", true) -- dans la file tout de suite, sans choisir ni lieu ni difficulté ; la fenêtre se ferme quand le serveur a répondu
+			fermer()
+		end, "jouer")
+		bouton(p, "Les règles", C.CUIR, UDim2.fromOffset(180, 58), UDim2.fromOffset(340, 424), function()
+			aller(1)
+		end)
+		return
 	end
 	bouton(p, fin and (enPartie and "Compris" or "Jouer") or "Suivant", C.JAUNE, UDim2.fromOffset(200, 58), UDim2.fromOffset(636, 428), function()
 		if not fin then

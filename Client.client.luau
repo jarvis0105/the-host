@@ -2731,7 +2731,7 @@ local function abattre(t, angle)
 	e.Scale, e.Parent, t.Rotation = UI.secousses and 1.9 or 1, t, angle
 	animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 end
-function EFFETS.attrape(proprio, enCage)
+function EFFETS.attrape(proprio, enCage, cause)
 	voile.BackgroundColor3 = Color3.new()
 	voile.BackgroundTransparency = 0
 	local d = proprio and proprio:FindFirstChild("Deguisement")
@@ -2771,9 +2771,8 @@ function EFFETS.attrape(proprio, enCage)
 	abattre(titre, 0)
 	local trait = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(280, 156), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = ROUGE, ZIndex = 7 })
 	animer(trait, 0.7, { Size = UDim2.fromOffset(470, 3) })
-	texte(mots, enCage and "En cage, à la cave" or CONFIG.chasseur(ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")).nom .. " t'a eu pour de bon", UDim2.fromOffset(540, 38), UDim2.fromOffset(10, 176), 34, ROUGE, UI.HUD).ZIndex = 7
-	texte(mots, enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois." or "Tu peux regarder la fin de la partie.", UDim2.fromOffset(540, 26), UDim2.fromOffset(10, 224), 22, OS, UI.HUD).ZIndex = 7
-	task.wait(2.3)
+	UI.pourquoi(mots, enCage, cause)
+	task.wait(cause and 3 or 2.3)
 	fond:Destroy()
 	mots:Destroy()
 	animer(voile, 0.7, { BackgroundTransparency = 1 })
@@ -2878,15 +2877,12 @@ function EFFETS.bilan(d)
 	if d.butin then
 		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 76), 23, UI.P.PASSE, UI.CORPS)
 	end
-	bouton(bilan, tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Continuer", JAUNE, UDim2.fromOffset(250, 64), UDim2.fromOffset(280 + x, 506), function()
+	UI.suites(bilan, x, d, tenu, function(quoi) -- rejouer d'abord : une défaite ne doit pas finir dans les menus
 		bilan.Visible = false
-		if tenu then
+		if quoi == "file" then
 			action:FireServer("file", true)
 		end
-	end)
-	bouton(bilan, tenu and "Plus tard" or "Boutique", CUIR, UDim2.fromOffset(180, 64), UDim2.fromOffset(542 + x, 506), function()
-		bilan.Visible = false
-		joueur:SetAttribute("Page", not tenu and "boutique" or nil) -- le script Menu l'ouvre
+		joueur:SetAttribute("Page", quoi == "boutique" and quoi or nil) -- le script Menu l'ouvre
 	end)
 	for k = 1, 20 do
 		total.Text = "+" .. math.floor(d.gains * k / 20)
