@@ -789,7 +789,7 @@ return function(o)
 			if n % 4000 == 0 then
 				task.wait()
 			end
-			if p.Parent == nil then
+			if p.Parent == nil or p:GetAttribute("Fini") or p:IsA("Texture") and p.Parent:GetAttribute("Fini") then
 				continue
 			elseif p:IsA("Texture") then
 				if p.Name == "damier" or id == "chateau" and p.Parent.Name == "Sol" then
@@ -1967,6 +1967,227 @@ return function(o)
 		maison.trop = { dehors = dehors, pres = pres, bout = bout, longueur = function() return longueur end }
 		d:SetAttribute("PorteDeTrop", true)
 	end
+	-- Les statues du château : une armure de plates vide sur son socle, un chevalier de musée. En cubes ici ; le lot « decor » apporte la vraie (outils/meubles/decor.py). Rien du monstre d'autrefois.
+	function S.armure()
+		local m = Instance.new("Model")
+		m.Name, m.WorldPivot = "Armure", CFrame.new(0, 3.5, 0)
+		m:SetAttribute("Bas", 3.5)
+		local ACIER, SOMBRE = C(142, 146, 152), C(98, 102, 110)
+		for _, q in {
+			{ "Socle", 2.9, 0.46, 2.7, 0, 0.23, 0, C(70, 46, 32), M.Wood }, { "Piece", 0.6, 2.6, 0.7, -0.5, 1.8, 0, SOMBRE, M.Metal }, { "Piece", 0.6, 2.6, 0.7, 0.5, 1.8, 0, SOMBRE, M.Metal },
+			{ "Piece", 1.7, 0.8, 1.1, 0, 3.4, 0, SOMBRE, M.Metal }, { "Piece", 1.8, 1.7, 1.2, 0, 4.6, 0, ACIER, M.Metal }, { "Piece", 0.9, 1, 0.9, 0, 6.3, 0, ACIER, M.Metal }, { "Piece", 0.7, 0.1, 0.1, 0, 6.4, -0.46, C(10, 10, 12), M.SmoothPlastic },
+			{ "Piece", 0.55, 1.7, 0.6, -1.15, 4.6, 0, SOMBRE, M.Metal }, { "Piece", 0.55, 1.7, 0.6, 1.15, 4.6, 0, SOMBRE, M.Metal }, { "Piece", 0.3, 2.8, 0.1, 0, 1.9, -0.95, ACIER, M.Metal }, { "Piece", 1.4, 0.16, 0.16, 0, 3.35, -0.95, C(168, 128, 62), M.Metal },
+			{ "Boite", 2.6, 7, 2.4, 0, 3.5, 0, ACIER, M.Metal },
+		} do
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.CFrame, p.Color, p.Material = q[1], V(q[2], q[3], q[4]), CFrame.new(q[5], q[6], q[7]), q[8], q[9]
+			p.Anchored, p.CanCollide, p.CanTouch, p.CastShadow, p.Transparency = true, q[1] == "Boite", false, q[1] ~= "Boite", q[1] == "Boite" and 1 or 0
+			p.Parent = m
+		end
+		return m
+	end
+	---------------------------------------------------------------- Une pièce, une scène
+	-- Chaque pièce fermée du manoir et du château a un grand sujet en son milieu : on le contourne, on se cache derrière, et c'est lui qui dit où l'on est. Un sol et des murs qui ne sont qu'à elle, aussi.
+	local CLES = { Cuisiniere = "cuisine", MachineLaver = "buanderie", Baignoire = "bain", Buffet = "repas", Lit = "chambre", CoffreFort = "bureau" } -- le meuble qui trahit la pièce
+	-- { matière, couleur, motif, sa couleur, taille du motif, transparence }. `plein` : du sol au plafond, sans lambris.
+	local FINITIONS = {
+		manoir = {
+			cuisine = { sol = { M.Marble, C(148, 138, 122), "damier", C(44, 42, 42), 7, 0.1 }, mur = { M.CeramicTiles, C(150, 144, 126) }, plein = true },
+			bain = { sol = { M.Marble, C(104, 118, 116), "damier", C(30, 38, 40), 3.5, 0.2 }, mur = { M.CeramicTiles, C(88, 112, 108) }, plein = true },
+			buanderie = { sol = { M.Slate, C(76, 74, 72) }, mur = { M.Brick, C(126, 118, 106) }, plein = true },
+			repas = { mur = { M.Plaster, C(66, 58, 42), "relief", C(112, 94, 58), 9, 0.45 } },
+			chambre = { mur = { M.Plaster, C(48, 56, 72), "treillis", C(96, 106, 128), 5, 0.55 } },
+			bureau = { mur = { M.WoodPlanks, C(66, 44, 32) } },
+		},
+		chateau = {
+			cuisine = { sol = { M.Brick, C(74, 58, 50) }, mur = { M.Brick, C(88, 66, 56) } },
+			bain = { sol = { M.Marble, C(40, 38, 44) }, mur = { M.Slate, C(58, 56, 66) } },
+			buanderie = { sol = { M.WoodPlanks, C(62, 46, 36) }, mur = { M.Cobblestone, C(84, 80, 86) } },
+			repas = { sol = { M.Marble, C(116, 106, 92), "damier", C(34, 30, 34), 9, 0.1 }, mur = { M.WoodPlanks, C(60, 40, 30) } },
+			chambre = { sol = { M.WoodPlanks, C(66, 48, 38) }, mur = { M.Fabric, C(38, 44, 74), "losanges", C(120, 98, 60), 5, 0.75 } },
+			bureau = { sol = { M.WoodPlanks, C(58, 42, 34) }, mur = { M.WoodPlanks, C(54, 38, 30) } },
+		},
+	}
+	-- { place au sol (long, large), f, écart au milieu de la pièce quand un lustre y pend }. f(cf, bloc, objet, id, flamme) : cf au sol. `bloc` : un cube solide ; `objet` : ce qui prend sa place une fois les lots arrivés.
+	local BOIS, FER, TOILE = C(66, 44, 32), C(40, 38, 40), C(186, 178, 158)
+	local SCENES = {
+		cuisine = { 10, 6, function(p, bloc, objet)
+			objet("ilot", p, V(1.35, 1, 1.3), { bloc(V(8.8, 4, 4.4), p, BOIS, M.WoodPlanks) })
+			objet("batterie", p * CFrame.new(0, 6.6, 0), V(1.1, 1, 1.1), { bloc(V(6, 0.2, 2.4), p * CFrame.new(0, 9.5, 0), FER, M.Metal, true) })
+		end, 4 },
+		repas = { 18, 9, function(cf, bloc, objet, id, flamme)
+			for _, x in { -3.85, 3.85 } do
+				objet("table", cf * CFrame.new(x, 0, 0), V(1, 1, 1), { bloc(V(7.7, 3, 4.4), cf * CFrame.new(x, 0, 0), BOIS, M.Wood) })
+			end
+			objet("couvert", cf * CFrame.new(0, 3, 0), V(1.08, 1, 1), { bloc(V(12, 0.1, 1.4), cf * CFrame.new(0, 3, 0), C(92, 26, 32), M.Fabric, true) })
+			for _, q in { V(-3.35, 1.98, 0), V(-4.02, 1.62, 0), V(-2.68, 1.62, 0), V(3.35, 1.98, 0), V(2.68, 1.62, 0), V(4.02, 1.62, 0) } do
+				flamme(cf * CFrame.new(q + V(0, 3.24, 0)))
+			end
+			for k = -1, 1 do
+				for _, z in { -3.6, 3.6 } do
+					local c = cf * CFrame.new(k * 4.6 + (z > 0 and 0.5 or -0.4), 0, z) * CFrame.Angles(0, (z > 0 and math.pi or 0) + k * 0.12, 0)
+					objet("chaise_bois", c, V(1, 1, 1), { bloc(V(1.8, 2.2, 1.8), c, BOIS, M.Wood) })
+				end
+			end
+			for _, x in { -9, 9 } do
+				local c = cf * CFrame.new(x, 0, 0) * CFrame.Angles(0, x > 0 and -math.pi / 2 or math.pi / 2, 0)
+				objet(id == "chateau" and "siege" or "chaise_bois", c, V(1, 1, 1), { bloc(V(2, 2.4, 2), c, BOIS, M.Wood) })
+			end
+		end },
+		chambre = { 9, 7, function(cf, bloc, objet, id)
+			for k, q in { { -2.4, -1.4, 24 }, { 3, 2, -38 } } do
+				local p = cf * CFrame.new(q[1], 0, q[2]) * CFrame.Angles(0, math.rad(q[3]), 0)
+				if k == 1 or id == "manoir" then
+					objet("paravent", p, V(1, 1, 1), { bloc(V(5.7, 6.7, 0.8), p, C(54, 58, 44), M.Leather) })
+				end
+			end
+			if id == "chateau" then
+				for _, x in { -1, 5 } do
+					local p = cf * CFrame.new(x, 0, 3.2)
+					objet("colonnette", p, V(1, 1, 1), { bloc(V(1.6, 3.4, 1.6), p, C(96, 92, 98), M.Slate) })
+				end
+			end
+		end },
+		bureau = { 8, 6, function(cf, bloc, objet, id)
+			local boite = bloc(V(6, 9.1, 4.1), cf, BOIS, M.WoodPlanks)
+			for k, tour in { 0, math.pi } do -- deux rangées dos à dos : on passe d'un côté ou de l'autre
+				local p = cf * CFrame.Angles(0, tour, 0) * CFrame.new(0, 0, 1.05)
+				objet(id == "chateau" and "ossuaire" or "bibliotheque", p, V(1, 1, 1), { k == 1 and boite or bloc(V(0.2, 0.2, 0.2), cf * CFrame.new(0, 4, 0), BOIS, M.Wood, true) })
+			end
+			local g = cf * CFrame.new(5.2, 0, 0.6)
+			objet("hub_globe", g, V(1, 1, 1), { bloc(V(1.8, 3.6, 1.8), g, BOIS, M.Wood) })
+		end },
+		bain = { 9, 8, function(cf, bloc, objet, id)
+			if id == "chateau" then -- pas de baignoire de ville : une crypte, son sarcophage, sa pleureuse
+				objet("sarcophage", cf, V(1, 1, 1), { bloc(V(5, 3.4, 8.2), cf, C(92, 88, 96), M.Slate) })
+				local p = cf * CFrame.new(0, 0, -6.6)
+				objet("pleureuse", p, V(1, 1, 1), { bloc(V(2.6, 7, 2.6), p, C(110, 106, 112), M.Slate) })
+				return
+			end
+			bloc(V(9.4, 0.34, 7.4), cf, C(122, 134, 130), M.Marble)
+			local p = cf * CFrame.new(0, 0.34, 0)
+			objet("rideau_bain", p, V(1, 0.97, 1), { bloc(V(5.4, 6.8, 3.3), p, TOILE, M.Fabric) })
+		end, 3.8 },
+		buanderie = { 13, 15, function(cf, bloc, objet, id)
+			for k, z in { -5.2, 0, 5.2 } do
+				local p = cf * CFrame.new(k % 2 == 0 and 2.6 or -2.2, 0, z) * CFrame.Angles(0, id == "chateau" and k == 2 and math.pi or 0, 0)
+				if id == "chateau" then -- la salle d'armes
+					objet("ratelier", p, V(1, 1, 1), { bloc(V(6, 6.2, 1), p, BOIS, M.Wood) })
+				else
+					objet("draps", p, V(1, 1, 1), { bloc(V(6.8, 7, 1.1), p, TOILE, M.Fabric) })
+				end
+			end
+		end },
+	}
+	local function ouvertes(plan) -- les pièces dont l'architecture a fait tomber un mur : { [x, z] = vrai }
+		local t, n = {}, 0
+		for _, liste in PLANS[plan] or {} do
+			for _, mur in liste do
+				if mur[1] ~= "c" then
+					n += 1
+					for _, e in { -14, 14 } do
+						t[mur[1] == "x" and mur[2] + e .. "," .. mur[3] or mur[3] .. "," .. mur[2] + e] = true
+					end
+				end
+			end
+		end
+		return t, n
+	end
+	local function scenes(maison, id, b, motif, o)
+		local d, rng, poser, F = maison.dossier, Random.new(), porteur(maison), Enum.NormalId
+		local ouverte, abattus = ouvertes(maison.plan)
+		if not FINITIONS[id] or abattus > 6 then -- plus un mur : ce n'est plus une suite de pièces
+			return
+		end
+		local salles = {}
+		for _, m in d:GetChildren() do
+			local genre = m:IsA("Model") and CLES[m.Name:gsub("_" .. id .. "$", "")]
+			local p = genre and (m:GetAttribute("Repere") or m:GetPivot()).Position
+			if p and p.Y > 0 and p.Y < 12 and math.abs(p.X) > 14 and math.abs(p.X) < 42 and math.abs(p.Z) < 56 then
+				salles[(p.X > 0 and 28 or -28) .. "," .. p.Z // 28 * 28 + 14] = genre
+			end
+		end
+		local function bloc(taille, cf, teinte, matiere, creux)
+			local q = cf * CFrame.new(0, taille.Y / 2, 0)
+			return b(taille, q.Position, teinte, matiere, not creux, false, q.Rotation)
+		end
+		local function flamme(cf)
+			b(V(0.14, 0.34, 0.14), cf.Position, C(255, 190, 104), M.Neon, false, false, nil, "Flamme")
+		end
+		for cle, genre in salles do
+			local x, z = table.unpack(string.split(cle, ","))
+			local centre = V(tonumber(x), 1, tonumber(z))
+			local function dedans(p, marge)
+				return p.Y > 0 and p.Y < 13 and math.abs(p.X - centre.X) < marge and math.abs(p.Z - centre.Z) < marge
+			end
+			if genre == "repas" or genre == "cuisine" then -- la grande table remplace la petite et ses chaises ; un seul îlot par cuisine
+				for _, m in d:GetChildren() do
+					local nom = m:IsA("Model") and m.Name:gsub("_" .. id .. "$", "")
+					local p = (nom == "Ilot" or nom == "Table" or nom == "ChaiseBois") and (m:GetAttribute("Repere") or m:GetPivot()).Position
+					if p and dedans(p, 14) then
+						for _, q in d:GetChildren() do
+							if q.Name == "Boite" and ((q.Position - p) * V(1, 0, 1)).Magnitude < 0.4 and math.abs(q.Position.Y - p.Y) < 4 then
+								q:Destroy()
+							end
+						end
+						m:Destroy()
+					end
+				end
+			end
+			if genre == "bain" and id == "chateau" then -- ni cuvette ni miroir de salle de bain dans une crypte
+				local partis = {}
+				for _, p in d:GetChildren() do
+					local q = ici(p)
+					if q and dedans(q, 14) and (p.Name == "Meuble" and p:IsA("BasePart") or p.Name == "Lavabo_chateau") then
+						table.insert(partis, p:IsA("Model") and p:GetAttribute("Repere") and p:GetAttribute("Repere").Position or q)
+						oter(p, o)
+					end
+				end
+				for _, q in d:GetChildren() do
+					for _, p in q.Name == "Boite" and partis or {} do
+						if q.Parent and ((q.Position - p) * V(1, 0, 1)).Magnitude < 1.5 then
+							q:Destroy()
+						end
+					end
+				end
+			end
+			local def, place, ecart = SCENES[genre], nil, 0
+			for _, m in d:GetChildren() do -- rien sous le lustre qui monte jusqu'à lui
+				if m:IsA("Model") and m.Name:find("Lustre") and (m:GetPivot().Position * V(1, 0, 1) - centre * V(1, 0, 1)).Magnitude < 3 then
+					ecart = def[4] or 0
+				end
+			end
+			for _, angle in rng:NextNumber() < 0.5 and { 0, 90 } or { 90, 0 } do
+				for _, e in { V(0, 0, ecart), V(0, 0, -ecart), V(0, 0, ecart + 1.5), V(1.5, 0, ecart), V(-1.5, 0, ecart), V(0, 0, -ecart - 1.5) } do
+					local l, p = def[1] + 1, def[2] + 1
+					e = angle == 0 and e or V(e.Z, 0, e.X)
+					place = place or maison.libre(centre + e + V(0, 4, 0), angle == 0 and V(l, 6, p) or V(p, 6, l)) and CFrame.new(centre + e) * CFrame.Angles(0, math.rad(angle), 0)
+				end
+			end
+			if place then
+				def[3](place, bloc, poser, id, flamme)
+			end
+			local fini = not ouverte[cle] and FINITIONS[id][genre]
+			for _, p in fini and d:GetChildren() or {} do
+				local sol = p.Name == "Sol" and p:IsA("BasePart") and p.Size.X * p.Size.Z > 500 and fini.sol
+				if not (p:IsA("BasePart") and (sol or p.Name == "PapierPeint") and dedans(p.Position, 14)) then
+					continue
+				end
+				local g, q, s = sol or fini.mur, p.Position, p.Size
+				p.Material, p.Color, p.Reflectance = g[1], g[2], 0
+				p:SetAttribute("Fini", (sol or fini.plein) and "plein" or "papier")
+				for _, t in p:GetChildren() do
+					if t:IsA("Texture") then
+						t:Destroy()
+					end
+				end
+				if g[3] then
+					local face = sol and F.Top or s.X > s.Z and (centre.Z > q.Z and F.Back or F.Front) or centre.X > q.X and F.Right or F.Left
+					motif(p, face, g[3], g[4], g[5], g[5], g[6])
+				end
+			end
+		end
+	end
 	function S.batir(maison, id, o, couleur, motif) -- après le décor : ce qu'on monte à la place
 		local function b(taille, position, teinte, matiere, solide, rond, angle, nom)
 			local p = o.bloc(maison.dossier, taille, Vector3.zero, teinte, matiere, nom or "Agencement", rond and Enum.PartType.Cylinder or nil)
@@ -1976,6 +2197,7 @@ return function(o)
 			return p
 		end
 		BATIR[maison.plan](b, Random.new(), maison.libre, o.lumiere, couleur, motif, maison, o)
+		scenes(maison, id, b, motif, o)
 		ranger(maison)
 		S.clocher(maison, id, b)
 		o.tableau:SetAttribute("Plan", maison.plan) -- la lumière et la brume, chez les joueurs
@@ -2149,7 +2371,7 @@ return function(o)
 			if n % 3000 == 0 then
 				task.wait()
 			end
-			if p.Parent == nil then
+			if p.Parent == nil or p:GetAttribute("Fini") or p:IsA("Texture") and p.Parent:GetAttribute("Fini") then
 				continue
 			elseif p:IsA("Texture") then
 				if p.Name == "coulure" or p.Name == "usure" then
@@ -2723,9 +2945,15 @@ return function(o)
 			if r then
 				local pied = m:GetAttribute("Repere") or m:GetPivot()
 				remplacer({ r[1], pied * CFrame.new(r[3] or Vector3.zero), r[2] or r[1] ~= "manoir_chaise_bascule" and r[1]:sub(1, 4) ~= "hub_" and V(1, 1, 1) or nil, { m }, nil, r[4] }, d)
-			elseif nom == "Armure" and PROPS.armure then -- six fois le Chevalier entier pesaient plus lourd que la nef : une statue d'un seul tenant
-				local pied = m:GetPivot() * CFrame.new(0, -(m:GetAttribute("Bas") or 3.64), 0) * CFrame.Angles(0, math.pi, 0)
-				m:ClearAllChildren()
+			elseif nom == "Armure" and PROPS.armure then
+				local pied = m.Socle.CFrame * CFrame.new(0, -m.Socle.Size.Y / 2, 0) * CFrame.Angles(0, math.pi, 0)
+				for _, p in m:GetChildren() do
+					if p.Name == "Boite" then
+						p.Transparency = 1
+					else
+						p:Destroy()
+					end
+				end
 				poserPiece("armure", pied, nil, m).CastShadow = true
 			end
 		end
@@ -2803,7 +3031,7 @@ return function(o)
 				local w = Instance.new("WeldConstraint")
 				s.Anchored, s.Massless, s.CastShadow, p.Transparency = false, true, true, 1
 				w.Part0, w.Part1, w.Parent = p, s, s
-			elseif nom == "Sol" and p.Position.Y > 0 and p.Position.Y < 2 and math.abs(p.Size.X - 28) < 0.5 and math.abs(p.Size.Z - 28) < 0.5 and PIECES3D.sol then
+			elseif nom == "Sol" and p.Position.Y > 0 and p.Position.Y < 2 and math.abs(p.Size.X - 28) < 0.5 and math.abs(p.Size.Z - 28) < 0.5 and PIECES3D.sol and not p:GetAttribute("Fini") then
 				poser("sol", CFrame.new(p.Position + V(0, p.Size.Y / 2 + 0.03, 0)))
 				for _, t in p:GetChildren() do
 					if t:IsA("Texture") then
@@ -2882,6 +3110,17 @@ return function(o)
 				end
 				for _, b in contre do
 					b:Destroy()
+				end
+				local fini = p:GetAttribute("Fini")
+				if fini then -- des carreaux, un papier : le pan reste ; le papier commence au-dessus du lambris
+					if fini == "papier" and haut > 6 then
+						p.Size, p.CFrame = V(p.Size.X, haut - 3.55, p.Size.Z), p.CFrame + V(0, 3.55 / 2, 0)
+						local nb = math.max(1, math.round(long / 4.667))
+						for k = 1, nb do
+							poser("lambris", cf * CFrame.new((k - 0.5) * long / nb - long / 2, 0, 0.05), V(long / nb / 4.667, 1, 1))
+						end
+					end
+					continue
 				end
 				if haut < 6 then -- au-dessus d'une porte
 					poser("linteau", cf, V(long / 8.2, haut / 3.4, 1))
@@ -2999,6 +3238,68 @@ return function(o)
 		local nuit = 1 + (#joueurs > 0 and somme // #joueurs or 0)
 		o.tableau:SetAttribute("Nuit", nuit)
 		return nuit, 1 + CONFIG.Nuits.bonus * math.min(nuit - 1, CONFIG.Nuits.max)
+	end
+	-- « Ne bouge plus ! » : le chasseur remue dans son sommeil, il lève la tête, il écoute. Appelée dix fois par seconde tant qu'il dort ; rend vrai pendant qu'il écoute.
+	-- `m.guet` : { fin du délai, fin de l'écoute, les ratons assez près, ceux qu'on a vus bouger une première fois }.
+	function S.guetter(m, t, h, P, outils)
+		local G, z, g = CONFIG.Sommeil.guet, m.sommeil, m.guet
+		local function dose(d)
+			return d[1] + (d[2] - d[1]) * P.dur(m)
+		end
+		local function lever(oui)
+			m.proprio:SetAttribute("Guette", oui and workspace:GetServerTimeNow() or nil)
+			for j in m.intrus do
+				j:SetAttribute("Guet", oui and m.guet[3][j] and workspace:GetServerTimeNow() + (m.guet[1] - t) or nil)
+			end
+			o.tableau:SetAttribute("GuetDuree", oui and m.guet[2] - m.guet[1] or nil)
+		end
+		if not g then
+			if z[1] < G.seuil and not m.feinte or t < (m.guetA or m.debut + 7) then
+				return false
+			end
+			m.feinte = nil
+			g = { t + dose(G.avant), 0, {}, {} }
+			g[2] = g[1] + dose(G.duree)
+			local quelquun = false
+			for j, s in m.intrus do
+				local hj, e = o.racine(j), outils.etat[j]
+				if s == "actif" and hj and e and not e.cache and (hj.Position - h.Position).Magnitude < G.portee then
+					g[3][j], quelquun = true, true
+				end
+			end
+			if not quelquun then -- personne d'assez près pour jouer à ça
+				z[1], m.guetA = math.min(z[1], G.seuil - 1), t + 2
+				return false
+			end
+			m.guet = g
+			lever(true)
+			outils.jouerSon("renifle", h.Position, 1.3, 0.6, 140)
+			return true
+		end
+		local bouge
+		for j in t > g[1] + 0.25 and g[3] or {} do -- un quart de seconde de plus : le temps du réseau
+			local hj, e = o.racine(j), outils.etat[j]
+			if m.intrus[j] == "actif" and hj and e and not e.cache and (hj.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > G.pas then
+				g[4][j] = (g[4][j] or 0) + 1
+				bouge = g[4][j] > 1 and j or bouge
+			end
+		end
+		if bouge or t > g[2] or z[1] >= 100 then
+			lever(false)
+			m.guet, m.guetA = nil, t + G.repos
+			if bouge then
+				m.fautif = bouge
+				P.reveiller()
+				outils.effetClient:FireClient(m.proprio, "leurre", o.racine(bouge).Position)
+			else
+				z[1], z[2] = math.min(z[1], G.apres), t
+				outils.effetClient:FireAllClients("replonge")
+				if math.random() < dose(G.feinte) then
+					m.feinte, m.guetA = true, t + 1.1
+				end
+			end
+		end
+		return m.guet ~= nil
 	end
 	-- Une fois le butin caché : la boîte à musique, dans un coin que le butin n'a pas pris.
 	function S.nocturne(m, lieux, P, outils)

@@ -2911,6 +2911,9 @@ local function ambiance(maison)
 					task.wait(0.08)
 				end
 			end
+			if not manche then
+				return
+			end
 			if os.clock() > prochainRugit then -- le cerf rugit ; quand il se tait (embuscade) ou dort encore, c'est la forêt qui répond
 				prochainRugit = os.clock() + rng:NextNumber(26, 48)
 				local pp = manche.proprio and os.clock() > manche.reveil and not manche.proprio:GetAttribute("Embuscade") and racine(manche.proprio)
@@ -3141,7 +3144,7 @@ function bruit(joueur, portee)
 	end
 	portee *= (etat[joueur].chaussettes and 0.6 or 1) * (classe == "Sneak" and 0.45 or 1) * (manche.diff.ouie or 1)
 	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
-	if h and not Partie.troubler(portee * CONFIG.Sommeil.parStud, h.Position) and pp and (h.Position - pp.Position).Magnitude <= portee then
+	if h and not Partie.troubler(portee * CONFIG.Sommeil.parStud, h.Position, joueur) and pp and (h.Position - pp.Position).Magnitude <= portee then
 		effetClient:FireClient(manche.proprio, "bruit", joueur.Character) -- le raton, lui, n'en sait rien : l'écran ne doit pas affirmer qu'il est repéré
 		manche.proprio:SetAttribute("Bruit", os.clock())
 	end

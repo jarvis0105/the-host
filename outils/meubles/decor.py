@@ -196,6 +196,49 @@ def gisant(M):
         sphere(.42,p,(-2.55,s*1.0,z+.42),(1.1,1,1),seg=9);tube([(-2.5,s*1.1,z+.4),(-1.4,s*1.15,z+.4),(-.95,s*.5,z+.95),(-.9,s*.12,z+1.05)],[.3,.27,.22,.2],p,8)
         tube([(-.2,s*.42,z+.4),(1.2,s*.46,z+.42),(2.5,s*.42,z+.36),(3.7,s*.4,z+.3)],[.46,.4,.33,.26],p,9);sphere(.36,q,(1.75,s*.45,z+.5),(1,1,.9),seg=8);tube([(3.7,s*.4,z+.2),(4.0,s*.42,z+.55),(4.1,s*.46,z+.95)],[.27,.24,.12],p,7)
     bloc(5.0,.34,.1,q,(1.4,0,z+1.0),(0,4,0),.04);bloc(.2,1.4,.18,q,(-1.15,0,z+1.18),arete=.05);tube([(-1.15,0,z+1.26),(-2.0,0,z+1.3)],.1,q,7);sphere(.18,q,(-2.1,0,z+1.3),seg=7)
+def coque(profil_,mat,a,b,ech=(1,1),seg=14): # une plaque d'armure : un profil tourné, aplati, tendu du point a au point b
+    a,b=Vector(a),Vector(b);d=b-a;L=d.length;o=tour([(r,h*L) for r,h in profil_],mat,(0,0,0),seg)
+    for v in o.data.vertices:v.co.x*=ech[0];v.co.y*=ech[1]
+    o.matrix_world=Matrix.Translation(a)@Vector((0,0,1)).rotation_difference(d.normalized()).to_matrix().to_4x4();return o
+def armure(M): # une vraie armure de plates du XVe siècle, vide, debout sur son socle, les mains sur le pommeau. Rien du monstre : de l'acier, du laiton, du cuir.
+    A_=matiere('acier','metal',lin(104,108,114),lin(188,192,198),.38,1);B_=matiere('acier2','metal',lin(78,82,88),lin(146,150,158),.42,1);l=M['laiton'];c=M['cuir'];t=M['trou'];n=M['noyer']
+    bloc(2.9,2.7,.3,n,(0,0,0),arete=.06);bloc(2.55,2.35,.16,n,(0,0,.3),arete=.05);bloc(1.1,.05,.2,l,(0,-1.38,.06),arete=.02);z0=.46
+    for s in(-1,1):
+        x=s*.56
+        for k in range(4):sphere(.27-.035*k,(A_,B_)[k%2],(x+s*.05*k,-.1-.2*k,z0+.14-.015*k),(1,1.15,.62),seg=9) # le soleret, en lames
+        coque([(.2,0),(.19,.12),(.27,.5),(.31,.68),(.25,.94),(.24,1)],A_,(x,.06,z0+.12),(x,.02,z0+1.62),(1,1.12)) # la grève
+        for k,r in enumerate((.27,.34,.27)):coque([(r*.86,0),(r,.35),(r*.92,1)],(B_,A_,B_)[k],(x,-.02,z0+1.52+k*.16),(x,-.02,z0+1.74+k*.16),(1,1.1)) # la genouillère
+        sphere(.21,A_,(x+s*.3,-.02,z0+1.8),(.34,1.2,1.25),seg=8);coque([(.3,0),(.36,.3),(.43,.75),(.42,1)],A_,(x,.02,z0+1.98),(x*1.02,.04,z0+3.06),(1,1.08));bloc(.05,.05,.95,A_,(x,-.42,z0+2.02),(-4,0,0),.02)
+        bloc(.5,.05,.09,c,(x,.42,z0+2.5),arete=.02)
+    for k in range(5):coque([(.98-.07*k,0),(.9-.07*k,1)],(A_,B_)[k%2],(0,.02,z0+2.72+k*.17),(0,.02,z0+2.94+k*.17),(1,.74),18) # la braconnière
+    for s in(-1,1):
+        for k in range(3):bloc(.62-.05*k,.07,.3,(A_,B_)[k%2],(s*.5,-.72-.03*k,z0+2.62-.2*k),(-7,0,s*5),.05) # les tassettes
+    bloc(1.5,.06,.13,c,(0,-.52,z0+3.5),arete=.03);bloc(.24,.08,.22,l,(0,-.56,z0+3.46),arete=.03)
+    coque([(.62,0),(.72,.12),(.95,.45),(1.0,.62),(.86,.84),(.55,.97),(.4,1)],A_,(0,.03,z0+3.5),(0,.03,z0+5.28),(1,.7),20) # le plastron
+    coque([(.64,0),(.76,.2),(.8,.62),(.3,1)],B_,(0,-.045,z0+3.48),(0,-.075,z0+4.35),(.94,.74),18);tube([(0,.03-q*.7-.005,z0+3.5+h_*1.78) for h_,q in((.1,.76),(.25,.84),(.45,.95),(.62,1.0),(.74,.95),(.86,.83))],.032,A_,6) # la pansière, l'arête
+    for x in range(-3,4):sphere(.035,l,(x*.17,-.7+abs(x)*.045,z0+4.72+abs(x)*.02),seg=6)
+    for k,r in enumerate((.46,.4,.36)):coque([(r*1.08,0),(r,.6),(r*.98,1)],(B_,A_,B_)[k],(0,.02,z0+5.12+k*.13),(0,.0,z0+5.32+k*.13),(1,.95)) # le gorgerin
+    E=lambda s:(s*1.12,.05,z0+4.92);K=lambda s:(s*1.32,-.34,z0+3.86);P=lambda s,h=0:(s*.2,-1.06,z0+3.42+h)
+    for s in(-1,1):
+        e,k,p=E(s),K(s),P(s,.0 if s<0 else .24)
+        coque([(.2,0),(.25,.25),(.24,.8),(.2,1)],B_,(e[0],e[1],e[2]-.05),(k[0],k[1],k[2]+.1),(1,1),10) # le canon du bras
+        sphere(.46,A_,(s*1.08,.03,z0+4.98),(.95,1.02,.8),seg=12)
+        for q in range(3):sphere(.42-.05*q,(B_,A_)[q%2],(s*(1.16+.05*q),-.01-.05*q,z0+4.78-.17*q),(.9,.98,.42),(0,s*(18+7*q),0),10) # la spalière, en écailles
+        tube([(s*.78,-.42,z0+4.98),(s*1.0,-.5,z0+5.12),(s*1.28,-.4,z0+5.12)],.04,l,6);sphere(.075,l,(s*1.1,-.42,z0+5.0),(1,.5,1),seg=7)
+        sphere(.27,A_,k,(1,1.05,1),seg=9);sphere(.24,B_,(k[0]+s*.2,k[1]+.02,k[2]),(.35,1.25,1.25),seg=8) # la cubitière
+        d=[k[i]+(p[i]-k[i])*.62 for i in range(3)];coque([(.2,0),(.25,.3),(.2,.85),(.19,1)],A_,k,d,(1,1),10);w=[k[i]+(p[i]-k[i])*.97 for i in range(3)];coque([(.31,0),(.24,.4),(.19,.75),(.21,1)],B_,d,w,(1,1),10) # l'avant-bras, le gantelet
+        sphere(.21,A_,p,(1,1.1,.86),seg=8)
+        for q in range(4):sphere(.075,B_,(p[0]-s*(.02+.0*q)+(q-1.5)*.095,p[1]-.19,p[2]-.02),(.9,1.2,1.5),seg=6)
+    bloc(.34,.075,2.72,A_,(0,-1.1,z0+.02),arete=.03);bloc(.1,.095,2.2,B_,(0,-1.1,z0+.5),arete=.02);bloc(1.5,.15,.15,l,(0,-1.1,z0+2.72),arete=.05,seg=2) # l'épée, pointe au socle
+    for s in(-1,1):sphere(.1,l,(s*.76,-1.1,z0+2.8),seg=7)
+    tour([(.075,0),(.09,.5),(.07,1)],c,(0,-1.1,z0+2.86),8);sphere(.15,l,(0,-1.1,z0+3.92),(1,.8,1),seg=9)
+    h=z0+5.86;sphere(.52,A_,(0,.03,h),(.9,1.08,1.02),seg=16);coque([(.46,0),(.5,.3),(.46,1)],B_,(0,.02,h-.52),(0,.02,h-.12),(.92,1.05),14) # l'armet
+    coque([(.47,0),(.44,.3),(.3,.62),(.13,.9),(.05,1)],A_,(0,-.12,h-.16),(0,-.86,h-.22),(.92,.86),14) # la visière en bec
+    arcs=lambda z,e,q:[(math.sin(math.radians(a))*.47*e,.03-math.cos(math.radians(a))*.565*e,h+z) for a in range(-q,q+1,12)]
+    tube(arcs(.15,.985,60),.036,t,6);tube(arcs(.215,.985,72),.034,B_,6);tube(arcs(.09,1.0,72),.03,B_,6) # la fente : du noir, aucun regard
+    for q in range(6):sphere(.028,t,(.13+q%3*.075,-.63+q%3*.05,h-.18-q//3*.09),seg=5)
+    tube([(0,.03-math.cos(math.radians(a))*.56,h+math.sin(math.radians(a))*.53) for a in range(40,166,14)],.045,A_,6)
+    for s in(-1,1):tour([(.09,0),(.09,.05),(.05,.08)],l,(s*.46,.02,h+.02),8,(0,s*90,0))
 def chevet_pierre(M):
     p=M['roc'];q=M['roc2'];bloc(1.9,1.7,.3,q,(0,0,0),arete=.06);bloc(1.6,1.4,1.4,p,(0,0,.3),arete=.05);bloc(1.9,1.7,.28,q,(0,0,1.7),arete=.08,seg=2);bloc(.9,.1,.9,q,(0,-.7,.55),arete=.08);crane(M,-.32,.05,1.88,.95,-18);cierge(M,.58,-.25,1.98,.85);cierge(M,.45,.4,1.98,.5,.17)
 def colonnette(M): # bout de colonne et ses cierges
@@ -301,18 +344,110 @@ def casier(M): # des vestiaires de bureau : la cachette des Backrooms
         for z in(1.3,1.55,1.8,6.9,7.15,7.4):bloc(.8,.05,.09,M['trou'],(x,-1.6,z),arete=.0);bloc(.84,.08,.06,g,(x,-1.62,z+.1),(24,0,0),0)
         bloc(.16,.14,.6,M['fer'],(x+.48,-1.62,4.2),arete=.04);bloc(.44,.03,.22,M['papier'],(x,-1.61,6.2),arete=0)
     bloc(1.5,1.2,.8,matiere('carton','papier',lin(120,92,58),lin(158,126,84),.9),(-1.1,.2,8.84),(0,0,14),.03)
-D=dict(casier=512,plan_travail=1024,chaise_bois=512,table=512,ilot=1024,bureau=1024,buffet=1024,lavabo=512,coffre_fort=512,poele=512,poste_ordi=1024,rampe_escalier=512,applique_bois=256,chevet=512,gueridon=512,ossuaire=1024,siege=1024,torche=256,lit_baldaquin=1024,gisant=1024,chevet_pierre=512,colonnette=512,candelabre=256,balustrade=512,arc=512,classeur=512,table_reunion=512,fontaine=512,van_corps=1024,van_peint=1024,van_battant=512)
+# ---- le cœur des pièces : ce qu'on contourne, et derrière quoi on se cache
+def surface(f,nu,nv,mat,ferme=False,ep=.03): # une étoffe : f(u,v) -> point, u et v de 0 à 1 ; deux faces, un peu d'épaisseur
+    bm=bmesh.new();G=[[bm.verts.new(f(i/(nu if ferme else nu-1),j/(nv-1))) for j in range(nv)] for i in range(nu)]
+    for i in range(nu if ferme else nu-1):
+        for j in range(nv-1):bm.faces.new((G[i][j],G[(i+1)%nu][j],G[(i+1)%nu][j+1],G[i][j+1]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces);bmesh.ops.solidify(bm,geom=bm.faces[:]+bm.edges[:]+bm.verts[:],thickness=ep);me=bpy.data.meshes.new('e');bm.to_mesh(me);bm.free();return ajoute(me,mat,(0,0,0),(0,0,0),2)
+def decoupe(pts,ep,mat,loc=(0,0,0),rot=(0,0,0),arete=.02): # une silhouette (x, z) découpée dans une plaque
+    bm=bmesh.new();a=[bm.verts.new((x,-ep/2,z)) for x,z in pts];b=[bm.verts.new((x,ep/2,z)) for x,z in pts];bm.faces.new(a);bm.faces.new(b[::-1])
+    for i in range(len(pts)):j=(i+1)%len(pts);bm.faces.new((a[j],a[i],b[i],b[j]))
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces);me=bpy.data.meshes.new('d');bm.to_mesh(me);bm.free();return ajoute(me,mat,loc,rot)
+def linge(M):return matiere('drap','tissu',lin(172,164,146),lin(222,216,200),.95),matiere('drap2','tissu',lin(128,120,108),lin(178,168,150),.95)
+def draps(M): # deux draps sur une corde, entre deux poteaux : 7 de long, 7,4 de haut
+    a,b=linge(M);n=M['chene']
+    for x in(-1,1):
+        bloc(.3,.3,7.3,n,(x*3.35,0,0),arete=.05);bloc(.26,1.7,.24,n,(x*3.35,0,6.75),arete=.05);bloc(.34,1.5,.22,n,(x*3.35,0,0),arete=.05)
+        for y in(-1,1):bloc(.16,.16,.95,n,(x*3.35,y*.32,6.0),(-y*38,0,0),.03)
+    for y in(-.6,.6):tube([(-3.35,y,6.98),(-1.2,y,6.86),(1.2,y,6.86),(3.35,y,6.98)],.035,M['cuir'],5)
+    for k,(x0,l,y0,m,bas) in enumerate(((-3.05,3.3,-.6,a,.75),(.45,2.6,-.6,b,1.5),(-2.6,2.5,.6,b,1.15),(.1,3.0,.6,a,.6))):
+        def f(u,v,x0=x0,l=l,y0=y0,bas=bas,k=k):
+            z=6.86-(6.86-bas)*v;p=.05+.13*v;return Vector((x0+u*l+.05*math.sin(v*7+k),y0+p*math.sin(u*17+k*2)+.08*math.sin(u*6+v*2.5+k)*v,z+.07*math.sin(u*9+k)*v))
+        surface(f,18,9,m)
+        for q in range(3):bloc(.09,.16,.3,M['noyer'],(x0+l*(.12+.38*q),y0,6.74),arete=.015)
+def paravent(M): # trois panneaux de cuir peint, pliés en zigzag
+    n=M['noyer'];c=matiere('cuirpeint','cuir',lin(38,44,34),lin(84,88,62),.6)
+    for k,(x,g) in enumerate(((-1.92,24),(0,-24),(1.92,24))):
+        a=math.radians(g);P=lambda u,v,z:(x+u*math.cos(a)-v*math.sin(a),u*math.sin(a)+v*math.cos(a),z)
+        for q in(-1,1):bloc(.2,.2,6.7,n,P(q*.98,0,.0),(0,0,g),.04);sphere(.13,M['laiton'],P(q*.98,0,6.76),seg=7)
+        for z,h in((.45,.22),(2.35,.16),(6.2,.3)):bloc(1.8,.16,h,n,P(0,0,z),(0,0,g),.03)
+        bloc(1.8,.07,1.72,n,P(0,0,.66),(0,0,g),.02);bloc(1.8,.06,3.72,c,P(0,0,2.5),(0,0,g),.01)
+        for z in(2.62,6.02):bloc(1.55,.1,.05,M['or_'],P(0,0,z),(0,0,g),.01)
+        for q in(-1,1):bloc(.05,.1,3.42,M['or_'],P(q*.76,0,2.62),(0,0,g),.01)
+        for s in(-1,1): # une branche et ses feuilles, à l'or passé
+            tube([P(-.1,s*.05,2.8),P(.18,s*.05,3.6),P(-.12,s*.05,4.5),P(.2,s*.05,5.5)],.03,M['or_'],4)
+            for q in range(5):sphere(.15,M['or_'],P((-.24,.36)[q%2]+.05*k,s*.05,3.1+q*.5),(1.3,.18,.6),(0,(40,-40)[q%2],g),6)
+def rideau_bain(M): # un tub sur pattes, le rideau tiré tout autour. Il y a peut-être quelqu'un.
+    a,b=linge(M);e=M['email'];f=M['fer']
+    sphere(1,e,(0,0,1.25),(2.55,1.45,.85),seg=16)
+    for x in(-1,1):
+        for y in(-1,1):tube([(x*1.7,y*.8,.75),(x*1.95,y*1.0,.4),(x*1.9,y*1.0,.1)],[.16,.12,.14],M['laiton'],6);sphere(.17,M['laiton'],(x*1.95,y*1.08,.12),(1.1,1.2,.7),seg=6)
+    def r(u,v):
+        t=u*2*math.pi;k=1+(.035+.03*v)*math.sin(t*19)+.02*math.sin(t*5+v*3);return Vector((math.cos(t)*2.95*k,math.sin(t)*1.85*k,7.35-6.55*v+.06*math.sin(t*7)*v))
+    surface(r,96,7,a,True);tube([(math.cos(t*math.pi/12)*2.95,math.sin(t*math.pi/12)*1.85,7.45) for t in range(25)],.07,M['laiton'],5)
+    for x in(-1,1):tube([(x*2.95,0,7.45),(x*2.95,0,12)],.05,M['laiton'],5)
+    for k in range(18):t=k*math.pi/9;sphere(.09,M['laiton'],(math.cos(t)*2.95,math.sin(t)*1.85,7.4),(.4,.4,1),seg=5)
+def batterie(M): # les cuivres pendus au plafond : le cadre à 3, les chaînes montent à 5,4
+    f=M['fer'];c=matiere('cuivre','metal',lin(112,56,34),lin(198,116,72),.34,1);R=[(-2.8,-1.1,3),(2.8,-1.1,3),(2.8,1.1,3),(-2.8,1.1,3),(-2.8,-1.1,3)]
+    for a,b in zip(R,R[1:]):tube([a,b],.075,f,6)
+    for x in(-1.4,0,1.4):tube([(x,-1.1,3),(x,1.1,3)],.05,f,5)
+    for x in(-1,1):
+        for y in(-1,1):tube([(x*2.8,y*1.1,3),(x*1.6,y*.3,5.4)],.045,f,5)
+    r=random.Random(4)
+    for k in range(9):
+        x=-2.5+k*.62;y=(-1.1,1.1,0)[k%3] if k%3<2 else 0;l=.35+r.random()*.35;z=3-l;tube([(x,y,3.02),(x+.05,y,2.9),(x,y,z)],.03,f,4)
+        if k%3==0: # une casserole, la queue en haut
+            bloc(.11,.05,.95,c,(x,y,z-.9),arete=.02);tour([(.02,0),(.42,.02),(.46,.4),(.5,.42),(.44,.44),(.4,.06),(.02,.05)],c,(x,y+.22,z-1.32),12,(90,0,r.uniform(-20,20)))
+        elif k%3==1: # une poêle
+            bloc(.1,.05,1.05,f,(x,y,z-1.0),arete=.02);tour([(.02,0),(.5,.01),(.62,.13),(.58,.14),(.48,.05),(.02,.04)],f,(x,y+.07,z-1.55),14,(90,0,r.uniform(-25,25)))
+        else: # une louche
+            tube([(x,y,z),(x,y,z-1.0),(x+.04,y-.05,z-1.15)],.03,c,5);sphere(.2,c,(x+.04,y-.14,z-1.24),(1,1,.75),seg=8)
+def ratelier(M): # des armes d'hast et deux épées, debout dans leur râtelier ; un écu contre le pied
+    n=M['noyer'];a=matiere('acier','metal',lin(104,108,114),lin(188,192,198),.38,1);h=M['chene'];l=M['laiton']
+    for x in(-1,1):bloc(.36,1.5,.3,n,(x*2.9,0,0),arete=.05);bloc(.3,.34,5.6,n,(x*2.9,.1,.3),arete=.05);tour([(.12,0),(.2,.12),(.05,.34)],l,(x*2.9,.1,5.9),8)
+    for z in(1.0,5.2):bloc(5.7,.3,.3,n,(0,.1,z),arete=.05)
+    bloc(5.6,1.1,.16,n,(0,0,.3),arete=.03)
+    for k,x in enumerate((-2.3,-1.15,0,1.15,2.3)):
+        if k in(1,3):
+            bloc(.32,.07,3.4,a,(x,-.16,1.1),arete=.03);bloc(1.15,.13,.13,l,(x,-.16,4.5),arete=.04);tour([(.07,0),(.08,.4),(.07,.8)],M['cuir'],(x,-.16,4.62),7);sphere(.13,l,(x,-.16,5.5),(1,.8,1),seg=7);continue
+        tour([(.085,0),(.08,6.9)],h,(x,-.16,.46),7);tour([(.11,0),(.1,.5),(.13,.55),(.02,1.5)],a,(x,-.16,7.2),6)
+        if k!=2: # la hallebarde : la hache, le bec
+            decoupe([(-.08,7.15),(-.3,7.2),(-.62,6.82),(-.86,7.1),(-.95,7.55),(-.84,8.0),(-.6,8.22),(-.36,7.92),(-.08,7.95)],.075,a,(x,-.16,0));decoupe([(.08,7.72),(.5,7.66),(.86,7.3),(.5,7.46),(.08,7.4)],.07,a,(x,-.16,0))
+        else:
+            for q in(-1,1):tube([(x,-.16,7.3),(x+q*.34,-.16,7.5),(x+q*.4,-.16,8.0)],[.06,.05,.01],a,5)
+    c=matiere('ecu','bois',lin(40,52,78),lin(78,98,132),.6)
+    ecu=[(-.9,2.0),(-.45,2.1),(0,2.04),(.45,2.1),(.9,2.0),(.88,1.2),(.72,.62),(.42,.24),(0,-.02),(-.42,.24),(-.72,.62),(-.88,1.2)]
+    decoupe([(x*1.07,z*1.05-.05) for x,z in ecu],.1,a,(-1.6,-.62,.05),(-11,0,0));decoupe(ecu,.16,c,(-1.6,-.64,.08),(-11,0,0));decoupe([(-.12,1.98),(.12,1.98),(.12,.16),(-.12,.16)],.2,M['velours'],(-1.6,-.64,.08),(-11,0,0));decoupe([(-.84,1.42),(.84,1.42),(.8,1.14),(-.8,1.14)],.2,M['velours'],(-1.6,-.64,.08),(-11,0,0))
+    tour([(.24,0),(.24,.05),(.1,.12),(.03,.16)],l,(-1.6,-.48,1.36),10,(101,0,0))
+CHANDELLES=[(x,y,z) for s in(-1,1) for x,y,z in((s*3.1,0,1.98),(s*3.1-.62,0,1.62),(s*3.1+.62,0,1.62))]
+def couvert(M): # ce qu'on pose sur la grande table : le chemin, huit assiettes, deux chandeliers. 13 de long
+    a,b=linge(M);e=matiere('etain','metal',lin(84,84,84),lin(146,146,142),.4,1);l=M['laiton'];v=matiere('vin','cuir',lin(30,10,14),lin(70,20,28),.2,0,.2)
+    bloc(12.6,1.5,.035,M['velours'],(0,0,0),arete=0)
+    for s in(-1,1):
+        x=s*3.1;tour([(.42,0),(.44,.06),(.16,.16),(.1,.5),(.17,.62),(.09,.75),(.09,1.4),(.18,1.5),(.18,1.56)],l,(x,0,.03),10)
+        for q in(-1,1):tube([(x,0,1.0),(x+q*.4,0,.84),(x+q*.62,0,1.0),(x+q*.62,0,1.18)],.05,l,5);tour([(.06,0),(.17,.06),(.16,.1)],l,(x+q*.62,0,1.16),8)
+        cierge(M,x,0,1.56,.46,.1)
+        for q in(-1,1):cierge(M,x+q*.62,0,1.24,.42,.1)
+    for k in range(4):
+        for s in(-1,1):
+            x=-5.1+k*3.4;y=s*1.52;tour([(.2,0),(.38,.03),(.62,.09),(.6,.11),(.36,.06),(.02,.05)],e,(x,y,.0),14);tour([(.18,0),(.2,.03),(.05,.08),(.05,.3),(.17,.42),(.2,.72),(.17,.72),(.12,.46),(.02,.4)],e,(x+.86,y-s*.35,0),9)
+            for q,w in((-.78,.05),(.55,.07)):bloc(w,.72,.03,e,(x+q,y,.0),arete=.01)
+    tour([(.62,0),(.66,.05),(.3,.14),(.28,.2),(.8,.42),(.84,.46),(.76,.46),(.2,.26)],e,(0,0,.03),14)
+    for q in range(7):sphere(.2,v if q%2 else M['rouille'],(math.cos(q*.9)*.4*(q>0),math.sin(q*.9)*.4*(q>0),.52+(.18 if q==0 else 0)),seg=7)
+    for x,s in((-1.35,1),(1.5,-1)):tour([(.2,0),(.22,.05),(.22,.7),(.08,.95),(.08,1.25),(.1,1.27)],v,(x,s*.35,.03),9)
+D=dict(draps=512,paravent=512,rideau_bain=512,batterie=512,ratelier=1024,couvert=1024,casier=512,plan_travail=1024,chaise_bois=512,table=512,ilot=1024,bureau=1024,buffet=1024,lavabo=512,coffre_fort=512,poele=512,poste_ordi=1024,rampe_escalier=512,applique_bois=256,chevet=512,gueridon=512,ossuaire=1024,siege=1024,torche=256,lit_baldaquin=1024,gisant=1024,armure=1024,chevet_pierre=512,colonnette=512,candelabre=256,balustrade=512,arc=512,classeur=512,table_reunion=512,fontaine=512,van_corps=1024,van_peint=1024,van_battant=512)
 def cuire(n):
     A.TOUS[n]=lambda M:globals()[n](plus(M));A.PETITS=(n,) if D[n]<1024 else ();A.cuire(n)
 def lot():
     bpy.ops.wm.read_factory_settings(use_empty=True);R=[];sys.path.append(os.path.join(ICI,'..','sculpture'));import endroit
-    for n in[*D,'armure']:
+    for n in D:
         f=os.path.join(SORTIE,'detail',n+'.glb')
         if not os.path.exists(f):print('manque',n);continue
         av=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=f);o=[o for o in bpy.data.objects if o not in av and o.type=='MESH'][0];o.name=o.data.name=n;o.data.materials[0].name='D_'+n;c=D.get(n,1024)
         for t in o.data.materials[0].node_tree.nodes:
             if t.type=='TEX_IMAGE' and t.image and t.image.size[0]>c:t.image.scale(c,c);t.image.pack()
-        k=sum(len(p.vertices)-2 for p in o.data.polygons);but=dict(ossuaire=3600,lit_baldaquin=4500,van_corps=5000,plan_travail=3000,buffet=2600,gisant=2600).get(n)
+        k=sum(len(p.vertices)-2 for p in o.data.polygons);but=dict(ossuaire=3600,lit_baldaquin=4500,van_corps=5000,plan_travail=3000,buffet=2600,gisant=2600,armure=5200).get(n)
         if but and k>but:
             bpy.context.view_layer.objects.active=o;m=o.modifiers.new('d','DECIMATE');m.ratio=but/k;m.use_collapse_triangulate=True;bpy.ops.object.modifier_apply(modifier='d')
             if o.data.has_custom_normals:bpy.ops.mesh.customdata_custom_splitnormals_clear()

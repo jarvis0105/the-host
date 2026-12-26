@@ -196,60 +196,25 @@ end
 
 -- Les deux autres chasseurs : le corps du cerf, dépouillé, puis rhabillé. Mêmes mesures, donc mêmes gestes, même portée, même place dans les portes.
 local ROUGE_OEIL = rgb(255, 26, 34)
-local function armure() -- une armure vide, très digne, au panache trop grand
-	local ACIER, SOMBRE, CLAIR, NOIR, OR, ROUGE, ROUGE2 = rgb(142, 146, 156), rgb(82, 84, 94), rgb(176, 180, 190), rgb(10, 9, 12), rgb(224, 172, 48), rgb(164, 24, 30), rgb(198, 30, 38)
+local function arlequin() -- le Bouffon en cubes, si son modèle ne charge pas : masque d'ivoire, deux fentes et un sourire de vide, trois cornes à grelot
+	local ROUGE, NOIR, IVOIRE, OR, VIDE = rgb(96, 22, 30), rgb(26, 23, 28), rgb(212, 204, 188), rgb(152, 116, 60), rgb(3, 3, 4)
 	local l = {
-		-- le heaume : creux, deux yeux au fond
-		{ T, V(1.76, 0.46, 1.8), V(0, 1.34, 0), ACIER, M.Metal }, { T, V(1.42, 0.3, 1.46), V(0, 1.7, 0), ACIER, M.Metal }, { T, V(1.76, 1.6, 1), V(0, 0.42, 0.42), ACIER, M.Metal },
-		{ T, V(1.5, 1.5, 0.7), V(0, 0.42, -0.35), NOIR, M.Fabric }, { T, V(1.5, 0.3, 1.5), V(0, -0.42, 0.05), SOMBRE, M.Metal },
-		-- la visière : UI.gueule la relève au jumpscare, avec tout ce qui s'appelle Visiere
-		{ T, V(1.8, 0.24, 0.5), V(0, 1.1, -0.74), CLAIR, M.Metal, nil, nil, "Visiere" }, { T, V(1.72, 0.2, 0.44), V(0, 0.52, -0.8), CLAIR, M.Metal, nil, nil, "Visiere" }, { T, V(1.5, 0.22, 0.42), V(0, -0.3, -0.78), CLAIR, M.Metal, nil, nil, "Visiere" }, { T, V(0.2, 0.36, 0.2), V(0, 0.84, -0.96), CLAIR, M.Metal, nil, nil, "Visiere" },
-		-- la cuirasse, et le tabard à la croix, devant comme derrière
-		{ B, V(2.6, 1.4, 1.46), V(0, 0.36, 0), ACIER, M.Metal }, { B, V(2.3, 0.62, 1.36), V(0, -0.54, 0), SOMBRE, M.Metal }, { B, V(1.7, 0.2, 1.62), V(0, 1.04, 0), ROUGE, M.Fabric },
-		{ B, V(2.36, 0.26, 1.72), V(0, -0.92, 0), rgb(96, 56, 34), M.Leather }, { B, V(0.42, 0.36, 0.1), V(0, -0.92, -0.88), OR, M.Metal },
+		{ T, V(1.72, 1.8, 1.2), V(0, 0.55, 0.3), NOIR, M.Fabric }, { T, V(1.44, 1.7, 0.7), V(0, 0.46, -0.48), IVOIRE, M.Plaster },
+		{ T, V(0.62, 0.12, 0.06), V(0, 0, -0.85), VIDE }, { T, V(0.44, 0.8, 0.44), V(0, 1.75, 0.1), ROUGE, M.Fabric, nil, V(-14, 0, 0) }, { T, V(0.26, 0.26, 0.26), V(0, 2.2, 0), OR, M.Metal },
+		{ B, V(2, 0.24, 1.5), V(0, 1.02, 0), IVOIRE, M.Fabric }, { B, V(2.2, 0.2, 1.5), V(0, -0.9, 0), OR, M.Fabric },
 	}
-	for _, z in { -1, 1 } do
-		table.insert(l, { B, V(1.7, 2, 0.08), V(0, 0.08, z * 0.77), ROUGE, M.Fabric })
-		table.insert(l, { B, V(1.66, 0.8, 0.08), V(0, -1.42, z * 0.8), ROUGE, M.Fabric, nil, V(z * 3, 0, 0) })
-		for _, s in { -1, 1 } do
-			table.insert(l, { B, V(0.14, 2, 0.1), V(s * 0.8, 0.08, z * 0.78), OR, M.Fabric })
-			table.insert(l, { B, V(0.14, 0.8, 0.1), V(s * 0.78, -1.42, z * 0.81), OR, M.Fabric, nil, V(z * 3, 0, 0) })
-			if z < 0 then -- deux épées croisées, brodées point par point
-				for k = -3, 3 do
-					table.insert(l, { B, V(0.16, 0.16, 0.05), V(s * k * 0.15, 0.2 + k * 0.17, -0.83), OR, M.Fabric })
-				end
-				table.insert(l, { B, V(0.36, 0.1, 0.05), V(s * 0.38, -0.12, -0.835), OR, M.Fabric, nil, V(0, 0, s * 42) })
-			end
-		end
-		table.insert(l, { B, V(1.66, 0.12, 0.1), V(0, -1.78, z * 0.82), OR, M.Fabric, nil, V(z * 3, 0, 0) })
-	end
-	for k = 0, 8 do -- le panache : un arc du front jusqu'à la nuque
-		local a = math.rad(-36 + k * 22)
-		table.insert(l, { T, V(0.44 - k % 2 * 0.05, 0.72, 0.52), V(0.05, 1.32 + math.cos(a) * 1.12, 0.36 + math.sin(a) * 1.12), k % 2 == 0 and ROUGE or ROUGE2, M.Fabric, nil, V(math.deg(a), 0, 0) })
-	end
-	table.insert(l, { T, V(0.38, 0.8, 0.34), V(0.05, 0.62, 1.34), ROUGE, M.Fabric, nil, V(10, 0, 0) })
-	for k = -2, 2 do -- la grille
-		table.insert(l, { T, V(0.17, 0.72, 0.3), V(k * 0.31, 0.12, -0.88 + math.abs(k) * 0.05), CLAIR, M.Metal, nil, nil, "Visiere" })
-	end
 	for _, s in { -1, 1 } do
-		local cote = s < 0 and "Left" or "Right"
-		table.insert(l, { T, V(0.38, 0.16, 0.1), V(s * 0.4, 0.82, -0.72), ROUGE_OEIL, M.Neon, nil, V(0, 0, s * 12), "Eyes" })
-		table.insert(l, { T, V(0.14, 0.5, 0.5), V(s * 0.94, 0.72, -0.2), CLAIR, M.Metal, nil, nil, "Visiere" }) -- la charnière
-		table.insert(l, { cote .. "UpperArm", V(1.3, 0.24, 1.3), V(s * 0.02, 0.86, 0), CLAIR, M.Metal }) -- les spallières, en quatre lames
-		table.insert(l, { cote .. "UpperArm", V(1.5, 0.3, 1.5), V(s * 0.08, 0.6, 0), ACIER, M.Metal })
-		table.insert(l, { cote .. "UpperArm", V(1.62, 0.3, 1.6), V(s * 0.13, 0.3, 0), CLAIR, M.Metal })
-		table.insert(l, { cote .. "UpperArm", V(1.5, 0.16, 1.5), V(s * 0.1, 0.08, 0), ACIER, M.Metal })
-		table.insert(l, { cote .. "LowerArm", V(1.04, 0.34, 1.04), V(0, 0.62, 0), CLAIR, M.Metal }) -- le coude
-		table.insert(l, { cote .. "LowerArm", V(1.16, 0.6, 1.16), V(0, -0.34, 0), ACIER, M.Metal })
-		table.insert(l, { cote .. "LowerLeg", V(1.02, 0.44, 0.34), V(0, 0.66, -0.42), CLAIR, M.Metal }) -- la genouillère
-		table.insert(l, { cote .. "LowerLeg", V(1.02, 0.9, 1.04), V(0, -0.1, 0), ACIER, M.Metal })
-		for k = 0, 1 do
-			table.insert(l, { cote .. "Foot", V(0.94 - k * 0.2, 0.3 - k * 0.08, 0.5), V(0, 0, -0.62 - k * 0.38), k == 0 and ACIER or CLAIR, M.Metal }) -- la poulaine
-		end
-	end
-	for k = -3, 3 do -- ce qu'il y a derrière la visière
-		table.insert(l, { T, V(0.12, 0.26 + k % 2 * 0.1, 0.1), V(k * 0.17, 0.42, -0.72), rgb(226, 214, 184), nil, nil, V(0, 0, 45) })
-		table.insert(l, { T, V(0.12, 0.26 + (k + 1) % 2 * 0.1, 0.1), V(k * 0.17, 0.02, -0.72), rgb(226, 214, 184), nil, nil, V(0, 0, 45) })
+		local cote, ici, autre = s < 0 and "Left" or "Right", s < 0 and ROUGE or NOIR, s < 0 and NOIR or ROUGE
+		table.insert(l, { T, V(0.4, 0.15, 0.06), V(s * 0.34, 0.66, -0.85), VIDE, nil, nil, V(0, 0, s * -9), "Eyes" })
+		table.insert(l, { T, V(0.34, 0.11, 0.06), V(s * 0.42, 0.1, -0.85), VIDE, nil, nil, V(0, 0, s * 34) })
+		table.insert(l, { T, V(0.42, 1, 0.42), V(s * 0.92, 1.5, 0.1), ici, M.Fabric, nil, V(0, 0, s * -42) })
+		table.insert(l, { T, V(0.26, 0.26, 0.26), V(s * 1.32, 1.9, 0.1), OR, M.Metal })
+		table.insert(l, { B, V(1.16, 1.9, 1.34), V(s * 0.58, 0.06, 0), ici, M.Fabric })
+		table.insert(l, { cote .. "UpperArm", V(1, 0.7, 1), V(0, 0.36, 0), ici, M.Fabric })
+		table.insert(l, { cote .. "LowerArm", V(0.86, 0.9, 0.86), V(0, 0.1, 0), autre, M.Fabric })
+		table.insert(l, { cote .. "UpperLeg", V(0.94, 1, 0.94), V(0, 0, 0), autre, M.Fabric })
+		table.insert(l, { cote .. "LowerLeg", V(0.84, 1, 0.84), V(0, 0, 0), ici, M.Fabric })
+		table.insert(l, { cote .. "Foot", V(0.6, 0.3, 0.8), V(0, 0.04, -0.7), ici, M.Fabric, nil, V(14, 0, 0) })
 	end
 	return l
 end
@@ -1975,7 +1940,7 @@ function C.vetir(corps, role, equipe, accrocher, enJeu)
 	corps:SetAttribute("Cape", C.ParId[equipe.dos or ""] and C.ParId[equipe.dos].cape)
 	corps:SetAttribute("Coiffe", equipe.tete) -- un vrai chapeau remplace le casque du gilet
 	if corps:GetAttribute("Chasseur") then
-		return -- l'armure et la créature n'ont ni bois ni chemise : les skins du cerf restent au vestiaire
+		return -- le Bouffon et la Créature n'ont ni bois ni chemise : les skins du cerf restent au vestiaire
 	end
 	for _, id in equipe do
 		local a = C.ParId[id]
@@ -2028,10 +1993,9 @@ function C.annoncer(joueur, perso, equipe, calme)
 	pe.Parent = perso.UpperTorso
 end
 -- Le corps d'un chasseur : { ce que deviennent les membres : { échelle, couleur, matière }, costume, haut du crâne, hauteur des yeux, manche et gant vus à la première personne }.
-local FER, OS = { V(0.96, 1, 0.96), rgb(84, 88, 100), M.Metal }, { V(0.42, 1.04, 0.44), rgb(48, 38, 32), M.Fabric }
+local TISSU, OS = { V(0.8, 1, 0.8), rgb(26, 23, 28), M.Fabric }, { V(0.42, 1.04, 0.44), rgb(48, 38, 32), M.Fabric }
 C.Chasseurs = {
-	bouffon = { membres = { UpperTorso = FER, LowerTorso = FER, Arm = FER, Leg = FER, Hand = FER, Foot = FER }, costume = armure, sommet = 1.9, visage = 0.5, manche = rgb(142, 146, 156), gants = rgb(82, 84, 94) },
-	chevalier = { membres = { UpperTorso = FER, LowerTorso = FER, Arm = FER, Leg = FER, Hand = FER, Foot = FER }, costume = armure, sommet = 1.9, visage = 0.5, manche = rgb(142, 146, 156), gants = rgb(82, 84, 94) }, -- les armures vides du château
+	bouffon = { membres = { UpperTorso = TISSU, LowerTorso = TISSU, Arm = TISSU, Leg = TISSU, Hand = { V(0.8, 1, 0.8), rgb(212, 204, 188), M.Fabric }, Foot = TISSU }, costume = arlequin, sommet = 2.3, visage = 0.5, manche = rgb(96, 22, 30), gants = rgb(212, 204, 188) },
 	creature = { membres = { UpperTorso = { V(0.52, 1, 0.56), OS[2], M.Fabric }, LowerTorso = { V(0.5, 1.5, 0.56), OS[2], M.Fabric }, Arm = OS, Leg = OS, Hand = { V(0.42, 0.9, 0.44), OS[2], M.Fabric }, Foot = { V(0.6, 0.9, 0.9), OS[2], M.Fabric } }, costume = difforme, sommet = 3.1, visage = 1.8, manche = OS[2], gants = rgb(74, 60, 50) },
 }
 -- Les chasseurs sculptés (modeles/monstres/*.glb), envoyés une fois sur Roblox : leurs numéros sont Modeles3D, dans Config. Sans eux, les corps en cubes restent.
@@ -2041,8 +2005,6 @@ local STATURES = {
 		yeux = { V(0.33, 2.853, -1.684), V(-0.277, 2.853, -1.684) }, rayon = 0.038, couleur = rgb(255, 26, 10), machoire = V(0.026, 2.687, -1.207), oreille = V(0.402, 3.033, -1.128) },
 	bouffon = { Waist = V(0, 1.599, 0.037), Neck = V(0.047, 2.915, -0.429), Left = { V(-0.552, 2.614, -0.751), V(-0.799, 1.379, -0.751), V(-0.88, 0.223, -0.82), V(-0.184, 0.713, -0.295), V(-0.322, -0.818, -0.295), V(-0.373, -2.876, -0.274) }, Right = { V(0.564, 2.579, -0.335), V(0.789, 1.454, -0.335), V(0.861, 0.41, -0.436), V(0.277, 0.713, -0.148), V(0.404, -0.707, -0.148), V(0.478, -2.729, -0.131) },
 		yeux = { V(0.349, 3.544, -1.296), V(0.152, 3.544, -1.296) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
-	chevalier = { Waist = V(0, -0.1, 0), Neck = V(0, 1.72, 0), Left = { V(-0.9, 1.36, 0.02), V(-1.13, 0.3, 0.07), V(-1.2, -0.7, -0.02), V(-0.3, -0.66, 0), V(-0.42, -1.92, -0.02), V(-0.46, -3.22, 0.04) }, Right = { V(0.9, 1.36, 0.02), V(1.13, 0.3, 0.07), V(1.2, -0.7, -0.02), V(0.3, -0.66, 0), V(0.42, -1.92, -0.02), V(0.46, -3.22, 0.04) },
-		yeux = { V(0.128, 2.232, -0.262), V(-0.128, 2.232, -0.262) }, rayon = 0.058, couleur = rgb(255, 13, 5) },
 	creature = { Waist = V(0, 0.8, 0.1), Neck = V(0, 2.62, -0.36), Left = { V(-0.76, 2.32, -0.14), V(-1, 0.62, 0.06), V(-1.06, -1.1, -0.16), V(-0.25, 0.3, 0.1), V(-0.36, -1.42, -0.24), V(-0.38, -2.92, 0.32) }, Right = { V(0.76, 2.32, -0.14), V(1, 0.62, 0.06), V(1.06, -1.1, -0.16), V(0.25, 0.3, 0.1), V(0.36, -1.42, -0.24), V(0.38, -2.92, 0.32) },
 		yeux = { V(0.09, 3.498, -1.008), V(-0.09, 3.498, -1.008) }, rayon = 0.008, couleur = rgb(235, 245, 255) },
 }

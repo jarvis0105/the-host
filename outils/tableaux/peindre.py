@@ -61,7 +61,8 @@ def foret(h,w,s,cerf=None):
     if cerf:poser(a,lis('ombre'),int(w*cerf[0]),int(h*cerf[1]),int(h*cerf[2]),(.05,.055,.06),.94,(.95,.13,.05))
     arbres(a,5,26*h/600,(.02,.024,.026),1.0,rng);return a
 im=lambda a:Image.fromarray((np.clip(a,0,1)*255).astype('u1'))
-for n in('cerf','cerf_hante','chevalier','creature'):huile(lis(n).resize((760,980),1),n)
+for n in('cerf','cerf_hante','bouffon','creature'):
+    if os.path.exists(f'{B}/{n}.png'):huile(lis(n).resize((760,980),1),n)
 huile(im(foret(760,1030,3,(.44,.47,.27))),'foret')
 # Le lac : la montagne, son reflet, une barque vide.
 h,w=760,1030;a=degrade(h,w,(.04,.06,.11),(.26,.27,.27));lune(a,w*.3,h*.17,h*.05);y=np.arange(h)[:,None]

@@ -1506,7 +1506,6 @@ return function(o)
 		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.5, 7, false
 		prompt.Parent = objet
 		prompt.PromptButtonHoldBegan:Connect(function(joueur)
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 			local m = o.manche()
 			if objet:GetAttribute("Protege") and m and m.proprio and m.intrus[joueur] == "actif" then
 				o.effetClient:FireClient(m.proprio, "leurre", objet.Position)
@@ -1730,7 +1729,6 @@ return function(o)
 
 	-- Six objets de plus que demandé (sauf contrat), tirés au sort : le cerf ne peut pas tous les garder.
 	function P.semer(lieux, quota, rng)
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		local equipe = {}
 		for j in m.intrus do
@@ -2273,22 +2271,7 @@ return function(o)
 			oublier = function(p)
 				o.actions[p:FindFirstChildOfClass("ProximityPrompt")] = nil
 			end,
-			armure = function() -- une armure complète, épée en main, et personne dedans
-				local corps = o.creerCorps("proprio", 1, {}, true, "chevalier")
-				for _, p in corps and corps:GetDescendants() or {} do
-					if p:IsA("BasePart") and p:GetAttribute("Membre") and p.Transparency == 1 then
-						p:Destroy() -- les visages qui crient : une armure n'en a pas besoin
-					elseif p:IsA("BasePart") then
-						p.Anchored, p.CanCollide = true, false
-						if p.Name == "Eyes" then
-							p.Color, p.Material = NOIR, M.SmoothPlastic
-						end
-					elseif p:IsA("Light") or p:IsA("AnimationController") then
-						p:Destroy()
-					end
-				end
-				return corps
-			end })
+			armure = P.plans and P.plans.armure or function() end })
 		if maison then
 			LIEUX.mobilier(maison, id, o.bloc, P.plans and P.plans.meubles(id, LIEUX.MEUBLES[id]) or LIEUX.MEUBLES[id])
 			if P.plans then
@@ -2350,7 +2333,6 @@ return function(o)
 		P.lieu = maison.lieu
 	end
 	function P.prime(joueur, raison) -- les pièces suivent la difficulté et le contrat, pour les ratons seulement ; une récompense annoncée se paie telle quelle
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		if raison == "quete" or raison == "succes" or raison == "rang" or not (m and m.diff) then
 			return 1
@@ -3090,7 +3072,6 @@ return function(o)
 			joueur:SetAttribute("Ombre", true)
 			task.delay(5, function()
 				joueur:SetAttribute("Ombre", nil)
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 				local m = o.manche()
 				if corps.Parent and m and m.intrus[joueur] ~= "aterre" then
 					o.voiler(corps, false)
@@ -3202,7 +3183,7 @@ return function(o)
 	function P.endormir(m, jauge)
 		local c, joue = m.proprio, typeof(m.proprio) == "Instance"
 		local limite = joue and SOMMEIL.joueur - (o.consommer(c, "cafe") and SOMMEIL.cafe or 0) or nil
-		m.couche = m.couche or o.manche().apparitionProprio.Position
+		m.couche, m.fautif, m.guet = m.couche or o.manche().apparitionProprio.Position, nil, nil
 		m.reveil, m.sommeil = math.huge, { jauge or 0, os.clock(), limite and os.clock() + limite }
 		m.ronfle = os.clock() + 2
 		c:SetAttribute("Reveil", workspace:GetServerTimeNow() + (limite or 9999))
@@ -3211,7 +3192,6 @@ return function(o)
 		o.vitesseProprio()
 	end
 	function P.reveiller()
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		if not (m and m.sommeil and m.proprio) then
 			return
@@ -3223,7 +3203,8 @@ return function(o)
 		tableau:SetAttribute("Sommeil", nil)
 		for j, s in m.intrus do
 			if s ~= "parti" then
-				o.alerte({ j }, chasseur().nom .. " est réveillé… COURS !", ROUGE, 2.5)
+				local f = m.fautif
+				o.alerte({ j }, (f == j and "Tu l'as réveillé" or f and f.DisplayName .. " l'a réveillé" or chasseur().nom .. " est réveillé") .. "… COURS !", ROUGE, 2.5)
 			end
 		end
 		local h = racine(m.proprio)
@@ -3237,23 +3218,29 @@ return function(o)
 		end)
 	end
 	-- Un bruit pendant son sommeil. À plusieurs, chacun pèse un peu moins. Rend vrai s'il dormait.
-	function P.troubler(force, ou)
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
+	function P.troubler(force, ou, qui)
 		local m = o.manche()
 		local h = m and m.sommeil and not m.finie and racine(m.proprio)
 		if not h then
 			return false
 		end
-		m.sommeil[1] += force * (m.contrat.sommeil or 1) * math.clamp(1.5 - (ou - h.Position).Magnitude / 80, 0.5, 1.5) / math.sqrt(math.max(#m.ordre, 1))
+		m.sommeil[1] += force * (m.contrat.sommeil or 1) * math.clamp(SOMMEIL.proche - (ou - h.Position).Magnitude / SOMMEIL.loin, 0.1, 2) * (1 + SOMMEIL.niveau * P.dur(m)) / math.sqrt(math.max(#m.ordre, 1))
 		m.sommeil[2] = os.clock()
 		if m.sommeil[1] >= 100 then
+			m.fautif = qui
 			P.reveiller()
 			o.effetClient:FireClient(m.proprio, "leurre", ou) -- il sait d'où venait le bruit de trop
 		end
 		return true
 	end
+	function P.dur(m) -- 0 au premier niveau du bot, 1 au dernier ; un joueur chasseur n'a pas de niveau
+		return type(m.proprio) == "table" and ((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) or 0
+	end
 	local function dormir(m, t) -- dix fois par seconde
 		local z, h = m.sommeil, racine(m.proprio)
+		if h and P.plans and P.plans.guetter(m, t, h, P, o) then
+			return -- il a remué : le reste attend
+		end
 		if t > z[2] + SOMMEIL.calme then
 			z[1] = math.max(z[1] - SOMMEIL.baisse * 0.1, 0)
 		end
@@ -3709,7 +3696,7 @@ return function(o)
 
 			allure("marche", RONDE)
 			-- Plus rien à entendre, personne à garder : il retourne se coucher.
-			if not m.alarme and (m.siestes or 0) < SOMMEIL.siestes and t > math.max(calme, vueA) + SOMMEIL.rendort then
+			if not m.alarme and (m.siestes or 0) < SOMMEIL.siestes and t > math.max(calme, vueA) + SOMMEIL.rendort[1] + (SOMMEIL.rendort[2] - SOMMEIL.rendort[1]) * niveau then
 				local libreEncore = true
 				for _, s in m.intrus do
 					libreEncore = libreEncore and s ~= "cage" and s ~= "aterre"
@@ -3718,7 +3705,7 @@ return function(o)
 				if arrive then
 					m.siestes, ronde = (m.siestes or 0) + 1, nil
 					humain:MoveTo(h.Position)
-					P.endormir(m, 30)
+					P.endormir(m, 20)
 					for j, s in m.intrus do
 						if s == "actif" then
 							o.alerte({ j }, chasseur().nom .. " se rendort… Plus un bruit.", VERT, 2.5)
@@ -3885,7 +3872,6 @@ return function(o)
 		end
 	end
 	function P.narguer(joueur) -- une emote sous le nez du chasseur : il sait où tu es, et ça paie
-		local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
 		local m = o.manche()
 		local h, hp = racine(joueur), m and m.proprio and racine(m.proprio)
 		if not (h and hp) or m.finie or m.intrus[joueur] ~= "actif" or etat[joueur].cache or os.clock() < m.reveil or m.proprio:GetAttribute("Embuscade") then
