@@ -391,7 +391,7 @@ local function rayon(p, mien)
 	local legende = texte(photo, "", UDim2.new(1, -30, 0, 36), UDim2.new(0, 15, 1, -44), 27, P.ENCRE, MARQUEUR)
 	local cachet -- la rareté, au tampon sur la photo
 	local fiche = cadre(vitrine, { Position = UDim2.fromOffset(384, 0), Size = UDim2.fromOffset(276, 511), BackgroundTransparency = 1 })
-	local vignettes = cadre(vitrine, { Position = UDim2.fromOffset(384, 146), Size = UDim2.fromOffset(282, 194), BackgroundTransparency = 1, Classe = "ScrollingFrame", ScrollBarThickness = 5, ScrollBarImageColor3 = P.ENCRE, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.Y })
+	local vignettes = cadre(vitrine, { Position = UDim2.fromOffset(384, onglet == "robux" and 146 or 122), Size = UDim2.fromOffset(282, onglet == "robux" and 194 or 218), BackgroundTransparency = 1, Classe = "ScrollingFrame", ScrollBarThickness = 5, ScrollBarImageColor3 = P.ENCRE, BorderSizePixel = 0, ScrollingDirection = Enum.ScrollingDirection.Y })
 	local function montrer(k)
 		rang = math.clamp(k, 1, #fiches)
 		local a = fiches[rang]
@@ -417,7 +417,7 @@ local function rayon(p, mien)
 				gauche(texte(fiche, avantage, UDim2.fromOffset(238, 26), UDim2.fromOffset(32, 35 + n * 30), 21, P.ENCRE, UI.CORPS))
 			end
 		else
-			gauche(petit(fiche, a.detail, UDim2.fromOffset(270, 76), UDim2.fromOffset(0, 62), 20, P.PASSE)).TextYAlignment = Enum.TextYAlignment.Top
+			gauche(petit(fiche, a.detail, UDim2.fromOffset(270, 56), UDim2.fromOffset(0, 62), 20, P.PASSE)).TextYAlignment = Enum.TextYAlignment.Top
 		end
 		if a.cout then
 			icone(fiche, "piece", 32, UDim2.fromOffset(17, 368))
@@ -430,7 +430,7 @@ local function rayon(p, mien)
 		end
 	end
 	local function ranger() -- toutes les vignettes, puis l'article en cours
-		vignettes.CanvasSize = UDim2.fromOffset(0, math.ceil(#fiches / 5) * 54) -- cinq par rang ; le quatrième rang dépasse à moitié : on devine que ça défile
+		vignettes.CanvasSize = UDim2.fromOffset(0, math.ceil(#fiches / 5) * 54) -- cinq par rang, quatre rangs visibles
 		for k, a in fiches do
 			local v = filet(cadre(vignettes, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = Color3.fromRGB(231, 226, 214), BackgroundTransparency = 0.45, Size = UDim2.fromOffset(48, 48), Position = UDim2.fromOffset(2 + (k - 1) % 5 * 54, 2 + (k - 1) // 5 * 54) }))
 			v.Activated:Connect(function()

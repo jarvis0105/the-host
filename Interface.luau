@@ -1902,6 +1902,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer)
 		end
 		UI.son(sons.os, 0.9)
 		secouer()
+		UI.vibrer("GameplayExplosion")
 		local G, mordu, cote = UI.GUEULES[qui], false, math.random() < 0.5 and -1 or 1 -- la tête se penche, d'un côté ou de l'autre
 		-- Le flou qui file vers les bords : Roblox n'en a pas, alors deux échos transparents de sa tête, un peu plus grands, partent du centre de l'image.
 		local echos = {}
@@ -1947,6 +1948,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer)
 				mordu = true
 				UI.son(f.morsure[1], f.morsure[2], f.morsure[3], f.morsure[4])
 				secouer()
+				UI.vibrer("GameplayCollision")
 			end
 			local function entre(n)
 				return G[1][n] + (G[2][n] - G[1][n]) * k
