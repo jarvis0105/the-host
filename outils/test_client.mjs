@@ -28,12 +28,12 @@ pose("HumanoidRootPart",0,4,0,[2,2,1]);pose("Head",0,5.66,0,[1.27,1.27,1.27]);fo
 const UI=M.modules?.Interface;let T0=100;M.G.t.os.clock=()=>T0;M.G.t.task.wait=d=>{T0+=Math.max(d||.016,.016);return d};M.G.t.task.delay=(d,f,...a)=>f(...a);
 const cams=[],E=M.Inst.prototype.ecrit;M.Inst.prototype.ecrit=function(k,v){if(this.c==="Camera"&&k==="CFrame"&&this!==M.workspace.pr.CurrentCamera)cams.push([T0,v]);return E.call(this,k,v)};
 const txt=()=>g.ecran.desc().filter(x=>x.c==="TextLabel").map(x=>x.pr.Text);const vus=new Set(),W=M.G.t.task.wait;M.G.t.task.wait=d=>{for(const t of txt())vus.add(t);return W(d)};
-try{for(const cage of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;ev.ev.OnClientEvent.tirer("attrape",p,cage);const duree=T0-t,yeux=new V(0,6.5,-.78),pres=Math.min(...cams.map(([,q])=>Math.hypot(q.p.X-yeux.X,q.p.Y-yeux.Y,q.p.Z-yeux.Z)));
- if(!(duree>4.4&&duree<7.4 /* dont 1,25 s de noir et de silence après le cri ; les cadrages : test_scenettes.mjs */))throw Error("durée "+duree.toFixed(2));if(k===5)console.log("ok jumpscare de secours",cage?"cage":"éliminé",duree.toFixed(2)+" s")}
- if(!vus.has("CAPTURÉ")||!vus.has("ÉLIMINÉ"))throw Error("titres absents");
- for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["livres",3],["voulu",5],["butin","b"],["gains",40],["surnoms",M.tab(["Ana : Roi du butin ($90)","Bob : Touriste","C : Touriste","D : Touriste","E : Touriste"])]]))}
+try{for(const debout of[true,false])for(let k=0;k<6;k++){cams.length=0;const t=T0;M.hooks.choix=0;g.joueur.SetAttribute("Statut",debout?"choix":"attrape");ev.ev.OnClientEvent.tirer("attrape",p,debout,k%2?"course":undefined,k%3?93:0);const duree=T0-t,yeux=new V(0,6.5,-.78),pres=Math.min(...cams.map(([,q])=>Math.hypot(q.p.X-yeux.X,q.p.Y-yeux.Y,q.p.Z-yeux.Z)));
+ if(debout?!(duree>11&&duree<20):!(duree>5&&duree<11)) /* le cri, le noir, la voix, puis le choix : sans réponse, il se relève */throw Error("durée "+duree.toFixed(2));if(k===5)console.log("ok jumpscare de secours",debout?"se relève":"éliminé",duree.toFixed(2)+" s")}
+ if(!vus.has("IL T'A EU")||!vus.has("ÉLIMINÉ")||![...vus].some(x=>/Ton sac est tombé là-bas : \$93/.test(x))||!vus.has("Il t'a entendu courir"))throw Error("titres absents");
+ for(const camp of["cerf","raton"]){ev.ev.OnClientEvent.tirer("bilan",new M.T([["titre","DÉFAITE"],["texte","x"],["gagne",false],["camp",camp],["reste",12],["butin","b"],["gains",40],["surnoms",M.tab(["Ana : Roi du butin ($90)","Bob : Touriste","C : Touriste","D : Touriste","E : Touriste"])]]))}
  if(!vus.has("Ana : Roi du butin ($90)")||!vus.has("E : Touriste"))throw Error("surnoms absents");
- if(!vus.has("Il manquait 2 objets"))throw Error("objets manquants non dits");console.log("ok défaite")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
+ if(!vus.has("Il restait 12 s à tenir"))throw Error("temps qui restait non dit");console.log("ok défaite")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
 
 // S'agripper : de vrais blocs, un vrai lancer de rayon, et la montée jouée image par image.
 {const V=M.V,j=g.joueur,E=M.G.t.Enum,u=M.game.GetService("UserInputService"),p=new M.Inst("Model"),h=new M.Inst("Part"),hu=new M.Inst("Humanoid"),avant=M.workspace.Raycast;let blocs=[],t=5000;M.G.t.os.clock=()=>t;

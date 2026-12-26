@@ -53,19 +53,12 @@ local CONFIG = {
 		bassins = { ambiante = Color3.fromRGB(70, 96, 96), contraste = 0.1, saturation = -0.06, teinte = Color3.fromRGB(234, 255, 250), brume = { 18, 110, Color3.fromRGB(62, 92, 90) } },
 		entrepot = { ambiante = Color3.fromRGB(52, 50, 48), contraste = 0.18, saturation = -0.2, teinte = Color3.fromRGB(255, 244, 226), brume = { 10, 84, Color3.fromRGB(30, 29, 28) } },
 	},
-	-- Les habitants de la décharge (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
+	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
 		marchand = { nom = "Marcel", ton = 0.85, "Tout est tombé d'un camion, {nom}. Le mien.", "Satisfait ou satisfait. Je rembourse pas.", "Un chapeau, ça protège de rien. Mais on meurt élégant.", "Tu me ramènes le trône du château, je te fais un prix." },
 		bricoleur = { nom = "Boulon", ton = 1.2, "Le moteur ? Il marche. C'est la voiture qui manque.", "Essaie devant le miroir. Lui, il ment pas.", "J'ai réparé la lampe. Enfin, elle clignote moins.", "Si ça fait « clic », recule." },
 		videuse = { nom = "Mirza", ton = 1.05, "T'es sur la liste ? Moi non plus.", "Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.", "Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs." },
-		cuisinier = { nom = "Gaston", ton = 0.95, "Le plat du jour, c'est hier.", "C'est du poulet. Je crois. Ça a eu des plumes.", "Mange, {nom}. On court mieux le ventre plein que le sac plein." },
 		ancien = { nom = "Le Vieux", ton = 0.62, "J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.", "Quand la maison se tait, compte jusqu'à trois. Puis cours.", "Il ne chasse pas pour manger. Il chasse pour que ça se taise.", "Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore." },
-		dj = { nom = "DJ Poubelle", ton = 1.35, "Quoi ? PARLE PLUS FORT !", "Celui-là, je l'ai samplé dans un broyeur.", "Danse tant que t'es ici, {nom}. Là-bas, plus personne ne danse." },
-		danseur = { nom = "Bébert", ton = 0.78, "Je m'arrête quand la musique s'arrête.", "J'ai plus de genoux depuis mardi." },
-		-- Le cerf du portail : dans l'ordre, puis il se rendort. `son` : { nom dans SONS (Maison), volume, vitesse }.
-		cerf = { nom = "Il dort", action = "Toucher", { "…", "renifle", 0.8, 0.6 }, { "Hmmf.", "grogne", 1, 0.7 }, { "…{nom}.", "grogne", 1.4, 0.5 }, { "NE. ME. RÉVEILLE. PAS.", "rugit", 2.2, 0.6, reveil = true } },
-		-- Le pickup du hall : klaxon, démarreur, puis la radio, toute seule.
-		pickup = { nom = "Vieux pickup", action = "Klaxonner", { "TUUUT", 9114402481, 0.9, 0.8 }, { "…rrr… rrr… clonk.", 9125345489, 1, 0.75 }, { "« …kkrr… si vous m'entendez… il est déjà dans la… kkrr… »", 9118027586, 0.9, 0.8 }, { "Batterie à plat. La radio, elle, continue.", 9118027586, 0.5, 0.6 } },
 	},
 	Break = { attente = 3, coups = 5, repos = 60 }, -- la voiture du cerf, dans la rue : son alarme part après `attente` secondes et l'attire ; puis `repos` secondes
 	-- Ce qu'on entend près des choses : { son, volume, portée, vitesse }. `courant` : se tait quand le courant est coupé. `une` : un meuble (ou une lampe) sur `une`.

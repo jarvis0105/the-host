@@ -198,6 +198,7 @@ local function place(o)
 		objet("applique_bois", ici(s * 11, 6.6, MUR), V(1.4, 1.4, 1.4), V(0.7, 2, 1), LAITON, nil, true)
 		lueur(ici(s * 11, 9, MUR + 1.4), 18, 1.1)
 	end
+	statue("intrus", "Sneak", nil, ici(5.6, 0.3, MUR + 4.4, 150), 1.15, "videuse")
 	local compte = ecriteau(ici(0, GAL - 2.4, BORD + 0.5), 17, 2.5, "", 84)
 	for _, s in { -1, 1 } do
 		vu(V(0.12, 1.6, 0.12), ici(s * 7, GAL - 0.9, BORD + 0.5), LAITON, M.Metal)

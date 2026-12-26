@@ -188,13 +188,15 @@ local function majButins()
 		return
 	end
 	bond(somme.Parent, 1.4)
-	for k = 1, 14 do
-		if ici ~= sommeJeton then
-			return
+	task.spawn(function()
+		for k = 1, 14 do
+			if ici ~= sommeJeton then
+				return
+			end
+			ecrireSomme(math.floor(de + (vise - de) * k / 14))
+			task.wait(0.03)
 		end
-		ecrireSomme(math.floor(de + (vise - de) * k / 14))
-		task.wait(0.03)
-	end
+	end)
 end
 for _, a in { "Argent", "Libres", "Alarme" } do
 	tableau:GetAttributeChangedSignal(a):Connect(majButins)
@@ -227,20 +229,6 @@ function EFFETS.alerte(contenu, couleur, duree)
 	end
 end
 
-function EFFETS.sursaut() -- le cerf du portail a ouvert les yeux : la vue roule un instant, la visée ne bouge pas
-	if not UI.secousses then
-		return
-	end
-	local debut = os.clock()
-	RunService:BindToRenderStep("Sursaut", Enum.RenderPriority.Camera.Value + 4, function()
-		local t = os.clock() - debut
-		if t > 0.7 then
-			RunService:UnbindFromRenderStep("Sursaut")
-			return
-		end
-		camera.CFrame *= CFrame.Angles(0, 0, math.rad(math.noise(t * 22, 4) * 9 * (1 - t / 0.7)))
-	end)
-end
 function EFFETS.aide(id) -- {touche} devient celle de l'appareil en main
 	local prefere = UserInputService.PreferredInput
 	local n = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
@@ -874,7 +862,7 @@ local function basculer()
 	haut.Visible = dedans or joueur:GetAttribute("Regarde") == true -- qui regarde voit le temps et le butin
 	bandes[0].Visible, bandes[1].Visible = dedans, dedans
 	sommeVue = tableau:GetAttribute("Argent") or 0
-	task.spawn(majButins)
+	majButins()
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	-- À la manette, la légende montre le vrai bouton (dessin fourni par Roblox, Xbox ou PlayStation).
 	local manette = UserInputService.PreferredInput == Enum.PreferredInput.Gamepad

@@ -3224,7 +3224,7 @@ return function(o)
 			suivi:Disconnect()
 		end)
 	end
-	-- 5. Ceux de la décharge parlent : une bulle, un couinement par syllabe. Et deux voitures qui répondent.
+	-- 5. Ceux du hall parlent : une bulle, un couinement par syllabe. Et la voiture du cerf, dans la rue.
 	-- La nuit de cette équipe : la moyenne de leurs victoires de suite, plus un. Rend la nuit et ce qu'elle rapporte.
 	function S.nuit(joueurs)
 		local somme = 0
@@ -3377,46 +3377,11 @@ return function(o)
 			local def, tete = id and CONFIG.Pnj[id], m:IsA("Model") and m:FindFirstChild("Head")
 			if not (def and tete) then
 				continue
-			elseif id ~= "cerf" then
-				habiter(tete, def, 2.6, function(dit, phrase, nommer)
-					dit(nommer(phrase), function()
-						emettre(tete, 9125994570, 0.16, def.ton * (1.25 + math.random() * 0.4), 34)
-					end)
-				end)
-				continue
 			end
-			habiter(tete, def, 5, function(dit, q, nommer, joueur)
-				jouerSon(q[2], tete.Position, q[3], q[4], 90)
-				if q.reveil then -- la quatrième fois, il ouvre les yeux
-					for _, l in m:GetDescendants() do
-						if l:IsA("PointLight") then
-							local avant = l.Brightness
-							l.Brightness = 5
-							task.delay(1.6, function()
-								l.Brightness = avant
-							end)
-						end
-					end
-					for _, j in Players:GetPlayers() do
-						local h = o.racine(j)
-						if h and (h.Position - tete.Position).Magnitude < 32 then
-							effetClient:FireClient(j, "sursaut")
-						end
-					end
-				end
-				dit(nommer(q[1]))
-			end)
-		end
-		local phare = decor:FindFirstChild("PhareDuPickup", true)
-		if phare then
-			habiter(phare, CONFIG.Pnj.pickup, 3.4, function(dit, q)
-				emettre(phare, q[2], q[3], q[4], 90)
-				local l = phare:FindFirstChildOfClass("SpotLight")
-				for n = 1, l and 6 or 0 do
-					l.Enabled = n % 2 == 0
-					task.wait(0.06 + math.random() * 0.08)
-				end
-				dit(q[1])
+			habiter(tete, def, 2.6, function(dit, phrase, nommer)
+				dit(nommer(phrase), function()
+					emettre(tete, 9125994570, 0.16, def.ton * (1.25 + math.random() * 0.4), 34)
+				end)
 			end)
 		end
 		-- Le break du cerf, dans la rue : un leurre pour toute l'équipe, à condition de ne pas rester à côté.
