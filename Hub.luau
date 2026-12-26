@@ -193,7 +193,7 @@ local function place(o)
 	end
 	objet("porte", ici(-3.35, 0.3, MUR + 0.7), V(1.02, 1.17, 1), V(6.6, 9.3, 0.6), NOYER, { ici(3.35, 0.3, MUR + 0.7) })
 	vu(V(13.4, 0.14, 0.3), ici(0, 0.4, MUR + 1.1), C(255, 46, 30), M.Neon) -- ce qui filtre dessous
-	lueur(ici(0, 1.4, MUR + 3), 20, 2.4, C(255, 52, 34))
+	lueur(ici(0, 1.4, MUR + 3), 22, 1.5, C(255, 52, 34))
 	for _, s in { -1, 1 } do
 		objet("applique_bois", ici(s * 11, 6.6, MUR), V(1.4, 1.4, 1.4), V(0.7, 2, 1), LAITON, nil, true)
 		lueur(ici(s * 11, 9, MUR + 1.4), 18, 1.1)
@@ -211,12 +211,15 @@ local function place(o)
 
 	---------------------------------------------------------------- Une statue par chasseur : on vote pour son lieu à ses pieds
 
-	for _, q in { { "manoir", 0, GAL + 0.3, -P + 5.4, 0 }, { "chateau", -11, 0.3, -20, 16 }, { "backrooms", 11, 0.3, -20, -16 } } do
+	for _, q in { { "manoir", 0, GAL + 2.1, -P + 5.4, 0 }, { "chateau", -11, 0.3, -20, 16 }, { "backrooms", 11, 0.3, -20, -16 } } do
 		local lieu, cf = o.lieux[q[1]], ici(q[2], q[3], q[4], q[5])
 		local socle = b(V(6, 1.4, 6), cf * CFrame.new(0, 0.7, 0), C(46, 42, 46), M.Marble)
 		vu(V(6.5, 0.35, 6.5), cf * CFrame.new(0, 1.3, 0), C(66, 60, 62), M.Marble)
 		vu(V(6.7, 0.5, 6.7), cf * CFrame.new(0, 0.25, 0), C(34, 31, 34), M.Marble)
-		ecriteau(cf * CFrame.new(0, 0.75, 3.2), 4.6, 0.8, lieu.nom:upper(), 34)
+		if q[1] == "manoir" then -- sur la galerie : un socle plus haut que la rambarde, et sa plaque accrochée devant
+			b(V(6.7, 1.8, 6.7), cf * CFrame.new(0, -0.9, 0), C(34, 31, 34), M.Marble)
+		end
+		ecriteau(q[1] == "manoir" and ici(0, GAL + 1.7, BORD + 0.6) or cf * CFrame.new(0, 0.75, 3.2), 5.6, 0.8, lieu.nom:upper(), 28)
 		statue("proprio", nil, lieu.chasseur or "cerf", cf * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, math.pi, 0), 1)
 		lueur(cf * CFrame.new(0, 2.4, 4.6), 15, 1.5, C(255, 96, 60))
 		local prompt = Instance.new("ProximityPrompt")
@@ -252,7 +255,7 @@ local function place(o)
 		comptoir.Transparency = 1
 		ouvrePage(comptoir, "BOUTIQUE", "boutique")
 		ecriteau(ici(x + 1, 13.6, 10, 90), 15, 3, "BOUTIQUE", 110)
-		lueur(ici(x + 7, 12, 10), 26, 1.7)
+		lueur(ici(x + 7, 12, 10), 26, 1.4)
 		statue("intrus", "Carry", nil, ici(x + 5.4, 0.3, 10, -90), 1.15, "marchand")
 	end
 
@@ -349,7 +352,7 @@ local function place(o)
 		local t, haut = q[3], 17 + k % 2 * 0.6
 		vu(V(0.2, H - haut - 6 * t, 0.2), ici(q[1], (H + haut + 6 * t) / 2, q[2]), LAITON:Lerp(NOIR, 0.4), M.Metal)
 		objet("hub_lustre", ici(q[1], haut, q[2]), V(t, t, t), V(5 * t, 1.4, 5 * t), LAITON, nil, true)
-		lueur(ici(q[1], haut - 1.6, q[2]), k == 1 and 52 or 42, k == 1 and 2.2 or 1.7)
+		lueur(ici(q[1], haut - 1.6, q[2]), k == 1 and 52 or 42, k == 1 and 1.8 or 1.35)
 	end
 	d.Parent = o.decor
 	o.habiller(groupes, d)
