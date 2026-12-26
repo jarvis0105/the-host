@@ -33,3 +33,14 @@ Ceux-là partent du dessin (`maquettes/reference-monstres.webp`, `maquettes/refe
 Copier ensuite le `.glb` et le `.json` dans `modeles/monstres`, lancer `node test_monstres.mjs`, puis renvoyer le modèle sur Roblox.
 
 À respecter : une pièce par membre, au nom de Roblox (`Head`, `LeftUpperArm`…), 20 000 triangles au plus par pièce, et les trois repères `RepO`, `RepX`, `RepY`, qui permettent au jeu de retrouver l'échelle et le sens après l'import.
+
+## La Créature écorchée (essai, version non mise en jeu)
+Il faut Python avec `bpy`, `numpy`, `scipy`, `scikit-image`. Depuis ce dossier, environ une minute et demie par fichier.
+
+| Commande | Effet |
+|---|---|
+| `python creature_ecorchee_jeu.py <dossier> jeu` | `creature.glb` et `creature.json`, au format de `modeles/monstres` |
+| `python creature_ecorchee_jeu.py <dossier> pose` | Le modèle d'une pièce, bras écartés, gueule ouverte |
+| `python creature_ecorchee_photo.py <dossier> cri 1` | Une image (`a`, `ados`, `tete`, `tetecri`, `cri`… : liste `VUES`) |
+
+La forme est dans `creature_ecorchee.py` (une fonction par membre), les couleurs dans `creature_ecorchee_peau.py`.
