@@ -1947,7 +1947,7 @@ return function(o)
 					if dedans[joueur] == t and encore() and m.intrus[joueur] == "actif" then -- on n'y campe pas : il te rend, et ça s'entend
 						sortir(joueur, k)
 						outils.alerte({ joueur }, "Le couloir t'a recraché", nil, 2.4)
-						if m.proprio and not m.sommeil then
+						if m.proprio then
 							outils.effetClient:FireClient(m.proprio, "leurre", dehors[k][2].Position)
 						end
 					end
@@ -3239,68 +3239,7 @@ return function(o)
 		o.tableau:SetAttribute("Nuit", nuit)
 		return nuit, 1 + CONFIG.Nuits.bonus * math.min(nuit - 1, CONFIG.Nuits.max)
 	end
-	-- « Ne bouge plus ! » : le chasseur remue dans son sommeil, il lève la tête, il écoute. Appelée dix fois par seconde tant qu'il dort ; rend vrai pendant qu'il écoute.
-	-- `m.guet` : { fin du délai, fin de l'écoute, les ratons assez près, ceux qu'on a vus bouger une première fois }.
-	function S.guetter(m, t, h, P, outils)
-		local G, z, g = CONFIG.Sommeil.guet, m.sommeil, m.guet
-		local function dose(d)
-			return d[1] + (d[2] - d[1]) * P.dur(m)
-		end
-		local function lever(oui)
-			m.proprio:SetAttribute("Guette", oui and workspace:GetServerTimeNow() or nil)
-			for j in m.intrus do
-				j:SetAttribute("Guet", oui and m.guet[3][j] and workspace:GetServerTimeNow() + (m.guet[1] - t) or nil)
-			end
-			o.tableau:SetAttribute("GuetDuree", oui and m.guet[2] - m.guet[1] or nil)
-		end
-		if not g then
-			if z[1] < G.seuil and not m.feinte or t < (m.guetA or m.debut + 7) then
-				return false
-			end
-			m.feinte = nil
-			g = { t + dose(G.avant), 0, {}, {} }
-			g[2] = g[1] + dose(G.duree)
-			local quelquun = false
-			for j, s in m.intrus do
-				local hj, e = o.racine(j), outils.etat[j]
-				if s == "actif" and hj and e and not e.cache and (hj.Position - h.Position).Magnitude < G.portee then
-					g[3][j], quelquun = true, true
-				end
-			end
-			if not quelquun then -- personne d'assez près pour jouer à ça
-				z[1], m.guetA = math.min(z[1], G.seuil - 1), t + 2
-				return false
-			end
-			m.guet = g
-			lever(true)
-			outils.jouerSon("renifle", h.Position, 1.3, 0.6, 140)
-			return true
-		end
-		local bouge
-		for j in t > g[1] + 0.25 and g[3] or {} do -- un quart de seconde de plus : le temps du réseau
-			local hj, e = o.racine(j), outils.etat[j]
-			if m.intrus[j] == "actif" and hj and e and not e.cache and (hj.AssemblyLinearVelocity * Vector3.new(1, 0, 1)).Magnitude > G.pas then
-				g[4][j] = (g[4][j] or 0) + 1
-				bouge = g[4][j] > 1 and j or bouge
-			end
-		end
-		if bouge or t > g[2] or z[1] >= 100 then
-			lever(false)
-			m.guet, m.guetA = nil, t + G.repos
-			if bouge then
-				m.fautif, outils.etat[bouge].trahi = bouge, { "reveil", t }
-				P.reveiller()
-				outils.effetClient:FireClient(m.proprio, "leurre", o.racine(bouge).Position)
-			else
-				z[1], z[2] = math.min(z[1], G.apres), t
-				if math.random() < dose(G.feinte) then
-					m.feinte, m.guetA = true, t + 1.1
-				end
-			end
-		end
-		return m.guet ~= nil
-	end
-	-- Une fois le butin caché : la boîte à musique, dans un coin que le butin n'a pas pris.
+	-- Une fois le butin caché : la boîte à musique, dans un coin que le butin n'a pas pris. Un leurre : le chasseur vient l'écouter.
 	function S.nocturne(m, lieux, P, outils)
 		S.deriver(m, outils)
 		local R, V, M = CONFIG.Berceuse, Vector3.new, Enum.Material
@@ -3327,7 +3266,7 @@ return function(o)
 		local lueur = Instance.new("PointLight")
 		lueur.Color, lueur.Range, lueur.Brightness, lueur.Shadows, lueur.Parent = Color3.fromRGB(255, 196, 120), 9, 0.7, false, caisse
 		local cle = Instance.new("ProximityPrompt")
-		cle.ObjectText, cle.ActionText, cle.Style, cle.HoldDuration = "Boîte à musique", "Remonter la berceuse", Enum.ProximityPromptStyle.Custom, R.remonter
+		cle.ObjectText, cle.ActionText, cle.Style, cle.HoldDuration = "Boîte à musique", "La remonter", Enum.ProximityPromptStyle.Custom, R.remonter
 		cle.MaxActivationDistance, cle.RequiresLineOfSight, cle.Parent = 7, false, caisse
 		local reste, occupe = R.tours, false
 		local function encore()
@@ -3351,37 +3290,30 @@ return function(o)
 			if CONFIG.Effets.berceuse > 0 then
 				air:Play()
 			end
-			dire(m.sommeil and "La berceuse joue… Il dort plus profond." or "La berceuse joue. Il arrive : éloigne-toi !", Color3.fromRGB(255, 205, 140))
-			local fin = os.clock() + R.duree
-			local appel = 0
+			dire("La boîte à musique joue. Il arrive : éloigne-toi !", Color3.fromRGB(255, 205, 140))
+			local fin, appel, charme = os.clock() + R.duree, 0, false
 			while os.clock() < fin and encore() do
 				tourne.CFrame *= CFrame.Angles(0.35, 0, 0)
-				if m.sommeil then
-					m.sommeil[1] = math.max(m.sommeil[1] - 2, 0)
-				elseif os.clock() > appel and m.proprio and not m.alarme then
+				local h = m.proprio and m.proprio.Character and m.proprio.Character:FindFirstChild("HumanoidRootPart")
+				if h and os.clock() > appel then
 					appel = os.clock() + 2.5
 					outils.effetClient:FireClient(m.proprio, "leurre", caisse.Position) -- le bot vient, un joueur voit d'où ça sonne
+				end
+				if h and not charme and type(m.proprio) == "table" and not m.alarme and os.clock() > m.reveil and (h.Position - caisse.Position).Magnitude < R.charme then
+					charme, m.sonne = true, fin -- il s'arrête devant, et il écoute jusqu'à la dernière note
+					outils.vitesseProprio()
+					task.delay(fin - os.clock() + 0.05, function()
+						if encore() then
+							outils.vitesseProprio()
+						end
+					end)
+					dire("Il écoute… Profites-en !", Color3.fromRGB(126, 211, 98))
 				end
 				task.wait(0.1)
 			end
 			air:Destroy()
 			if not encore() then
 				return
-			end
-			local h = m.proprio and m.proprio.Character and m.proprio.Character:FindFirstChild("HumanoidRootPart")
-			if not m.sommeil and h then
-				if m.alarme then
-					dire("Avec cette alarme, plus rien ne l'endort !", Color3.fromRGB(255, 92, 78))
-				elseif (h.Position - caisse.Position).Magnitude < R.portee and not h.Anchored and os.clock() > (m.reveil or 0) and not m.proprio:GetAttribute("Pose") then
-					P.endormir(m, R.jauge)
-					if type(m.proprio) ~= "table" then
-						m.sommeil[3] = os.clock() + R.joueur
-						m.proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + R.joueur)
-					end
-					dire("Il s'est endormi devant la boîte… Plus un bruit.", Color3.fromRGB(126, 211, 98))
-				else
-					dire("Il était trop loin pour s'endormir.", Color3.fromRGB(239, 230, 210))
-				end
 			end
 			lueur.Enabled = reste > 0
 			task.wait(R.repos)

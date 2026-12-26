@@ -369,7 +369,6 @@ local POSES = {
 		return { Waist = A(-8), Neck = A(-16, math.sin(t * 2.2) * 26), LeftShoulder = A(42, 0, 30), RightShoulder = A(52, 0, -30), LeftElbow = A(96), RightElbow = A(88), RightAnkle = A(math.max(math.sin(t * 9), 0) * 24) }
 	end },
 	pleure = { math.huge, UI.pleurer },
-	dort = { math.huge, UI.dormir },
 }
 -- Les danses de la bande, à 120 battements par minute : (temps, corps) -> angles. Tous sur le même temps, et le même refrain toutes les quatre mesures.
 local function flechir(p, c, a, bassin)
@@ -699,7 +698,7 @@ do
 	function DANSES.apprivoiser(corps, c, t, dt)
 		local j = c.joueur
 		local nom = not c.cerf and j and j:GetAttribute("Compagnon") or nil
-		if nom and (j:GetAttribute("Cache") or j:GetAttribute("Ombre") or j:GetAttribute("Allure") == "discret" or j:GetAttribute("Film") or not c.racine or (c.racine.Position - camera.CFrame.Position).Magnitude > 90) then
+		if nom and (j:GetAttribute("Cache") or j:GetAttribute("Ombre") or j:GetAttribute("Film") or not c.racine or (c.racine.Position - camera.CFrame.Position).Magnitude > 90) then
 			nom = nil -- jamais là quand son raton se cache
 		end
 		local b = c.bete
@@ -1075,14 +1074,14 @@ local function respirer(x)
 	local k = p < 0.42 and p / 0.42 or p < 0.92 and 1 - (p - 0.42) / 0.5 or 0
 	return k * k * (3 - 2 * k) * 2 - 1
 end
-local function demarche(c, cerf, t, discret)
+local function demarche(c, cerf, t)
 	local v = c.v or 0
 	local pas, course = math.clamp(v / 9, 0, 1), math.clamp((v - 15) / 6, 0, 1)
 	local s, k = math.sin(c.phase or 0), math.cos(c.phase or 0)
 	local souffle = respirer(t * (cerf and 0.21 or 0.33))
 	local amplitude = (cerf and 27 or 34 + course * 12) * pas
-	local plie = discret and 24 or cerf and 7 or 10 -- pattes de bête, jamais tout à fait tendues
-	local penche = cerf and 11 + course * 5 or discret and 24 or 7 + course * 9
+	local plie = cerf and 7 or 10 -- pattes de bête, jamais tout à fait tendues
+	local penche = cerf and 11 + course * 5 or 7 + course * 9
 	local peur = c.peur or 0 -- le chasseur est tout près : il se tasse, ramène les pattes et tremble
 	plie, penche = plie + peur * 7 + (c.recu or 0) * 26, penche + peur * 7 + (c.recu or 0) * 14 -- `recu` : il vient de retomber
 	local p, bas = {}, 0
@@ -1113,7 +1112,7 @@ local function demarche(c, cerf, t, discret)
 	p.Waist = A(-penche - souffle * 1.2, -s * 9 * pas, -k * 2 * pas + appui)
 	p.Neck = A(penche + souffle * 1.2 - (cerf and 2 or 0), guette + s * 4 * pas, casse - appui)
 	c.souffle, c.guette, c.casse, c.v = souffle, guette, casse, v
-	if c.genre and not discret then -- à pas de loup, tout le monde se ressemble : on doit pouvoir lire qui se cache
+	if c.genre then
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
 	end
 	if not cerf and c.joueur and c.joueur:GetAttribute("Porte") then -- le gros lot à bout de bras, le dos en arrière
@@ -1123,7 +1122,7 @@ local function demarche(c, cerf, t, discret)
 			p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(62 + peine * sens, 0, 10 * sens), A(20 - peine)
 		end
 	end
-	local vraie = CONFIG.Pas[c.genre or "raton"] and c.articulations.Root and c.articulations.LeftAnkle and CONFIG.marcher(p, c, v, t, UI.auSol(c), discret and 0.55 or cerf and CONFIG.guetter(p, c, t) or math.clamp(peur * 0.3 + (c.recu or 0), 0, 1)) -- les démarches achetées gardent leurs angles
+	local vraie = CONFIG.Pas[c.genre or "raton"] and c.articulations.Root and c.articulations.LeftAnkle and CONFIG.marcher(p, c, v, t, UI.auSol(c), cerf and CONFIG.guetter(p, c, t) or math.clamp(peur * 0.3 + (c.recu or 0), 0, 1)) -- les démarches achetées gardent leurs angles
 	if math.abs(c.biais or 0) > 1 then -- de côté : le bassin suit les pas, le buste reste face au regard
 		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
 	end
@@ -1211,7 +1210,7 @@ do
 		local maintenant = os.clock()
 		for corps, c in corpsAnimes do
 			if not c.pistes[c.actuelle or "repos"] and not (c.emote and c.emote.IsPlaying) then
-				poser(c, demarche(c, c.cerf, maintenant + c.decale, c.joueur and c.joueur:GetAttribute("Allure") == "discret"))
+				poser(c, demarche(c, c.cerf, maintenant + c.decale))
 			end
 			local danse = (c.joueur or corps):GetAttribute("Danse")
 			if danse then
@@ -1596,7 +1595,6 @@ local function creerAction(nom, touches, dessin, arc, angle, visiblePour)
 end
 local K = Enum.KeyCode
 local courir = creerAction("Courir", { K.LeftShift, K.ButtonL3 }, "courir", 1, 183, "intrus")
-local discret = creerAction("Discret", { K.LeftControl, K.C, K.ButtonB }, "discret", 2, 189, "intrus")
 local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", 1, 135, nil)
 local lampe = creerAction("Lampe", { K.F, K.DPadUp }, "lampe", 1, 87, nil)
 local danser = creerAction("Danser", { K.B, K.DPadDown }, "danse", 2, 85, nil)
@@ -1634,17 +1632,15 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
 joueur:GetAttributeChangedSignal("Projectile"):Connect(majTactile) -- le bouton « lancer » n'existe que les pattes pleines
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majTactile)
 
--- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course ou la marche discrète, un autre l'arrête. À l'arrêt depuis un instant, la course retombe.
+-- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course, un autre l'arrête. À l'arrêt depuis un instant, la course retombe.
 local tenue, envoyee
 local function majAllure()
-	local a = UI.bascule and tenue or not UI.bascule and (courir:GetState() and "sprint" or discret:GetState() and "discret") or "marche"
+	local a = UI.bascule and tenue or not UI.bascule and courir:GetState() and "sprint" or "marche"
 	envoyee = a
 	action:FireServer("allure", a)
-	for b, quoi in { Courir = "sprint", Discret = "discret" } do -- le bouton tactile reste allumé tant que ça dure
-		local bouton = jeu:FindFirstChild(b)
-		if bouton then
-			bouton.BackgroundColor3 = a == quoi and JAUNE or UI.H.CHARBON
-		end
+	local bouton = jeu:FindFirstChild("Courir") -- le bouton tactile reste allumé tant que ça dure
+	if bouton then
+		bouton.BackgroundColor3 = a == "sprint" and JAUNE or UI.H.CHARBON
 	end
 end
 task.spawn(function()
@@ -1710,38 +1706,45 @@ do
 			saute = t
 		end
 	end)
+	local appel, plongeA = 0, 0
 	UserInputService.JumpRequest:Connect(function()
-		local perso = joueur.Character
+		local perso, t = joueur.Character, os.clock()
 		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
-		if not (h and humain) or h.Anchored or os.clock() < pret or not enPartie() or joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache") or joueur:GetAttribute("Porte")
-			or humain.FloorMaterial ~= Enum.Material.Air or h.AssemblyLinearVelocity.Y > 14 then -- un saut normal d'abord
+		local neuf = t - appel > 0.12 -- un nouvel appui : tant qu'on garde Saut enfoncé, Roblox rappelle sans arrêt
+		appel = t
+		if not (h and humain) or h.Anchored or role() == "proprio" and enPartie() or enPartie() and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache") or joueur:GetAttribute("Porte")) or humain.FloorMaterial ~= Enum.Material.Air then
 			return
 		end
 		filtre.FilterDescendantsInstances = { perso }
 		local sens = (humain.MoveDirection.Magnitude > 0.1 and humain.MoveDirection or h.CFrame.LookVector) * Vector3.new(1, 0, 1)
 		local pied = humain.RigType == Enum.HumanoidRigType.R15 and humain.HipHeight + h.Size.Y / 2 or 3
-		local monte = sens.Magnitude > 0.1 and DANSES.rebord(h, pied, sens.Unit, joueur:GetAttribute("Griffes") or 0)
-		if monte then
-			pret = os.clock() + CONFIG.Grimpe.repit
+		if sens.Magnitude < 0.1 then
+			return
+		end
+		local monte = enPartie() and t > pret and h.AssemblyLinearVelocity.Y <= 14 and DANSES.rebord(h, pied, sens.Unit, joueur:GetAttribute("Griffes") or 0) -- un saut normal d'abord
+		if not monte and neuf and t > plongeA and t - auSol > 0.14 and not joueur:GetAttribute("Film") and (not enPartie() or (joueur:GetAttribute("Endurance") or 100) >= CONFIG.Plongeon.souffle) then -- second appui, en l'air : il plonge
+			plongeA = t + CONFIG.Plongeon.repit
+			UI.plonger(h, sens.Unit)
+			action:FireServer("plongeon")
+		elseif monte then
+			pret = t + CONFIG.Grimpe.repit
 			h.AssemblyLinearVelocity = sens.Unit * 8 + Vector3.new(0, math.sqrt(2 * workspace.Gravity * (monte + 0.8)), 0)
 			son(SONS.craquement, 0.3)
 		end
 	end)
 end
 courir.Pressed:Connect(sortirCachette)
-for a, quoi in { [courir] = "sprint", [discret] = "discret" } do
-	a.StateChanged:Connect(function()
-		if role() ~= "intrus" then
+courir.StateChanged:Connect(function()
+	if role() ~= "intrus" then
+		return
+	elseif UI.bascule then
+		if not courir:GetState() then
 			return
-		elseif UI.bascule then
-			if not a:GetState() then
-				return
-			end
-			tenue = tenue ~= quoi and quoi or nil
 		end
-		majAllure()
-	end)
-end
+		tenue = not tenue and "sprint" or nil
+	end
+	majAllure()
+end)
 local prochainCoup = 0
 frapper.Pressed:Connect(function()
 	if not role() or not enPartie() or os.clock() < prochainCoup or role() == "intrus" and not joueur:GetAttribute("Projectile") then
@@ -2731,7 +2734,7 @@ local function abattre(t, angle)
 	e.Scale, e.Parent, t.Rotation = UI.secousses and 1.9 or 1, t, angle
 	animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 end
-function EFFETS.attrape(proprio, enCage, cause)
+function EFFETS.attrape(proprio, debout, cause, perdu)
 	voile.BackgroundColor3 = Color3.new()
 	voile.BackgroundTransparency = 0
 	local d = proprio and proprio:FindFirstChild("Deguisement")
@@ -2753,29 +2756,14 @@ function EFFETS.attrape(proprio, enCage, cause)
 	if not enPartie() then
 		sens.basculer() -- la partie s'est finie pendant ce temps : la lumière de la décharge, pas celle de la maison
 	end
-	UI.taire(1.2)
-	UI.murmure((CONFIG.Murmures[UI.traqueur()] or CONFIG.Murmures.cerf).fin, true)
-	task.wait(1.25) -- plus rien, ni image ni son : le vide après le cri
-	son(SONS.choc, 0.9)
-	UI.son(enCage and 9114884923 or 1839909461, enCage and 1.8 or 0.7) -- la cage se referme, ou un dernier accord
-	local fond = cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC, ZIndex = 4 })
-	UI.degrade(fond, rgb(9, 7, 10), rgb(58, 8, 14))
-	local vue = UI.affiche(fond, (enCage and "capture_" or "elimine_") .. UI.traqueur(), 1) or enCage and UI.scene(fond, "capture", 1)
-	if vue then
-		vue.ZIndex = 4
-	end
-	local mots = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.74 or 0.5, 0.52), Size = UDim2.fromOffset(560, 300), BackgroundTransparency = 1, ZIndex = 6 })
-	adapterA(mots)
-	local titre = texte(mots, enCage and "CAPTURÉ" or "ÉLIMINÉ", UDim2.fromOffset(560, 128), UDim2.fromOffset(0, 20), 118, OS, UI.HUD)
-	titre.ZIndex = 7
-	abattre(titre, 0)
-	local trait = cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(280, 156), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = ROUGE, ZIndex = 7 })
-	animer(trait, 0.7, { Size = UDim2.fromOffset(470, 3) })
-	UI.pourquoi(mots, enCage, cause)
-	task.wait(cause and 3 or 2.3)
-	fond:Destroy()
-	mots:Destroy()
+	UI.taire(0.75)
+	UI.prise(scene, debout, cause, perdu, action)
 	animer(voile, 0.7, { BackgroundTransparency = 1 })
+end
+function EFFETS.releve() -- debout, près des camionnettes
+	voile.BackgroundTransparency = 0
+	animer(voile, 0.8, { BackgroundTransparency = 1 })
+	son(SONS.couine, 0.7)
 end
 function EFFETS.alarme()
 	if enPartie() then
@@ -2843,9 +2831,8 @@ function EFFETS.bilan(d)
 		titre.Rotation = -4
 	end
 	texte(bilan, d.texte, UDim2.fromOffset(700, 34), UDim2.fromOffset(150 + x, 212), 29, OS).ZIndex = 2
-	local manque = (d.voulu or 0) - (d.livres or 0)
-	if perdu and d.camp == "cerf" and manque > 0 then -- si près du but : c'est ce qui donne envie de rejouer
-		texte(bilan, manque == 1 and "Il ne manquait qu'un objet !" or "Il manquait " .. manque .. " objets", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
+	if perdu and (d.reste or 0) > 0 then -- si près du but : c'est ce qui donne envie de rejouer
+		texte(bilan, "Il restait " .. d.reste .. " s à tenir", UDim2.fromOffset(700, 26), UDim2.fromOffset(150 + x, 252), 22, JAUNE).ZIndex = 2
 	end
 	local tenu = d.nuits and not perdu -- les nuits de suite : la suivante est à un bouton
 	if d.nuits then
@@ -2871,11 +2858,17 @@ function EFFETS.bilan(d)
 	end
 	local plaque = UI.feuille(bilan, UDim2.fromOffset(360, 118), UDim2.fromOffset(320 + x, 292))
 	plaque.Rotation = -1
-	UI.imprime(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 42 or 59))
-	local total = texte(plaque, "+0", UDim2.fromOffset(180, 50), UDim2.fromOffset(146, d.butin and 17 or 34), 52, UI.P.ENCRE)
+	UI.imprime(plaque, "piece", 48, UDim2.fromOffset(110, d.butin and 35 or 59))
+	local total = texte(plaque, "+0", UDim2.fromOffset(180, 50), UDim2.fromOffset(146, d.butin and 10 or 34), 52, UI.P.ENCRE)
 	total.TextXAlignment = Enum.TextXAlignment.Left
 	if d.butin then
-		texte(plaque, d.butin, UDim2.fromOffset(330, 26), UDim2.fromOffset(15, 76), 23, UI.P.PASSE, UI.CORPS)
+		texte(plaque, d.butin, UDim2.fromOffset(330, 25), UDim2.fromOffset(15, 62), 22, UI.P.PASSE, UI.CORPS)
+		if d.battu then
+			UI.tampon(plaque, "RECORD", 24, UDim2.fromOffset(318, 24), UI.P.ROUGE, 12)
+		end
+		if d.meilleur and d.meilleur > 0 then
+			texte(plaque, "Ton record : $" .. d.meilleur, UDim2.fromOffset(330, 20), UDim2.fromOffset(15, 88), 18, d.battu and UI.P.ROUGE or UI.P.PASSE, UI.CORPS)
+		end
 	end
 	UI.suites(bilan, x, d, tenu, function(quoi) -- rejouer d'abord : une défaite ne doit pas finir dans les menus
 		bilan.Visible = false
@@ -3209,7 +3202,7 @@ task.spawn(function()
 	local solPas = RaycastParams.new()
 	solPas.RespectCanCollide = true
 	function sens.fouler(c, v)
-		local force = math.clamp((v - 9) / 13, 0, 1) -- la règle des pas de Roblox, plus bas : discret, on n'entend rien
+		local force = math.clamp((v - 9) / 13, 0, 1) -- la règle des pas de Roblox, plus bas : en marchant, on n'entend presque rien
 		if force <= 0 then
 			return
 		end

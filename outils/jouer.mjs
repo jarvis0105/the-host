@@ -74,6 +74,8 @@ s+=`
 	pont.placard = function(j, p) surArmoire(j, p) end
 	pont.centre = function(i) return centre(i) end
 	pont.sortir = function(j) sortirArmoire(j) end
+	pont.relever = function(j) relever(j) end
+	pont.plonger = function(j) Partie.plonger(j) end
 	pont.naitre = function(nom, uid)
 		local j = creer("Player")
 		j.Name, j.DisplayName, j.UserId, j.PartyId = nom, nom, uid, ""
@@ -108,59 +110,60 @@ const J0={},J=new Proxy(J0,{get:(o,k)=>{const f=o[k];return typeof f!=='function
 J0.pret=m=>{maison=m;indexA=-9;NAV={raton:tisser(1.05),bot:tisser(2,5.5),sol:tisser(0,3)};if(E.QUOI){const[a,b,c]=E.QUOI.split(",").map(Number);for(const q of M.workspace.GetPartBoundsInBox(new CF(new V(a,b,c)),new V(3,4,2)).arr())if(q.pr.CanCollide!==false)console.log(q.par?.pr.Name,q.pr.Name,boite(q).map(x=>+x.toFixed(1)).join(" "))}if(E.CARTE)carte()};J0.finir=()=>{fini=true};
 // Le journal : tout ce que le serveur dit aux écrans.
 const debut={};const note=(q,x)=>{if(bavard)console.log(`${(t-(debut.t||t)).toFixed(1).padStart(6)}  ${q} : ${x}`)};
-const compte={reveils:0,couches:0,captures:0,vus:0,livraisons:[],prises:[],caches:0,fuites:0};
-M.Inst.prototype.FireClient=function(j,nom,...a){if(nom==="leurre"&&bavard)note("bruit","leurre");if(nom==="alerte")note(j.pr?.Name||"bot",a[0]);if(nom==="alerte"&&/réveillé… COURS/.test(a[0]))compte.reveilA??=[],compte.reveilA.push(t);if(nom==="attrape"){compte.captures++;compte.captureA??=[];compte.captureA.push(t)}};
+const compte={captures:0,livraisons:[],prises:[],caches:0,fuites:0,plonges:0,klaxons:0};
+M.Inst.prototype.FireClient=function(j,nom,...a){if(nom==="leurre"&&bavard)note("bruit","leurre");if(nom==="alerte"){note(j.pr?.Name||"bot",a[0]);if(/chauffeur/.test(a[0]))compte.klaxons++}if(nom==="attrape"){compte.captures++;(compte.captureA??=[]).push(t);(compte.causes??=[]).push(a[2]||"?")}};
 M.Inst.prototype.FireAllClients=function(){};
 ////////////////////////////////////////////////// Les ratons
-const PROFILS={
- novice:{obeit:.7,vif:[.5,1.3],course:.75,sournois:14,fuite:26,cache:.35,calme:4,reflexe:.7,oubli:.25}, // il court partout, ne regarde pas la jauge, se cache peu
- normal:{obeit:.93,vif:[.35,.9],course:.12,sournois:34,fuite:34,cache:.6,calme:6,reflexe:.4,oubli:.1}, // il marche, se fait discret près du dormeur
- prudent:{obeit:.98,vif:[.25,.6],course:.04,sournois:58,fuite:44,cache:.8,calme:8,reflexe:.25,oubli:0}};
+const PROFILS={ // course : part du temps où il court pour fouiller ; fuite : à quelle distance il s'inquiète ; plonge : chance d'esquiver en plongeant ; choix : secondes pour se relever
+ novice:{course:.6,fuite:24,cache:.35,calme:4,reflexe:.7,plonge:.1,choix:11}, // il court partout et réagit tard
+ normal:{course:.1,fuite:36,cache:.55,calme:6,reflexe:.4,plonge:.45,choix:8.5},
+ prudent:{course:0,fuite:48,cache:.75,calme:8,reflexe:.25,plonge:.7,choix:8},
+ campeur:{course:0,fuite:36,cache:.6,calme:6,reflexe:.4,plonge:.4,choix:8,campe:true}}; // il attend la fin aux camionnettes
 class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=new Map();this.visites=new Set();this.chemin=null;this.but=null;this.tient=0;this.humeur="chercher";this.reagit=0;this.attend=0;this.court=false}
  get h(){return this.j.pr.Character.FindFirstChild("HumanoidRootPart")}
  voit(p,max){const a=this.h.pr.CFrame.p.add(new V(0,1.2,0)),d=p.sub(a);if(d.Magnitude>max)return false;const r=M.workspace.Raycast(a,d.mul(Math.max(0,1-1.6/Math.max(d.Magnitude,1.7))),{FilterDescendantsInstances:M.tab([this.j.pr.Character]),RespectCanCollide:true});return !r}
  aller(p,evite){if(this.but&&this.but.sub(p).Magnitude<1&&this.chemin)return true;const r=trouver(NAV.raton,this.h.pr.CFrame.p,p,evite);this.but=p;this.chemin=r?r.pts:null;this.rang=1;return!!r}
  allure(a){if(this.j.GetAttribute("Allure")!==a)J.allure(this.j,a)}
- tic(m){const st=m.get("intrus").get(this.j),h=this.h,p=h.pr.CFrame.p;if(st!=="actif"){this.chemin=null;this.but=null;this.tient=0;if(st!==this.st)note(this.j.pr.Name,"-> "+st);this.st=st;this.humeur="chercher";return}
-  this.st=st;const e=J.etat(this.j),bot=m.get("proprio"),hb=bot.get("Character").FindFirstChild("HumanoidRootPart"),pb=hb.pr.CFrame.p,dort=!!m.get("sommeil"),fige=t<m.get("reveil"),d=pb.sub(p).Magnitude,cache=e.get("cache");
-  // « Ne bouge plus ! » : il s'arrête, s'il a compris, après son temps de réaction
-  const g=this.j.GetAttribute("Guet");if(g!==undefined&&dort){if(this.gA!==g){this.gA=g;compte.guets=(compte.guets||0)+1;this.obei=rand()<this.p.obeit;this.stopA=t+this.p.vif[0]+rand()*(this.p.vif[1]-this.p.vif[0]);note(this.j.pr.Name,"NE BOUGE PLUS"+(this.obei?"":" (il n'a pas compris)"))}this.fige=this.obei&&t>=this.stopA;if(this.fige)return}else this.fige=false;
-  const places=e.get("sac")?.arr().reduce((s,b)=>s+b.GetAttribute("Places"),0)||0,compteSac=e.get("sac")?.arr().reduce((s,b)=>s+b.GetAttribute("Compte"),0)||0,max=this.j.GetAttribute("SacMax")||3;
+ tic(m){const st=m.get("intrus").get(this.j),h=this.h,p=h.pr.CFrame.p;
+  if(st!=="actif"){this.chemin=null;this.but=null;this.tient=0;if(st!==this.st){note(this.j.pr.Name,"-> "+st);this.prisA=t}this.st=st;this.humeur="chercher";if(st==="choix"&&t>this.prisA+this.p.choix)J.relever(this.j);return}
+  this.st=st;const e=J.etat(this.j),bot=m.get("proprio"),hb=bot.get("Character").FindFirstChild("HumanoidRootPart"),pb=hb.pr.CFrame.p,attend=t<m.get("reveil"),d=pb.sub(p).Magnitude,cache=e.get("cache");
+  const places=e.get("sac")?.arr().reduce((s,b)=>s+b.GetAttribute("Places"),0)||0,max=this.j.GetAttribute("SacMax")||3,reste=m.get("fin")-t;
   this.n=(this.n||0)+1;const oeil=this.n%2===0;
-  if(!dort)compte.eveille=(compte.eveille||0)+.1;
   // ce qu'il voit : le butin à portée de lampe, le chasseur
   if(oeil){for(const b of m.get("butins").arr())if(!b.mort&&b.par===maison.get("dossier")&&!this.vus.has(b)&&this.voit(b.pr.CFrame.p,42)){this.vus.set(b,b.pr.CFrame.p);note(this.j.pr.Name,"voit "+b.GetAttribute("Nom"))}
-   this.menace=!dort&&(d<this.p.fuite&&this.voit(pb,60)||d<15&&Math.abs(pb.Y-p.Y)<8)}
+   this.menace=!attend&&(d<this.p.fuite&&this.voit(pb,60)||d<15&&Math.abs(pb.Y-p.Y)<8)}
   for(const b of[...this.vus.keys()])if(b.mort||b.par!==maison.get("dossier"))this.vus.delete(b);
   if(cache){ // il écoute derrière la porte
-   if((dort||d>30)&&t>this.sortA||t>this.sortA+22){J.sortir(this.j);this.humeur="chercher";note(this.j.pr.Name,"sort de sa cachette")}return}
+   if(d>30&&t>this.sortA){J.sortir(this.j);this.humeur="chercher";note(this.j.pr.Name,"sort de sa cachette")}return}
+  // le plongeon, au dernier moment
+  if(!attend&&d<8.5&&t>(this.plongeA||0)&&e.get("endurance")>=25){this.plongeA=t+2.3;if(rand()<this.p.plonge){J.plonger(this.j);compte.plonges++;this.vol=t+.34;note(this.j.pr.Name,"plonge")}}
   if(this.menace&&this.humeur!=="fuir"){this.reagit=this.reagit||t+this.p.reflexe;if(t>this.reagit){this.humeur="fuir";this.fuitA=t;this.chemin=null;this.but=null;compte.fuites++;this.essai=0;note(this.j.pr.Name,"fuit ! "+d.toFixed(0)+" studs")}}else if(!this.menace)this.reagit=0;
-  if(this.humeur==="fuir"){this.allure("sprint");if(!dort&&(this.menace||t<this.fuitA+this.p.calme)){
+  if(this.humeur==="fuir"){this.allure("sprint");if(this.menace||t<this.fuitA+this.p.calme){
     if(!this.chemin||this.rang>=this.chemin.length||t>this.essai+2.5&&this.menace){this.essai=t;
      // une cachette hors de sa vue, sinon le plus loin possible
      let mieux=null,note_=-1e9;const vue=this.voit(pb,60);
-     if(!vue&&rand()<this.p.cache)for(const a of maison.get("armoires").arr()){const q=a.pr.CFrame.p;if(a.GetAttribute("Occupee"))continue;const l=q.sub(p).Magnitude;if(l<30&&l<pb.sub(q).Magnitude&&Math.abs(q.Y-p.Y)<7&&(30-l)>note_){note_=30-l;mieux=a}}
+     if(!vue&&t>(e.get("prochaineCache")||0)&&rand()<this.p.cache)for(const a of maison.get("armoires").arr()){const q=a.pr.CFrame.p;if(a.GetAttribute("Occupee"))continue;const l=q.sub(p).Magnitude;if(l<30&&l<pb.sub(q).Magnitude&&Math.abs(q.Y-p.Y)<7&&(30-l)>note_){note_=30-l;mieux=a}}
      if(mieux){this.vise=mieux;this.aller(mieux.pr.CFrame.p,pb)}else{this.vise=null;for(let k=0;k<14;k++){const s=NAV.raton.sol[Math.floor(rand()*NAV.raton.sol.length)],q=new V(s.x+X0,s.y+3,s.z+Z0);if(Math.abs(q.X)>42||q.Z<-56||q.Z>54)continue;const l=q.sub(p).Magnitude;if(l<18||l>75||Math.abs(q.Y-p.Y)>16)continue;const x=pb.sub(q).Magnitude-l*.7-(q.sub(p).Unit.Dot(pb.sub(p).Unit)>.3?60:0);if(x>note_){note_=x;this.fuiteVers=q;mieux=q}}if(mieux)this.aller(mieux,pb)}}
-    if(this.vise&&this.vise.pr.CFrame.p.sub(p).Magnitude<6.5&&!(this.voit(pb,60)&&d<40)){J.placard(this.j,this.vise);compte.caches++;this.sortA=t+7+rand()*5;this.vise=null;note(this.j.pr.Name,"se cache");return}
+    if(this.vise&&this.vise.pr.CFrame.p.sub(p).Magnitude<6.5&&!(this.voit(pb,60)&&d<40)){J.placard(this.j,this.vise);if(e.get("cache"))compte.caches++;this.sortA=t+6+rand()*5;this.vise=null;note(this.j.pr.Name,"se cache");return}
     return}
    this.humeur="chercher";this.chemin=null;this.but=null}
-  // le souffle et le bruit
-  const pressé=m.get("alarme")||m.get("fin")-t<75;
-  if(dort){if(d<this.p.sournois)this.allure("discret");else if(e.get("endurance")>45&&(this.court||rand()<this.p.course*.1)){this.court=rand()<(.985);this.allure(this.court&&rand()<this.p.course+.9?"sprint":"marche")}else{this.court=false;this.allure("marche")}}
-  else if(d<46&&!pressé)this.allure(rand()<this.p.oubli*.05?"marche":"discret");else this.allure(e.get("endurance")>60&&(pressé||p.Z<-60)?"sprint":e.get("endurance")>20&&this.j.GetAttribute("Allure")==="sprint"&&pressé?"sprint":"marche");
-  const reste=m.get("quota")-m.get("livres");
-  // livrer : sac plein, ou assez pour finir, ou plus rien en vue et peu de temps
-  if(places>=max||compteSac>=reste&&places>0||places>0&&m.get("fin")-t<42||this.humeur==="livrer"&&places>0){if(this.humeur!=="livrer"){this.humeur="livrer";this.but=null;note(this.j.pr.Name,"va livrer "+places+" places")}const z=new V((this.i-1.5)*2,1,-94);if(!this.chemin||this.rang>=this.chemin.length||t>(this.refait||0)+4){this.refait=t;this.but=null;if(!this.aller(z,dort?null:pb))compte.perdu=(compte.perdu||0)+1}return}
+  // le campeur : aux camionnettes, et il n'en bouge que si le chasseur arrive
+  if(this.p.campe){const z=new V(8,1,-97);this.allure("marche");if(p.sub(z).Magnitude>4&&(!this.chemin||this.rang>=this.chemin.length)){this.but=null;this.aller(z,attend?null:pb)}return}
+  // il court pour fouiller, ou il marche
+  if(!(t<this.humeurA)){this.humeurA=t+3;this.court=rand()<this.p.course}
+  this.allure(this.court&&e.get("endurance")>30&&!(d<30&&!attend)?"sprint":p.Z<-62&&e.get("endurance")>60?"sprint":"marche");
+  // livrer : sac plein, ou de quoi mettre à l'abri avant la fin
+  if(places>=max||places>0&&reste<55&&reste>12||this.humeur==="livrer"&&places>0){if(this.humeur!=="livrer"){this.humeur="livrer";this.but=null;note(this.j.pr.Name,"va livrer "+places+" places")}const z=new V((this.i-1.5)*2,1,-94);if(!this.chemin||this.rang>=this.chemin.length||t>(this.refait||0)+4){this.refait=t;this.but=null;if(!this.aller(z,attend?null:pb))compte.perdu=(compte.perdu||0)+1}return}
   if(this.humeur==="livrer"){this.humeur="chercher";this.but=null;compte.livraisons.push(t)}
-  // prendre ce qu'on voit
+  // prendre ce qu'on voit : le meilleur rapport entre le prix et la distance
   if(this.cible&&(this.cible.mort||this.cible.par!==maison.get("dossier")||places+this.cible.GetAttribute("Places")>max)){this.cible=null;this.but=null;this.tient=0}
-  if(!this.cible){let mieux=null,l=1e9;for(const[b,q]of this.vus){if(places+b.GetAttribute("Places")>max||this.rate?.has(b))continue;const x=q.sub(p).Magnitude+(Math.abs(q.Y-p.Y)>7?35:0);if(x<l){l=x;mieux=b}}if(mieux){this.cible=mieux;this.but=null}else if(places>0&&this.vus.size&&[...this.vus.keys()].every(b=>places+b.GetAttribute("Places")>max)){this.humeur="livrer";return}}
+  if(!this.cible){let mieux=null,l=-1;for(const[b,q]of this.vus){if(places+b.GetAttribute("Places")>max||this.rate?.has(b))continue;const x=b.GetAttribute("Valeur")/b.GetAttribute("Places")/(12+q.sub(p).Magnitude+(Math.abs(q.Y-p.Y)>7?35:0));if(x>l){l=x;mieux=b}}if(mieux){this.cible=mieux;this.but=null}else if(places>0&&this.vus.size&&[...this.vus.keys()].every(b=>places+b.GetAttribute("Places")>max)){this.humeur="livrer";return}}
   if(this.cible){const q=this.cible.pr.CFrame.p;if(q.sub(p).Magnitude<6.2){this.chemin=null;this.tient+=.1;if(this.tient>=.7){this.tient=0;const pr=this.cible.FindFirstChildOfClass("ProximityPrompt");for(const f of pr.ev.Triggered?.l||[])fil(f,this.j);if(this.cible.par!==maison.get("dossier")){compte.prises.push(t);note(this.j.pr.Name,"prend "+this.cible.GetAttribute("Nom"))}else{(this.rate??=new Set()).add(this.cible)}this.cible=null}return}
    if(!this.chemin||this.rang>=this.chemin.length)if(!this.aller(q)){(this.rate??=new Set()).add(this.cible);this.cible=null}return}
   // explorer : la pièce la plus proche pas encore visitée
   if(!this.chemin||this.rang>=this.chemin.length||!this.piece){if(this.piece)this.visites.add(this.piece);if(this.visites.size>=lieuxVisite.length)this.visites.clear();let mieux=null,l=1e9;for(const q of lieuxVisite){if(this.visites.has(q))continue;const x=q.sub(p).Magnitude*(.7+rand()*.6)+(Math.abs(q.Y-p.Y)>7?30:0);if(x<l){l=x;mieux=q}}this.piece=mieux;this.but=null;if(mieux&&!this.aller(mieux)){this.visites.add(mieux);compte.injoignable=(compte.injoignable||new Set()).add(mieux.X+","+mieux.Y+","+mieux.Z)}}}
- bouge(dt){const h=this.h,c=this.j.pr.Character,hu=c.FindFirstChildOfClass("Humanoid");if(h.pr.Anchored===true||this.fige){h.pr.AssemblyLinearVelocity=new V;return}if(!this.chemin||this.rang>=this.chemin.length){h.pr.AssemblyLinearVelocity=new V;return}
-  let v=hu.pr.WalkSpeed??0,reste=v*dt;const d0=h.pr.CFrame.p;while(reste>1e-3&&this.rang<this.chemin.length){const q=this.chemin[this.rang],p=h.pr.CFrame.p,dx=q.X-p.X,dz=q.Z-p.Z,l=Math.hypot(dx,dz);if(l<=reste){h.pr.CFrame=new CF(q);reste-=l;this.rang++}else{const k=reste/l;h.pr.CFrame=new CF(new V(p.X+dx*k,p.Y+(q.Y-p.Y)*k,p.Z+dz*k));reste=0}}
+ bouge(dt){const h=this.h,c=this.j.pr.Character,hu=c.FindFirstChildOfClass("Humanoid");if(h.pr.Anchored===true){h.pr.AssemblyLinearVelocity=new V;return}if(!this.chemin||this.rang>=this.chemin.length){h.pr.AssemblyLinearVelocity=new V;return}
+  let v=t<this.vol?42:hu.pr.WalkSpeed??0,reste=v*dt;const d0=h.pr.CFrame.p;while(reste>1e-3&&this.rang<this.chemin.length){const q=this.chemin[this.rang],p=h.pr.CFrame.p,dx=q.X-p.X,dz=q.Z-p.Z,l=Math.hypot(dx,dz);if(l<=reste){h.pr.CFrame=new CF(q);reste-=l;this.rang++}else{const k=reste/l;h.pr.CFrame=new CF(new V(p.X+dx*k,p.Y+(q.Y-p.Y)*k,p.Z+dz*k));reste=0}}
   const w=h.pr.CFrame.p.sub(d0);h.pr.AssemblyLinearVelocity=new V(w.X/dt,0,w.Z/dt)}}
 let lieuxVisite=[];
 const carte=()=>{if(E.CARTE==="2"){const n=NAV.raton,v=new Set(),f=[pres(n,new V(0,3.4,83))];v.add(f[0]);while(f.length){const k=f.pop();for(let q=0;q<n.sol[k].v.length;q+=2)if(!v.has(n.sol[k].v[q])){v.add(n.sol[k].v[q]);f.push(n.sol[k].v[q])}}console.log("atteints",v.size,"sur",n.sol.length);let o="";for(let z=+(E.Z0||130);z<+(E.Z1||200);z++){for(let x=40;x<94;x++){const l=n.de[z*W+x];o+=!l.length?"#":l.some(k=>v.has(k))?"·":String.fromCharCode(97+Math.max(0,Math.min(25,Math.round(n.sol[l[0]].y+3))))}o+=" "+(z+Z0)+"\n"}console.log(o);return}for(const y of[0,14,-12]){let o="étage "+y+"\n";for(let z=0;z<D;z+=3){for(let x=0;x<W;x+=2)o+=NAV.raton.de[z*W+x].some(k=>Math.abs(NAV.raton.sol[k].y-y)<3)?"·":"#";o+="\n"}console.log(o)}};
@@ -171,14 +174,13 @@ fil(()=>{M.charger("Maison",s,M.scr);for(let i=0;i<combien;i++){const j=J.naitre
  for(const j of joueurs)j.SetAttribute("Classe",(E.CLASSE||"Brain"));J.jouer(M.tab(joueurs),lieu,E.PLAN,niveau,diff)});
 const DT=.05;let n=0,bloqueA=0;const t00=Date.now();let m0=null;
 while(!fini&&t<(debut.t||t)+520&&Date.now()-t00<(+(E.LIMITE||110))*1e3){t+=DT;n++;while(file.length&&file[0].t<=t)file.shift().f();const m=J.manche&&J.manche();
- if(m&&m.get("quota")&&maison){if(!m0){m0=m;debut.t=t;const seen=[];for(let i=1;i<=12;i++){const c=J.centre(i);seen.push(new V(c.X,c.Y+3,c.Z))}for(const l of maison.get("ailleurs").arr())seen.push(l);lieuxVisite=seen.filter(q=>pres(NAV.raton,q,5)>=0);R=joueurs.map((j,i)=>new Raton(j,i));note("départ",`quota ${m.get("quota")}, chasseur niveau ${niveau}, ${lieuxVisite.length} endroits`)}
+ if(m&&m.get("butins")&&maison){if(!m0){m0=m;debut.t=t;const seen=[];for(let i=1;i<=12;i++){const c=J.centre(i);seen.push(new V(c.X,c.Y+3,c.Z))}for(const l of maison.get("ailleurs").arr())seen.push(l);lieuxVisite=seen.filter(q=>pres(NAV.raton,q,5)>=0);R=joueurs.map((j,i)=>new Raton(j,i));note("départ",`${m.get("butins").arr().length} objets, chasseur niveau ${niveau}, ${lieuxVisite.length} endroits`)}
   if(!m.get("finie")&&!m.get("victoire")){if(n%2===0)for(const r of R)fil(()=>r.tic(m));for(const r of R)r.bouge(DT);
    const b=m.get("proprio"),c=b?.get?.("Character"),h=c&&c.FindFirstChild("HumanoidRootPart"),hu=c&&c.FindFirstChildOfClass("Humanoid");
    if(h&&h.pr.Anchored!==true){pas(h,hu.pr.Vers||h.pr.CFrame.p,hu.pr.WalkSpeed||0,DT);const g=h.ch.find(x=>x.c==="AlignOrientation"&&x.pr.Enabled!==false);if(g&&g.pr.CFrame){const a=lacet(h.pr.CFrame.r),v=lacet(g.pr.CFrame.r);let e=v-a;while(e>Math.PI)e-=2*Math.PI;while(e<-Math.PI)e+=2*Math.PI;const k=(g.pr.MaxAngularVelocity||3)*DT;h.pr.CFrame=new CF(h.pr.CFrame.p,M.G.t.CFrame.Angles(0,a+Math.max(-k,Math.min(k,e)),0).r)}
-    const so=!!m.get("sommeil");if(so&&compte.so===false)compte.couches++;compte.so=so;
-    if(!so){const w=h.pr.AssemblyLinearVelocity.Magnitude;compte.dist=(compte.dist||0)+w*DT;if(hu.pr.WalkSpeed>1&&hu.pr.Vers&&hu.pr.Vers.sub(h.pr.CFrame.p).Magnitude>3&&w<.5){bloqueA+=DT;if(bavard&&bloqueA>1.5&&bloqueA-DT<=1.5){const q=h.pr.CFrame.p,w=hu.pr.Vers;note('CHASSEUR COINCÉ',[q.X,q.Y,q.Z].map(x=>x.toFixed(1))+' vers '+[w.X,w.Y,w.Z].map(x=>x.toFixed(1))+' devant : '+[...new Set(pieces().filter(p=>{const c=boite(p),u=w.sub(q).Unit,a=q.X+u.X*1.8,b=q.Z+u.Z*1.8;return c[0]<a+1.3&&c[3]>a-1.3&&c[2]<b+1.3&&c[5]>b-1.3&&c[4]>q.Y-1&&c[1]<q.Y+1.5}).map(p=>(p.par?.pr.Name||'')+'/'+p.pr.Name))].slice(0,6).join(', '))}compte.coince=Math.max(compte.coince||0,bloqueA)}else bloqueA=0;for(const r of R){const e=r.h.pr.CFrame.p.sub(h.pr.CFrame.p).Magnitude;if(r.st==="actif")compte.pres=Math.min(compte.pres??99,e)}}}}
-  else if(m.get("victoire")&&!compte.fin){compte.fin=t;compte.gagne=true}}
+    {const w=h.pr.AssemblyLinearVelocity.Magnitude;compte.dist=(compte.dist||0)+w*DT;if(hu.pr.WalkSpeed>1&&hu.pr.Vers&&hu.pr.Vers.sub(h.pr.CFrame.p).Magnitude>3&&w<.5){bloqueA+=DT;if(bavard&&bloqueA>1.5&&bloqueA-DT<=1.5){const q=h.pr.CFrame.p,w=hu.pr.Vers;note('CHASSEUR COINCÉ',[q.X,q.Y,q.Z].map(x=>x.toFixed(1))+' vers '+[w.X,w.Y,w.Z].map(x=>x.toFixed(1))+' devant : '+[...new Set(pieces().filter(p=>{const c=boite(p),u=w.sub(q).Unit,a=q.X+u.X*1.8,b=q.Z+u.Z*1.8;return c[0]<a+1.3&&c[3]>a-1.3&&c[2]<b+1.3&&c[5]>b-1.3&&c[4]>q.Y-1&&c[1]<q.Y+1.5}).map(p=>(p.par?.pr.Name||'')+'/'+p.pr.Name))].slice(0,6).join(', '))}compte.coince=Math.max(compte.coince||0,bloqueA)}else bloqueA=0;for(const r of R){const e=r.h.pr.CFrame.p.sub(h.pr.CFrame.p).Magnitude;if(r.st==="actif")compte.pres=Math.min(compte.pres??99,e)}}}}
+  else if(m.get("finie")&&!compte.fin){compte.fin=t;compte.gagne=!!m.get("victoire");compte.debout=R.filter(r=>m.get("intrus").get(r.j)==="actif").length}}
  if(m0&&!m&&!compte.fin)compte.fin=t}
-const L=m0?m0.get("livres"):0,Q=m0?m0.get("quota"):0,d0=debut.t||0;
-const res={lieu,plan:E.PLAN||"",niveau,profil,graine,n:combien,gagne:!!compte.gagne,duree:+((compte.fin||t)-d0).toFixed(0),livres:L,quota:Q,reveil:compte.reveilA?+(compte.reveilA[0]-d0).toFixed(0):null,captures:compte.captures,premiereCapture:compte.captureA?+(compte.captureA[0]-d0).toFixed(0):null,caches:compte.caches,fuites:compte.fuites,siestes:m0?.get("siestes")||0,guets:compte.guets||0,reveils:compte.reveilA?compte.reveilA.length:0,eveille:+((compte.eveille||0)/combien).toFixed(0),prises:compte.prises.length,premierePrise:compte.prises[0]?+(compte.prises[0]-d0).toFixed(0):null,livraisonA:compte.livraisons.map(x=>+(x-d0).toFixed(0)),coince:+(compte.coince||0).toFixed(1),perdu:compte.perdu||0,injoignable:[...(compte.injoignable||[])],pres:compte.pres&&+compte.pres.toFixed(1),sec:((Date.now()-t00)/1e3).toFixed(0),rayons,erreurs:[...erreurs.keys()]};
+const d0=debut.t||0;
+const res={lieu,plan:E.PLAN||"",niveau,profil,graine,n:combien,gagne:!!compte.gagne,debout:compte.debout||0,duree:+((compte.fin||t)-d0).toFixed(0),argent:m0?.get("argent")||0,livres:m0?.get("livres")||0,captures:compte.captures,premiereCapture:compte.captureA?+(compte.captureA[0]-d0).toFixed(0):null,causes:compte.causes||[],caches:compte.caches,fuites:compte.fuites,plonges:compte.plonges,klaxons:compte.klaxons,prises:compte.prises.length,premierePrise:compte.prises[0]?+(compte.prises[0]-d0).toFixed(0):null,livraisonA:compte.livraisons.map(x=>+(x-d0).toFixed(0)),coince:+(compte.coince||0).toFixed(1),perdu:compte.perdu||0,injoignable:[...(compte.injoignable||[])],pres:compte.pres&&+compte.pres.toFixed(1),sec:((Date.now()-t00)/1e3).toFixed(0),rayons,erreurs:[...erreurs.keys()]};
 console.log(JSON.stringify(res));if(E.PILE)for(const[k,v]of erreurs)console.log(k,"\n",v);process.exit(0);

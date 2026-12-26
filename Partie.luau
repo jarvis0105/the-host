@@ -1719,32 +1719,42 @@ return function(o)
 		end
 		if t > g.prochain then
 			g.prochain = t + CONFIG.GrosLot.cadence
-			local discret = b and a:GetAttribute("Allure") == "discret"
-			if not discret then
+			do
 				o.jouerSon("craquement", h.Position, b and 0.25 or 0.6)
 				o.bruit(a, b and CONFIG.GrosLot.bruitDeux or CONFIG.GrosLot.bruitSeul)
 			end
 		end
 	end
 
-	-- Six objets de plus que demandé (sauf contrat), tirés au sort : le cerf ne peut pas tous les garder.
-	function P.semer(lieux, quota, rng)
+	-- Le butin : `n` objets tirés au sort. Les plus chers sont rangés près de l'endroit d'où part le chasseur (`lit`) : vite et peu, ou loin et cher.
+	function P.semer(lieux, n, rng, lit)
 		local m = o.manche()
 		local equipe = {}
 		for j in m.intrus do
 			table.insert(equipe, j)
 		end
 		P.garer(equipe)
-		m.butins, m.pieges, m.traces, m.livres, m.quota, m.argent = {}, {}, {}, 0, quota, 0
+		m.butins, m.pieges, m.traces, m.livres, m.argent = {}, {}, {}, 0, 0
 		m.contrat, m.debut = P.contrat, os.clock()
-		tableau:SetAttribute("Quota", quota)
 		tableau:SetAttribute("Livres", 0)
 		tableau:SetAttribute("Argent", 0)
 		semerGros(m, lieux, rng)
-		local melange = table.clone(BUTINS)
+		local melange, lot, places = table.clone(BUTINS), { DIADEME }, {}
 		rng:Shuffle(melange)
-		for k = 1, math.min(quota + (m.contrat.choix or 6), #lieux) do
-			table.insert(m.butins, creerButin(k == 1 and DIADEME or melange[(k - 2) % #melange + 1], table.remove(lieux, rng:NextInteger(1, #lieux))))
+		n = math.min(math.max(math.round(n * (m.contrat.part or 1)), 4), #lieux)
+		for k = 1, n do
+			lot[k] = lot[k] or melange[(k - 2) % #melange + 1]
+			local p = table.remove(lieux, rng:NextInteger(1, #lieux))
+			places[k] = { p, (p - lit).Magnitude + rng:NextNumber(0, 26) } -- un peu de hasard : ce n'est pas une règle à suivre les yeux fermés
+		end
+		table.sort(lot, function(a, b)
+			return a[2] > b[2]
+		end)
+		table.sort(places, function(a, b)
+			return a[2] < b[2]
+		end)
+		for k = 1, n do
+			table.insert(m.butins, creerButin(lot[k], places[k][1]))
 		end
 		if m.contrat.prix then -- jamais le diadème : il vaut déjà double
 			local objet = m.butins[2]
@@ -2316,7 +2326,7 @@ return function(o)
 			c = CONFIG.Contrats[id]
 		end
 		local base = CONFIG.Difficultes[diff]
-		P.contrat, P.diff = c, setmetatable({ duree = base.duree + (c.duree or 0), quota = base.quota + (c.quota or 0), gains = base.gains * (c.gains or 1) * prime, ouie = c.ouie }, { __index = base })
+		P.contrat, P.diff = c, setmetatable({ duree = CONFIG.Duree + (c.duree or 0), gains = base.gains * (c.gains or 1) * prime, ouie = c.ouie }, { __index = base })
 		tableau:SetAttribute("Contrat", id)
 		tableau:SetAttribute("Gele", nil)
 		tableau:SetAttribute("Diff", diff)
@@ -2390,8 +2400,8 @@ return function(o)
 	end
 	function ADMIN.cerf(_, m)
 		if m then
-			m.fin = os.clock()
-			return "Victoire du cerf"
+			m.perdue = true
+			return "Victoire du chasseur"
 		end
 	end
 	function ADMIN.dieu(joueur)
@@ -2452,7 +2462,7 @@ return function(o)
 			return m.maison.courantCoupe and "Courant coupé" or "Courant rétabli"
 		end
 	end
-	-- `qui` va près de `ou`. En partie, seulement entre ratons libres, ou jusqu'au chasseur : personne ne sort de sa cage par là.
+	-- `qui` va près de `ou`. En partie, seulement entre ratons libres, ou jusqu'au chasseur.
 	local function rejoindre(qui, ou, m)
 		local h, libre = racine(ou), not m or m.intrus[qui] == "actif" and (m.intrus[ou] == "actif" or ou == m.proprio)
 		if h and libre and qui ~= ou and (m or not qui:GetAttribute("EnPartie") and not ou:GetAttribute("EnPartie")) then
@@ -2496,12 +2506,11 @@ return function(o)
 	function P.garer(equipe)
 		garer(equipe)
 	end
-	local function livrer(joueur, e, m)
-		local total, copain, avant = 0, false, m.livres
-		local g = e.gros
+	-- Le butin de ce raton est compté pour de bon : à la camionnette, ou dans son sac quand le temps s'arrête. Rend sa valeur ; les objets passent dans `coffre`.
+	local function compter(joueur, e, m, coffre)
+		local total, avant, g = 0, m.livres, e.gros
 		if g then -- le gros lot passe devant, et rapporte autant à celui qui tenait l'autre bout
-			local porteurs = table.clone(g.porteurs)
-			for _, j in porteurs do
+			for _, j in table.clone(g.porteurs) do
 				lacherGros(j, nil, true)
 				o.quete(j, "gros", 1)
 				if j ~= joueur then
@@ -2515,32 +2524,26 @@ return function(o)
 		for _, objet in e.sac do
 			total += objet:GetAttribute("Valeur")
 			m.livres += objet:GetAttribute("Compte")
+			table.insert(coffre, objet)
 		end
-		-- Chargée, la camionnette file vers l'horizon. À la dernière livraison, tout le convoi part, les ratons libres à l'arrière : c'est le film de fin.
-		local dernier = m.livres >= m.quota
-		P.troubler(CONFIG.Sommeil.livraison, ZONE) -- un moteur qui démarre
-		local partants, equipage, cerf = ranger(e.sac, dernier, joueur), {}, nil
-		if dernier then
-			m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
-			for j, s in m.intrus do
-				if s == "actif" and racine(j) then
-					table.insert(equipage, j.Character)
-				end
-			end
-			cerf = m.proprio and m.proprio.Character
-			task.delay(0.4, function() -- dans le film jouent leurs doubles : les vrais attendent dans un coin du parking, hors champ
-				for k, perso in { cerf, table.unpack(equipage) } do
-					local humain = perso.Parent and perso:FindFirstChildOfClass("Humanoid")
-					if humain then
-						humain.WalkSpeed = 0
-						perso:PivotTo(CFrame.new(ZONE + V(k * 3 - 48, 3, 0)))
-					end
-				end
-			end)
-		end
-		o.effetClient:FireAllClients("depart", partants, dernier, equipage, cerf)
 		table.clear(e.sac)
 		majSac(joueur)
+		if m.livres > avant then
+			o.quete(joueur, "objet", m.livres - avant)
+		end
+		return total
+	end
+	local function encaisser(joueur, total, m)
+		m.argent += total
+		m.parts[joueur] = (m.parts[joueur] or 0) + total
+		tableau:SetAttribute("Livres", m.livres)
+		tableau:SetAttribute("Argent", m.argent)
+		o.gagner(joueur, total, "butin")
+	end
+	local function livrer(joueur, e, m)
+		local coffre, copain = {}, false
+		local total = compter(joueur, e, m, coffre)
+		o.effetClient:FireAllClients("depart", ranger(coffre, false, joueur), false) -- chargée, la camionnette file vers l'horizon
 		-- À deux dans le cercle, la prise vaut un quart de plus ; et chaque livraison remet d'aplomb.
 		for j, s in m.intrus do
 			local hj = j ~= joueur and s == "actif" and racine(j)
@@ -2552,11 +2555,7 @@ return function(o)
 		end
 		e.endurance, e.vie = 100, math.min(e.vie + 1, CONFIG.Vies)
 		joueur:SetAttribute("Vie", e.vie)
-		m.argent += total
-		tableau:SetAttribute("Livres", m.livres)
-		tableau:SetAttribute("Argent", m.argent)
-		o.gagner(joueur, total, "butin")
-		o.quete(joueur, "objet", m.livres - avant)
+		encaisser(joueur, total, m)
 		if e.chargeOk and e.aides and not e.aides.premiere then
 			e.aides.premiere = true
 			o.gagner(joueur, CONFIG.PrimePremiere)
@@ -2565,16 +2564,31 @@ return function(o)
 		o.effetClient:FireClient(joueur, "livre", total)
 		o.eclat(racine(joueur).Position, { VERT, rgb(255, 200, 90) }, 60, { lumineux = true })
 		o.jouerSon("couine", racine(joueur).Position, 0.6)
-		if m.livres >= m.quota then
-			m.victoire = true
-		else
-			if m.proprio then
-				o.alerte({ m.proprio }, "Ils ont sorti du butin : " .. m.livres .. " / " .. m.quota, ROUGE, 2.5)
-			end
-			if m.livres >= m.quota - CONFIG.ResteAlarme and not m.alarme then
-				o.alarmer(m.maison) -- presque fini : tout le monde panique
-			end
+		if m.proprio then
+			o.alerte({ m.proprio }, "Du butin vient de partir : $" .. total, ROUGE, 2.5)
 		end
+	end
+	-- 0:00. Ceux qui ont tenu sautent dans les camionnettes, avec ce qu'ils ont encore dans leur sac : c'est le film de fin.
+	function P.fuir(m, survivants)
+		local coffre, equipage, cerf = {}, {}, m.proprio and m.proprio.Character
+		for _, j in survivants do
+			local total = compter(j, etat[j], m, coffre)
+			if total > 0 then
+				encaisser(j, total, m)
+			end
+			table.insert(equipage, j.Character)
+		end
+		m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
+		task.delay(0.4, function() -- dans le film jouent leurs doubles : les vrais attendent dans un coin du parking, hors champ
+			for k, perso in { cerf, table.unpack(equipage) } do
+				local humain = perso.Parent and perso:FindFirstChildOfClass("Humanoid")
+				if humain then
+					humain.WalkSpeed = 0
+					perso:PivotTo(CFrame.new(ZONE + V(k * 3 - 48, 3, 0)))
+				end
+			end
+		end)
+		o.effetClient:FireAllClients("depart", ranger(coffre, true), true, equipage, cerf)
 	end
 
 	---------------------------------------------------------------- Vies et mise à terre
@@ -2747,6 +2761,21 @@ return function(o)
 	---------------------------------------------------------------- Capacités
 
 	-- Geste du corps : chaque client le dessine, daté pour que tous voient la même image.
+	-- Le plongeon, un second saut en l'air : la poussée se fait chez le joueur (UI.plonger) ; ici, le souffle, le bruit, et l'instant où il est insaisissable.
+	function P.plonger(joueur)
+		local m, e, t, D = o.manche(), etat[joueur], os.clock(), CONFIG.Plongeon
+		local dedans = m ~= nil and m.intrus[joueur] == "actif" and not m.finie
+		if t < (e.plongeA or 0) or dedans and (e.cache or e.gros or e.endurance < D.souffle) or not dedans and joueur:GetAttribute("EnPartie") then
+			return
+		end
+		e.plongeA = t + D.repit - 0.3 -- le réseau
+		P.pose(joueur, "plonge")
+		if dedans then
+			e.endurance -= D.souffle
+			e.invulnerable = math.max(e.invulnerable or 0, t + D.esquive)
+			o.bruit(joueur, D.bruit)
+		end
+	end
 	function P.pose(joueur, nom)
 		joueur:SetAttribute("PoseA", workspace:GetServerTimeNow())
 		joueur:SetAttribute("Pose", nom)
@@ -2765,7 +2794,7 @@ return function(o)
 		for j, s in m.intrus do
 			local hj, e = s == "actif" and racine(j), etat[j]
 			local d = hj and (hj.Position - h.Position).Magnitude or math.huge
-			if e and d < (type(joueur) == "table" and R.bot or R.portee) and not e.cache and not j:GetAttribute("Ombre") and (j:GetAttribute("Allure") ~= "discret" or d < CONFIG.PorteeDiscret) then
+			if e and d < (type(joueur) == "table" and R.bot or R.portee) and not e.cache and not j:GetAttribute("Ombre") then
 				vus += 1
 				e.revele = os.clock() + R.duree
 				j:SetAttribute("Revele", true)
@@ -3179,90 +3208,34 @@ return function(o)
 		etat[bot] = { equipe = {}, stock = {}, passes = {}, endurance = 100, prochainBruit = 0, etape = 99 }
 		return bot
 	end
-	-- Le sommeil. `m.sommeil` : { jauge, dernier bruit, réveil au plus tard } tant qu'il dort, sinon rien.
-	local SOMMEIL = CONFIG.Sommeil
-	function P.endormir(m, jauge)
-		local c, joue = m.proprio, typeof(m.proprio) == "Instance"
-		local limite = joue and SOMMEIL.joueur - (o.consommer(c, "cafe") and SOMMEIL.cafe or 0) or nil
-		m.couche, m.fautif, m.guet = m.couche or o.manche().apparitionProprio.Position, nil, nil
-		m.reveil, m.sommeil = math.huge, { jauge or 0, os.clock(), limite and os.clock() + limite }
-		m.ronfle = os.clock() + 2
-		c:SetAttribute("Reveil", workspace:GetServerTimeNow() + (limite or 9999))
-		P.pose(c, "dort")
-		tableau:SetAttribute("Sommeil", jauge or 0)
+	-- Le départ : il laisse quelques secondes aux ratons, il crie, et la chasse commence.
+	function P.debuter(m)
+		local c = m.proprio
+		local delai = CONFIG.DelaiProprio - (typeof(c) == "Instance" and o.consommer(c, "cafe") and CONFIG.Cafe or 0) - (P.contrat.avance or 0)
+		m.reveil, m.prochaineFrappe = os.clock() + delai, os.clock() + delai
+		c:SetAttribute("Reveil", workspace:GetServerTimeNow() + delai)
+		tableau:SetAttribute("Lache", workspace:GetServerTimeNow() + delai)
 		o.vitesseProprio()
-	end
-	function P.reveiller()
-		local m = o.manche()
-		if not (m and m.sommeil and m.proprio) then
-			return
-		end
-		m.sommeil, m.reveil = nil, os.clock() + SOMMEIL.lever
-		m.prochaineFrappe = m.reveil
-		m.proprio:SetAttribute("Reveil", workspace:GetServerTimeNow() + SOMMEIL.lever)
-		m.proprio:SetAttribute("Pose", nil)
-		tableau:SetAttribute("Sommeil", nil)
-		for j, s in m.intrus do
-			if s ~= "parti" then
-				local f = m.fautif
-				o.alerte({ j }, (f == j and "Tu l'as réveillé" or f and f.DisplayName .. " l'a réveillé" or chasseur().nom .. " est réveillé") .. "… COURS !", ROUGE, 2.5)
-			end
-		end
-		local h = racine(m.proprio)
-		if h then
-			o.rugir(h.Position)
-		end
-		task.delay(SOMMEIL.lever + 0.05, function()
-			if o.manche() == m and not m.finie then
+		task.delay(delai + 0.05, function()
+			local h = o.manche() == m and not m.finie and racine(c)
+			if h then
 				o.vitesseProprio()
+				o.rugir(h.Position)
+				for j, s in m.intrus do
+					if s ~= "parti" then
+						o.alerte({ j }, chasseur().nom .. " est en chasse !", ROUGE, 2.5)
+					end
+				end
 			end
 		end)
 	end
-	-- Un bruit pendant son sommeil. À plusieurs, chacun pèse un peu moins. Rend vrai s'il dormait.
-	function P.troubler(force, ou, qui)
-		local m = o.manche()
-		local h = m and m.sommeil and not m.finie and racine(m.proprio)
-		if not h then
-			return false
-		end
-		m.sommeil[1] += force * (m.contrat.sommeil or 1) * math.clamp(SOMMEIL.proche - (ou - h.Position).Magnitude / SOMMEIL.loin, 0.1, 2) * (1 + SOMMEIL.niveau * P.dur(m)) / math.sqrt(math.max(#m.ordre, 1))
-		m.sommeil[2] = os.clock()
-		if m.sommeil[1] >= 100 then
-			m.fautif = qui
-			if qui then
-				etat[qui].trahi = { "reveil", os.clock() }
-			end
-			P.reveiller()
-			o.effetClient:FireClient(m.proprio, "leurre", ou) -- il sait d'où venait le bruit de trop
-		end
-		return true
-	end
 	function P.dur(m) -- 0 au premier niveau du bot, 1 au dernier ; un joueur chasseur n'a pas de niveau
 		return type(m.proprio) == "table" and ((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) or 0
-	end
-	local function dormir(m, t) -- dix fois par seconde
-		local z, h = m.sommeil, racine(m.proprio)
-		if h and P.plans and P.plans.guetter(m, t, h, P, o) then
-			return -- il a remué : le reste attend
-		end
-		if t > z[2] + SOMMEIL.calme then
-			z[1] = math.max(z[1] - SOMMEIL.baisse * 0.1, 0)
-		end
-		tableau:SetAttribute("Sommeil", math.floor(z[1] / 4) * 4)
-		if z[3] and t > z[3] then
-			P.reveiller()
-		elseif h and t > m.ronfle then -- son ronflement dit où il est ; il s'accélère quand il va se réveiller
-			m.ronfle = t + 4.6 - z[1] * 0.025
-			o.jouerSon("renifle", h.Position, 0.9, 0.42 + z[1] * 0.002, 90)
-		end
 	end
 	-- Éliminé, on hante : un placard claque loin des copains, et le chasseur y va.
 	function P.hanter(joueur)
 		local m, e, t = o.manche(), etat[joueur], os.clock()
 		if not (m and e and m.proprio) or m.finie or m.intrus[joueur] ~= "attrape" or t < (e.hante or 0) then
-			return
-		elseif m.sommeil then
-			o.alerte({ joueur }, "Il dort : ne le réveille pas !", nil, 1.6)
 			return
 		end
 		local choix, loin = nil, 0
@@ -3321,7 +3294,7 @@ return function(o)
 		end
 		local function doser() -- plus la partie avance, mieux il voit et plus il insiste
 			local d = m.diff
-			local c = math.clamp(math.max(m.livres / m.quota, 1 - (m.fin - os.clock()) / d.duree), 0, 1)
+			local c = math.clamp(1 - (m.fin - os.clock()) / d.duree, 0, 1)
 			c = d.cerf[1] + (d.cerf[2] - d.cerf[1]) * c
 			if math.abs(c - palier) > 0.05 then
 				palier = c
@@ -3365,11 +3338,9 @@ return function(o)
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge = nil, nil, nil, 0
 		local guet = 1.4 -- combien de temps il reste à écouter
-		local calme = os.clock() -- la dernière fois qu'il a entendu quelque chose
 		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
 		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
 		bot.entendre = function(nom, a)
-			calme = os.clock()
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
 			if p then -- un bruit donne une direction, pas une position exacte
 				-- Les bruits se font concurrence : il garde sa piste, sauf si c'est le même raton, un bruit plus proche, ou s'il n'entend plus rien depuis un moment.
@@ -3393,10 +3364,9 @@ return function(o)
 			local meilleur, distance, bord = nil, math.huge, math.cos(math.rad(R.cone / 2))
 			for j, s in m.intrus do
 				local hj, e = racine(j), etat[j]
-				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > LIMITE + 1 then
+				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > (m.limite or LIMITE) + 1 then
 					local d = hj.Position - h.Position
-					local portee = j:GetAttribute("Allure") == "discret" and CONFIG.PorteeDiscret or R.vue
-					if d.Magnitude < math.min(portee, distance) and (d.Magnitude < 5 and portee > CONFIG.PorteeDiscret or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
+					if d.Magnitude < math.min(R.vue, distance) and (d.Magnitude < 5 or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
 						meilleur, distance = j, d.Magnitude
 					end
 				end
@@ -3430,7 +3400,7 @@ return function(o)
 		local bloqueA, bloqueP, suivi = os.clock(), h.Position, 0
 		local function aller(p) -- renvoie vrai quand il y est, faux s'il n'y a pas de chemin
 			local t = os.clock()
-			p = V(math.clamp(p.X, -62, 62), p.Y, math.max(p.Z, LIMITE + 4))
+			p = V(math.clamp(p.X, -62, 62), p.Y, math.max(p.Z, (m.limite or LIMITE) + 4))
 			if t > suivi + 0.35 then -- il s'était arrêté exprès : il n'est pas coincé
 				bloqueA, bloqueP = t, h.Position
 			end
@@ -3703,43 +3673,17 @@ return function(o)
 			end
 
 			allure("marche", RONDE)
-			-- Plus rien à entendre, personne à garder : il retourne se coucher.
-			if not m.alarme and (m.siestes or 0) < SOMMEIL.siestes and t > math.max(calme, vueA) + SOMMEIL.rendort[1] + (SOMMEIL.rendort[2] - SOMMEIL.rendort[1]) * niveau then
-				local libreEncore = true
-				for _, s in m.intrus do
-					libreEncore = libreEncore and s ~= "cage" and s ~= "aterre"
-				end
-				local arrive = libreEncore and aller(m.couche)
-				if arrive then
-					m.siestes, ronde = (m.siestes or 0) + 1, nil
-					humain:MoveTo(h.Position)
-					P.endormir(m, 20)
-					for j, s in m.intrus do
-						if s == "actif" then
-							o.alerte({ j }, chasseur().nom .. " se rendort… Plus un bruit.", VERT, 2.5)
-						end
-					end
-				elseif arrive == false then
-					calme = t -- le chemin est coupé, ou il a quelqu'un à garder
-				end
-				if arrive ~= false then
-					return
-				end
-			end
-			-- 4. Sa ronde : souvent vers ce qu'il reste à voler, parfois vers les cages.
+			-- 4. Sa ronde : souvent vers ce qu'il reste à voler.
 			if not ronde then
-				local restes, enCage = {}, false
+				local restes = {}
 				for _, b in m.butins do
 					if b.Parent == m.maison.dossier and b.ProximityPrompt.Enabled then
 						table.insert(restes, b.Position)
 					end
 				end
-				for _, s in m.intrus do
-					enCage = enCage or s == "cage"
-				end
 				local tirage = math.random()
 				local jardin = m.maison.promenade
-				ronde = jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or enCage and #m.ordre > 1 and tirage < 0.3 and V(16, o.CAVE + 1, 8) or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
+				ronde = jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
 			end
 			local arrive = aller(ronde)
 			if arrive ~= nil then
@@ -3816,19 +3760,52 @@ return function(o)
 
 	---------------------------------------------------------------- Qui est le cerf ?
 
-	-- Ticket d'abord ; sinon les volontaires, puis ceux qui ne l'ont pas été depuis le plus longtemps. Jamais deux fois de suite si on peut l'éviter.
-	function P.choisirCerf(joueurs, etats, numero, rng)
-		local meilleur, score = 1, -math.huge
+	-- Un tirage, et chacun voit sa chance d'avance : plus on attend son tour, plus elle monte. Un ticket passe devant tout le monde ; on ne l'est jamais deux fois de suite si on peut l'éviter.
+	local function poids(e, numero)
+		local attente = e.dernierCerf and math.min(numero - e.dernierCerf, 8) or 6
+		return (attente - 1) * (e.preference == "cerf" and 3 or e.preference == "raton" and 0.25 or 1)
+	end
+	local function peser(joueurs, etats, numero)
+		local parts, total, ticket = {}, 0, false
+		for _, j in joueurs do
+			ticket = ticket or (etats[j].stock.ticket or 0) > 0
+		end
 		for k, j in joueurs do
-			local e = etats[j]
-			local attente = e.dernierCerf and math.min(numero - e.dernierCerf, 8) or 8
-			local s = attente + rng:NextNumber() + (e.preference == "cerf" and 6 or e.preference == "raton" and -6 or 0)
-			s += (attente == 1 and -15 or 0) + ((e.stock.ticket or 0) > 0 and 100 or 0)
-			if s > score then
-				meilleur, score = k, s
+			parts[k] = ticket and (etats[j].stock.ticket or 0) <= 0 and 0 or poids(etats[j], numero) + (ticket and 1 or 0)
+			total += parts[k]
+		end
+		for k in parts do
+			parts[k] = total > 0 and parts[k] / total or 1 / #parts
+		end
+		return parts, ticket
+	end
+	function P.choisirCerf(joueurs, etats, numero, rng)
+		local parts, tirage = peser(joueurs, etats, numero), rng:NextNumber()
+		for k, p in parts do
+			tirage -= p
+			if tirage < 0 and p > 0 then
+				return k
 			end
 		end
-		return meilleur
+		return 1
+	end
+	-- La part que garde l'ordinateur : tout si on est seul ; sinon un peu, quand personne ne demande le rôle. Jamais à cinq, il n'y a que quatre places de raton.
+	function P.partDuBot(joueurs, etats)
+		if #joueurs < 2 then
+			return 1
+		end
+		for _, j in joueurs do
+			if etats[j].preference == "cerf" or (etats[j].stock.ticket or 0) > 0 then
+				return 0
+			end
+		end
+		return #joueurs < CONFIG.JoueursMax and CONFIG.BotCerf.chance or 0
+	end
+	function P.annoncerChances(joueurs, etats, numero) -- ce qu'affiche le hall : le même calcul que le tirage
+		local parts, reste = peser(joueurs, etats, numero), 1 - P.partDuBot(joueurs, etats)
+		for k, j in joueurs do
+			j:SetAttribute("Chance", math.round(parts[k] * reste * 100))
+		end
 	end
 
 	---------------------------------------------------------------- Vie de la manche
@@ -3902,6 +3879,7 @@ return function(o)
 		local e = etat[joueur]
 		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = {}, {}, 0, 0, 0, 0, nil, nil
 		e.vie, e.poursuite, e.nuit, e.gros, e.fuite, e.revele = CONFIG.Vies, 0, {}, nil, 0, nil
+		e.releves, e.sels, e.pris, e.choixA, e.abri, e.prochaineCache = CONFIG.Releves, nil, nil, nil, 0, nil
 		joueur:SetAttribute("Revele", nil)
 		joueur:SetAttribute("Fuite", nil)
 		joueur:SetAttribute("Frisson", nil)
@@ -3943,9 +3921,9 @@ return function(o)
 			for _, x in m.intrus do
 				aTerre = aTerre or x == "aterre"
 			end
-			aider(j, "sommeil", m.sommeil ~= nil and m.sommeil[1] > 12)
 			aider(j, "poursuite", t < (e.poursuite or 0))
-			aider(j, "proche", d < 40 and t > m.reveil and j:GetAttribute("Allure") ~= "discret")
+			aider(j, "plonge", t < (e.poursuite or 0))
+			aider(j, "proche", d < 40 and t > m.reveil)
 			aider(j, "copain", aTerre)
 			aider(j, "touche", e.vie < CONFIG.Vies)
 			aider(j, "souffle", e.endurance < 5)
@@ -4017,12 +3995,24 @@ return function(o)
 			P.controler(m.proprio)
 		end
 		local hp = m.proprio and racine(m.proprio)
-		if hp and hp.Position.Z < LIMITE and hp.Position.Y > -60 then -- les camionnettes sont aux ratons
-			m.proprio.Character:PivotTo(CFrame.new(math.clamp(hp.Position.X, -38, 38), hp.Position.Y, LIMITE + 5) * hp.CFrame.Rotation)
+		m.limite = t < (m.ouvertA or 0) and -140 or LIMITE
+		if hp and hp.Position.Z < m.limite and hp.Position.Y > -60 then -- les camionnettes sont aux ratons
+			m.proprio.Character:PivotTo(CFrame.new(math.clamp(hp.Position.X, -38, 38), hp.Position.Y, m.limite + 5) * hp.CFrame.Rotation)
 			o.alerte({ m.proprio }, "Ça pue trop par là. Garde ta maison !", nil, 1.6)
 		end
-		if m.sommeil and m.proprio then
-			dormir(m, t)
+		if m.alarme and hp and t > (m.flaire or 0) then -- la dernière minute : il sent à peu près où est le plus proche. Une cachette le trompe
+			local S, ici, loin = CONFIG.Flaire, nil, math.huge
+			for j, s in m.intrus do
+				local h = s == "actif" and etat[j] and not etat[j].cache and racine(j)
+				local d = h and h.Position.Z > m.limite and (h.Position - hp.Position).Magnitude or math.huge
+				if d < loin then
+					ici, loin = h.Position, d
+				end
+			end
+			m.flaire = t + S[1] + (S[2] - S[1]) * P.dur(m)
+			if ici then
+				o.effetClient:FireClient(m.proprio, "leurre", ici + V(math.random(-9, 9), 0, math.random(-9, 9)))
+			end
 		end
 		local tracer = t > prochaineTrace
 		if tracer then
@@ -4056,7 +4046,7 @@ return function(o)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.gros and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
 				end
-				if CONFIG.CaptureDirecte and hp and not (e.cache or m.sommeil or m.gele) and t > math.max(m.reveil, m.sonne) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
+				if CONFIG.CaptureDirecte and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
 					local filtre = RaycastParams.new()
 					filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { m.proprio.Character, j.Character }, true
 					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.degats(j, 9, hp.Position) then
@@ -4066,8 +4056,8 @@ return function(o)
 						continue
 					end
 				end
-				-- Le frisson se sent aussi à côté du dormeur, moins fort. Par paliers, pour ne pas inonder le réseau.
-				local peur = hp and not m.proprio:GetAttribute("Embuscade") and math.clamp((CONFIG.Frisson.portee - loin.Magnitude) / 20, 0, m.sommeil and 0.6 or 1) or 0
+				-- Le frisson, par paliers, pour ne pas inonder le réseau.
+				local peur = hp and not m.proprio:GetAttribute("Embuscade") and math.clamp((CONFIG.Frisson.portee - loin.Magnitude) / 20, 0, 1) or 0
 				j:SetAttribute("Frisson", peur > 0 and math.ceil(peur * 5) / 5 or nil)
 				j:SetAttribute("Fuite", t < (e.fuite or 0) and j:GetAttribute("Allure") == "sprint" or nil)
 				local v = P.vitesse(j)
@@ -4077,8 +4067,7 @@ return function(o)
 				end
 				if hp then
 					local d = (h.Position - hp.Position).Magnitude
-					-- Caché dans une armoire : le cerf ne sent rien. Discret : seulement de tout près.
-					if not e.cache and (j:GetAttribute("Allure") ~= "discret" or d < CONFIG.PorteeDiscret) then
+					if not e.cache then -- caché dans une armoire : il ne sent rien
 						plusProche = math.min(plusProche, d)
 					end
 					-- Poursuite : tous deux courent, proches et au même étage. Elle retombe après trois secondes ; une embuscade reste muette.
@@ -4087,7 +4076,7 @@ return function(o)
 					end
 				end
 				P.conseiller(j, m, s, hp and (h.Position - hp.Position).Magnitude or math.huge)
-				if tracer and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") ~= "discret" and h.Position.Z > LIMITE then
+				if tracer and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") == "sprint" and h.Position.Z > LIMITE then -- marcher ne laisse pas de traces
 					table.insert(m.traces, { V(h.Position.X, hauteurSol(h.Position) + 0.08, h.Position.Z), t })
 				end
 				for k = #m.pieges, 1, -1 do
@@ -4104,6 +4093,15 @@ return function(o)
 							o.alerte({ m.proprio }, "Un raton est pris dans ton piège !", ROUGE, 2.5)
 						end
 					end
+				end
+				-- L'abri des camionnettes ne dure pas : passé ce temps, le chauffeur klaxonne et le chasseur peut entrer.
+				local abri = h.Position.Z < LIMITE and h.Position.Y > -5
+				e.abri = math.max(e.abri + (abri and 0.1 or -0.2), 0)
+				if abri and e.abri > CONFIG.Abri.duree and t > (m.ouvertA or 0) and hp then
+					m.ouvertA, e.abri = t + CONFIG.Abri.ouvert, 0
+					o.jouerSon(9114402481, ZONE, 1.4, 0.85, 260)
+					o.effetClient:FireClient(m.proprio, "leurre", ZONE)
+					o.alerte({ j }, "Le chauffeur s'impatiente et klaxonne. Il arrive, file !", ROUGE, 3)
 				end
 				if (#e.sac > 0 or e.gros) and h.Position.Y > -5 and ((h.Position - ZONE) * V(1, 0, 1)).Magnitude < 9.5 then
 					livrer(j, e, m)

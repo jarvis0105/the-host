@@ -695,7 +695,7 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		local OUI = { { true, "Oui" }, { false, "Non" } }
 		for k, d in {
 			{ "Musique", VOLUMES, "musique" }, { "Bruitages", VOLUMES, "effets" },
-			{ "Courir", { { false, "Maintenir" }, { true, "Basculer" } }, "bascule" }, -- vaut aussi pour la marche discrète
+			{ "Courir", { { false, "Maintenir" }, { true, "Basculer" } }, "bascule" },
 			{ "Champ de vision", { { -8, "Étroit" }, { 0, "Normal" }, { 10, "Large" } }, "champ" },
 			{ "Taille de l'affichage", { { 1, "Normal" }, { 1.2, "Grande" } }, "taille" },
 			{ "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, "secousses" },
@@ -709,7 +709,7 @@ pages.reglages = { "PARAMÈTRES", function(p)
 		end
 	else
 		local TOUCHES = {
-			"Raton", "Maj : courir    Ctrl / C : discret", "Clic : lancer    E : agir", "F : lampe",
+			"Raton", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", "F : lampe",
 			"Chasseur", "Clic : coup de hache    E : capturer, ouvrir", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
@@ -795,7 +795,7 @@ end, "h_patte" }
 ---------------------------------------------------------------- Administration : visible des administrateurs (Config.Admins), et vérifiée par le serveur à chaque ordre
 
 local cibleAdmin, sur = joueur, false -- `sur` : on a déjà cliqué une fois sur Expulser
-local ETATS = { actif = { "libre", C.MOUSSE }, aterre = { "à terre", C.ROUILLE }, cage = { "en cage", C.JAUNE }, attrape = { "éliminé", C.ETEINT } }
+local ETATS = { actif = { "libre", C.MOUSSE }, aterre = { "à terre", C.ROUILLE }, choix = { "pris", C.JAUNE }, attrape = { "éliminé", C.ETEINT } }
 pages.admin = { "ADMIN", function(p)
 	if not joueur:GetAttribute("Admin") then
 		return
@@ -844,7 +844,7 @@ pages.admin = { "ADMIN", function(p)
 	task.spawn(function()
 		while compte.Parent and compte:IsDescendantOf(fenetre) do
 			local r = tableau:GetAttribute("Reste") or 0
-			compte.Text = tableau:GetAttribute("EnManche") and ("%d / %d objets    %d:%02d"):format(tableau:GetAttribute("Livres") or 0, tableau:GetAttribute("Quota") or 0, r // 60, r % 60) or (tableau:GetAttribute("File") or 0) .. " en file"
+			compte.Text = tableau:GetAttribute("EnManche") and ("$%d, %d objets    %d:%02d"):format(tableau:GetAttribute("Argent") or 0, tableau:GetAttribute("Livres") or 0, r // 60, r % 60) or (tableau:GetAttribute("File") or 0) .. " en file"
 			task.wait(0.5)
 		end
 	end)

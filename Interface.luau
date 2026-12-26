@@ -151,30 +151,121 @@ function UI.taire(duree)
 		end
 	end
 end
--- Sous « Capturé » : ce qui l'a trahi et comment l'éviter, puis ce qui se passe maintenant.
-function UI.pourquoi(mots, enCage, cause)
-	local def, prefere = CONFIG.Causes[cause or ""], game:GetService("UserInputService").PreferredInput
-	local appareil = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
-	local function ligne(texte, y, taille, couleur)
-		local l = UI.texte(mots, texte, UDim2.fromOffset(560, taille + 6), UDim2.fromOffset(0, y), taille, couleur, UI.HUD)
-		l.ZIndex = 7
-	end
-	local suite = enCage and "Un copain peut t'ouvrir. Seul, un complice viendra une fois." or "Tu peux regarder la fin de la partie."
-	if not def then
-		ligne(enCage and "En cage, à la cave" or CONFIG.chasseur(game:GetService("ReplicatedStorage").PartieEnCours:GetAttribute("Lieu")).nom .. " t'a eu pour de bon", 176, 34, UI.H.ROUGE)
-		ligne(suite, 224, 22, OS)
+-- Le plongeon : une poussée à plat devant soi, et la vue qui bascule. Le corps, chez tout le monde, joue la pose « plonge » (CONFIG.Poses).
+function UI.plonger(h, sens)
+	local D = CONFIG.Plongeon
+	local prise, elan = Instance.new("Attachment"), Instance.new("LinearVelocity")
+	prise.Parent = h
+	elan.Attachment0, elan.RelativeTo, elan.VectorVelocity = prise, Enum.ActuatorRelativeTo.World, sens * D.vitesse
+	elan.ForceLimitsEnabled, elan.ForceLimitMode, elan.MaxAxesForce = true, Enum.ForceLimitMode.PerAxis, Vector3.new(60000, 0, 60000) -- la chute reste libre
+	h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, D.monte, h.AssemblyLinearVelocity.Z)
+	elan.Parent = h
+	task.delay(D.duree, function()
+		elan:Destroy()
+		prise:Destroy()
+	end)
+	UI.son(9120742710, 0.5, 1.3) -- l'air siffle
+	if not UI.secousses then
 		return
 	end
-	ligne(def[1], 176, 34, UI.H.ROUGE)
-	ligne(def[2]:gsub("{(%w+)}", function(nom)
-		return CONFIG.Touches[nom][appareil]
-	end), 222, 24, UI.H.JAUNE)
-	ligne(suite, 262, 19, OS)
+	local debut, R = os.clock(), game:GetService("RunService")
+	R:BindToRenderStep("Plongeon", Enum.RenderPriority.Camera.Value + 4, function() -- la visée ne bouge pas : seule l'image bascule
+		local t = (os.clock() - debut) / 0.7
+		if t > 1 then
+			R:UnbindFromRenderStep("Plongeon")
+			return
+		end
+		local k = math.sin(t * math.pi)
+		camera.CFrame *= CFrame.new(0, -1.2 * k, 0) * CFrame.Angles(-0.16 * k, 0, 0.07 * k)
+	end)
+end
+-- Après le jumpscare : la voix du chasseur dans le noir, puis pourquoi on s'est fait prendre et ce qu'on peut faire. `debout` : il peut encore se relever.
+-- Rend la main quand le joueur a choisi, quand le serveur a tranché à sa place, ou au bout de trois secondes s'il est éliminé.
+function UI.prise(scene, debout, cause, perdu, action)
+	local joueur, S = Players.LocalPlayer, game:GetService("UserInputService")
+	local qui = UI.traqueur()
+	local parole = (CONFIG.Paroles[qui] or CONFIG.Paroles.cerf).fin
+	task.wait(0.8) -- plus rien, ni image ni son : le vide après le cri
+	if parole > 0 then
+		UI.son(parole, 2.6)
+		task.wait(1.9)
+	end
+	local fond = UI.cadre(scene, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(7, 6, 9), ZIndex = 4 })
+	local vue = UI.affiche(fond, "elimine_" .. qui, 1)
+	if vue then
+		vue.ZIndex = 4
+	end
+	local mots = UI.cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(vue and 0.72 or 0.5, 0.5), Size = UDim2.fromOffset(560, 420), BackgroundTransparency = 1, ZIndex = 6 })
+	UI.adapter(mots)
+	local appareil = S.PreferredInput == Enum.PreferredInput.Touch and 3 or S.PreferredInput == Enum.PreferredInput.Gamepad and 2 or 1
+	local function ligne(texte, y, taille, couleur)
+		local l = UI.texte(mots, texte, UDim2.fromOffset(560, taille + 8), UDim2.fromOffset(0, y), taille, couleur, UI.HUD)
+		l.ZIndex = 7
+		return l
+	end
+	local titre, e = ligne(debout and "IL T'A EU" or "ÉLIMINÉ", 10, 104, UI.H.OS), Instance.new("UIScale")
+	e.Scale, e.Parent = UI.secousses and 1.5 or 1, titre
+	UI.animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+	UI.son(1839909461, 0.6) -- un dernier accord
+	UI.animer(UI.cadre(mots, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(280, 132), Size = UDim2.fromOffset(0, 3), BackgroundColor3 = UI.H.ROUGE, ZIndex = 7 }), 0.7, { Size = UDim2.fromOffset(470, 3) })
+	local def = CONFIG.Causes[cause or ""]
+	if def then -- ce que le serveur a vraiment constaté ; rien si on ne sait pas
+		ligne(def[1], 156, 32, UI.H.ROUGE)
+		ligne(def[2]:gsub("{(%w+)}", function(nom)
+			return CONFIG.Touches[nom][appareil]
+		end), 200, 23, UI.H.JAUNE)
+	end
+	local choisi, limite = false, os.clock() + (debout and CONFIG.DelaiChoix or cause and 3 or 2.3)
+	local touches
+	if debout then
+		if (perdu or 0) > 0 then
+			ligne("Ton sac est tombé là-bas : $" .. perdu, 240, 20, UI.H.CENDRE)
+		end
+		local function choisir(quoi)
+			if not choisi then
+				choisi = true
+				action:FireServer(quoi)
+			end
+		end
+		local clavier = appareil == 1
+		local b = UI.bouton(mots, clavier and "Se relever  [E]" or "Se relever", C.JAUNE, UDim2.fromOffset(290, 70), UDim2.fromOffset(0, 292), function()
+			choisir("relever")
+		end)
+		UI.bouton(mots, clavier and "Regarder  [L]" or "Regarder", C.CUIR, UDim2.fromOffset(250, 70), UDim2.fromOffset(310, 292), function()
+			choisir("regarder")
+		end)
+		if appareil == 2 then
+			game:GetService("GuiService").SelectedObject = b
+		end
+		touches = S.InputBegan:Connect(function(i)
+			if i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.L then
+				choisir(i.KeyCode == Enum.KeyCode.E and "relever" or "regarder")
+			end
+		end)
+		UI.animer(UI.cadre(mots, { Position = UDim2.fromOffset(0, 376), Size = UDim2.fromOffset(290, 3), BackgroundColor3 = UI.H.JAUNE, ZIndex = 7 }), limite - os.clock(), { Size = UDim2.fromOffset(0, 3) }, Enum.EasingStyle.Linear) -- sans réponse, on se relève
+	else
+		ligne("Tu regardes la suite avec les autres", def and 240 or 170, 20, UI.H.CENDRE)
+	end
+	local vu = os.clock()
+	while os.clock() < limite + (debout and 2 or 0) do
+		if debout and os.clock() > vu + 0.3 and (joueur:GetAttribute("Statut") ~= "choix" or joueur:GetAttribute("EnPartie") == false) then
+			break -- relevé, éliminé, ou la partie vient de finir
+		elseif debout and os.clock() > limite and not choisi then
+			choisi = true
+			action:FireServer("relever")
+		end
+		task.wait(0.05)
+	end
+	if touches then
+		touches:Disconnect()
+	end
+	fond:Destroy()
+	mots:Destroy()
 end
 -- Les boutons de l'écran de fin. Pour une fin de partie : rejouer tout de suite, la boutique, la décharge. Un cadeau n'a que « Continuer » et la boutique.
 function UI.suites(parent, x, d, tenu, choisir)
 	local liste = not d.camp and { { "Continuer", C.JAUNE, 250, "" }, { "Boutique", C.CUIR, 180, "boutique" } }
-		or { { tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Rejouer", C.JAUNE, 230, "file" }, { "Boutique", C.CUIR, 160, "boutique" }, { "Décharge", C.CUIR, 160, "" } }
+		or { { tenu and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or "Rejouer", C.JAUNE, 230, "file" }, { "Boutique", C.CUIR, 160, "boutique" }, { "Hall", C.CUIR, 160, "" } }
 	local large = (#liste - 1) * 12
 	for _, b in liste do
 		large += b[3]
@@ -2463,53 +2554,6 @@ function UI.pleurer(t, c)
 		p[nom .. "Elbow"] = A((26 - secoue * 14 * cote) * debout + 104 * cache + (14 + coup * 44) * frappe)
 	end
 	return agenouiller(p, c, tombe)
-end
--- Le Bouffon dort assis, jambes devant, comme une marionnette dont on a lâché les fils : à genoux, ses longues poulaines le tenaient en l'air.
--- Il se balance, sa tête roule ; toutes les six secondes, un fil invisible lui lève un bras, puis le lâche.
-local function pantinEndormi(t, c)
-	local s, k = math.sin(t * 1.35), math.sin(t * 0.7)
-	local u = t % 6
-	local fil = fondu(4, 4.5, u) * (1 - fondu(5.1, 5.25, u))
-	local rebond = u > 5.25 and math.sin((u - 5.25) * 24) * math.exp(-(u - 5.25) * 6) or 0
-	local gauche = t // 6 % 2 == 0
-	local p = {
-		Waist = A(-24 + s * 4 + fil * 8 + rebond * 5, k * 5, k * 7),
-		Neck = A(-26 + s * 5 + fil * 16 - rebond * 14, k * 10, -k * 16 + fil * (gauche and 14 or -14)),
-		LeftShoulder = A(50 + s * 3 + (gauche and fil * 66 or 0), 0, -14 - rebond * 6), RightShoulder = A(50 + s * 3 + (gauche and 0 or fil * 66), 0, 14 + rebond * 6),
-		LeftElbow = A(16 + (gauche and fil * 44 or 0)), RightElbow = A(16 + (gauche and 0 or fil * 44)), LeftWrist = A(gauche and -fil * 60 or 0),
-	}
-	for nom, cote in { Left = -1, Right = 1 } do
-		p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(93 + cote * 3, 0, cote * 13), A(-15 - cote * 5), A(12 + s * 3)
-	end
-	p.Root = CFrame.new(0, -c.l1 - c.l2, 0)
-	if c.articulations.LeftAnkle and c.articulations.RightAnkle then
-		c.auSol = c.auSol or auSol(c)
-		p.Root = CFrame.new(0, c.auSol - auSol(c, p), 0) * p.Root
-	end
-	return p
-end
--- Il dort à genoux, la tête sur la poitrine. Le souffle monte et descend ; un sursaut de temps en temps.
--- Quand il remue (attribut « Guette »), sa tête se lève et balaie lentement la pièce ; puis elle retombe.
-function UI.dormir(t, c)
-	local g = c and c.joueur and c.joueur:GetAttribute("Guette")
-	local eveil = c and (c.eveil or 0) + ((g and workspace:GetServerTimeNow() - g < 9 and 1 or 0) - (c.eveil or 0)) * 0.09 or 0
-	if c then
-		c.eveil = eveil
-	end
-	local regard = math.sin(t * 1.15) * 44 * eveil
-	if c and c.genre == "bouffon" and c.articulations and c.articulations.Root then
-		local p = pantinEndormi(t, c)
-		p.Neck = p.Neck:Lerp(A(10, math.round(regard / 15) * 15, 12), eveil) -- par saccades : un pantin
-		p.Waist = p.Waist:Lerp(A(-8), eveil)
-		return p
-	end
-	local bras = c and c.sabots and 34 or 16 -- les siens sont plus longs : ils passeraient sous le plancher
-	local souffle, sursaut = math.sin(t * 1.35), fondu(8.6, 8.7, t % 9) * (1 - fondu(8.75, 9, t % 9))
-	return agenouiller({
-		Waist = A(-20 + (souffle * 3 + sursaut * 6) * (1 - eveil) + 12 * eveil, regard * 0.25),
-		Neck = A(-34 + (souffle * 2 + sursaut * 14) * (1 - eveil) + 44 * eveil, regard, 7 * (1 - eveil)),
-		LeftShoulder = A(bras + souffle * 2, 0, -8), RightShoulder = A(bras + souffle * 2, 0, 8), LeftElbow = A(bras), RightElbow = A(bras),
-	}, c, 1)
 end
 -- Le chasseur a gagné : il se ramasse, il rugit les bras ouverts, puis il rit en montrant la cage du doigt.
 function UI.triompher(t, c)
