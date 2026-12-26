@@ -1865,7 +1865,8 @@ return function(o)
 		local id, _, sur = voter(joueurs, "Lieu", CONFIG.Lieux, Random.new())
 		return sur and CONFIG.Lieux[id].nom or "Lieu au hasard"
 	end
-	P.lieu, P.diff, P.contrat, P.duree = "manoir", CONFIG.Difficultes.normal, {}, 14
+	P.lieu, P.contrat, P.duree = "manoir", {}, 14
+	P.diff = setmetatable({ duree = CONFIG.Duree, gains = 1 }, { __index = CONFIG.Difficultes.normal })
 	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne
 		return CONFIG.chasseur(P.lieu)
 	end
