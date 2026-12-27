@@ -65,7 +65,7 @@ UI.icone(argent, "piece", 24, UDim2.fromOffset(22, 22))
 Instance.new("UIScale", argent)
 argent.AnchorPoint = Vector2.new(1, 0)
 local argentTexte = gauche(texte(argent, "", UDim2.fromOffset(68, 28), UDim2.fromOffset(40, 8), 20))
-bouton(argent, "", C.CUIR, UDim2.fromOffset(30, 30), UDim2.new(1, -36, 0, 7), function()
+bouton(argent, "", UI.V.VERT, UDim2.fromOffset(30, 30), UDim2.new(1, -36, 0, 7), function()
 	basculerPage("robux")
 end, "plus")
 -- Le niveau n'est qu'une lecture du butin total : 100 $, puis 300, 600, 1000…
@@ -112,7 +112,7 @@ local function fermer()
 	argent.UIScale.Scale = 0.8
 	majOccupe()
 end
-local fermeture = bouton(fenetre, "", C.CUIR, UDim2.fromOffset(44, 44), UDim2.new(1, -46, 0, 8), fermer, "croix")
+local fermeture = bouton(fenetre, "", UI.V.ROUGE, UDim2.fromOffset(44, 44), UDim2.new(1, -46, 0, 8), fermer, "croix")
 fermeture.Modal = true -- en partie, la vue à la première personne tient la souris : une fenêtre ouverte la rend
 local function vider()
 	generation += 1
@@ -266,6 +266,7 @@ local EN_OBJET = { tete = true, visage = true, cou = true, dos = true, tenue = t
 local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }
 local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", chasseur = "cerf", pratique = "cafe", robux = "couronne" }
 -- La boutique et l'inventaire sont le même rayon ; `mien` ne garde que ce que le joueur possède.
+local TEINTES = { "ORANGE", "VIOLET", "BLEU", "VERT", "ROSE", "CYAN", "JAUNE", "ROUGE" } -- les rayons, chacun sa couleur
 local function aMoi(i, a)
 	return i.possede[a.id] or a.passe and i.passes[a.passe].possede or (i.stock[a.id] or 0) > 0
 end
@@ -292,13 +293,21 @@ local function rayon(p, mien)
 		end
 	end
 	local colonne = cadre(p, { Classe = "ScrollingFrame", Size = UDim2.fromOffset(158, 511), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = P.DOUX, CanvasSize = UDim2.fromOffset(0, #rayons * 48 - 6), ScrollingDirection = Enum.ScrollingDirection.Y })
-	for k, o in rayons do -- une seule colonne : un dessin, un mot ; le rayon choisi est en ambre
-		local ici = o[1] == onglet
-		local b = cadre(colonne, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(148, 42), Position = UDim2.fromOffset(0, (k - 1) * 48), BackgroundColor3 = ici and P.AMBRE or P.CARTE })
-		arrondir(b, 10, 0)
-		icone(b, ONGLET_ICONE[o[1]], 24, UDim2.fromOffset(24, 21), nil, ici and P.NOIR or P.TEXTE, ici and P.AMBRE or P.CARTE)
-		gauche(texte(b, o[2], UDim2.fromOffset(98, 19), UDim2.fromOffset(46, 12), 15, ici and P.NOIR or P.TEXTE, ici and UI.GRAS or UI.CORPS))
-		survoler(b, ici and P.AMBRE or P.CARTE, ici and P.AMBRE)
+	for k, o in rayons do -- une seule colonne : un dessin dans son carré de couleur, un mot ; le rayon choisi prend toute la couleur
+		local ici, teinte = o[1] == onglet, UI.V[TEINTES[(k - 1) % #TEINTES + 1]]
+		local b = cadre(colonne, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(144, 42), Position = UDim2.fromOffset(3, 3 + (k - 1) * 48), BackgroundColor3 = P.CARTE })
+		if ici then
+			UI.relief(b, teinte, 11)
+		else
+			arrondir(b, 11, 0)
+			arrondir(cadre(b, { Position = UDim2.fromOffset(6, 5), Size = UDim2.fromOffset(32, 32), BackgroundColor3 = teinte }), 9, 0)
+			survoler(b, P.CARTE)
+		end
+		icone(b, ONGLET_ICONE[o[1]], 23, UDim2.fromOffset(22, ici and 19 or 21), nil, C.BLANC, teinte)
+		local mot = gauche(texte(b, o[2], UDim2.fromOffset(98, 19), UDim2.fromOffset(45, ici and 10 or 12), 15, P.TEXTE, UI.CORPS))
+		if ici then
+			UI.graver(mot, 1.5)
+		end
 		b.Activated:Connect(function()
 			UI.son(88442833509532, 0.5)
 			onglet, rang = o[1], 1
@@ -363,8 +372,7 @@ local function rayon(p, mien)
 		local couleur = a.etat == "equipe" and C.MOUSSE or a.etat == "indisponible" and C.ETEINT or C.JAUNE
 		bouton(fiche, a.prix, couleur, UDim2.fromOffset(280, 54), UDim2.fromOffset(0, 394), a.surClic)
 		if a.essayer then
-			local second = bouton(fiche, a.son and "Écouter" or "Essayer", P.FOND, UDim2.fromOffset(280, 46), UDim2.fromOffset(0, 462), a.essayer) -- le second choix : un contour, pas de fond
-			second.UIStroke.Color, second.UIStroke.Transparency, second.UIStroke.Thickness = P.AMBRE, 0.35, 1.5
+			bouton(fiche, a.son and "Écouter" or "Essayer", UI.V.BLEU, UDim2.fromOffset(280, 46), UDim2.fromOffset(0, 462), a.essayer)
 		end
 	end
 	local function ranger() -- toutes les vignettes, puis l'article en cours
@@ -765,7 +773,7 @@ pages.admin = { "Admin", function(p)
 				task.delay(0.35, rafraichir, "admin")
 			end)
 			if d[3] == false then
-				b.BackgroundTransparency, b.UIStroke.Transparency = 0.7, 0.8
+				UI.reteindre(b, P.SURVOL, 0)
 				for _, t in b:GetDescendants() do
 					if t:IsA("TextLabel") then
 						t.TextTransparency = 0.45
@@ -974,27 +982,25 @@ local function groupe(ancre, position, taille, doigt, ailleurs) -- doigt, ailleu
 	return g
 end
 local function capuchon(b, lettre)
-	local c = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = P.SURVOL, ZIndex = 3 })
+	local c = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(20, 20), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45, ZIndex = 3 })
 	arrondir(c, 6, 0)
-	texte(c, lettre, UDim2.fromScale(1, 0.7), UDim2.fromScale(0, 0.15), 13, P.DOUX, UI.GRAS).ZIndex = 4
+	texte(c, lettre, UDim2.fromScale(1, 0.7), UDim2.fromScale(0, 0.15), 13, C.BLANC, UI.GRAS).ZIndex = 4
 	table.insert(capuchons, c)
 end
-local function pastille(parent, mot, dessin, lettre, taille, position, surClic) -- une carte qui se clique : le dessin au-dessus du mot, ou à côté si elle est basse
+local function pastille(parent, mot, dessin, lettre, taille, position, surClic, couleur) -- le dessin au-dessus du mot, ou à côté si le bouton est bas
 	local haute = taille.Y.Offset > 60
-	local b = contour(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new(), BackgroundColor3 = P.CARTE }), 12)
+	couleur = couleur or UI.V.BLEU
+	local b, tranche = UI.relief(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new() }), couleur, haute and 16 or 11)
 	if dessin then
-		icone(b, dessin, haute and 28 or 22, haute and UDim2.new(0.5, 0, 0, 26) or UDim2.new(0, mot == "" and taille.X.Offset / 2 or 26, 0.5, 0))
+		icone(b, dessin, haute and 32 or 22, haute and UDim2.new(0.5, 0, 0, 27) or UDim2.new(0, mot == "" and taille.X.Offset / 2 or 26, 0.5, -tranche / 2), nil, C.BLANC, couleur)
 	end
 	local x = haute and 6 or dessin and 46 or 8
-	local t = texte(b, mot, UDim2.new(1, -x - (haute and 6 or lettre and 32 or 8), 0, 20), haute and UDim2.new(0, 6, 1, -27) or UDim2.new(0, x, 0.5, -10), 16)
+	local t = texte(b, mot, UDim2.new(1, -x - (haute and 6 or lettre and 32 or 8), 0, 20), haute and UDim2.new(0, 6, 1, -30) or UDim2.new(0, x, 0.5, -10 - tranche / 2), haute and 17 or 16)
+	UI.graver(t)
 	if dessin and not haute then
 		gauche(t)
 	end
-	survoler(b)
-	b.Activated:Connect(function()
-		UI.son(88442833509532, 0.5)
-		surClic()
-	end)
+	b.Activated:Connect(surClic)
 	if lettre then
 		capuchon(b, lettre)
 	end
@@ -1002,13 +1008,13 @@ local function pastille(parent, mot, dessin, lettre, taille, position, surClic) 
 end
 local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(500, 124), 1.22, UDim2.new(0.5, 0, 1, -6))
 local neuf -- le point ambre de la boutique, jusqu'à la première visite
-for k, d in { { "Raton", "h_patte", "P", "raton" }, { "Inventaire", "h_sacados", "I", "inventaire" }, { "Boutique", "h_boutique", "G", "boutique" }, { "Tâches", "h_quete", "T", "quetes" } } do
+for k, d in { { "Raton", "h_patte", "P", "raton", UI.V.ORANGE }, { "Inventaire", "h_sacados", "I", "inventaire", UI.V.BLEU }, { "Boutique", "h_boutique", "G", "boutique", UI.V.VERT }, { "Tâches", "h_quete", "T", "quetes", UI.V.VIOLET } } do
 	local b = pastille(bas, d[1], d[2], d[3], UDim2.fromOffset(118, 70), UDim2.fromOffset((k - 1) * 127.33, 54), function()
 		if d[4] == "boutique" then
 			neuf.Visible = false
 		end
 		basculerPage(d[4])
-	end)
+	end, d[5])
 	if d[4] == "boutique" then -- jusqu'à la première visite
 		neuf = cadre(b, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = P.AMBRE })
 		arrondir(neuf, 5, 0)
@@ -1026,32 +1032,40 @@ local function jeSuisPret()
 		action:FireServer("pret", joueur:GetAttribute("Pret") ~= true)
 	end
 end
-local pret, pretMot = pastille(depart_, "Je suis prêt", nil, "R", UDim2.fromOffset(166, 40), UDim2.fromOffset(124, 2), jeSuisPret)
+local pret, pretMot = pastille(depart_, "Je suis prêt", nil, "R", UDim2.fromOffset(166, 40), UDim2.fromOffset(124, 2), jeSuisPret, UI.V.VERT)
 local voteMot = texte(depart_, "", UDim2.fromOffset(300, 24), UDim2.fromOffset(0, 10), 17, P.TEXTE)
 
 -- En haut : trois lieux sur une ligne, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
-local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 60, 0, 18), UDim2.fromOffset(500, 66), 1.3, UDim2.new(0.5, 30, 0, 12))
-local bandeau = carte(vote, UDim2.fromScale(1, 1), UDim2.new(), nil, 14)
-bandeau.BackgroundTransparency = 0.45
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 72, 0, 14), UDim2.fromOffset(576, 112), 1.45, UDim2.new(0.5, 40, 0, 10))
 local lieux = {}
-for k, d in ordonner(CONFIG.Lieux) do
-	local b = contour(cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(156, 54), Position = UDim2.fromOffset(6 + (k - 1) * 166, 6), BackgroundColor3 = C.BLANC, ClipsDescendants = true }), 10)
-	UI.degrade(b, CIEL[d[1]][1], CIEL[d[1]][2])
-	UI.objet(b, { id = "lieu_" .. d[1], animal = Catalogue.Miniatures[d[1]] }, UDim2.fromOffset(72, 58), UDim2.fromOffset(-2, -3))
-	local nom = gauche(texte(b, d[2], UDim2.new(1, -76, 0, 20), UDim2.fromOffset(70, 17), 15))
-	local mot = gauche(texte(b, "", UDim2.new(1, -76, 0, 15), UDim2.fromOffset(70, 30), 13, P.AMBRE, UI.GRAS))
+for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/photos_lieux.py), son nom dessous, ses voix dans le coin
+	local place = UDim2.fromOffset((k - 1) * 194, 4)
+	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(188, 104), Position = place, BackgroundColor3 = CIEL[d[1]][2] })
+	arrondir(b, 14, 3, Color3.fromRGB(8, 9, 16))
+	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
+	arrondir(vue, 14, 0)
+	local pied_ = cadre(b, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = Color3.fromRGB(6, 7, 14) })
+	arrondir(pied_, 14, 0)
+	local fondu = UI.degrade(pied_, C.BLANC, C.BLANC)
+	fondu.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.15) })
+	local nom = UI.graver(texte(b, d[2], UDim2.new(1, -16, 0, 24), UDim2.new(0, 8, 1, -31), 20))
+	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -7, 0, 7), Size = UDim2.fromOffset(58, 22), BackgroundColor3 = UI.V.VERT, Visible = false, ZIndex = 3 })
+	arrondir(cachet, 11, 2, Color3.fromRGB(8, 9, 16))
+	local mot = UI.graver(texte(cachet, "", UDim2.new(1, -8, 0, 15), UDim2.fromOffset(4, 3), 13), 1.2)
+	mot.ZIndex = 4
 	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
 		action:FireServer("vote", { "Lieu", joueur:GetAttribute("Lieu") ~= d[1] and d[1] }) -- un second clic retire sa voix
 	end)
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
-			animer(b, 0.15, { Position = UDim2.fromOffset(6 + (k - 1) * 166, oui and 3 or 6) }, Enum.EasingStyle.Quint)
+			animer(b, 0.15, { Position = place - UDim2.fromOffset(0, oui and 4 or 0) }, Enum.EasingStyle.Quint)
 		end)
 	end
-	lieux[d[1]] = { b, nom, mot }
+	lieux[d[1]] = { b, nom, mot, cachet }
 end
-local reprise = cadre(vote, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false })
+local reprise = carte(vote, UDim2.fromOffset(510, 66), UDim2.fromOffset(33, 4), nil, 14)
+reprise.Visible = false
 local repriseTemps = gauche(texte(reprise, "", UDim2.fromOffset(84, 32), UDim2.fromOffset(20, 17), 26))
 local repriseMot = gauche(texte(reprise, "", UDim2.fromOffset(180, 20), UDim2.fromOffset(100, 23), 15, P.DOUX, UI.CORPS))
 pastille(reprise, "Regarder la partie", "oeil", "L", UDim2.fromOffset(212, 46), UDim2.fromOffset(280, 10), function()
@@ -1071,7 +1085,7 @@ for _, a in Catalogue.Articles do
 	ticket = a.id == "ticket" and a or ticket
 end
 local prochainBouton, prochainMot
-prochainBouton, prochainMot = bouton(identite, "Être le prochain", C.CUIR, UDim2.fromOffset(150, 36), UDim2.fromOffset(220, 85), function()
+prochainBouton, prochainMot = bouton(identite, "Être le prochain", UI.V.VIOLET, UDim2.fromOffset(150, 36), UDim2.fromOffset(220, 85), function()
 	if joueur:GetAttribute("EnFile") and #Players:GetPlayers() == 1 then -- seul : pas de tirage, il choisit son camp
 		action:FireServer("preference", joueur:GetAttribute("Preference") == "cerf" and "raton" or "cerf")
 	elseif os.clock() > sur then -- deux clics : le premier dit le prix
@@ -1094,56 +1108,52 @@ local barre = carte(groupe(Vector2.new(1, 0), UDim2.new(1, -20, 0, 18), UDim2.fr
 barre.BackgroundTransparency = 0.3
 local barreMot = texte(barre, "", UDim2.fromOffset(250, 18), UDim2.fromOffset(0, 56), 14, P.TEXTE, UI.CORPS)
 barreMot.TextXAlignment = Enum.TextXAlignment.Right
-local function outil(k, mot, dessin, surClic) -- un bouton de la barre
-	local b = cadre(barre, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(44, 42), Position = UDim2.fromOffset(4 + (k - 1) * 49.5, 4), BackgroundColor3 = P.SURVOL, BackgroundTransparency = 1 })
-	arrondir(b, 9, 0)
+local function outil(k, mot, dessin, surClic, couleur) -- un bouton de la barre
+	local b = UI.relief(cadre(barre, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(44, 42), Position = UDim2.fromOffset(4 + (k - 1) * 49.5, 4) }), couleur, 11)
 	if dessin then
-		icone(b, dessin, 24, UDim2.fromScale(0.5, 0.5))
+		icone(b, dessin, 25, UDim2.new(0.5, 0, 0.5, -2), nil, C.BLANC, couleur)
 	end
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
-			b.BackgroundTransparency, barreMot.Text = oui and 0 or 1, oui and (type(mot) == "function" and mot() or mot) or ""
+			barreMot.Text = oui and (type(mot) == "function" and mot() or mot) or ""
 		end)
 	end
-	b.Activated:Connect(function()
-		UI.son(88442833509532, 0.5)
-		surClic()
-	end)
+	b.Activated:Connect(surClic)
 	return b
 end
 outil(1, "Inviter un ami : +" .. math.round(CONFIG.BonusAmi * 100) .. " % de pièces", "raton", function()
 	if not UI.inviter() then
 		UI.son(9118027586, 0.3)
 	end
-end)
+end, UI.V.VERT)
 outil(2, "Emotes", "danse", function()
 	UI.roue(true)
-end)
+end, UI.V.ORANGE)
 local voixBouton = outil(3, "Chat vocal", "h_micro", function() -- point vert : on t'entend ; gris : coupé ou absent
 	basculerPage("vocal")
-end)
+end, UI.V.BLEU)
 local voixPoint = cadre(voixBouton, { Position = UDim2.new(1, -12, 0, 6), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = P.DOUX })
 arrondir(voixPoint, 4, 0)
 local afk = outil(4, function()
 	return joueur:GetAttribute("EnFile") and "Passer mon tour" or "Reprendre"
 end, nil, function()
 	action:FireServer("file", joueur:GetAttribute("EnFile") ~= true)
-end)
+end, UI.V.VIOLET)
 local afkTraits = {}
 for k, x in { -5, 5 } do
-	afkTraits[k] = cadre(afk, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, 0), Size = UDim2.fromOffset(5, 18), BackgroundColor3 = P.TEXTE })
+	afkTraits[k] = cadre(afk, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, -2), Size = UDim2.fromOffset(5, 18), BackgroundColor3 = P.TEXTE })
 	arrondir(afkTraits[k], 2, 0)
 end
 outil(5, "Paramètres", "h_rouage", function()
 	basculerPage("reglages")
-end)
+end, UI.V.GRIS)
 
 -- Le passe VIP, en bas à gauche : son seul avantage, écrit en clair. Seulement s'il est en vente, et tant qu'on ne l'a pas.
 local vip = carte(pied, UDim2.fromOffset(300, 78), UDim2.new(0, 20, 1, -20), Vector2.new(0, 1))
 icone(vip, "couronne", 34, UDim2.fromOffset(36, 39), nil, P.AMBRE)
 gauche(texte(vip, CONFIG.Passes.vip.nom, UDim2.fromOffset(120, 24), UDim2.fromOffset(66, 14), 19))
 gauche(texte(vip, CONFIG.Passes.vip.effet, UDim2.fromOffset(150, 30), UDim2.fromOffset(66, 38), 14, P.DOUX, UI.CORPS)).TextWrapped = true
-bouton(vip, "Voir", C.CUIR, UDim2.fromOffset(68, 40), UDim2.fromOffset(218, 19), function()
+bouton(vip, "Voir", UI.V.JAUNE, UDim2.fromOffset(68, 40), UDim2.fromOffset(218, 19), function()
 	basculerPage("robux")
 end)
 
@@ -1160,10 +1170,9 @@ local function majHall()
 	for id, q in lieux do
 		local n = voix[id] or 0
 		q[1].Visible = not enCours
-		UI.choisir(q[1], mien ~= id)
-		q[2].TextColor3 = mien == id and P.AMBRE or P.TEXTE
-		q[3].Text = n > 0 and not seul and n .. " voix" or ""
-		q[2].Position = UDim2.fromOffset(70, q[3].Text == "" and 17 or 9)
+		q[1].UIStroke.Color, q[1].UIStroke.Thickness = mien == id and UI.V.JAUNE or Color3.fromRGB(8, 9, 16), mien == id and 4 or 3
+		q[3].Text = n > 0 and not seul and n .. " voix" or mien == id and "Choisi" or ""
+		q[4].Visible = q[3].Text ~= ""
 	end
 	local reste, libres = tableau:GetAttribute("Reste") or 0, tableau:GetAttribute("Libres") or 0
 	reprise.Visible, repriseTemps.Text, repriseMot.Text = enCours, string.format("%d:%02d", reste // 60, reste % 60), "En cours, " .. libres .. " debout"
@@ -1182,7 +1191,7 @@ local function majHall()
 	end
 	pret.Visible = not enCours and joue and depart ~= nil
 	pretMot.Text = (joueur:GetAttribute("Pret") and "Prêt" or "Je suis prêt") .. (tous > 1 and "  " .. prets .. "/" .. tous or "")
-	pretMot.TextColor3 = joueur:GetAttribute("Pret") and P.AMBRE or P.TEXTE
+	UI.reteindre(pret, joueur:GetAttribute("Pret") and UI.V.GRIS or UI.V.VERT)
 	resteFenetre.Text = not enCours and joue and depart and "Départ dans " .. string.format("0:%02d", depart) or ""
 	for _, x in afkTraits do
 		x.BackgroundColor3 = joue and P.TEXTE or P.AMBRE
@@ -1259,7 +1268,7 @@ end)
 
 local jour = pastille(identite, "", "cadeau", nil, UDim2.fromOffset(38, 38), UDim2.fromOffset(332, 17), function()
 	basculerPage("cadeaux")
-end)
+end, UI.V.ROSE)
 jour.BackgroundColor3 = P.SURVOL
 local bougies = {}
 task.spawn(function()
@@ -1369,7 +1378,7 @@ bouton(centre, "Paramètres", C.CUIR, UDim2.fromOffset(340, 56), UDim2.fromOffse
 	mettrePause(false)
 	ouvrir("reglages")
 end, "reglages")
-abandon, abandonTexte = bouton(centre, "Quitter la partie", C.CUIR, UDim2.fromOffset(340, 56), UDim2.fromOffset(60, 340), function()
+abandon, abandonTexte = bouton(centre, "Quitter la partie", UI.V.ROUGE, UDim2.fromOffset(340, 56), UDim2.fromOffset(60, 340), function()
 	if UI.lu(abandonTexte) == "Quitter la partie" then
 		abandonTexte.Text = "Sûr ? Ton butin tombe"
 	else

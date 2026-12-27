@@ -24,6 +24,9 @@ UI.C, UI.rgb = C, rgb
 UI.HUD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium)
+UI.EPAIS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- sur les boutons
+-- Les couleurs des boutons, une par usage : vert pour agir ou acheter, bleu pour aller quelque part, rouge pour fermer ou quitter, violet pour le chasseur, gris pour ce qui ne sert pas.
+UI.V = { VERT = rgb(52, 190, 72), BLEU = rgb(40, 132, 250), ROUGE = rgb(236, 58, 62), ORANGE = rgb(250, 134, 28), JAUNE = rgb(248, 184, 24), VIOLET = rgb(142, 80, 246), ROSE = rgb(244, 80, 156), CYAN = rgb(24, 178, 200), GRIS = rgb(88, 96, 116), SARCELLE = rgb(28, 148, 124) }
 -- La nuit et une seule lumière. Trois profondeurs de bleu-noir (fond, carte, survol) ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre.
 UI.P = { TEXTE = rgb(242, 244, 248), DOUX = rgb(180, 188, 204), AMBRE = rgb(255, 184, 64), VERT = rgb(104, 211, 145), ROUGE = rgb(255, 96, 88), FOND = rgb(14, 16, 22), CARTE = rgb(25, 29, 38), SURVOL = rgb(38, 44, 57), NOIR = rgb(20, 17, 10) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
@@ -768,27 +771,30 @@ function UI.icone(parent, nom, taille, position, ancre, teinte)
 end
 
 -- Un bouton. `couleur` : celle de C. Jaune, l'action principale, une seule par écran ; cuir, les autres.
-local FONDS = { [C.JAUNE] = UI.P.AMBRE, [C.CUIR] = UI.P.SURVOL, [C.MOUSSE] = rgb(46, 128, 84), [C.ETEINT] = UI.P.CARTE, [C.SANG] = rgb(190, 48, 48) }
-function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
-	for c, r in FONDS do
-		couleur = c == couleur and r or couleur
-	end
-	local h, clair = taille.Y.Offset, encre(couleur)
-	local b = UI.contour(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new(), BackgroundColor3 = couleur }), 10)
-	local e = Instance.new("UIScale")
+local FONDS = { [C.JAUNE] = UI.V.VERT, [C.CUIR] = UI.V.BLEU, [C.MOUSSE] = UI.V.SARCELLE, [C.ETEINT] = UI.V.GRIS, [C.SANG] = UI.V.ROUGE }
+-- Le relief d'un bouton à la Roblox : une tranche sombre dessous, une face vive, un reflet, un contour épais. Il grossit au survol et s'enfonce au clic.
+-- `b` : un TextButton vide, dont on garde la taille. À appeler avant d'y poser un dessin ou un mot. UI.reteindre change sa couleur ensuite.
+function UI.reteindre(b, couleur, duree)
+	local face = b.Face
+	b:SetAttribute("Teinte", couleur)
+	UI.animer(face, duree or 0.12, { BackgroundColor3 = couleur })
+	b.BackgroundColor3, b.UIStroke.Color = couleur:Lerp(Color3.new(), 0.42), couleur:Lerp(rgb(8, 9, 16), 0.76)
+end
+function UI.relief(b, couleur, rayon)
+	arrondir(b, rayon or 12, 2.5, rgb(8, 9, 16))
+	local tranche = math.clamp(math.round(b.Size.Y.Offset * 0.1), 3, 6)
+	local face = cadre(b, { Name = "Face", Size = UDim2.new(1, 0, 1, -tranche), BackgroundColor3 = couleur, ZIndex = 0 })
+	arrondir(face, rayon or 12, 0)
+	UI.degrade(face, rgb(255, 255, 255), rgb(206, 206, 214))
+	arrondir(cadre(face, { Name = "Reflet", Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0.4, 0), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.84, ZIndex = 0 }), math.max((rayon or 12) - 4, 3), 0)
+	local e = b:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
 	e.Parent = b
-	local g = dessin and contenu ~= "" and h * 0.86 or 10 -- la place du dessin
-	local etiquette = Instance.new("TextLabel")
-	etiquette.BackgroundTransparency, etiquette.FontFace, etiquette.TextScaled, etiquette.Text, etiquette.TextColor3 = 1, UI.GRAS, true, contenu, couleur == UI.P.CARTE and UI.P.DOUX or clair
-	etiquette.Size, etiquette.Position = UDim2.new(1, -g - 10, 0.7, 0), UDim2.new(0, g, 0.15, 0)
-	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize, limite.Parent = math.clamp(h * 0.4, 15, 28), etiquette
-	etiquette.Parent = b
-	if dessin then
-		UI.dessiner(UI.icone(b, "", h * (contenu == "" and 0.52 or 0.46), UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.52, 0.5, 0)), dessin, nil, clair, couleur, true)
-	end
-	local function survoler(oui)
-		UI.animer(b, 0.12, { BackgroundColor3 = oui and couleur:Lerp(C.BLANC, 0.14) or couleur })
+	UI.reteindre(b, couleur, 0)
+	face.BackgroundColor3 = couleur
+	local function survol(oui)
+		local teinte = b:GetAttribute("Teinte")
+		UI.animer(face, 0.12, { BackgroundColor3 = oui and teinte:Lerp(C.BLANC, 0.18) or teinte, Position = UDim2.new(), Size = UDim2.new(1, 0, 1, -tranche) })
+		UI.animer(e, 0.16, { Scale = oui and 1.04 or 1 }, Enum.EasingStyle.Back)
 		if oui and UI.enTrain ~= b then -- un tic à peine audible : la souris vient d'arriver dessus
 			UI.enTrain = b
 			UI.son(88442833509532, 0.09, 1.7)
@@ -796,15 +802,42 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	end
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do -- souris et manette
 		b[signal]:Connect(function()
-			survoler(oui)
+			survol(oui)
 		end)
 	end
 	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
-		e.Scale = 0.95
-		UI.animer(e, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
-		surClic()
+		face.Position, face.Size, e.Scale = UDim2.fromOffset(0, tranche - 1), UDim2.new(1, 0, 1, -tranche), 0.95 -- il s'enfonce
+		UI.animer(face, 0.16, { Position = UDim2.new() })
+		UI.animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
 	end)
+	return b, tranche
+end
+-- Un mot sur un bouton : blanc, épais, cerné de sombre. Lisible sur toutes les couleurs.
+function UI.graver(t, epaisseur)
+	local trait = t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+	t.FontFace, t.TextColor3 = UI.EPAIS, C.BLANC
+	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = epaisseur or 1.8, rgb(10, 12, 22), 0.25, true, t
+	return t
+end
+function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
+	for c, r in FONDS do
+		couleur = c == couleur and r or couleur
+	end
+	local h, clair = taille.Y.Offset, C.BLANC
+	local b, tranche = UI.relief(cadre(parent, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = taille, Position = position or UDim2.new(), BackgroundColor3 = couleur }), couleur, h < 40 and 9 or 12)
+	local g = dessin and contenu ~= "" and h * 0.86 or 10 -- la place du dessin
+	local etiquette = Instance.new("TextLabel")
+	etiquette.BackgroundTransparency, etiquette.TextScaled, etiquette.Text = 1, true, contenu
+	UI.graver(etiquette)
+	etiquette.Size, etiquette.Position = UDim2.new(1, -g - 10, 0.7, 0), UDim2.new(0, g, 0.15, -tranche / 2)
+	local limite = Instance.new("UITextSizeConstraint")
+	limite.MaxTextSize, limite.Parent = math.clamp(h * 0.4, 15, 28), etiquette
+	etiquette.Parent = b
+	if dessin then
+		UI.dessiner(UI.icone(b, "", h * (contenu == "" and 0.52 or 0.46), UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.52, 0.5, -tranche / 2)), dessin, nil, clair, couleur, true)
+	end
+	b.Activated:Connect(surClic)
 	return b, etiquette
 end
 
@@ -814,9 +847,16 @@ function UI.choix(parent, options, valeur, taille, position, surChoix)
 	local l = (taille.X.Offset - 6) / #options
 	for k, o in options do
 		local pris = o[1] == valeur
-		local b = cadre(fond, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = pris and UI.P.AMBRE or UI.P.SURVOL, BackgroundTransparency = pris and 0 or 1, Size = UDim2.new(0, l, 1, -6), Position = UDim2.fromOffset(3 + (k - 1) * l, 3) })
-		arrondir(b, 8, 0)
-		texte(b, o[2], UDim2.new(1, -14, 0.62, 0), UDim2.new(0, 7, 0.19, 0), 19, pris and UI.P.NOIR or UI.P.DOUX, pris and UI.GRAS or UI.CORPS)
+		local b = cadre(fond, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundColor3 = pris and UI.V.BLEU or UI.P.SURVOL, BackgroundTransparency = pris and 0 or 1, Size = UDim2.new(0, l, 1, -6), Position = UDim2.fromOffset(3 + (k - 1) * l, 3) })
+		if pris then
+			UI.relief(b, UI.V.BLEU, 8)
+		else
+			arrondir(b, 8, 0)
+		end
+		local mot = texte(b, o[2], UDim2.new(1, -14, 0.62, 0), UDim2.new(0, 7, 0.19, pris and -2 or 0), 19, UI.P.DOUX, UI.CORPS)
+		if pris then
+			UI.graver(mot)
+		end
 		for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 			b[signal]:Connect(function()
 				UI.animer(b, 0.1, { BackgroundTransparency = (pris or oui) and 0 or 1 })

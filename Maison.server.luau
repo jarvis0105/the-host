@@ -1906,8 +1906,6 @@ local function construireMaison(plan, rng)
 		patin.CFrame = patin.CFrame * CFrame.Angles(math.rad(8), 0, 0)
 		bloc(dossier, Vector3.new(0.3, 1.4, 0.3), s + Vector3.new(-9 + dx * 1, 0.9, 4), rgb(100, 70, 46), M.Wood)
 	end
-	bloc(dossier, Vector3.new(1.6, 1.6, 1.6), s + Vector3.new(9, 0.8, 7.5), rgb(180, 90, 60), M.Slate, "Pot", Cy).Orientation = Vector3.new(0, 0, 90)
-	bloc(dossier, Vector3.one * 2, s + Vector3.new(9, 2.4, 7.5), rgb(220, 90, 140), M.Grass, "Fleurs", Bo)
 	local lanterne = bloc(dossier, Vector3.new(0.8, 1.2, 0.8), s + Vector3.new(P / 2 + 1.3, HP - 1, 1.6), COULEURS.lampe, M.Neon)
 	lumiere(lanterne, 18, 2, rgb(255, 190, 120))
 	-- Barricadée, avant que la bande ne passe : les planches pendent encore.

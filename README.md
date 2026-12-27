@@ -54,7 +54,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien enregistrer.
 
-**Lieu et difficulté** : au hall, chacun vote pour un lieu, sur les trois photos du haut ou au pied d'une statue ; le plus demandé gagne. Sans aucun vote, une toute première partie se joue au manoir, les autres au hasard. Le choix suit le joueur dans un salon privé. Si un lieu ne se construit pas, la partie part au manoir et l'écran le dit. Trois lieux : le manoir, un manoir de chasse ([images](apercus/manoir-35.jpg)) où les traces durent plus longtemps s'il neige ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent le chasseur bot, le nombre d'objets et les pièces des ratons ; la durée ne dépend que du nombre de joueurs. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
+**Lieu et difficulté** : au hall, chacun vote pour un lieu, sur les trois photos du haut (de vraies vues du jeu, `outils/photos_lieux.py`, numéros dans `Photos`) ou au pied d'une statue ; le plus demandé gagne. Sans aucun vote, une toute première partie se joue au manoir, les autres au hasard. Le choix suit le joueur dans un salon privé. Si un lieu ne se construit pas, la partie part au manoir et l'écran le dit. Trois lieux : le manoir, un manoir de chasse ([images](apercus/manoir-35.jpg)) où les traces durent plus longtemps s'il neige ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent le chasseur bot, le nombre d'objets et les pièces des ratons ; la durée ne dépend que du nombre de joueurs. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
 
 **Chasseurs** : le cerf au manoir. Mêmes force, vitesse et touches pour les autres. Chacun a ses boutons, sa couleur, son piège (à loup, boîte à ressort, flaque noire) et sa façon d'attacher le butin (cadenas, gros nœud, moisissure), mais les touches 1, 3 et 4 font la même chose ; seules la 2 et la 5 agissent autrement (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
 | | 2 | 5 |
@@ -97,7 +97,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **HUD** ([images](apercus/ecrans-79.jpg)) : des mots fins et des traits, sans plaque, sauf un fond translucide derrière le temps ; ni plan, ni liste de joueurs. Chaque chose ne s'affiche que quand elle sert.
 
-**Menus** ([images](apercus/ecrans-79.jpg)) : cartes sombres, une seule police (Montserrat), l'ambre pour agir. Composants : `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
+**Menus** ([images](apercus/ecrans-79.jpg)) : cartes sombres, une seule police (Montserrat), et des boutons en relief, une couleur par usage ([images](apercus/boutons-86.jpg)) : vert pour agir, bleu pour aller, rouge pour fermer, violet pour le chasseur. Composants : `UI.relief`, `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
 
 **Résultat** : une petite carte en bas, sept secondes, qui ne bloque rien (`UI.resultat`). Les grands écrans de victoire, de défaite et « Il t'a eu » n'existent plus ; leurs illustrations servent encore de secours au jumpscare.
 
