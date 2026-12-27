@@ -10,7 +10,7 @@ const decor=ws.FindFirstChild("Decor"),hub=decor.FindFirstChild("Hub"),bloc=(n,p
 const rue=bloc("Rue",decor,[0,.1,88],[400,.5,14],"Asphalt"),haie=bloc("Haie",decor,[-30,2,74],[4,3,2],"LeafyGrass");const maison=mk("Folder","Maison",ws);
 bloc("Sol",maison,[0,.5,0],[28,1,28],"Wood");bloc("Plafond",maison,[0,14.5,0],[30,1,30],"Plaster");for(const s of[-1,1]){bloc("Mur",maison,[s*14.5,7,0],[1,14,30],"Plaster");bloc("Mur",maison,[0,7,s*14.5],[30,14,1],"Plaster")}
 const vitre=bloc("Vitre",maison,[0,7.5,-13.7],[5,4,.2],"Neon",{Color:new Col(24/255,32/255,58/255)});
-const boule=bloc("Lampe",maison,[0,11.2,0],[.9,.9,.9],"Neon"),fil=bloc("Fil",maison,[0,12.9,0],[.12,2.2,.12],"Metal");const lum=mk("PointLight","PointLight",boule);lum.AddTag("Ombre");
+const boule=bloc("Lampe",maison,[0,11.2,0],[.9,.9,.9],"Neon"),fil=bloc("Fil",maison,[0,12.9,0],[.12,2.2,.12],"Metal");const lum=mk("PointLight","PointLight",boule);lum.pr.Brightness=1;lum.AddTag("Ombre");
 const tous=()=>[...maison.desc(),...decor.ch].filter(x=>x.pr.Size&&x.pr.CanCollide);
 M.Inst.prototype.Raycast=function(o,d){let mieux=null;for(const b of tous()){const p=b.pr.CFrame.p,t=b.pr.Size;let a=0,z=1,n=null,hors=false;for(const k of["X","Y","Z"]){const x=o[k],v=d[k],b0=p[k]-t[k]/2,b1=p[k]+t[k]/2;if(Math.abs(v)<1e-9){if(x<b0||x>b1)hors=true;continue}let q=(b0-x)/v,r=(b1-x)/v;if(q>r)[q,r]=[r,q];if(q>a){a=q;n=k}z=Math.min(z,r)}if(!hors&&n&&a<=z&&(!mieux||a<mieux.a))mieux={a,b}}if(mieux)return new M.T([["Position",o.add(d.mul(mieux.a))],["Instance",mieux.b],["Material",mieux.b.pr.Material]])};
 let T0=100;M.G.t.os.clock=()=>T0;M.G.t.task.delay=(d,f)=>f();

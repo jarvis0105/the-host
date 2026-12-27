@@ -1440,39 +1440,13 @@ local OS, GRELOT, RALE = 9119559518, 9113782484, 9113985466
 local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creature = { 9113983944, 5, 0.8 } }
 local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
 UI.PEURS = {
-	complet = function(q) -- la planche : au bout, tout près, sur toi
-		return { { d = 0.16, noir = true }, { d = 0.95, z = 57, z2 = 54, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.6, z = 9, z2 = 8.2, pose = "approche", v = 0.2, fond = 1, lampe = 0.5 }, { d = 0.1, noir = true } }
+	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps. 1, au bout du couloir ; 2, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
+		return { { d = 0.2, noir = true }, { d = 1.15, z = 57, z2 = 53, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.22, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.85, z = 9.4, z2 = 7.8, pose = "approche", v = 0.12, v2 = 0.3, fond = 1, lampe = 0.5, son = { OS, 0.8, 0.7 } }, { d = 0.12, noir = true } }
 	end,
-	disparu = function(q) -- il était là. La lumière saute : plus personne
-		return { { d = 0.16, noir = true }, { d = 0.7, z = 56, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 1.2, 1.1 } }, { d = 0.85, vide = true, fond = 1, lampe = 0.3 }, { d = 0.12, noir = true } }
-	end,
-	marche = function(q) -- à chaque retour de la lumière, il a avancé
-		return { { d = 0.4, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 0.9, 1.2 } }, { d = 0.36, z = 26, pose = "debout", fond = 1, lampe = 0.5 }, { d = 0.24, noir = true, son = { OS, 1.2, 1 } }, { d = 0.4, z = 8.8, pose = "approche", v = 0.3, fond = 1, lampe = 0.5 }, { d = 0.12, noir = true } }
-	end,
-	charge = function(q) -- il ne se cache pas : il court, du fond du couloir jusqu'à toi
-		return { { d = 0.5, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.95, z = 56, z2 = 8, pose = "approche", court = true, fond = 1, lampe = 0.5, v = 0.1, v2 = 0.5, son = { OS, 1.4, 0.8 } } }
-	end,
-	ombre = function(q) -- on ne voit que son ombre, immense, qui glisse sur le mur d'en face ; puis elle s'arrête, et se tourne vers toi
-		local mur = Vector3.new(4.6, 5, 17)
-		return { { d = 0.2, noir = true }, { d = 1.5, x = -9.6, x2 = -7.2, z = 9.6, z2 = 12.6, tour = -70, pose = "approche", fond = 1, vue = mur, champ = 62, son = SOUFFLE[q] }, { d = 0.6, x = -5.9, z = 14, tour = -24, pose = "approche", fond = 1, vue = mur, champ = 58, son = { OS, 1.3, 0.8 } }, { d = 0.26, noir = true } }
-	end,
-	nu = function() -- rien : la lampe s'éteint, et il est déjà en l'air
+	nu = function() -- pour les contrôles seulement : on passe tout de suite au saut
 		return { { d = 0.34, noir = true } }
 	end,
 }
-local derniere, vus = nil, 0
-function UI.peur() -- UI.essai : en imposer une (outils/test_scenettes.mjs). On s'habitue : après deux captures, les plus courtes d'abord
-	local noms = {}
-	for nom in UI.PEURS do
-		if nom ~= derniere and not (vus < 1 and nom == "nu") and not (vus > 2 and (nom == "complet" or nom == "marche" or nom == "ombre")) then
-			table.insert(noms, nom)
-		end
-	end
-	table.sort(noms)
-	vus += 1
-	derniere = UI.essai or noms[math.random(#noms)]
-	return derniere
-end
 local OUVERTS = { Head = 0, Quart = 0.25, Mi = 0.5, Trois = 0.75, Cri = 1 }
 -- Le corps copié est saisi en pleine action, penché, tête tournée. On retient ses articulations, puis on le repose entièrement, membre par membre. Rend bouger(base, pose, tête levée, mâchoire en degrés).
 UI.articuler = CONFIG.articuler
@@ -1654,9 +1628,10 @@ local function jouerPrises(L, t) -- L : { instant, prise, brutal } ; entre deux,
 	end
 	return meler(PRISES.libre, {}, 0)
 end
+UI.gestes = { T = T, douce = douce, sec = sec, lutter = lutter, inerte = inerte, meler = meler, tomber = tomber } -- pour la vue du chasseur (Client)
 UI.MORTS = {
 	-- Étranglé : soulevé à bout de bras, il lutte, il ne lutte plus. La main s'ouvre, et il tombe comme un sac.
-	gorge = { monde = 2.7, film = 3, chocs = { { 0.24, 0.45 }, { 1.58, 0.4 }, { 2.3, 1 } },
+	gorge = { monde = 3.3, film = 3, chocs = { { 0.24, 0.45 }, { 1.58, 0.4 }, { 2.3, 1 } },
 		sons = { { 0.22, "contre", 1.2 }, { 0.8, "tension", 1.1 }, { 1.56, "rupture", 1.5 }, { 2.28, "sol", 1.7 }, { 2.3, "chute", 1.1 } },
 		corps = function(t)
 			local p = jouerPrises({ { 0, "libre" }, { 0.24, "tenu", true }, { 2.35, "tenu" }, { 2.7, "libre" } }, t)
@@ -1676,7 +1651,7 @@ UI.MORTS = {
 			return tomber(t, 1.98, base, pose, m, 0.34)
 		end },
 	-- Plaqué : levé, puis écrasé au sol. Il se penche sur lui, appuie, et attend que ça ne bouge plus.
-	lancer = { monde = 2.5, film = 2.9, chocs = { { 0.24, 0.4 }, { 0.72, 1.2 }, { 1.58, 0.8 } },
+	lancer = { monde = 3.2, film = 2.9, chocs = { { 0.24, 0.4 }, { 0.72, 1.2 }, { 1.58, 0.8 } },
 		sons = { { 0.22, "contre", 1.1 }, { 0.72, "choc", 2 }, { 0.74, "sol", 1.5 }, { 1.1, "tension", 0.9 }, { 1.58, "rupture", 1.6 }, { 1.6, "choc", 1.2 } },
 		corps = function(t, c)
 			local p = jouerPrises({ { 0, "libre" }, { 0.22, "tenu", true }, { 0.5, "tenu" }, { 0.72, "plaque", true }, { 1.86, "plaque" }, { 2.3, "libre" } }, t)
@@ -1709,7 +1684,7 @@ UI.MORTS = {
 			return tomber(t, 1.9, base, pose, m, 0.3)
 		end },
 	-- Emporté : fauché, pris par la patte, traîné en arrière. La lumière saute. Quand elle revient, il n'y a plus que lui.
-	ombre = { monde = 2.5, film = 2.7, noir = { 1.5, 2 }, chocs = { { 0.34, 1 }, { 0.68, 0.35 }, { 1.12, 0.45 } },
+	ombre = { monde = 3.1, film = 2.7, noir = { 1.5, 2 }, chocs = { { 0.34, 1 }, { 0.68, 0.35 }, { 1.12, 0.45 } },
 		sons = { { 0.3, "sol", 1.6 }, { 0.34, "chute", 1 }, { 0.66, "dechire", 0.9 }, { 1.1, "dechire", 1.1 }, { 1.52, "rupture", 1.4 }, { 1.72, "choc", 1.3 } },
 		corps = function(t)
 			local p = jouerPrises({ { 0, "libre" }, { 0.32, "traine", true }, { 1.6, "traine" }, { 1.75, "seul" }, { 2.5, "seul" } }, t)
@@ -1863,8 +1838,7 @@ UI.GICLEES = {
 	lancer = { { 0.72, 3, 7, 9 }, { 1.58, 5, 6, 4 } },
 	ombre = { { 0.34, 0, 6, 8 }, { 0.68, 2, 4, 3 }, { 1.12, 2, 4, 3 } },
 }
-function UI.gicler(genre, t, r, m)
-	local L = UI.GICLEES[genre]
+function UI.gicler(L, t, r, m)
 	while L[r.suite] and t >= L[r.suite][1] do
 		local q, buste = L[r.suite], r.modele.UpperTorso
 		r.suite += 1
@@ -1881,16 +1855,18 @@ function UI.gicler(genre, t, r, m)
 	end
 end
 -- L'image de la mise à mort à l'instant t. Rend la force du choc qui vient d'arriver, ou nil.
-function UI.executer(genre, t, r, m)
-	local M = UI.MORTS[genre]
+function UI.executer(genre, t, r, m, M) -- M : une autre chorégraphie, celle que voit le chasseur
+	M = M or UI.MORTS[genre]
 	local base, pose = M.proie(t, m, r)
 	r.poser(base, pose)
-	local visage = t > 1.62 and "Clin" or r.coups > 1 and "Douleur" or "Effroi"
-	if visage ~= r.visage then
-		r.visage = visage
-		Catalogue.grimacer(r.modele, visage)
+	local visage = t > (M.meurt or 1.62) and "Clin" or r.coups > 1 and "Cri" or "Effroi"
+	if visage == "Cri" and t * 2.3 % 1 < 0.22 then -- il reprend son souffle entre deux cris
+		visage = "Tremble"
 	end
-	UI.gicler(genre, t, r, m)
+	local dt = t - (r.vu or t)
+	r.vu = t
+	Catalogue.grimacer(r.modele, visage, dt)
+	UI.gicler(M.gicle or UI.GICLEES[genre], t, r, m)
 	if M.noir and t > M.noir[1] + 0.1 then
 		r.modele.Parent = nil -- emporté
 	end
@@ -1929,6 +1905,52 @@ end
 function UI.reste(fin)
 	return fin and { fin[1], CONFIG.pose(fin[2]) }
 end
+-- C'est fini. Il ne bouge plus, puis sa tête se tourne vers celui qui regarde : chaque témoin croit que c'est pour lui.
+function UI.epier(M, t, c)
+	local p = M.corps(t, c)
+	local k = douce(M.monde - 1.05, M.monde - 0.6, t)
+	if k > 0 and c and c.racine then
+		local v = c.racine.CFrame:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
+		local yaw = math.clamp(math.deg(math.atan2(-v.X, -v.Z)), -100, 100)
+		p.Waist = (p.Waist or CFrame.identity):Lerp(T(-6, yaw * 0.35), k)
+		p.Neck = (p.Neck or CFrame.identity):Lerp(T(2, yaw * 0.65, 16), k)
+	end
+	return p
+end
+-- La lumière du meurtre : basse, derrière eux vue d'ici. Deux silhouettes, et leurs ombres qui viennent jusqu'à toi. Les lampes de la pièce vacillent. Rend { suivre, finir }.
+local function eclairer(dossier, ici, qui)
+	local vers = (camera.CFrame.Position - ici) * Vector3.new(1, 0, 1)
+	vers = vers.Magnitude > 1 and vers.Unit or Vector3.zAxis
+	local pied = Instance.new("Part")
+	pied.Name, pied.Size, pied.Transparency, pied.Anchored, pied.CanCollide, pied.CanTouch, pied.CanQuery = "Lueur", Vector3.one * 0.2, 1, true, false, false, false
+	local r = workspace:Raycast(ici, -vers * 8)
+	pied.CFrame, pied.Parent = CFrame.new(r and r.Position + vers * 0.8 or ici - vers * 7), dossier
+	local l = Instance.new("PointLight")
+	l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = UI.COULOIRS[qui].fond:Lerp(rgb(255, 170, 110), qui == "bouffon" and 0 or 0.45), 30, 0, UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, pied
+	local lampes = {}
+	UI.meurtre = true -- les flammes ne vacillent plus toutes seules (Client)
+	for _, x in game:GetService("CollectionService"):GetTagged("Ombre") do
+		if x.Parent and x.Parent:IsA("BasePart") and (x.Parent.Position - ici).Magnitude < 38 then
+			lampes[x] = { x.Brightness, x.Brightness }
+		end
+	end
+	local function regler(k)
+		for x, b in lampes do
+			if x.Brightness == b[2] then -- l'alarme ou une coupure a pu passer par là : on n'y touche plus
+				x.Brightness = b[1] * k
+				b[2] = x.Brightness
+			end
+		end
+	end
+	return function(t, monde, choc)
+		local tient = UI.secousses and (math.noise(t * 14, 3.3) > 0.1 and 0.25 or 0.75) or 0.5
+		regler(t < monde - 1 and tient or 0.35)
+		l.Brightness = douce(0, 0.25, t) * (1 - douce(monde - 0.25, monde, t)) * (2.6 + choc * 2)
+	end, function()
+		regler(1)
+		UI.meurtre = nil
+	end
+end
 -- Chez les témoins : le chasseur prend la pose (attribut Pose, script Client), et ce double suit ses mains.
 function UI.assister(genre, chasseur, source, fin)
 	local M = UI.MORTS[genre]
@@ -1948,7 +1970,8 @@ function UI.assister(genre, chasseur, source, fin)
 	if arme and arme:IsA("BasePart") then
 		table.insert(lames, arme)
 	end
-	local t0, dits = os.clock(), 0
+	local suivre, finir = eclairer(dossier, Vector3.new(chasseur.HumanoidRootPart.Position.X, r.sol + 1.4, chasseur.HumanoidRootPart.Position.Z), UI.COULOIRS[chasseur:GetAttribute("Chasseur") or ""] and chasseur:GetAttribute("Chasseur") or "cerf")
+	local t0, dits, frappe, vu = os.clock(), 0, -9, false
 	while os.clock() - t0 < M.monde and chasseur:IsDescendantOf(workspace) do
 		local t, m = os.clock() - t0, UI.prises(chasseur)
 		if not m then
@@ -1959,8 +1982,22 @@ function UI.assister(genre, chasseur, source, fin)
 			p.LocalTransparencyModifier = 1
 		end
 		local choc = UI.executer(genre, t, r, m)
+		if choc then
+			frappe = t
+			if choc > 0.7 then -- le plafond le sent passer
+				local haut = workspace:Raycast(chasseur.Head.Position, HAUT * 14)
+				if haut then
+					UI.poussiere(dossier, haut.Position - HAUT * 0.3, 8, 1.4, rgb(150, 144, 134), 1.6)
+				end
+			end
+		end
+		suivre(t, M.monde, math.max(1 - (t - frappe) / 0.3, 0))
+		if t > M.monde - 0.95 and not vu then -- il a fini. Il t'a senti
+			vu = true
+			UI.bruitage("souffle", 1.7, chasseur.Head)
+		end
 		if choc and UI.trembler then
-			UI.trembler(choc * 0.5 * math.clamp(1 - (camera.CFrame.Position - chasseur.Head.Position).Magnitude / 45, 0, 1))
+			UI.trembler(choc * 0.7 * math.clamp(1 - (camera.CFrame.Position - chasseur.Head.Position).Magnitude / 45, 0, 1))
 		end
 		if M.noir then
 			UI.eteindre(UI.noirceur(M, t) * math.clamp(1.5 - (camera.CFrame.Position - chasseur.Head.Position).Magnitude / 45, 0, 1))
@@ -1972,6 +2009,7 @@ function UI.assister(genre, chasseur, source, fin)
 		task.wait()
 	end
 	UI.eteindre(0)
+	finir()
 	for _, p in lames do
 		p.LocalTransparencyModifier = 0
 	end
@@ -2008,7 +2046,8 @@ local function plateau(qui)
 	P.flou, P.teinte = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect")
 	P.flou.Name, P.flou.Size, P.flou.Parent = "Peur", 0, Lighting
 	P.teinte.Name, P.teinte.Contrast, P.teinte.Saturation, P.teinte.TintColor, P.teinte.Parent = "Peur", 0.26, c.sat, c.teinte, Lighting
-	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
+	local avant, cachees = { ExposureCompensation = Lighting.ExposureCompensation, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
+	Lighting.ExposureCompensation = 0 -- déjà réglée pour l'ombre
 	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(15, 14, 20), rgb(15, 14, 20), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend
 	for _, g in ecran:GetChildren() do -- ni temps, ni poche : rien entre lui et toi
 		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" and g.Name ~= "Noir" and g.Name ~= "Journal" and g.Name ~= "Passage" and g.Name ~= "Secours" then
@@ -2154,7 +2193,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		end
 		UI.visage(visages, 0)
 		local PAS = { LeftHip = 1, RightHip = -1, LeftShoulder = -0.8, RightShoulder = 0.8 }
-		for _, pas in UI.PEURS[UI.peur()](qui) do -- avant le cri
+		for _, pas in UI.PEURS[UI.essai or "complet"](qui) do -- avant le cri
 			if doux and pas.noir then
 				pas.d = math.max(pas.d, 0.3) -- jamais de clignotement rapide
 			end
@@ -2533,24 +2572,37 @@ function UI.expression(c, t, dt)
 		c.ravi = t + 1.4 -- il vient d'empocher une grosse pièce
 	end
 	c.pocheVue = poche
-	local peur = c.peur or 0
+	local peur, v = c.peur or 0, c.v or 0
+	local proche = peur > 0.55 and c.menace ~= nil
+	if proche then
+		c.terreur = (c.terreur or 0) + dt
+	elseif peur < 0.12 and (c.terreur or 0) > 0 then -- il l'a semé : il souffle, les yeux fermés
+		c.soulage, c.terreur = c.terreur > 0.8 and t + 1.7 or 0, 0
+	end
+	if t > (c.clin or 0) then
+		c.clin = t + (peur > 0.2 and 1 or 2) + math.random() * (peur > 0.2 and 2 or 4)
+	end
+	local cligne = c.clin - t < 0.13
 	if statut and statut ~= "actif" then
 		return "Douleur"
 	elseif t < (c.sursaut or 0) then
 		return "Surprise"
-	elseif peur > 0.55 and c.menace then
-		return "Effroi"
+	elseif proche then -- il hurle par vagues ; entre deux, la bouche lui tremble
+		local u = (c.terreur or 0) % 2.6
+		return u < 0.75 and "Cri" or u > 2.2 and "Tremble" or "Effroi"
 	elseif peur > 0.2 then
-		return "Peur"
+		return cligne and "PeurClin" or math.noise(t * 2.4, 5.7) > 0.12 and "Tremble" or "Peur"
 	elseif j and j:GetAttribute("Danse") or c.mime or c.emote and c.emote.IsPlaying or t < (c.ravi or 0) then
 		return "Content"
+	elseif t < (c.soulage or 0) then
+		return "Soulage"
 	elseif c.halete then
 		return "Souffle"
+	elseif v > 17 then
+		return cligne and "Clin" or "Effort"
 	end
-	if t > (c.clin or 0) then
-		c.clin = t + 2 + math.random() * 4
-	end
-	return c.clin - t < 0.13 and "Clin" or "Calme"
+	local oeil = cligne and 0 or math.noise(t * 0.55, (c.graine or 0) + 9.1) -- au calme, ses yeux vont voir à gauche, à droite
+	return cligne and "Clin" or oeil > 0.24 and "RegardG" or oeil < -0.24 and "RegardD" or "Calme"
 end
 -- Montre, parmi les visages sculptés, celui dont la gueule est ouverte comme demandé (0 fermée, 1 béante).
 function UI.visage(visages, ouvre)
@@ -2640,7 +2692,7 @@ function UI.vivant(p, c, t, pas)
 	local bouche = 0 -- pendant une mise à mort, c'est elle qui dit de combien sa gueule s'ouvre
 	if mort then
 		local depuis = workspace:GetServerTimeNow() - (c.joueur:GetAttribute("PoseA") or 0)
-		bouche = depuis < mort.monde and select(3, mort.corps(depuis)) or 0
+		bouche = depuis < mort.monde and math.max(select(3, mort.corps(depuis)), 0.55 * UI.gestes.douce(mort.monde - 0.8, mort.monde - 0.5, depuis)) or 0
 		ouvert = math.max(ouvert, bouche * 36)
 	end
 	local crie, depuis = c.fixe > 0.3 or t - (c.coup or -9) < 1.3 or (c.v or 0) > 19, t - (c.coup or -9)

@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 local Lighting = game:GetService("Lighting")
 
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")) -- tous les réglages, prix et numéros de produits
-local LUMINOSITE = 1.6
+local LUMINOSITE = 1.1
 local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" } -- quatre voix (Cris, Config.luau), et quatre teintes pour les copains de l'ordinateur ; les joueurs ont tous le corps RATON, à la couleur de leur combinaison
 local RATON = "Brain"
 local HUB = CONFIG.Hub
@@ -2198,12 +2198,13 @@ task.spawn(function()
 end)
 
 -- Nuit bleue dehors, pénombre chaude dedans. Mode réaliste : chaque lampe projette de vraies ombres et se reflète sur le métal et le parquet.
-Lighting.GlobalShadows, Lighting.ShadowSoftness = true, 0.85
+Lighting.GlobalShadows, Lighting.ShadowSoftness = true, 0.4
 Lighting.ClockTime = 0.4
 Lighting.GeographicLatitude = 62 -- soleil face à la façade
 Lighting.Brightness = LUMINOSITE
-Lighting.Ambient = rgb(56, 60, 80) -- le hall ; chaque lieu a la sienne (Ambiances)
-Lighting.OutdoorAmbient = rgb(92, 88, 134)
+Lighting.Ambient = rgb(36, 39, 54) -- le hall ; chaque lieu a la sienne (Ambiances)
+Lighting.ExposureCompensation = -0.25
+Lighting.OutdoorAmbient = rgb(62, 60, 96)
 Lighting.EnvironmentDiffuseScale = 0.35
 Lighting.EnvironmentSpecularScale = 0.6
 local function effet(classe)
@@ -2221,9 +2222,9 @@ atmo.Decay = rgb(58, 38, 88)
 atmo.Glare = 0
 atmo.Haze = 1.7
 local bloom = effet("BloomEffect")
-bloom.Intensity = 0.55
+bloom.Intensity = 0.32
 bloom.Size = 30
-bloom.Threshold = 1.5
+bloom.Threshold = 1.9
 local cc = effet("ColorCorrectionEffect")
 cc.Contrast = 0.08
 cc.Saturation = 0.04
@@ -3063,7 +3064,11 @@ do
 			end
 			return
 		elseif quoi == "pret" then -- au hall : inutile d'attendre la fin du compte à rebours pour moi
-			joueur:SetAttribute("Pret", valeur == true and joueur:GetAttribute("EnFile") or nil)
+			if valeur == true and libre(joueur) then
+				etat[joueur].accueilli = true
+				joueur:SetAttribute("EnFile", true)
+			end
+			joueur:SetAttribute("Pret", valeur == true or nil)
 			return
 		elseif quoi == "frapper" then
 			frapper(joueur, valeur)

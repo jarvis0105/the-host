@@ -50,14 +50,14 @@ local CONFIG = {
 	},
 	-- La lumière de chaque lieu, en partie (les ratons n'ont pas de lampe : elle doit suffire) : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(54, 54, 70), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chateau = { ambiante = Color3.fromRGB(47, 53, 86), contraste = 0.22, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
-		backrooms = { ambiante = Color3.fromRGB(68, 65, 42), contraste = 0.23, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(34, 32, 16) } },
+		manoir = { ambiante = Color3.fromRGB(40, 40, 52), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
+		chateau = { ambiante = Color3.fromRGB(35, 39, 64), contraste = 0.22, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
+		backrooms = { ambiante = Color3.fromRGB(50, 48, 31), contraste = 0.23, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(34, 32, 16) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		reception = { ambiante = Color3.fromRGB(58, 52, 58), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
-		cloitre = { ambiante = Color3.fromRGB(50, 59, 92), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
-		bassins = { ambiante = Color3.fromRGB(84, 94, 90), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(122, 136, 128) } },
-		hotel = { ambiante = Color3.fromRGB(58, 47, 38), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(30, 21, 16) } },
+		reception = { ambiante = Color3.fromRGB(43, 38, 43), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
+		cloitre = { ambiante = Color3.fromRGB(37, 44, 68), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
+		bassins = { ambiante = Color3.fromRGB(62, 70, 67), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(122, 136, 128) } },
+		hotel = { ambiante = Color3.fromRGB(43, 35, 28), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(30, 21, 16) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -93,8 +93,8 @@ local CONFIG = {
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
 	Lampes = {
-		manoir = { une = 4, reste = 0.4, force = 1.5, portee = 1.25 },
-		chateau = { une = 4, reste = 0.4, force = 1.5, portee = 1.25 }, backrooms = { une = 2, reste = 0.25, force = 1.3, portee = 1.1 },
+		manoir = { une = 4, reste = 0.4, force = 1.25, portee = 1.15 },
+		chateau = { une = 4, reste = 0.4, force = 1.25, portee = 1.15 }, backrooms = { une = 2, reste = 0.25, force = 1.05, portee = 1.1 },
 	},
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
@@ -292,7 +292,7 @@ local CONFIG = {
 	DureeCapture = 7, -- le jumpscare, puis la mise à mort
 	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. gorge : étranglé à bout de bras ; lancer : plaqué au sol ; ombre : traîné dans le noir, il ne reste rien. DureeMises : secondes pendant lesquelles le chasseur ne bouge pas ; les mêmes que `monde` dans UI.MORTS.
 	Mises = { cerf = { "gorge", "gorge", "lancer", "ombre" }, bouffon = { "lancer", "gorge", "ombre" }, creature = { "ombre", "ombre", "gorge", "lancer" } },
-	DureeMises = { gorge = 2.7, lancer = 2.5, ombre = 2.5 },
+	DureeMises = { gorge = 3.3, lancer = 3.2, ombre = 3.1 },
 	-- Pourquoi on s'est fait prendre : ce que le serveur a vraiment constaté, en une ligne, une fois debout ou spectateur. Rien si on ne sait pas.
 	Causes = {
 		course = "Il t'a entendu courir", marche = "Il a entendu tes pas", latte = "Une latte a craqué sous toi", tiroir = "Il t'a entendu fouiller", porte = "Il a entendu une porte",
@@ -446,7 +446,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
-CONFIG.Chateau3D = 0 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
+CONFIG.Chateau3D = 85686060887434 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
 CONFIG.Manoir3D = 132691033364026 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.

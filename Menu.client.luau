@@ -1704,11 +1704,11 @@ local function entete(parent, mot, y) -- un petit titre entre deux filets
 	return UI.haut(texte(parent, mot, UDim2.fromOffset(90, 14), UDim2.new(0.5, -45, 0, y), 13, P.DOUX, UI.CORPS))
 end
 local function jeSuisPret()
-	if not joueur:GetAttribute("EnFile") then
-		action:FireServer("file", true)
-	elseif tableau:GetAttribute("Depart") then
-		action:FireServer("pret", joueur:GetAttribute("Pret") ~= true)
+	if tableau:GetAttribute("EnManche") then
+		return
 	end
+	UI.son(9120299506, 0.35)
+	action:FireServer("pret", joueur:GetAttribute("Pret") ~= true) -- le serveur remet aussi dans la file ; compte à rebours ou pas, c'est noté
 end
 local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24), UDim2.fromOffset(712, 86), 1.55, UDim2.new(0.5, 0, 1, -8))
 local dock = panneau(bas, UDim2.fromScale(1, 1), UDim2.new())
@@ -2062,15 +2062,38 @@ end)
 local K = Enum.KeyCode
 local contexte = Instance.new("InputContext")
 contexte.Name, contexte.Parent = "TrashBanditsMenu", ReplicatedStorage
-local function touche(nom, ...)
-	local a = Instance.new("InputAction")
-	a.Name = nom
-	for _, k in { ... } do
-		local lien = Instance.new("InputBinding")
-		lien.KeyCode, lien.Parent = k, a
+-- Une touche écrite à l'écran doit marcher à coup sûr. Avec `faire`, elle arrive par deux chemins, l'action de Roblox et la touche brute, que rien ne peut avaler ; le premier arrivé compte.
+local touche
+do
+	local brutes = {}
+	touche = function(nom, faire, ...)
+		local a, derniere, par = Instance.new("InputAction"), -1, nil
+		a.Name = nom
+		local function agir(chemin)
+			if (chemin == par or os.clock() - derniere > 0.15) and not UserInputService:GetFocusedTextBox() then
+				derniere, par = os.clock(), chemin
+				faire()
+			end
+		end
+		for _, k in { ... } do
+			local lien = Instance.new("InputBinding")
+			lien.KeyCode, lien.Parent = k, a
+			brutes[k] = faire and agir
+		end
+		if faire then
+			a.Pressed:Connect(function()
+				agir("action")
+			end)
+		end
+		a.Parent = contexte
+		return a
 	end
-	a.Parent = contexte
-	return a
+	UserInputService.InputBegan:Connect(function(i)
+		local bavarde = game:GetService("TextChatService"):FindFirstChildOfClass("ChatInputBarConfiguration")
+		if brutes[i.KeyCode] and not (bavarde and bavarde.IsFocused) then -- écrire dans le chat n'est pas appuyer
+			brutes[i.KeyCode]("touche")
+		end
+	end)
 end
 
 ---------------------------------------------------------------- Pause : la partie continue derrière
@@ -2135,7 +2158,7 @@ pauseBouton = bouton(hub, "", C.CUIR, UDim2.fromOffset(52, 52), UDim2.fromOffset
 end, "reglages")
 majTactile()
 
-touche("Menu", K.M, K.ButtonSelect).Pressed:Connect(function()
+touche("Menu", function()
 	if ouverte then
 		fermer()
 	elseif joueur:GetAttribute("EnPartie") then
@@ -2143,33 +2166,36 @@ touche("Menu", K.M, K.ButtonSelect).Pressed:Connect(function()
 	else
 		ouvrir("raton")
 	end
-end)
+end, K.M, K.ButtonSelect)
 for lettre, page in { I = "inventaire", G = "boutique", T = "quetes", P = "raton" } do -- au hall seulement : en partie, `ouvrir` refuse
-	touche("Page" .. lettre, K[lettre]).Pressed:Connect(function()
-		if accueil.Visible and not UserInputService:GetFocusedTextBox() then
+	touche("Page" .. lettre, function()
+		if accueil.Visible then
 			basculerPage(page)
 		end
-	end)
+	end, K[lettre])
 end
 for n, code in { K.One, K.Two, K.Three, K.Four, K.Five, K.Six, K.Seven } do
-	touche("Onglet" .. n, code).Pressed:Connect(function()
-		if ouverte and choixOnglet and not UserInputService:GetFocusedTextBox() then
+	touche("Onglet" .. n, function()
+		if ouverte and choixOnglet then
 			choixOnglet(n)
 		end
-	end)
+	end, code)
 end
-touche("Pret", K.R).Pressed:Connect(function()
-	if accueil.Visible and not ouverte and not UserInputService:GetFocusedTextBox() then
+touche("Pret", function()
+	if accueil.Visible then
+		if ouverte then -- une fenêtre ouverte retenait le départ, et la touche ne faisait rien
+			fermer()
+		end
 		jeSuisPret()
 	end
-end)
-touche("Regarder", K.L, K.ButtonL1).Pressed:Connect(function()
+end, K.R)
+touche("Regarder", function()
 	local oui = joueur:GetAttribute("Regarde") == true
-	if oui or accueil.Visible and tableau:GetAttribute("EnManche") and not UserInputService:GetFocusedTextBox() then
+	if oui or accueil.Visible and tableau:GetAttribute("EnManche") then
 		joueur:SetAttribute("Regarde", not oui or nil)
 	end
-end)
-local voix = touche("Parler", K.V, K.ButtonR3)
+end, K.L, K.ButtonL1)
+local voix = touche("Parler", nil, K.V, K.ButtonR3)
 voix.StateChanged:Connect(function()
 	parler = voix:GetState() == true
 	majMicro()

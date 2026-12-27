@@ -121,7 +121,15 @@ VISAGES=dict(
  Effroi=dict(oeil=(.058,.046),iris=.0155,sourcil=(1.672,1.655,1.612),bouche=(.048,-.010,.022,.066),dents=.2),
  Souffle=dict(oeil=(.018,.030),iris=.0255,sourcil=(1.622,1.612,1.588),bouche=(.036,-.004,.018,.030),dents=.0),
  Content=dict(oeil=(-1,0),iris=0,sourcil=(1.618,1.638,1.615),bouche=(.066,.024,.004,.040),dents=.42),
- Douleur=dict(oeil=(-2,0),iris=0,sourcil=(1.590,1.602,1.612),bouche=(.058,-.018,.022,.016),dents=1,larme=1))
+ Douleur=dict(oeil=(-2,0),iris=0,sourcil=(1.590,1.602,1.612),bouche=(.058,-.018,.022,.016),dents=1,larme=1),
+ # version 98 : ce qui fait vivre le visage entre deux grandes expressions
+ RegardG=dict(oeil=(.034,.029),iris=.0265,vers=-.020,sourcil=(1.606,1.616,1.598),bouche=(.046,-.006,0,0)),
+ RegardD=dict(oeil=(.034,.029),iris=.0265,vers=.020,sourcil=(1.606,1.616,1.598),bouche=(.046,-.006,0,0)),
+ PeurClin=dict(oeil=(0,0),iris=0,sourcil=(1.640,1.626,1.590),bouche=(.060,-.020,.012,.004),dents=.5),
+ Tremble=dict(oeil=(.049,.038),iris=.0190,vers=.005,sourcil=(1.656,1.636,1.590),bouche=(.052,-.027,.010,.009),dents=1),
+ Cri=dict(oeil=(-2,0),iris=0,sourcil=(1.588,1.606,1.622),bouche=(.054,-.006,.026,.082),dents=.17),
+ Soulage=dict(oeil=(0,0),iris=0,sourcil=(1.632,1.618,1.592),bouche=(.024,0,.009,.013)),
+ Effort=dict(oeil=(.027,.026),iris=.0245,sourcil=(1.584,1.606,1.612),bouche=(.046,-.012,.012,.008),dents=1))
 def visages():
     X0,Y0,L=.100,1.530,.050
     for nom,q in VISAGES.items():
@@ -129,7 +137,7 @@ def visages():
         for s_ in(1,-1):
             g=lambda F,s_=s_:(lambda x:F(x*s_));B=lambda z,x0,x1,H,Q,h,n=8,m=3:bande_(nom,z,*sorted((x0*s_,x1*s_)),g(H),g(Q),h,n,m)
             if a>0:
-                B('Blanc',X0-L,X0+L,ha,ba,.005,9);c=X0-.004;i=q['iris'];yc=Y0+(a-b)*.35
+                B('Blanc',X0-L,X0+L,ha,ba,.005,9);c=X0-.004+s_*q.get('vers',0);i=q['iris'];yc=Y0+(a-b)*.35
                 B('Iris',c-i,c+i,lambda x:np.minimum(yc+i*1.12*rond((x-c)/i),ha(x)),lambda x:np.maximum(yc-i*1.12*rond((x-c)/i),ba(x)),.0075,7)
                 e=i*.34;B('Reflet',c-e+s_*.4*i,c+e+s_*.4*i,lambda x:yc+i*.42+e*rond((x-c-s_*.4*i)/e),lambda x:yc+i*.42-e*rond((x-c-s_*.4*i)/e),.0095,5,2)
                 B('Cil',X0-L-.004,X0+L+.007,lambda x:ha(np.clip(x,X0-L,X0+L))+.0075,lambda x:ha(np.clip(x,X0-L,X0+L))-.004,.0085,9,2)
@@ -140,7 +148,7 @@ def visages():
                 if a==-2:B('Cil',X0+.012,X0+L+.006,lambda x:Y0-.016-.35*(x-X0-.012)+.004,lambda x:Y0-.016-.35*(x-X0-.012)-.004,.006,4,2) # la paupière du bas, serrée
             i,j,k=q['sourcil'];p=lambda x:np.clip((x-.045)/.112,0,1);l=lambda x:i*(1-p(x))*(1-2*p(x))+4*j*p(x)*(1-p(x))+k*p(x)*(2*p(x)-1)
             B('Sourcil',.045,.157,lambda x:l(x)+.0125*(1-.55*p(x)),lambda x:l(x)-.0125*(1-.55*p(x)),.008,7,2)
-            if q.get('larme'):B('Larme',X0+.004,X0+.022,lambda x:0*x+Y0-.02,lambda x:Y0-.125-.012*rond((x-X0-.013)/.009),.006,5,4)
+            if q.get('larme'):B('Larme',X0+.009,X0+.017,lambda x:0*x+Y0-.02,lambda x:Y0-.125-.012*rond((x-X0-.013)/.009),.006,5,4)
         w,c,h,b=q['bouche'];y=1.338;m=lambda x:y+c*(x/w)**2
         if h+b>0:
             H=lambda x:m(x)+h*rond(x/w)**.8;B=lambda x:m(x)-b*rond(x/w)**.8

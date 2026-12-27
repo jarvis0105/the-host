@@ -62,12 +62,12 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 	end
 end
 UI.essai = nil
-local vus, avant = {}, "x"
-for _ = 1, 300 do
-	local x = UI.peur()
-	assert(x ~= avant, "deux fois de suite la meme")
-	avant = x
-	vus[x] = true
+-- quatre temps, toujours : au bout du couloir, tout près, puis le saut et la gueule (UI.jumpscare)
+local L, vus = UI.PEURS.complet("cerf"), {}
+for _, p in L do
+	if not p.noir and not p.vide then
+		table.insert(vus, p.z)
+	end
 end
-assert(vus.charge and vus.disparu and vus.nu, "peurs jamais tirees")`,M.scr);
+assert(#vus == 2 and vus[1] > 50 and vus[2] < 10, "il manque un temps")`,M.scr);
 for(const x of fautes)console.log("RATE",x);console.log(fautes.size||!vus?"RATE":"TOUT BON : jumpscares");process.exit(fautes.size||!vus?1:0)

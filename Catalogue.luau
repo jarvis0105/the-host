@@ -1737,23 +1737,49 @@ local GRIMACES = {
 	Effroi = { JawDrop = 1, ["*InnerBrowRaiser"] = 1, ["*LipStretcher"] = 0.5, ["*EyeUpperLidRaiser"] = 1 }, Souffle = { JawDrop = 0.35, ["*InnerBrowRaiser"] = 0.5, ["*EyeClosed"] = 0.35 },
 	Content = { JawDrop = 0.25, ["*LipCornerPuller"] = 1, ["*CheekRaiser"] = 0.8, ["*OuterBrowRaiser"] = 0.4 }, Douleur = { JawDrop = 0.3, ["*EyeClosed"] = 0.9, ["*BrowLowerer"] = 1, ["*LipStretcher"] = 1, ["*LipCornerDown"] = 0.6 },
 }
-local REGLAGES = { "JawDrop", "*EyeClosed", "*InnerBrowRaiser", "*OuterBrowRaiser", "*EyeUpperLidRaiser", "*BrowLowerer", "*LipCornerDown", "*LipCornerPuller", "*LipStretcher", "*CheekRaiser" }
-local mines = setmetatable({}, { __mode = "k" }) -- [FaceControls] = l'expression déjà posée
--- Le visage du survivant : une pièce par expression (Calme, Clin, Surprise, Peur, Effroi, Souffle, Content, Douleur ; VISAGES dans survivant.py), une seule visible.
-function C.grimacer(corps, nom)
+for nom, g in { -- version 98 : ce qui vit entre deux grandes expressions
+	RegardG = { EyesLookLeft = 0.75, ["*OuterBrowRaiser"] = 0.15 }, RegardD = { EyesLookRight = 0.75, ["*OuterBrowRaiser"] = 0.15 },
+	PeurClin = { JawDrop = 0.12, ["*EyeClosed"] = 1, ["*InnerBrowRaiser"] = 0.8, ["*LipCornerDown"] = 0.8, ["*LipStretcher"] = 0.5 },
+	Tremble = { JawDrop = 0.24, ["*InnerBrowRaiser"] = 1, ["*LipCornerDown"] = 1, ["*LipStretcher"] = 0.9, ["*EyeUpperLidRaiser"] = 0.9 },
+	Cri = { JawDrop = 1, ["*EyeClosed"] = 0.75, ["*BrowLowerer"] = 0.9, ["*LipStretcher"] = 0.8, ["*CheekRaiser"] = 1, ["*UpperLipRaiser"] = 0.8 },
+	Soulage = { JawDrop = 0.22, ["*EyeClosed"] = 0.8, ["*InnerBrowRaiser"] = 0.6 },
+	Effort = { JawDrop = 0.16, ["*BrowLowerer"] = 0.8, ["*LipStretcher"] = 0.7, ["*EyeClosed"] = 0.2 },
+} do
+	GRIMACES[nom] = g
+end
+local REGLAGES = { "JawDrop", "EyesLookLeft", "EyesLookRight", "*EyeClosed", "*InnerBrowRaiser", "*OuterBrowRaiser", "*EyeUpperLidRaiser", "*BrowLowerer", "*LipCornerDown", "*LipCornerPuller", "*LipStretcher", "*CheekRaiser", "*UpperLipRaiser" }
+-- Une tête sculptée d'avant la version 98 n'a que huit visages : le plus proche.
+local PROCHE = { RegardG = "Calme", RegardD = "Calme", PeurClin = "Clin", Tremble = "Peur", Cri = "Effroi", Soulage = "Clin", Effort = "Souffle" }
+local mines = setmetatable({}, { __mode = "k" }) -- [FaceControls] = les réglages déjà posés
+-- Le visage du survivant : une pièce par expression (VISAGES dans survivant.py), une seule visible. dt : sur une tête d'avatar, on glisse d'une expression à l'autre au lieu de sauter, et rien n'est jamais tout à fait immobile.
+function C.grimacer(corps, nom, dt)
 	local details = corps:FindFirstChild("Details")
 	local tete = details and details:FindFirstChild("TeteAvatar")
 	local traits = tete and tete:FindFirstChildOfClass("FaceControls")
-	if traits and mines[traits] ~= nom then
-		mines[traits] = nom
-		for _, r in REGLAGES do
-			local v = GRIMACES[nom][r] or 0
-			if r:sub(1, 1) == "*" then
-				traits["Left" .. r:sub(2)], traits["Right" .. r:sub(2)] = v, v
-			else
-				traits[r] = v
+	if traits then
+		local pose, g, t = mines[traits] or {}, GRIMACES[nom], os.clock()
+		local neuf = mines[traits] == nil or not dt
+		mines[traits] = pose
+		for k, r in REGLAGES do
+			local v = g[r] or 0
+			if dt and r ~= "*EyeClosed" and v > 0 then
+				v *= 1 + 0.16 * math.noise(t * (g["*InnerBrowRaiser"] and 7 or 1.3), k * 2.7) -- la peur fait trembler la bouche et les sourcils
+			end
+			local avant = pose[r] or 0
+			v = neuf and v or avant + (v - avant) * math.min(dt * (r == "*EyeClosed" and 26 or 9), 1)
+			if neuf or math.abs(v - avant) > 0.004 then
+				v = math.clamp(v, 0, 1)
+				pose[r] = v
+				if r:sub(1, 1) == "*" then
+					traits["Left" .. r:sub(2)], traits["Right" .. r:sub(2)] = v, v
+				else
+					traits[r] = v
+				end
 			end
 		end
+	end
+	if details and PROCHE[nom] and not details:FindFirstChild(nom) then
+		nom = PROCHE[nom]
 	end
 	for _, p in details and details:GetChildren() or {} do
 		if p:GetAttribute("Zone") == "Visage" then

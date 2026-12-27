@@ -3,7 +3,7 @@ process.env.SANS_TICS="1"; // les tics cassent la tête d'un coup, exprès : ici
 const{M,g,mk,modeles,dire,tic,fin}=await import("./banc.mjs");
 const V=M.V,CF=M.CF,cam=M.workspace.pr.CurrentCamera;
 const j=new M.Inst("Player");j.pr.Name="Ana";j.pr.UserId=5;const pj=mk("Model","Ana",M.workspace),hj=mk("Part","HumanoidRootPart",pj);hj.pr.CFrame=new CF(new V(-9,4,-12));hj.pr.Position=hj.pr.CFrame.p;j.pr.Character=pj;
-M.hooks.joueurs=[g.joueur,j];M.Inst.prototype.GetPlayerByUserId=i=>[g.joueur,j].find(x=>x.pr.UserId===i);
+M.hooks.joueurs=[g.joueur,j];M.Inst.prototype.GetPlayerFromCharacter=c=>[g.joueur,j].find(x=>x.pr.Character===c);M.Inst.prototype.GetPlayerByUserId=i=>[g.joueur,j].find(x=>x.pr.UserId===i);
 g.joueur.pr.UserId=9;g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","intrus");g.joueur.SetAttribute("Statut","actif");cam.pr.CFrame=new CF(new V(0,5,14));
 for(const qui of["cerf","creature","bouffon"]){
  const bot=mk("Model","CerfBot",M.workspace),h=mk("Part","HumanoidRootPart",bot);bot.AddTag("CerfBot");h.pr.CFrame=new CF(new V(0,4,0));h.pr.Position=h.pr.CFrame.p;h.pr.Anchored=false;h.pr.AssemblyLinearVelocity=new V();

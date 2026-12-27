@@ -2603,7 +2603,10 @@ function survivants.demander(joueur) -- rend vrai si la tête est prête
 						x.Color3 = TEINT
 					end
 				end
-				p.Material, p.Reflectance = p.Material == Enum.Material.Neon and Enum.Material.SmoothPlastic or p.Material, 0
+				p.Reflectance = 0
+				if p.Material == Enum.Material.Neon then
+					p.Material = Enum.Material.SmoothPlastic
+				end
 				p.Color = Color3.new(p.Color.R * TEINT.R, p.Color.G * TEINT.G, p.Color.B * TEINT.B)
 				p.Name = p == tete and "TeteAvatar" or "PorteTete"
 				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, false, true

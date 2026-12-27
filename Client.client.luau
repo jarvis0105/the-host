@@ -128,7 +128,7 @@ end
 local support = piece(Vector3.one * 0.2, PAPIER, nil, nil, camera)
 support.Transparency = 1
 local lueur = Instance.new("PointLight")
-lueur.Range, lueur.Brightness, lueur.Color, lueur.Shadows, lueur.Parent = 30, 0.75, rgb(196, 208, 236), false, support
+lueur.Range, lueur.Brightness, lueur.Color, lueur.Shadows, lueur.Parent = 24, 0.5, rgb(196, 208, 236), false, support
 
 -- Chaque modèle tenu en main : { taille, couleur, décalage, matériau, forme }. L'avant est -Z.
 local TOURNE = CFrame.Angles(0, math.rad(90), 0)
@@ -382,9 +382,15 @@ local POSES = {
 		local jete = math.clamp((t - 0.7) / 0.15, 0, 1)
 		return { Waist = A(-10 + jete * 22, jete * 25), Neck = A(6), LeftShoulder = A(92 + jete * 80, 0, 6 + math.sin(t * 26) * 7 * (1 - jete)), LeftElbow = A(18 + jete * 50) }
 	end, CFrame.new(0.5, -1.2, 0) },
-	mort_gorge = { UI.MORTS.gorge.monde, UI.MORTS.gorge.corps }, -- les mises à mort (UI.MORTS)
-	mort_lancer = { UI.MORTS.lancer.monde, UI.MORTS.lancer.corps },
-	mort_ombre = { UI.MORTS.ombre.monde, UI.MORTS.ombre.corps },
+	mort_gorge = { UI.MORTS.gorge.monde, function(t, c)
+		return UI.epier(UI.MORTS.gorge, t, c)
+	end }, -- les mises à mort (UI.MORTS)
+	mort_lancer = { UI.MORTS.lancer.monde, function(t, c)
+		return UI.epier(UI.MORTS.lancer, t, c)
+	end },
+	mort_ombre = { UI.MORTS.ombre.monde, function(t, c)
+		return UI.epier(UI.MORTS.ombre, t, c)
+	end },
 	victoire = { math.huge, UI.triompher },
 	boude = { math.huge, function(t) -- en cage : bras croisés, il tape du pied et fait non de la tête
 		return { Waist = A(-8), Neck = A(-16, math.sin(t * 2.2) * 26), LeftShoulder = A(42, 0, 30), RightShoulder = A(52, 0, -30), LeftElbow = A(96), RightElbow = A(88), RightAnkle = A(math.max(math.sin(t * 9), 0) * 24) }
@@ -2282,16 +2288,163 @@ function EFFETS.leurre(position)
 	p:Destroy()
 end
 -- Le joueur chasseur voit la mise à mort au bout de ses propres bras, dans la vraie pièce, avec sa lumière et ses ombres. La caméra suit le geste : elle plonge avec le corps, encaisse les chocs.
-local REGARDS = { -- { instant, hauteur du regard en degrés, champ }
-	gorge = { { 0, 0, 64 }, { 0.26, -10, 56 }, { 1.5, -6, 44 }, { 1.62, -8, 58 }, { 1.98, -10, 58 }, { 2.32, -44, 62 }, { 2.7, -6, 66 } },
-	lancer = { { 0, 0, 64 }, { 0.24, -10, 58 }, { 0.5, -4, 60 }, { 0.74, -50, 56 }, { 1.5, -48, 46 }, { 1.62, -50, 58 }, { 2.05, -44, 60 }, { 2.5, -4, 66 } },
-	ombre = { { 0, 0, 64 }, { 0.34, -46, 58 }, { 1, -42, 56 }, { 1.45, -44, 50 }, { 1.7, -6, 62 }, { 2.5, 0, 66 } },
-}
+-- Lui voit autre chose que les copains : un corps à corps à deux mains, le visage de sa proie plein l'écran (demande du créateur, 97.1). Rien ne se détache, ni chair ni plaie : règle de Roblox.
+-- Mêmes champs que UI.MORTS, plus regards : { instant, hauteur du regard en degrés, champ, de combien il se baisse }. Même durée, même endroit où le corps reste.
+-- Tout se place depuis son oeil (m.oeil) ; mains(t, m, r) dit où vont ses poignets et vers où pointent ses doigts, et EFFETS.saisir y amène les bras.
+do
+	local g = UI.gestes
+	local T, douce, sec, HAUT = g.T, g.douce, g.sec, Vector3.yAxis
+	local REPOS = { Waist = T(-7), LeftShoulder = T(40, 0, -10), RightShoulder = T(40, 0, 10), LeftElbow = T(50), RightElbow = T(50) }
+	local function corps(t, ouvre)
+		return g.meler(REPOS, {}, 0), 0, ouvre
+	end
+	local function tendu(t, force) -- il agrippe les poignets qui le serrent : ses bras viennent vers toi
+		local p, s = g.lutter(t, force), math.sin(t * 15) * force
+		p.LeftShoulder, p.RightShoulder, p.LeftElbow, p.RightElbow = T(84 + s * 8, 0, 20), T(80 - s * 9, 0, -20), T(30 - s * 12), T(34 + s * 10)
+		return p
+	end
+	-- Une prise : au cou à gauche, sur le côté du crâne à droite. `dx` : la main du crâne entraîne la tête.
+	local function empoigner(m, r, dx)
+		local tete, buste = r.modele.Head.Position, r.modele.UpperTorso.CFrame
+		local d = m.oeil.RightVector
+		local cou = r.modele.UpperTorso.Position + buste.UpVector * r.modele.UpperTorso.Size.Y * 0.44
+		return { cou - d * 0.66 - m.avant * 0.4 + HAUT * 0.16, d * 0.62 + m.avant * 0.8 + HAUT * 0.15 }, { tete + d * (0.82 - dx) - m.avant * (0.3 + dx * 0.5) + HAUT * 0.1, m.avant * (0.75 - dx * 0.5) - d * (0.62 + dx * 0.4) + HAUT * 0.34 }
+	end
+	EFFETS.MAINS = {
+		-- La nuque : une main à la gorge, l'autre sur le crâne. Il serre, ça résiste, un seul coup sec. Il le regarde, puis il ouvre les mains.
+		gorge = { meurt = 1.38, chocs = { { 0.26, 0.5 }, { 1.36, 1.3 }, { 2.34, 0.7 } }, gicle = { { 0.28, 0, 4, 4 } },
+			sons = { { 0.24, "contre", 1.3 }, { 0.6, "tension", 1.3 }, { 1.34, "rupture", 1.8 }, { 2.3, "sol", 1.5 }, { 2.32, "chute", 1.1 } },
+			regards = { { 0, 0, 68 }, { 0.3, -2, 60 }, { 1.3, -1, 43 }, { 1.42, -4, 60 }, { 1.95, -6, 48 }, { 2.36, -42, 62 }, { 2.7, -6, 66 } },
+			corps = function(t)
+				return corps(t, 0.12 + 0.35 * douce(0.6, 1.25, t))
+			end,
+			proie = function(t, m, r)
+				local force = douce(0.6, 1.25, t) * (t < 1.34 and 1 or 0)
+				local cou = m.oeil * Vector3.new(math.sin(t * 47) * 0.035 * force, -0.86 + 0.16 * douce(0.3, 1.2, t) - 0.1 * douce(1.4, 1.7, t), -4.3 + 1.7 * sec(0, 0.26, t))
+				local mou = g.inerte(t, 1.3 * math.exp(-math.max(t - 1.36, 0) * 2.2))
+				mou.Neck = T(-10, 30, -24) -- la tête est restée de travers
+				local pose = tendu(t, 1 - force * 0.5)
+				pose.Neck = T(6 * force, -20 * force + math.sin(t * 47) * 1.6 * force, 9 * force)
+				return g.tomber(t, 1.98, CFrame.lookAlong(cou, -m.avant) * CFrame.new(0, -r.cou, 0), g.meler(pose, mou, sec(1.3, 1.39, t)), m, 0.36)
+			end,
+			mains = function(t, m, r)
+				local a, b = empoigner(m, r, 0.5 * sec(1.3, 1.39, t))
+				return a, b, sec(0.02, 0.26, t) * (1 - douce(1.96, 2.16, t))
+			end },
+		-- Le fracas : soulevé, contre le sol, deux fois ; puis il appuie jusqu'à ce que ça ne bouge plus.
+		lancer = { meurt = 1.5, chocs = { { 0.24, 0.4 }, { 0.8, 1.2 }, { 1.36, 1.5 } }, gicle = { { 0.8, 3, 7, 8 }, { 1.36, 5, 7, 5 } },
+			sons = { { 0.22, "contre", 1.2 }, { 0.8, "choc", 1.9 }, { 0.82, "sol", 1.2 }, { 1.36, "choc", 2 }, { 1.38, "rupture", 1.4 }, { 1.7, "tension", 0.8 } },
+			regards = { { 0, 0, 66 }, { 0.3, -2, 58 }, { 0.58, 14, 62 }, { 0.82, -50, 58, 1.7 }, { 0.96, -47, 58, 1.5 }, { 1.18, 10, 62 }, { 1.38, -50, 56, 2.1 }, { 1.95, -48, 44, 2.5 }, { 2.2, -42, 58, 1 }, { 2.5, -4, 66 } },
+			corps = function(t)
+				return corps(t, (t > 0.62 and t < 0.96 or t > 1.22 and t < 2) and 0.5 or 0.12)
+			end,
+			proie = function(t, m, r)
+				local bas = math.max(sec(0.62, 0.8, t) * (1 - douce(0.94, 1.14, t)), sec(1.2, 1.36, t))
+				local haut = math.max(douce(0.28, 0.58, t) * (1 - douce(0.6, 0.8, t)), douce(0.94, 1.18, t) * (1 - sec(1.2, 1.36, t)))
+				local appuie = douce(1.45, 1.8, t)
+				local debout = CFrame.lookAlong(m.oeil * Vector3.new(0, -0.8 + 1.05 * haut, -4.3 + 1.7 * sec(0, 0.24, t)), -m.avant) * T(-14 * haut)
+				local sol = CFrame.fromMatrix(Vector3.new(0, (r.sol or m.oeil.Y - 5.4) + 0.62 - 0.05 * appuie, 0) + (m.oeil * Vector3.new(0, 0, -3)) * Vector3.new(1, 0, 1), -m.oeil.RightVector, m.avant) -- sur le dos, il voit son visage
+				local lutte = tendu(t, t < 0.8 and 1 or 0.6)
+				lutte.LeftHip, lutte.RightHip = T(-10 + math.sin(t * 16) * 20), T(-14 - math.sin(t * 16) * 20)
+				return g.tomber(t, 2, debout:Lerp(sol, bas) * CFrame.new(0, -r.cou, 0), g.meler(lutte, g.inerte(t, 0.4), douce(1.38, 1.75, t)), m, 0.32)
+			end,
+			mains = function(t, m, r)
+				local buste = r.modele.UpperTorso
+				local u, d, f = buste.CFrame.UpVector, m.oeil.RightVector, buste.CFrame.LookVector
+				local p = buste.Position + u * buste.Size.Y * 0.3 + f * 0.75
+				return { p - d * 0.75 - u * 0.1, -f * 0.75 + d * 0.5 + m.avant * 0.3 }, { p + d * 0.75 - u * 0.1, -f * 0.75 - d * 0.5 + m.avant * 0.3 }, sec(0.02, 0.24, t) * (1 - douce(1.98, 2.2, t))
+			end },
+		-- La morsure : attiré contre la gueule, à deux mains ; il secoue. Puis la lumière saute, et il n'a plus rien dans les mains.
+		ombre = { meurt = 1.3, noir = { 1.86, 2.2 }, chocs = { { 0.52, 1.1 }, { 0.92, 0.5 }, { 1.2, 0.5 }, { 1.48, 0.45 } }, gicle = { { 0.54, 3, 5, 5 }, { 1.2, 2, 4, 3 } },
+			sons = { { 0.24, "contre", 1.1 }, { 0.5, "morsure", 1.6 }, { 0.86, "dechire", 0.8 }, { 1.2, "rupture", 1.2 }, { 1.46, "tension", 0.9 }, { 1.9, "choc", 1.2 } },
+			regards = { { 0, 0, 68 }, { 0.38, 0, 56 }, { 0.54, -4, 66 }, { 1.7, -6, 58 }, { 2, -4, 62 }, { 2.5, 0, 66 } },
+			corps = function(t)
+				return corps(t, t < 0.5 and douce(0.1, 0.45, t) or t < 1.9 and 0.3 or 0.2)
+			end,
+			proie = function(t, m, r)
+				local mord = sec(0.36, 0.52, t)
+				local secoue = math.sin((t - 0.72) * 11.2) * douce(0.7, 0.85, t) * (1 - douce(1.65, 1.9, t))
+				local cou = m.oeil * Vector3.new(0.34 * mord + secoue * 0.3, -0.9 + 0.1 * mord, -4.3 + 1.55 * sec(0, 0.24, t) + 1 * mord)
+				local pose = g.meler(tendu(t, 1 - douce(0.9, 1.3, t)), g.inerte(t, 1), douce(1, 1.35, t))
+				pose.Neck = T(-8 * mord, 10 * mord, (-24 - secoue * 10) * mord) -- la tête part de côté, la gorge offerte
+				pose.LeftHip, pose.RightHip = (pose.LeftHip or CFrame.identity) * T(0, 0, secoue * 24), (pose.RightHip or CFrame.identity) * T(0, 0, secoue * 24)
+				return CFrame.lookAlong(cou, -m.avant) * T(0, 0, secoue * 16) * CFrame.new(0, -r.cou, 0), pose
+			end,
+			mains = function(t, m, r)
+				local buste = r.modele.UpperTorso
+				local u, d = buste.CFrame.UpVector, buste.CFrame.RightVector
+				local p = buste.Position + u * buste.Size.Y * 0.2
+				return { p + d * (buste.Size.X * 0.5 + 0.55) - m.avant * 0.4, m.avant * 0.85 - d * 0.35 + u * 0.3 }, { p - d * (buste.Size.X * 0.5 + 0.55) - m.avant * 0.4, m.avant * 0.85 + d * 0.35 + u * 0.3 }, sec(0.02, 0.24, t)
+			end },
+	}
+	local function tourne(a, b) -- la rotation qui amène a sur b
+		local axe = a:Cross(b)
+		if axe.Magnitude < 1e-4 then
+			return CFrame.identity
+		end
+		return CFrame.fromAxisAngle(axe.Unit, math.atan2(axe.Magnitude, a:Dot(b)))
+	end
+	-- Les deux bras d'un corps cloné, avant qu'on ne le pose. Rend saisir(cible gauche, cible droite, force) : épaule, coude et poignet vont chercher ce qu'il tient. Du corps, on ne voit que les bras : l'épaule avance s'il le faut.
+	function EFFETS.saisir(corps_, oeil)
+		local L = {}
+		for k, nom in { "Left", "Right" } do
+			local b = { groupes = { {}, {}, {} }, cote = k == 1 and -1 or 1 }
+			for n, x in { "Shoulder", "Elbow", "Wrist" } do
+				local c = corps_:FindFirstChild(nom .. x, true)
+				b[n] = c and c:IsA("AnimationConstraint") and c.Attachment1 or nil
+			end
+			for _, p in corps_:GetDescendants() do
+				local l = p:IsA("BasePart") and p:FindFirstChildOfClass("WeldConstraint")
+				local membre = l and l.Part0 and l.Part0.Name or p.Name
+				local n = p:IsA("BasePart") and table.find({ nom .. "UpperArm", nom .. "LowerArm", nom .. "Hand" }, membre)
+				if n then
+					table.insert(b.groupes[n], p)
+				end
+			end
+			L[k] = b[1] and b[2] and b[3] and b or false
+		end
+		return function(gauche, droite, force)
+			for k, but in { gauche, droite } do
+				local b = L[k]
+				if b and force > 0 then
+					local function ou(n)
+						return (b[n].Parent.CFrame * b[n].CFrame).Position
+					end
+					local function porter(de, tour, pivot, vers)
+						for n = de, 3 do
+							for _, p in b.groupes[n] do
+								p.CFrame = CFrame.new(vers) * tour * CFrame.new(-pivot) * p.CFrame
+							end
+						end
+					end
+					local S, E, W = ou(1), ou(2), ou(3)
+					local P1 = W:Lerp(but[1], force)
+					local h, l = (E - S).Magnitude, (W - E).Magnitude
+					local loin = (P1 - S).Magnitude
+					local long = math.clamp(loin, math.abs(h - l) + 0.1, (h + l) * 0.94)
+					local dir = (P1 - S).Unit
+					local S2 = P1 - dir * long
+					local a = (h * h - l * l + long * long) / (2 * long)
+					local pli = oeil.RightVector * b.cote * 0.45 - Vector3.yAxis -- le coude tombe, en dehors
+					pli = (pli - dir * pli:Dot(dir)).Unit
+					local E2 = S2 + dir * a + pli * math.sqrt(math.max(h * h - a * a, 0))
+					porter(1, tourne(E - S, E2 - S2), S, S2)
+					porter(2, tourne(ou(3) - E2, P1 - E2), E2, E2)
+					local main = b[3].Parent.Position - P1
+					if main.Magnitude > 0.05 then
+						porter(3, CFrame.identity:Lerp(tourne(main, but[2].Unit * main.Magnitude), force), P1, P1)
+					end
+				end
+			end
+		end
+	end
+end
 function EFFETS.prise(source, genre, legende, fin)
 	local main = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
 	main = main and main:FindFirstChild("Corps")
-	local M = UI.MORTS[genre or ""]
+	local M = EFFETS.MAINS[genre or ""]
 	if not (source and main and M and fin and source:FindFirstChild("Head")) then
+		warn("Mise à mort : rien à montrer au chasseur (" .. tostring(genre) .. ", proie " .. tostring(source) .. ", corps " .. tostring(main) .. ")")
 		return
 	end
 	local monde = Instance.new("Folder")
@@ -2307,7 +2460,7 @@ function EFFETS.prise(source, genre, legende, fin)
 	if arme then
 		arme:Destroy() -- à mains nues
 	end
-	local bouger = articuler(bras)
+	local bouger, saisir = articuler(bras), EFFETS.saisir(bras, camera.CFrame)
 	for _, p in bras:GetDescendants() do -- du chasseur, on ne garde que les mains et les bras
 		local l = p:IsA("BasePart") and p:FindFirstChildOfClass("WeldConstraint")
 		local membre = l and l.Part0 and l.Part0.Name or p.Name
@@ -2323,24 +2476,27 @@ function EFFETS.prise(source, genre, legende, fin)
 	local lueur = piece(Vector3.one * 0.2, PAPIER, nil, nil, monde) -- de quoi le voir, même dans une pièce éteinte
 	lueur.Transparency = 1
 	local l = Instance.new("PointLight")
-	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = 13, 0.9, rgb(255, 214, 180), true, lueur
+	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = 14, 1.5, rgb(255, 214, 180), true, lueur
+	local net = Instance.new("DepthOfFieldEffect") -- la pièce se brouille derrière sa proie
+	net.Name, net.FocusDistance, net.InFocusRadius, net.NearIntensity, net.FarIntensity, net.Parent = "Prise", 3.5, 3, 0, UserInputService.PreferredInput == Enum.PreferredInput.Touch and 0 or 0.55, game:GetService("Lighting")
 	local mot = texte(scene, legende, UDim2.fromScale(0.5, 0.045), UDim2.fromScale(0.25, 0.84), 24, UI.P.TEXTE)
 	camera.CameraType, UI.happe = Enum.CameraType.Scriptable, true
 	local ok, erreur = pcall(function()
 		local t0, t, dits, choc, chocA = os.clock(), 0, 0, 0, 0
-		local L, doux = REGARDS[genre], not UI.secousses
-		while t < M.monde and enPartie() do
+		local L, doux = M.regards, not UI.secousses
+		while t < UI.MORTS[genre].monde and enPartie() do
 			t = os.clock() - t0
 			local pose, _, ouvre = M.corps(t)
-			pose.Root = pose.Root and pose.Root:Lerp(CFrame.identity, 0.55) -- sa vue ne descend pas jusqu'à terre avec lui
 			bouger(base * CFrame.new(0, -4.75, -0.35), pose, nil, 2 + 20 * (ouvre or 0))
 			local m = UI.prises(bras)
 			m.avant, m.bouche = base.LookVector, (base * CFrame.new(0, -0.8, -1.7)).Position
-			m.fin = UI.reste(fin)
+			m.fin, m.oeil = UI.reste(fin), base
 			UI.eteindre(UI.noirceur(M, t))
-			local coup_ = UI.executer(genre, t, r, m)
+			local coup_ = UI.executer(genre, t, r, m, M)
+			saisir(M.mains(t, m, r))
 			if coup_ then
 				choc, chocA = coup_, t
+				UI.vibrer("GameplayCollision")
 			end
 			local k = 1
 			while k < #L - 1 and t > L[k + 1][1] do
@@ -2350,10 +2506,10 @@ function EFFETS.prise(source, genre, legende, fin)
 			local u = math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
 			u = u * u * (3 - 2 * u)
 			local saute = doux and 0 or choc * math.exp(-(t - chocA) * 7) * 3.2
-			camera.CFrame = base * CFrame.Angles(math.rad(a[2] + (b[2] - a[2]) * u + (math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute * 1.6))
+			camera.CFrame = base * CFrame.new(0, -((a[4] or 0) + ((b[4] or 0) - (a[4] or 0)) * u), 0) * CFrame.Angles(math.rad(a[2] + (b[2] - a[2]) * u + (math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute * 1.6))
 			camera.FieldOfView = a[3] + (b[3] - a[3]) * u + saute * 1.4
 			lueur.CFrame = base * CFrame.new(0.6, 0.9, 0.2)
-			mot.TextTransparency = math.clamp(1 - (t - M.monde + 0.9) / 0.3, 0, 1)
+			mot.TextTransparency = math.clamp(1 - (t - UI.MORTS[genre].monde + 0.9) / 0.3, 0, 1)
 			while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
 				dits += 1
 				UI.bruitage(M.sons[dits][2], M.sons[dits][3])
@@ -2366,6 +2522,7 @@ function EFFETS.prise(source, genre, legende, fin)
 	end)
 	camera.CameraType, camera.FieldOfView, UI.happe = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, nil
 	UI.eteindre(0)
+	net:Destroy()
 	mot:Destroy()
 	monde:Destroy()
 	if not ok then
@@ -2507,24 +2664,73 @@ local function majMusique()
 end
 joueur:GetAttributeChangedSignal("Poursuite"):Connect(majMusique)
 
--- FPS : seules les lampes proches projettent des ombres (c'est ce qui coûte le plus cher).
-task.spawn(function()
-	while true do
-		local ici, proches = camera.CFrame.Position, {}
-		for _, l in game:GetService("CollectionService"):GetTagged("Ombre") do
-			if l.Parent then
-				table.insert(proches, { l, (l.Parent.Position - ici).Magnitude })
+-- Les ombres. Seules les lampes proches en projettent, c'est ce qui coûte le plus cher : leur nombre suit ce que l'appareil tient, de deux à huit ; aucune sur téléphone.
+do
+	local allumees, image = {}, 1 / 60
+	EFFETS.ombres = 4
+	RunService.Heartbeat:Connect(function(dt)
+		image += (math.min(dt, 0.2) - image) * 0.02
+	end)
+	task.spawn(function()
+		while true do
+			local ici, proches, doigt = camera.CFrame.Position, {}, UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			for _, l in game:GetService("CollectionService"):GetTagged("Ombre") do
+				if l.Parent then
+					table.insert(proches, { l, (l.Parent.Position - ici).Magnitude })
+				end
+			end
+			table.sort(proches, function(a, b)
+				return a[2] < b[2]
+			end)
+			EFFETS.ombres = math.clamp(EFFETS.ombres + (image > 1 / 42 and -1 or image < 1 / 56 and 0.25 or 0), 2, UI.details and 8 or 3)
+			local n, vues = doigt and 0 or enPartie() and EFFETS.ombres // 1 or 0, {}
+			for k, p in proches do
+				p[1].Shadows = k <= n and p[2] < 80
+				if k <= 6 and p[2] < 60 then
+					vues[p[1]] = allumees[p[1]] or { p[1].Brightness, p[1].Brightness, k * 3.7 }
+				end
+			end
+			for l, b in allumees do
+				if not vues[l] and l.Brightness == b[2] then
+					l.Brightness = b[1]
+				end
+			end
+			allumees = vues
+			task.wait(0.5)
+		end
+	end)
+	-- Une flamme n'est jamais immobile : les ombres respirent avec elle. Les néons, eux, ont leurs propres pannes (UI.ambiance).
+	task.spawn(function()
+		while true do
+			task.wait(0.07)
+			local flamme = enPartie() and ReplicatedStorage.PartieEnCours:GetAttribute("Lieu") ~= "backrooms" and UI.details and UI.secousses and not UI.meurtre
+			for l, b in allumees do
+				if l.Brightness ~= b[2] then -- le serveur l'a changée : alarme, coupure
+					b[1] = l.Brightness
+				end
+				l.Brightness = b[1] * (flamme and 1 + 0.16 * math.noise(os.clock() * 3.1, b[3]) + 0.08 * math.noise(os.clock() * 11, b[3]) or 1)
+				b[2] = l.Brightness
 			end
 		end
-		table.sort(proches, function(a, b)
-			return a[2] < b[2]
-		end)
-		for k, p in proches do
-			p[1].Shadows = enPartie() and k <= (UserInputService.PreferredInput == Enum.PreferredInput.Touch and 0 or 2) -- la pièce et sa voisine ; aucune sur téléphone
+	end)
+	-- Son ombre arrive avant lui : une lueur basse, dans son dos, la jette sur le sol et les murs. Jamais en Embuscade, ni pour lui-même.
+	local dos = piece(Vector3.one * 0.2, PAPIER, nil, nil, camera)
+	dos.Transparency = 1
+	local s = Instance.new("SpotLight")
+	s.Face, s.Angle, s.Range, s.Brightness, s.Shadows, s.Enabled, s.Parent = Enum.NormalId.Front, 80, 34, 0, true, false, dos
+	RunService.Heartbeat:Connect(function(dt)
+		local qui = enPartie() and role() ~= "proprio" and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and sens.menace and sens.menace()
+		local loin = qui and (qui.Position - camera.CFrame.Position).Magnitude or 999
+		s.Brightness += ((loin < 60 and not UI.meurtre and 1.7 or 0) - s.Brightness) * math.min(dt * 3, 1)
+		s.Enabled = s.Brightness > 0.05 and qui ~= nil and qui ~= false
+		if s.Enabled then
+			local c = qui.CFrame
+			local r = workspace:Raycast(c.Position, -c.LookVector * 5)
+			dos.CFrame = CFrame.lookAt(c.Position - c.LookVector * math.max((r and r.Distance or 5.5) - 0.5, 1.6) + Vector3.new(0, -0.6, 0), c.Position + c.LookVector * 10 + Vector3.new(0, 0.6, 0))
+			s.Color = (UI.COULOIRS[UI.traqueur()] or UI.COULOIRS.cerf).fond:Lerp(Color3.new(1, 0.86, 0.7), 0.4)
 		end
-		task.wait(0.5)
-	end
-end)
+	end)
+end
 -- Ce qui compte se signale de près : les pièges en rouge, si on regarde vers eux. Jamais à travers un mur.
 task.spawn(function()
 	local contours = {}
@@ -2985,7 +3191,7 @@ task.spawn(function()
 	local goutte = boucle(9126181980, ancre("Goutte", Vector3.one))
 	goutte.Looped, goutte.RollOffMinDistance, goutte.RollOffMaxDistance = false, 6, 60
 
-	-- Le clair de lune aux fenêtres : quelques rais, repris par les vitres les plus proches ; un éclair les embrase. Les deux premiers éclairent vraiment (pas sur téléphone).
+	-- Le clair de lune aux fenêtres : quelques rais, repris par les vitres les plus proches ; un éclair les embrase. Les quatre premiers éclairent vraiment, et les deux plus proches dessinent la croisée au sol (pas sur téléphone).
 	local rais, carreaux = {}, {}
 	sens.carreaux = carreaux
 	for k = 1, 5 do
@@ -2995,9 +3201,12 @@ task.spawn(function()
 		f.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.86), NumberSequenceKeypoint.new(0.5, 0.93), NumberSequenceKeypoint.new(1, 1) })
 		f.LightEmission, f.LightInfluence, f.Enabled, f.Parent = 0.7, 0, false, a
 		rais[k] = { a = a, b = b, f = f }
-		if k <= 2 then
+		if k <= 4 then
 			local l = Instance.new("SpotLight")
-			l.Face, l.Range, l.Angle, l.Brightness, l.Shadows, l.Enabled, l.Parent = Enum.NormalId.Front, 20, 62, 0.9, false, false, a
+			l.Face, l.Range, l.Angle, l.Brightness, l.Shadows, l.Enabled = Enum.NormalId.Front, 28, 58, 1.7, k <= 2, false
+			local o = Instance.new("Attachment") -- derrière la vitre : la croisée se découpe sur le plancher
+			o.Name, o.Parent, l.Parent = "Lune", workspace.Terrain, o
+			rais[k].o = o
 			rais[k].l = l
 		end
 	end
@@ -3037,7 +3246,8 @@ task.spawn(function()
 				r.a.WorldCFrame, r.b.WorldPosition = CFrame.lookAt(c.haut, c.bas), c.bas
 				r.f.Color = ColorSequence.new(c.teinte)
 				if r.l then
-					r.l.Color = c.teinte
+					c.vitre.CastShadow = false
+					r.l.Color, r.o.WorldCFrame = c.teinte, CFrame.lookAt(c.haut + (c.vitre.Position - c.haut).Unit * 1.8, c.bas)
 				end
 			end
 		end
@@ -3288,8 +3498,8 @@ end)
 
 do
 	local V, etiquettes = Vector3.new, game:GetService("CollectionService")
-	local function chasseurVu(c) -- le corps du chasseur le plus proche de ce raton ; jamais en embuscade, sa peur le trahirait
-		local mieux, distance = nil, 34
+	local function chasseurVu(c, portee) -- le corps du chasseur le plus proche de ce raton ; jamais en embuscade, sa peur le trahirait
+		local mieux, distance = nil, portee or 34
 		local corps = etiquettes:GetTagged("CerfBot")
 		for _, j in Players:GetPlayers() do
 			if j:GetAttribute("Role") == "proprio" and j.Character then
@@ -3304,6 +3514,9 @@ do
 			end
 		end
 		return mieux, distance
+	end
+	function sens.menace() -- pour son ombre portée
+		return (chasseurVu({ racine = { Position = camera.CFrame.Position } }, 60))
 	end
 	local rayon = RaycastParams.new()
 	rayon.FilterType = Enum.RaycastFilterType.Exclude
@@ -3337,7 +3550,7 @@ do
 		end
 		c.peur = (c.peur or 0) + ((c.veutPeur or 0) - (c.peur or 0)) * math.min(dt * 3, 1)
 		if not c.cerf then
-			Catalogue.grimacer(double, UI.expression(c, t, dt))
+			Catalogue.grimacer(double, UI.expression(c, t, dt), dt)
 		end
 		local vise = c.menace and c.menace.Parent and c.racine and versDegres(c.racine, c.menace.Position, c.cerf and 55 or 75)
 		if vise and c.cerf and math.abs(vise) >= 55 then
