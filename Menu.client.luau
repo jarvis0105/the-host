@@ -48,10 +48,10 @@ local function panneau(parent, taille, position, ancre) -- un bloc du hall : ard
 	f.BackgroundTransparency, f.UIStroke.Transparency = 0.32, 0.72
 	return f
 end
-local fiche = cadre(pied, { Position = UDim2.fromOffset(28, 24), Size = UDim2.fromOffset(312, 48), BackgroundTransparency = 1 })
-local identite = panneau(fiche, UDim2.fromOffset(312, 48), UDim2.new())
+local bandeau = cadre(pied, { Position = UDim2.fromOffset(28, 24), Size = UDim2.fromOffset(312, 48), BackgroundTransparency = 1 })
+local identite = panneau(bandeau, UDim2.fromOffset(312, 48), UDim2.new())
 local echelleFiche = Instance.new("UIScale")
-echelleFiche.Parent = fiche
+echelleFiche.Parent = bandeau
 local rond = cadre(identite, { Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(34, 34), BackgroundColor3 = P.SURVOL })
 arrondir(rond, 10, 0)
 local function majVisage()
@@ -2032,7 +2032,7 @@ function majTactile()
 		q[1].Scale, q[3].Position = tactile and doigt(q[2]) or 1, tactile and q[5] or q[4]
 	end
 	echelleFiche.Scale = tactile and doigt(1.55) or 1
-	fiche.Position = tactile and UDim2.fromOffset(20, 10) or UDim2.fromOffset(28, 24)
+	bandeau.Position = tactile and UDim2.fromOffset(20, 10) or UDim2.fromOffset(28, 24)
 	argent.UIScale.Scale = tactile and doigt(1.4) or 1
 	argent.Position = tactile and UDim2.new(1, -14, 0, 8) or UDim2.new(1, -28, 0, 22)
 	journal.Visible = not tactile
