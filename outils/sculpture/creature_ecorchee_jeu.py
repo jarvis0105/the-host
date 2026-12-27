@@ -27,7 +27,7 @@ def visage(nom,o,pose,b,g):
     if o>.3:L.append((nom,'bave',None,pose,g,.0030,420 if JEU else 2400,'tete'))
 if JEU:
     for n,o in VIS.items():p=dict(bouche=o);L.append((n,'piece',('tete',0),p,te,.0092,5600,'tete'));visage(n,o,p,te,gu)
-    p=dict(bouche=0.);L+=[('UpperTorso','piece',('tronc','haut'),p,((-.98,.45,-.92),(.98,3.0,.5)),.0135,7600,'corps'),('LowerTorso','piece',('tronc','bas'),p,((-.6,-.30,-.4),(.6,1.05,.45)),.0125,2300,'corps')]
+    p=dict(bouche=0.);L+=[('UpperTorso','piece',('tronc','haut'),p,((-.98,.45,-.92),(.98,3.0,.5)),.0135,7600,'corps'),('LowerTorso','piece',('tronc','bas'),p,((-.6,-.30,-.4),(.6,1.05,.45)),.0125,2300,'corps'),('LowerTorso','pagne',None,p,((-.62,-.95,-.42),(.62,.68,.56)),.0115,2600,'corps')]
     for n,r in NOMS.items():
         for c,cote,s in(('D','Right',1),('G','Left',-1)):lo,hi=(np.array(k,float) for k in C.BOITES[n]);L.append((cote+r,'piece',(n+c,0),p,(lo,hi) if s>0 else (np.array([-hi[0],lo[1],lo[2]]),np.array([-lo[0],hi[1],hi[2]])),.011,TRI[n],'corps'))
 else:

@@ -89,6 +89,8 @@ def peindre(nom,v,t,pose,T,n=None):
         C._J=(ch,pose,T_)
         with Pool(4) as po:f=np.concatenate(po.map(C._bout,np.array_split(v+n*d,16)))
         return (f-FO.get(ch,0))/(d or 1) # ce qui est caché sous la pièce voisine se découvre quand il bouge : ni plus sombre, ni plus clair
+    if nom=='pagne':
+        q=C.buste(v,T);b=bruit(q*4,66);tr=np.sin(q[:,0]*150+q[:,2]*150)*np.sin(q[:,1]*150);cr=1-occ('pagne',.03);return V(.075,.064,.054)*(1+.14*tr+.40*b+.25*bruit(q*V(18,5,18),67))[:,None]*(1-.55*ss(.0,.8,cr))[:,None]*(1-.45*ss(.0,-.6,q[:,1]))[:,None],np.full(N,.95)
     if nom=='toile':
         q=C.buste(v,T);b=bruit(q*5,66);tr=np.sin((q[:,0]+q[:,2])*190)*np.sin(q[:,1]*190);cr=1-occ('toile',.03);return V(.050,.050,.058)*(1+.18*tr+.45*b+.25*bruit(q*23,67))[:,None]*(1-.55*ss(.0,.8,cr))[:,None],np.full(N,.9)
     # les creux : sur le corps assemblé
