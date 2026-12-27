@@ -81,25 +81,36 @@ do
 end
 -- la roue : un tour par jour, devant elle, chacun son tour ; peu de pièces ; pas de clé vocale sans la voix
 do
-	local L, horloge = Regles.Roue.lots, os.clock
+	local L, horloge = Regles.Roue.anneaux, os.clock
 	local t = 1000 os.clock = function() return t end
 	local possede0, pieces0, stock0 = e.possede, e.pieces.Value, e.stock
 	e.stock, e.roue = {}, nil
 	assert(E.infos(j).roue.tours == 1, "un tour offert")
 	assert(not E.tourner(j, false, function() return true end) and E.infos(j).roue.tours == 1, "trop loin")
-	local k = E.tourner(j, true, function() return true end)
-	assert(k and L[k] and E.infos(j).roue.tours == (L[k].encore and 1 or 0), "un tour dépensé")
-	e.roue = nil assert(not E.tourner(j, true, function() return true end), "elle tourne déjà") t += 10
-	local vus, gagne, n = {}, 0, 4000
+	local k, lot = E.tourner(j, true, function() return true end)
+	assert(k and L[1][k[1]] and E.infos(j).roue.tours == (lot.encore and 1 or 0), "un tour dépensé")
+	e.roue = nil assert(not E.tourner(j, true, function() return true end), "elle tourne déjà") t += 20
+	local vus, gagne, gros, dons, n = {}, 0, 0, 0, 6000
 	for _ = 1, n do
-		e.roue, e.pieces.Value = { cles = 0 }, 0 t += 10
-		local q = E.tourner(j, true, function() return false end)
-		vus[q] = (vus[q] or 0) + 1 gagne += e.pieces.Value
-		assert(not L[q].vocal, "pas de salon vocal sans la voix")
-		if not L[q].encore then t += 10 assert(not E.tourner(j, true, function() return false end), "un seul par jour") end
+		e.roue, e.pieces.Value, e.possede = { cles = 0 }, 0, {} t += 20
+		local q, lot2, article = E.tourner(j, true, function() return false end)
+		vus[q[1]] = (vus[q[1]] or 0) + 1 gagne += e.pieces.Value
+		assert(not lot2.vocal and not lot2.suivant and lot2 == L[#q][q[#q]], "le lot est la part où elle s'arrête")
+		for a = 1, #q - 1 do assert(L[a][q[a]].suivant, "un anneau de trop") end
+		if lot2.article then
+			assert(article and e.possede[article], "article donné")
+			dons += 1
+			if #q == 3 then gros += 1 local x = require(game:GetService("ReplicatedStorage").Catalogue) assert(x.rarete(x.ParId[article])[1] == "Épique", "le gros lot est épique") end
+		else assert(not article and next(e.possede) == nil) end
+		if not lot2.encore then t += 20 assert(not E.tourner(j, true, function() return false end), "un seul par jour") end
 	end
 	assert(gagne / n < 12, "trop de pièces : " .. gagne / n .. " par tour")
-	for q, l in L do assert(l.vocal or math.abs(vus[q] / n - l.poids / 92) < 0.03, l.nom .. " : " .. (vus[q] or 0) / n) end
+	for q = 1, #L[1] do assert(math.abs(vus[q] / n - 1 / #L[1]) < 0.02, "part " .. q .. " : " .. vus[q] / n) end
+	assert(math.abs(gros / n - 1 / 21) < 0.012, "gros lot : " .. gros / n) -- sans la voix, une part de moins au milieu
+	print("roue :", gagne / n, "pièces par tour,", gros / n, "gros lot,", dons / n, "articles")
+	-- tout est déjà à lui : 60 pièces à la place
+	e.possede = setmetatable({}, { __index = function() return true end })
+	local vu = false for _ = 1, 900 do e.roue, e.pieces.Value = {}, 0 t += 20 local _, l, a = E.tourner(j, true, function() return true end) if l.article then vu = true assert(not a and e.pieces.Value == 60, "rien de rendu") end end assert(vu)
 	-- la clé : dépensée seulement si le salon s'ouvre
 	e.roue = { cles = 1 } E.cle(j, function() return false end) assert(e.roue.cles == 1, "rendue") E.cle(j, function() return true end) assert(e.roue.cles == 0, "dépensée") E.cle(j, function() error("sans clé") end)
 	-- le groupe : rien tant qu'il n'a pas de numéro, puis pour ses membres

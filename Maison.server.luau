@@ -4324,7 +4324,7 @@ end
 
 ---------------------------------------------------------------- Le hall (module Hub) et la file (module Salon)
 
-place = DEHORS.place({ lots = CONFIG.Roue.lots, HUB = HUB, lieux = CONFIG.Lieux, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, habiller = Salon.habillerHall, voter = function(joueur, lieu)
+place = DEHORS.place({ CONFIG = CONFIG, HUB = HUB, lieux = CONFIG.Lieux, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, habiller = Salon.habillerHall, voter = function(joueur, lieu)
 	DEHORS.voter(joueur, "Lieu", lieu)
 end })
 DEHORS.roue = place.roue

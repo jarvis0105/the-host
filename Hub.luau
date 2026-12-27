@@ -290,50 +290,44 @@ local function place(o)
 		end
 	end
 
-	---------------------------------------------------------------- La roue, à droite en arrivant : huit parts, un tour gratuit par jour. Elle tourne pour tout le monde (script Menu)
+	---------------------------------------------------------------- La roue, à droite en arrivant : trois anneaux (CONFIG.monterRoue), un tour gratuit par jour. Elle tourne pour tout le monde (script Menu)
 
 	do
 		local pied = ici(19, 0.3, 2.5, -52)
-		local axe = pied * CFrame.new(0, 6.1, 0)
+		local R = 4.4
+		local axe = pied * CFrame.new(0, 7, 0)
 		local roue = Instance.new("Model")
 		roue.Name = "Roue"
-		local function morceau(taille, cf, couleur, matiere, forme)
-			local p = vu(taille, cf, couleur, matiere, forme)
-			p.Parent = roue
-			return p
-		end
-		local moyeu = morceau(V(0.5, 0.5, 0.5), axe, LAITON, M.Metal) -- le repère : tout tourne autour de lui
-		moyeu.Transparency = 1
-		roue.PrimaryPart = moyeu
-		local R, demi = 3.9, 3.9 * math.tan(math.rad(22.5))
-		morceau(V(0.34, 9.1, 9.1), axe * CFrame.new(0, 0, -0.3) * CFrame.Angles(0, math.rad(90), 0), NOYER, M.Wood, Cy)
-		morceau(V(0.2, 9.5, 9.5), axe * CFrame.new(0, 0, -0.42) * CFrame.Angles(0, math.rad(90), 0), LAITON, M.Metal, Cy)
-		local PARTS = { C(122, 22, 28), C(34, 32, 40), C(146, 88, 24), C(58, 54, 68) }
-		for k, lot in o.lots do
-			local tour = axe * CFrame.Angles(0, 0, -math.rad((k - 1) * 45))
-			for _, s in { -1, 1 } do -- deux triangles droits font une part
-				local w = Instance.new("WedgePart")
-				w.Name, w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = "Hub", true, false, false, false, false
-				w.Size, w.Color, w.Material = V(0.24, R, demi), PARTS[(k - 1) % 4 + 1], M.SmoothPlastic
-				w.CFrame = tour * CFrame.new(s * demi / 2, R / 2, 0) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.rad(180), 0, 0)
-				w.Parent = roue
+		local repere = vu(V(0.5, 0.5, 0.5), axe, LAITON, M.Metal)
+		repere.Transparency, repere.Parent, roue.PrimaryPart = 1, roue, repere
+		for a, anneau in o.CONFIG.monterRoue(axe, R) do
+			local lots = o.CONFIG.Roue.anneaux[a]
+			for k, lot in lots do
+				local pas, r = 360 / #lots, R * ({ 0.86, 0.5, 0 })[a]
+				local mot = o.panneau(anneau, a == 3 and V(1.9, 0.5, 0.06) or V(a == 1 and 1.9 or 1.6, 1, 0.06), Vector3.zero, SOMBRE, lot.nom, 44)
+				mot.FontFace, mot.TextColor3 = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold), lot.suivant and C(40, 22, 8) or C(248, 240, 224)
+				local plaque = mot.Parent.Parent
+				plaque.CFrame = axe * CFrame.Angles(0, 0, -math.rad((k - 1) * pas)) * CFrame.new(0, a == 3 and -R * 0.17 or r, R * (0.05 * (a - 1) + 0.035))
+				plaque.CastShadow, plaque.CanCollide, plaque.Transparency = false, false, 1
 			end
-			morceau(V(0.12, R + 0.3, 0.2), axe * CFrame.Angles(0, 0, -math.rad((k - 1) * 45 + 22.5)) * CFrame.new(0, (R + 0.3) / 2, 0.06), LAITON, M.Metal)
-			morceau(V(0.34, 0.34, 0.34), axe * CFrame.Angles(0, 0, -math.rad((k - 1) * 45 + 22.5)) * CFrame.new(0, R + 0.34, 0.1), FLAMME, M.Neon, Bo)
-			local mot = o.panneau(roue, V(2.3, 1.3, 0.06), Vector3.zero, PARTS[(k - 1) % 4 + 1], lot.nom, 52)
-			mot.FontFace, mot.TextColor3 = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold), C(248, 240, 224)
-			local plaque = mot.Parent.Parent
-			plaque.CFrame, plaque.CastShadow, plaque.CanCollide, plaque.Transparency = tour * CFrame.new(0, 2.8, 0.14), false, false, 1
+			anneau.Parent = roue
 		end
-		morceau(V(0.7, 1.5, 1.5), axe * CFrame.new(0, 0, 0.2) * CFrame.Angles(0, math.rad(90), 0), LAITON, M.Metal, Cy)
 		roue.Parent = d
 		for _, s in { -1, 1 } do -- ce qui ne bouge pas : le pied et l'aiguille
-			b(V(0.7, 6.6, 0.7), pied * CFrame.new(s * 1.7, 3.1, -0.9) * CFrame.Angles(0, 0, math.rad(s * 12)), NOYER, M.Wood)
+			b(V(0.7, 7.4, 0.7), pied * CFrame.new(s * 1.9, 3.5, -0.9) * CFrame.Angles(0, 0, math.rad(s * 12)), NOYER, M.Wood)
 		end
+		for _, s in { -1, 1 } do -- l'aiguille : une pointe vers le bas, en deux coins
+			local w = Instance.new("WedgePart")
+			w.Name, w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = "Hub", true, false, false, false, false
+			w.Size, w.Color, w.Material = V(0.3, 1.5, 0.45), C(236, 226, 206), M.SmoothPlastic
+			w.CFrame = axe * CFrame.new(s * 0.225, R + 0.45, 0.42) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.pi, 0, 0)
+			w.Parent = d
+		end
+		vu(V(1.2, 0.35, 0.5), axe * CFrame.new(0, R + 1.3, 0.35), LAITON, M.Metal)
 		local socle = b(V(7, 0.7, 3), pied * CFrame.new(0, 0.35, -0.5), SOMBRE, M.Wood)
 		vu(V(0.5, 1.3, 0.3), axe * CFrame.new(0, R + 0.9, 0.3), C(214, 44, 40), M.Neon)
 		vu(V(1.1, 0.4, 0.4), axe * CFrame.new(0, R + 1.6, 0.25), LAITON, M.Metal)
-		lueur(axe * CFrame.new(0, 2, 5), 17, 1.9, FLAMME)
+		lueur(axe * CFrame.new(0, 2, 7), 18, 1.1, FLAMME)
 		ouvrePage(socle, "LA ROUE", "roue")
 		o.roue = axe.Position
 	end

@@ -3,7 +3,7 @@
 import json,sys,glob
 from PIL import Image,ImageDraw,ImageFont
 P=4;E=P*2 # pixels par stud, dessinés deux fois plus grand
-NOMS={'sejour':('Le manoir','Le grand séjour'),'bibliotheque':('Le manoir','La bibliothèque'),'ruine':('Le manoir',"L'aile effondrée"),'nef':('Le château hanté','La nef'),'cloitre':('Le château hanté','Le cloître'),'colonnes':('Le château hanté','La salle aux colonnes'),'dedale':('Les Backrooms','Les bureaux'),'bassins':('Les Backrooms','Les bassins'),'entrepot':('Les Backrooms',"L'entrepôt")}
+NOMS={'sejour':('Le manoir','Le grand séjour'),'bibliotheque':('Le manoir','La bibliothèque'),'ruine':('Le manoir',"L'aile effondrée"),'nef':('Le château hanté','La nef'),'cloitre':('Le château hanté','Le cloître'),'colonnes':('Le château hanté','La salle aux colonnes'),'dedale':('Les Backrooms','Les bureaux'),'bassins':('Les Backrooms','Les piscines'),'hotel':('Les Backrooms',"L'hôtel")}
 SOL={'Le manoir':(66,54,47),'Le château hanté':(48,54,74),'Les Backrooms':(74,67,40)}
 F=lambda n,b=0:ImageFont.truetype(sorted(glob.glob('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'%('-Bold' if b else '')))[0],n)
 FOND=(14,16,20);MUR=(232,232,228);AMBRE=(224,170,82);VERT=(110,205,130);BLEU=(96,160,225)

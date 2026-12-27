@@ -17,6 +17,8 @@ RATONS=1 STRICT=2 node --import ./strict.mjs test_client.mjs
 STRICT=2 node --import ./strict.mjs test_client.mjs
 STRICT=2 node --import ./strict.mjs test_derive.mjs
 STRICT=2 node --import ./strict.mjs test_eco.mjs
+STRICT=2 node --import ./strict.mjs test_roue.mjs
+STRICT=2 node --import ./strict.mjs test_roue.mjs
 CHASSEUR=1 SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_fete.mjs
 STRICT=2 node --import ./strict.mjs test_fete.mjs
 STRICT=2 node --import ./strict.mjs test_frayeur.mjs
@@ -59,7 +61,7 @@ STRICT=2 node --import ./strict.mjs test_touches.mjs
 STRICT=2 node --import ./strict.mjs test_vie.mjs
 GRAINES="1 2" PLAN=bassins node test_plans.mjs backrooms
 GRAINES="1 2" PLAN=dedale node test_plans.mjs backrooms
-GRAINES="1 2" PLAN=entrepot node test_plans.mjs backrooms
+GRAINES="1 2" PLAN=hotel node test_plans.mjs backrooms
 GRAINES="1 2" PLAN=cloitre node test_plans.mjs chateau
 GRAINES="1 2" PLAN=colonnes node test_plans.mjs chateau
 GRAINES="1 2" PLAN=nef node test_plans.mjs chateau
@@ -68,7 +70,7 @@ GRAINES="1 2" PLAN=ruine node test_plans.mjs manoir
 GRAINES="1 2" PLAN=sejour node test_plans.mjs manoir
 SCULPTURES=1 MEUBLES=1 PLAN=bassins node test_lieux.mjs backrooms
 SCULPTURES=1 MEUBLES=1 PLAN=dedale node test_lieux.mjs backrooms
-SCULPTURES=1 MEUBLES=1 PLAN=entrepot node test_lieux.mjs backrooms
+SCULPTURES=1 MEUBLES=1 PLAN=hotel node test_lieux.mjs backrooms
 SCULPTURES=1 MEUBLES=1 PLAN=cloitre node test_lieux.mjs chateau
 SCULPTURES=1 MEUBLES=1 PLAN=colonnes node test_lieux.mjs chateau
 SCULPTURES=1 MEUBLES=1 PLAN=nef node test_lieux.mjs chateau

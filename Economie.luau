@@ -322,7 +322,7 @@ return function(o)
 		e.quetes.change = true
 		tirerListe(e.quetes)
 	end
-	-- La roue du hall. `ici` : il est bien devant. Rend le lot (son rang) si elle tourne ; ce qu'il gagne est écrit tout de suite, l'écran l'annonce quand elle s'arrête.
+	-- La roue du hall. `ici` : il est bien devant. Rend la part où s'arrête chaque anneau, et le lot, si elle tourne ; ce qu'il gagne est écrit tout de suite, l'écran l'annonce quand elle s'arrête.
 	local occupee = 0
 	function E.tourner(joueur, ici, parle)
 		local e, R, jour = etat[joueur], CONFIG.Roue, os.time() // 86400
@@ -346,22 +346,35 @@ return function(o)
 		else
 			r.jour = jour
 		end
-		local total, voix = 0, parle()
-		for _, l in R.lots do
-			total += l.vocal and not voix and 0 or l.poids
-		end
-		local tirage, gagne = hasard:NextNumber() * total, 1
-		for k, l in R.lots do
-			tirage -= l.vocal and not voix and 0 or l.poids
-			if tirage < 0 then
-				gagne = k
+		local voix, arrets, lot = parle(), {}, nil
+		for a, lots in R.anneaux do
+			local parts = {}
+			for k, l in lots do
+				if voix or not l.vocal then
+					table.insert(parts, k)
+				end
+			end
+			arrets[a] = parts[hasard:NextInteger(1, #parts)]
+			lot = lots[arrets[a]]
+			if not lot.suivant then
 				break
 			end
 		end
-		local lot = R.lots[gagne]
-		if lot.pieces then
-			e.pieces.Value += lot.pieces -- ni VIP, ni bonus : la roue reste petite
-			o.flux(joueur, lot.pieces, Achat.TimedReward, "roue")
+		local pieces, article = lot.pieces, nil
+		if lot.article then -- un article qu'il n'a pas, de cette rareté ; sinon de la rareté d'en dessous ; sinon des pièces
+			local _, choix = Catalogue.chances({ poids = { 1, 1, 1, 1 } }, e.possede)
+			for n = lot.article, 1, -1 do
+				if choix[n][1] then
+					article = choix[n][hasard:NextInteger(1, #choix[n])].id
+					e.possede[article] = true
+					break
+				end
+			end
+			pieces = not article and 60 or nil
+		end
+		if pieces then
+			e.pieces.Value += pieces -- ni VIP, ni bonus : la roue reste petite
+			o.flux(joueur, pieces, Achat.TimedReward, "roue")
 		elseif lot.stock then
 			e.stock[lot.stock] = (e.stock[lot.stock] or 0) + 1
 		elseif lot.vocal then
@@ -369,9 +382,9 @@ return function(o)
 		elseif lot.encore then
 			r.plus = (r.plus or 0) + 1
 		end
-		occupee = os.clock() + R.duree + 0.8
-		o.effetClient:FireAllClients("roue", gagne, joueur.UserId)
-		return gagne
+		occupee = os.clock() + R.duree * #arrets + 0.8
+		o.effetClient:FireAllClients("roue", arrets, joueur.UserId, article)
+		return arrets, lot, article
 	end
 	function E.cle(joueur, ouvrir) -- dépense une clé si le salon s'ouvre vraiment
 		local r = etat[joueur] and etat[joueur].roue

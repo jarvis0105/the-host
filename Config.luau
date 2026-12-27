@@ -41,7 +41,7 @@ local CONFIG = {
 	Plans = {
 		sejour = { lieu = "manoir", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", nom = "la bibliothèque" }, ruine = { lieu = "manoir", nom = "l'aile effondrée" },
 		nef = { lieu = "chateau", nom = "la nef" }, cloitre = { lieu = "chateau", nom = "le cloître" }, colonnes = { lieu = "chateau", nom = "la salle aux colonnes" },
-		dedale = { lieu = "backrooms", nom = "les bureaux" }, bassins = { lieu = "backrooms", nom = "les bassins" }, entrepot = { lieu = "backrooms", nom = "l'entrepôt" },
+		dedale = { lieu = "backrooms", nom = "les bureaux" }, bassins = { lieu = "backrooms", nom = "les piscines" }, hotel = { lieu = "backrooms", nom = "l'hôtel" },
 	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle, sauf la neige : les traces y durent plus longtemps.
 	Meteos = {
@@ -52,12 +52,12 @@ local CONFIG = {
 	Ambiances = {
 		manoir = { ambiante = Color3.fromRGB(76, 74, 92), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
 		chateau = { ambiante = Color3.fromRGB(64, 72, 116), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
-		backrooms = { ambiante = Color3.fromRGB(102, 94, 64), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
+		backrooms = { ambiante = Color3.fromRGB(92, 88, 56), contraste = 0.18, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(34, 32, 16) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
 		ruine = { ambiante = Color3.fromRGB(70, 77, 106), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(236, 242, 255) },
 		cloitre = { ambiante = Color3.fromRGB(66, 77, 118), contraste = 0.17, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
-		bassins = { ambiante = Color3.fromRGB(84, 110, 110), contraste = 0.1, saturation = -0.06, teinte = Color3.fromRGB(234, 255, 250), brume = { 18, 110, Color3.fromRGB(62, 92, 90) } },
-		entrepot = { ambiante = Color3.fromRGB(80, 77, 74), contraste = 0.18, saturation = -0.2, teinte = Color3.fromRGB(255, 244, 226), brume = { 10, 84, Color3.fromRGB(30, 29, 28) } },
+		bassins = { ambiante = Color3.fromRGB(118, 130, 124), contraste = 0.12, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(122, 136, 128) } },
+		hotel = { ambiante = Color3.fromRGB(84, 68, 54), contraste = 0.18, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(30, 21, 16) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -402,16 +402,34 @@ local CONFIG = {
 	Hub = Vector3.new(0, 0, 135), -- le hall : la grande salle est quinze studs plus au sud (Hub.luau)
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	-- La roue du hall (demande du créateur, 27 décembre 2026) : un tour gratuit par jour, seulement devant elle. Très peu de pièces, sinon elle gâche le jeu. Elle ne se paie jamais.
-	-- poids : la part de chaque lot. vocal : une clé pour ouvrir un salon où tout le monde a la voix ; retirée du tirage pour un compte sans voix.
-	Roue = { portee = 18, duree = 4.2, lots = {
-		{ nom = "10 pièces", pieces = 10, poids = 26, dessin = "piece" },
-		{ nom = "Chaussettes", stock = "chaussettes", poids = 14, dessin = "chaussettes" },
-		{ nom = "20 pièces", pieces = 20, poids = 16, dessin = "piece" },
-		{ nom = "Salon vocal", vocal = true, poids = 8, dessin = "micro" },
-		{ nom = "Boisson volée", stock = "energie", poids = 14, dessin = "energie" },
-		{ nom = "30 pièces", pieces = 30, poids = 6, dessin = "piece" },
-		{ nom = "Café noir", stock = "cafe", poids = 10, dessin = "cafe" },
-		{ nom = "Un tour de plus", encore = true, poids = 6, dessin = "ressort" },
+	-- vocal : une clé pour ouvrir un salon où tout le monde a la voix ; retirée du tirage pour un compte sans voix.
+	-- Trois anneaux, de l'extérieur au centre. Chaque part d'un anneau a la même chance : ce qu'on voit est vrai. « suivant » fait tourner l'anneau d'après ; `article` : un article qu'on n'a pas, de cette rareté au plus.
+	Roue = { portee = 18, duree = 4.2, anneaux = {
+		{
+			{ nom = "5 pièces", pieces = 5, dessin = "piece" },
+			{ nom = "Chaussettes", stock = "chaussettes", dessin = "chaussettes" },
+			{ nom = "10 pièces", pieces = 10, dessin = "piece" },
+			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
+			{ nom = "Boisson volée", stock = "energie", dessin = "energie" },
+			{ nom = "5 pièces", pieces = 5, dessin = "piece" },
+			{ nom = "Café noir", stock = "cafe", dessin = "cafe" },
+			{ nom = "10 pièces", pieces = 10, dessin = "piece" },
+			{ nom = "Un tour de plus", encore = true, dessin = "ressort" },
+			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
+			{ nom = "Chaussettes", stock = "chaussettes", dessin = "chaussettes" },
+			{ nom = "15 pièces", pieces = 15, dessin = "piece" },
+		},
+		{
+			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
+			{ nom = "20 pièces", pieces = 20, dessin = "piece" },
+			{ nom = "Flacon de sels", stock = "crochet", dessin = "crochet" },
+			{ nom = "Article commun", article = 1, dessin = "cadeau" },
+			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
+			{ nom = "Salon vocal", vocal = true, dessin = "micro" },
+			{ nom = "30 pièces", pieces = 30, dessin = "piece" },
+			{ nom = "Café noir", stock = "cafe", dessin = "cafe" },
+		},
+		{ { nom = "Gros lot", article = 3, dessin = "cadeau" } },
 	} },
 	-- Le groupe Roblox du jeu : son numéro (dans l'adresse de sa page). Ses membres ont la tenue Sarcelle. À 0, elle n'est montrée nulle part.
 	Groupe = 0,
@@ -657,6 +675,64 @@ for _, nom in string.split("Mur Sol Plafond PlafondEtage Salon Niveau PapierPein
 	PANS[nom] = true
 end
 local MARCHES = { Marche = true, Joue = true, MarcheEscalier = true }
+-- La roue, faite de pièces : la même au hall (Hub) et à l'écran (Menu). `axe` : son centre, face vers +Z ; R : le rayon des parts. Rend un modèle par anneau ; tourner l'un d'eux autour de Z amène ses parts en haut.
+CONFIG.RoueRayons = { 1, 0.64, 0.3 } -- le bord de chaque anneau
+function CONFIG.monterRoue(axe, R)
+	local rgb, M, rendus = Color3.fromRGB, Enum.Material, {}
+	local LAITON, NOIR = rgb(190, 146, 66), rgb(20, 16, 24)
+	local TEINTES = { { rgb(168, 26, 34), rgb(112, 14, 24) }, { rgb(38, 128, 62), rgb(22, 84, 44) } }
+	for a, lots in CONFIG.Roue.anneaux do
+		local anneau, r, face = Instance.new("Model"), R * CONFIG.RoueRayons[a], axe * CFrame.new(0, 0, (a - 1) * R * 0.05)
+		anneau.Name = "Anneau" .. a
+		local function piece(classe, taille, cf, couleur, matiere, forme)
+			local p = Instance.new(classe)
+			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "Hub", true, false, false, false, false
+			p.Size, p.CFrame, p.Color, p.Material = taille, cf, couleur, matiere or M.SmoothPlastic
+			if forme then
+				p.Shape = forme
+			end
+			p.Parent = anneau
+			return p
+		end
+		local function disque(rayon, epais, z, couleur, matiere)
+			return piece("Part", Vector3.new(epais * R, rayon * 2, rayon * 2), face * CFrame.new(0, 0, z * R) * CFrame.Angles(0, math.pi / 2, 0), couleur, matiere, Enum.PartType.Cylinder)
+		end
+		local moyeu = piece("Part", Vector3.one * 0.1, face, LAITON) -- le repère : l'anneau tourne autour de lui
+		moyeu.Transparency, anneau.PrimaryPart = 1, moyeu
+		if a == 1 then
+			disque(r * 1.2, 0.05, -0.07, LAITON, M.Metal)
+			disque(r * 1.16, 0.06, -0.055, rgb(74, 12, 20), M.Wood)
+		elseif lots[2] then
+			disque(r * 1.12, 0.03, -0.012, LAITON, M.Metal)
+		end
+		local pas = 360 / #lots
+		local demi = r * math.tan(math.rad(pas / 2))
+		if not lots[2] then -- le centre : deux yeux et une ramure
+			disque(r * 1.1, 0.03, -0.012, LAITON, M.Metal)
+			disque(r, 0.04, 0.005, NOIR)
+			for _, s in { -1, 1 } do
+				piece("Part", Vector3.one * r * 0.15, face * CFrame.new(s * r * 0.2, -r * 0.16, R * 0.03), rgb(255, 44, 30), M.Neon, Enum.PartType.Ball)
+				for _, q in { { 0.26, 0.2, 0.5, -24 }, { 0.5, 0.5, 0.44, -48 }, { 0.3, 0.52, 0.34, 12 }, { 0.52, 0.68, 0.28, -6 } } do -- x, y, longueur, penchant : un bois
+					piece("Part", Vector3.new(r * 0.075, r * q[3], r * 0.06), face * CFrame.new(s * r * q[1], r * q[2], R * 0.03) * CFrame.Angles(0, 0, math.rad(s * q[4])), rgb(214, 196, 160))
+				end
+			end
+		else
+			for k, lot in lots do
+				local tour = face * CFrame.Angles(0, 0, -math.rad((k - 1) * pas))
+				local bord = face * CFrame.Angles(0, 0, -math.rad((k - 0.5) * pas))
+				for _, s in { -1, 1 } do -- deux triangles droits font une part
+					piece("WedgePart", Vector3.new(R * 0.03, r, demi), tour * CFrame.new(s * demi / 2, r / 2, 0) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.pi, 0, 0), lot.suivant and rgb(214, 140, 16) or TEINTES[a][k % 2 + 1])
+				end
+				piece("Part", Vector3.new(R * 0.022, r, R * 0.02), bord * CFrame.new(0, r / 2 / math.cos(math.rad(pas / 2)), R * 0.012), LAITON, M.Metal)
+				if a == 1 then
+					piece("Part", Vector3.one * R * 0.07, bord * CFrame.new(0, r * 1.1, 0), rgb(255, 214, 140), M.Neon, Enum.PartType.Ball)
+				end
+			end
+		end
+		rendus[a] = anneau
+	end
+	return rendus
+end
 function CONFIG.agrandir(racine)
 	local large = CONFIG.large
 	local function pan(p)
@@ -1349,8 +1425,8 @@ la nef|the nave
 le cloître|the cloister
 la salle aux colonnes|the hall of pillars
 les bureaux|the offices
-les bassins|the pools
-l'entrepôt|the warehouse
+les piscines|the pools
+l'hôtel|the hotel
 Le manoir|The Manor
 Le château hanté|The Haunted Castle
 Le château|The Castle
@@ -2324,8 +2400,20 @@ Salon vocal, si ton compte a la voix|Voice room, if your account has voice
 La roue|The wheel
 Tourner|Spin
 Un tour gratuit par jour. Rien ne s'achète ici.|One free spin a day. Nothing for sale here.
+Tourner ({n})|Spin ({n})
+Tour rapide : non|Fast spin: off
+Tour rapide : oui|Fast spin: on
+Elle tourne…|Spinning…
+5 pièces|5 coins
+15 pièces|15 coins
+60 pièces|60 coins
+Anneau suivant|Next ring
+Article commun|Common item
+Gros lot|Jackpot
+Au centre : le gros lot|In the center: the jackpot
+Un article épique que tu n'as pas encore, environ un tour sur {n}|An epic item you don't own yet, about one spin in {n}
+Dans un anneau, toutes les parts ont la même chance. L'or fait tourner l'anneau suivant|Inside a ring, every slice has the same odds. Gold spins the next ring
 Prochain tour dans {n} h {n}|Next spin in {n} h {n}
-Ce qu'elle peut donner|What it can give
 10 pièces|10 coins
 20 pièces|20 coins
 30 pièces|30 coins
