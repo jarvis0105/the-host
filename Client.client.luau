@@ -352,9 +352,9 @@ local POSES = {
 		local jete = math.clamp((t - 0.7) / 0.15, 0, 1)
 		return { Waist = A(-10 + jete * 22, jete * 25), Neck = A(6), LeftShoulder = A(92 + jete * 80, 0, 6 + math.sin(t * 26) * 7 * (1 - jete)), LeftElbow = A(18 + jete * 50) }
 	end, CFrame.new(0.5, -1.2, 0) },
-	mort_tete = { UI.MORTS.tete.monde, UI.MORTS.tete.corps }, -- les mises à mort (UI.MORTS)
-	mort_lancer = { UI.MORTS.lancer.monde + 0.3, UI.MORTS.lancer.corps },
-	mort_devore = { UI.MORTS.devore.monde, UI.MORTS.devore.corps },
+	mort_gorge = { UI.MORTS.gorge.monde, UI.MORTS.gorge.corps }, -- les mises à mort (UI.MORTS)
+	mort_lancer = { UI.MORTS.lancer.monde, UI.MORTS.lancer.corps },
+	mort_ombre = { UI.MORTS.ombre.monde, UI.MORTS.ombre.corps },
 	victoire = { math.huge, UI.triompher },
 	boude = { math.huge, function(t) -- en cage : bras croisés, il tape du pied et fait non de la tête
 		return { Waist = A(-8), Neck = A(-16, math.sin(t * 2.2) * 26), LeftShoulder = A(42, 0, 30), RightShoulder = A(52, 0, -30), LeftElbow = A(96), RightElbow = A(88), RightAnkle = A(math.max(math.sin(t * 9), 0) * 24) }
@@ -2513,9 +2513,9 @@ function EFFETS.leurre(position)
 end
 -- Le joueur chasseur voit la mise à mort au bout de ses propres bras, dans la vraie pièce, avec sa lumière et ses ombres. La caméra suit le geste : elle plonge avec le corps, encaisse les chocs.
 local REGARDS = { -- { instant, hauteur du regard en degrés, champ }
-	tete = { { 0, 0, 62 }, { 0.4, 2, 52 }, { 1.25, 4, 42 }, { 1.36, -6, 60 }, { 1.8, -8, 58 }, { 2.25, -42, 62 }, { 2.6, 0, 66 } },
-	lancer = { { 0, 0, 62 }, { 0.3, 4, 58 }, { 0.6, 22, 64 }, { 0.82, -50, 58 }, { 0.98, -48, 58 }, { 1.2, 20, 64 }, { 1.38, -52, 56 }, { 1.55, -46, 58 }, { 1.85, 0, 64 }, { 2.1, 2, 70 } },
-	devore = { { 0, 0, 62 }, { 0.38, 2, 56 }, { 0.52, -8, 52 }, { 1.7, -10, 54 }, { 2, -20, 56 }, { 2.4, -44, 62 }, { 2.6, 0, 66 } },
+	gorge = { { 0, 0, 64 }, { 0.26, -10, 56 }, { 1.5, -6, 44 }, { 1.62, -8, 58 }, { 1.98, -10, 58 }, { 2.32, -44, 62 }, { 2.7, -6, 66 } },
+	lancer = { { 0, 0, 64 }, { 0.24, -10, 58 }, { 0.5, -4, 60 }, { 0.74, -50, 56 }, { 1.5, -48, 46 }, { 1.62, -50, 58 }, { 2.05, -44, 60 }, { 2.5, -4, 66 } },
+	ombre = { { 0, 0, 64 }, { 0.34, -46, 58 }, { 1, -42, 56 }, { 1.45, -44, 50 }, { 1.7, -6, 62 }, { 2.5, 0, 66 } },
 }
 function EFFETS.prise(source, genre, legende, fin)
 	local main = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
@@ -2558,15 +2558,16 @@ function EFFETS.prise(source, genre, legende, fin)
 	camera.CameraType, UI.happe = Enum.CameraType.Scriptable, true
 	local ok, erreur = pcall(function()
 		local t0, t, dits, choc, chocA = os.clock(), 0, 0, 0, 0
-		local bout = M.monde + (genre == "lancer" and fin[5] + 0.3 or 0)
 		local L, doux = REGARDS[genre], not UI.secousses
-		while t < bout and enPartie() do
+		while t < M.monde and enPartie() do
 			t = os.clock() - t0
 			local pose, _, ouvre = M.corps(t)
+			pose.Root = pose.Root and pose.Root:Lerp(CFrame.identity, 0.55) -- sa vue ne descend pas jusqu'à terre avec lui
 			bouger(base * CFrame.new(0, -4.75, -0.35), pose, nil, 2 + 20 * (ouvre or 0))
 			local m = UI.prises(bras)
 			m.avant, m.bouche = base.LookVector, (base * CFrame.new(0, -0.8, -1.7)).Position
-			m.fin, m.contre, m.vol = UI.reste(fin), fin[4], fin[5]
+			m.fin = UI.reste(fin)
+			UI.eteindre(UI.noirceur(M, t))
 			local coup_ = UI.executer(genre, t, r, m)
 			if coup_ then
 				choc, chocA = coup_, t
@@ -2582,7 +2583,7 @@ function EFFETS.prise(source, genre, legende, fin)
 			camera.CFrame = base * CFrame.Angles(math.rad(a[2] + (b[2] - a[2]) * u + (math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute * 1.6))
 			camera.FieldOfView = a[3] + (b[3] - a[3]) * u + saute * 1.4
 			lueur.CFrame = base * CFrame.new(0.6, 0.9, 0.2)
-			mot.TextTransparency = math.clamp(1 - (t - bout + 0.9) / 0.3, 0, 1)
+			mot.TextTransparency = math.clamp(1 - (t - M.monde + 0.9) / 0.3, 0, 1)
 			while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
 				dits += 1
 				UI.bruitage(M.sons[dits][2], M.sons[dits][3])
@@ -2594,18 +2595,11 @@ function EFFETS.prise(source, genre, legende, fin)
 		end
 	end)
 	camera.CameraType, camera.FieldOfView, UI.happe = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, nil
+	UI.eteindre(0)
 	mot:Destroy()
 	monde:Destroy()
 	if not ok then
 		warn("Mise à mort : " .. tostring(erreur))
-	end
-end
-function EFFETS.fracas(ou, normale, couleur) -- un raton lancé vient de finir dans ce mur
-	UI.impact(ou, normale, couleur, 1)
-	UI.bruitage("contre", 1.4)
-	local loin = (camera.CFrame.Position - ou).Magnitude
-	if loin < 60 then
-		UI.trembler(0.9 * (1 - loin / 60))
 	end
 end
 function UI.trembler(force)
@@ -2655,7 +2649,13 @@ function EFFETS.mort(position, classe, qui, genre, chasseur, source, fin)
 	UI.mort(position, classe, qui)
 	local d = chasseur and chasseur:FindFirstChild("Deguisement")
 	d = d and d:FindFirstChild("Corps")
-	if d and genre and (position - camera.CFrame.Position).Magnitude < 130 and chasseur ~= joueur.Character then
+	local loin = (position - camera.CFrame.Position).Magnitude
+	if chasseur ~= joueur.Character and loin < 70 then -- un copain y passe, tout près : l'image se voile de rouge, une secousse, le bruit de la prise
+		flash(rgb(58, 6, 8), 0.62 + loin / 220, 0.55)
+		UI.trembler(0.4 * (1 - loin / 70))
+		UI.bruitage("contre", 0.9 * (1 - loin / 90))
+	end
+	if d and genre and loin < 130 and chasseur ~= joueur.Character then
 		UI.assister(genre, d, source, fin)
 	end
 end

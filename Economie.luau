@@ -578,7 +578,7 @@ return function(o)
 			end
 		end
 	end)
-	-- Où : dit d'avance à tout le monde, pour que le raton qu'on voit mourir et le corps qui reste soient au même endroit. Rend { place, nom de la pose, place de la tête, contre quoi, durée du vol }.
+	-- Où : dit d'avance à tout le monde, pour que le raton qu'on voit mourir et le corps qui reste soient au même endroit. Rend { place, nom de la pose }.
 	function E.chute(genre, hp)
 		local V, Players = Vector3.new, game:GetService("Players")
 		local filtre, ignores = RaycastParams.new(), {}
@@ -598,27 +598,13 @@ return function(o)
 		end
 		local sens = (hp.CFrame.LookVector * V(1, 0, 1)).Unit
 		local pieds, g = CFrame.lookAlong(sol(hp.Position), sens), CONFIG.gisant(genre)
-		if genre == "lancer" then
-			for _, a in { 0, 24, -24, 48, -48 } do -- un mur, devant ou presque
-				local d = CFrame.Angles(0, math.rad(a), 0) * sens
-				local r = workspace:Raycast(hp.Position + V(0, 1, 0), d * 42, filtre)
-				if r and r.Distance > 6 and math.abs(r.Normal.Y) < 0.3 and r.Instance.Size.Y > 5 then
-					local n = (r.Normal * V(1, 0, 1)).Unit
-					return { CFrame.lookAlong(sol(r.Position + n * 1.1) + V(0, g.ici.Y, 0), n) * g.tour.Rotation * CFrame.Angles(0, math.rad(28), 0), g.nom, nil, CFrame.lookAlong(r.Position + n * 0.9 + V(0, 0.4, 0), n), math.clamp(r.Distance / 72, 0.14, 0.6), r.Position, n, r.Instance.Color }
-				end
-			end
-			local la = sol((pieds * CFrame.new(0, 0, -11)).Position) -- personne ne l'arrête : il roule au sol
-			return { CFrame.lookAlong(la + V(0, 0.72, 0), sens) * CFrame.Angles(0, 0, math.pi / 2), "cote", nil, CFrame.lookAlong(la + V(0, 1.4, 0), -sens), 0.3 }
-		end
 		local la = sol((pieds * CFrame.new(g.ici)).Position)
-		local tete = g.tete and pieds * g.tete
-		return { CFrame.lookAlong(la + V(0, g.ici.Y, 0), sens) * g.tour, g.nom, tete and tete.Rotation + sol(tete.Position) + V(0, 0.95, 0) }
+		return { CFrame.lookAlong(la + V(0, g.ici.Y, 0), sens) * g.tour, g.nom }
 	end
 	-- Un mort : la pose étudiée, posé au ras du sol, et plus rien ne bouge.
 	function E.coucher(corps, fin, parent)
 		local V = Vector3.new
-		local pose, t = CONFIG.pose(fin[2]), nil
-		pose.Tete = fin[3]
+		local pose = CONFIG.pose(fin[2])
 		for _, d in corps:GetDescendants() do
 			if d:IsA("Light") or d:IsA("AnimationController") or d:IsA("BallSocketConstraint") or d:IsA("ProximityPrompt") then
 				d:Destroy()
@@ -638,13 +624,12 @@ return function(o)
 		poser(fin[1], pose)
 		local bas = math.huge -- le point le plus bas de son corps
 		for _, d in corps:GetChildren() do
-			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and not (fin[3] and d.Name == "Head") then
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 				local cf, s = d.CFrame, d.Size / 2
 				bas = math.min(bas, d.Position.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) * 0.8) -- des membres ronds dans des boîtes : ils s'enfoncent un peu
 			end
 		end
-		local g = CONFIG.gisant(({ mur = "lancer", cote = "devore" })[fin[2]] or "tete")
-		poser(fin[1] + V(0, fin[1].Position.Y - g.ici.Y - bas, 0), pose)
+		poser(fin[1] + V(0, fin[1].Position.Y - 0.72 - bas, 0), pose) -- 0,72 : la demi-épaisseur prévue dans GISANTS
 		corps.Name, corps.Parent = "CorpsMou", parent
 		return corps
 	end

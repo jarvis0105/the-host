@@ -3288,9 +3288,9 @@ function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 	local m, copie = manche, corps and corps:Clone()
 	local duree = genre and CONFIG.DureeMises[genre] or 0
 	if genre then
-		m.occupe = os.clock() + duree + 0.35
+		m.occupe = os.clock() + duree + 0.1
 		DEHORS.figer()
-		task.delay(duree + 0.4, function()
+		task.delay(duree + 0.15, function()
 			if manche == m and not m.finie then
 				DEHORS.figer()
 			end
@@ -3300,16 +3300,7 @@ function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 			effetClient:FireClient(m.proprio, "prise", corps, genre, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"), fin)
 		end
 	end
-	local vol = fin and fin[5]
-	if vol and fin[6] then -- le mur, au moment où il le touche : chez tout le monde
-		task.delay(duree - 0.14 + vol, function()
-			if manche == m then
-				effetClient:FireAllClients("fracas", fin[6], fin[7], fin[8])
-				jouerSon("chute", fin[6], 1)
-			end
-		end)
-	end
-	task.delay(duree + (vol and vol + 0.34 or 0), function()
+	task.delay(duree, function()
 		if manche ~= m or not copie then
 			return
 		end
@@ -3317,8 +3308,12 @@ function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 			local r = workspace:Raycast(h.Position, V(0, -9, 0))
 			fin = { CFrame.new(h.Position.X, (r and r.Position.Y or h.Position.Y - 3) + 0.72, h.Position.Z) * CFrame.Angles(0, math.random() * 6, math.pi / 2), "cote" }
 		end
+		eclabousser(fin[1].Position + V(0, 1, 0), m.maison.dossier, genre == "ombre" and 0.5 or 0.36)
+		if genre == "ombre" then -- emporté : il n'en reste qu'une trace
+			copie:Destroy()
+			return
+		end
 		local mort = Economie.coucher(copie, fin, m.maison.dossier)
-		eclabousser((fin[3] and fin[1].Position:Lerp(fin[3].Position, 0.4) or fin[1].Position) + V(0, 1, 0), m.maison.dossier, genre and 0.62 or 0.4)
 		if debout then
 			task.delay(9, function()
 				mort:Destroy()

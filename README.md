@@ -94,7 +94,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([images](apercus/ecrans-79.jpg)) : des mots fins et des traits, sans plaque ; ni plan, ni liste de joueurs. Chaque chose ne s'affiche que quand elle sert.
+**HUD** ([images](apercus/ecrans-79.jpg)) : des mots fins et des traits, sans plaque, sauf un fond translucide derrière le temps ; ni plan, ni liste de joueurs. Chaque chose ne s'affiche que quand elle sert.
 
 **Menus** ([images](apercus/ecrans-79.jpg)) : cartes sombres, une seule police (Montserrat), l'ambre pour agir. Composants : `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
 
@@ -166,9 +166,9 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le raton le plus proche, sauf s'il est caché (`Flaire`).
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
-- **Pris** ([images](apercus/morts-79.jpg)) : le jumpscare, la mise à mort, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis on se retrouve debout près des camionnettes, sans son sac : une fois par partie, deux avec un flacon de sels (`Releves`). Aucun écran, aucun bouton. Ensuite, on regarde les autres.
-- **Mises à mort** ([images](apercus/morts-81.jpg)) : la nuque (une main à la gorge, l'autre sur le crâne, et ça cède), le fracas (contre le sol, deux fois, puis dans un mur), la morsure (à la gorge, il secoue). Le chasseur la voit de ses yeux, dans la vraie pièce ; les copains proches aussi. **Sérieuses, plus de dessin animé** : vrais bruits d'os et de chutes, un peu de sang presque noir, ni chair ni plaie, parce que Roblox réserve la violence crue aux adultes. Tirage : `Mises` ; gestes : `PRISES` et `UI.MORTS` (`Interface.luau`) ; vue du chasseur : `REGARDS`, `EFFETS.prise` (`Client.client.luau`) ; contrôle : `node test_morts.mjs`.
-- **Les morts** : le serveur dit d'avance où le corps va rester (`E.chute`), le pose dans une attitude étudiée (`GISANTS`, `Config.luau`, `E.coucher`) : sur le flanc, recroquevillé, assis contre le mur, la tête à part. Plus de physique.
+- **Pris** ([images](apercus/morts-82.jpg)) : le jumpscare, la mise à mort, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis on se retrouve debout près des camionnettes, sans son sac : une fois par partie, deux avec un flacon de sels (`Releves`). Aucun écran, aucun bouton. Ensuite, on regarde les autres.
+- **Mises à mort** ([images](apercus/morts-82.jpg)) : étranglé (soulevé d'une main à bout de bras, puis lâché), plaqué au sol (il se penche et appuie), emporté (fauché, traîné par la patte, la lumière saute, et il a disparu). **Lisibles de loin** : le chasseur tient sa proie d'un seul bras, à mains nues, loin de sa tête et de ses bois. Les copains à moins de 70 studs ont un voile sombre, une légère secousse et le bruit de la prise. Un peu de sang presque noir, ni chair ni plaie, parce que Roblox réserve la violence crue aux adultes. Tirage : `Mises` ; gestes : `PRISES` et `UI.MORTS` (`Interface.luau`) ; vue du chasseur : `REGARDS`, `EFFETS.prise` (`Client.client.luau`) ; contrôle : `IMAGES=1 SERRE=1 node test_morts.mjs`, puis `python3 emmeles.py cerf` (aucun maillage ne doit traverser l'autre, sauf la main qui serre).
+- **Les morts** : le serveur dit d'avance où le corps va rester (`E.chute`), le pose sur le flanc (`GISANTS`, `Config.luau`, `E.coucher`). Plus de physique. Un raton emporté ne laisse qu'une trace.
 - **Cris des ratons** : de vrais animaux (cochon, coyote, loup), accélérés à leur taille, quand ils sont pris ou qu'ils ont peur (`Cris`). Ils volent et livrent en silence.
 - **Éliminé** : on regarde ceux qui tiennent encore, on change de joueur avec les flèches, et on fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
 - De 1 à 5 joueurs : quatre ratons au plus, et un chasseur.
@@ -212,7 +212,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 1. Fichier → Publier sur Roblox. Nombre maximum de joueurs : **5**.
 2. Paramètres du jeu → Sécurité → **activer l'accès aux API** (sauvegarde).
 3. Paramètres du jeu → Communication → **activer le micro**. Seuls les comptes autorisés par Roblox ont la voix.
-4. Remplir le questionnaire de contenu en déclarant la **violence** (mises à mort façon dessin animé), le **sang** (cartoon) et la **peur**. [Règles de Roblox](https://create.roblox.com/docs/en-us/production/promotion/content-maturity.md).
+4. Remplir le questionnaire de contenu en déclarant la **violence** (mises à mort), le **sang** (un peu, irréaliste) et la **peur**. [Règles de Roblox](https://create.roblox.com/docs/en-us/production/promotion/content-maturity.md).
 5. Classement : dans le Creator Hub, déclarer le magasin ordonné `TrashBandits_Butin` pour l'onglet Global de Roblox. Le panneau du hub marche sans cela.
 
 ## Achats en Robux

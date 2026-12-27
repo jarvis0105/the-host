@@ -95,6 +95,8 @@ for y = 0, 1 do
 	bandes[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.3), Visible = false }, y == 0 and 90 or -90, { { 0, 0.12 }, { 0.5, 0.62 }, { 1, 1 } })
 end
 local haut = groupe(commun, UDim2.fromOffset(460, 96), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
+local plaque = cadre(haut, { Name = "Plaque", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(110, 78), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45, ZIndex = 0 }) -- le temps passe souvent devant un plafonnier : sans elle, il s'y perd
+arrondir(plaque, 16, 0)
 local tempsBande, temps = bande(haut, "3:00", 34, UDim2.new(0.5, 0, 0, 2), Vector2.new(0.5, 0))
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
@@ -176,6 +178,7 @@ local function ecrireSomme(n)
 	local libres = tableau:GetAttribute("Libres") or 0
 	somme.Text = estCerf() and libres .. (libres > 1 and " ratons" or " raton") .. (n > 0 and "   -$" .. n or "") or "$" .. n
 	somme.TextColor3 = estCerf() and BLANC or n > 0 and H.JAUNE or GRIS
+	plaque.Size = UDim2.fromOffset(math.max(110, somme.Parent.Size.X.Offset + 40), 78)
 end
 local function majButins()
 	local vise, de = tableau:GetAttribute("Argent") or 0, sommeVue

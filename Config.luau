@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "81.1 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "82 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -286,9 +286,9 @@ local CONFIG = {
 	Entracte = { seul = 30, plusieurs = 45, pret = 3 }, -- secondes au hall entre deux parties : la boutique, les tâches, le vote. Tout le monde a cliqué « Je suis prêt » : on part dans `pret` secondes. Seul, il attend aussi qu'on ait fermé sa fenêtre
 	PiecesTiroir = 15,
 	DureeCapture = 7, -- le jumpscare, puis la mise à mort
-	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. Le Bouffon ne dévore pas : son masque ne s'ouvre pas. DureeMises : secondes pendant lesquelles il est occupé.
-	Mises = { cerf = { "tete", "tete", "devore", "lancer" }, bouffon = { "lancer", "lancer", "tete" }, creature = { "devore", "devore", "lancer", "tete" } },
-	DureeMises = { tete = 2.6, lancer = 2.1, devore = 2.5 },
+	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. gorge : étranglé à bout de bras ; lancer : plaqué au sol ; ombre : traîné dans le noir, il ne reste rien. DureeMises : secondes pendant lesquelles le chasseur ne bouge pas ; les mêmes que `monde` dans UI.MORTS.
+	Mises = { cerf = { "gorge", "gorge", "lancer", "ombre" }, bouffon = { "lancer", "gorge", "ombre" }, creature = { "ombre", "ombre", "gorge", "lancer" } },
+	DureeMises = { gorge = 2.7, lancer = 2.5, ombre = 2.5 },
 	-- Pourquoi on s'est fait prendre : ce que le serveur a vraiment constaté, en une ligne, une fois debout ou spectateur. Rien si on ne sait pas.
 	Causes = {
 		course = "Il t'a entendu courir", marche = "Il a entendu tes pas", latte = "Une latte a craqué sous toi", tiroir = "Il t'a entendu fouiller", porte = "Il a entendu une porte",
@@ -584,10 +584,6 @@ function CONFIG.articuler(double)
 			elseif l[5] == "Charniere" then
 				t = T(-(machoire or 2))
 			end
-			if l[5] == "Neck" and pose.Tete and l[2].Name == "Head" then -- la tête ne tient plus : elle est où on le dit
-				l[2].CFrame = pose.Tete
-				continue
-			end
 			l[2].CFrame = l[1].CFrame * l[3] * (t and (l[6] and t:Inverse() or t) or CFrame.identity) * l[4]
 		end
 	end
@@ -598,16 +594,15 @@ local GISANTS = {
 	-- Toujours sur le flanc ou assis : couché à plat, sa queue se dresserait en l'air ou soulèverait le corps.
 	flanc = { T(0, 0, -90), 0.72, { Waist = T(-6, 0, -6), Neck = T(6, -10, -14), LeftShoulder = T(112, 0, -20), RightShoulder = T(150, 0, 8), LeftElbow = T(44), RightElbow = T(18), LeftHip = T(-12, 0, -6), RightHip = T(22), LeftKnee = T(-26), RightKnee = T(-12) } },
 	cote = { T(0, 0, 90), 0.72, { Waist = T(-16), Neck = T(-24, 0, 14), LeftShoulder = T(74, 0, -8), RightShoulder = T(48, 0, 4), LeftElbow = T(30), RightElbow = T(46), LeftHip = T(58), RightHip = T(26), LeftKnee = T(-64), RightKnee = T(-38) } },
-	mur = { T(8), 0.55, { Waist = T(-14, 0, 5), Neck = T(-40, 8, 18), LeftShoulder = T(12, 0, -16), RightShoulder = T(6, 0, 20), LeftElbow = T(10), RightElbow = T(18), LeftHip = T(84, 0, -16), RightHip = T(78, 0, 22), LeftKnee = T(-8), RightKnee = T(-20) } },
 }
 function CONFIG.pose(nom)
 	return table.clone(GISANTS[nom][3])
 end
--- Où il reste, vu des pieds du chasseur (devant : -Z). Rend { nom, pose, ici, tour, tete }.
+-- Où il reste, vu des pieds du chasseur (devant : -Z), hors de portée de ses jambes. Rend { nom, pose, ici, tour }.
 function CONFIG.gisant(genre)
-	local nom = ({ tete = "flanc", devore = "cote", lancer = "mur" })[genre] or "cote"
+	local nom = genre == "lancer" and "cote" or "flanc"
 	local g = GISANTS[nom]
-	return { nom = nom, pose = g[3], ici = Vector3.new(genre == "tete" and -0.8 or 0.3, g[2], genre == "tete" and -4.6 or -4), tour = T(0, genre == "tete" and 34 or -28) * g[1], tete = genre == "tete" and CFrame.new(2.4, 0.95, -3.6) * T(0, 150, 74) or nil }
+	return { nom = nom, pose = g[3], ici = Vector3.new(genre == "lancer" and -1.5 or -1, g[2], genre == "lancer" and -5 or -5.6), tour = T(0, genre == "lancer" and 180 or 24) * g[1] }
 end
 
 ---------------------------------------------------------------- La maison agrandie

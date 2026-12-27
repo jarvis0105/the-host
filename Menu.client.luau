@@ -42,11 +42,11 @@ local total = joueur.leaderstats:WaitForChild("Butin")
 local rafraichir, basculerPage
 
 -- En haut à gauche, un seul bloc : ton raton, ton nom, ton niveau, tes pièces, le cadeau du jour, et ta chance d'être le chasseur.
-local identite = carte(pied, UDim2.fromOffset(372, 124), UDim2.fromOffset(20, 18))
+local identite = carte(pied, UDim2.fromOffset(390, 138), UDim2.fromOffset(20, 18))
 identite.BackgroundTransparency = 0.12
 local echelleFiche = Instance.new("UIScale")
 echelleFiche.Parent = identite
-local rond = cadre(identite, { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = P.SURVOL })
+local rond = cadre(identite, { Position = UDim2.fromOffset(18, 16), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = P.SURVOL })
 arrondir(rond, 10, 0)
 local function majVisage()
 	local ancien = rond:FindFirstChildOfClass("ViewportFrame")
@@ -56,10 +56,10 @@ local function majVisage()
 	UI.portrait(rond, "raton1", UDim2.fromScale(1, 1), nil, 5)
 end
 majVisage()
-gauche(texte(identite, joueur.DisplayName, UDim2.fromOffset(126, 21), UDim2.fromOffset(70, 10), 17))
-local niveauTexte = gauche(texte(identite, "", UDim2.fromOffset(120, 17), UDim2.fromOffset(70, 32), 14, P.AMBRE, UI.GRAS))
-local pleinNiveau = UI.jauge(identite, UDim2.fromOffset(70, 53), UDim2.fromOffset(126, 4), 0)
-local argent = carte(identite, UDim2.fromOffset(150, 44), UDim2.fromOffset(318, 13))
+gauche(texte(identite, joueur.DisplayName, UDim2.fromOffset(126, 21), UDim2.fromOffset(78, 16), 17))
+local niveauTexte = gauche(texte(identite, "", UDim2.fromOffset(120, 17), UDim2.fromOffset(78, 38), 14, P.AMBRE, UI.GRAS))
+local pleinNiveau = UI.jauge(identite, UDim2.fromOffset(78, 59), UDim2.fromOffset(126, 4), 0)
+local argent = carte(identite, UDim2.fromOffset(150, 44), UDim2.fromOffset(326, 19))
 argent.BackgroundColor3 = P.SURVOL
 UI.icone(argent, "piece", 24, UDim2.fromOffset(22, 22))
 Instance.new("UIScale", argent)
@@ -107,7 +107,7 @@ local function fermer()
 	generation += 1
 	fenetre.Visible, ombre.Visible, pied.Visible = false, false, true
 	joueur:SetAttribute("Fenetre", nil) -- lu par le HUD : son bandeau s'efface derrière une fenêtre
-	argent.Parent, argent.Position = identite, UDim2.fromOffset(318, 13)
+	argent.Parent, argent.Position = identite, UDim2.fromOffset(326, 19)
 	GuiService.SelectedObject = nil
 	argent.UIScale.Scale = 0.8
 	majOccupe()
@@ -1059,19 +1059,19 @@ pastille(reprise, "Regarder la partie", "oeil", "L", UDim2.fromOffset(212, 46), 
 end)
 
 -- Dessous, dans le même bloc : la vraie chance d'être tiré au sort comme chasseur, calculée par le serveur.
-UI.regle(identite, 10, 70, 352)
-icone(identite, "cerf", 24, UDim2.fromOffset(26, 97))
-local chanceDit = gauche(texte(identite, "Chasseur", UDim2.fromOffset(150, 18), UDim2.fromOffset(48, 78), 14, P.DOUX, UI.CORPS))
-local chanceMot = texte(identite, "", UDim2.fromOffset(60, 24), UDim2.fromOffset(140, 78), 20, P.AMBRE)
+UI.regle(identite, 18, 77, 356)
+icone(identite, "cerf", 24, UDim2.fromOffset(34, 103))
+local chanceDit = gauche(texte(identite, "Chasseur", UDim2.fromOffset(150, 18), UDim2.fromOffset(56, 84), 14, P.DOUX, UI.CORPS))
+local chanceMot = texte(identite, "", UDim2.fromOffset(60, 24), UDim2.fromOffset(148, 84), 20, P.AMBRE)
 chanceMot.TextXAlignment = Enum.TextXAlignment.Right
-local chanceJauge, chanceFond = UI.jauge(identite, UDim2.fromOffset(48, 106), UDim2.fromOffset(152, 4), 0)
+local chanceJauge, chanceFond = UI.jauge(identite, UDim2.fromOffset(56, 112), UDim2.fromOffset(152, 4), 0)
 local sur = 0 -- jusqu'à quand un second clic achète
 local ticket
 for _, a in Catalogue.Articles do
 	ticket = a.id == "ticket" and a or ticket
 end
 local prochainBouton, prochainMot
-prochainBouton, prochainMot = bouton(identite, "Être le prochain", C.CUIR, UDim2.fromOffset(150, 36), UDim2.fromOffset(212, 79), function()
+prochainBouton, prochainMot = bouton(identite, "Être le prochain", C.CUIR, UDim2.fromOffset(150, 36), UDim2.fromOffset(220, 85), function()
 	if joueur:GetAttribute("EnFile") and #Players:GetPlayers() == 1 then -- seul : pas de tirage, il choisit son camp
 		action:FireServer("preference", joueur:GetAttribute("Preference") == "cerf" and "raton" or "cerf")
 	elseif os.clock() > sur then -- deux clics : le premier dit le prix
@@ -1190,7 +1190,7 @@ local function majHall()
 	local chasse = joueur:GetAttribute("Preference") == "cerf"
 	local part = seul and (chasse and 100 or 0) or joue and joueur:GetAttribute("Chance") or 0
 	chanceDit.Text = seul and (chasse and "Tu es le chasseur" or "Tu es un raton") or "Chasseur"
-	chanceDit.Position = UDim2.fromOffset(48, seul and 88 or 78)
+	chanceDit.Position = UDim2.fromOffset(56, seul and 95 or 84)
 	chanceMot.Text = seul and "" or part .. " %"
 	chanceFond.Visible = not seul
 	animer(chanceJauge, 0.4, { Size = UDim2.fromScale(part / 100, 1) })
@@ -1257,7 +1257,7 @@ end)
 
 ---------------------------------------------------------------- Récompense du jour, sous l'argent
 
-local jour = pastille(identite, "", "cadeau", nil, UDim2.fromOffset(38, 38), UDim2.fromOffset(324, 11), function()
+local jour = pastille(identite, "", "cadeau", nil, UDim2.fromOffset(38, 38), UDim2.fromOffset(332, 17), function()
 	basculerPage("cadeaux")
 end)
 jour.BackgroundColor3 = P.SURVOL

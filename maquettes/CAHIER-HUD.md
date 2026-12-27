@@ -5,7 +5,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 
 ## Règles communes en partie (version 79)
 - **Rien ne s'affiche s'il ne sert pas maintenant.** Souffle plein, sac vide, copains en forme, consigne déjà lue : l'écran se vide.
-- Ni plaque, ni plan, ni liste de joueurs, ni portrait. Un léger fondu sombre derrière la consigne et le sac.
+- Ni plaque (sauf un fond translucide derrière le temps, version 82), ni plan, ni liste de joueurs, ni portrait. Un léger fondu sombre derrière la consigne et le sac.
 - Une police, Montserrat, en 34, 27, 20 et 17. Des traits de 3 px. Marge de 28 px.
 - Une information ne se dit qu'une fois : des traits **ou** un nombre.
 - Blanc = information. Ambre = butin, copain pris. Rouge = danger. Gris = fini ou secondaire.
