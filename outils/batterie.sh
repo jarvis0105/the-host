@@ -31,6 +31,7 @@ node test_hud.mjs
 node test_immersion.mjs
 node test_langue.mjs
 SCULPTURES=1 node test_mains.mjs
+node test_tete.mjs
 STRICT=1 PARTIES="1 2 3" node test_manche.mjs
 STRICT=1 PARTIES="11 12" node test_manche.mjs
 STRICT=1 PARTIES="13 14 15" node test_manche.mjs
