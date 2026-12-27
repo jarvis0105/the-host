@@ -94,7 +94,7 @@ local bandes = {}
 for y = 0, 1 do
 	bandes[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.3), Visible = false }, y == 0 and 90 or -90, { { 0, 0.12 }, { 0.5, 0.62 }, { 1, 1 } })
 end
--- En haut au milieu : le temps, l'état de la partie, et combien sont encore debout. En bas au milieu : le souffle, un arc. En haut à droite : la poche, puis ce qui arrive aux autres.
+-- En haut au milieu : le temps, l'état de la partie, et combien sont encore debout. En bas au milieu : le souffle, une ligne. En haut à droite : la poche, puis ce qui arrive aux autres.
 local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MARGE - 18), Vector2.new(0.5, 0))
 local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0))
 temps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium) -- haute et étroite, comme un vrai compte à rebours
@@ -280,20 +280,16 @@ local function majMain() -- rien dans les pattes, rien à l'écran
 end
 au("Projectile", majMain)
 
--- Le souffle : un arc fin en bas au milieu, sans fond. Plein, il s'efface ; rien d'écrit. Au-dessus, ce que son propre corps lui dit.
+-- Le souffle : une ligne fine en bas au milieu. Pleine, elle s'efface ; rien d'écrit. Au-dessus, ce que son propre corps lui dit.
 local marche = groupe(raton, UDim2.fromOffset(300, 40), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1))
 local pasBande, pasTexte = bande(marche, "", 17, UDim2.new(0.5, 0, 0, -32), Vector2.new(0.5, 0))
-local arc = {}
-for k = 1, 30 do -- trente traits le long d'une courbe à peine creusée
-	local u = (k - 15.5) / 15
-	arc[k] = cadre(marche, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(150 + u * 135, 34 - u * u * 11), Size = UDim2.fromOffset(9.2, 3), Rotation = math.deg(math.atan2(-22 * u, 135)), BackgroundColor3 = BLANC })
-end
+local souffle, souffleFond = jauge(marche, 240, 3, UDim2.fromOffset(150, 34), CENTRE, BLANC)
 au("Endurance", function()
 	local e = joueur:GetAttribute("Endurance") or 100
-	for k, x in arc do
-		local part = math.clamp(e / 100 * 30 - k + 1, 0, 1) -- le dernier trait s'éteint peu à peu
-		x.BackgroundColor3, x.BackgroundTransparency = e < 25 and H.ROUGE or BLANC, e >= 99.5 and 1 or 0.84 - part * 0.76
-	end
+	local plein = e >= 99.5
+	souffle.Size, souffle.BackgroundColor3 = UDim2.fromScale(e / 100, 1), e < 25 and H.ROUGE or BLANC
+	souffle.BackgroundTransparency = plein and 1 or 0.08
+	souffleFond.BackgroundColor3, souffleFond.BackgroundTransparency = BLANC, plein and 1 or 0.78
 end)
 local function majPas()
 	local vu, fuite, blesse = joueur:GetAttribute("Revele"), joueur:GetAttribute("Fuite"), (joueur:GetAttribute("Vie") or CONFIG.Vies) < CONFIG.Vies and joueur:GetAttribute("Statut") == "actif"

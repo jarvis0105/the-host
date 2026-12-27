@@ -53,4 +53,4 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 ## À ne pas changer
 Centre libre, séparation nette des deux rôles ; en partie, la sobriété ; dans les menus, une police, des cartes sombres, une couleur d'action.
 
-**En partie, depuis la version 91** (remplace les emplacements décrits plus haut) : temps, état et survivants en haut au milieu ; sac, camionnette et fil à droite ; arc d'endurance en bas au milieu.
+**En partie, depuis la version 91** (remplace les emplacements décrits plus haut) : temps, état et survivants en haut au milieu ; sac, camionnette et fil à droite ; ligne d'endurance en bas au milieu.

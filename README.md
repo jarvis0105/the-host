@@ -99,7 +99,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([images](apercus/ecrans-92.jpg)) : en haut au milieu, le temps (Oswald), l'état, et en rouge le nombre de survivants debout ; en haut à droite, la poche, puis qui vient d'être pris ; en bas au milieu, l'endurance, un arc fin sans texte. Les mains gantées restent visibles. Ni plan, ni liste, ni consigne.
+**HUD** ([images](apercus/ecrans-92.jpg)) : en haut au milieu, le temps (Oswald), l'état, et en rouge le nombre de survivants debout ; en haut à droite, la poche, puis qui vient d'être pris ; en bas au milieu, l'endurance, une ligne fine sans texte, invisible quand elle est pleine. Les mains gantées restent visibles. Ni plan, ni liste, ni consigne.
 
 **Menus** ([images](apercus/ecrans-93.jpg)), d'après les planches du créateur : fenêtre ardoise, onglets (touches 1 à 7), grandes cartes à rayons de la couleur de leur rareté, boutons en relief, touches écrites dans des carrés blancs. Au hall : fiche en haut à gauche, vote en haut au milieu, bourse en haut à droite, réglages à droite, menu en bas. Composants : `UI.relief`, `UI.bouton`, `UI.touche`, `UI.image`, `UI.eclairer` (`Interface.luau`), `vitrine` et `onglets` (`Menu.client.luau`). Images : `python3 outils/icones.py`, dans `modeles/menus`, envoyées avec « menus », numéros dans `Images`.
 
