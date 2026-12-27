@@ -1,0 +1,15 @@
+// test_capture.mjs : une vraie capture, vrai corps du chasseur bot et vrai corps du joueur, du message du serveur à l'écran de mort.
+import fs from"fs";import*as M from"./monde.mjs";import{assembler}from"./acteurs.mjs";let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));const Q="cerf",R="Carry";
+s+=`\ndo local p = Instance.new("Model") p.Name, p.Parent = "Moi", workspace local d = Instance.new("Folder") d.Name, d.Parent = "Deguisement", p local c = creerCorps("${R?"intrus":"proprio"}", ${R?`"${R}"`:1}, {}, nil, ${R?"nil":`"${Q}"`}) c.Parent = d end\ndo local b = Instance.new("Model") b.Name = "CerfBot" b.Parent = workspace local h = Instance.new("Part") h.Name, h.Size, h.CFrame, h.Parent = "HumanoidRootPart", Vector3.new(2,2,1), CFrame.new(0,4,-5), b local d = Instance.new("Folder") d.Name, d.Parent = "Deguisement", b local c = creerCorps("proprio", 1, {}, true) c.Parent = d end\n`;
+const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);const g=await import("./gui.mjs");
+const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};if(!M.RS.FindFirstChild("Marteau"))mk("Part","P",mk("Model","Marteau",M.RS));
+const pe=M.workspace.FindFirstChild("Moi"),hr=mk("Part","HumanoidRootPart",pe),V=M.V;hr.pr.CFrame=new M.CF(new V(0,4,0));hr.pr.Size=new V(2,2,1);hr.pr.AssemblyLinearVelocity=new V();hr.pr.Anchored=false;g.joueur.ecrit("Character",pe);M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.Inst.prototype.BindToRenderStep=(n,p,f)=>{if(n==="PasChezMoi")image=f};M.CF.prototype.ToOrientation=()=>[0,0,0];
+M.game.GetService("Lighting").pr.ExposureCompensation??=0;M.charger("Client.client.luau");g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role",R?"intrus":"proprio");let T=1000;M.G.t.os.clock=()=>T;
+const RS=M.game.GetService("RunService"),corps=pe.FindFirstChild("Deguisement").ch[0];corps.pr.Name="Corps";
+const avert=[];M.G.t.warn=(...x)=>{avert.push(x.join(" "))};
+const UIe=M.RS.FindFirstChild("Interface");let t=1000;M.G.t.os.clock=()=>t;const tk=M.G.t.task.t||M.G.t.task;tk.wait=d=>{t+=Math.max(d||.016,.016);return d};
+g.joueur.SetAttribute("Statut","actif");g.joueur.SetAttribute("Role","intrus");g.joueur.SetAttribute("EnPartie",true);
+const bot=M.workspace.FindFirstChild("CerfBot"),ev=M.RS.FindFirstChild("PasChezMoi").desc().find(x=>x.pr.Name==="Effet");
+const voile=[];const E=M.Inst.prototype.ecrit;let cam_=0;M.Inst.prototype.ecrit=function(k,v){if(this.c==="Camera"&&k==="CFrame"&&v.p.Y>1000)cam_++;return E.call(this,k,v)};
+for(const genre of["gorge","lancer","ombre"]){g.joueur.SetAttribute("Statut","choix");const a=t;cam_=0;ev.ev.OnClientEvent.tirer("attrape",bot,true,genre);const mal=cam_<60||!avert.some(x=>/scène, corps entier.*erreur aucune/.test(x));if(mal)process.exitCode=1;console.log(mal?"ECART":"ok",genre,"durée",(t-a).toFixed(1),"images de la scène",cam_,"avertissements :",avert.splice(0).join(" | ")||"aucun")}
+process.exit(process.exitCode)

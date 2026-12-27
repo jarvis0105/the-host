@@ -1971,6 +1971,7 @@ end
 -- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart. Rend faux si la scène a raté.
 -- `proie`, `genre` : le corps du joueur et la mise à mort tirée par le serveur ; elle se joue dans le même couloir, après la morsure.
 function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
+	UI.scene = { images = 0 } -- ce qui s'est vraiment passé, pour la ligne de contrôle des admins (Client)
 	local camera, partie = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	local double = source:Clone()
 	for _, p in double:GetDescendants() do
@@ -2041,7 +2042,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	flou.Name, flou.Size, flou.Parent = "Peur", 0, Lighting
 	teinte.Name, teinte.Contrast, teinte.Saturation, teinte.TintColor, teinte.Parent = "Peur", 0.22, c.sat, c.teinte, Lighting
 	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
-	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(7, 7, 10), rgb(7, 7, 10), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend la couleur du fond
+	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(34, 32, 40), rgb(34, 32, 40), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend la couleur du fond
 	for _, g in ecran:GetChildren() do -- ni plan, ni points, ni sac : rien entre lui et toi
 		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" then
 			cachees[g], g.Enabled = true, false
@@ -2055,6 +2056,9 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		local oeil, horloge, puissance = Vector3.new(0, 3.9, 0), 0, 0
 		local function montrer(cf, champ)
 			camera.CFrame, camera.FieldOfView = SCENE * cf, champ
+			UI.scene.images += 1
+			UI.scene.corps = double.Parent ~= nil and double:FindFirstChild("Head") ~= nil
+			UI.scene.camera = camera.CameraType.Name
 			porteur.CFrame = camera.CFrame * CFrame.new(0.5, -0.8, 0.3) * T(1.5, 0.8)
 			if UI.temoin then
 				UI.temoin(double, camera, decor, horloge)
@@ -2251,7 +2255,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		end)
 	end)
 	if not ok then
-		warn("Jumpscare : " .. tostring(erreur))
+		UI.scene.erreur = tostring(erreur)
 	end
 	-- Noir. On rend la lumière, l'écran et la caméra.
 	rideau(true)

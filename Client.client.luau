@@ -2329,8 +2329,9 @@ function EFFETS.attrape(proprio, debout, genre)
 			voile.BackgroundTransparency = noir and 0 or 1
 		end, source, SONS, CONFIG.Frayeurs, secouer, moi, genre)
 	end)
+	local s = fait and UI.scene or {}
+	warn(string.format("Capture : %s, corps %s, %d images, chasseur %s, caméra %s, erreur %s", fait and joue and "scène" or "secours", UI.entier(d) and "entier" or source and "portrait" or "absent", s.images or 0, tostring(s.corps), tostring(s.camera), tostring(not fait and joue or s.erreur or "aucune")))
 	if not (fait and joue) then
-		warn("Jumpscare de secours : " .. tostring(joue))
 		voile.BackgroundTransparency, UI.happe = 0, nil
 		UI.surgir(scene, UI.traqueur(), SONS, CONFIG.Frayeurs, secouer)
 	end
@@ -3315,3 +3316,4 @@ do
 end
 
 basculer()
+UI.pret = true -- arrivé au bout : sans cela, le HUD joue lui-même le jumpscare (« Client arrêté »)

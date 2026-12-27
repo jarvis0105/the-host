@@ -873,7 +873,21 @@ do
 	end)
 end
 
+-- Si le script « Client » s'est arrêté en route, la victime attendrait dans le noir : le HUD montre lui-même le chasseur, et le dit dans la console.
+local function secourir()
+	warn("Client arrêté : jumpscare joué par le HUD")
+	local gui = UI.ecran("Secours", 94, true)
+	cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.rgb(6, 4, 8) })
+	UI.surgir(gui, UI.traqueur(), { os = 9119559518 }, CONFIG.Frayeurs, function() end)
+	UI.adieu()
+	ReplicatedStorage.PasChezMoi.Action:FireServer("vu")
+	task.wait(0.4)
+	gui:Destroy()
+end
 effet.OnClientEvent:Connect(function(nom, ...)
+	if nom == "attrape" and not UI.pret then
+		task.spawn(secourir)
+	end
 	if EFFETS[nom] then
 		EFFETS[nom](...)
 	end

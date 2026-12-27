@@ -28,6 +28,8 @@ STRICT=2 node --import ./strict.mjs test_hud.mjs
 STRICT=2 node --import ./strict.mjs test_immersion.mjs
 node test_langue.mjs
 SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_mains.mjs
+SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_capture.mjs
+STRICT=2 node --import ./strict.mjs test_secours.mjs
 STRICT=2 node --import ./strict.mjs test_tete.mjs
 STRICT=1 PARTIES="1 2 3" node test_manche.mjs
 STRICT=1 PARTIES="11 12" node test_manche.mjs
