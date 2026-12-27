@@ -166,6 +166,15 @@ local CONFIG = {
 	Hanter = 15, -- secondes entre deux bruits d'un raton éliminé
 	Vies = 2, -- deux pièges à loup : blessé, puis pris
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
+	-- Quatre réglages contre les parties trop sûres, essayés un par un sur 14 parties simulées (étape 100). `false` en coupe un.
+	-- planque : rester `delai` secondes dans un rayon de `rayon` studs fait craquer la maison, de plus en plus souvent ; le bruit porte à `portee`. usee : une cachette quittée ne resert pas avant ce temps.
+	Planque = { delai = 20, rayon = 24, rythme = { 12, 7 }, portee = 52, usee = 45 },
+	-- Rien n'est tout à fait pareil deux fois : portée des bruits (part, en plus ou en moins) et temps de réaction du bot.
+	Flou = { bruit = 0.18, reaction = 0.35 },
+	-- Ses outils s'enchaînent : un appât mordu ou un piège qui claque lui rend sa Charge et son Flair ; sortir d'Embuscade lui rend sa Charge. Le bot garde les passages (portes, escaliers) et y pose ses pièges.
+	Enchaine = { passage = 0.4, piege = 0.65, appat = 0.5, guet = 0.3 },
+	-- Le dernier tiers, ou le dernier voleur debout : le bot allonge le pas (part du sprint) et entend plus loin. Et un mur l'assomme moins longtemps.
+	Etau = { pas = 0.07, ouie = 1.25, mur = 0.75 },
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
 		attenteSeul = 2, -- secondes à attendre un autre joueur avant de lancer le compte à rebours seul

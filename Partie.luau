@@ -1301,6 +1301,7 @@ return function(o)
 			o.jouerSon("metal", q.p, 0.9)
 			o.alerte({ joueur }, "Fausse pièce ! Il sait où tu es", ROUGE, 2.2)
 			if m.proprio then
+				P.rendre(m, 1, 2)
 				o.effetClient:FireClient(m.proprio, "leurre", q.p)
 				o.alerte({ m.proprio }, "Un voleur a mordu à l'appât !", ROUGE, 2.5)
 			end
@@ -2137,7 +2138,7 @@ return function(o)
 					if elan then
 						elan:Destroy()
 					end
-					o.sonner(joueur, h, { duree = assomme, repit = 4 }) -- le mur a gagné : la tête reste plantée dedans, puis sort d'un coup
+					o.sonner(joueur, h, { duree = assomme * (CONFIG.Etau and CONFIG.Etau.mur or 1), repit = 4 }) -- le mur a gagné : la tête reste plantée dedans, puis sort d'un coup
 					P.pose(joueur, "mur")
 					task.delay(1, o.jouerSon, "couine", h.Position, 1)
 					o.jouerSon(id == "bouffon" and "grelot" or "os", h.Position, 1)
@@ -2270,6 +2271,9 @@ return function(o)
 			local statue = P.statue(joueur)
 			joueur:SetAttribute("Embuscade", nil)
 			regard(joueur, true)
+			if o.manche() then
+				P.rendre(o.manche(), 2)
+			end
 			if statue then
 				joueur:SetAttribute("Pose", nil)
 				figer(joueur, false)
@@ -2412,6 +2416,20 @@ return function(o)
 			end
 		end)
 	end
+	function P.serre(m) -- l'étau : le dernier tiers, ou un seul voleur encore debout
+		return CONFIG.Etau and (m.alarme or tableau:GetAttribute("Libres") == 1) or false
+	end
+	local function rendre(m, ...) -- un outil qui a servi rend les autres
+		local e = CONFIG.Enchaine and m.proprio and etat[m.proprio]
+		for _, n in e and { ... } or {} do
+			e.recharges = e.recharges or {}
+			if (e.recharges[n] or 0) > os.clock() then
+				e.recharges[n] = os.clock()
+				m.proprio:SetAttribute("Recharge" .. n, workspace:GetServerTimeNow())
+			end
+		end
+	end
+	P.rendre = rendre
 	function P.dur(m) -- 0 au premier niveau du bot, 1 au dernier ; un joueur chasseur n'a pas de niveau
 		return type(m.proprio) == "table" and (((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1)) ^ 0.55 or 0
 	end
@@ -2661,7 +2679,7 @@ return function(o)
 		end
 		local depuis = 0 -- quand la poursuite a commencé
 		local function poursuivre() -- lent d'abord, puis il allonge le pas : plus on traîne devant lui, plus il est près
-			allure("sprint", (POURSUITE + m.diff.vitesse) * (0.78 + 0.22 * math.clamp((os.clock() - depuis) / CONFIG.BotCerf.lancee, 0, 1)))
+			allure("sprint", (POURSUITE + m.diff.vitesse + (P.serre(m) and CONFIG.Etau.pas or 0)) * (0.78 + 0.22 * math.clamp((os.clock() - depuis) / CONFIG.BotCerf.lancee, 0, 1)))
 		end
 		local dernier = nil
 		local function peser(h, dt) -- une masse : il s'ébranle, il ralentit, jamais d'à-coup
@@ -2674,6 +2692,9 @@ return function(o)
 				P.elan = v
 				o.vitesseProprio()
 			end
+		end
+		local function flou(v) -- jamais deux fois le même temps de réaction
+			return CONFIG.Flou and v * (1 + (math.random() * 2 - 1) * CONFIG.Flou.reaction) or v
 		end
 		local function doser() -- plus la partie avance, mieux il voit et plus il insiste
 			local d = m.diff
@@ -2714,6 +2735,13 @@ return function(o)
 			end
 		end
 		franchir(m)
+		local passages, garde = {}, false -- les portes et les pieds d'escalier : là où tout le monde finit par passer
+		for _, q in m.maison.passages or {} do
+			table.insert(passages, q)
+		end
+		for _, p in CONFIG.Enchaine and portes or {} do
+			table.insert(passages, p.Position - V(0, 1.5, 0))
+		end
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge, flairA = nil, nil, nil, 0, os.clock()
 		local guet = 1.4 -- combien de temps il reste à écouter
@@ -2730,7 +2758,7 @@ return function(o)
 				-- Déjà en route, il ne se remet pas à réfléchir : sinon un raton qui court le ferait hésiter à chaque pas.
 				local t, source = os.clock(), nom == "bruit" and a or nil
 				if not piste or source and source == piste[3] or t > (piste[4] or 0) + R.patience or (p - h.Position).Magnitude < (piste[1] - h.Position).Magnitude then
-					piste = { p + (nom == "bruit" and V(math.random(-6, 6), 0, math.random(-6, 6)) or V(0, 0, 0)), piste and math.max(piste[2], t) or t + R.reaction, source, t }
+					piste = { p + (nom == "bruit" and V(math.random(-6, 6), 0, math.random(-6, 6)) or V(0, 0, 0)), piste and math.max(piste[2], t) or t + flou(R.reaction), source, t }
 				end
 			elseif nom == "frappe" and a then
 				pause = os.clock() + R.repit -- il savoure son coup : le temps de filer
@@ -2934,7 +2962,7 @@ return function(o)
 				if proie ~= vu then -- sa tête pivote vers lui ; le corps ne suit qu'après
 					local neuf = t > vueA + 8
 					depuis = neuf and t + R.repere or depuis
-					pause = math.max(pause, t + (neuf and R.repere or R.reaction))
+					pause = math.max(pause, t + flou(neuf and R.repere or R.reaction))
 					if neuf then
 						task.delay(R.repere, function()
 							if o.manche() == m and not m.finie and h.Parent then
@@ -3080,6 +3108,10 @@ return function(o)
 						ronde = lieux[math.random(math.min(3, #lieux))]
 					end
 				end
+				garde = false
+				if not ronde and CONFIG.Enchaine and passages[1] and math.random() < CONFIG.Enchaine.passage then
+					ronde, garde = passages[math.random(#passages)], true
+				end
 				ronde = ronde or jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
 			end
 			local arrive = aller(ronde)
@@ -3088,9 +3120,10 @@ return function(o)
 				ronde, pause = nil, t + (arrive and guet or 0.2)
 				if arrive then
 					balaie = h.CFrame.Rotation -- il s'arrête, il écoute, sa tête fait le tour de la pièce
-					capacite(4, 0.35)
-					capacite(3, 0.3)
-					capacite(5, 0.12)
+					local E = garde and CONFIG.Enchaine
+					capacite(4, E and E.appat or 0.35) -- l'appât d'un côté du passage, le piège de l'autre
+					capacite(3, E and E.piege or 0.3)
+					capacite(5, E and E.guet or 0.12)
 				end
 			end
 		end
@@ -3430,6 +3463,20 @@ return function(o)
 			end
 			if s == "actif" and h and e then
 				e.derniereposition = h.Position
+				local Q = CONFIG.Planque
+				if Q and t > m.reveil then -- camper : la maison craque sous lui, et le dit au chasseur
+					if not e.coin or ((h.Position - e.coin) * V(1, 0, 1)).Magnitude > Q.rayon or math.abs(h.Position.Y - e.coin.Y) > 8 then
+						e.coin, e.craque, e.craquements = h.Position, t + Q.delai * (0.85 + math.random() * 0.3), 0
+					elseif t > e.craque then
+						e.craquements += 1
+						e.craque = t + (e.craquements > 2 and Q.rythme[2] or Q.rythme[1]) * (0.8 + math.random() * 0.4)
+						o.jouerSon("parquet", h.Position, 1.2)
+						o.bruit(j, Q.portee)
+						if type(j) ~= "table" then
+							o.alerte({ j }, e.craquements == 1 and "La maison craque sous toi" or "Il t'entend. Change de pièce", nil, 2)
+						end
+					end
+				end
 				-- La peur donne des jambes : il court, il s'éloigne d'un chasseur déjà parti. Une embuscade reste muette.
 				local loin, va = hp and (h.Position - hp.Position) or V(0, 0, 0), h.AssemblyLinearVelocity * V(1, 0, 1)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.cache and not m.proprio:GetAttribute("Embuscade") then
@@ -3478,6 +3525,7 @@ return function(o)
 						o.jouerSon("metal", h.Position, 1)
 						o.alerte({ j }, "CLAC ! " .. chasseur().piege, ROUGE, 2)
 						if m.proprio then
+							P.rendre(m, 1, 2)
 							o.effetClient:FireClient(m.proprio, "leurre", h.Position)
 							o.alerte({ m.proprio }, "Un voleur est pris dans ton piège !", ROUGE, 2.5)
 						end

@@ -77,7 +77,7 @@ s+=`
 	pont.placard = function(j, p) surArmoire(j, p) end
 	pont.centre = function(i) return CONFIG.large(centre(i)) end
 	pont.sortir = function(j) sortirArmoire(j) end
-	pont.relever = function(j) relever(j) end
+	pont.relever = function(j) if etat[j].tempsMort then DEHORS.trancher(j, true) end end
 	pont.plonger = function(j) Partie.plonger(j) end
 	pont.naitre = function(nom, uid)
 		local j = creer("Player")
@@ -129,7 +129,7 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
  aller(p,evite){if(this.but&&this.but.sub(p).Magnitude<1&&this.chemin)return true;const r=trouver(NAV.raton,this.h.pr.CFrame.p,p,evite);this.but=p;this.chemin=r?r.pts:null;this.rang=1;return!!r}
  allure(a){if(this.j.GetAttribute("Allure")!==a)J.allure(this.j,a)}
  tic(m){const st=m.get("intrus").get(this.j),h=this.h,p=h.pr.CFrame.p;
-  if(st!=="actif"){this.chemin=null;this.but=null;this.tient=0;if(st!==this.st){note(this.j.pr.Name,"-> "+st);this.prisA=t}this.st=st;this.humeur="chercher";return}
+  if(st!=="actif"){this.chemin=null;this.but=null;this.tient=0;if(st!==this.st){note(this.j.pr.Name,"-> "+st);this.prisA=t}this.st=st;if(st==="choix")J.relever(this.j);this.humeur="chercher";return}
   this.st=st;const e=J.etat(this.j),bot=m.get("proprio"),hb=bot.get("Character").FindFirstChild("HumanoidRootPart"),pb=hb.pr.CFrame.p,attend=t<m.get("reveil"),d=pb.sub(p).Magnitude,cache=e.get("cache");
   const reste=m.get("fin")-t;
   this.n=(this.n||0)+1;const oeil=this.n%2===0;
@@ -146,7 +146,7 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
     if(!this.chemin||this.rang>=this.chemin.length||t>this.essai+2.5&&this.menace){this.essai=t;
      // une cachette hors de sa vue, sinon le plus loin possible
      let mieux=null,note_=-1e9;const vue=this.voit(pb,60);
-     if(!vue&&t>(e.get("prochaineCache")||0)&&rand()<this.p.cache)for(const a of maison.get("armoires").arr()){const q=a.pr.CFrame.p;if(a.GetAttribute("Occupee"))continue;const l=q.sub(p).Magnitude;if(l<30&&l<pb.sub(q).Magnitude&&Math.abs(q.Y-p.Y)<7&&(30-l)>note_){note_=30-l;mieux=a}}
+     if(!vue&&t>(e.get("prochaineCache")||0)&&rand()<this.p.cache)for(const a of maison.get("armoires").arr()){const q=a.pr.CFrame.p;if(a.GetAttribute("Occupee")||t<(a.GetAttribute("Usee")||0))continue;const l=q.sub(p).Magnitude;if(l<30&&l<pb.sub(q).Magnitude&&Math.abs(q.Y-p.Y)<7&&(30-l)>note_){note_=30-l;mieux=a}}
      if(mieux){this.vise=mieux;this.aller(mieux.pr.CFrame.p,pb)}else{this.vise=null;for(let k=0;k<14;k++){const s=NAV.raton.sol[Math.floor(rand()*NAV.raton.sol.length)],q=new V(s.x+X0,s.y+3,s.z+Z0);if(Math.abs(q.X)>63||q.Z<-112||q.Z>54)continue;const l=q.sub(p).Magnitude;if(l<18||l>75||Math.abs(q.Y-p.Y)>16)continue;const x=pb.sub(q).Magnitude-l*.7-(q.sub(p).Unit.Dot(pb.sub(p).Unit)>.3?60:0);if(x>note_){note_=x;this.fuiteVers=q;mieux=q}}if(mieux)this.aller(mieux,pb)}}
     if(this.vise&&this.vise.pr.CFrame.p.sub(p).Magnitude<6.5&&!(this.voit(pb,60)&&d<40)){J.placard(this.j,this.vise);if(e.get("cache"))compte.caches++;this.sortA=t+6+rand()*5;this.vise=null;note(this.j.pr.Name,"se cache");return}
     return}

@@ -3092,6 +3092,8 @@ function bruit(joueur, portee)
 	if type(manche.proprio) == "table" then -- l'ordinateur entend mieux à mesure que son niveau monte
 		portee *= CONFIG.BotCerf.ouie[1] + (CONFIG.BotCerf.ouie[2] - CONFIG.BotCerf.ouie[1]) * Partie.dur(manche)
 	end
+	portee *= CONFIG.Flou and 1 + (math.random() * 2 - 1) * CONFIG.Flou.bruit or 1
+	portee *= type(manche.proprio) == "table" and Partie.serre(manche) and CONFIG.Etau.ouie or 1
 	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
 	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
 		etat[joueur].trahi = quoi and { quoi, os.clock() } or etat[joueur].trahi
@@ -3168,6 +3170,7 @@ local function sortirArmoire(joueur)
 	e.cache, e.prochaineCache = nil, os.clock() + CONFIG.Cachette.repos
 	joueur:SetAttribute("Cache", nil)
 	placard:SetAttribute("Occupee", nil)
+	placard:SetAttribute("Usee", CONFIG.Planque and os.clock() + CONFIG.Planque.usee or nil)
 	yeux(joueur, placard, false)
 	local h = racine(joueur)
 	if h then
@@ -3581,6 +3584,8 @@ function surArmoire(joueur, placard)
 		sortirArmoire(joueur)
 	elseif not e.cache and os.clock() < (e.prochaineCache or 0) then
 		alerte({ joueur }, "Reprends ton souffle… (" .. math.ceil(e.prochaineCache - os.clock()) .. " s)", nil, 1.2)
+	elseif not e.cache and os.clock() < (placard:GetAttribute("Usee") or 0) then
+		alerte({ joueur }, "Il connaît cette cachette. Trouves-en une autre", nil, 1.8)
 	elseif not e.cache and not placard:GetAttribute("Occupee") then
 		local h = racine(joueur)
 		if h then
@@ -3814,6 +3819,12 @@ local function jouerManche(joueurs, rng, maison)
 
 	-- Les pièces : autour de repères semés dans chaque pièce, dans les couloirs, à l'étage, à la cave et dehors.
 	local lieux = table.clone(maison.dehors)
+	maison.passages = {} -- les deux bouts de l'escalier, en bas et en haut
+	for _, z in { 0, -25 } do
+		for y = 3, manche.lieu == "backrooms" and 3 or 15, 12 do
+			table.insert(maison.passages, CONFIG.large(V(-10.3, y, z)))
+		end
+	end
 	for _, l in maison.ailleurs do
 		table.insert(lieux, l)
 	end
