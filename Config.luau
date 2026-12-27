@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "80.1 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "81 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -225,7 +225,7 @@ local CONFIG = {
 	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? } ; jouée par l'ordinateur, elle est dans BotCerf.gardiens. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
 	Chasseurs = {
 		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.5 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {},
-			teinte = Color3.fromRGB(255, 181, 46), frappe = "hache", sent = "Odeur", piege = "Piège à loup", traces = { Color3.fromRGB(239, 59, 47) } },
+			teinte = Color3.fromRGB(255, 181, 46), frappe = "griffes", sent = "Odeur", piege = "Piège à loup", traces = { Color3.fromRGB(239, 59, 47) } },
 		bouffon = { -- on l'entend toujours arriver : le danger, c'est quand ses grelots se taisent
 			nom = "Le Bouffon", un = "un bouffon qui joue encore", accueil = "Le roi est mort, le spectacle continue. Trouve ton public.", victoire = "Le Bouffon a eu le dernier mot !",
 			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
@@ -560,7 +560,7 @@ CONFIG.Pas = {
 	raton = { haut = 0.96, leve = 0.23, pointe = 48, rebond = 0.05, foulee = 1.2, sol = 0.84, retard = { 16, 13, 14, 11, 12 } },
 	cerf = { haut = 0.97, leve = 0.3, pointe = 34, rebond = 0.035, foulee = 1, retard = { 9, 6.5, 7, 5, 6 } },
 	bouffon = { haut = 0.97, leve = 0.36, pointe = 52, rebond = 0.075, foulee = 0.94, retard = { 11, 5, 6, 4, 4.5 } },
-	creature = { haut = 0.95, leve = 0.26, pointe = 40, rebond = 0.03, foulee = 1, retard = { 10, 7, 8, 7, 7 }, pattes = true },
+	creature = { haut = 0.95, leve = 0.26, pointe = 40, rebond = 0.03, foulee = 1, retard = { 10, 7, 8, 7, 7 } }, -- `pattes = true` : elle poursuit à quatre pattes
 }
 do
 	local rad, deg = math.rad, math.deg
@@ -714,6 +714,14 @@ do
 					c.traine[nom], p[nom] = suit, suit
 				end
 			end
+		end
+		local sprint = c.genre and math.clamp((v - 13) / 6, 0, 1) or 0
+		if sprint > 0 and p.Neck and p.Waist then -- lancé, il n'est jamais régulier : la tête tremble, le buste plonge plus ou moins. Les pieds, eux, restent calés sur le sol
+			local function n(f, g, a)
+				return rad(math.noise(t * f, g) * a * sprint)
+			end
+			p.Neck *= CFrame.Angles(n(19, 3.3, 3.4), n(15, 8.7, 2.8), n(23, 13.1, 4))
+			p.Waist = CFrame.Angles(n(1.3, 21.9, 9), 0, 0) * p.Waist
 		end
 		return true
 	end
@@ -2127,6 +2135,6 @@ Nuit {n} : +{m} %|Night {n}: +{m}%
 +{n} % de pièces|+{n}% coins
 Reviens demain, il grossira|Come back tomorrow, it grows
 Cherche ce qui brille en or|Look for what glows gold
-Clic : coup de hache    E : ouvrir, fouiller|Click: axe swing    E: open, search
+Clic : frapper    E : ouvrir, fouiller|Click: strike    E: open, search
 ]==]
 return CONFIG

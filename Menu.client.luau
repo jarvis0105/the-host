@@ -644,7 +644,7 @@ pages.reglages = { "Paramètres", function(p)
 	else
 		local TOUCHES = {
 			"Raton", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", 
-			"Chasseur", "Clic : coup de hache    E : ouvrir, fouiller", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
+			"Chasseur", "Clic : frapper    E : ouvrir, fouiller", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
 			local colonne, ligne = (k - 1) // 5, (k - 1) % 5

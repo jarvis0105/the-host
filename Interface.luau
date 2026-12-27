@@ -1095,7 +1095,7 @@ UI.POSES = {
 }
 -- La fin, réglée sur chaque visage : { distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, tête levée }, à l'arrivée du saut puis à la morsure.
 UI.GUEULES = {
-	cerf = { { 4.6, -0.86, -0.3, 40, 4 }, { 2.35, -0.46, -0.3, 42, 5 } },
+	cerf = { { 4.6, -0.86, -0.3, 40, 4 }, { 2.9, -0.56, -0.3, 42, 5 } },
 	bouffon = { { 2.7, -0.36, -0.06, 42, 0 }, { 1.2, -0.36, -0.06, 54, 4 } },
 	creature = { { 3.2, -0.42, -0.1, 40, -2 }, { 1.12, -0.44, -0.08, 50, -4 } },
 }

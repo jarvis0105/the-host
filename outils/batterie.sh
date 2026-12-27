@@ -8,6 +8,9 @@ RATONS=1 RATON=Carry MAX=.26 node mesure_pas.mjs
 SCULPTURES=1 QUI=bouffon MAX=.12 node mesure_pas.mjs
 SCULPTURES=1 QUI=cerf MAX=.12 node mesure_pas.mjs
 SCULPTURES=1 QUI=creature MAX=.12 node mesure_pas.mjs
+QUI=cerf SCULPTURES=1 node test_griffes.mjs
+QUI=creature SCULPTURES=1 node test_griffes.mjs
+QUI=bouffon SCULPTURES=1 node test_griffes.mjs
 node test_boucle.mjs
 node test_choix.mjs
 RATONS=1 node test_client.mjs

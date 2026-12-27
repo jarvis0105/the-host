@@ -160,8 +160,10 @@ def cou(P,o): # du torse au crâne : long, tout en cordes
     m=uni(.045,m,tub(q,[(.035,2.47,-.42),(.085,2.80,-.52),(.165,3.32,-.62)],[.032,.050,.046],.03),tub(q,[(.17,2.52,-.30),(.115,2.86,-.40),(.15,3.25,-.52)],[.03,.032,.03],.03),cap(P,(0,2.56,-.44),(0,3.02-D*.2,-.68),.040,.050))
     m=uni(.04,m,ell(P,(0,2.96-D*.25,-.665),(.040,.055,.045)),tub(q,[(.05,2.60,.0),(.055,2.95,-.28),(.07,3.35,-.42)],[.06,.045,.05],.03))
     m=moins(.05,m,ell(P,(0,2.49,-.505),(.036,.040,.032)))
-    for i in range(4):m=uni(.03,m,ell(P,(0,2.68+.15*i,-.135-.080*i),(.03,.036,.042)))
-    a=np.arctan2(x,-(z+.42+.45*(y-2.9)));return m-.006*corde(a*9+2*y+1.2*bruit(P*4,6))*ss(2.5,2.7,y)-.004*bruit(P*9,7)
+    m=uni(.05,m,mus(q,(.075,3.36,-.46),(.13,2.50,-.06),.070,(0,.4,1),.8,.55,.5)) # la nuque : deux muscles, un sillon, les vertèbres au fond
+    m=moins(.05,m,cap(P,(0,3.36,-.30),(0,2.62,.02),.030,.036))
+    for i in range(6):m=uni(.026,m,ell(P,(0,2.60+.125*i,-.075-.070*i),(.030,.034,.044)))
+    a=np.arctan2(x,-(z+.42+.45*(y-2.9)));return m-.006*corde(a*9+2*y+1.2*bruit(P*4,6))*ss(2.5,2.7,y)*(1-.75*ss(1.7,2.3,a))-.004*bruit(P*9,7)
 def tete(P,o):q=loc(P);return uni(.045,visage(q,o)*ST,cou(P,o))
 # ---- le tronc
 cote_=lambda th:-.20*np.sin(1.5*th) # la course d'une côte : du sternum, elle plonge sur le flanc puis remonte vers le dos
@@ -249,7 +251,7 @@ def tibia(P):
 PLAT=-.55 # l'angle qui pose le talon
 def pied(P):
     c_,s_=np.cos(PLAT),np.sin(PLAT);r_=P-CHEVILLE;P=np.stack([P[:,0],CHEVILLE[1]+c_*r_[:,1]-s_*r_[:,2],CHEVILLE[2]+s_*r_[:,1]+c_*r_[:,2]],1)
-    P=P-DP;x,y,z=P.T;b=V(.38,-2.92,.32);m=uni(.06,tub(P,[b,(.385,-3.20,.14),(.40,-3.46,-.16)],[.060,.078,.066],.05),cap(P,b+V(0,-.02,.02),(.38,-3.02,.45),.052,.064),cap(P,(.33,-3.52,-.20),(.485,-3.53,-.15),.060,.052),cap(P,(.45,-3.10,.30),(.49,-3.50,-.10),.04,.045))
+    P=P-DP;x,y,z=P.T;b=V(.38,-2.92,.32);m=uni(.06,tub(P,[b,(.385,-3.20,.14),(.40,-3.46,-.16)],[.060,.078,.066],.05),cap(P,b+V(0,-.02,.02),(.38,-3.03,.415),.056,.062),cap(P,(.33,-3.52,-.20),(.485,-3.53,-.15),.060,.052),cap(P,(.45,-3.10,.30),(.49,-3.50,-.10),.04,.045),cap(P,(.42,-3.06,.27),(.44,-3.46,-.05),.076,.074))
     for k,(l,e) in enumerate(((.31,.050),(.30,.039),(.27,.037),(.23,.035),(.18,.034))):
         X=.300+k*.054;s=(k-1.2)*.030;p=[(X,-3.535,-.20),(X+s*.5,-3.505,-.22-l*.45),(X+s*.8,-3.560,-.24-l*.80),(X+s,-3.592,-.24-l)];m=uni(.014,m,tub(P,p,[e*1.05,e*.82,e*.80,e*.88],.012),ell(P,p[1],(e*.98,e,e)))
         o=V(*p[3])+V(0,e*.55,-e*.35);m=uni(.005,m,mus(P,o+V(0,.012,e*.9),o+V(0,-.012,-e*.62),e*.62,(0,1,-.4),.45,.5,.75)) # l'ongle
@@ -296,7 +298,7 @@ def place(P,T,nom,s):return buste(P,T) if nom=='tronc' else repos(P,T[nom],s)
 def boite(*p,m=.33):p=np.array(p);return p.min(0)-m,p.max(0)+m
 BOITES=dict(tete=((-.43,1.98,-1.68),(.43,3.98,-.08)),tronc=((-.95,-.28,-.87),(.95,3.0,.50)),bras=boite(EPAULE,COUDE,m=.38),avant=boite(COUDE,POIGNET,m=.25),main=(POIGNET+V(-1.2,-1.95,-1.15),POIGNET+V(.35,.16,.85)),cuisse=boite(HANCHE,GENOU,m=.33),tibia=boite(GENOU,CHEVILLE,m=.27),pied=(DP+V(.15,-3.7,-.8),DP+V(.7,-2.8,.6)))
 # le bassin reste lisse, sans rien qui dépasse, de face comme en ombre chinoise : jeu pour enfants
-SOUDE=dict(tete=.05,bras=.070,avant=.065,main=.03,cuisse=.15,tibia=.035,pied=.03)
+SOUDE=dict(tete=.05,bras=.070,avant=.065,main=.03,cuisse=.15,tibia=.035,pied=.075)
 def os_(nom,pose):
     n=nom if nom in('tete','tronc') else nom[:-1];o=pose.get('bouche',0)
     return n,(1 if nom[-1]!='G' else -1),dict(tete=lambda P:tete(P,o),tronc=tronc,bras=bras,avant=avant,main=lambda P:main(P,*pose.get('doigts'+nom[-1],((.20,.28,.22),1.))),cuisse=cuisse,tibia=tibia,pied=pied)[n]
@@ -341,7 +343,7 @@ POSES=dict(a=dict(_A,bouche=0.),pose=dict(_A,bouche=1.),repos=dict(bouche=0.),
  guette=dict(bouche=.42,tronc=[(X,-17),(Z,4)],tete=[(X,16),(Z,-20),(Y,-10)],brasD=[(Z,7),(X,26)],brasG=[(Z,-12),(X,12)],avantD=[(X,14)],avantG=[(X,34),(Z,6)],mainD=[(X,-8)],mainG=[(X,12)],doigtsD=((.18,.45,.4),1.2),doigtsG=((.10,.75,.6),1.5),cuisseD=[(X,24),(Z,5)],cuisseG=[(X,-4),(Z,-7)],tibiaD=[(X,-22.7)],tibiaG=[(X,-16)],piedD=[(X,-1.4),(Z,-5)],piedG=[(X,20.1),(Z,7)]),
  # la charge : buste à 40°, bassin moins penché et tourné à l'inverse des épaules, un bras qui attrape, l'autre armé derrière, la tête penchée
  chasse=dict(bouche=.72,tronc=[(X,-42),(Y,-16),(Z,3)],bassin=[(X,20),(Y,28)],
-  monde=dict(tete=[(X,-13),(Z,13)],brasG=[(X,64),(Z,-28)],brasD=[(X,-66),(Z,26)],cuisseD=[(X,60),(Z,8)],cuisseG=[(X,-43),(Z,-22)]),
+  monde=dict(tete=[(X,-13),(Z,13)],brasG=[(X,64),(Z,-28)],brasD=[(X,-66),(Z,26)],cuisseD=[(X,56),(Z,8)],cuisseG=[(X,-41),(Z,-24)]),
   avantG=[(X,26)],avantD=[(X,44)],mainG=[(X,18)],mainD=[(X,20)],doigtsD=((.10,.70,.55),1.6),doigtsG=((.05,.42,.38),1.7),
-  tibiaD=[(X,-58)],tibiaG=[(X,-10.5)],piedD=[(X,-13)],piedG=[(X,6)]),
+  tibiaD=[(X,-52)],tibiaG=[(X,-8)],piedD=[(X,-13)],piedG=[(X,-14)]),
  cri=dict(bouche=1.,tronc=[(X,-12)],tete=[(X,2),(Z,-7),(Y,6)],brasD=[(Z,20),(X,16)],brasG=[(Z,-26),(X,34)],avantD=[(X,50),(Z,-10)],avantG=[(X,66),(Z,12)],mainD=[(X,20)],mainG=[(X,14)],doigtsD=((.12,.62,.5),1.4),doigtsG=((.05,.7,.55),1.5),cuisseD=[(X,34),(Z,6)],cuisseG=[(X,-14),(Z,-5)],tibiaD=[(X,-18.3)],tibiaG=[(X,-20)],piedD=[(X,-23.2),(Z,-6)],piedG=[(X,14.7),(Z,5)]))

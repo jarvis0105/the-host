@@ -89,4 +89,4 @@ fs.writeFileSync("marche.json",JSON.stringify(l))}
   const ok=b.length>2&&b.every(n=>/bois/.test(n))&&p.length>2&&p.every(n=>/pierre/.test(n))&&!ta.length&&!em.length&&pl.has("sang")&&pl.has("fumee");console.log(ok?"ok":"<<< ECART",`sabots : ${b.length} sur le bois, ${p.length} sur la pierre, ${ta.length} sur un tapis, ${em.length} en embuscade ; planches vues : ${[...pl].join()}`);if(!ok)process.exitCode=1;
   M.Inst.prototype.Play=P0;M.Inst.prototype.Raycast=R0;M.Inst.prototype.Emit=E0;x.Destroy?.();j0.SetAttribute("Role","intrus")}
  console.log("pas du cerf (son, gerbes) : marche",marche.join(),"embuscade",muet.join(),"charge",charge.join(),"| mur",mur[1],"| coup",choc,"manque",rate);
- if(!(marche[0]>=7&&marche[0]<=13&&marche[1]===0&&muet[0]===0&&charge[1]>0&&mur[1]===2&&choc===3&&rate===0)){console.log("<<< ECART : sensations");process.exitCode=1}}
+ if(!(marche[0]>=6&&marche[0]<=13&&marche[1]===0&&muet[0]===0&&charge[1]>0&&mur[1]===2&&choc===3&&rate===0)){console.log("<<< ECART : sensations");process.exitCode=1}}

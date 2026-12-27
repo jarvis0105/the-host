@@ -87,19 +87,23 @@ def peindre(nom,v,t,pose,T,n=None):
     def occ(ch,d):
         from multiprocessing import Pool
         C._J=(ch,pose,T_)
-        with Pool(4) as po:return np.concatenate(po.map(C._bout,np.array_split(v+n*d,16)))/d
+        with Pool(4) as po:f=np.concatenate(po.map(C._bout,np.array_split(v+n*d,16)))
+        return (f-FO.get(ch,0))/(d or 1) # ce qui est caché sous la pièce voisine se découvre quand il bouge : ni plus sombre, ni plus clair
     if nom=='toile':
         q=C.buste(v,T);b=bruit(q*5,66);tr=np.sin((q[:,0]+q[:,2])*190)*np.sin(q[:,1]*190);cr=1-occ('toile',.03);return V(.050,.050,.058)*(1+.18*tr+.45*b+.25*bruit(q*23,67))[:,None]*(1-.55*ss(.0,.8,cr))[:,None],np.full(N,.9)
     # les creux : sur le corps assemblé
-    c1=1-occ('corps',.012);c2=1-occ('corps',.05);print('creux moyens',np.median(c1),np.median(c2));c1,c2=c1-MED[0],c2-MED[1];cr=np.clip(c1*2.0,-1,1);cr2=np.clip(c2*1.9,-1,1)
-    cr3=1-occ('corps',.17);fin=1-occ('corps',-.055)
+    FO.pop('corps',None);FO['corps']=np.minimum(occ('corps',0.),0)
+    ca=C.ss(-.005,-.05,FO['corps']);vu=ca<.01;ne=lambda c:c*(1-ca)+np.median(c[vu])*ca # sous la peau, le relief mesuré ne veut rien dire : ton moyen
+    c1=ne(1-occ('corps',.012));c2=ne(1-occ('corps',.05));print('creux moyens',np.median(c1),np.median(c2));c1,c2=c1-MED[0],c2-MED[1];cr=np.clip(c1*2.0,-1,1);cr2=np.clip(c2*1.9,-1,1)
+    cr3=ne(1-occ('corps',.17));fin=ne(1-occ('corps',-.055))
     C._J=(pose,T_,o,v,cr,cr2,cr3,fin)
     from multiprocessing import Pool
     with Pool(4) as po:R=po.map(_paquet,[(i,min(N,i+60000)) for i in range(0,N,60000)],chunksize=1)
     R=np.concatenate(R);peindre.grain=R[:,4];return R[:,:3],R[:,3]
+FO={}
 def valeur(a,q): # la lumière du corps : le visage et les mains clairs, le reste mangé par l'ombre
     y=q[:,1];t=lambda h,b:np.clip((h-y)/(h-b),0,1)
-    if a=='tete':return .66+.34*C.ss(2.55,2.95,y)
+    if a=='tete':z=q[:,2]+C.VOUTE+.45*(y-2.9);n=C.ss(3.42,3.18,y)*C.ss(-.62,-.38,z);return (.66+.34*C.ss(2.55,2.95,y))*(1-.42*n) # la nuque dans l'ombre : claire, elle faisait une capuche
     if a=='tronc':return .36+.30*C.ss(.9,2.45,y)
     if a=='bras':return .66-.14*t(C.EPAULE[1],C.COUDE[1])
     if a=='avant':return .52+.36*t(C.COUDE[1],C.POIGNET[1])**1.6

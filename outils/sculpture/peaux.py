@@ -1,3 +1,4 @@
+# Les skins du cerf viennent maintenant de cerf_nocturne.py ; ici, seulement ceux du Bouffon, à passer ensuite par bouffon_membres.py.
 # peaux.py [noms…] : les skins des chasseurs, repeints sur le vrai modèle (modeles/monstres/cerf.glb, bouffon.glb). Mêmes maillages, mêmes articulations ; les bois du cerf changent de forme.
 import sys,io,json,struct,os,numpy as np
 from PIL import Image,ImageDraw
@@ -94,4 +95,4 @@ def bouffon(nom,p):
         f=io.BytesIO();im.save(f,'JPEG',quality=88);V[i['bufferView']]=f.getvalue();i['mimeType']='image/jpeg'
     for m in j['materials']:m['name']+='_'+nom
     ecrire(nom,j,V);json.dump(json.load(open(f'{D}/bouffon.json')),open(f'{D}/{nom}.json','w'));print(nom,os_taille(nom))
-for n in sys.argv[1:] or [*PEAUX,*BOUFFONS]:cerf(n,PEAUX[n]) if n in PEAUX else bouffon(n,BOUFFONS[n])
+for n in sys.argv[1:] or [*BOUFFONS]:cerf(n,PEAUX[n]) if n in PEAUX else bouffon(n,BOUFFONS[n])
