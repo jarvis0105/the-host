@@ -3366,11 +3366,7 @@ function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 			local r = workspace:Raycast(h.Position, V(0, -9, 0))
 			fin = { CFrame.new(h.Position.X, (r and r.Position.Y or h.Position.Y - 3) + 0.72, h.Position.Z) * CFrame.Angles(0, math.random() * 6, math.pi / 2), "cote" }
 		end
-		eclabousser(fin[1].Position + V(0, 1, 0), m.maison.dossier, genre == "ombre" and 0.5 or 0.36)
-		if genre == "ombre" then -- emporté : il n'en reste qu'une trace
-			copie:Destroy()
-			return
-		end
+		eclabousser(fin[1].Position + V(0, 1, 0), m.maison.dossier, 0.36)
 		local mort = Economie.coucher(copie, fin, m.maison.dossier)
 		if debout then
 			task.delay(9, function()
@@ -3394,7 +3390,19 @@ local function attraper(joueur)
 	local h, corps, hp = racine(joueur), corpsDe(joueur), manche.proprio and racine(manche.proprio)
 	local choix = CONFIG.Mises[select(2, Partie.chasseur())]
 	local genre = hp and corps and h and (h.Position - hp.Position).Magnitude < 16 and choix[math.random(#choix)] or nil
+	if genre then
+		if type(manche.proprio) == "table" then -- l'ordinateur se tourne vers lui
+			hp.CFrame = CFrame.lookAt(hp.Position, V(h.Position.X, hp.Position.Y, h.Position.Z) + hp.CFrame.LookVector * 0.01)
+		end
+	end
 	local fin = genre and Economie.chute(genre, hp)
+	if genre == "ombre" and ((fin[1].Position - hp.Position) * V(1, 0, 1)).Magnitude < 4.6 then -- un mur : pas la place de le traîner
+		genre = "gorge"
+		fin = Economie.chute(genre, hp)
+	end
+	if fin then
+		fin[3] = h.CFrame -- où il est vraiment : les témoins le voient partir de là
+	end
 	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, debout, genre) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
 	local cause = trahi and os.clock() - trahi[2] < 20 and CONFIG.Causes[trahi[1]]
 	if cause and type(joueur) ~= "table" then -- ce que le serveur a vraiment constaté, en une ligne, une fois l'image revenue

@@ -772,7 +772,10 @@ return function(o)
 		end
 		local sens = (hp.CFrame.LookVector * V(1, 0, 1)).Unit
 		local pieds, g = CFrame.lookAlong(sol(hp.Position), sens), CONFIG.gisant(genre)
-		local la = sol((pieds * CFrame.new(g.ici)).Position)
+		local vers = (pieds * CFrame.new(g.ici)).Position - pieds.Position
+		vers *= V(1, 0, 1)
+		local mur = workspace:Raycast(pieds.Position + V(0, 2, 0), vers.Unit * (vers.Magnitude + 2), filtre) -- jamais dans un mur : le corps reste de ce côté
+		local la = sol(pieds.Position + vers.Unit * (mur and math.clamp(mur.Distance - 2, 2, vers.Magnitude) or vers.Magnitude))
 		return { CFrame.lookAlong(la + V(0, g.ici.Y, 0), sens) * g.tour, g.nom }
 	end
 	-- Un mort : la pose étudiée, posé au ras du sol, et plus rien ne bouge.
@@ -792,15 +795,7 @@ return function(o)
 		end
 		Catalogue.grimacer(corps, "Clin")
 		local poser = CONFIG.articuler(corps)
-		poser(fin[1], pose)
-		local bas = math.huge -- le point le plus bas de son corps
-		for _, d in corps:GetChildren() do
-			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
-				local cf, s = d.CFrame, d.Size / 2
-				bas = math.min(bas, d.Position.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) * 0.8) -- des membres ronds dans des boîtes : ils s'enfoncent un peu
-			end
-		end
-		poser(fin[1] + V(0, fin[1].Position.Y - 0.72 - bas, 0), pose) -- 0,72 : la demi-épaisseur prévue dans GISANTS
+		poser(fin[1] + V(0, CONFIG.poserAuSol(corps, poser, fin[1], pose), 0), pose)
 		corps.Name, corps.Parent = "CorpsMou", parent
 		return corps
 	end

@@ -100,6 +100,11 @@ for(const qui of["cerf","bouffon","creature"])for(const genre of["gorge","lancer
  const haut=Math.max(...mort.ch.filter(p=>/Torso/.test(p.pr.Name)).map(p=>p.pr.CFrame.p.Y));
  if(bas<-.6||bas>.15||haut>1.9)fautes.add(`${qui} ${genre} : le corps ${bas.toFixed(2)}, buste à ${haut.toFixed(2)}`);
  const P=fin.get(1).p;if(process.env.IMAGES&&qui==="cerf")ecrire("mort_reste_"+genre,[dos],[P.X+3.6,3.4,P.Z+6],[P.X,.7,P.Z],30,[[[P.X-2,6,P.Z+3],420,[1,.8,.6],1]]);
+ // chez un témoin : il part de sa vraie place, sans saut, et finit exactement où le serveur pose le corps ; ni lumière, ni couleur, ni noir ajoutés
+ {const L=M.services.Lighting,avantL=L.ch.length,ch=G.FindFirstChild(qui==="cerf"?"chasseur":qui).Clone();ch.ecrit("Parent",M.workspace);const depart=new M.CF(new M.V(1.6,3,-3.4)),f3=fin;f3.set(3,depart);const P=[],vieux=M.G.t.task.wait;
+  M.G.t.task.wait=d=>{const q=M.workspace.FindFirstChild("Proie");if(q){const c=q.ch.find(x=>x.FindFirstChild?.("UpperTorso"));if(!c)fautes.add(`${qui} ${genre} : la proie disparaît`);else P.push(c.FindFirstChild("UpperTorso").pr.CFrame.p);if(L.ch.length!==avantL||q.desc().some(x=>/Light$/.test(x.c)))fautes.add(`${qui} ${genre} : lumière ajoutée chez le témoin`)}return vieux(d)};
+  appeler(UI.get("assister"),genre,ch,proie,f3);M.G.t.task.wait=vieux;ch.Destroy();const buste=mort.FindFirstChild("UpperTorso").pr.CFrame.p;
+  if(!P.length)fautes.add(`${qui} ${genre} : rien chez le témoin`);else{const a=Math.hypot(P[0].X-1.6,P[0].Z+3.4),b=P[P.length-1].sub(buste).Magnitude;if(a>1)fautes.add(`${qui} ${genre} : il ne part pas de sa place (${a.toFixed(1)})`);if(b>.25)fautes.add(`${qui} ${genre} : le corps saute à la fin (${b.toFixed(2)})`)}}
  dos.Destroy();
  {const w=mk("Folder","Temoins",M.workspace);appeler(TEMOINS,G.FindFirstChild(qui==="cerf"?"chasseur":qui),proie,genre,fin,w,(k,t)=>{const m=w.ch.find(x=>x.pr.Name!=="Lui"&&x.FindFirstChild?.("Head"));for(const p of w.desc())if(p.pr.CFrame&&!fini(p.pr.CFrame))fautes.add(`${qui} ${genre} : position impossible, vu par un copain`);
   if(process.env.IMAGES)ecrire(`mort_temoin_${qui}_${genre}_${k}`,w.ch.slice(),[14,5,4],[0,3.7,-2.6],32,[[[3,8,-1],1100,[1,.8,.56],1],[[-6,7,5],160,[.5,.62,1],1]],w)});w.Destroy()}

@@ -1691,16 +1691,14 @@ UI.MORTS = {
 			local pose = meler(lutte, mou, douce(1.56, 1.7, t))
 			return tomber(t, 1.9, base, pose, m, 0.3)
 		end },
-	-- Emporté : fauché, pris par la patte, traîné en arrière. La lumière saute. Quand elle revient, il n'y a plus que lui.
-	ombre = { monde = 3.1, film = 2.7, noir = { 1.5, 2 }, chocs = { { 0.34, 1 }, { 0.68, 0.35 }, { 1.12, 0.45 } },
-		sons = { { 0.3, "sol", 1.6 }, { 0.34, "chute", 1 }, { 0.66, "dechire", 0.9 }, { 1.1, "dechire", 1.1 }, { 1.52, "rupture", 1.4 }, { 1.72, "choc", 1.3 } },
+	-- Traîné : fauché, pris par la patte, tiré en arrière, deux fois. Puis il lâche, et le corps reste là.
+	ombre = { monde = 3.1, film = 2.7, chocs = { { 0.34, 1 }, { 0.68, 0.35 }, { 1.12, 0.45 } },
+		sons = { { 0.3, "sol", 1.6 }, { 0.34, "chute", 1 }, { 0.66, "dechire", 0.9 }, { 1.1, "dechire", 1.1 }, { 1.4, "rupture", 1.4 }, { 1.72, "sol", 1 } },
 		corps = function(t)
 			local p = jouerPrises({ { 0, "libre" }, { 0.32, "traine", true }, { 1.6, "traine" }, { 1.75, "seul" }, { 2.5, "seul" } }, t)
-			if t < 1.7 then -- deux tractions, à reculons
-				local pas = math.sin(t * 9) * douce(0.55, 0.7, t)
-				p.Root = CFrame.new(0, 0, 1.5 * douce(0.58, 0.86, t) + 1.9 * douce(1.02, 1.4, t)) * (p.Root or CFrame.identity)
-				p.LeftHip, p.RightHip = (p.LeftHip or CFrame.identity) * T(pas * 16), (p.RightHip or CFrame.identity) * T(-pas * 16)
-			end
+			local pas = math.sin(t * 9) * douce(0.55, 0.7, t) * (1 - douce(2.2, 2.4, t)) -- deux tractions, à reculons, puis il revient
+			p.Root = CFrame.new(0, 0, (0.6 * douce(0.58, 0.86, t) + 0.8 * douce(1.02, 1.4, t)) * (1 - douce(1.8, 2.4, t))) * (p.Root or CFrame.identity)
+			p.LeftHip, p.RightHip = (p.LeftHip or CFrame.identity) * T(pas * 16), (p.RightHip or CFrame.identity) * T(-pas * 16)
 			return p, 0, t < 1.6 and 0.3 or 0.1
 		end,
 		proie = function(t, m, r)
@@ -1713,7 +1711,7 @@ UI.MORTS = {
 			local s = math.sin(t * 15)
 			local leve = math.deg(math.asin(math.clamp((m.gauche.Y - sol - 0.4) / 1.8, 0, 0.8))) -- une jambe, tirée jusqu'à la main qui la tient
 			local pose = { LeftShoulder = T(186 + s * 9, 0, 8), RightShoulder = T(186 - s * 9, 0, -8), LeftElbow = T(5 - s * 5), RightElbow = T(5 + s * 5), RightHip = T(-leve), LeftHip = T(-6 + s * 5), RightKnee = T(-4), LeftKnee = T(-40 - s * 20), Neck = T(30, s * 12), Waist = T(9, 0, s * 5) }
-			return base, meler(lutter(t, 0.6), pose, douce(0.15, 0.4, t))
+			return tomber(t, 1.58, base, meler(lutter(t, 0.6 * (1 - douce(1, 1.45, t))), pose, douce(0.15, 0.4, t)), m, 0.36)
 		end },
 }
 -- La caméra de la victime, dans le couloir : d'où elle part, où elle arrive, ce qu'elle vise, son champ. Le chasseur est à douze studs.
@@ -1840,6 +1838,24 @@ function UI.proie(source, parent)
 	m.Parent = parent
 	return r
 end
+-- Sa vraie place et son vrai geste à l'instant de la prise ; et de combien le corps, une fois couché, monte ou descend pour toucher le sol (comme E.coucher, au serveur). `fin[3]` : sa place, dite par le serveur, qui l'a déjà emmené ailleurs.
+function UI.partir(r, source, fin)
+	if not fin then
+		return
+	end
+	if fin[3] then
+		local ici, sens = fin[3].Position, fin[3].LookVector * Vector3.new(1, 0, 1)
+		r.depart = CFrame.lookAlong(Vector3.new(ici.X, r.sol + r.bas, ici.Z), sens.Magnitude > 0.1 and sens or Vector3.zAxis)
+		r.geste = {}
+		for _, l in source:GetDescendants() do
+			if l:IsA("AnimationConstraint") then
+				r.geste[l.Name] = l.Transform
+			end
+		end
+	end
+	r.pose_ = CONFIG.poserAuSol(r.modele, r.poser, fin[1], CONFIG.pose(fin[2]))
+	r.poser(r.depart or fin[1], r.geste or {})
+end
 -- Ce qui part de lui, à quel instant : { instant, gouttes, souffle, touffes }.
 UI.GICLEES = {
 	gorge = { { 0.26, 0, 5, 5 }, { 1.58, 3, 4 } },
@@ -1866,6 +1882,13 @@ end
 function UI.executer(genre, t, r, m, M) -- M : une autre chorégraphie, celle que voit le chasseur
 	M = M or UI.MORTS[genre]
 	local base, pose = M.proie(t, m, r)
+	if r.depart and t < 0.3 then -- il part de là où il était, dans le geste qu'il faisait
+		local k = douce(0, 0.3, t)
+		base, pose = r.depart:Lerp(base, k), meler(r.geste, pose, k)
+	end
+	if m.fin and t > 1.5 then
+		base += HAUT * (r.pose_ or 0) * douce(1.6, 2.3, t)
+	end
 	r.poser(base, pose)
 	local visage = t > (M.meurt or 1.62) and "Clin" or r.coups > 1 and "Cri" or "Effroi"
 	if visage == "Cri" and t * 2.3 % 1 < 0.22 then -- il reprend son souffle entre deux cris
@@ -1913,53 +1936,28 @@ end
 function UI.reste(fin)
 	return fin and { fin[1], CONFIG.pose(fin[2]) }
 end
--- C'est fini. Il ne bouge plus, puis sa tête se tourne vers celui qui regarde : chaque témoin croit que c'est pour lui.
+-- C'est fini. Il ne bouge plus, puis sa tête se tourne vers le vivant le plus proche, le même pour tout le monde.
 function UI.epier(M, t, c)
 	local p = M.corps(t, c)
 	local k = douce(M.monde - 1.05, M.monde - 0.6, t)
-	if k > 0 and c and c.racine then
-		local v = c.racine.CFrame:PointToObjectSpace(workspace.CurrentCamera.CFrame.Position)
+	local but, loin = nil, 60
+	for _, j in k > 0 and c and c.racine and UI.bandits() or {} do
+		local h = j:GetAttribute("Statut") == "actif" and j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		local d = h and h ~= c.racine and (h.Position - c.racine.Position).Magnitude or math.huge
+		if d < loin then
+			but, loin = h, d
+		end
+	end
+	if but then
+		local v = c.racine.CFrame:PointToObjectSpace(but.Position)
 		local yaw = math.clamp(math.deg(math.atan2(-v.X, -v.Z)), -100, 100)
 		p.Waist = (p.Waist or CFrame.identity):Lerp(T(-6, yaw * 0.35), k)
 		p.Neck = (p.Neck or CFrame.identity):Lerp(T(2, yaw * 0.65, 16), k)
 	end
 	return p
 end
--- La lumière du meurtre : basse, derrière eux vue d'ici. Deux silhouettes, et leurs ombres qui viennent jusqu'à toi. Les lampes de la pièce vacillent. Rend { suivre, finir }.
-local function eclairer(dossier, ici, qui)
-	local vers = (camera.CFrame.Position - ici) * Vector3.new(1, 0, 1)
-	vers = vers.Magnitude > 1 and vers.Unit or Vector3.zAxis
-	local pied = Instance.new("Part")
-	pied.Name, pied.Size, pied.Transparency, pied.Anchored, pied.CanCollide, pied.CanTouch, pied.CanQuery = "Lueur", Vector3.one * 0.2, 1, true, false, false, false
-	local r = workspace:Raycast(ici, -vers * 8)
-	pied.CFrame, pied.Parent = CFrame.new(r and r.Position + vers * 0.8 or ici - vers * 7), dossier
-	local l = Instance.new("PointLight")
-	l.Color, l.Range, l.Brightness, l.Shadows, l.Parent = UI.COULOIRS[qui].fond:Lerp(rgb(255, 170, 110), qui == "bouffon" and 0 or 0.45), 30, 0, UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, pied
-	local lampes = {}
-	UI.meurtre = true -- les flammes ne vacillent plus toutes seules (Client)
-	for _, x in game:GetService("CollectionService"):GetTagged("Ombre") do
-		if x.Parent and x.Parent:IsA("BasePart") and (x.Parent.Position - ici).Magnitude < 38 then
-			lampes[x] = { x.Brightness, x.Brightness }
-		end
-	end
-	local function regler(k)
-		for x, b in lampes do
-			if x.Brightness == b[2] then -- l'alarme ou une coupure a pu passer par là : on n'y touche plus
-				x.Brightness = b[1] * k
-				b[2] = x.Brightness
-			end
-		end
-	end
-	return function(t, monde, choc)
-		local tient = UI.secousses and (math.noise(t * 14, 3.3) > 0.1 and 0.25 or 0.75) or 0.5
-		regler(t < monde - 1 and tient or 0.35)
-		l.Brightness = douce(0, 0.25, t) * (1 - douce(monde - 0.25, monde, t)) * (2.6 + choc * 2)
-	end, function()
-		regler(1)
-		UI.meurtre = nil
-	end
-end
--- Chez les témoins : le chasseur prend la pose (attribut Pose, script Client), et ce double suit ses mains.
+-- Chez les témoins : rien d'un film (demande du créateur, 98.3). Le vrai chasseur, à sa vraie place, prend la pose (attribut Pose, script Client) ; sa proie part de l'endroit et du geste où elle était, et son corps reste où il tombe.
+-- Ni lumière, ni voile, ni noir ajoutés : ce qu'on voit est la pièce telle qu'elle est.
 function UI.assister(genre, chasseur, source, fin)
 	local M = UI.MORTS[genre]
 	if not (M and chasseur and source and source:FindFirstChild("Head") and source:FindFirstChild("UpperTorso") and UI.prises(chasseur)) then
@@ -1969,6 +1967,7 @@ function UI.assister(genre, chasseur, source, fin)
 	dossier.Name, dossier.Parent = "Proie", workspace
 	local r = UI.proie(source, dossier)
 	r.sol = chasseur.HumanoidRootPart.Position.Y - 3
+	UI.partir(r, source, fin)
 	local arme, lames = chasseur:FindFirstChild("Hache", true), {}
 	for _, p in arme and arme:GetDescendants() or {} do -- à mains nues : son arme passait à travers le corps du raton
 		if p:IsA("BasePart") then
@@ -1978,8 +1977,7 @@ function UI.assister(genre, chasseur, source, fin)
 	if arme and arme:IsA("BasePart") then
 		table.insert(lames, arme)
 	end
-	local suivre, finir = eclairer(dossier, Vector3.new(chasseur.HumanoidRootPart.Position.X, r.sol + 1.4, chasseur.HumanoidRootPart.Position.Z), UI.COULOIRS[chasseur:GetAttribute("Chasseur") or ""] and chasseur:GetAttribute("Chasseur") or "cerf")
-	local t0, dits, frappe, vu = os.clock(), 0, -9, false
+	local t0, dits, vu = os.clock(), 0, false
 	while os.clock() - t0 < M.monde and chasseur:IsDescendantOf(workspace) do
 		local t, m = os.clock() - t0, UI.prises(chasseur)
 		if not m then
@@ -1991,7 +1989,6 @@ function UI.assister(genre, chasseur, source, fin)
 		end
 		local choc = UI.executer(genre, t, r, m)
 		if choc then
-			frappe = t
 			if choc > 0.7 then -- le plafond le sent passer
 				local haut = workspace:Raycast(chasseur.Head.Position, HAUT * 14)
 				if haut then
@@ -1999,16 +1996,12 @@ function UI.assister(genre, chasseur, source, fin)
 				end
 			end
 		end
-		suivre(t, M.monde, math.max(1 - (t - frappe) / 0.3, 0))
 		if t > M.monde - 0.95 and not vu then -- il a fini. Il t'a senti
 			vu = true
 			UI.bruitage("souffle", 1.7, chasseur.Head)
 		end
 		if choc and UI.trembler then
-			UI.trembler(choc * 0.7 * math.clamp(1 - (camera.CFrame.Position - chasseur.Head.Position).Magnitude / 45, 0, 1))
-		end
-		if M.noir then
-			UI.eteindre(UI.noirceur(M, t) * math.clamp(1.5 - (camera.CFrame.Position - chasseur.Head.Position).Magnitude / 45, 0, 1))
+			UI.trembler(choc * 0.35 * math.clamp(1 - (camera.CFrame.Position - chasseur.Head.Position).Magnitude / 45, 0, 1))
 		end
 		while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
 			dits += 1
@@ -2016,10 +2009,23 @@ function UI.assister(genre, chasseur, source, fin)
 		end
 		task.wait()
 	end
-	UI.eteindre(0)
-	finir()
 	for _, p in lames do
 		p.LocalTransparencyModifier = 0
+	end
+	-- Le corps que pose le serveur prend la place de celui-ci, au même endroit : on ne lâche l'un que quand l'autre est là.
+	local maison, place = workspace:FindFirstChild("Maison"), fin and fin[1].Position
+	local function arrive()
+		for _, c in maison and maison:GetChildren() or {} do
+			local h = c.Name == "CorpsMou" and c:FindFirstChild("HumanoidRootPart")
+			if h and (h.Position - place).Magnitude < 3 then
+				return true
+			end
+		end
+		return false
+	end
+	local t1 = os.clock()
+	while place and os.clock() - t1 < 0.8 and not arrive() do
+		task.wait()
 	end
 	dossier:Destroy()
 end

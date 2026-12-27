@@ -2354,10 +2354,10 @@ do
 				local p = buste.Position + u * buste.Size.Y * 0.3 + f * 0.75
 				return { p - d * 0.75 - u * 0.1, -f * 0.75 + d * 0.5 + m.avant * 0.3 }, { p + d * 0.75 - u * 0.1, -f * 0.75 - d * 0.5 + m.avant * 0.3 }, sec(0.02, 0.24, t) * (1 - douce(1.98, 2.2, t))
 			end },
-		-- La morsure : attiré contre la gueule, à deux mains ; il secoue. Puis la lumière saute, et il n'a plus rien dans les mains.
-		ombre = { meurt = 1.3, noir = { 1.86, 2.2 }, chocs = { { 0.52, 1.1 }, { 0.92, 0.5 }, { 1.2, 0.5 }, { 1.48, 0.45 } }, gicle = { { 0.54, 3, 5, 5 }, { 1.2, 2, 4, 3 } },
-			sons = { { 0.24, "contre", 1.1 }, { 0.5, "morsure", 1.6 }, { 0.86, "dechire", 0.8 }, { 1.2, "rupture", 1.2 }, { 1.46, "tension", 0.9 }, { 1.9, "choc", 1.2 } },
-			regards = { { 0, 0, 68 }, { 0.38, 0, 56 }, { 0.54, -4, 66 }, { 1.7, -6, 58 }, { 2, -4, 62 }, { 2.5, 0, 66 } },
+		-- La morsure : attiré contre la gueule, à deux mains ; il secoue. Puis il ouvre les mains.
+		ombre = { meurt = 1.3, chocs = { { 0.52, 1.1 }, { 0.92, 0.5 }, { 1.2, 0.5 }, { 1.48, 0.45 } }, gicle = { { 0.54, 3, 5, 5 }, { 1.2, 2, 4, 3 } },
+			sons = { { 0.24, "contre", 1.1 }, { 0.5, "morsure", 1.6 }, { 0.86, "dechire", 0.8 }, { 1.2, "rupture", 1.2 }, { 1.46, "tension", 0.9 }, { 2.24, "sol", 1.2 } },
+			regards = { { 0, 0, 68 }, { 0.38, 0, 56 }, { 0.54, -4, 66 }, { 1.7, -6, 58 }, { 2.25, -34, 62 }, { 3, 0, 66 } },
 			corps = function(t)
 				return corps(t, t < 0.5 and douce(0.1, 0.45, t) or t < 1.9 and 0.3 or 0.2)
 			end,
@@ -2368,13 +2368,13 @@ do
 				local pose = g.meler(tendu(t, 1 - douce(0.9, 1.3, t)), g.inerte(t, 1), douce(1, 1.35, t))
 				pose.Neck = T(-8 * mord, 10 * mord, (-24 - secoue * 10) * mord) -- la tête part de côté, la gorge offerte
 				pose.LeftHip, pose.RightHip = (pose.LeftHip or CFrame.identity) * T(0, 0, secoue * 24), (pose.RightHip or CFrame.identity) * T(0, 0, secoue * 24)
-				return CFrame.lookAlong(cou, -m.avant) * T(0, 0, secoue * 16) * CFrame.new(0, -r.cou, 0), pose
+				return g.tomber(t, 1.9, CFrame.lookAlong(cou, -m.avant) * T(0, 0, secoue * 16) * CFrame.new(0, -r.cou, 0), pose, m, 0.4)
 			end,
 			mains = function(t, m, r)
 				local buste = r.modele.UpperTorso
 				local u, d = buste.CFrame.UpVector, buste.CFrame.RightVector
 				local p = buste.Position + u * buste.Size.Y * 0.2
-				return { p + d * (buste.Size.X * 0.5 + 0.55) - m.avant * 0.4, m.avant * 0.85 - d * 0.35 + u * 0.3 }, { p - d * (buste.Size.X * 0.5 + 0.55) - m.avant * 0.4, m.avant * 0.85 + d * 0.35 + u * 0.3 }, sec(0.02, 0.24, t)
+				return { p + d * (buste.Size.X * 0.5 + 0.55) - m.avant * 0.4, m.avant * 0.85 - d * 0.35 + u * 0.3 }, { p - d * (buste.Size.X * 0.5 + 0.55) - m.avant * 0.4, m.avant * 0.85 + d * 0.35 + u * 0.3 }, sec(0.02, 0.24, t) * (1 - douce(1.88, 2.1, t))
 			end },
 	}
 	local function tourne(a, b) -- la rotation qui amène a sur b
@@ -2472,6 +2472,7 @@ function EFFETS.prise(source, genre, legende, fin)
 	local base = CFrame.lookAlong(oeil, (joueur.Character.HumanoidRootPart.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit)
 	local r = UI.proie(source, monde)
 	r.sol = joueur.Character.HumanoidRootPart.Position.Y - 3
+	UI.partir(r, source, fin)
 	bras.Parent = monde
 	local lueur = piece(Vector3.one * 0.2, PAPIER, nil, nil, monde) -- de quoi le voir, même dans une pièce éteinte
 	lueur.Transparency = 1
@@ -2589,9 +2590,8 @@ function EFFETS.mort(position, classe, qui, genre, chasseur, source, fin)
 	local d = chasseur and chasseur:FindFirstChild("Deguisement")
 	d = d and d:FindFirstChild("Corps")
 	local loin = (position - camera.CFrame.Position).Magnitude
-	if chasseur ~= joueur.Character and loin < 70 then -- un copain y passe, tout près : l'image se voile de rouge, une secousse, le bruit de la prise
-		flash(rgb(58, 6, 8), 0.62 + loin / 220, 0.55)
-		UI.trembler(0.4 * (1 - loin / 70))
+	if chasseur ~= joueur.Character and loin < 70 then -- un copain y passe, tout près : on le sent dans le sol, et on entend la prise. Pas de voile : on est là, ce n'est pas un film
+		UI.trembler(0.15 * (1 - loin / 70))
 		UI.bruitage("contre", 0.9 * (1 - loin / 90))
 	end
 	if d and genre and loin < 130 and chasseur ~= joueur.Character then
@@ -2703,7 +2703,7 @@ do
 	task.spawn(function()
 		while true do
 			task.wait(0.07)
-			local flamme = enPartie() and ReplicatedStorage.PartieEnCours:GetAttribute("Lieu") ~= "backrooms" and UI.details and UI.secousses and not UI.meurtre
+			local flamme = enPartie() and ReplicatedStorage.PartieEnCours:GetAttribute("Lieu") ~= "backrooms" and UI.details and UI.secousses
 			for l, b in allumees do
 				if l.Brightness ~= b[2] then -- le serveur l'a changée : alarme, coupure
 					b[1] = l.Brightness
@@ -2721,7 +2721,7 @@ do
 	RunService.Heartbeat:Connect(function(dt)
 		local qui = enPartie() and role() ~= "proprio" and UserInputService.PreferredInput ~= Enum.PreferredInput.Touch and sens.menace and sens.menace()
 		local loin = qui and (qui.Position - camera.CFrame.Position).Magnitude or 999
-		s.Brightness += ((loin < 60 and not UI.meurtre and 1.7 or 0) - s.Brightness) * math.min(dt * 3, 1)
+		s.Brightness += ((loin < 60 and 1.7 or 0) - s.Brightness) * math.min(dt * 3, 1)
 		s.Enabled = s.Brightness > 0.05 and qui ~= nil and qui ~= false
 		if s.Enabled then
 			local c = qui.CFrame

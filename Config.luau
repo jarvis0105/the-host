@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "98.3 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "99 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -627,15 +627,30 @@ local GISANTS = {
 	-- Sur le dos, bien à plat : bras et jambes tournés sur eux-mêmes, pour que coudes et genoux plient au ras du sol.
 	flanc = { T(90), 0.72, { Waist = T(0, 0, -5), Neck = T(-3, 40), LeftShoulder = T(0, 0, -116) * T(0, 90), LeftElbow = T(52), RightShoulder = T(0, 0, 38) * T(0, 90), RightElbow = T(30), LeftHip = T(0, 0, -7), LeftKnee = T(-3), RightHip = T(0, 0, 36) * T(0, -90), RightKnee = T(-68) } },
 	cote = { T(90), 0.72, { Waist = T(0, 0, 7), Neck = T(-3, -46), LeftShoulder = T(0, 0, -70) * T(0, 90), LeftElbow = T(58), RightShoulder = T(0, 0, 148) * T(0, -90), RightElbow = T(26), LeftHip = T(0, 0, -30) * T(0, 90), LeftKnee = T(-46), RightHip = T(0, 0, 9), RightKnee = T(-3) } },
+	-- À plat ventre, les bras devant : il a été tiré par la jambe.
+	ventre = { T(-90), 0.72, { Neck = T(4, 62), Waist = T(0, 0, 5), LeftShoulder = T(176, 0, 14), LeftElbow = T(3), RightShoulder = T(179, 0, -34), RightElbow = T(3), LeftHip = T(5, 0, -10), RightHip = T(5, 0, 6), LeftKnee = T(0), RightKnee = T(0), LeftAnkle = T(-68, 0, 12), RightAnkle = T(-64, 0, -14) } },
 }
 function CONFIG.pose(nom)
 	return table.clone(GISANTS[nom][3])
 end
 -- Où il reste, vu des pieds du chasseur (devant : -Z), hors de portée de ses jambes. Rend { nom, pose, ici, tour }.
 function CONFIG.gisant(genre)
-	local nom = genre == "lancer" and "cote" or "flanc"
+	local nom = genre == "lancer" and "cote" or genre == "ombre" and "ventre" or "flanc"
 	local g = GISANTS[nom]
-	return { nom = nom, pose = g[3], ici = Vector3.new(genre == "lancer" and -1.5 or -1, g[2], genre == "lancer" and -5 or -5.6), tour = T(0, genre == "lancer" and 80 or 122) * g[1] }
+	local ici = genre == "lancer" and Vector3.new(-1.5, g[2], -5) or genre == "ombre" and Vector3.new(-0.7, g[2], -5.5) or Vector3.new(-1, g[2], -5.6)
+	return { nom = nom, pose = g[3], ici = ici, tour = T(0, genre == "lancer" and 80 or genre == "ombre" and 0 or 122) * g[1] }
+end
+-- Couché : pose le corps, mesure son point le plus bas, et rend de combien le monter pour qu'il touche le sol. Le serveur et les témoins font le même calcul.
+function CONFIG.poserAuSol(corps, poser, place, pose)
+	poser(place, pose)
+	local bas = math.huge
+	for _, d in corps:GetChildren() do
+		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+			local cf, s = d.CFrame, d.Size / 2
+			bas = math.min(bas, d.Position.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) * 0.8) -- des membres ronds dans des boîtes : ils s'enfoncent un peu
+		end
+	end
+	return place.Position.Y - 0.72 - bas -- 0,72 : la demi-épaisseur prévue dans GISANTS
 end
 
 ---------------------------------------------------------------- La maison agrandie
