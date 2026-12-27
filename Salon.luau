@@ -118,8 +118,18 @@ return function(o)
 		dernier[joueur] = os.clock()
 		return true
 	end
-	function S.creer(joueur)
+	local function parle(joueur) -- son compte a la voix
+		local ok, oui = pcall(function()
+			return game:GetService("VoiceChatService"):IsVoiceEnabledForUserIdAsync(joueur.UserId)
+		end)
+		return ok and oui == true
+	end
+	S.parle = parle
+	function S.creer(joueur, vocal) -- vocal : la clé gagnée à la roue ; seuls entrent les comptes qui ont la voix. Rend vrai si le voyage part
 		if not pasTropVite(joueur) then
+			return
+		elseif vocal and not parle(joueur) then
+			o.alerte({ joueur }, "Active d'abord la voix dans les réglages de ton compte Roblox", nil, 4)
 			return
 		end
 		local code, id = "", HttpService:GenerateGUID(false)
@@ -131,7 +141,7 @@ return function(o)
 		local ok = pcall(function()
 			codes:UpdateAsync(code, function(ancien)
 				pris = ancien ~= nil
-				return not pris and id or nil
+				return not pris and (vocal and "V" or "") .. id or nil
 			end, DUREE_CODE)
 		end)
 		if not ok or pris then
@@ -142,14 +152,14 @@ return function(o)
 		if joueur.PartyId ~= "" then
 			local okGroupe, membres = pcall(SocialService.GetPlayersByPartyId, SocialService, joueur.PartyId)
 			for _, m in okGroupe and membres or {} do
-				if m ~= joueur then
+				if m ~= joueur and not (vocal and not parle(m)) then
 					table.insert(groupe, m)
 				end
 			end
 		end
 		local options = Instance.new("TeleportOptions")
 		options.ReservedServerId = id
-		partir(groupe, options, { code = code })
+		return partir(groupe, options, { code = code })
 	end
 	function S.rejoindre(joueur, code)
 		code = type(code) == "string" and #code < 20 and code:upper():gsub("[^%w]", "") or ""
@@ -163,6 +173,13 @@ return function(o)
 		if not ok or type(id) ~= "string" then
 			o.alerte({ joueur }, "Aucune partie privée avec ce code", nil, 2.5)
 			return
+		end
+		if id:sub(1, 1) == "V" then
+			id = id:sub(2)
+			if not parle(joueur) then
+				o.alerte({ joueur }, "Ce salon est réservé aux comptes qui ont la voix", nil, 4)
+				return
+			end
 		end
 		local options = Instance.new("TeleportOptions")
 		options.ReservedServerId = id

@@ -168,13 +168,13 @@ local CONFIG = {
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	-- Quatre réglages contre les parties trop sûres, essayés un par un sur 14 parties simulées (étape 100). `false` en coupe un.
 	-- planque : rester `delai` secondes dans un rayon de `rayon` studs fait craquer la maison, de plus en plus souvent ; le bruit porte à `portee`. usee : une cachette quittée ne resert pas avant ce temps.
-	Planque = { delai = 20, rayon = 24, rythme = { 12, 7 }, portee = 52, usee = 45 },
-	-- Rien n'est tout à fait pareil deux fois : portée des bruits (part, en plus ou en moins) et temps de réaction du bot.
-	Flou = { bruit = 0.18, reaction = 0.35 },
+	Planque = { delai = 16, rayon = 24, rythme = { 10, 6 }, portee = 52, usee = 45 },
+	-- Rien n'est tout à fait pareil deux fois : { au moins, au plus }, en part de la portée des bruits et du temps de réaction du bot. Penché du côté du chasseur : égal des deux côtés, il aidait les voleurs (13 parties tenues sur 14 au lieu de 9).
+	Flou = { bruit = { -0.08, 0.3 }, reaction = { -0.5, 0.15 } },
 	-- Ses outils s'enchaînent : un appât mordu ou un piège qui claque lui rend sa Charge et son Flair ; sortir d'Embuscade lui rend sa Charge. Le bot garde les passages (portes, escaliers) et y pose ses pièges.
-	Enchaine = { passage = 0.4, piege = 0.65, appat = 0.5, guet = 0.3 },
+	Enchaine = { passage = 0.5, piege = 0.65, appat = 0.5, guet = 0.3 },
 	-- Le dernier tiers, ou le dernier voleur debout : le bot allonge le pas (part du sprint) et entend plus loin. Et un mur l'assomme moins longtemps.
-	Etau = { pas = 0.07, ouie = 1.25, mur = 0.75 },
+	Etau = { pas = 0.12, ouie = 1.4, mur = 0.7 },
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
 		attenteSeul = 2, -- secondes à attendre un autre joueur avant de lancer le compte à rebours seul
@@ -401,6 +401,20 @@ local CONFIG = {
 	SurnomDefaut = "Touriste",
 	Hub = Vector3.new(0, 0, 135), -- le hall : la grande salle est quinze studs plus au sud (Hub.luau)
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
+	-- La roue du hall (demande du créateur, 27 décembre 2026) : un tour gratuit par jour, seulement devant elle. Très peu de pièces, sinon elle gâche le jeu. Elle ne se paie jamais.
+	-- poids : la part de chaque lot. vocal : une clé pour ouvrir un salon où tout le monde a la voix ; retirée du tirage pour un compte sans voix.
+	Roue = { portee = 18, duree = 4.2, lots = {
+		{ nom = "10 pièces", pieces = 10, poids = 26, dessin = "piece" },
+		{ nom = "Chaussettes", stock = "chaussettes", poids = 14, dessin = "chaussettes" },
+		{ nom = "20 pièces", pieces = 20, poids = 16, dessin = "piece" },
+		{ nom = "Salon vocal", vocal = true, poids = 8, dessin = "micro" },
+		{ nom = "Boisson volée", stock = "energie", poids = 14, dessin = "energie" },
+		{ nom = "30 pièces", pieces = 30, poids = 6, dessin = "piece" },
+		{ nom = "Café noir", stock = "cafe", poids = 10, dessin = "cafe" },
+		{ nom = "Un tour de plus", encore = true, poids = 6, dessin = "ressort" },
+	} },
+	-- Le groupe Roblox du jeu : son numéro (dans l'adresse de sa page). Ses membres ont la tenue Sarcelle. À 0, elle n'est montrée nulle part.
+	Groupe = 0,
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
 		fourrures = { id = 0, nom = "Garde-robe", effet = "Cerf des braises et Poussière d'étoiles" },
@@ -521,7 +535,7 @@ CONFIG.Cris = {
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781,
 	-- modeles/menus (« menus »), faites par outils/icones.py
-	piece = 116713699747098, pile1 = 117221265052655, pile2 = 85430531256527, pile3 = 139791293139611, coffre1 = 127872299973450, coffre2 = 88091069746086, coffre3 = 119881139428871, liste = 132105021361238, rayons = 121398028000929, tete_cerf = 120066449345782, tete_bouffon = 124155570598925, tete_creature = 92997371286020, tete_survivant = 0, tete_clin = 0, tete_surprise = 0, tete_effroi = 0, tete_souffle = 0, tete_content = 0, tete_douleur = 0,
+	piece = 116713699747098, pile1 = 117221265052655, pile2 = 85430531256527, pile3 = 139791293139611, coffre1 = 127872299973450, coffre2 = 88091069746086, coffre3 = 119881139428871, liste = 132105021361238, rayons = 121398028000929, tete_cerf = 120066449345782, tete_bouffon = 124155570598925, tete_creature = 92997371286020, tete_survivant = 83034634968840, tete_clin = 128148500894726, tete_surprise = 71457447057375, tete_effroi = 84687836614166, tete_souffle = 122510570809123, tete_content = 122075707594133, tete_douleur = 97460944806947,
 }
 -- Les photos des lieux, pour le vote au hall : de vraies vues du jeu (outils/photos_lieux.py, envoyées avec « ui_lieu_manoir ui_lieu_chateau ui_lieu_backrooms »). À 0, un simple dégradé.
 CONFIG.Photos = { manoir = 129512120241417, chateau = 79745842132054, backrooms = 114494237453837 }
@@ -2164,8 +2178,8 @@ SACS|BAGS
 PAS DE|NO
 CRÉDIT|CREDIT
 QUÊTES DU JOUR|DAILY QUESTS
-Trois missions,|Three missions,
-trois récompenses|three rewards
+Cinq missions,|Five missions,
+cinq récompenses|five rewards
 SOIR|DINNER
 ARRIÈRE-COUR|BACKYARD
 compte double|counts double
@@ -2306,6 +2320,33 @@ Hall  [L]|Lobby  [L]
 TÂCHES|TASKS
 Tâches|Tasks
 Menu|Menu
+Salon vocal, si ton compte a la voix|Voice room, if your account has voice
+La roue|The wheel
+Tourner|Spin
+Un tour gratuit par jour. Rien ne s'achète ici.|One free spin a day. Nothing for sale here.
+Prochain tour dans {n} h {n}|Next spin in {n} h {n}
+Ce qu'elle peut donner|What it can give
+10 pièces|10 coins
+20 pièces|20 coins
+30 pièces|30 coins
+Salon vocal|Voice room
+Un tour de plus|One more spin
+La roue tourne déjà. Attends ton tour|The wheel is already spinning. Wait your turn
+Approche-toi de la roue|Get closer to the wheel
+Reviens demain pour un nouveau tour|Come back tomorrow for another spin
+Ouvrir le salon|Open the room
+Un salon privé où tout le monde a la voix. Il te reste {n} clé|A private room where everyone has voice. {n} key left
+Un salon privé où tout le monde a la voix. Il te reste {n} clés|A private room where everyone has voice. {n} keys left
+Un salon privé où tout le monde a la voix. La clé se gagne à la roue|A private room where everyone has voice. Win the key on the wheel
+Active d'abord la voix dans les réglages de ton compte Roblox|Turn on voice in your Roblox account settings first
+Ce salon est réservé aux comptes qui ont la voix|This room is for accounts with voice only
+La tenue du groupe|The group outfit
+Offerte à tous les membres de notre groupe Roblox|Free for every member of our Roblox group
+Rejoins le groupe sur Roblox, puis reviens ici|Join the group on Roblox, then come back here
+La tenue du groupe est à toi|The group outfit is yours
+Offert par la roue|From the wheel
+Sarcelle|Teal
+Pour les membres du groupe|For group members
 Il sort tout droit du foyer|Straight out of the hearth
 La chemise, au moins, est propre|The shirt is clean, at least
 Rare, pâle et de mauvaise humeur|Rare, pale and in a bad mood

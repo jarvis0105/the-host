@@ -224,7 +224,7 @@ function UI.victoire(d, rang)
 			r.ImageTransparency = 0.35
 			UI.animer(r, 9, { Rotation = 24 }, Enum.EasingStyle.Linear)
 		end
-		local t = UI.image(gui, d.voleurs and "tete_survivant" or "tete_" .. d.qui, UDim2.new(0, 700, 0.68, 0), UDim2.new(0.5, 0, 1, 90), V2(0.5, 1))
+		local t = UI.image(gui, d.voleurs and "tete_content" or "tete_" .. d.qui, UDim2.new(0, 700, 0.68, 0), UDim2.new(0.5, 0, 1, 90), V2(0.5, 1))
 		if t then
 			UI.animer(t, 0.7, { Position = UDim2.new(0.5, 0, 1, 10) }, Enum.EasingStyle.Quint)
 		end
@@ -241,10 +241,10 @@ function UI.victoire(d, rang)
 	-- Le gain, une seule ligne au bas de l'image : ni compte des morts, ni cadre (demande du créateur, 27 décembre 2026).
 	local pied = UI.cadre(gui, { AnchorPoint = V2(0.5, 1), Position = UDim2.new(0.5, 0, 1, d.fete and -104 or -30), Size = UDim2.fromOffset(620, 72), BackgroundTransparency = 1 })
 	UI.voile(gui, { AnchorPoint = V2(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, d.fete and 250 or 170) }, -90, { { 0, 0.15 }, { 1, 1 } }).ZIndex = 0
-	local somme = UI.graver(UI.texte(pied, "+0", UDim2.fromOffset(300, 26), UDim2.fromOffset(136, 0), 22), 1.4)
+	pied.ZIndex = 3
+	local somme = UI.graver(UI.texte(pied, "+0", UDim2.fromOffset(200, 28), UDim2.fromOffset(112, 0), 24), 1.4)
 	somme.TextColor3, somme.TextXAlignment = P.AMBRE, Enum.TextXAlignment.Right
-	UI.icone(pied, "piece", 24, UDim2.fromOffset(454, 13))
-	somme.Size, somme.Position = UDim2.fromOffset(200, 32), UDim2.fromOffset(236, -3)
+	UI.icone(pied, "piece", 26, UDim2.fromOffset(332, 14))
 	local note = UI.texte(pied, d.battu and "Record : " .. d.meilleur .. " pièces" or d.nuits and d.nuits > 0 and d.gagne and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or d.surnom or "", UDim2.fromOffset(620, 20), UDim2.fromOffset(0, 32), 17, P.DOUX, UI.CORPS)
 	local compte = UI.graver(UI.texte(gui, "", UDim2.fromOffset(160, 20), UDim2.new(1, -190, 1, d.fete and -100 or -44), 17, P.DOUX, UI.CORPS), 1.2)
 	compte.TextColor3, compte.TextXAlignment = P.DOUX, Enum.TextXAlignment.Right
@@ -1022,6 +1022,7 @@ end
 -- Un vrai personnage du jeu dans un cadre (portrait du HUD, skins de la boutique ; sans distance : en pied). modele : « chasseur » ou « raton1, 2, 3, 5 ».
 function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. tostring(modele) .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
+	vue:SetAttribute("Article", skin and skin.id or typeof(modele) == "string" and modele or nil) -- pour s'y retrouver, et pour les aperçus hors de Roblox
 	task.spawn(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
 		local porte = modele == "raton1" and not (skin and skin.slot ~= "combinaison") and Players.LocalPlayer.Character

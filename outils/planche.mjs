@@ -1,0 +1,12 @@
+// Les scènes de la planche de conception : poursuite, cachette, flair. SCULPTURES=1 MEUBLES=1 node planche.mjs, puis bash fins.sh .8 24 poursuite cachette flair
+import{acteur,fs,mene,bloc,A,CFV}from"./affiche.mjs";
+const vers=(x,z,X,Z)=>Math.atan2(x-X,z-Z)*180/Math.PI,ec=(n,...l)=>fs.writeFileSync(`fin_${n}.json`,JSON.stringify(l.flat(3)));
+const scene=(n,o)=>fs.writeFileSync(`scene_${n}.json`,JSON.stringify({taille:[1280,760],ambiante:.1,lustres:1.2,expo:1,ciel:[[.03,.04,.1],[.01,.012,.03]],...o,fichiers:[...o.fichiers,`fin_${n}.json`]}));
+const court=(s)=>({Waist:[-16,s*10],Neck:[14,-s*8],LeftHip:[s*50],RightHip:[-s*50],LeftKnee:[s>0?-60:-25],RightKnee:[s>0?-25:-60],LeftShoulder:[-s*50,0,10],RightShoulder:[s*50,0,-10],LeftElbow:[80],RightElbow:[80]});
+{const c=acteur(6,[2.2,1,-8,vers(2.2,-8,0,14)],{Waist:[-14,6],Neck:[4,0,-16],LeftShoulder:[80,0,-40],LeftElbow:[50],RightShoulder:[60,0,30],RightElbow:[60],LeftHip:[42],LeftKnee:[-50],RightHip:[-26],RightKnee:[-20]}),a=acteur(2,[-4.2,1,-1,vers(-4.2,-1,-3,14)],court(1));
+ ec("poursuite",c,a);scene("poursuite",{fichiers:["lieu_nef.json"],oeil:[.2,4.4,12.5],vise:[-.4,5.2,-8],focale:22,lampes:[[[2,9,4],500,[1,.62,.36],1.2],[[-3,7,8],260,[1,.8,.6],1]]})}
+{const c=acteur(5,[-27.5,1,28,vers(-27.5,28,-20,42)],{Machoire:16,Waist:[-16,16],Neck:[8,26,8],LeftShoulder:[18,0,-16],LeftElbow:[26],RightShoulder:[24,0,14],RightElbow:[40],LeftHip:[20],LeftKnee:[-24],RightHip:[-14]});
+ ec("cachette",c);scene("cachette",{fichiers:["lieu_sejour.json"],oeil:[-22.5,4.2,43],vise:[-26.6,5,28],focale:23,lampes:[[[-20,9,30],420,[1,.55,.3],1.2],[[-32,8,36],160,[.6,.72,1],1]]})}
+{const X=+(process.env.FX||-16),Z=+(process.env.FZ||-66),D=process.env.FD||"z",s=(a,b,y)=>D==="z"?[X+b,y,Z+a]:[X+a,y,Z+b],p=s(-14,1.6,1),q=s(0,0,1),t=acteur(3,[...p,vers(p[0],p[2],...(()=>{const o=s(-40,1.6,1);return[o[0],o[2]]})())],court(-1)).map(x=>({...x,c:[1,.5,.12],m:"Neon",g:x.g}));
+ const pg=s(-6,-1.4,1.12),piege=[mene([bloc([0,0,0],[.24,3,3],[.16,.15,.18],"Metal","Cylinder",A(0,0,90))],CFV(...pg)),mene([bloc([0,.18,0],[.14,.9,.9],[.9,.12,.12],"Neon","Cylinder",A(0,0,90))],CFV(...pg)),...[...Array(10)].map((_,k)=>mene([bloc([0,.4,-1.35],[.18,.7,.3],[.62,.6,.68],"Metal","Block",A(-18))],CFV(...pg).mul(A(0,k*36))))];
+ const o=s(4,0,5.6),v=s(-16,.4,3.6);ec("flair",t,piege);scene("flair",{fichiers:["lieu_dedale.json"],oeil:o,vise:v,focale:22,lustres:1,lampes:[]})}

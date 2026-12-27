@@ -99,7 +99,7 @@ local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MAR
 local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0))
 temps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium) -- haute et étroite, comme un vrai compte à rebours
 local etatBande, etat = bande(haut, "Partie en cours", 16, UDim2.new(0.5, 0, 0, 54), Vector2.new(0.5, 0), GRIS)
-local _, debouts = bande(haut, "", 20, UDim2.new(0.5, 0, 0, 78), Vector2.new(0.5, 0), H.ROUGE)
+local _, debouts = bande(haut, "", 20, UDim2.new(0.5, 0, 0, 78), Vector2.new(0.5, 0), UI.P.ROUGE)
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
 UI.voile(objectif, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 2), ZIndex = 0 }, 0, { { 0, 1 }, { 0.5, 0.74 }, { 1, 1 } }) -- un fondu, pas une plaque : lisible même devant un néon
@@ -797,10 +797,11 @@ do
 		local perdu = joueur:GetAttribute("Perdu") or 0
 		local laisse = cadre(droite, { Position = UDim2.fromOffset(80, 258), Size = UDim2.fromOffset(360, 44), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45 }) -- toujours la même ligne, à la même place
 		arrondir(laisse, 8, 0)
+		local dit = perdu > 0 and perdu .. " pièces laissées au sol" or "Tes poches étaient vides"
+		UI.graver(UI.texte(laisse, dit, UDim2.new(1, -20, 0, 26), UDim2.fromOffset(perdu > 0 and 28 or 10, 9), 22), 1.6)
 		if perdu > 0 then
-			UI.icone(laisse, "piece", 32, UDim2.fromOffset(28, 22))
+			UI.icone(laisse, "piece", 30, UDim2.new(0.5, -#dit * 5 - 4, 0.5, 0))
 		end
-		UI.graver(UI.texte(laisse, perdu > 0 and perdu .. " pièces laissées au sol" or "Tes poches étaient vides", UDim2.new(1, perdu > 0 and -62 or -20, 0, 26), UDim2.fromOffset(perdu > 0 and 50 or 10, 9), 22), 1.6)
 		local piste = cadre(droite, { Position = UDim2.fromOffset(80, 320), Size = UDim2.fromOffset(360, 8), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.4 })
 		arrondir(piste, 4, 0)
 		local barre = cadre(piste, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC })

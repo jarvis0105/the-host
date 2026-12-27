@@ -1464,6 +1464,7 @@ C.Articles = {
 	{ id = "combi_ocre", onglet = "skins", nom = "Ocre", prix = 450, slot = "combinaison", couleur = rgb(182, 130, 44), tons = { "ocre", rgb(182, 130, 44), "Long" }, effet = "Un ciré de pêcheur, sans la mer" },
 	{ id = "combi_os", onglet = "skins", nom = "Blanc sale", prix = 600, slot = "combinaison", couleur = rgb(204, 202, 194), tons = { "os", rgb(204, 202, 194), "Laine" }, effet = "Il a été blanc, un jour" },
 	{ id = "combi_cuir", onglet = "skins", nom = "Cuir sombre", prix = 800, slot = "combinaison", couleur = rgb(84, 56, 40), tons = { "cuir", rgb(84, 56, 40), "Cuir" }, effet = "Du vrai cuir, tanné par quelqu'un d'autre" },
+	{ id = "combi_sarcelle", onglet = "skins", nom = "Sarcelle", groupe = true, slot = "combinaison", couleur = rgb(58, 122, 122), tons = { "sarcelle", rgb(58, 122, 122), "Cuir" }, effet = "Pour les membres du groupe", reserve = true },
 	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(40, 40, 78), costume = minuit, clair = 0.3, ventre = rgb(150, 158, 204), nuit = rgb(18, 18, 34), effet = "Une mèche d'argent et le col relevé" },
 	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), costume = miel, clair = 0.3, ventre = rgb(255, 226, 150), nuit = rgb(82, 46, 20), effet = "L'abeille est comprise dans le prix" },
 	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 100, slot = "pelage", couleur = rgb(240, 124, 178), costume = bonbon, clair = 0.3, ventre = rgb(255, 226, 238), nuit = rgb(150, 40, 92), effet = "Rayé jusqu'au bout de la queue" },
@@ -1639,7 +1640,7 @@ C.Articles = {
 -- Rareté : seulement l'allure et le prix, jamais un avantage. Les consommables n'en ont pas.
 C.Raretes = { { "Commun", rgb(116, 122, 148) }, { "Rare", rgb(52, 116, 204) }, { "Épique", rgb(128, 72, 206) }, { "Mythique", rgb(214, 134, 28) } }
 function C.rarete(a)
-	return not a.conso and C.Raretes[a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
+	return not a.conso and C.Raretes[a.groupe and 3 or a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
 end
 -- Les caisses : un article qu'on n'a pas encore, jamais un doublon. `poids` : une part par rareté, de commun à mythique.
 C.Caisses = {

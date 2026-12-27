@@ -2694,7 +2694,8 @@ return function(o)
 			end
 		end
 		local function flou(v) -- jamais deux fois le même temps de réaction
-			return CONFIG.Flou and v * (1 + (math.random() * 2 - 1) * CONFIG.Flou.reaction) or v
+			local F = CONFIG.Flou
+			return F and v * (1 + F.reaction[1] + math.random() * (F.reaction[2] - F.reaction[1])) or v
 		end
 		local function doser() -- plus la partie avance, mieux il voit et plus il insiste
 			local d = m.diff
@@ -2735,12 +2736,16 @@ return function(o)
 			end
 		end
 		franchir(m)
+		local indice = nil -- { où, quand } : la dernière fois qu'il a vu ou entendu quelqu'un
 		local passages, garde = {}, false -- les portes et les pieds d'escalier : là où tout le monde finit par passer
 		for _, q in m.maison.passages or {} do
 			table.insert(passages, q)
 		end
 		for _, p in CONFIG.Enchaine and portes or {} do
 			table.insert(passages, p.Position - V(0, 1.5, 0))
+		end
+		for _, t in CONFIG.Enchaine and m.maison.trous or {} do -- les trous des murs : il n'y passe pas, mais il sait où l'on en sort
+			table.insert(passages, t[1].Position + t[2].LookVector * 3)
 		end
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
 		local ronde, cachette, capture, charge, flairA = nil, nil, nil, 0, os.clock()
@@ -2752,6 +2757,9 @@ return function(o)
 			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
 			if nom == "bruit" and p and acharne and a ~= acharne.Character and os.clock() < vueA + R.memoire and (p - h.Position).Magnitude > 14 then
 				return
+			end
+			if p then
+				indice = { p, os.clock() }
 			end
 			if p then -- un bruit donne une direction, pas une position exacte
 				-- Les bruits se font concurrence : il garde sa piste, sauf si c'est le même raton, un bruit plus proche, ou s'il n'entend plus rien depuis un moment.
@@ -3002,6 +3010,7 @@ return function(o)
 					end
 				end
 				piste = { cible, t, vu.Character, t }
+				indice = { cible, t }
 				return
 			end
 			viser(nil)
@@ -3111,6 +3120,13 @@ return function(o)
 				garde = false
 				if not ronde and CONFIG.Enchaine and passages[1] and math.random() < CONFIG.Enchaine.passage then
 					ronde, garde = passages[math.random(#passages)], true
+					if indice and t < indice[2] + 45 then -- une sortie, tout près de l'endroit où il a vu ou entendu quelqu'un
+						local pres = table.clone(passages)
+						table.sort(pres, function(a, b)
+							return (a - indice[1]).Magnitude < (b - indice[1]).Magnitude
+						end)
+						ronde = pres[math.random(math.min(4, #pres))]
+					end
 				end
 				ronde = ronde or jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
 			end

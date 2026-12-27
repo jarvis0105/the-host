@@ -326,7 +326,7 @@ local function dessiner(f, a, tourne)
 		UI.objet(f, a, taille, UDim2.new(), tourne)
 	elseif a.slot == "emote" then
 		UI.image(f, "tete_" .. (a.visage == "Calme" and "survivant" or a.visage:lower()), UDim2.fromScale(0.96, 0.96), UDim2.fromScale(0.44, 0.54)) -- son expression, et ce qu'il fait
-		UI.icone(f, a.dessin, 52, UDim2.new(0.5, 78, 0, 40))
+		UI.icone(f, a.dessin, 46, UDim2.new(1, -30, 0, 32))
 	else
 		UI.icone(f, dessinDe(a), math.clamp(t * 0.62, 84, 170), UDim2.fromScale(0.5, 0.5), nil, a.couleur)
 	end
@@ -340,7 +340,7 @@ local function vitrine(parent, taille, position, d)
 	d.dessiner(vue)
 	UI.graver(texte(f, d.nom, UDim2.new(1, -16, 0, 32), UDim2.new(0, 8, 1, -134), 27), 2).ZIndex = 3
 	if d.sous then
-		local s = UI.graver(petit(f, d.sous, UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -97), 17, P.TEXTE), 1.4)
+		local s = UI.graver(petit(f, d.sous, UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -98), 20, P.TEXTE), 1.4)
 		s.FontFace, s.ZIndex = UI.CORPS, 3
 	end
 	if d.coin then
@@ -703,10 +703,12 @@ pages.inventaire = { "Inventaire", function(p)
 	for k = 1, math.min(#afaire, math.max(8 - n, (4 - n % 4) % 4)) do
 		table.insert(miens, afaire[k])
 	end
+	local col = #miens > 6 and 4 or 3 -- six articles : trois par rang, deux rangs pleins
+	local pas_ = 724 // col
 	for k, a in miens do
-		local place, haut = UDim2.fromOffset(4 + (k - 1) % 4 * 181, 4 + (k - 1) // 4 * 250), (k - 1) // 4 * 250
+		local place, haut = UDim2.fromOffset(4 + (k - 1) % col * pas_, 4 + (k - 1) // col * 250), (k - 1) // col * 250
 		if k > n then
-			local f = cadre(s, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = place, Size = UDim2.fromOffset(168, 238), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45 })
+			local f = cadre(s, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = place, Size = UDim2.fromOffset(pas_ - 13, 238), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45 })
 			arrondir(f, 10, 2, P.SURVOL)
 			survoler(f, P.NOIR)
 			local vue = cadre(f, { Position = UDim2.fromOffset(14, 16), Size = UDim2.new(1, -28, 1, -94), BackgroundTransparency = 1 })
@@ -728,7 +730,7 @@ pages.inventaire = { "Inventaire", function(p)
 			continue
 		end
 		local rarete = Catalogue.rarete(a)
-		local f = cadre(s, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = place, Size = UDim2.fromOffset(168, 238), BackgroundColor3 = P.CARTE })
+		local f = cadre(s, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = place, Size = UDim2.fromOffset(pas_ - 13, 238), BackgroundColor3 = P.CARTE })
 		arrondir(f, 10, 3, P.NOIR)
 		cases[a.id] = f
 		UI.eclairer(f, rarete and rarete[2] or P.SURVOL)
@@ -749,7 +751,7 @@ pages.inventaire = { "Inventaire", function(p)
 			montrer(a)
 		end)
 	end
-	fini(math.ceil(#miens / 4) * 250 + 4)
+	fini(math.ceil(#miens / col) * 250 + 4)
 	local a = table.find(miens, Catalogue.ParId[choisi[ici] or ""]) and Catalogue.ParId[choisi[ici]] or n > 0 and miens[1] or nil
 	if a then
 		montrer(a)
@@ -942,6 +944,114 @@ pages.quetes = { "Tâches", function(p)
 		UI.icone(b, "piece", 26, UDim2.new(1, -40, 0.5, -2))
 	end
 end, "h_quete" }
+
+---------------------------------------------------------------- La roue du hall : cette page ne s'ouvre que devant elle
+
+pages.roue = { "La roue", function(p)
+	local i = demander()
+	if not i then
+		return
+	end
+	local gauche_ = carte(p, UDim2.fromOffset(410, 500), UDim2.fromOffset(0, 0), nil, 12)
+	texte(gauche_, "Un tour gratuit par jour. Rien ne s'achète ici.", UDim2.fromOffset(370, 26), UDim2.fromOffset(20, 20), 20, P.DOUX, UI.CORPS)
+	UI.icone(gauche_, "cadeau", 130, UDim2.fromOffset(205, 160))
+	local reste = 86400 - os.time() % 86400
+	if i.roue.tours > 0 then
+		local b = bouton(gauche_, "Tourner", UI.V.VERT, UDim2.fromOffset(330, 74), UDim2.fromOffset(40, 262), function()
+			action:FireServer("tourner")
+			fermer() -- pour la voir tourner
+		end)
+		b.ZIndex = 2
+	else
+		texte(gauche_, "Prochain tour dans " .. reste // 3600 .. " h " .. reste // 60 % 60, UDim2.fromOffset(370, 34), UDim2.fromOffset(20, 280), 26)
+	end
+	UI.regle(gauche_, 24, 362, 362, 0.82)
+	-- La clé d'un salon vocal
+	local n = i.roue.cles
+	icone(gauche_, "h_micro", 38, UDim2.fromOffset(48, 412), nil, n > 0 and P.VERT or P.DOUX, P.CARTE)
+	local dit = gauche(petit(gauche_, n > 1 and "Un salon privé où tout le monde a la voix. Il te reste " .. n .. " clés" or n == 1 and "Un salon privé où tout le monde a la voix. Il te reste 1 clé" or "Un salon privé où tout le monde a la voix. La clé se gagne à la roue", UDim2.fromOffset(300, 46), UDim2.fromOffset(84, 384), 18, P.TEXTE))
+	dit.TextYAlignment = Enum.TextYAlignment.Top
+	if n > 0 then
+		bouton(gauche_, "Ouvrir le salon", UI.V.BLEU, UDim2.fromOffset(300, 44), UDim2.fromOffset(84, 444), function()
+			action:FireServer("vocal")
+		end)
+	end
+	-- À droite, tous les lots et leurs vraies chances ; dessous, la tenue du groupe
+	local total_ = 0
+	for _, l in CONFIG.Roue.lots do
+		total_ += l.poids
+	end
+	local membre = CONFIG.Groupe > 0
+	local pas = membre and 43 or 54
+	gauche(UI.graver(texte(p, "Ce qu'elle peut donner", UDim2.fromOffset(400, 28), UDim2.fromOffset(434, 4), 24)))
+	for k, l in CONFIG.Roue.lots do
+		local f = cadre(p, { Position = UDim2.fromOffset(430, 42 + (k - 1) * pas), Size = UDim2.fromOffset(410, pas - 6), BackgroundColor3 = P.CARTE })
+		arrondir(f, 8, 0)
+		UI.icone(f, l.dessin, 28, UDim2.new(0, 28, 0.5, 0))
+		gauche(texte(f, l.vocal and "Salon vocal, si ton compte a la voix" or l.nom, UDim2.fromOffset(270, 24), UDim2.new(0, 56, 0.5, -12), 20))
+		local part = texte(f, math.round(l.poids * 100 / total_) .. " %", UDim2.fromOffset(70, 24), UDim2.new(1, -84, 0.5, -12), 20, P.DOUX)
+		part.TextXAlignment = Enum.TextXAlignment.Right
+	end
+	if membre then
+		local a = i.possede.combi_sarcelle
+		local f = carte(p, UDim2.fromOffset(410, 98), UDim2.fromOffset(430, 402))
+		gauche(texte(f, "La tenue du groupe", UDim2.fromOffset(240, 26), UDim2.fromOffset(16, 12), 22))
+		local t = gauche(petit(f, "Offerte à tous les membres de notre groupe Roblox", UDim2.fromOffset(230, 44), UDim2.fromOffset(16, 42), 17, P.DOUX))
+		t.TextYAlignment = Enum.TextYAlignment.Top
+		bouton(f, a and "À toi" or "Prendre", a and UI.V.GRIS or UI.V.VERT, UDim2.fromOffset(136, 50), UDim2.fromOffset(260, 24), function()
+			if not a then
+				action:FireServer("groupe")
+				task.wait(0.8)
+				rafraichir("roue")
+			end
+		end)
+	end
+end, "cadeau" }
+-- Elle tourne pour tous ceux qui sont là ; seul celui qui l'a lancée voit son lot.
+local tourDe = 0 -- où elle s'est arrêtée, en degrés
+effet.OnClientEvent:Connect(function(nom, k, qui)
+	if nom ~= "roue" then
+		return
+	end
+	local decor = workspace:FindFirstChild("Decor")
+	local roue = decor and decor:FindFirstChild("Roue", true)
+	local axe = roue and roue.PrimaryPart
+	if axe then
+		local base, pieces_ = axe.CFrame * CFrame.Angles(0, 0, -math.rad(tourDe)), {}
+		for _, x in roue:GetDescendants() do
+			if x:IsA("BasePart") then
+				pieces_[x] = axe.CFrame:ToObjectSpace(x.CFrame)
+			end
+		end
+		local depart, arrivee = tourDe % 360, 360 * 6 + (k - 1) * 45 + math.random(-15, 15)
+		local debut, cran = os.clock(), 0
+		repeat
+			local u = math.min((os.clock() - debut) / CONFIG.Roue.duree, 1)
+			tourDe = depart + (arrivee - depart) * (1 - (1 - u) ^ 3)
+			local place = base * CFrame.Angles(0, 0, math.rad(tourDe))
+			for x, rel in pieces_ do
+				x.CFrame = place * rel
+			end
+			if tourDe // 45 ~= cran then -- l'aiguille claque à chaque part
+				cran = tourDe // 45
+				UI.son(88442833509532, 0.3, 0.9 + u * 0.3)
+			end
+			task.wait()
+		until u >= 1
+	else
+		task.wait(CONFIG.Roue.duree)
+	end
+	if qui == joueur.UserId then
+		local l = CONFIG.Roue.lots[k]
+		UI.feter(hub, l.nom, { "Offert par la roue" }, function(f)
+			UI.icone(f, l.dessin, 170, UDim2.fromScale(0.5, 0.5))
+		end)
+		if l.encore then
+			task.wait(2.4)
+			ouvrir("roue")
+		end
+	end
+end)
 
 ---------------------------------------------------------------- Réglages
 

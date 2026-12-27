@@ -209,6 +209,9 @@ brancherPas(function()
 		assert(etat[A].cache == nil, "pas deux cachettes de suite")
 		etat[A].prochaineCache = 0
 		surArmoire(A, lit)
+		assert(etat[A].cache == nil, "une cachette quittée reste usée un moment")
+		lit:SetAttribute("Usee", nil)
+		surArmoire(A, lit)
 		assert(etat[A].cache == lit, "de nouveau caché")
 		etat[A].invulnerable = 0
 		surArmoire(D, lit)
@@ -216,7 +219,7 @@ brancherPas(function()
 		Partie.reveler(A, 4)
 	elseif n == 79 then -- plus d'air : on en sort tout seul
 		fin.lit = manche.maison.armoires[1]
-		etat[A].prochaineCache = 0
+		etat[A].prochaineCache = 0 fin.lit:SetAttribute("Usee", nil)
 		surArmoire(A, fin.lit)
 		assert(etat[A].cache == fin.lit, "caché")
 		etat[A].cacheFin = os.clock() - 1
@@ -333,7 +336,7 @@ brancherPas(function()
 		assert(manche.intrus[A] == "choix", "capture par le bot : " .. manche.intrus[A])
 		libre(A) -- la suite se joue libre
 		local marche, sprint, B = CONFIG.VitesseIntrus.marche, CONFIG.VitesseIntrus.sprint, CONFIG.BotCerf
-		assert(fin.pointe > sprint * B.poursuite[1] * 0.7 and fin.pointe <= sprint * B.poursuite[1] + 0.1, "au niveau 1, il poursuit sans dépasser son allure : " .. tostring(fin.pointe))
+		assert(fin.pointe > sprint * B.poursuite[1] * 0.7 and fin.pointe <= sprint * (B.poursuite[1] + CONFIG.Etau.pas) + 0.1, "au niveau 1, il poursuit sans dépasser son allure : " .. tostring(fin.pointe))
 		assert(fin.saut <= 4.01, "il s'ébranle sans à-coup : +" .. fin.saut .. " studs/s d'un coup")
 		local c, terme = centre(1), manche.fin
 		manche.butins, manche.fin = {}, os.clock() + 25 -- vers la fin, quand il insiste le plus
@@ -624,7 +627,7 @@ for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 			CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse = lancee, masse
 			CONFIG.BotCerf.crescendo.charge, suivi, manche.finie = chances, nil, nil
 			local P = CONFIG.BotCerf.poursuite
-			sprint = CONFIG.VitesseIntrus.sprint * (P[1] + (P[2] - P[1]) * (bot8:GetAttribute("Niveau") - 1) / (CONFIG.BotCerf.niveau.max - 1))
+			sprint = CONFIG.VitesseIntrus.sprint * (P[1] + (P[2] - P[1]) * (bot8:GetAttribute("Niveau") - 1) / (CONFIG.BotCerf.niveau.max - 1) + CONFIG.Etau.pas) -- un seul voleur : l'étau
 			assert(math.abs(haut - sprint) < 0.1, "poursuite : " .. haut)
 			assert(G.virage and math.abs(bas - sprint * G.virage) < 0.2 or not G.virage and math.abs(bas - haut) < 0.1, "virage : " .. bas .. " / " .. haut)
 			assert((noires > 0) == (G.neons ~= nil), "néons : " .. noires)
@@ -1007,6 +1010,7 @@ do
 				if os.clock() < manche.reveil then assert(D.Character.Humanoid.WalkSpeed == 0, "il ne bouge pas") frapper(D, Vector3.zAxis) end
 			elseif not pris then
 				pris = os.clock() - manche.reveil
+			elseif os.clock() > depart + 0.5 then -- son cri vient au vrai départ : l'attendre
 				manche.finie, manche.perdue = true, true
 			end
 		end)
@@ -1250,6 +1254,49 @@ do
 	for _, j in { A, B, D } do etat[j].chargeOk, etat[j].faits = false, {} end
 	print("17. qui a tenu, qui regarde, qui n'a rien volé : bon")
 end
+
+---- 18. Équilibrage : camper fait craquer la maison, une cachette ne sert pas deux fois de suite, un outil du chasseur rend les autres, le dernier voleur le presse
+do
+	local r, mz = maisonNeuve()
+	local bruits, bruit0, n, fini = 0, effetClient.FireClient, 0, false
+	effetClient.FireClient = function(soi, j, nom, ...)
+		if manche and j == manche.proprio and nom == "bruit" then bruits += 1 end
+		return bruit0(soi, j, nom, ...)
+	end
+	Partie.regler({ A, B }, mz, r)
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		manche.contrat, manche.gele = {}, true
+		etat[A].invulnerable, etat[B].invulnerable = os.clock() + 99, os.clock() + 99
+		if n == 3 then
+			manche.reveil = 0
+			teleporter(manche.proprio, CFrame.new(V(0, 4, 30))) teleporter(A, CFrame.new(V(0, 4, 0)))
+			etat[A].coin = nil Partie.tic()
+			assert(etat[A].coin and etat[A].craque > os.clock() + CONFIG.Planque.delai * 0.8, "le compte commence")
+			bruits = 0 etat[A].craque = os.clock() - 1 Partie.tic()
+			assert(etat[A].craquements == 1 and bruits == 1, "la maison craque, il l'entend : " .. bruits)
+			teleporter(A, CFrame.new(V(0, 4, -40))) Partie.tic()
+			assert(etat[A].craquements == 0 and etat[A].craque > os.clock(), "changer de pièce remet le compte à zéro")
+			local p = manche.maison.armoires[1]
+			etat[A].prochaineCache = 0 surArmoire(A, p) assert(etat[A].cache == p, "caché")
+			sortirArmoire(A) etat[A].prochaineCache = 0 surArmoire(A, p) assert(not etat[A].cache, "usée")
+			p:SetAttribute("Usee", os.clock() - 1) surArmoire(A, p) assert(etat[A].cache == p, "de nouveau bonne") sortirArmoire(A)
+			local e = etat[manche.proprio]
+			e.recharges = { [1] = os.clock() + 20, [2] = os.clock() + 20, [3] = os.clock() + 20 }
+			Partie.rendre(manche, 1, 2)
+			assert(e.recharges[1] <= os.clock() and e.recharges[2] <= os.clock() and e.recharges[3] > os.clock(), "Flair et Charge rendus, pas le piège")
+			manche.alarme = nil tableau:SetAttribute("Libres", 3) assert(not Partie.serre(manche), "à trois, pas d'étau")
+			tableau:SetAttribute("Libres", 1) assert(Partie.serre(manche), "le dernier debout")
+			fini = true
+			manche.fin = os.clock()
+		end
+	end)
+	jouerManche({ A, B }, r, mz)
+	effetClient.FireClient = bruit0
+	assert(fini and not manche, "partie 18 pas jouée")
+end
+print("18. planque, cachette usée, outils enchaînés, étau : bon")
 
 ---- 19. Le chasseur est tiré au sort, et la chance affichée est la vraie
 do

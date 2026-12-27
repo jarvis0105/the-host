@@ -39,7 +39,7 @@ return function(o)
 		end
 		return {
 			pieces = e.pieces.Value, total = e.total.Value, possede = possede, equipe = equipe, stock = e.stock,
-			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes, faits = e.faits, talents = e.talents, aides = e.aides,
+			jour = e.jour, serie = e.serie, etape = e.etape, recus = e.recus, classe = e.classe, preference = e.preference, reglages = e.reglages, codes = e.codes, quetes = e.quetes, roue = e.roue, faits = e.faits, talents = e.talents, aides = e.aides,
 		}
 	end
 	local function ecrire(joueur, liberer)
@@ -122,6 +122,9 @@ return function(o)
 		e.codes = type(res.codes) == "table" and res.codes or {}
 		if type(res.quetes) == "table" and type(res.quetes.faits) == "table" then
 			e.quetes = res.quetes
+		end
+		if type(res.roue) == "table" then
+			e.roue = { jour = tonumber(res.roue.jour), plus = tonumber(res.roue.plus), cles = tonumber(res.roue.cles) }
 		end
 		if CONFIG.Classes[res.classe] then
 			e.classe = res.classe
@@ -318,6 +321,81 @@ return function(o)
 		end
 		e.quetes.change = true
 		tirerListe(e.quetes)
+	end
+	-- La roue du hall. `ici` : il est bien devant. Rend le lot (son rang) si elle tourne ; ce qu'il gagne est écrit tout de suite, l'écran l'annonce quand elle s'arrête.
+	local occupee = 0
+	function E.tourner(joueur, ici, parle)
+		local e, R, jour = etat[joueur], CONFIG.Roue, os.time() // 86400
+		if not (e and e.chargeOk) then
+			return
+		elseif not ici then
+			o.alerte({ joueur }, "Approche-toi de la roue", nil, 2)
+			return
+		elseif os.clock() < occupee then
+			o.alerte({ joueur }, "La roue tourne déjà. Attends ton tour", nil, 2)
+			return
+		end
+		e.roue = e.roue or {}
+		local r = e.roue
+		if r.jour == jour and (r.plus or 0) < 1 then
+			o.alerte({ joueur }, "Reviens demain pour un nouveau tour", nil, 2.5)
+			return
+		end
+		if r.jour == jour then
+			r.plus -= 1
+		else
+			r.jour = jour
+		end
+		local total, voix = 0, parle()
+		for _, l in R.lots do
+			total += l.vocal and not voix and 0 or l.poids
+		end
+		local tirage, gagne = hasard:NextNumber() * total, 1
+		for k, l in R.lots do
+			tirage -= l.vocal and not voix and 0 or l.poids
+			if tirage < 0 then
+				gagne = k
+				break
+			end
+		end
+		local lot = R.lots[gagne]
+		if lot.pieces then
+			e.pieces.Value += lot.pieces -- ni VIP, ni bonus : la roue reste petite
+			o.flux(joueur, lot.pieces, Achat.TimedReward, "roue")
+		elseif lot.stock then
+			e.stock[lot.stock] = (e.stock[lot.stock] or 0) + 1
+		elseif lot.vocal then
+			r.cles = (r.cles or 0) + 1
+		elseif lot.encore then
+			r.plus = (r.plus or 0) + 1
+		end
+		occupee = os.clock() + R.duree + 0.8
+		o.effetClient:FireAllClients("roue", gagne, joueur.UserId)
+		return gagne
+	end
+	function E.cle(joueur, ouvrir) -- dépense une clé si le salon s'ouvre vraiment
+		local r = etat[joueur] and etat[joueur].roue
+		if r and (r.cles or 0) > 0 then
+			r.cles -= 1
+			if not ouvrir(joueur, true) then
+				r.cles += 1
+			end
+		end
+	end
+	function E.groupe(joueur) -- la tenue des membres du groupe
+		local e = etat[joueur]
+		if CONFIG.Groupe == 0 or not (e and e.chargeOk) or e.possede.combi_sarcelle then
+			return
+		end
+		local ok, membre = pcall(joueur.IsInGroupAsync, joueur, CONFIG.Groupe)
+		if ok and membre then
+			e.possede.combi_sarcelle = true
+			e.equipe.combinaison = "combi_sarcelle"
+			o.rhabiller(joueur)
+			o.alerte({ joueur }, "La tenue du groupe est à toi", OR, 3)
+		else
+			o.alerte({ joueur }, "Rejoins le groupe sur Roblox, puis reviens ici", nil, 4)
+		end
 	end
 	-- Une caisse. Roblox interdit le hasard payant dans certains pays : sans réponse de lui, on ne vend pas.
 	function E.caisses(joueur)
@@ -622,7 +700,7 @@ return function(o)
 		for i, s in CONFIG.Succes do
 			carriere.succes[i] = somme(e.faits, s.raisons)
 		end
-		return { carriere = carriere, quetes = quetes, change = e.quetes.change == true, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
+		return { carriere = carriere, quetes = quetes, change = e.quetes.change == true, roue = { tours = (e.roue and e.roue.jour == os.time() // 86400 and 0 or 1) + (e.roue and e.roue.plus or 0), cles = e.roue and e.roue.cles or 0 }, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
 	end
 
 	---------------------------------------------------------------- Classement mondial (même magasin que l'onglet « Global » de Roblox)

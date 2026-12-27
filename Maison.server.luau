@@ -3010,6 +3010,18 @@ do
 		rejoindrePrive = function(joueur, code)
 			Salon.rejoindre(joueur, code)
 		end,
+		tourner = function(joueur)
+			local h = racine(joueur)
+			Economie.tourner(joueur, h and DEHORS.roue and (h.Position - DEHORS.roue).Magnitude < CONFIG.Roue.portee, function()
+				return Salon.parle(joueur)
+			end)
+		end,
+		vocal = function(joueur)
+			Economie.cle(joueur, Salon.creer)
+		end,
+		groupe = function(joueur)
+			Economie.groupe(joueur)
+		end,
 		quitterPrive = function(joueur)
 			Salon.quitterPrive(joueur)
 		end,
@@ -3095,7 +3107,7 @@ function bruit(joueur, portee)
 	if type(manche.proprio) == "table" then -- l'ordinateur entend mieux à mesure que son niveau monte
 		portee *= CONFIG.BotCerf.ouie[1] + (CONFIG.BotCerf.ouie[2] - CONFIG.BotCerf.ouie[1]) * Partie.dur(manche)
 	end
-	portee *= CONFIG.Flou and 1 + (math.random() * 2 - 1) * CONFIG.Flou.bruit or 1
+	portee *= CONFIG.Flou and 1 + CONFIG.Flou.bruit[1] + math.random() * (CONFIG.Flou.bruit[2] - CONFIG.Flou.bruit[1]) or 1
 	portee *= type(manche.proprio) == "table" and Partie.serre(manche) and CONFIG.Etau.ouie or 1
 	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
 	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
@@ -4312,9 +4324,10 @@ end
 
 ---------------------------------------------------------------- Le hall (module Hub) et la file (module Salon)
 
-place = DEHORS.place({ HUB = HUB, lieux = CONFIG.Lieux, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, habiller = Salon.habillerHall, voter = function(joueur, lieu)
+place = DEHORS.place({ lots = CONFIG.Roue.lots, HUB = HUB, lieux = CONFIG.Lieux, decor = decor, bloc = bloc, lumiere = lumiere, panneau = panneau, creerCorps = creerCorps, effetClient = effetClient, exposer = Partie.exposer, habiller = Salon.habillerHall, voter = function(joueur, lieu)
 	DEHORS.voter(joueur, "Lieu", lieu)
 end })
+DEHORS.roue = place.roue
 Partie.alleger(decor.Hub)
 Salon.animer(decor, effetClient, jouerSon)
 Partie.vieillir(decor)

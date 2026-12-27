@@ -4,7 +4,7 @@ import sys,os,math,json
 import bpy
 from mathutils import Vector
 from PIL import Image,ImageDraw,ImageFilter
-R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');SORTIE=R+'/modeles/menus/'
+R=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..');SORTIE=os.environ.get('SORTIE',R+'/modeles/menus/') # SORTIE=ecrans/ : pour les aperçus, comme les vignettes « peau: » et « arme: »
 b=lambda p:Vector((p[0],-p[2],p[1]))
 def neuf():
     bpy.ops.wm.read_factory_settings(use_empty=True);S=bpy.context.scene
@@ -152,8 +152,18 @@ def modele(): # la pièce du jeu : deux morceaux et trois repères, comme les au
         c=[o.matrix_world@Vector(v) for v in o.bound_box];a=[min(v[i] for v in c) for i in range(3)];z=[max(v[i] for v in c) for i in range(3)]
         x=lambda v:[v[0],v[2],-v[1]];q.append(dict(n=o.name,t=[round(z[0]-a[0],4),round(z[2]-a[2],4),round(z[1]-a[1],4)],c=[round(v,4) for v in x([(s+t)/2 for s,t in zip(a,z)])]))
     json.dump(dict(pieces=q),open(R+'/modeles/piece/piece.json','w'))
+def arme(nom,sortie):
+    neuf();bpy.ops.import_scene.gltf(filepath=R+'/modeles/monstres/armes.glb');o=None
+    for q in bpy.context.scene.objects:
+        if q.type=='MESH':
+            if q.name.split('.')[0]==nom:o=q
+            else:q.hide_render=True
+    c=[o.matrix_world@Vector(q) for q in o.bound_box];m=sum(c,Vector())/8;H=max((q-m).length for q in c);camera(m+Vector((H*1.6,H*4.4,H*.9)),m,62,700,700)
+    k=(H/3)**2;lampe(m+Vector((H*2,H*3,H*2.4)),900*k,H,(1,.95,.88),m);lampe(m+Vector((-H*3,H,H*1.5)),700*k,H,(.7,.82,1),m);monde((.6,.65,.8),.7);rendre(sortie,cote=460)
 def faire(n):
-    if n[:5]=='tete_':perso(n[5:],n[5:])
+    if n[:5]=='peau:':q=n.split(':');perso(q[1],q[2]);os.replace(SORTIE+'tete_'+q[2]+'.png',SORTIE+'art_'+q[3]+'.png')
+    elif n[:5]=='arme:':q=n.split(':');arme(q[1],'art_'+q[2])
+    elif n[:5]=='tete_':perso(n[5:],n[5:])
     elif n[:6]=='corps_':perso(n[6:],n[6:],True)
     elif n[:4]=='pile' or n=='piece':pieces(n)
     elif n[:6]=='coffre':coffre(int(n[-1]))

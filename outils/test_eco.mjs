@@ -17,7 +17,7 @@ local j = { UserId = 7, Parent = true, SetAttribute = pose }
 local dits, vetu, paye, tirees = {}, 0, 0, {}
 local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, faits = {}, nuit = {} }
 local succes, primes = 0, 0
-local E = Fabrique({ CONFIG = Regles, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, effetClient = { FireClient = function(_, _, nom, _, id) if nom == "caisse" then table.insert(tirees, id) end end }, gagner = function(_, n, raison) if raison == "succes" then succes += n elseif raison == "rang" then primes += n else paye += n assert(raison == "quete") end end, afficherClassement = function() end })
+local E = Fabrique({ CONFIG = Regles, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, effetClient = { FireClient = function(_, _, nom, _, id) if nom == "caisse" then table.insert(tirees, id) end end, FireAllClients = function() end }, gagner = function(_, n, raison) if raison == "succes" then succes += n elseif raison == "rang" then primes += n else paye += n assert(raison == "quete") end end, afficherClassement = function() end })
 local function code(c) e.prochainCode = nil E.code(j, c) end
 E.CODES.RATON, E.CODES.POUBELLE = 100, 150
 code("raton") assert(e.pieces.Value == 100 and e.codes.RATON, "accepte")
@@ -78,6 +78,37 @@ do
 	assert(n == tot and n > 20 and #tirees == n, "un doublon : " .. n .. " / " .. tot)
 	local ch = Cat.chances(Cat.Caisses[1], e.possede) assert(ch[1] + ch[2] + ch[3] == 0, "vidée")
 	e.possede, e.pieces.Value = avant, 130
+end
+-- la roue : un tour par jour, devant elle, chacun son tour ; peu de pièces ; pas de clé vocale sans la voix
+do
+	local L, horloge = Regles.Roue.lots, os.clock
+	local t = 1000 os.clock = function() return t end
+	local possede0, pieces0, stock0 = e.possede, e.pieces.Value, e.stock
+	e.stock, e.roue = {}, nil
+	assert(E.infos(j).roue.tours == 1, "un tour offert")
+	assert(not E.tourner(j, false, function() return true end) and E.infos(j).roue.tours == 1, "trop loin")
+	local k = E.tourner(j, true, function() return true end)
+	assert(k and L[k] and E.infos(j).roue.tours == (L[k].encore and 1 or 0), "un tour dépensé")
+	e.roue = nil assert(not E.tourner(j, true, function() return true end), "elle tourne déjà") t += 10
+	local vus, gagne, n = {}, 0, 4000
+	for _ = 1, n do
+		e.roue, e.pieces.Value = { cles = 0 }, 0 t += 10
+		local q = E.tourner(j, true, function() return false end)
+		vus[q] = (vus[q] or 0) + 1 gagne += e.pieces.Value
+		assert(not L[q].vocal, "pas de salon vocal sans la voix")
+		if not L[q].encore then t += 10 assert(not E.tourner(j, true, function() return false end), "un seul par jour") end
+	end
+	assert(gagne / n < 12, "trop de pièces : " .. gagne / n .. " par tour")
+	for q, l in L do assert(l.vocal or math.abs(vus[q] / n - l.poids / 92) < 0.03, l.nom .. " : " .. (vus[q] or 0) / n) end
+	-- la clé : dépensée seulement si le salon s'ouvre
+	e.roue = { cles = 1 } E.cle(j, function() return false end) assert(e.roue.cles == 1, "rendue") E.cle(j, function() return true end) assert(e.roue.cles == 0, "dépensée") E.cle(j, function() error("sans clé") end)
+	-- le groupe : rien tant qu'il n'a pas de numéro, puis pour ses membres
+	local membre = false j.IsInGroupAsync = function(_, g) assert(g == 42) return membre end
+	e.possede = {} E.groupe(j) assert(not e.possede.combi_sarcelle, "sans groupe")
+	Regles.Groupe = 42 E.groupe(j) assert(not e.possede.combi_sarcelle, "pas membre")
+	membre = true E.groupe(j) assert(e.possede.combi_sarcelle and e.equipe.combinaison == "combi_sarcelle", "membre")
+	Regles.Groupe = 0 e.possede, e.pieces.Value, e.stock, e.roue, e.equipe.combinaison = possede0, pieces0, stock0, nil, nil
+	os.clock = horloge
 end
 -- Roblox ne répond pas pour le passe : l'article porté n'est ni mis ni oublié, puis il revient
 do

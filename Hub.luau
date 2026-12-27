@@ -275,7 +275,7 @@ local function place(o)
 		lueur(ici(x - 7, 12, -10), 22, 1.4)
 		statue("intrus", "Chaos", nil, ici(x - 6.6, 0.3, -14, 80), 1.15, "bricoleur")
 
-		local tache = ecriteau(ici(x - 0.9, 8, 4, -90), 12, 9, "TÂCHES DU JOUR\n\nTrois missions,\ntrois récompenses", 66, C(60, 40, 28), C(176, 138, 92))
+		local tache = ecriteau(ici(x - 0.9, 8, 4, -90), 12, 9, "TÂCHES DU JOUR\n\nCinq missions,\ncinq récompenses", 66, C(60, 40, 28), C(176, 138, 92))
 		tache.Parent.Parent.Material, tache.Parent.LightInfluence = M.Cardboard, 1
 		for k = -1, 1 do -- punaisées dessous
 			vu(V(2.4, 1.8, 0.1), ici(x - 1.15, 4.6, 4 + k * 3.4, -90) * CFrame.Angles(0, 0, math.rad(k * 5)), C(206, 186, 146), M.Cardboard)
@@ -288,6 +288,54 @@ local function place(o)
 			vu(V(0.4, 0.4, 3.4), ici(x - 2.4, 15.2, z), LAITON, M.Metal)
 			lueur(ici(x - 4.4, 13, z), 20, 1.5)
 		end
+	end
+
+	---------------------------------------------------------------- La roue, à droite en arrivant : huit parts, un tour gratuit par jour. Elle tourne pour tout le monde (script Menu)
+
+	do
+		local pied = ici(19, 0.3, 2.5, -52)
+		local axe = pied * CFrame.new(0, 6.1, 0)
+		local roue = Instance.new("Model")
+		roue.Name = "Roue"
+		local function morceau(taille, cf, couleur, matiere, forme)
+			local p = vu(taille, cf, couleur, matiere, forme)
+			p.Parent = roue
+			return p
+		end
+		local moyeu = morceau(V(0.5, 0.5, 0.5), axe, LAITON, M.Metal) -- le repère : tout tourne autour de lui
+		moyeu.Transparency = 1
+		roue.PrimaryPart = moyeu
+		local R, demi = 3.9, 3.9 * math.tan(math.rad(22.5))
+		morceau(V(0.34, 9.1, 9.1), axe * CFrame.new(0, 0, -0.3) * CFrame.Angles(0, math.rad(90), 0), NOYER, M.Wood, Cy)
+		morceau(V(0.2, 9.5, 9.5), axe * CFrame.new(0, 0, -0.42) * CFrame.Angles(0, math.rad(90), 0), LAITON, M.Metal, Cy)
+		local PARTS = { C(122, 22, 28), C(34, 32, 40), C(146, 88, 24), C(58, 54, 68) }
+		for k, lot in o.lots do
+			local tour = axe * CFrame.Angles(0, 0, -math.rad((k - 1) * 45))
+			for _, s in { -1, 1 } do -- deux triangles droits font une part
+				local w = Instance.new("WedgePart")
+				w.Name, w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = "Hub", true, false, false, false, false
+				w.Size, w.Color, w.Material = V(0.24, R, demi), PARTS[(k - 1) % 4 + 1], M.SmoothPlastic
+				w.CFrame = tour * CFrame.new(s * demi / 2, R / 2, 0) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.rad(180), 0, 0)
+				w.Parent = roue
+			end
+			morceau(V(0.12, R + 0.3, 0.2), axe * CFrame.Angles(0, 0, -math.rad((k - 1) * 45 + 22.5)) * CFrame.new(0, (R + 0.3) / 2, 0.06), LAITON, M.Metal)
+			morceau(V(0.34, 0.34, 0.34), axe * CFrame.Angles(0, 0, -math.rad((k - 1) * 45 + 22.5)) * CFrame.new(0, R + 0.34, 0.1), FLAMME, M.Neon, Bo)
+			local mot = o.panneau(roue, V(2.3, 1.3, 0.06), Vector3.zero, PARTS[(k - 1) % 4 + 1], lot.nom, 52)
+			mot.FontFace, mot.TextColor3 = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold), C(248, 240, 224)
+			local plaque = mot.Parent.Parent
+			plaque.CFrame, plaque.CastShadow, plaque.CanCollide, plaque.Transparency = tour * CFrame.new(0, 2.8, 0.14), false, false, 1
+		end
+		morceau(V(0.7, 1.5, 1.5), axe * CFrame.new(0, 0, 0.2) * CFrame.Angles(0, math.rad(90), 0), LAITON, M.Metal, Cy)
+		roue.Parent = d
+		for _, s in { -1, 1 } do -- ce qui ne bouge pas : le pied et l'aiguille
+			b(V(0.7, 6.6, 0.7), pied * CFrame.new(s * 1.7, 3.1, -0.9) * CFrame.Angles(0, 0, math.rad(s * 12)), NOYER, M.Wood)
+		end
+		local socle = b(V(7, 0.7, 3), pied * CFrame.new(0, 0.35, -0.5), SOMBRE, M.Wood)
+		vu(V(0.5, 1.3, 0.3), axe * CFrame.new(0, R + 0.9, 0.3), C(214, 44, 40), M.Neon)
+		vu(V(1.1, 0.4, 0.4), axe * CFrame.new(0, R + 1.6, 0.25), LAITON, M.Metal)
+		lueur(axe * CFrame.new(0, 2, 5), 17, 1.9, FLAMME)
+		ouvrePage(socle, "LA ROUE", "roue")
+		o.roue = axe.Position
 	end
 
 	---------------------------------------------------------------- Au sud : le feu, les fauteuils, le cadeau du jour, le salon privé
@@ -357,7 +405,7 @@ local function place(o)
 	end
 	d.Parent = o.decor
 	o.habiller(groupes, d, o)
-	return { classement = classement }
+	return { classement = classement, roue = o.roue }
 end
 
 ---------------------------------------------------------------- Le kit de meubles de la maison : des blocs simples, des détails qui se voient de loin
