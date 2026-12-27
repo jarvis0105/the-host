@@ -302,7 +302,7 @@ def apercu(f,tot): # APERCU=sortie.png : la planche, avec les quatre cartes ; PO
     else:bpy.ops.mesh.primitive_plane_add(size=40,location=(0,0,-3))
     for p,e,c,t in(((-4,6,4),500,(1,.85,.65),3),((5,3,2),260,(.6,.75,1),3),((0,-6,5),300,(.7,.8,1),2)):l=bpy.data.lights.new('l','AREA');l.energy,l.color,l.size=e,c,t;o=bpy.data.objects.new('l',l);o.location=p;S.collection.objects.link(o);import mathutils;o.rotation_euler=(mathutils.Vector((0,0,0))-o.location).to_track_quat('-Z','Y').to_euler()
     c=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',c);S.collection.objects.link(o);S.camera=o
-    if os.environ.get('GROS'):o.location=(0,4.6,1.2);c.lens=60;v=(0,0,1.25)
+    if os.environ.get('GROS'):z=float(os.environ['GROS']);o.location=(0,6.4,z-.05);c.lens=60;v=(0,0,z) # GROS=1.75 : la tête et les épaules ; GROS : la hauteur visée
     else:o.location=(0,16,.6);c.lens=40;v=(0,0,-.32)
     o.rotation_euler=(mathutils.Vector(v)-o.location).to_track_quat('-Z','Y').to_euler();S.render.filepath=os.path.abspath(f);bpy.ops.render.render(write_still=True);print(tot,'triangles')
 if __name__=='__main__':
