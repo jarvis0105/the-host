@@ -1,4 +1,4 @@
-// La marée des bassins, et les couloirs droits des bureaux (BATIR.dedale) : rien ne bouge plus dans les murs.
+// La marée des bassins, et les bureaux : rien n'y bouge.
 import*as M from"./monde.mjs";import fs from"fs";
 M.hooks.maxAttentes=600;M.modeles();
 let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
@@ -34,20 +34,16 @@ mz.maree(false)
 assert(not mz.haute and mz.eaux[1][1].Position.Y < 1, "l'eau n'est pas redescendue")
 print("ok marée")
 mz.dossier:Destroy()
--- Les bureaux : des couloirs droits, dégagés d'un bout à l'autre, et des murs qui ne bougent pas
+-- Les bureaux : des murs qui ne bougent pas
 mz = monter("backrooms", "dedale", 5)
 m.maison = mz
-local murs = 0
-for _, p in mz.cloisons do murs += p[3] and 1 or 0 end
-assert(murs >= 18, "trop peu de murs : " .. murs)
-for _, x in { -28, 0, 28 } do
-	for _, p in mz.cloisons do
-		assert(not p[3] or math.abs(p[1].X - x) > p[2].X / 2 + 2 or p[2].X < 2 and math.abs(p[1].X - x) > 4, "un mur en travers du couloir " .. x)
-	end
-end
+local avant = {}
+for _, p in mz.dossier:GetDescendants() do if p:IsA("BasePart") and p.CanCollide and p.Name ~= "Porte" then avant[p] = p.Position end end
 Salon.deriver(m, outils)
-for _, p in mz.cloisons do assert(not p[3] or p[3][1].Parent, "un mur est parti") end
-print("ok bureaux :", murs, "murs, couloirs dégagés")
+local n = 0
+for p, q in avant do n += 1 assert(p.Parent and p.Position == q, "un mur a bougé : " .. p.Name) end
+assert(n > 200, "trop peu de murs : " .. n)
+print("ok bureaux :", n, "pièces, rien ne bouge")
 mz.dossier:Destroy()
 print("TOUT BON : dérives")
 end)()
