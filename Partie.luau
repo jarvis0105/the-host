@@ -1909,6 +1909,9 @@ return function(o)
 			for _, q in maison.eaux or {} do
 				q[2] = q[1].Position
 			end
+			if P.plans then
+				P.plans.garnir(maison, id, o)
+			end
 		end
 	end
 	local reperer
@@ -2204,6 +2207,7 @@ return function(o)
 				local humain = perso.Parent and perso:FindFirstChildOfClass("Humanoid")
 				if humain then
 					humain.WalkSpeed = 0
+					perso.HumanoidRootPart.Anchored = true -- il ne tombe pas pendant le film (rendu par DEHORS.deposer)
 					perso:PivotTo(CFrame.new(ZONE + V(k * 3 - 48, 3, 0)))
 				end
 			end

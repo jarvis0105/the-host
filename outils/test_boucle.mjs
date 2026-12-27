@@ -32,6 +32,7 @@ const tot=new M.Inst("Player");tot.ecrit("Name","Eve");tot.ecrit("DisplayName","
 const sc=fs.readFileSync("scenario.luau","utf8");s+="\n;(function()\n"+sc.slice(0,sc.indexOf("CONFIG.ChanceContrat = 0")).replace("function Partie.piloter() end","").replace("tot = Players:GetPlayers()[1]","tot = Players:GetPlayers()[1] tot:SetAttribute(\"EnFile\", nil)")+`
 CONFIG.ChanceContrat = 0
 Partie.piloter = function() end -- le chasseur reste chez lui : ici, on regarde les parties s'enchaîner
+local sous, lache
 local echec -- une erreur en pleine partie est rattrapée par le jeu : on la garde, et on la relance dehors
 local function exiger(vrai, dit) if not vrai then echec = echec or dit error(echec) end end
 local dire = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent
@@ -51,6 +52,16 @@ brancherPas(function()
 		enCours = false
 	end
 	exiger(depuis() < 200, "bloqué à l'étape " .. etape)
+	for _, j in { A, B } do -- loin du sol (la fête est 300 studs plus bas), on le tient ; revenu au hall, on le lâche
+		local h = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		if h and h.Position.Y < -50 then
+			sous = true
+			exiger(h.Anchored == true, j.Name .. " tombe dans le vide")
+		elseif h and not manche and d and d < 10 then
+			lache = true
+			exiger(h.Anchored == false, j.Name .. " reste figé au hall")
+		end
+	end
 	if etape == 1 then -- un nouveau venu lit sa page : rien ne part sans lui
 		A:SetAttribute("Occupe", true)
 		exiger(not manche and not d, "parti sans lui")
@@ -90,7 +101,7 @@ brancherPas(function()
 	elseif etape == 9 then
 		if manche then etat[B].bouge = false manche.fin = math.min(manche.fin, os.clock()) else -- il n'a pas bougé de la partie : on ne le relance pas
 			exiger(B:GetAttribute("EnFile") == nil, "absent, et relancé quand même")
-			if depuis() > 40 then exiger(parties == 3, "absent, et relancé quand même") print("TOUT BON : boucle des parties, " .. parties .. " parties") error("FIN") end
+			if depuis() > 40 then exiger(parties == 3, "absent, et relancé quand même") exiger(sous and lache, "la fête ou le retour au hall ne se sont pas joués") print("TOUT BON : boucle des parties, " .. parties .. " parties") error("FIN") end
 		end
 	end
 end)

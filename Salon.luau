@@ -1947,7 +1947,7 @@ return function(o)
 	-- { matière, couleur, motif, sa couleur, taille du motif, transparence }. `plein` : du sol au plafond, sans lambris.
 	-- Un seul carrelage par maison, dans les pièces d'eau ; partout ailleurs, le sol et les murs du lieu.
 	local CARREAUX = { sol = { M.Marble, C(148, 138, 122), "damier", C(44, 42, 42), 7, 0.1 }, mur = { M.CeramicTiles, C(150, 144, 126) }, plein = true }
-	local FINITIONS = { manoir = { cuisine = CARREAUX, bain = CARREAUX, buanderie = CARREAUX }, chateau = {} }
+	local FINITIONS = { manoir = { cuisine = { sol = CARREAUX.sol }, bain = CARREAUX, buanderie = { sol = CARREAUX.sol } }, chateau = {} }
 	-- { place au sol (long, large), f, écart au milieu de la pièce quand un lustre y pend }. f(cf, bloc, objet, id, flamme) : cf au sol. `bloc` : un cube solide ; `objet` : ce qui prend sa place une fois les lots arrivés.
 	local BOIS, FER, TOILE = C(66, 44, 32), C(40, 38, 40), C(186, 178, 158)
 	local SCENES = {
@@ -2097,7 +2097,7 @@ return function(o)
 			local fini = not ouverte[cle] and FINITIONS[id][genre]
 			for _, p in fini and d:GetChildren() or {} do
 				local sol = p.Name == "Sol" and p:IsA("BasePart") and p.Size.X * p.Size.Z > 500 and fini.sol
-				if not (p:IsA("BasePart") and (sol or p.Name == "PapierPeint") and dedans(p.Position, 14)) then
+				if not (p:IsA("BasePart") and (sol or fini.mur and p.Name == "PapierPeint") and dedans(p.Position, 14)) then
 					continue
 				end
 				local g, q, s = sol or fini.mur, p.Position, p.Size
@@ -3042,9 +3042,314 @@ return function(o)
 		end
 		ranger(maison)
 	end
+	-- Une fois la maison à sa vraie taille : chaque pièce s'habille mur par mur, selon ce qu'elle est. De grands meubles alignés, centrés entre deux portes ; rien de travers, rien de petit, rien au milieu. Ni tiroir ni cachette ici : un meuble qui en a l'air et qui n'en est pas tromperait le joueur.
+	-- FORMES : largeur, profondeur, hauteur, écart avec le suivant. Une « suite » répète le même objet ; un « trio » encadre celui du milieu.
+	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
+	local FORMES = { bibliotheque = V(6.15, 2.3, 9.4), plan_travail = V(7, 3.4, 5), lavabo = V(5.2, 2.8, 4), casier_vin = V(6.8, 2.1, 7), fauteuil = V(4.6, 3.7, 4.8), gueridon = V(3.4, 2.3, 3.4), cheminee = V(8.6, 3.7, 12), candelabre = V(4, 1.5, 6.3), hub_horloge = V(3.6, 1.9, 9),
+		ossuaire = V(6.05, 2, 9), gisant = V(11.5, 3.8, 4), ratelier = V(7, 1.6, 8.7), armure = V(4.6, 2.9, 6.9), siege = V(4.6, 3.3, 8.6), hub_banniere = V(5.4, 0.6, 11.4), tonneau = V(3.4, 3, 3.7) }
+	local PAR_MAISON = { armure = 6, fauteuil = 8, bibliotheque = 18, cheminee = 2, ossuaire = 10, hub_horloge = 5, siege = 8 } -- les plus lourds à afficher : un téléphone doit suivre
+	local MURALES = {
+		manoir = {
+			bureau = { { "suite", "bibliotheque", 5 }, { "suite", "bibliotheque", 5 }, { "trio", "fauteuil", "gueridon" } },
+			chambre = { { "trio", "fauteuil", "gueridon" }, { "suite", "bibliotheque", 2 }, { "suite", "hub_horloge", 1 } },
+			repas = { { "trio", "candelabre", "cheminee" }, { "suite", "casier_vin", 3 }, { "suite", "hub_horloge", 1 } },
+			cuisine = { { "suite", "plan_travail", 4 }, { "suite", "casier_vin", 3 }, { "suite", "tonneau", 3 } },
+			bain = { { "suite", "lavabo", 4 }, { "suite", "lavabo", 3 } },
+			buanderie = { { "suite", "casier_vin", 4 }, { "suite", "tonneau", 4 } },
+			salon = { { "suite", "bibliotheque", 4 }, { "trio", "fauteuil", "gueridon" }, { "suite", "hub_horloge", 1 } },
+		},
+		chateau = {
+			bureau = { { "suite", "ossuaire", 5 }, { "suite", "ossuaire", 4 }, { "trio", "candelabre", "siege" } },
+			chambre = { { "trio", "hub_banniere", "siege" }, { "trio", "candelabre", "cheminee" }, { "suite", "hub_banniere", 3 } },
+			repas = { { "trio", "hub_banniere", "cheminee" }, { "suite", "hub_banniere", 4 }, { "suite", "casier_vin", 2 } },
+			cuisine = { { "suite", "casier_vin", 4 }, { "trio", "tonneau", "cheminee" }, { "suite", "tonneau", 4 } },
+			bain = { { "suite", "gisant", 2 }, { "suite", "ossuaire", 4 }, { "suite", "candelabre", 4 } },
+			buanderie = { { "suite", "ratelier", 4 }, { "suite", "armure", 4 }, { "suite", "hub_banniere", 3 } },
+			salon = { { "trio", "hub_banniere", "siege" }, { "suite", "hub_banniere", 3 }, { "suite", "armure", 2 } },
+		},
+	}
+	local function derriere(m, le, dehors, w, f) -- la surface de mur que ce meuble couvre
+		local a, b = m + le * (w / 2) + dehors * 0.6, m - le * (w / 2) - dehors * 1
+		return a:Min(b) + V(0, 0.5, 0), a:Max(b) + V(0, f.Z - 0.3, 0)
+	end
+	function S.garnir(maison, id, o)
+		if id == "backrooms" then -- les poteaux de bois du grand salon n'ont rien à faire là : des piliers carrés, de la matière des murs
+			for _, p in maison.dossier:GetChildren() do
+				if p.Name == "Salon" and p:IsA("BasePart") and p.Material == M.Wood and p.Size.Y > 11 and math.max(p.Size.X, p.Size.Z) < 2.5 then
+					p.Size = V(2.4, p.Size.Y, 2.4)
+					p.Material = maison.plan == "bassins" and M.CeramicTiles or maison.plan == "entrepot" and M.Concrete or M.SmoothPlastic
+					p.Color = maison.plan == "bassins" and C(208, 220, 216) or maison.plan == "entrepot" and C(98, 100, 98) or C(194, 172, 112)
+				end
+			end
+			return
+		end
+		if not MURALES[id] or not next(PROPS) or not next(PIECES3D) then
+			return
+		end
+		local d, pans, genes, genres = maison.dossier, {}, {}, {}
+		for n, p in d:GetDescendants() do
+			if n % 3000 == 0 then
+				task.wait()
+			end
+			if p.Name == "Meuble" and p:IsA("BasePart") and (p.Material == M.Fabric and math.min(p.Size.X, p.Size.Z) < 0.13 and p.Size.X * p.Size.Y < 7 or p.Size.X > 8.5 and p.Size.Y < 0.13) and p.Position.Y > 6 then
+				p:Destroy() -- le linge à plat contre le mur, qui passait devant une porte
+			elseif p:IsA("BasePart") and p.Position.Y > -1 and p.Position.Y < 28 then
+				if id == "chateau" and p.Position.Y < 13 and math.abs(p.Position.X) < 53.5 and p.Position.Z > -86 and p.Position.Z < 57.5 then -- le sol se détache des murs, et une fenêtre donne sur la nuit
+					if p.Name == "Sol" then
+						p.Material, p.Color = M.Cobblestone, C(66, 61, 66)
+					elseif p.Name == "Vitre" then
+						p.Color = C(52, 70, 122)
+						for _, q in d:GetChildren() do
+							if q:IsA("BasePart") and (q.Name == "Part" or q.Name == "Deco") and (q.Position - p.Position).Magnitude < 3.2 and math.min(q.Size.X, q.Size.Z) < 0.8 then
+								q.Color, q.Material = C(52, 48, 54), M.Slate
+							end
+						end
+					end
+				end
+				local cf, s = p.CFrame, p.Size / 2
+				local e = V(math.abs(cf.RightVector.X) * s.X + math.abs(cf.UpVector.X) * s.Y + math.abs(cf.LookVector.X) * s.Z, math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z, math.abs(cf.RightVector.Z) * s.X + math.abs(cf.UpVector.Z) * s.Y + math.abs(cf.LookVector.Z) * s.Z)
+				local nom = p.Name
+				if p.CanCollide and nom ~= "Porte" and nom ~= "Armoire" and e.Y > 4 and math.min(e.X, e.Z) < 1.1 and math.max(e.X, e.Z) > 1.4 then -- un mur
+					table.insert(pans, { p.Position - e, p.Position + e })
+				else
+					local large = nom == "Porte" and 1.6 or (nom:find("Trou") or p:FindFirstChildWhichIsA("ProximityPrompt")) and 2.6 or 0
+					if large > 0 or p.CanCollide or p.Transparency < 1 then
+						local m = V(large, 0, large)
+						table.insert(genes, { p.Position - e - m, p.Position + e + m, p.CanCollide, OUVERTURES[nom] or nom == "Toile" or nom == "Volet" })
+					end
+				end
+			end
+		end
+		local function tuile(p) -- la pièce où il est : 35 studs de côté, deux niveaux
+			local q = CONFIG.petit(p)
+			return (p.Y > 13 and "e" or "r") .. math.floor((q.X + 42) / 28) .. math.floor((q.Z + 56) / 28)
+		end
+		for _, m in d:GetChildren() do
+			local genre = m:IsA("Model") and CLES[m.Name:gsub("_" .. id .. "$", "")]
+			if genre then
+				local t = tuile((m:GetAttribute("Repere") or m:GetPivot()).Position)
+				genres[t] = genres[t] or genre
+			end
+		end
+		local poses = {}
+		local function poser(nom, cf)
+			local f = FORMES[nom]
+			poses[nom] = (poses[nom] or 0) + 1
+			local p = poserPiece(nom, cf * CFrame.new(0, nom == "hub_banniere" and 2.3 or 0, 0), nil, d)
+			if not p then
+				return
+			end
+			p.CastShadow = f.Y > 1.5
+			if nom ~= "hub_banniere" then
+				local b = o.bloc(d, V(f.X - (nom == "lavabo" and 1.8 or 0.6), f.Z, f.Y), Vector3.zero, C(60, 50, 44), M.Wood, "Boite")
+				b.CFrame, b.Transparency, b.CastShadow = cf * CFrame.new(0, f.Z / 2, f.Y / 2), 1, false
+			end
+			local e = V(math.abs(cf.RightVector.X) * f.X + math.abs(cf.LookVector.X) * f.Y, f.Z * 2, math.abs(cf.RightVector.Z) * f.X + math.abs(cf.LookVector.Z) * f.Y) / 2
+			local c = cf * V(0, f.Z / 2, f.Y / 2)
+			table.insert(genes, { c - e, c + e, true })
+			if nom == "cheminee" then -- un vrai feu : c'est lui qu'on voit de la porte
+				local feu = o.bloc(d, V(2.6, 0.5, 0.9), Vector3.zero, C(255, 122, 48), M.Neon, "Braise")
+				feu.CFrame, feu.CanCollide = cf * CFrame.new(0, 1.1, 1.7), false
+				table.insert(maison.lampes, { part = feu, lumiere = o.lumiere(feu, 24, 1.5, C(255, 150, 74)), teinte = C(255, 150, 74) })
+			end
+		end
+		-- L'architecture : quatre appuis en carré, et ce qu'ils portent. On tourne autour, ils coupent la vue, et la pièce a enfin une échelle.
+		local function charpente(centre, murs, genre)
+			local clos = 0
+			for _, m in murs do
+				local l = m[1](11) or m[1](-11)
+				clos += l and l > 14 and 1 or 0
+			end
+			if clos < 3 then
+				return
+			end
+			local function place(x, z)
+				local p = centre + V(x, 0, z)
+				for _, g in genes do
+					if g[3] and g[1].X < p.X + 3.4 and g[2].X > p.X - 3.4 and g[1].Z < p.Z + 3.4 and g[2].Z > p.Z - 3.4 and g[1].Y < p.Y + 11 and g[2].Y > p.Y + 0.4 then
+						return false
+					end
+				end
+				return true
+			end
+			local rx, rz, mieux = 10.5, 10.5, -1
+			for _, a in { 10.5, 9.5, 11.5, 8.5 } do
+				for _, b in { 10.5, 9.5, 11.5, 8.5 } do
+					local n = 0
+					for _, i in { -1, 1 } do
+						for _, j in { -1, 1 } do
+							n += place(i * a, j * b) and 1 or 0
+						end
+					end
+					if n > mieux then
+						rx, rz, mieux = a, b, n
+					end
+				end
+			end
+			if mieux < 2 then
+				return
+			end
+			local bois, pierre = TRI.manoir.bois, C(96, 92, 100)
+			local function part(taille, p, rond)
+				local q = o.bloc(d, taille, Vector3.zero, id == "manoir" and bois or pierre, id == "manoir" and M.Wood or M.Slate, "Colonne", rond and Enum.PartType.Cylinder or nil)
+				q.CFrame = CFrame.new(p) * (rond and CFrame.Angles(0, 0, math.pi / 2) or CFrame.identity)
+				q.CastShadow = taille.Magnitude > 8
+				return q
+			end
+			for _, i in { -1, 1 } do
+				for _, j in { -1, 1 } do
+					local p = centre + V(i * rx, 0, j * rz)
+					if place(i * rx, j * rz) then
+						if id == "manoir" then
+							part(V(1.5, 12, 1.5), p + V(0, 6, 0))
+						else
+							part(V(12, 1.9, 1.9), p + V(0, 6, 0), true)
+						end
+						part(V(2.3, 1.1, 2.3), p + V(0, 0.55, 0))
+						part(V(2.5, 0.5, 2.5), p + V(0, 1.2, 0))
+						part(V(2.2, 0.5, 2.2), p + V(0, 10.6, 0))
+						part(V(2.9, 0.7, 2.9), p + V(0, 11.1, 0))
+						table.insert(genes, { p - V(1.3, 0, 1.3), p + V(1.3, 12, 1.3), true })
+					end
+				end
+				if id == "manoir" then
+					part(V(34, 1, 1.2), centre + V(0, 11.6, i * rz)).CanCollide = false
+					part(V(1, 0.8, 34), centre + V(i * rx, 11.7, 0)).CanCollide = false
+				else
+					poserPiece("arc", CFrame.new(centre + V(0, 12.7, i * rz)), V(rx * 2 / 25.2, 0.7, 1), d) -- son repère est en haut
+				end
+			end
+			if id == "manoir" and genre == "bain" and #workspace:GetPartBoundsInBox(CFrame.new(centre + V(0, 3, 0)), V(11, 4, 11)) == 0 then -- un grand bain de pierre, sous le lustre
+				for _, q in { { 1.5, 10, 0, C(120, 116, 110), M.Marble }, { 0.4, 10.8, 1.3, C(146, 140, 130), M.Marble }, { 0.12, 8.8, 1.62, C(58, 92, 96), M.Glass } } do
+					local p = o.bloc(d, V(q[1], q[2], q[2]), Vector3.zero, q[4], q[5], "Bassin", Enum.PartType.Cylinder)
+					p.CFrame, p.Reflectance = CFrame.new(centre + V(0, q[3] + q[1] / 2, 0)) * CFrame.Angles(0, 0, math.pi / 2), q[5] == M.Glass and 0.25 or 0
+				end
+				table.insert(genes, { centre - V(5.4, 0, 5.4), centre + V(5.4, 2, 5.4), true })
+			end
+			if id == "manoir" and genre ~= "bain" and genre ~= "cuisine" and genre ~= "buanderie" then
+				poserPiece("tapis", CFrame.new(centre + V(0, 0.05, 0)), V((rx * 2 - 2.6) / 12, 0.6, (rz * 2 - 2.6) / 8), d)
+			elseif id == "chateau" and genre ~= "bain" and genre ~= "cuisine" and genre ~= "buanderie" then
+				for k, teinte in { C(132, 98, 44), C(34, 32, 74), C(132, 98, 44), C(40, 38, 84) } do -- un tapis de nuit, deux filets d'or, comme celui de la nef
+					local marge = ({ 0, 0.6, 2.2, 2.5 })[k]
+					local t = o.bloc(d, V(rx * 2 - 3 - marge * 2, 0.06 + k * 0.02, rz * 2 - 3 - marge * 2), centre + V(0, 0.03, 0), teinte, M.Carpet, "TapisDeSalle")
+					t.CanCollide, t.CastShadow = false, false
+				end
+			end
+		end
+		local total, tous, tousPans = 0, genes, pans
+		for _, y in { 1, 14 } do
+			for _, x in { -35, 0, 35 } do
+				for _, z in { -66.5, -31.5, 3.5, 38.5 } do -- le vrai milieu des pièces, dans la maison agrandie
+					local centre = V(x, y, z)
+					local genre = genres[tuile(centre)]
+					local motifs, n, murs = MURALES[id][genre or "salon"], 0, {}
+					if x == 0 then -- une pause toutes les trois pièces
+						task.wait()
+					end
+					genes, pans = {}, {} -- seulement ce qui est dans la pièce : tout relire figerait le serveur
+					for vers, L in { [genes] = tous, [pans] = tousPans } do
+						for _, g in L do
+							if g[1].X < x + 22 and g[2].X > x - 22 and g[1].Z < z + 22 and g[2].Z > z - 22 and g[1].Y < y + 14 and g[2].Y > y - 1 then
+								table.insert(vers, g)
+							end
+						end
+					end
+					if y > 13 then -- à l'étage, les pièces sont plus étroites : derrière leur mur, il n'y a que le toit
+						centre = V(math.sign(x) * 26, y, centre.Z)
+					end
+					for k = 0, 3 do
+						local dehors = V(math.round(math.cos(k * math.pi / 2)), 0, math.round(math.sin(k * math.pi / 2))) -- vers le mur
+						local le = V(-dehors.Z, 0, dehors.X)
+						local function face(u) -- le mur en face, à cette abscisse : sa distance
+							local p, mieux = centre + le * u + V(0, 4, 0), nil
+							for _, q in pans do
+								local a, b = q[1], q[2]
+								if a.Y < p.Y and b.Y > p.Y + 3 then
+									local l = dehors.X ~= 0 and p.Z > a.Z and p.Z < b.Z or dehors.Z ~= 0 and p.X > a.X and p.X < b.X
+									local loin = l and math.min((a - p):Dot(dehors), (b - p):Dot(dehors))
+									if loin and loin > 5 and loin < 20 and (not mieux or loin < mieux) then
+										mieux = loin
+									end
+								end
+							end
+							return mieux
+						end
+						local function vide(u, w, loin, f) -- rien dans ce volume, ni devant
+							local m = centre + le * u + dehors * loin
+							for _, z in { { 0.55, f.Y + 0.4, 0.5, f.Z }, { 0.55, f.Y + 3.6, 0.5, 5 } } do
+								local a, b = m + le * (w / 2) - dehors * z[1], m - le * (w / 2) - dehors * z[2]
+								local bas, haut = a:Min(b) + V(0, z[3], 0), a:Max(b) + V(0, z[4], 0)
+								for _, g in genes do
+									if (z[2] < f.Y + 1 or g[3]) and g[1].X < haut.X and g[2].X > bas.X and g[1].Z < haut.Z and g[2].Z > bas.Z and g[1].Y < haut.Y and g[2].Y > bas.Y then
+										return false
+									end
+								end
+							end
+							local l, c = derriere(m, le, dehors, w, f)
+							for _, g in genes do -- une fenêtre ou un tableau derrière un grand meuble
+								if g[4] and g[1].X < c.X and g[2].X > l.X and g[1].Z < c.Z and g[2].Z > l.Z and g[1].Y < c.Y and g[2].Y > l.Y then
+									return false
+								end
+							end
+							return true
+						end
+						table.insert(murs, { face, vide, dehors, le })
+					end
+					if y < 13 and x ~= 0 then
+						charpente(centre, murs, genre)
+					end
+					for tour = 1, #motifs * 2 do
+						local motif = motifs[(tour - 1) % #motifs + 1]
+						local suite = motif[1] == "suite"
+						local f = FORMES[motif[suite and 2 or 3]]
+						local g = FORMES[motif[2]]
+						local boite = suite and f or V(f.X, math.max(f.Y, g.Y), math.max(f.Z, g.Z))
+						local mieux
+						for i, m in murs do
+							do
+								local debut, loin
+								for u = -17, 17.5, 0.5 do
+									local l = u <= 17 and m[1](u)
+									local bon = l and (not loin or math.abs(l - loin) < 0.2) and m[2](u, 0.5, l, boite)
+									if bon and not debut then
+										debut, loin = u, l
+									elseif debut and not bon then
+										local long = u - 0.5 - debut
+										if not mieux or long > mieux[2] then
+											mieux = { i, long, debut + long / 2, loin }
+										end
+										debut, loin = nil, nil
+									end
+								end
+							end
+						end
+						local nb = mieux and (suite and math.min(motif[3], math.floor(mieux[2] / f.X)) or mieux[2] >= f.X + g.X * 2 and 3 or mieux[2] >= f.X and 1) or 0
+						local quoi = suite and motif[2] or motif[3]
+						if (poses[quoi] or 0) + (suite and nb or 1) > (PAR_MAISON[quoi] or 99) or not suite and (poses[motif[2]] or 0) + 2 > (PAR_MAISON[motif[2]] or 99) then
+							nb = 0
+						end
+						if nb > 0 and (nb > 1 or not suite or motif[3] == 1 or f.X > 6) and total < 64 then
+							local m = murs[mieux[1]]
+							local pied = centre + m[4] * mieux[3] + m[3] * (mieux[4] - 0.5)
+							local cf = CFrame.lookAlong(pied, m[3]) -- l'avant de l'objet (+Z) vers la pièce
+							for q = 1, nb do
+								local dx = suite and (q - (nb + 1) / 2) * f.X or nb == 3 and (q - 2) * (f.X + g.X) / 2 or 0
+								poser(suite and motif[2] or (nb == 1 or q == 2) and motif[3] or motif[2], cf * CFrame.new(dx, 0, 0))
+							end
+							total += nb
+							n += 1
+							if n == 4 then
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+		return total
+	end
 	-- 4. Les voix du lieu : on reconnaît une pièce les yeux fermés. Un meuble remplacé perd le bruit de l'ancien ; ici, chacun reçoit le sien.
 	-- Les tableaux, quand tous les murs sont montés : chaque œuvre une seule fois, aussi loin que possible des autres (CONFIG.Murs). Le reste des murs reste nu.
-	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
 	local PAROIS = { Mur = true, PapierPeint = true, Lambris = true, Plinthe = true, Tableau = true, Boite = true, Sol = true, Plafond = true }
 	local FRONTON = { dante_1 = 0.62 } -- la lampe passe au-dessus de ce qui dépasse en haut du cadre
 	local function toile(cf, nom, l, o, d, modele) -- cf : le mur, au milieu de la toile, l'avant vers -Z. modele : 1, le cadre riche ; 2, le sobre

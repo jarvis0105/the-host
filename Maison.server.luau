@@ -938,6 +938,28 @@ local VITRE, VOLET = rgb(232, 184, 104), rgb(38, 60, 74)
 local MODELES = game:GetService("ServerStorage"):WaitForChild("Modeles", 10) or Instance.new("Folder")
 local FOUILLABLES = { Commode = "Commode", Chevet = "Petit tiroir", Bureau = "Bureau", PlanTravail = "Placard", CoffreFort = "Coffre-fort" }
 local DEHORS = require(script.Parent:WaitForChild("Hub")) -- décor : hub, façade, annexes, camionnettes
+-- Loin de la carte (la fête de fin est 300 studs plus bas), ou de retour au hall : le sol n'est peut-être pas encore arrivé chez lui (StreamingEnabled), et il tombait dans le vide jusqu'à en mourir.
+-- On le tient donc en l'air, on demande à Roblox d'envoyer l'endroit, et on ne le lâche (`libre`) qu'ensuite.
+function DEHORS.deposer(joueur, cf, libre)
+	local h = racine(joueur)
+	if not h then
+		return
+	end
+	h.Anchored = true
+	h.AssemblyLinearVelocity = Vector3.zero
+	teleporter(joueur, cf)
+	camera(joueur, false)
+	local jeton = os.clock()
+	joueur:SetAttribute("Depose", jeton)
+	task.spawn(function()
+		pcall(function()
+			joueur:RequestStreamAroundAsync(cf.Position, 3)
+		end)
+		if libre and h.Parent and joueur:GetAttribute("Depose") == jeton then
+			h.Anchored = false
+		end
+	end)
+end
 DEHORS.meubles(rgb, MODELES)
 -- Jardin arrière : deux portes de derrière, un balcon (escalier d'un côté, échelle de l'autre), une cabane où se cacher.
 -- C'est une boucle : on peut toujours repartir par un autre chemin que celui d'où vient le propriétaire.
@@ -3178,14 +3200,14 @@ local function quitterMaison(joueur, delai, ensuite)
 		end
 		rentre = true
 		local h2 = joueur.Parent and racine(joueur)
+		if manche ~= m or not etat[joueur] then
+			return -- la partie est finie : c'est la fête, ou le retour au hall, qui le tient
+		end
 		if h2 then
 			h2.Anchored = false
 		end
-		if manche ~= m or not etat[joueur] then
-			return
-		end
-		placer(joueur, LOBBY)
 		deshabiller(joueur)
+		DEHORS.deposer(joueur, LOBBY, true)
 		vitesse(joueur, CONFIG.VitesseHub)
 		ensuite()
 	end
@@ -3612,7 +3634,7 @@ local function feter(gagnants, perdants, proprio, contreBot)
 			return
 		end
 		habiller(j, j == proprio and "proprio" or "intrus")
-		teleporter(j, CFrame.lookAlong(o + position, Vector3.zAxis))
+		DEHORS.deposer(j, CFrame.lookAlong(o + position, Vector3.zAxis))
 		vitesse(j, 0)
 		j:SetAttribute("Cache", nil) -- la manche peut finir pendant qu'il est caché
 		table.insert(presents, j)
@@ -3689,8 +3711,8 @@ local function feter(gagnants, perdants, proprio, contreBot)
 		if j.Parent then
 			j:SetAttribute("Danse", nil)
 			j:SetAttribute("Pose", nil)
-			placer(j, LOBBY)
 			deshabiller(j)
+			DEHORS.deposer(j, LOBBY, true)
 			vitesse(j, CONFIG.VitesseHub)
 			effetClient:FireClient(j, "fete", nil)
 		end
@@ -4002,7 +4024,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	for _, j in participants do
 		if j.Parent then
-			placer(j, LOBBY)
+			DEHORS.deposer(j, LOBBY, #gagnants == 0) -- à la fête, on ne le lâche qu'au retour
 			vitesse(j, CONFIG.VitesseHub)
 			if #gagnants == 0 then
 				deshabiller(j) -- pas de fête : on se change tout de suite
@@ -4070,8 +4092,8 @@ local function surPersonnage(joueur, perso)
 			racine(joueur).Anchored = true
 		end
 	else
-		placer(joueur, LOBBY)
 		deshabiller(joueur)
+		DEHORS.deposer(joueur, LOBBY, true)
 	end
 end
 
