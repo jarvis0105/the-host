@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "97.1 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "98 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -446,6 +446,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
+CONFIG.Chateau3D = 0 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
 CONFIG.Manoir3D = 132691033364026 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.

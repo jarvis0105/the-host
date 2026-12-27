@@ -783,6 +783,8 @@ do
 		if tete then
 			animer(tete, CONFIG.TempsMort, { Size = UDim2.new(0.58, 0, 1.08, 0) }, Enum.EasingStyle.Linear) -- il se penche
 		end
+		local trace = UI.texte(gui, UI.bilan or "", UDim2.fromOffset(700, 16), UDim2.new(0, 10, 1, -22), 12, P.DOUX, UI.CORPS) -- en tout petit : de quoi savoir, sur une capture d'écran, comment la scène s'est jouée
+		trace.TextXAlignment, trace.TextTransparency, trace.ZIndex = Enum.TextXAlignment.Left, 0.35, 4
 		local droite = cadre(gui, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.72, 0.5), Size = UDim2.fromOffset(520, 620), BackgroundTransparency = 1 })
 		local reste = tableau:GetAttribute("Reste") or 0
 		local heure = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 50), UDim2.fromOffset(0, 20), 44), 2)
@@ -878,15 +880,30 @@ local function secourir()
 	warn("Client arrêté : jumpscare joué par le HUD")
 	local gui = UI.ecran("Secours", 94, true)
 	cadre(gui, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.rgb(6, 4, 8) })
-	UI.surgir(gui, UI.traqueur(), { os = 9119559518 }, CONFIG.Frayeurs, function() end)
+	local galerie = ReplicatedStorage:FindFirstChild("PortraitsPasChezMoi")
+	local source = galerie and galerie:FindFirstChild(UI.chasseur())
+	local ok, joue = pcall(function() -- la même scène, avec le portrait du chasseur
+		return source ~= nil and UI.jumpscare(function(noir)
+			gui.Enabled = noir
+		end, source, { os = 9119559518 }, CONFIG.Frayeurs, function() end)
+	end)
+	gui.Enabled = true
+	UI.bilan = CONFIG.Version:match("^%S+") .. " hud " .. (ok and joue and "vraie" or tostring(joue):sub(-70))
+	if not (ok and joue) then
+		UI.surgir(gui, UI.traqueur(), { os = 9119559518 }, CONFIG.Frayeurs, function() end)
+	end
 	UI.adieu()
 	ReplicatedStorage.PasChezMoi.Action:FireServer("vu")
 	task.wait(0.4)
 	gui:Destroy()
 end
 effet.OnClientEvent:Connect(function(nom, ...)
-	if nom == "attrape" and not UI.pret then
-		task.spawn(secourir)
+	if nom == "attrape" then
+		task.delay(0.4, function()
+			if os.clock() - (UI.captureA or -99) > 2 then -- la vraie scène n'est pas partie
+				secourir()
+			end
+		end)
 	end
 	if EFFETS[nom] then
 		EFFETS[nom](...)

@@ -345,7 +345,7 @@ local RAYONS = {
 	{ "extras", "Extras", "patte", { "compagnons", "effets", "pratique" } },
 	{ "pieces", "Pièces", "piece", {} },
 }
-local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true, sac = true, vehicule = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant ; ni sac, ni véhicule en partie
+local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true, sac = true, vehicule = true, arme = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant ; ni sac, ni véhicule en partie
 local function aMoi(i, a)
 	if SANS_CORPS[a.slot or ""] or a.id == "compagnon_raton" or a.id == "vehicule_raton" then
 		return false

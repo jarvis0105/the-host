@@ -1527,10 +1527,10 @@ C.Articles = {
 	-- Le rayon du chasseur. arme : `piece` est son nom dans modeles/monstres/armes.glb. cri : { son, volume, vitesse }. empreinte : { couleur, matière, combien d'éclats }. Rien de tout cela ne change la portée, la force ni le bruit.
 	{ id = "bouffon_nuit", onglet = "chasseur", nom = "Bouffon de minuit", prix = 800, slot = "bouffon", couleur = rgb(35, 64, 124), effet = "Il porte la nuit sur lui" },
 	{ id = "bouffon_or", onglet = "chasseur", nom = "Bouffon du trésor", prix = 1400, slot = "bouffon", couleur = rgb(184, 136, 42), effet = "Il a tout dépensé en tissu" },
-	{ id = "poele", onglet = "chasseur", nom = "Poêle en fonte", prix = 300, slot = "arme", piece = "Poele", effet = "Remplace ton arme. La Créature garde ses griffes" },
-	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Il ne manquait plus que la balle" },
-	{ id = "arme_panneau", onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", dessin = "panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
-	{ id = "arme_guitare", onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", dessin = "guitare", effet = "Le dernier concert s'est mal fini" },
+	{ id = "poele", reserve = true, onglet = "chasseur", nom = "Poêle en fonte", prix = 300, slot = "arme", piece = "Poele", effet = "Remplace ton arme. La Créature garde ses griffes" },
+	{ id = "arme_batte", reserve = true, onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Il ne manquait plus que la balle" },
+	{ id = "arme_panneau", reserve = true, onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", dessin = "panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
+	{ id = "arme_guitare", reserve = true, onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", dessin = "guitare", effet = "Le dernier concert s'est mal fini" },
 	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "confettis", effet = "Il se réveille, il souffle, il tue l'ambiance" },
 	{ id = "cri_camion", onglet = "chasseur", nom = "Cri : dix-huit roues", prix = 400, slot = "cri", son = { 9114075649, 1.5, 0.85 }, dessin = "camion", effet = "Un klaxon, et il n'a pas de camion" },
 	{ id = "cri_elephant", onglet = "chasseur", nom = "Cri : éléphant", prix = 500, slot = "cri", son = { 9114300941, 2.4, 0.75 }, dessin = "megaphone", effet = "Personne ne sait d'où ça sort" },
@@ -1694,7 +1694,7 @@ end
 -- La combinaison du survivant : le même corps pour tous, une matière par skin (couleur, relief, brillance ; modeles/monstres/pbr_*.glb), et une paire de poignets.
 -- { matière, couleur, poignets (Laine, Cuir ou Long) } ; la couleur sert seule tant que la matière n'est pas chargée.
 C.COMBINAISONS = { Brain = { "noir", rgb(60, 62, 67), "Laine" }, Carry = { "brun", rgb(122, 96, 70), "Long" }, Sneak = { "cendre", rgb(116, 120, 124), "Laine" }, Chaos = { "sarcelle", rgb(54, 102, 102), "Cuir" } }
-local CUIRS = { Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Peau = rgb(222, 172, 138), Visage = rgb(52, 30, 28) }
+local CUIRS = { Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Peau = rgb(178, 134, 106), Visage = rgb(52, 30, 28) }
 function C.combiner(corps, t)
 	local matieres = game:GetService("ReplicatedStorage"):FindFirstChild("Matieres")
 	local source = matieres and matieres:FindFirstChild(t[1])
@@ -2154,33 +2154,10 @@ function C.deguiser(corps, id, accrocher, skin)
 	end
 end
 -- L'arme sculptée d'un chasseur remplace les cubes de `hache`, dans le même modèle : ce qui cache la hache les cache ensemble. La Créature n'a que ses griffes.
-function C.armer(corps, hache, arme) -- `arme` : celle de la boutique, si le lot est chargé
-	local place, nom = corps:GetAttribute("Arme"), corps:GetAttribute("Sculpte")
-	if not (nom and hache) then
-		return
-	end
-	for _, p in hache:GetDescendants() do
+function C.armer(_, hache) -- plus aucun chasseur n'a d'arme, même achetée (demande du créateur, 27 décembre 2026) : ce sont ses mains qui viennent vers toi. La hache reste, invisible : ses coups en dépendent
+	for _, p in hache and hache:GetDescendants() or {} do
 		if p:IsA("BasePart") then
 			p.Transparency = 1
-		end
-	end
-	if nom:sub(1, 4) == "cerf" then -- décharné, il n'a que ses griffes ; une arme de la boutique se cale dans sa paume
-		place = CFrame.identity
-	end
-	local autre = place and C.ParId[arme or ""] and C.Sculptures.armes and C.ParId[arme].piece
-	if autre then -- la poigne est à l'origine du modèle : elle va dans la paume, l'arme pointe devant
-		place = CFrame.new(corps:GetAttribute("Paume") or Vector3.zero) * CFrame.Angles(math.rad(-115), 0, 0) * CFrame.new(-grandir(Vector3.zero))
-	end
-	for _, q in ipairs(place and C.Sculptures[autre and "armes" or nom] or {}) do
-		if q[1] == (autre or "Arme") then
-			if autre then
-				place *= q[3]
-				corps:SetAttribute("Arme", place) -- la vue à la première personne la reprend
-			end
-			local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
-			p.CFrame = corps.RightHand.CFrame * place
-			w.Part0, w.Part1, w.Parent = corps.RightHand, p, p
-			p.Parent = hache
 		end
 	end
 end

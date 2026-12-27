@@ -2067,7 +2067,7 @@ local noirSeul = cadre(ecranGui("Noir", 21, true), { Size = UDim2.fromScale(1, 1
 local function noircir(oui)
 	noirSeul.BackgroundTransparency = oui and 0 or 1
 end
-function EFFETS.roulette(d)
+function EFFETS.roulette(d, passe)
 	local P, L, H = UI.P, 150, 196
 	local toile = cadre(noirSeul, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 	UI.adapter(toile)
@@ -2108,7 +2108,11 @@ function EFFETS.roulette(d)
 			son(SONS.clic, 0.25, 0.7 + 0.5 * (1 - u))
 		end
 		task.wait()
-	until u >= 1 or not enPartie()
+	until u >= 1 or not enPartie() or passe.fait
+	if passe.fait then
+		toile:Destroy()
+		return
+	end
 	son(SONS.stinger, 0.7, 0.8)
 	local elu = cartes[but_]
 	elu.ZIndex, elu.UIStroke.Color, elu.UIStroke.Thickness = 3, P.ROUGE, 3
@@ -2123,17 +2127,18 @@ function EFFETS.roulette(d)
 end
 function EFFETS.role(nom, objectif, d)
 	voile.BackgroundTransparency, noirSeul.BackgroundTransparency = 1, 0
+	local passe = UI.passable()
 	local ok, erreur = pcall(function()
 		if d and enPartie() then
-			EFFETS.roulette(d)
+			EFFETS.roulette(d, passe)
 			local g = d.gens[d.choisi]
 			local homme, bete = corps and corps:FindFirstChild("raton1"), corps and corps:FindFirstChild(UI.chasseur())
-			if homme and bete and enPartie() then
+			if homme and bete and enPartie() and not passe.fait then
 				local dit = UI.graver(texte(noirSeul.Parent, g[1] == joueur.UserId and "Tu es le chasseur" or g[2] .. " est le chasseur", UDim2.fromScale(0.8, 0.06), UDim2.fromScale(0.1, 0.86), 34, UI.P.TEXTE), 1)
 				dit.ZIndex = 3
 				UI.mue(noircir, homme, bete, SONS, CONFIG.Frayeurs, function()
 					secousse = 1
-				end)
+				end, passe)
 				dit:Destroy()
 			end
 		end
@@ -2141,6 +2146,7 @@ function EFFETS.role(nom, objectif, d)
 	if not ok then
 		warn("Roulette : " .. tostring(erreur))
 	end
+	passe.finir()
 	noirSeul:ClearAllChildren()
 	noirSeul.BackgroundTransparency = 0
 	local moi = role() == "proprio"
@@ -2370,6 +2376,7 @@ function UI.trembler(force)
 	secousse = math.max(secousse, force)
 end
 function EFFETS.attrape(proprio, debout, genre)
+	UI.captureA = os.clock() -- le HUD le lit : la vraie scène est lancée, qu'il ne la couvre pas
 	voile.BackgroundTransparency = 1 -- le noir de la scène n'appartient qu'à elle : un fondu ou un flash en cours ne peut plus la recouvrir
 	noirSeul:ClearAllChildren()
 	noircir(true)
@@ -2389,6 +2396,7 @@ function EFFETS.attrape(proprio, debout, genre)
 	end)
 	local s = fait and UI.scene or {}
 	warn(string.format("Capture : %s, corps %s, %d images, chasseur %s, caméra %s, erreur %s", fait and joue and "scène" or "secours", UI.entier(d) and "entier" or source and "portrait" or "absent", s.images or 0, tostring(s.corps), tostring(s.camera), tostring(not fait and joue or s.erreur or "aucune")))
+	UI.bilan = CONFIG.Version:match("^%S+") .. (fait and joue and " vraie" or " secours") .. " " .. (UI.entier(d) and "entier" or "portrait") .. " " .. (s.images or 0) .. (fait and not s.erreur and "" or " " .. tostring(not fait and joue or s.erreur):sub(-70))
 	if not (fait and joue) then
 		UI.happe = nil
 		noircir(true)
@@ -2397,8 +2405,14 @@ function EFFETS.attrape(proprio, debout, genre)
 	if not enPartie() then
 		sens.basculer() -- la partie s'est finie pendant ce temps : la lumière du hall, pas celle de la maison
 	end
-	UI.taire(0.75)
-	UI.adieu()
+	if not UI.passee then
+		UI.taire(0.75)
+		UI.adieu()
+	end
+	UI.passee = nil
+	while os.clock() < UI.captureA + 4.2 do -- le serveur n'écoute pas avant
+		task.wait()
+	end
 	action:FireServer("vu") -- le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après. S'il lui reste une vie, l'écran « Tu es mort » (Hud) passe devant
 	local t = os.clock() + CONFIG.TempsMort + 4
 	while os.clock() < t and enPartie() and joueur:GetAttribute("Statut") ~= "actif" do
@@ -2459,6 +2473,7 @@ effet.OnClientEvent:Connect(function(nom, ...)
 		EFFETS[nom](...)
 	end
 end)
+UI.pret = true -- la capture sait se jouer. Avant, c'était à la dernière ligne : tant qu'elle n'était pas passée, le secours du HUD couvrait la vraie scène
 
 ---------------------------------------------------------------- Place ou partie : on bascule tout l'écran d'un coup
 
@@ -3375,4 +3390,3 @@ do
 end
 
 basculer()
-UI.pret = true -- arrivé au bout : sans cela, le HUD joue lui-même le jumpscare (« Client arrêté »)

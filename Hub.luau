@@ -2577,6 +2577,7 @@ end
 
 -- La tête de chacun : celle de son avatar Roblox, avec ses cheveux et ce qu'il porte sur la tête, posée sur la combinaison. Les copains de l'ordinateur gardent la tête sculptée, comme un joueur dont l'avatar n'arrive pas.
 local HAUT_TETE, MENTON = 0.9, 1.57 -- toutes ramenées à la même hauteur ; le bas de la tête, au-dessus de la racine
+local TEINT = Color3.fromRGB(186, 180, 176) -- ce que la pénombre laisse d'une peau
 function survivants.demander(joueur) -- rend vrai si la tête est prête
 	local Players = game:GetService("Players")
 	for essai = 1, 3 do
@@ -2594,15 +2595,21 @@ function survivants.demander(joueur) -- rend vrai si la tête est prête
 			end
 			for p, c in garde do
 				for _, x in p:GetDescendants() do -- ni articulation, ni script : seulement ce qui se voit, et FaceControls
-					if x:IsA("JointInstance") or x:IsA("Constraint") or x:IsA("WeldConstraint") or x:IsA("Attachment") or x:IsA("LuaSourceContainer") then
+					if x:IsA("JointInstance") or x:IsA("Constraint") or x:IsA("WeldConstraint") or x:IsA("Attachment") or x:IsA("LuaSourceContainer") or x:IsA("Light") or x:IsA("Highlight") or x:IsA("ParticleEmitter") or x:IsA("Sparkles") or x:IsA("Fire") then
 						x:Destroy()
+					elseif x:IsA("SurfaceAppearance") then -- un visage n'éclaire pas : ni lueur, ni blanc pur sous les lustres
+						x.EmissiveStrength, x.Color = 0, TEINT
+					elseif x:IsA("Decal") then
+						x.Color3 = TEINT
 					end
 				end
+				p.Material, p.Reflectance = p.Material == Enum.Material.Neon and Enum.Material.SmoothPlastic or p.Material, 0
+				p.Color = Color3.new(p.Color.R * TEINT.R, p.Color.G * TEINT.G, p.Color.B * TEINT.B)
 				p.Name = p == tete and "TeteAvatar" or "PorteTete"
 				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, false, true
 				p.CFrame, p.Parent = c, m
 			end
-			tete.Color = d.HeadColor
+			tete.Color = Color3.new(d.HeadColor.R * TEINT.R, d.HeadColor.G * TEINT.G, d.HeadColor.B * TEINT.B)
 			m.PrimaryPart = tete
 			m:ScaleTo(math.clamp(HAUT_TETE / tete.Size.Y, 0.4, 1.6))
 			a:Destroy()

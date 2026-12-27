@@ -487,18 +487,16 @@ end
 function UI.passer(encore, action)
 	local gui = UI.ecran("Passer", 21)
 	UI.adapter(gui)
-	local dit = UI.texte(gui, "Saute pour passer", UDim2.fromOffset(300, 26), UDim2.new(0.5, -150, 0, 44), 19, C.OS, UI.CORPS)
-	local saut = game:GetService("UserInputService").JumpRequest:Connect(function()
-		if UI.lu(dit) ~= "On attend les autres…" then
-			dit.Text = "On attend les autres…"
-			action:FireServer("passer")
-		end
+	local dit = UI.texte(gui, "", UDim2.fromOffset(300, 26), UDim2.new(1, -330, 1, -60), 19, C.OS, UI.CORPS)
+	local passe = UI.passable(function()
+		dit.Text = "On attend les autres…"
+		action:FireServer("passer")
 	end)
 	local lien
 	lien = game:GetService("RunService").Heartbeat:Connect(function()
 		if not encore() then
 			lien:Disconnect()
-			saut:Disconnect()
+			passe.finir()
 			gui:Destroy()
 		end
 	end)
@@ -915,6 +913,14 @@ function UI.image(parent, nom, taille, position, ancre, teinte)
 			if l.Parent and l.IsLoaded == false and not vues[nom] then
 				muettes = next(vues) == nil
 				relais = secourir(l, nom)
+				while relais and l.Parent do -- dès que la vraie image est là, sa doublure s'en va : jamais les deux
+					if l.IsLoaded then
+						vues[nom], muettes = true, false
+						relais:Destroy()
+						relais = nil
+					end
+					task.wait(0.1)
+				end
 			end
 		end)
 	end
@@ -1112,7 +1118,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 	vue:SetAttribute("Article", skin and skin.id or typeof(modele) == "string" and modele or nil) -- pour s'y retrouver, et pour les aperçus hors de Roblox
 	local mine = UI.mine -- l'expression demandée, pour ce portrait seulement
 	UI.mine = nil
-	task.spawn(function()
+	task.defer(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
 		local porte = modele == "raton1" and not (skin and skin.slot ~= "combinaison") and Players.LocalPlayer.Character
 		porte = porte and porte:FindFirstChild("Deguisement")
@@ -1149,7 +1155,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 		if mine then
 			Catalogue.grimacer(m, mine)
 		end
-		m:PivotTo(CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or -22), 0)) -- un sac se regarde de dos
+		m:PivotTo(CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or vue:GetAttribute("Face") and 0 or -22), 0)) -- un sac se regarde de dos ; un jumpscare, de face
 		m.Parent = vue
 		local vise
 		if distance then
@@ -1575,6 +1581,7 @@ function UI.surgir(parent, qui, sons, f, secouer)
 	-- Une vignette 3D : ni caméra, ni lumière du jeu, ni image envoyée. Rien ne peut la cacher.
 	local fond = cadre(parent, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(5, 4, 7), ZIndex = 5 })
 	local relief = UI.portrait(fond, qui == "cerf" and "chasseur" or qui, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), 5)
+	relief:SetAttribute("Face", true)
 	relief.AnchorPoint, relief.ZIndex, relief.Ambient, relief.LightColor = Vector2.new(0.5, 0.5), 6, rgb(48, 44, 58), rgb(214, 206, 196)
 	local t0, doux = os.clock(), not UI.secousses
 	repeat
@@ -2004,7 +2011,7 @@ local function plateau(qui)
 	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
 	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(15, 14, 20), rgb(15, 14, 20), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend
 	for _, g in ecran:GetChildren() do -- ni temps, ni poche : rien entre lui et toi
-		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" and g.Name ~= "Noir" and g.Name ~= "Journal" then
+		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" and g.Name ~= "Noir" and g.Name ~= "Journal" and g.Name ~= "Passage" and g.Name ~= "Secours" then
 			cachees[g], g.Enabled = true, false
 		end
 	end
@@ -2131,7 +2138,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				t = os.clock() - t0
 				horloge += 0.016
 				mouvement(math.clamp(t / pas.d, 0, 1), t)
-			until os.clock() - t0 >= pas.d
+			until os.clock() - t0 >= pas.d or pas.passe and pas.passe.fait
 		end
 		-- Une répétition dans le noir, tous visages allumés : la carte graphique les a déjà quand il apparaît.
 		rideau(true)
@@ -2276,7 +2283,9 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		end)
 		-- De profil dans le couloir : lui d'un côté, le raton de l'autre, à bout de bras. Emporté, au contraire : il recule vers le fond.
 		local pieds = genre == "ombre" and SCENE * CFrame.new(-0.4, 0, 13) or SCENE * CFrame.new(2.7, 0, 9.5) * T(0, 116)
-		jouer({ d = M.film, lampe = 2.2, fond = 1 }, function(u, t)
+		local passe = UI.passable() -- la peur, non ; la suite, si
+		P.passe = passe
+		jouer({ d = M.film, lampe = 2.2, fond = 1, passe = passe }, function(u, t)
 			local pose, leve, ouvre = M.corps(t, { genre = double:GetAttribute("Chasseur") })
 			UI.visage(visages, ouvre)
 			bouger(pieds, pose, leve, 2 + 34 * ouvre)
@@ -2311,9 +2320,41 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		UI.scene.erreur = tostring(erreur)
 	end
 	rideau(true) -- noir. On rend la lumière, l'écran et la caméra
+	UI.passee = P.passe ~= nil and P.passe.fait
+	if P.passe then
+		P.passe.finir()
+	end
 	double:Destroy()
 	P.rendre()
 	return ok
+end
+-- « Passer », en bas à droite, touche F : pour la roulette, la transformation, la mise à mort et la fête. Rend { fait, finir }.
+function UI.passable(surClic)
+	local gui, etat = UI.ecran("Passage", 99), { fait = false }
+	UI.adapter(gui, 0.6)
+	local b
+	local function passer()
+		if not etat.fait then
+			etat.fait = true
+			b.Visible = false
+			if surClic then
+				surClic()
+			end
+		end
+	end
+	b = UI.bouton(gui, "Passer", UI.V.GRIS, UDim2.fromOffset(150, 44), UDim2.new(1, -176, 1, -70), passer)
+	b.Modal = true -- en première personne, la souris est tenue : ce bouton la rend
+	UI.touche(b, "F", UDim2.new(1, -20, 0.5, -1))
+	local lien = UserInputService.InputBegan:Connect(function(i, pris)
+		if not pris and i.KeyCode == Enum.KeyCode.F then
+			passer()
+		end
+	end)
+	function etat.finir()
+		lien:Disconnect()
+		gui:Destroy()
+	end
+	return etat
 end
 -- Le début d'une partie : au fond du couloir, à contre-jour, quelqu'un. Trois craquements, il se tord ; la lumière saute ; ce n'est plus quelqu'un.
 local TORSIONS = {
@@ -2321,7 +2362,7 @@ local TORSIONS = {
 	{ Waist = T(36, 0, 10), Neck = T(48, 24, 0), LeftShoulder = T(-34, 0, -74), RightShoulder = T(-22, 0, 82), LeftElbow = T(96), RightElbow = T(-8, 0, 60), LeftHip = T(-12), RightHip = T(20), RightKnee = T(-46) },
 	{ Waist = T(-24, 40, 16), Neck = T(8, -78, 30), LeftShoulder = T(138, 0, -24), RightShoulder = T(-44, 0, 58), LeftElbow = T(128), RightElbow = T(84), LeftHip = T(34, 0, -16), LeftKnee = T(-70), RightHip = T(-6), RightKnee = T(-20) },
 }
-function UI.mue(rideau, homme, monstre, sons, f, secouer)
+function UI.mue(rideau, homme, monstre, sons, f, secouer, passe)
 	local qui, doux, camera = monstre:GetAttribute("Chasseur") or "cerf", not UI.secousses, workspace.CurrentCamera
 	local P = plateau(qui)
 	local function acteur(source)
@@ -2431,7 +2472,7 @@ function UI.mue(rideau, homme, monstre, sons, f, secouer)
 			end
 			task.wait()
 			P.tenue()
-		until t > 3.7
+		until t > 3.7 or passe and passe.fait
 		rideau(true)
 	end)
 	P.rendre()

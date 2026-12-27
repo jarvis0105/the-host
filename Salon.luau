@@ -2165,13 +2165,16 @@ return function(o)
 	function S.sculpte(nom)
 		return PROPS[nom]
 	end
-	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true, balustrade_bois = true, papier_bleu = true, papier_bleu_linteau = true, enduit_creme = true, enduit_creme_linteau = true, lambris_sombre = true, lambris_creme = true, tapis_rosace = true } -- CONFIG.agrandir les allonge avec le mur
+	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true, balustrade_bois = true, papier_bleu = true, papier_bleu_linteau = true, enduit_creme = true, enduit_creme_linteau = true, lambris_sombre = true, lambris_creme = true, tapis_rosace = true, mur_gris = true, mur_blond = true, mur_damas = true } -- CONFIG.agrandir les allonge avec le mur
 	-- Le manoir a trois visages, un par architecture : les mêmes places, d'autres matières (lot « manoir », outils/meubles/manoir.py).
 	local TENUES = {
 		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat" },
 		bibliotheque = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_creme", tapis = "tapis_rosace", applique_bois = "applique_abat" },
 		reception = { enduit = "enduit_creme", linteau = "enduit_creme_linteau", canape = "canape_vert" },
 	}
+	for nom, q in { nef = { "gris", "arcature_grise", "pilier_gris", "sol_damier", "chemin_royal", "croisee_grise" }, cloitre = { "blond", "arcature_blonde", "pilier_blond", "sol_dalles", "chemin_nuit", "croisee_blonde" }, colonnes = { "damas", "lambris_gothique", "pilier_noir", "sol_noir", "chemin_royal" } } do -- le château, de même (outils/meubles/chateau.py)
+		TENUES[nom] = { enduit = "mur_" .. q[1], linteau = "mur_" .. q[1] .. "_linteau", lambris = q[2], poteau = q[3], sol = q[4], chemin = q[5], croisee = q[6] }
+	end
 	local tenue = {}
 	local function habit(nom) -- la version de ce manoir, si elle existe
 		return PROPS[tenue[nom] or ""] and tenue[nom] or nom
@@ -2562,7 +2565,7 @@ return function(o)
 		end
 	end
 	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
-		tenue = id == "manoir" and TENUES[maison.plan] or {}
+		tenue = TENUES[maison.plan] or {}
 		if not next(PROPS) then
 			return
 		end
@@ -2607,6 +2610,7 @@ return function(o)
 		lire(CONFIG.Dehors3D, PROPS, "Dehors")
 		lire(CONFIG.Cadres3D, PROPS, "Cadres")
 		lire(CONFIG.Manoir3D, PROPS, "Manoir")
+		lire(CONFIG.Chateau3D, PROPS, "Château")
 		lire(CONFIG.Piece3D, PROPS, "Pièces")
 		propsPrets = true
 		for _, f in enAttente do
@@ -3207,6 +3211,99 @@ return function(o)
 			end
 		end
 	end
+	-- Le château : la pierre (ou le damas) sur chaque mur, son soubassement, son sol, le long tapis, et ce que porte le plafond. Après l'agrandissement, comme le reste.
+	function S.empierrer(maison, o)
+		local d, plan = maison.dossier, maison.plan
+		local BOIS, PIERRE = C(48, 32, 26), plan == "cloitre" and C(126, 112, 88) or C(88, 88, 96)
+		for n, p in d:GetChildren() do
+			if n % 300 == 0 then
+				task.wait()
+			end
+			if not p:IsA("BasePart") or p.Name == "Sculpte" or p.Name == "Rempart" then
+				continue
+			end
+			local q, s, nom = p.Position, p.Size, p.Name
+			local dedans = math.abs(q.X) < 64 and q.Z > -113.5 and q.Z < 57.5 and q.Y > -0.5 and q.Y < 27
+			if not dedans then
+				continue
+			end
+			if nom == "PapierPeint" then
+				p:Destroy() -- la pierre passe devant
+			elseif nom == "Mur" and p.Transparency < 1 and q.Y > 1 and math.min(s.X, s.Z) < 1.3 and math.max(s.X, s.Z) > 1.5 and s.Y > 2 then
+				for _, sens in { -1, 1 } do
+					local v = s.X > s.Z and V(0, 0, sens) or V(sens, 0, 0)
+					local loin = q + v * 3
+					if math.abs(loin.X) < 63.5 and loin.Z > -112.5 and loin.Z < 57 then -- pas le côté du jardin
+						local long = math.max(s.X, s.Z)
+						local cf = CFrame.lookAlong(q + v * (math.min(s.X, s.Z) / 2 + 0.11) - V(0, s.Y / 2, 0), -v)
+						if s.Y > 6 then
+							poserPiece("enduit", cf, V(long / 9.333, s.Y / 12, 1), d)
+							if q.Y < 13 then
+								local nb = math.max(1, math.round(long / 4.667))
+								for k = 1, nb do
+									poserPiece("lambris", cf * CFrame.new((k - 0.5) * long / nb - long / 2, 0, 0.1), V(long / nb / 4.667, 1, 1), d)
+								end
+							end
+						else
+							poserPiece("linteau", cf, V(long / 8.2, s.Y / 3.4, 1), d)
+						end
+					end
+				end
+			elseif nom == "Lambris" or nom == "Plinthe" or nom == "Moulure" then
+				if s.Y < 2.6 and q.Y < 6 then
+					p:Destroy() -- l'ancien soubassement, dessous
+				else
+					p.Color, p.Material = PIERRE, M.Slate
+				end
+			elseif nom == "Sol" and q.Y < 2 and s.X * s.Z > 200 then
+				poserPiece("sol", CFrame.new(q + V(0, s.Y / 2 + 0.03, 0)), V(s.X / 42, 1, s.Z / 42), d)
+			elseif (nom == "Plafond" or nom == "PlafondEtage") and s.X * s.Z > 60 then
+				for _, t in p:GetChildren() do
+					if t:IsA("Texture") then
+						t:Destroy()
+					end
+				end
+				local pierre = PROPS[tenue.croisee or ""] ~= nil
+				p.Color, p.Material = pierre and PIERRE or C(58, 16, 20), pierre and M.Slate or M.Plaster
+				if nom == "Plafond" and q.Y > 11 and q.Y < 15 then
+					local nx, nz = math.max(1, math.round(s.X / 14)), math.max(1, math.round(s.Z / 14))
+					for i = 1, nx do
+						for k = 1, nz do
+							local c = q + V((i - 0.5) / nx * s.X - s.X / 2, -s.Y / 2, (k - 0.5) / nz * s.Z - s.Z / 2)
+							if pierre then
+								poserPiece("croisee", CFrame.new(c), V(s.X / nx / 14, 1, s.Z / nz / 14), d)
+							else -- des caissons de chêne sur fond rouge
+								for _, t in { V(s.X / nx, 0.6, 0.9), V(0.9, 0.7, s.Z / nz) } do
+									local b = o.bloc(d, t, c + V(t.X > t.Z and 0 or -s.X / nx / 2, -t.Y / 2, t.X > t.Z and -s.Z / nz / 2 or 0), BOIS, M.Wood, "Caisson")
+									b.CanCollide, b.CastShadow = false, false
+								end
+							end
+						end
+					end
+				end
+			elseif nom == "Poutre" and not p.CanCollide and q.Y < 14 then
+				p:Destroy()
+			elseif (p.Material == M.Carpet or p.Material == M.Fabric) and s.Y < 0.2 and q.Y < 1.6 and s.Z > 20 and s.X > 5 and s.X < 6.3 then -- le chemin d'un bout à l'autre
+				if p.Material == M.Carpet then
+					local nb = math.max(1, math.round(s.Z / 8))
+					for k = 1, nb do
+						poserPiece("chemin", CFrame.new(q + V(0, 0.03, (k - 0.5) * s.Z / nb - s.Z / 2)), V(1.15, 1, s.Z / nb / 8), d)
+					end
+				end
+				p:Destroy()
+			elseif nom == "Marche" then
+				p.Color, p.Material = PIERRE:Lerp(Color3.new(), 0.15), M.Slate
+			elseif (p.Material == M.Wood or p.Material == M.WoodPlanks) and p.Color.R > 0.24 and nom ~= "Porte" then
+				local joue = nom == "Salon" and q.Y > 10.5 and q.Y < 13 and PROPS[tenue.croisee or ""] ~= nil -- les solives de la galerie, sous une voûte : de la pierre aussi
+				p.Color, p.Material = joue and PIERRE or BOIS, joue and M.Slate or p.Material
+			end
+		end
+		for _, l in maison.lampes do -- la flamme éclaire sans tout repeindre en orange
+			l.teinte = C(255, 188, 122)
+			l.lumiere.Color = l.teinte
+			l.lumiere.Brightness *= 0.8
+		end
+	end
 	function S.garnir(maison, id, o)
 		if id == "backrooms" then
 			S.niveau(maison, o)
@@ -3282,9 +3379,9 @@ return function(o)
 				table.insert(maison.lampes, { part = feu, lumiere = o.lumiere(feu, 24, 1.5, C(255, 150, 74)), teinte = C(255, 150, 74) })
 			end
 		end
-		local tourne = id == "manoir" and PROPS.poteau
+		local tourne = PROPS[tenue.poteau or id == "manoir" and "poteau" or ""]
 		local function tourner(p) -- un poteau tourné, et de quoi s'y cogner
-			local q = o.bloc(d, V(1.7, 12, 1.7), p + V(0, 6, 0), C(54, 39, 32), M.Wood, "Colonne")
+			local q = o.bloc(d, id == "manoir" and V(1.7, 12, 1.7) or V(2, 12, 2), p + V(0, 6, 0), C(54, 39, 32), M.Wood, "Colonne")
 			q.Transparency, q.CastShadow = 1, false
 			poserPiece("poteau", CFrame.new(p), nil, d).CastShadow = true
 		end
@@ -3368,14 +3465,16 @@ return function(o)
 			if id == "manoir" and genre ~= "bain" and genre ~= "cuisine" and genre ~= "buanderie" then
 				poserPiece("tapis", CFrame.new(centre + V(0, 0.05, 0)), V((rx * 2 - 2.6) / 12, 0.6, (rz * 2 - 2.6) / 8), d)
 			elseif id == "chateau" and genre ~= "bain" and genre ~= "cuisine" and genre ~= "buanderie" then
-				for k, teinte in { C(132, 98, 44), C(34, 32, 74), C(132, 98, 44), C(40, 38, 84) } do -- un tapis de nuit, deux filets d'or, comme celui de la nef
+				for k, teinte in maison.plan == "cloitre" and { C(132, 98, 44), C(24, 28, 60), C(132, 98, 44), C(30, 36, 74) } or { C(132, 98, 44), C(62, 12, 18), C(132, 98, 44), C(84, 16, 22) } do -- un tapis de nuit, deux filets d'or, comme celui de la nef
 					local marge = ({ 0, 0.6, 2.2, 2.5 })[k]
 					local t = o.bloc(d, V(rx * 2 - 3 - marge * 2, 0.06 + k * 0.02, rz * 2 - 3 - marge * 2), centre + V(0, 0.03, 0), teinte, M.Carpet, "TapisDeSalle")
 					t.CanCollide, t.CastShadow = false, false
 				end
 			end
 		end
-		if tenue.enduit and PROPS[tenue.enduit] then -- les murs du couloir, restés en planches : le même papier, les mêmes boiseries, des deux côtés
+		if id == "chateau" and PROPS[tenue.enduit or ""] then
+			S.empierrer(maison, o)
+		elseif tenue.enduit and PROPS[tenue.enduit] then -- les murs du couloir, restés en planches : le même papier, les mêmes boiseries, des deux côtés
 			local faits = {}
 			for _, p in d:GetChildren() do
 				if p.Name == "Garniture" and p:IsA("BasePart") and p.Material == M.Neon then
@@ -3408,7 +3507,7 @@ return function(o)
 				end
 			end
 		end
-		if tourne and maison.plan ~= "reception" then -- le plafond : à caissons bleus au séjour, crème et lisse à la bibliothèque
+		if tourne and id == "manoir" and maison.plan ~= "reception" then -- le plafond : à caissons bleus au séjour, crème et lisse à la bibliothèque
 			local caissons = maison.plan == "sejour"
 			for _, p in d:GetChildren() do
 				if p.Name == "Plafond" and p:IsA("BasePart") and p.Position.Y > 11 and p.Position.Y < 15 and p.Size.X * p.Size.Z > 60 then
