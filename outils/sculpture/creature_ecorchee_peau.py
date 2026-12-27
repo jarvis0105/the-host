@@ -89,7 +89,7 @@ def peindre(nom,v,t,pose,T,n=None):
         C._J=(ch,pose,T_)
         with Pool(4) as po:return np.concatenate(po.map(C._bout,np.array_split(v+n*d,16)))/d
     if nom=='toile':
-        q=C.repos(v,T['tronc'],1);b=bruit(q*5,66);tr=np.sin((q[:,0]+q[:,2])*190)*np.sin(q[:,1]*190);cr=1-occ('toile',.03);return V(.050,.050,.058)*(1+.18*tr+.45*b+.25*bruit(q*23,67))[:,None]*(1-.55*ss(.0,.8,cr))[:,None],np.full(N,.9)
+        q=C.buste(v,T);b=bruit(q*5,66);tr=np.sin((q[:,0]+q[:,2])*190)*np.sin(q[:,1]*190);cr=1-occ('toile',.03);return V(.050,.050,.058)*(1+.18*tr+.45*b+.25*bruit(q*23,67))[:,None]*(1-.55*ss(.0,.8,cr))[:,None],np.full(N,.9)
     # les creux : sur le corps assemblé
     c1=1-occ('corps',.012);c2=1-occ('corps',.05);print('creux moyens',np.median(c1),np.median(c2));c1,c2=c1-MED[0],c2-MED[1];cr=np.clip(c1*2.0,-1,1);cr2=np.clip(c2*1.9,-1,1)
     cr3=1-occ('corps',.17);fin=1-occ('corps',-.055)
@@ -106,8 +106,8 @@ def valeur(a,q): # la lumière du corps : le visage et les mains clairs, le rest
     return np.full(len(q),dict(main=1.,cuisse=.38,tibia=.38,pied=.50)[a],F)
 def _paquet(ab): # les os proches de chaque point, fondus d'après leur distance
     pose,T,o,v,cr,cr2,cr3,fin=C._J;a_,b_=ab;v,cr,cr2,cr3,fin=v[a_:b_],cr[a_:b_],cr2[a_:b_],cr3[a_:b_],fin[a_:b_];S=np.zeros((len(v),5),F);tot=np.zeros(len(v),F)+1e-9
-    for os_n in T:
-        a=os_n if os_n in('tete','tronc') else os_n[:-1];s=1 if os_n[-1]!='G' else -1;q0=C.repos(v,T[os_n],s);lo,hi=C.BOITES[a];d=np.linalg.norm(np.maximum(np.maximum(V(*lo)-q0,q0-V(*hi)),0),axis=1)<.02
+    for os_n in[n for n in T if n not in("bassin","plie")]:
+        a=os_n if os_n in('tete','tronc') else os_n[:-1];s=1 if os_n[-1]!='G' else -1;q0=C.place(v,T,os_n,s);lo,hi=C.BOITES[a];d=np.linalg.norm(np.maximum(np.maximum(V(*lo)-q0,q0-V(*hi)),0),axis=1)<.02
         if not d.any():continue
         q0=q0[d];q=C.gauchir(q0,s);k=np.exp(-np.clip(C.os_(os_n,pose)[2](q),0,1)/.038)+1e-7;c,r=peau(a,q,cr[d],cr2[d],o);c=c*(1-C.NET*(1-valeur(a,q)))[:,None];S[d]+=np.column_stack([c,r,grain(a,q0+(0 if s>0 else 23.))])*k[:,None];tot[d]+=k
     S=S/tot[:,None];c=S[:,:3];f=(1-.75*C.NET)*ss(.12,.75,fin)*ss(.25,.6,c.mean(1));c=c*(1-f[:,None]*V(-.02,.22,.27)) # la lumière traverse ce qui est mince : oreilles, bouts de doigts, ailes du nez
