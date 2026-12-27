@@ -43,7 +43,7 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - **La même grille que l'ordinateur**, flèche de la camionnette comprise.
 
 ## Menus et hub
-- **L'écran du hall** ([image](../apercus/ecrans-90.jpg)), d'après la maquette du créateur : le milieu reste libre. En haut à gauche, la fiche (visage, nom, niveau, chance d'être le chasseur, pièces) et dessous rôle, « Être le prochain », cadeau. En haut au milieu, le vote sur trois photos et le temps. À droite, à mi-hauteur : Paramètres, Amis, Quitter, puis emotes, micro, pause en icônes. En bas : Boutique, Inventaire, Quêtes, et « Je suis prêt », le seul bouton ambre.
+- **L'écran du hall** ([image](../apercus/ecrans-91.jpg)), d'après la maquette du créateur : le milieu reste libre. En haut à gauche, la fiche sur une seule ligne (visage, nom, niveau, chance d'être le chasseur, pièces) ; un clic ouvre le rôle et la difficulté. En haut au milieu, le vote sur trois photos et le temps. À droite, à mi-hauteur : Paramètres, Amis, Quitter, puis emotes, micro, pause, cadeau en icônes. En bas : Boutique, Inventaire, Quêtes, et « Je suis prêt », le seul bouton ambre.
 - **La boutique** : une seule colonne de rayons qui défile ; l'article au milieu, grand, dans un rond de lumière dorée ; à droite, des vignettes de 58 px dont le contour dit la rareté, une coche verte sur ce qu'on possède ; « Acheter » plein, « Essayer » en simple contour.
 - La fenêtre : une carte sombre aux coins arrondis, bord fin. Composants dans `Interface.luau`, ne pas refaire un style dans un menu : `UI.carte`, `UI.contour`, `UI.regle`, `UI.jauge`, `UI.badge`, `UI.bouton`, `UI.choix`.
 - Un seul bouton ambre plein par écran, pour l'action principale. Ambre aussi pour ce qui est choisi, rouge pour le danger.
@@ -52,3 +52,5 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 
 ## À ne pas changer
 Centre libre, séparation nette des deux rôles ; en partie, la sobriété ; dans les menus, une police, des cartes sombres, une couleur d'action.
+
+**En partie, depuis la version 91** (remplace les emplacements décrits plus haut) : temps, état et survivants en haut au milieu ; sac, camionnette et fil à droite ; arc d'endurance en bas au milieu.

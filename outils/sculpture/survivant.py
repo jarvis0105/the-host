@@ -298,7 +298,8 @@ def apercu(f,tot): # APERCU=sortie.png : la planche, avec les quatre cartes ; PO
             maillage(n,q[0],q[1],q[2],q[3],m).parent=e
     S=bpy.context.scene;S.render.engine='CYCLES';S.cycles.samples=24;S.cycles.use_denoising=True;S.render.resolution_x,S.render.resolution_y=1600,800;S.view_settings.view_transform='AgX'
     w=bpy.data.worlds.new('w');S.world=w;w.use_nodes=True;w.node_tree.nodes['Background'].inputs[0].default_value=(.35,.4,.5,1);w.node_tree.nodes['Background'].inputs[1].default_value=.25
-    bpy.ops.mesh.primitive_plane_add(size=40,location=(0,0,-3))
+    if os.environ.get('SEUL'):S.render.film_transparent=True # SEUL=1 : sans sol ni fond, pour les vignettes des écrans
+    else:bpy.ops.mesh.primitive_plane_add(size=40,location=(0,0,-3))
     for p,e,c,t in(((-4,6,4),500,(1,.85,.65),3),((5,3,2),260,(.6,.75,1),3),((0,-6,5),300,(.7,.8,1),2)):l=bpy.data.lights.new('l','AREA');l.energy,l.color,l.size=e,c,t;o=bpy.data.objects.new('l',l);o.location=p;S.collection.objects.link(o);import mathutils;o.rotation_euler=(mathutils.Vector((0,0,0))-o.location).to_track_quat('-Z','Y').to_euler()
     c=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',c);S.collection.objects.link(o);S.camera=o
     if os.environ.get('GROS'):o.location=(0,4.6,1.2);c.lens=60;v=(0,0,1.25)

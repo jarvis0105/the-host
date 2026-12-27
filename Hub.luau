@@ -2,7 +2,7 @@
 -- Le hub : une seule grande salle de manoir, cent studs sur soixante-dix, trente de haut. On y arrive face au nord : la porte de la maison entre deux escaliers, la galerie et le vitrail au-dessus.
 -- À l'ouest la boutique, à l'est la garde-robe, les tâches et le classement, au sud le feu. Une statue par chasseur : on y vote pour son lieu. Rien d'autre : pas de bibelots.
 -- Les boîtes posées par `objet` laissent la place aux objets sculptés (Salon.habillerHall) et ne gardent que leurs collisions.
--- Le script Maison lui passe ses outils dans `o` ; renvoie { compte = l'étiquette au-dessus de la porte, classement = celle du panneau }.
+-- Le script Maison lui passe ses outils dans `o` ; renvoie { classement = l'étiquette du panneau }.
 local function place(o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local Cy, Bo, DEBOUT = Enum.PartType.Cylinder, Enum.PartType.Ball, CFrame.Angles(0, 0, math.rad(90))
@@ -28,7 +28,7 @@ local function place(o)
 	local function lueur(cf, portee, force, couleur, nom) -- une lumière sans lampe visible ; « LueurBougie » : le script Menu la fait trembler
 		local p = vu(V(0.3, 0.3, 0.3), cf, couleur or FLAMME, M.Neon)
 		p.Transparency = 1
-		o.lumiere(p, portee, force, couleur or FLAMME).Name = nom or "LueurBougie"
+		o.lumiere(p, portee, nom and force or force * 0.6, couleur or FLAMME).Name = nom or "LueurBougie" -- les flammes éclairent peu, la lune davantage
 		return p
 	end
 	-- Un objet sculpté, et sa boîte en attendant. `ailleurs` : les autres exemplaires. `leger` : sans collision.
@@ -193,12 +193,19 @@ local function place(o)
 		lueur(ici(s * 11, 9, MUR + 1.4), 18, 1.1)
 	end
 	statue("intrus", "Sneak", nil, ici(5.6, 0.3, MUR + 4.4, 150), 1.15, "videuse")
-	local compte = ecriteau(ici(0, GAL - 2.4, BORD + 0.5), 17, 2.5, "", 84)
-	for _, s in { -1, 1 } do
-		vu(V(0.12, 1.6, 0.12), ici(s * 7, GAL - 0.9, BORD + 0.5), LAITON, M.Metal)
+	for x = -1, 1 do -- la lune traverse le vitrail : trois rais froids jusqu'au tapis
+		local source = vu(V(0.2, 0.2, 0.2), ici(x * 4, 22 - math.abs(x) * 3, -P + 1.4), C(150, 176, 236), M.Neon)
+		source.Transparency = 1
+		local haut_, bas_, rai = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+		haut_.Parent, bas_.Parent = source, source
+		bas_.WorldPosition = ici(x * 9, 0.5, -4 + math.abs(x) * 3).Position
+		rai.Attachment0, rai.Attachment1, rai.Width0, rai.Width1, rai.FaceCamera, rai.Segments = haut_, bas_, 3.4, 9, true, 2
+		rai.LightEmission, rai.LightInfluence, rai.Color = 1, 0, ColorSequence.new(C(150, 176, 236))
+		rai.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.78), NumberSequenceKeypoint.new(0.5, 0.9), NumberSequenceKeypoint.new(1, 1) })
+		rai.Parent = source
 	end
 	objet("hub_vitrail", ici(0, GAL + 3.2, -P + 0.4), V(1.7, 1.5, 1), V(13.6, 15, 0.5), C(74, 98, 156), nil, true)
-	lueur(ici(0, 20, -P + 4), 34, 1.5, C(126, 146, 226), "LueurLune")
+	lueur(ici(0, 20, -P + 5), 46, 2.6, C(140, 164, 232), "LueurLune")
 	for _, q in { { -22, "nuit", 8.2 }, { -39, "chasse", 8.2 }, { 22, "stanczyk", 8.2 }, { 39, "chevalier", 9.2 } } do
 		peinture(ici(q[1], GAL + 9, -P + 0.6), q[2], q[3])
 	end
@@ -350,7 +357,7 @@ local function place(o)
 	end
 	d.Parent = o.decor
 	o.habiller(groupes, d, o)
-	return { compte = compte, classement = classement }
+	return { classement = classement }
 end
 
 ---------------------------------------------------------------- Le kit de meubles de la maison : des blocs simples, des détails qui se voient de loin

@@ -1637,7 +1637,7 @@ C.Articles = {
 	{ id = "ticket", onglet = "pratique", nom = "Rôle : le chasseur", prix = 400, conso = true, effet = "Tu es le chasseur à la prochaine partie" },
 }
 -- Rareté : seulement l'allure et le prix, jamais un avantage. Les consommables n'en ont pas.
-C.Raretes = { { "COMMUN", rgb(150, 146, 156) }, { "RARE", rgb(74, 140, 214) }, { "ÉPIQUE", rgb(160, 84, 255) }, { "LÉGENDAIRE", rgb(255, 184, 74) } }
+C.Raretes = { { "COMMUN", rgb(150, 150, 154) }, { "RARE", rgb(98, 144, 196) }, { "ÉPIQUE", rgb(148, 112, 198) }, { "MYTHIQUE", rgb(208, 108, 100) } }
 function C.rarete(a)
 	return not a.conso and C.Raretes[a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
 end

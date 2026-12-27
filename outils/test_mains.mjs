@@ -1,4 +1,4 @@
-// test_mains.mjs : ce que le voleur voit de lui : rien au calme, ses deux mains en courant ou quand il a peur, l'objet à lancer ; et rien quand il est caché. SCULPTURES=1. Écrit ecrans/S_mains_<cas>.json pour scenes.py (caméra à l'origine).
+// test_mains.mjs : ce que le voleur voit de lui : ses deux mains, basses au calme, hautes en courant ou quand il a peur, l'objet à lancer ; et rien quand il est caché. SCULPTURES=1. Écrit ecrans/S_mains_<cas>.json pour scenes.py (caméra à l'origine).
 import fs from"fs";import*as M from"./monde.mjs";import{assembler}from"./acteurs.mjs";let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));const Q="cerf",R="Carry";
 s+=`\ndo local p = Instance.new("Model") p.Name, p.Parent = "Moi", workspace local d = Instance.new("Folder") d.Name, d.Parent = "Deguisement", p local c = creerCorps("${R?"intrus":"proprio"}", ${R?`"${R}"`:1}, {}, nil, ${R?"nil":`"${Q}"`}) c.Parent = d end\n`;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);const g=await import("./gui.mjs");
@@ -12,7 +12,7 @@ let faux=0;const dire=(ok,m)=>{console.log(ok?"ok":"<<< ECART",m);if(!ok){faux++
 g.joueur.SetAttribute("Statut","actif");g.joueur.SetAttribute("Manche",M.G.t.Color3.fromRGB(104,102,110));g.joueur.SetAttribute("Gants",M.G.t.Color3.fromRGB(66,57,60));g.joueur.SetAttribute("Role",undefined);g.joueur.SetAttribute("Role","intrus");
 const voir=(cas,v=0)=>{hr.pr.AssemblyLinearVelocity=new V(0,0,-v);for(let i=0;i<50;i++){T+=1/60;cam.pr.CFrame=new M.CF(new V(0,0,0));image(1/60)}const inv=cam.pr.CFrame.Inverse(),l=[];for(const x of cam.desc())if(x.pr.Size&&x.pr.CFrame&&(x.pr.Transparency??0)<1){const q=inv.mul(x.pr.CFrame);l.push({n:x.pr.Name,g:x.pr.Maille,s:[x.pr.Size.X,x.pr.Size.Y,x.pr.Size.Z],p:[q.p.X,q.p.Y,q.p.Z],r:q.r,c:[x.pr.Color.R,x.pr.Color.G,x.pr.Color.B],f:x.pr.Shape?.Name||"Block",m:x.pr.Material?.Name||"",w:0})}fs.writeFileSync(`ecrans/S_mains_${cas}.json`,JSON.stringify(l));return l};
 const noms=l=>new Set(l.map(x=>x.g?.startsWith("survivant")?x.g.split("/")[1].split("_")[0]:x.g?x.g.split("/")[1]:x.n)),deux=l=>["LeftHand","RightHand","LeftLowerArm","RightLowerArm"].every(k=>noms(l).has(k));
-const a=voir("calme");dire(!a.length,"au calme : les mains sont basses, aucune lampe ("+a.length+" pièces)");
+const a=voir("calme");dire(deux(a)&&!noms(a).has("Lampe"),"au calme : les deux mains en bas, aucune lampe ("+a.length+" pièces)");
 g.joueur.SetAttribute("Frisson",1);const b=voir("peur");dire(deux(b),"il a peur : les deux mains sous le menton");g.joueur.SetAttribute("Frisson",undefined);
 g.joueur.SetAttribute("Projectile","Vase");const c=voir("vase");dire(noms(c).has("RightHand")&&c.length>2,"un vase : la main droite dessous");g.joueur.SetAttribute("Projectile",undefined);
 const d=voir("course",20);dire(deux(d)&&!noms(d).has("Lampe"),"il court : les deux mains, sans lampe");

@@ -953,13 +953,15 @@ local function image(dt)
 		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
 	end
 	local court = r == "intrus" and dedans and v > 10
-	-- Les pattes se voient quand il court, qu'il a peur ou qu'il porte.
+	-- Ses mains, toujours en bas de l'image ; elles montent quand il court, qu'il a peur ou qu'il porte.
 	local b = math.sin(temps)
+	local calme = r == "intrus" and dedans and not cache and joueur:GetAttribute("Statut") == "actif"
+	local marche = math.min(v / 16, 1) * 0.1
 	coup = math.min(coup + dt / (r == "proprio" and CONFIG.ElanFrappe + 0.29 or 0.45), 1)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
 	local effort = porte and math.sin(temps * 0.5) * 0.06 or 0
-	poingGauche(porte and tenue * CFrame.new(-1.35, -1.35 + effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(-14), 0) or effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or nil)
-	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or nil)
+	poingGauche(porte and tenue * CFrame.new(-1.35, -1.35 + effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(-14), 0) or effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.3, -1.5 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil)
+	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.3, -1.5 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local e = CONFIG.ElanFrappe
 		local t = coup * (e + 0.29)
@@ -2870,7 +2872,7 @@ local function basculer()
 		cible = nil
 		regarder(nil)
 	end
-	animer(filtre, 0.8, voit and { TintColor = lieu == "chateau" and rgb(248, 241, 244) or rgb(255, 240, 216), Contrast = lieu == "chateau" and 0.14 or 0.22, Saturation = lieu == "backrooms" and 0.06 or 0.2 } or { TintColor = Color3.new(1, 1, 1), Contrast = 0, Saturation = 0 })
+	animer(filtre, 0.8, voit and { TintColor = lieu == "chateau" and rgb(248, 241, 244) or rgb(255, 240, 216), Contrast = lieu == "chateau" and 0.14 or 0.22, Saturation = lieu == "backrooms" and 0.06 or 0.2 } or { TintColor = rgb(200, 214, 246), Contrast = 0.14, Saturation = -0.42 }) -- au hall : froid, éteint, plus sombre
 	majMusique()
 	majTactile()
 end

@@ -914,12 +914,23 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 			local cf, t = m:GetBoundingBox()
 			vise, distance = cf.Position, math.max(t.X, t.Y, t.Z) * 1.6 -- champ de 40° : le corps entier et un peu d'air
 		end
+		if tourne and not (skin and skin.slot == "arme") then -- un piédestal sous ses pieds, cerclé d'ambre
+			local cf, t = m:GetBoundingBox()
+			local large = math.clamp(math.min(t.X, t.Z) * 1.7, 4, 6)
+			for _, q in { { large, 0.34, 0.17, UI.P.SURVOL, Enum.Material.Metal }, { large + 0.14, 0.07, 0.1, UI.P.AMBRE, Enum.Material.Neon }, { large + 1, 0.3, 0.49, UI.P.CARTE, Enum.Material.Metal } } do
+				local p = Instance.new("Part")
+				p.Shape, p.Anchored, p.Size, p.Color, p.Material = Enum.PartType.Cylinder, true, Vector3.new(q[2], q[1], q[1]), q[4], q[5]
+				p.CFrame, p.Parent = CFrame.new(cf.Position - Vector3.new(0, t.Y / 2 + q[3], 0)) * CFrame.Angles(0, 0, math.pi / 2), vue
+			end
+			vise -= Vector3.new(0, 0.25, 0)
+			distance *= 1.06
+		end
 		local cam = Instance.new("Camera")
 		cam.FieldOfView, cam.CFrame, cam.Parent = 40, CFrame.lookAt(vise - Vector3.new(0, 0, distance), vise), vue
 		vue.CurrentCamera = cam
 		while tourne and vue.Parent do -- la caméra tourne autour du personnage : une seule valeur à changer par image
 			local tour = CFrame.Angles(0, os.clock() * 0.22, 0) -- un tour en une demi-minute
-			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, 0, -distance), Vector3.zero)
+			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, distance * 0.1, -distance), Vector3.zero)
 			vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
 			task.wait()
 		end

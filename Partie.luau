@@ -1890,6 +1890,17 @@ return function(o)
 				P.plans.dehors(maison, id, o)
 				P.plans.sonner(maison, id)
 			end
+			for k = #maison.armoires, 1, -1 do -- le lit ou la baignoire a pu partir : on ne se cache pas sous du vide
+				local cache, la = maison.armoires[k], false
+				if cache:GetAttribute("Dedans") then
+					for _, x in maison.dossier:GetChildren() do
+						la = la or x:IsA("Model") and (x.Name:find("^Lit") or x.Name:find("^Baignoire")) and ((x:GetAttribute("Repere") or x:GetPivot()).Position - cache.Position).Magnitude < 7
+					end
+					if not la then
+						table.remove(maison.armoires, k):Destroy()
+					end
+				end
+			end
 			CONFIG.agrandir(maison.dossier)
 			for _, l in maison.lampes do
 				l.lumiere.Range = math.min(l.lumiere.Range * 1.18, 60)

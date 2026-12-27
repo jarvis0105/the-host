@@ -884,7 +884,13 @@ do
 		assert(n_changes >= (lieu == "backrooms" and 1 or 4), lieu .. " : " .. n_changes .. " meubles à lui")
 		local bains_apres = 0
 		for _, a in mz.armoires do if a.ProximityPrompt.ObjectText == noms_bain[lieu] then bains_apres += 1 end end
-		assert(#mz.armoires == cachettes - (lieu == "backrooms" and 4 or 0) and bains_apres == bains, "les cachettes restent, sous leur nom (sauf les quatre de l'étage des Backrooms, retiré)")
+		print("cachettes", lieu, mz.plan, cachettes, #mz.armoires, bains, bains_apres)
+		local meubles = 0 -- un lit ou une baignoire par cachette de ce genre, ni plus ni moins : on ne se glisse pas sous du vide
+		for _, m in mz.dossier:GetChildren() do if m:IsA("Model") and (m.Name:sub(1, 3) == "Lit" or m.Name:sub(1, 9) == "Baignoire") then meubles += 1 end end
+		local dedans = 0
+		for _, a in mz.armoires do dedans += a:GetAttribute("Dedans") and 1 or 0 end
+		assert(dedans == meubles, "cachettes sous un meuble : " .. dedans .. " pour " .. meubles .. " meubles")
+		assert(#mz.armoires >= cachettes - (lieu == "backrooms" and 9 or 4), "trop de cachettes perdues : " .. #mz.armoires .. " sur " .. cachettes)
 		local bati = 0
 		for _, x in mz.dossier:GetDescendants() do
 			if x.Name == "Rempart" or x.Name == "Niveau" then

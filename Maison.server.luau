@@ -2205,7 +2205,7 @@ Lighting.GlobalShadows, Lighting.ShadowSoftness = true, 0.85
 Lighting.ClockTime = 0.4
 Lighting.GeographicLatitude = 62 -- soleil face à la façade
 Lighting.Brightness = LUMINOSITE
-Lighting.Ambient = rgb(84, 76, 82)
+Lighting.Ambient = rgb(56, 60, 80) -- le hall ; chaque lieu a la sienne (Ambiances)
 Lighting.OutdoorAmbient = rgb(92, 88, 134)
 Lighting.EnvironmentDiffuseScale = 0.35
 Lighting.EnvironmentSpecularScale = 0.6
@@ -4318,7 +4318,6 @@ local rng, maison = preparerMaison()
 
 while true do
 	local joueurs, besoin = Salon.file(), Salon.besoin()
-	place.compte.Text = #joueurs == 0 and "PERSONNE ?" or "BIENTÔT"
 	tableau:SetAttribute("Prevu", #joueurs > 0 and Partie.prevu(joueurs) or nil)
 	Partie.annoncerChances(joueurs, etat, numeroManche + 1)
 	if #joueurs < besoin then
@@ -4330,12 +4329,10 @@ while true do
 	local t = tableau:GetAttribute("Presse") and 2 or CONFIG.Entracte[#joueurs == 1 and "seul" or "plusieurs"]
 	while t > 0 and #joueurs >= besoin do
 		if #joueurs == 1 and joueurs[1]:GetAttribute("Occupe") and not tableau:GetAttribute("Presse") then -- seul, il a le temps de lire
-			place.compte.Text = "ON T'ATTEND"
 			tableau:SetAttribute("Depart", nil)
 			task.wait(0.3)
 		else
 			t = Salon.prets(joueurs) and math.min(t, CONFIG.Entracte.pret) or t
-			place.compte.Text = "DÉPART DANS " .. t
 			tableau:SetAttribute("Depart", t)
 			task.wait(1)
 			t -= 1
@@ -4352,7 +4349,6 @@ while true do
 	if #joueurs < besoin then
 		continue
 	end
-	place.compte.Text = "ILS SONT DEDANS"
 	-- Fondu au noir avant la téléportation, puis on repart avec ceux qui sont encore là.
 	for _, j in joueurs do
 		effetClient:FireClient(j, "fondu", CONFIG.DureeDepart)
