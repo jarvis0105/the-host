@@ -32,101 +32,145 @@ def gradient(f,v,k):N=np.stack([f(v+V(*u)*k)-f(v-V(*u)*k) for u in((1,0,0),(0,1,
 # --- le corps : une combinaison de travail ample, serrée à la ceinture, sur des rangers
 AG=1.1 # tout est agrandi depuis les pieds à la fin : (x, y, z) -> (x, y + 3, z) * AG - 3
 E_,C_,W_,H_,G_,K_=(.62,.66,.02),(.69,-.02,.04),(.735,-.62,-.03),(.22,-.8,0),(.255,-1.72,-.02),(.275,-2.62,.05)
-pr=lambda P,*c:P-V(*c)
+def fronces(P,cx,cz,L): # de vrais plis de tissu : des bouts d'anneaux autour d'un membre, à crête vive, qui naissent et meurent. { angle (0 = devant), hauteur, pente, longueur, largeur, relief }
+    a=np.arctan2(P[...,0]-cx,-(P[...,2]-cz));y=P[...,1];r=0
+    for a0,y0,sl,lo,w,h in L:
+        d=np.mod(a-a0+math.pi,2*math.pi)-math.pi;e=(y-y0-sl*d+.10*abs(sl)*d*d)/w/math.sqrt(1+(sl*2.6)**2);r=r+h*np.exp(-(d/lo)**2)*(np.exp(-np.abs(e)**1.6)-.55*np.exp(-((e+1.35)/.9)**2))
+    return r
+def tirage(g,n,y,dy,h,pente=.12,lo=(.5,1.1),w=(.026,.042),face=None): # n plis au hasard autour de la hauteur y ; `face` : (angle, écart) où ils se serrent
+    R=np.random.default_rng(g);L=[]
+    for k in range(n):
+        a=R.normal(*face) if face else R.uniform(-math.pi,math.pi);L.append((a,y+dy*(2*(k+.5)/n-1)+R.normal(0,dy*.12),R.uniform(-1,1)*pente+(pente*.9 if k%2 else -pente*.9),R.uniform(*lo),R.uniform(*w),h*R.uniform(.65,1.15)))
+    return L
+PLI_TORSE=tirage(3,8,-.40,.13,.030,.10,(.45,.9))+tirage(5,7,-.06,.24,.020,.22,(.35,.7),(.03,.05))+[(s_*.95+d,y,s_*p,.42,.034,h) for s_ in(1,-1) for d,y,p,h in((0,.40,-.30,.026),(-.12,.26,-.36,.021),(.25,.12,-.22,.018))]+[(math.pi+s_*.75,y,s_*.34,.45,.036,.022) for s_ in(1,-1) for y in(.36,.18)]
+PLI_BRAS=tirage(11,5,.09,.14,.017,.05,(.7,1.2),(.028,.040),(.0,.9))+tirage(12,3,.42,.10,.013,.12,(.5,.9),(.034,.048))
+PLI_AVANT=tirage(13,4,-.11,.11,.016,.05,(.7,1.2),(.026,.038),(.0,.9))+tirage(14,4,-.40,.10,.014,.05,(.8,1.5),(.024,.034))
+PLI_CUISSE=tirage(21,5,-.92,.09,.022,.26,(.5,.9),(.028,.042),(-.2,1.))+tirage(22,4,-1.28,.18,.015,.24,(.4,.8),(.03,.05))+tirage(23,4,-1.64,.13,.015,.05,(.7,1.2),(.026,.038),(math.pi,.9))
+PLI_TIBIA=tirage(31,4,-1.86,.10,.015,.05,(.7,1.1),(.024,.036),(math.pi,.8))+tirage(32,5,-2.17,.12,.022,.05,(.8,1.7),(.026,.036))
 def torse(P):
-    y,x,z=P[...,1],np.abs(P[...,0]),P[...,2]
-    f=uni(.15,sup(P,(0,.42,.01),(.52,.5,.325),2.5),sup(P,(0,-.2,.0),(.475,.40,.315),2.4),cap(P,(-.47,.66,.03),(.47,.66,.03),.185,.185),cap(P,(0,.7,.02),(0,.98,-.02),.28,.22))
-    f=f-.026*plis(P,2.4,.4)*(.3+ss(.35,-.35,y))+.045*ss(-.42,-.56,y);return np.maximum(f,-.6-y)
-def patte(P):return np.maximum(np.maximum(torse(P)-.018,np.abs(P[...,0])-.052),np.maximum(P[...,2]+.05,np.maximum(P[...,1]-.86,-.55-P[...,1])))
-def poche(P): # deux poches zippées, en biais
-    q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)-V(.25,.37,0);a=math.radians(-32);u=q[...,0]*math.cos(a)-q[...,1]*math.sin(a);v=q[...,0]*math.sin(a)+q[...,1]*math.cos(a);return np.maximum(np.maximum(torse(P)-.014,P[...,2]+.05),np.maximum(np.abs(u)-.125,np.abs(v)-.027))
-def zips(P):
-    q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)-V(.25,.37,0);a=math.radians(-32);u=q[...,0]*math.cos(a)-q[...,1]*math.sin(a);v=q[...,0]*math.sin(a)+q[...,1]*math.cos(a);return np.maximum(np.maximum(torse(P)-.022,P[...,2]+.05),np.maximum(np.abs(u)-.105,np.abs(v)-.008))
+    y,x,z=P[...,1],np.abs(P[...,0]),P[...,2];Q=np.stack([x,y,z],-1)
+    f=uni(.14,sup(P,(0,.34,.0),(.50,.42,.275),2.35),sup(P,(0,-.24,.0),(.415,.46,.268),2.25),cap(Q,(.0,.84,.03),(.50,.665,.025),.185,.152),cap(P,(0,.7,.02),(0,1.0,.0),.24,.185))
+    f=uni(.09,f,sup(Q,(.21,.45,-.13),(.215,.17,.15),2.1),sup(Q,(.22,.42,.13),(.2,.24,.145),2.1))+.018*np.exp(-(x/.07)**2)*ss(0,.2,z)*ss(.75,.4,y)
+    return np.maximum(f-fronces(P,0,0,PLI_TORSE)*ss(.72,.45,y)*ss(-.60,-.5,y),-.6-y)
+def patte(P):return np.maximum(np.maximum(torse(P)-.014,np.abs(P[...,0]+.012)-.046),np.maximum(P[...,2]+.05,np.maximum(P[...,1]-.95,-.62-P[...,1])))
+PB=lambda P:np.stack([np.abs(P[...,0])-.255,P[...,1]-.30,P[...,2]],-1)
+def rect(u,v,a,b,r=.02):q=np.abs(u)-a+r;w=np.abs(v)-b+r;return np.sqrt(np.maximum(q,0)**2+np.maximum(w,0)**2)+np.minimum(np.maximum(q,w),0)-r
+def poche(P):q=PB(P);return np.maximum(np.maximum(torse(P)-.018,P[...,2]+.05),rect(q[...,0],q[...,1],.122,.140))
+def rabat(P):q=PB(P);return np.maximum(np.maximum(torse(P)-.030,P[...,2]+.05),rect(q[...,0],q[...,1]-.118+.12*np.abs(q[...,0])-.01,.132,.048,.014))
+def pression(P):q=PB(P);return np.maximum(np.maximum(torse(P)-.040,P[...,2]+.05),np.sqrt(q[...,0]**2+(q[...,1]-.098)**2)-.013)
+def zips(P):q=PB(P);return pression(P)
+def empiece(P): # épaules et dos renforcés, d'un ton plus sombre
+    x=np.abs(P[...,0]);return np.maximum(torse(P)-.007,np.where(P[...,2]<0,.60-.10*x,.40+.12*x)-P[...,1])
+def flanc(P):x=np.abs(P[...,0]);return np.maximum(torse(P)-.004,np.maximum(np.abs(P[...,2]-.01)-.10-.05*ss(.1,-.4,P[...,1]),np.maximum(P[...,1]-.36,-x+.25)))
 def bassin(P):
-    f=uni(.12,sup(P,(0,-.7,.01),(.43,.29,.30)),cap(P,H_,(.24,-1.02,0),.215,.21),cap(P,(-.22,-.8,0),(-.24,-1.02,0),.215,.21));f=f-.016*plis(P,2.2,3)*ss(-.7,-1,P[...,1]);return np.maximum(f,-1.05-P[...,1]-.55*np.abs(P[...,0])+.1)
-def ceint(P):return uni(.1,sup(P,(0,-.66,.01),(.425,.34,.295)),sup(P,(0,-.55,.01),(.42,.2,.29)))
-def ceinture(P):return np.maximum(ceint(P)-.03,np.abs(P[...,1]+.6)-.056)
-def boucle(P):return uni(.008,np.maximum(sup(P,(0,-.6,-.325),(.088,.064,.03),7),-sup(P,(0,-.6,-.36),(.05,.03,.026),7)),sup(P,(0,-.6,-.318),(.03,.05,.022),6),sup(P,(.13,-.6,-.31),(.03,.066,.03),6),sup(P,(-.13,-.6,-.31),(.03,.066,.03),6))
+    x=np.abs(P[...,0]);Q=np.stack([x,P[...,1],P[...,2]],-1);f=uni(.12,sup(P,(0,-.68,.0),(.405,.27,.265),2.3),cap(Q,H_,(.24,-1.02,0),.205,.205),sup(Q,(.16,-.80,.12),(.2,.2,.18),2.1))
+    f=f-fronces(P,0,0,PLI_BASSIN)*ss(-.66,-.76,P[...,1]);return np.maximum(f,-1.05-P[...,1]-.55*x+.1)
+PLI_BASSIN=[(s_*.42,y,s_*p,.30,.03,.018) for s_ in(1,-1) for y,p in((-.86,.30),(-.95,.42))]+[(math.pi+s_*.4,-.98,-s_*.3,.4,.034,.018) for s_ in(1,-1)]
+def ceint(P):return uni(.08,sup(P,(0,-.68,.0),(.405,.27,.265),2.3),sup(P,(0,-.40,.0),(.405,.36,.262),2.25))
+def ceinture(P):return np.maximum(ceint(P)-.032,np.abs(P[...,1]+.6)-.054)
+def passants(P):
+    a=np.arctan2(P[...,0],-P[...,2]);k=np.min([np.abs(np.mod(a-b+math.pi,2*math.pi)-math.pi) for b in(.62,-.62,1.75,-1.75,2.7,-2.7)],0);return np.maximum(np.maximum(ceint(P)-.045,np.abs(P[...,1]+.6)-.075),k*.33-.024)
+def boucle(P):return uni(.008,np.maximum(sup(P,(0,-.6,-.298),(.088,.064,.03),7),-sup(P,(0,-.6,-.333),(.05,.03,.026),7)),sup(P,(0,-.6,-.291),(.03,.05,.022),6))
 def etui(P): # à sa droite, une pochette ; à sa gauche, une torche éteinte
-    q=P-V(.40,-.63,-.2);c,s_=math.cos(.62),math.sin(.62);q=np.stack([q[...,0]*c+q[...,2]*s_,q[...,1],-q[...,0]*s_+q[...,2]*c],-1)
-    f=sup(q,(0,0,-.03),(.092,.115,.058),5);f=uni(.006,f,np.maximum(sup(q,(0,.045,-.04),(.099,.075,.062),5),0*f-1));return f
+    q=P-V(.375,-.64,-.185);c,s_=math.cos(.72),math.sin(.72);q=np.stack([q[...,0]*c+q[...,2]*s_,q[...,1],-q[...,0]*s_+q[...,2]*c],-1)
+    return uni(.006,sup(q,(0,0,-.03),(.092,.115,.056),5),sup(q,(0,.055,-.036),(.099,.065,.060),5))
 def torche(P):
-    a,b=(-.345,-.47,-.3),(-.365,-.79,-.275);return uni(.012,cap(P,a,b,.036,.036),np.maximum(cap(P,(-.342,-.43,-.303),(-.348,-.51,-.297),.058,.052),P[...,1]+.43),np.maximum(np.abs(P[...,1]+.61)-.03,cap(P,a,b,.047,.047)))
+    a,b=(-.315,-.47,-.272),(-.335,-.79,-.25);return uni(.012,cap(P,a,b,.034,.034),np.maximum(cap(P,(-.312,-.43,-.275),(-.318,-.51,-.27),.054,.048),P[...,1]+.43),np.maximum(np.abs(P[...,1]+.61)-.03,cap(P,a,b,.045,.045)))
+# --- la tête : un vrai crâne, des orbites, des paupières et des globes ; le reste sous la cagoule
+YE=1.515;OE=(.104,YE,-.222);RO=.0555
 def crane(P):
-    x,y,z=np.abs(P[...,0]),P[...,1],P[...,2]
-    f=uni(.1,sup(P,(0,1.56,.0),(.268,.315,.30),2.25),sup(P,(0,1.34,-.07),(.19,.2,.205),2.3),cap(P,(0,1.0,.02),(0,1.35,0),.16,.17));return uni(.06,f,cap(P,(0,1.5,-.262),(0,1.41,-.30),.02,.045))
-FENTE=lambda P:sup(P,(0,1.548,-.3),(.196,.066,.2),4) # par où l'on voit ses yeux
-def peau(P):return np.maximum(crane(P),FENTE(P)-.03)
+    x,y,z=np.abs(P[...,0]),P[...,1],P[...,2];Q=np.stack([x,y,z],-1)
+    f=uni(.09,sup(P,(0,1.56,.03),(.252,.295,.292),2.15),sup(P,(0,1.36,-.09),(.172,.175,.178),2.2),cap(P,(0,1.0,.05),(0,1.35,.03),.145,.15))
+    f=uni(.05,f,cap(P,(0,1.52,-.262),(0,1.425,-.315),.022,.040),sup(Q,(.135,1.44,-.175),(.08,.065,.07),2),cap(Q,(.03,1.595,-.232),(.155,1.585,-.175),.040,.034));return f
+FENTE=lambda P:np.maximum(rect(P[...,0],P[...,1]-1.520-.018*np.cos(P[...,0]*7),.186,.074,.062),P[...,2]+.02) # par où l'on voit ses yeux
+def peau(P):
+    Q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);f=moins(.035,crane(P),sup(Q,(.108,YE,-.292),(.062,.036,.045),2)) # l'orbite
+    d=np.linalg.norm(Q-V(*OE),axis=-1);u,v=Q[...,0]-OE[0],Q[...,1]-OE[1];fente=np.maximum(np.abs(u)-.049,0*u)*0+((np.abs(u)/.050)**2+np.where(v>0,(v/.0175)**2,(v/.0145)**2)-1)*.017
+    pau=uni(.006,np.maximum(d-RO-.009,-fente),np.maximum(d-RO-.0135,np.abs(fente-.005)-.0055)*1.);f=uni(.02,f,np.maximum(pau,-(Q[...,2]+9)));return np.maximum(np.maximum(f,-np.maximum(fente,Q[...,2]+.2)),FENTE(P)-.03)
 def cagoule(P):
-    x,y=np.abs(P[...,0]),P[...,1];f=crane(P)-.026-.006*plis(P,3.5,4)*ss(1.45,1.3,y);return np.maximum(moins(.012,f,FENTE(P)),np.maximum(P[...,2]+.02+.0*y,1.12-y-9))
-def yeux(P):q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);return sup(q,(.093,1.538,-.281),(.0235,.040,.018),2.1)
-def sourcils(P):q=np.stack([np.abs(P[...,0]),P[...,1]+.10*(np.abs(P[...,0])-.1),P[...,2]],-1);return cap(q,(.058,1.6,-.288),(.132,1.6,-.266),.0115,.0095,(1,1,.8))
-def lunettes_(P,e):q=np.stack([P[...,0],P[...,1]+.05*ss(.0,.06,.06-np.abs(P[...,0]))*0,P[...,2]],-1);return np.maximum(crane(P)-e,sup(q,(0,1.555,-.3),(.232,.112,.22),4.5))
-def lunettes(P):return np.maximum(uni(.01,lunettes_(P,.085)),-np.maximum(crane(P)-.3,sup(P,(0,1.555,-.42),(.188,.074,.14),4.5)))
-def verre(P):return np.maximum(crane(P)-.066,sup(P,(0,1.555,-.3),(.196,.084,.2),4.5))
-def ouverture(P):return sup(P,(0,1.52,-.38),(.215,.285,.26),2.6)
-def capuche(P):
+    y=P[...,1];f=crane(P)-.022;f=f-fronces(P,0,0,PLI_CAG);f=uni(.012,moins(.010,f,FENTE(P)),np.maximum(np.abs(FENTE(P)-.012)-.010,crane(P)-.031));return np.maximum(np.maximum(f,P[...,2]),ouverture(P)-.030) # rien ne dépasse de la capuche
+PLI_CAG=[(.5,1.33,.10,.5,.022,.008),(-.45,1.30,-.14,.5,.022,.008),(.1,1.24,.05,.8,.024,.009),(-.7,1.40,.12,.3,.02,.007),(.75,1.42,-.10,.3,.02,.007)]
+def yeux(P):q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);return np.maximum(np.linalg.norm(q-V(*OE),axis=-1)-RO,q[...,2]+.225)
+def lunettes_(P,e):return np.maximum(crane(P)-e,sup(P,(0,1.53,-.3),(.222,.105,.24),4.5))
+def lunettes(P):return np.maximum(ouverture(P)-.034,uni(.008,np.maximum(uni(.01,lunettes_(P,.082)),-np.maximum(crane(P)-.3,sup(P,(0,1.53,-.42),(.180,.068,.16),4.5))),np.maximum(crane(P)-.034,np.maximum(np.abs(P[...,1]-1.53)-.030,P[...,2]+.02))))
+def verre(P):return np.maximum(crane(P)-.062,sup(P,(0,1.53,-.3),(.188,.076,.22),4.5))
+def ouverture(P):return sup(P,(0,1.475,-.42),(.205,.285,.33),2.35)
+def capuche(P): # une vraie capuche : visière qui avance, couture au sommet, tissu qui retombe en s'évasant sur les épaules
     y,x,z=P[...,1],np.abs(P[...,0]),P[...,2]
-    f=uni(.10,sup(P,(0,1.585,.03),(.325,.365,.36),2.2),cap(P,(0,1.12,.05),(0,1.4,.04),.25,.265),sup(P,(0,1.64,.2),(.21,.27,.24),2),cap(P,(0,1.27,-.07),(0,1.08,-.03),.25,.27))
-    f=f+.009*creux(x-.13-.03*y,.012)*ss(1.5,1.7,y)-.018*plis(P,2.4,1.1)*ss(1.55,1.15,y);return np.maximum(moins(.025,f,ouverture(P)),.98-.1*z-y)
-def bord(P):return np.maximum(np.maximum(np.abs(ouverture(P)-.016)-.024,capuche(P)-.017),P[...,2]+.02)
-def mantelet(P): # le bas de la capuche, posé sur les épaules comme un col large
-    y,z,x=P[...,1],P[...,2],np.abs(P[...,0]);f=uni(.09,sup(P,(0,.92,.03),(.43,.19,.35),2.2),sup(P,(0,1.04,.05),(.33,.15,.32),2.1));f=f-.02*plis(P,2.0,6)
-    return np.maximum(np.maximum(f,.845+.12*x-.05*z-y-.03),np.minimum(0*y-1,0))
-def boutons(P):q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);return sup(q,(.15,.945,-.318),(.022,.022,.022),2)
-def epaule(P):f=uni(.08,cap(P,(.55,.66,.02),(.61,.58,.02),.185,.18),cap(P,E_,C_,.18,.142));return np.maximum(f-.026*plis(P,2.6,2)*(.35+ss(.45,.05,P[...,1]))*ss(-.14,-.02,P[...,1]),-.15-P[...,1])
-def pochebras(P):return np.maximum(epaule(P)-.026,sup(P,(.86,.33,.02),(.14,.125,.1),6))
-def avant(P):y=P[...,1];f=uni(.06,cap(P,C_,W_,.148,.098),sup(P,(.70,-.2,.02),(.142,.24,.138)));return np.maximum(f-.027*plis(P,2.7,3.1)*ss(-.48,-.3,y),-.575-y)
-def manche(P,e):return cap(P,C_,W_,.146,.098)-e
-def main(P):P=V(.735,-.64,-.03)+(P-V(.735,-.64,-.03))/1.3;return main_(P+V(-.07,-.02,0)+V(0,.02,0))*1.3
+    f=uni(.09,sup(P,(0,1.56,.03),(.300,.345,.345),2.1),sup(P,(0,1.60,.17),(.205,.27,.235),2),cap(P,(0,1.30,.02),(0,1.04,.04),.262,.285),sup(P,(0,1.72,-.17),(.21,.115,.19),2.2),sup(P,(0,1.40,-.075),(.278,.21,.262),2.2))
+    f=f-fronces(P,0,.03,PLI_CAP)+.010*creux(x-.115-.03*y,.010)*ss(1.35,1.6,y);return np.maximum(moins(.022,f,ouverture(P)),.90+.10*z-y)
+PLI_CAP=tirage(41,6,1.16,.14,.024,.16,(.5,1.),(.028,.042))+[(s_*1.3,y,-s_*.30,.5,.036,.018) for s_ in(1,-1) for y in(1.42,1.60)]+[(math.pi,1.36,.03,.9,.036,.022),(math.pi+.3,1.24,-.10,.8,.034,.022)]
+def bord(P):return np.maximum(np.maximum(np.abs(ouverture(P)-.018)-.022,capuche(P)-.014),P[...,2]+.06)
+def cordons(P):q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);return uni(.006,cap(q,(.085,1.17,-.300),(.095,1.02,-.338),.0095,.0095),cap(q,(.095,1.02,-.338),(.098,.88,-.325),.0095,.0095),cap(q,(.098,.875,-.325),(.099,.835,-.32),.017,.015))
+def mantelet(P): # le bas de la capuche, posé sur les épaules
+    y,z,x=P[...,1],P[...,2],np.abs(P[...,0]);Q=np.stack([x,y,z],-1);f=uni(.10,sup(P,(0,.96,.02),(.335,.17,.315),2.1),cap(Q,(0,.90,.03),(.34,.76,.03),.17,.135))
+    return np.maximum(f-fronces(P,0,.02,PLI_COL),.80-.10*x-.10*np.maximum(-z,0)-y)
+PLI_COL=tirage(43,8,.93,.09,.024,.12,(.5,1.),(.026,.038))
+def boutons(P):q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);return sup(q,(9,.945,-.318),(.02,.02,.02),2)
+# --- les bras
+def epaule(P):
+    y=P[...,1];f=uni(.09,cap(P,(.44,.675,.025),(.60,.60,.02),.156,.152),cap(P,E_,(.672,.25,.03),.140,.136),cap(P,(.672,.25,.03),C_,.142,.128));return np.maximum(f-fronces(P,.665,.03,PLI_BRAS)*ss(.66,.5,y)*ss(-.14,-.04,y),-.15-y)
+def empbras(P):return np.maximum(epaule(P)-.007,np.where(P[...,2]<.02,.54,.46)+.30*(.62-P[...,0])-P[...,1])
+def pochebras(P):return uni(.006,np.maximum(epaule(P)-.024,sup(P,(.86,.29,.02),(.14,.115,.092),6)),np.maximum(epaule(P)-.034,sup(P,(.86,.375,.02),(.14,.035,.1),6)))
+def avant(P):y=P[...,1];f=uni(.06,cap(P,C_,W_,.136,.088),sup(P,(.70,-.20,.03),(.128,.22,.126),2.2));return np.maximum(f-fronces(P,.71,.02,PLI_AVANT)*ss(-.55,-.45,y),-.575-y)
+def coude(P):return np.maximum(np.minimum(avant(P),epaule(P))-.012,sup(P,(.69,-.03,.18),(.105,.17,.15),5))
+def manche(P,e):return cap(P,C_,W_,.134,.088)-e
+def main(P):P=V(.735,-.64,-.03)+(P-V(.735,-.64,-.03))/1.2;return main_(P+V(-.07,-.02,0)+V(0,.02,0))*1.2
+DOIGTS=((-.1,.105,.05),(-.052,.125,.02),(-.004,.118,0),(.04,.09,-.03))
 def main_(P):
-    f=sup(P,(.668,-.785,-.03),(.05,.115,.092),2.5)
-    for z,l,a in((-.1,.105,.05),(-.052,.125,.02),(-.004,.118,0),(.04,.09,-.03)):
-        b=V(.668,-.875,z);m=b+V(-.014,-l*.62,-a*.4);f=uni(.014,f,cap(P,b,m,.0265,.025),cap(P,m,m+V(-.045,-l*.5,-a*.3),.025,.02))
-    f=uni(.03,f,cap(P,(.655,-.76,-.1),(.635,-.845,-.155),.035,.028),cap(P,(.635,-.845,-.155),(.622,-.905,-.16),.028,.021),cap(P,(.665,-.62,-.03),(.667,-.72,-.03),.072,.066,(1.25,1,.9)))
-    return uni(.01,f,sup(P,(.715,-.80,-.03),(.018,.055,.072),4)) # la plaque du dos de la main
-def cuisse(P):y=P[...,1];f=uni(.08,cap(P,H_,G_,.21,.162),sup(P,(.245,-1.1,-.01),(.208,.42,.215)));return np.maximum(f-.026*plis(P,2.5,.9)*(.35+ss(-1.15,-1.6,y))*ss(-1.88,-1.75,y),-1.9-y)
-def pochecuisse(P):return uni(.008,np.maximum(cuisse(P)-.034,sup(P,(.47,-1.26,.0),(.14,.165,.13),7)),np.maximum(cuisse(P)-.046,sup(P,(.47,-1.13,.0),(.15,.045,.14),7)))
-def tibia(P):y=P[...,1];f=uni(.08,cap(P,G_,(.27,-2.3,.02),.168,.158),sup(P,(.27,-2.27,.02),(.178,.17,.178)));return np.maximum(f-.03*plis(P,2.3,2.2)*(.3+ss(-2.0,-2.3,y)),-2.43-y)
-def genou(P):return np.maximum(uni(.05,tibia(P),cuisse(P)*1.)-.02,sup(P,(.255,-1.77,-.2),(.152,.19,.16),6))
-def tige(P):y=P[...,1];return np.maximum(uni(.05,cap(P,(.27,-2.3,.04),K_,.128,.112),cap(P,(.27,-2.6,.04),(.272,-2.72,.0),.115,.12)),np.maximum(y+2.28,-2.78-y))
+    f=sup(P,(.668,-.785,-.03),(.045,.115,.090),2.5)
+    for z,l,a in DOIGTS:
+        b=V(.668,-.875,z);m=b+V(-.018,-l*.62,-a*.4);n=m+V(-.055,-l*.42,-a*.3);f=uni(.010,f,cap(P,b,m,.0245,.0225),cap(P,m,n,.0225,.0175),sup(P,m,(.0245,.02,.0235),2))
+    f=uni(.03,f,cap(P,(.655,-.76,-.1),(.632,-.845,-.155),.036,.027),cap(P,(.632,-.845,-.155),(.612,-.915,-.158),.027,.019),cap(P,(.665,-.62,-.03),(.667,-.72,-.03),.070,.062,(1.25,1,.9)))
+    return uni(.008,f,sup(P,(.708,-.80,-.03),(.016,.055,.070),4)) # la plaque du dos de la main
+def paume(P,k=1.2):return V(.735,-.64,-.03)+(P-V(.735,-.64,-.03))/k+V(-.07,0,0)
+def coque(P):q=paume(P);return np.maximum(main(P)-.010,np.maximum(sup(q,(.72,-.872,-.03),(.05,.026,.088),4),.66-q[...,0])) # la barre des phalanges
+def sangle(P):q=paume(P);return np.maximum(main(P)-.009,np.abs(q[...,1]+.695)-.020)
+# --- les jambes
+def cuisse(P):y=P[...,1];f=uni(.08,cap(P,H_,G_,.205,.150),sup(P,(.245,-1.12,-.02),(.195,.42,.205),2.1),sup(P,(.23,-.90,.07),(.185,.2,.19),2));return np.maximum(f-fronces(P,.25,0,PLI_CUISSE)*ss(-1.88,-1.76,y),-1.9-y)
+def pochecuisse(P):return uni(.008,np.maximum(cuisse(P)-.032,sup(P,(.47,-1.27,.0),(.16,.165,.125),7)),np.maximum(cuisse(P)-.044,sup(P,(.47,-1.135,.0),(.17,.045,.135),7)))
+def tibia(P):y=P[...,1];f=uni(.08,cap(P,G_,(.268,-2.28,.02),.152,.140),sup(P,(.265,-2.0,.06),(.148,.22,.150),2.1),sup(P,(.268,-2.20,.02),(.160,.12,.160),2.1));return np.maximum(f-fronces(P,.265,.02,PLI_TIBIA),-2.36-y)
+def genou(P): # une genouillère cousue, en trois bandes
+    y=P[...,1];return np.maximum(uni(.05,tibia(P),cuisse(P)*1.)-.026+.010*np.maximum(creux(y+1.70,.010),creux(y+1.83,.010)),sup(P,(.255,-1.765,-.2),(.128,.185,.17),6))
+def tige(P):y=P[...,1];return np.maximum(uni(.05,cap(P,(.268,-2.1,.045),K_,.142,.116),cap(P,(.27,-2.6,.05),(.272,-2.74,.01),.118,.126))-.008*creux(y+2.52,.03)+.006*creux(y+2.44,.02)+.006*creux(y+2.60,.02),np.maximum(y+2.22,-2.78-y))
 def pied(P):
-    f=uni(.07,sup(P,(.275,-2.855,-.21),(.135,.12,.235),2.7),sup(P,(.275,-2.8,.03),(.118,.17,.145),2.6),cap(P,(.275,-2.62,.04),(.275,-2.78,-.06),.112,.115));return np.maximum(f+.009*creux(P[...,2]+.27,.012)*ss(-2.9,-2.86,P[...,1]),-2.945-P[...,1])
+    z,y=P[...,2],P[...,1];f=uni(.07,sup(P,(.275,-2.862,-.235),(.130,.108,.225),2.6),sup(P,(.275,-2.80,.04),(.116,.175,.142),2.5),cap(P,(.275,-2.60,.045),(.275,-2.795,-.12),.116,.106));return np.maximum(f+.010*creux(z+.29,.010)-.006*ss(-.29,-.31,z)-.007*ss(.06,.085,z)*ss(-2.68,-2.70,y),-2.945-y)
 def semelle(P):
-    f=uni(.06,sup(P,(.275,-2.94,-.21),(.15,.065,.255),3.6),sup(P,(.275,-2.94,.055),(.13,.065,.14),3.6));f=np.maximum(f,np.maximum(-3.-P[...,1],P[...,1]+2.905));return np.maximum(f,-(np.maximum(np.abs(np.mod(P[...,2]+.6,.09)-.045)-.014,np.maximum(P[...,1]+2.955,.105-np.abs(P[...,0]-.275)))))
+    f=uni(.06,sup(P,(.275,-2.94,-.225),(.142,.065,.250),3.2),sup(P,(.275,-2.94,.060),(.126,.065,.138),3.2));f=np.maximum(f,np.maximum(-3.-P[...,1],P[...,1]+2.905));return np.maximum(f,-(np.maximum(np.abs(np.mod(P[...,2]+.6,.075)-.0375)-.012,np.maximum(P[...,1]+2.955,.098-np.abs(P[...,0]-.275)))))
 def lacets(P,bas):
-    L=[];av=lambda y:-.075 if y>-2.62 else -.075-(-2.62-y)*.95
-    for k in range(3):
-        y0=(-2.36-k*.095) if not bas else (-2.655-k*.06);y1=y0-(.06 if not bas else .035)
-        for a,b in((-1,1),(1,-1)):L.append(cap(P,(.272+a*.045,y0,av(y0)-(.012 if not bas else .038)),(.272+b*.045,y1,av(y1)-(.012 if not bas else .038)),.0095,.0095))
-    return uni(.004,*L)
+    L=[];C=tige if not bas else pied;x,y,z=P[...,0]-.272,P[...,1],P[...,2];f=C(P)
+    q=(y if not bas else (y+z*-.9)*.75);pas_=.062;u=np.mod(q,pas_)-pas_/2
+    croix=np.minimum(np.abs(u-x*.42),np.abs(u+x*.42))-.0085;ok=np.maximum(np.abs(x)-.056,z+.02) if not bas else np.maximum(np.abs(x)-.056,np.maximum(np.maximum(y+2.60,-2.765-y),-.235-z));oe=np.sqrt((np.abs(x)-.060)**2+u*u)-.0125
+    return np.maximum(np.maximum(f-.014,np.minimum(croix,oe)),np.maximum(ok-.014,z+.03))
+def languette(P):return np.maximum(np.maximum(tige(P)-.004,np.abs(P[...,0]-.272)-.050),P[...,2]+.02)
 def corps(): # le côté droit est à +X ; la gauche est son reflet, à l'écriture. Budget : moins de 8 000 triangles visibles
     U,B,H='UpperTorso_Corps','LowerTorso_Corps','Head_Corps';y=lambda P:P[...,1]
-    tailler(U,'Veste',torse,(-.8,-.66,-.5),(.8,1.12,.5),.02,620,(('Patte',patte),('Poche',poche),('Detail',zips)));tailler(U,'Col',mantelet,(-.56,.74,-.46),(.56,1.24,.5),.018,330,(('Metal',boutons),))
-    tailler(B,'Pantalon',bassin,(-.56,-1.2,-.42),(.56,-.38,.42),.022,200);tailler(B,'Ceinture',ceinture,(-.56,-.68,-.42),(.56,-.52,.42),.015,150);tailler(B,'Metal',boucle,(-.2,-.7,-.4),(.2,-.5,-.24),.0085,90)
-    tailler('LowerTorso_Pochette','Etui',etui,(.24,-.8,-.4),(.56,-.46,-.05),.010,70);tailler('LowerTorso_Torche','Torche',torche,(-.44,-.86,-.4),(-.26,-.4,-.2),.0085,130)
-    tailler(H,'Peau',peau,(-.3,1.42,-.34),(.3,1.68,0),.014,50);tailler(H,'Masque',cagoule,(-.36,.96,-.42),(.36,1.94,.36),.016,420);tailler(H,'Capuche',capuche,(-.46,.8,-.46),(.46,2.04,.58),.018,560);tailler(H,'Ourlet',bord,(-.32,1.1,-.46),(.32,1.9,0),.012,230)
-    tailler('Head_Yeux','Yeux',yeux,(-.14,1.48,-.32),(.14,1.6,-.25),.006,72);tailler('Head_Yeux','Sourcil',sourcils,(-.17,1.56,-.32),(.17,1.64,-.24),.006,48);tailler('Head_Lunettes','Lunettes',lunettes,(-.34,1.4,-.44),(.34,1.72,.02),.012,230);tailler('Head_Lunettes','Verre',verre,(-.3,1.44,-.42),(.3,1.68,-.04),.012,90)
-    tailler('RightUpperArm_Corps','Veste',epaule,(.32,-.24,-.28),(.94,.94,.32),.018,270);tailler('RightUpperArm_Corps','Poche',pochebras,(.7,.16,-.14),(1.0,.5,.18),.012,40)
-    tailler('RightLowerArm_Corps','Veste',avant,(.48,-.76,-.24),(.94,.18,.26),.016,230);tailler('RightHand_Corps','Gant',main,(.52,-1.3,-.32),(.92,-.54,.16),.0098,470)
-    tailler('RightLowerArm_Laine','Laine',lambda P:np.maximum(manche(P,.012),np.maximum(y(P)+.5,-.69-y(P))),(.56,-.74,-.2),(.92,-.44,.16),.012,90,(('Laine',lambda P:np.maximum(manche(P,.012+.010*np.sin(np.arctan2(P[...,2]+.03,P[...,0]-.73)*24)),np.maximum(y(P)+.5,-.69-y(P)))),))
-    tailler('RightLowerArm_Cuir','Cuir',lambda P:np.maximum(manche(P,.016),np.maximum(y(P)+.49,-.71-y(P))),(.56,-.74,-.2),(.92,-.44,.16),.012,90,(('Cuir',lambda P:np.maximum(manche(P,.012+.012*np.maximum(creux(y(P)+.52,.016),creux(y(P)+.66,.016))),np.maximum(y(P)+.49,-.71-y(P)))),))
-    tailler('RightLowerArm_Long','Long',lambda P:np.maximum(manche(P,.018+.028*ss(-.6,-.34,y(P))),np.maximum(y(P)+.33,-.71-y(P))),(.5,-.74,-.26),(.98,-.28,.24),.013,130,(('Long',lambda P:np.maximum(manche(P,.034+.014*ss(-.6,-.34,y(P))),np.abs(y(P)+.5)-.022)),))
-    tailler('RightUpperLeg_Corps','Pantalon',cuisse,(-.04,-2,-.32),(.56,-.52,.32),.019,290,(('Renfort',genou),));tailler('RightUpperLeg_Corps','Poche',pochecuisse,(.32,-1.46,-.18),(.6,-1.04,.18),.013,70)
-    tailler('RightLowerLeg_Corps','Pantalon',tibia,(.02,-2.5,-.28),(.52,-1.5,.28),.018,280,(('Renfort',genou),));tailler('RightLowerLeg_Corps','Botte',tige,(.1,-2.82,-.2),(.44,-2.24,.24),.014,110,(('Lacets',lambda P:lacets(P,0)-.010),))
-    tailler('RightFoot_Corps','Botte',pied,(.1,-2.98,-.5),(.44,-2.48,.24),.014,210,(('Lacets',lambda P:lacets(P,1)-.014),));tailler('RightFoot_Corps','Semelle',lambda P:uni(.06,sup(P,(.275,-2.94,-.21),(.15,.065,.255),3.6),sup(P,(.275,-2.94,.055),(.13,.065,.14),3.6),0*P[...,0]+9) if 0 else np.maximum(np.maximum(uni(.06,sup(P,(.275,-2.94,-.21),(.15,.065,.255),3.6),sup(P,(.275,-2.94,.055),(.13,.065,.14),3.6)),-3.-P[...,1]),P[...,1]+2.905),(.1,-3.02,-.5),(.45,-2.88,.24),.013,110,(('Semelle',semelle),))
+    tailler(U,'Veste',torse,(-.8,-.66,-.5),(.8,1.2,.5),.017,730,(('Flanc',flanc),('Empiece',empiece),('Patte',patte),('Poche',poche),('Rabat',rabat),('Detail',pression)));tailler(U,'Col',mantelet,(-.56,.62,-.46),(.56,1.24,.5),.016,310)
+    tailler(B,'Pantalon',bassin,(-.56,-1.2,-.42),(.56,-.38,.42),.02,240);tailler(B,'Ceinture',ceinture,(-.56,-.68,-.42),(.56,-.52,.42),.013,150,(('Passant',passants),));tailler(B,'Metal',boucle,(-.2,-.7,-.4),(.2,-.5,-.22),.0085,80)
+    tailler('LowerTorso_Pochette','Etui',etui,(.2,-.8,-.4),(.56,-.46,-.05),.010,70);tailler('LowerTorso_Torche','Torche',torche,(-.42,-.86,-.4),(-.24,-.4,-.18),.0085,120)
+    tailler(H,'Peau',peau,(-.27,1.38,-.36),(.27,1.66,-.03),.0062,410);tailler(H,'Masque',cagoule,(-.36,.98,-.44),(.36,1.94,.04),.012,300);tailler(H,'Capuche',capuche,(-.46,.8,-.5),(.46,2.04,.58),.0165,510);tailler(H,'Ourlet',bord,(-.34,1.05,-.5),(.34,1.95,-.02),.011,200);tailler(H,'Cordon',cordons,(-.14,.78,-.38),(.14,1.2,-.26),.0055,90)
+    tailler('Head_Yeux','Yeux',yeux,(-.18,1.44,-.30),(.18,1.59,-.20),.007,100);tailler('Head_Lunettes','Lunettes',lunettes,(-.38,1.38,-.48),(.38,1.68,.02),.011,230);tailler('Head_Lunettes','Verre',verre,(-.3,1.42,-.42),(.3,1.64,-.04),.012,90)
+    tailler('RightUpperArm_Corps','Veste',epaule,(.26,-.24,-.28),(.94,.94,.32),.0155,270,(('Empiece',empbras),('Coude',coude)));tailler('RightUpperArm_Corps','Poche',pochebras,(.7,.14,-.14),(1.0,.45,.18),.011,60)
+    tailler('RightLowerArm_Corps','Veste',avant,(.48,-.76,-.24),(.94,.18,.26),.014,225,(('Coude',coude),));tailler('RightHand_Corps','Gant',main,(.50,-1.3,-.32),(.92,-.54,.16),.0085,380,(('Coque',coque),('Sangle',sangle)))
+    tailler('RightLowerArm_Laine','Laine',lambda P:np.maximum(manche(P,.016),np.maximum(y(P)+.5,-.69-y(P))),(.56,-.74,-.2),(.92,-.44,.16),.012,90,(('Laine',lambda P:np.maximum(manche(P,.016+.007*np.sin(np.arctan2(P[...,2]+.03,P[...,0]-.73)*30)),np.maximum(y(P)+.5,-.69-y(P)))),))
+    tailler('RightLowerArm_Cuir','Cuir',lambda P:np.maximum(manche(P,.020),np.maximum(y(P)+.49,-.71-y(P))),(.56,-.74,-.2),(.92,-.44,.16),.012,90,(('Cuir',lambda P:np.maximum(manche(P,.016+.012*np.maximum(creux(y(P)+.52,.016),creux(y(P)+.66,.016))),np.maximum(y(P)+.49,-.71-y(P)))),))
+    tailler('RightLowerArm_Long','Long',lambda P:np.maximum(manche(P,.022+.026*ss(-.6,-.34,y(P))),np.maximum(y(P)+.33,-.71-y(P))),(.5,-.74,-.26),(.98,-.28,.24),.013,130,(('Long',lambda P:np.maximum(manche(P,.038+.014*ss(-.6,-.34,y(P))),np.abs(y(P)+.5)-.022)),))
+    tailler('RightUpperLeg_Corps','Pantalon',cuisse,(-.04,-2,-.32),(.56,-.52,.36),.0175,280,(('Renfort',genou),));tailler('RightUpperLeg_Corps','Poche',pochecuisse,(.3,-1.48,-.18),(.62,-1.04,.18),.012,80)
+    tailler('RightLowerLeg_Corps','Pantalon',tibia,(.02,-2.5,-.28),(.52,-1.5,.3),.016,260,(('Renfort',genou),));tailler('RightLowerLeg_Corps','Botte',tige,(.08,-2.82,-.2),(.46,-2.18,.26),.013,120,(('Languette',languette),('Lacets',lambda P:lacets(P,0))))
+    tailler('RightFoot_Corps','Botte',pied,(.1,-2.98,-.52),(.45,-2.46,.26),.0125,200,(('Lacets',lambda P:lacets(P,1)),));tailler('RightFoot_Corps','Semelle',lambda P:np.maximum(np.maximum(uni(.06,sup(P,(.275,-2.94,-.225),(.142,.065,.250),3.2),sup(P,(.275,-2.94,.060),(.126,.065,.138),3.2)),-3.-P[...,1]),P[...,1]+2.905),(.1,-3.02,-.52),(.45,-2.88,.24),.0125,90,(('Semelle',semelle),))
 # --- la peinture : une image opaque par combinaison, la même découpe pour toutes
 rgb=lambda *c:np.array(c,float)/255
 SKINS={ # veste et pantalon, cagoule, gants, rangers, laine, crasse (couleur, dose), bandes réfléchissantes
- 'noir':dict(v=rgb(60,62,67),m=rgb(70,71,74),g=rgb(60,62,66),b=rgb(44,43,44),l=rgb(44,45,48),s=rgb(92,88,82),d=.35),'mousse':dict(v=rgb(74,106,68),m=rgb(62,54,46),g=rgb(50,50,50),b=rgb(82,60,44),l=rgb(92,72,54),s=rgb(66,56,38),d=.55),
+ 'noir':dict(v=rgb(60,62,67),m=rgb(70,71,74),g=rgb(60,62,66),b=rgb(44,43,44),l=rgb(44,45,48),s=rgb(92,88,82),d=.35),'mousse':dict(v=rgb(80,98,62),m=rgb(62,54,46),g=rgb(50,50,50),b=rgb(82,60,44),l=rgb(92,72,54),s=rgb(66,56,38),d=.55),
  'bordeaux':dict(v=rgb(118,40,46),m=rgb(66,54,48),g=rgb(92,58,42),b=rgb(70,50,42),l=rgb(80,54,42),s=rgb(58,40,32),d=.8),'nuit':dict(v=rgb(44,57,90),m=rgb(44,50,68),g=rgb(54,54,54),b=rgb(38,38,42),l=rgb(40,46,60),s=rgb(70,68,64),d=.35,reflet=1,torche=rgb(150,132,72)),
  'ocre':dict(v=rgb(182,130,44),m=rgb(44,45,48),g=rgb(56,52,48),b=rgb(82,62,46),l=rgb(70,56,40),s=rgb(78,54,26),d=.75),'os':dict(v=rgb(204,202,194),m=rgb(196,190,180),g=rgb(42,42,44),b=rgb(48,46,46),l=rgb(46,46,50),s=rgb(84,74,60),d=1.),
  'cuir':dict(v=rgb(84,56,40),m=rgb(46,42,40),g=rgb(52,40,34),b=rgb(44,36,32),l=rgb(54,42,34),s=rgb(120,92,66),d=.45,cuir=1),
  'cendre':dict(v=rgb(116,120,124),m=rgb(54,56,60),g=rgb(56,54,52),b=rgb(62,54,48),l=rgb(58,60,64),s=rgb(70,64,56),d=.6),'sarcelle':dict(v=rgb(54,102,102),m=rgb(50,56,58),g=rgb(60,52,46),b=rgb(70,56,46),l=rgb(64,60,54),s=rgb(60,58,46),d=.55),'brun':dict(v=rgb(122,96,70),m=rgb(58,50,44),g=rgb(54,48,44),b=rgb(66,50,40),l=rgb(72,58,46),s=rgb(62,48,34),d=.6)}
+if os.environ.get('SEULS'):SKINS={k:SKINS[k] for k in dict.fromkeys(['noir']+os.environ['SEULS'].split())} # un essai rapide
 COTE=1024
 def tout(P): # la distance au corps entier, pour les creux où la lumière n'entre pas
     Q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1);d=np.full(P.shape[:-1],9.)
-    for f in(torse,ceinture,bassin,mantelet,capuche,cagoule,epaule,avant,main,cuisse,tibia,tige,pied,semelle,genou,pochecuisse,pochebras,etui):d=np.minimum(d,f(Q))
+    for f in(torse,ceinture,bassin,mantelet,capuche,cagoule,peau,bord,epaule,avant,main,cuisse,tibia,tige,pied,semelle,genou,pochecuisse,pochebras,etui):d=np.minimum(d,f(Q))
     return d
 def grain(P,f,g=0):
     v=0
@@ -137,12 +181,14 @@ SORTIE=os.environ.get('SORTIE')
 def coutures(P,me,z,zone_poche): # la distance à la couture la plus proche
     x,y,zz=P[:,0],P[:,1],P[:,2];ax=np.abs(x);c=np.full(len(P),9.);e=lambda *n:np.isin(z,n);tor,ua,la,ul,ll=[me==k for k in('UpperTorso','RightUpperArm','RightLowerArm','RightUpperLeg','RightLowerLeg')]
     def coud(ou,d):c[ou]=np.minimum(c[ou],np.abs(d[ou]))
-    v=e('Veste');p=e('Pantalon');coud(tor&v,y-.54+.10*ax);coud(tor&v&(zz>0),x);coud(tor&v,ax-.36-.05*y);coud(tor&v,y+.47);coud(e('Patte'),ax-.04);coud(e('Capuche'),ax-.13-.03*y);coud(e('Ourlet'),ouverture(P)-.03)
-    coud(ua&v,y-.5-.35*(x-.6));coud((ua|la)&v&(zz>0),x-.68);coud(ua&v,y-.03);coud((ul|ll)&p&(x>.25),zz-.01);coud((me=='LowerTorso')&p&(zz<0),x);coud(ll&p,y+2.37)
-    k=e('Renfort');coud(k,np.maximum(np.abs(x-.255)-.128,np.abs(y+1.77)-.165));k=e('Poche')&ul;coud(k,np.maximum(np.abs(zz)-.108,np.abs(y+1.26)-.145));coud(k,y+1.175);k=e('Poche')&ua;coud(k,np.maximum(np.abs(zz-.02)-.08,np.abs(y-.33)-.105));coud(k,y-.39);coud(e('Ceinture'),np.abs(y+.6)-.044)
-    b=e('Botte');coud(b,y+2.33);coud(b&(me=='RightFoot'),zz+.27);coud(b&ll,np.abs(x-.272)-.06);coud(e('Etui'),y+.625);coud(e('Gant'),y+.955);return c
+    v=e('Veste','Flanc','Empiece');p=e('Pantalon');coud(tor&v&(zz<0),y-.60+.10*ax);coud(tor&v&(zz>=0),y-.40-.12*ax);coud(tor&v&(ax>.25)&(y<.36),np.abs(zz-.01)-.10-.05*ss(.1,-.4,y));coud(tor&v&(zz>0)&(y<.40),x);coud(tor&v,y+.50)
+    coud(e('Patte'),np.abs(x+.012)-.034);coud(e('Capuche')&(y>1.3),ax-.115-.03*y);coud(e('Capuche','Ourlet'),ouverture(P)-.046);coud(e('Col'),y-.80+.10*ax+.10*np.maximum(-zz,0)-.035)
+    q=PB(P);k=e('Poche')&tor;coud(k,np.maximum(np.abs(q[:,0])-.110,np.abs(q[:,1])-.128));k=e('Rabat');coud(k,np.maximum(np.abs(q[:,0])-.121,np.abs(q[:,1]-.128+.12*np.abs(q[:,0]))-.037))
+    coud(ua&v,y-np.where(zz<.02,.54,.46)-.30*(.62-x));coud((ua|la)&v&(zz>0)&(y>.17),x-.68);coud((ua|la)&v,np.where(np.abs(zz-.03)<.1,x-.60,9));coud((ul|ll)&p&(x>.25),zz-.01);coud((ul|ll)&p&(x<.25),zz-.01);coud((me=='LowerTorso')&p,x);coud(la&v,y+.50)
+    k=e('Coude');coud(k,np.maximum(np.abs(x-.69)-.088,np.abs(y+.03)-.152));k=e('Renfort');coud(k,np.maximum(np.abs(x-.255)-.112,np.abs(y+1.765)-.168));k=e('Poche')&ul;coud(k,np.maximum(np.abs(zz)-.108,np.abs(y+1.27)-.150));coud(k,y+1.175);k=e('Poche')&ua;coud(k,np.maximum(np.abs(zz-.02)-.078,np.abs(y-.29)-.10));coud(k,y-.342);coud(e('Ceinture'),np.abs(y+.6)-.042)
+    b=e('Botte');coud(b&ll,y+2.25);coud(b&ll,np.abs(x-.272)-.074);coud(b&ll&(zz>.05),x-.272);coud(b&(me=='RightFoot'),zz+.272);coud(b&(me=='RightFoot'),zz-.052);coud(e('Etui'),y+.638);coud(e('Masque')&(y<1.44),x);return c
 def relief(P,me,z): # la hauteur des petits plis, du tissage et des sillons
-    dur=np.isin(z,('Peau','Yeux','Verre','Sourcil','Metal','Torche','Lunettes'));return (1-dur)*(.0042*(plis(P,5.5,1.3)*.6+plis(P,10.,4)*.4)+.0010*grain(P,17.,3)-.005*ligne(coutures(P,me,z,0),.0055))
+    dur=np.isin(z,('Peau','Yeux','Verre','Metal','Torche','Lunettes','Detail','Coque'));cote=np.isin(z,('Masque',));a=np.arctan2(P[:,0],-P[:,2]);return (1-dur)*(.0018*(plis(P,5.5,1.3)*.6+plis(P,10.,4)*.4)*(1-cote)+.0010*grain(P,17.,3)-.0042*ligne(coutures(P,me,z,0),.0055)+.0011*cote*np.sin(a*95))
 def peindre(objs):
     from PIL import Image
     for o in bpy.data.objects:o.select_set(False)
@@ -168,25 +214,34 @@ def peindre(objs):
         k=np.where(su==si)[0];p=P[k];F=[S['f']]+[f for _,f in S['det']];champ=lambda q:np.min([f(q) for f in F],0)
         for nom,f in S['det']:z[k[f(p)<.003]]=nom
         G[k]=gradient(champ,p,.0045)
+    cav=np.zeros(len(P))
+    for si,S in enumerate(SUBS):
+        k=np.where(su==si)[0];p=P[k];F=[S['f']]+[f for _,f in S['det']];champ=lambda q:np.min([f(q) for f in F],0);c0=champ(p)
+        for r,w in((.012,1.),(.03,.8)):cav[k]+=w*np.clip((np.mean([champ(p+V(*u)*r) for u in((1,0,0),(-1,0,0),(0,1,0),(0,-1,0),(0,0,1),(0,0,-1))],0)-c0)/r*3.2-.16*(r/.03),-1,1)
     G=np.where((G*N).sum(1)[:,None]>.25,G,N);e=.0035;h0=relief(P,me,z);dH=np.stack([relief(P+V(*u)*e,me,z)-h0 for u in((1,0,0),(0,1,0),(0,0,1))],1)/e;dH-=G*(dH*G).sum(1)[:,None];G=G-dH;G/=np.linalg.norm(G,axis=1)[:,None]
     T-=N*(T*N).sum(1)[:,None];T/=np.linalg.norm(T,axis=1)[:,None]+1e-9;B=np.cross(N,T)*sg[:,None];tn=np.stack([(G*T).sum(1),(G*B).sum(1),np.maximum((G*N).sum(1),.15)],1);tn/=np.linalg.norm(tn,axis=1)[:,None]
-    x,y,zz=P[:,0],P[:,1],P[:,2];ax=np.abs(x);print('image remplie à',round(M.mean(),2));est=lambda *n:np.isin(z,n);toile=est('Veste','Pantalon','Col','Capuche','Ourlet','Patte','Poche')
+    x,y,zz=P[:,0],P[:,1],P[:,2];ax=np.abs(x);print('image remplie à',round(M.mean(),2));est=lambda *n:np.isin(z,n);toile=est('Veste','Pantalon','Col','Capuche','Ourlet','Patte','Poche','Rabat','Empiece','Flanc','Coude','Passant')
     gros,moyen,fin=grain(P,1.3,1),grain(P,4.,2),grain(P,17.,3);froisse=plis(P,5.5,1.3)*.6+plis(P,10.,4)*.4;R_=np.random.default_rng(3).normal(0,1,len(P));bras,jambe,tor=np.char.find(me,'Arm')>=0,np.char.find(me,'Leg')>=0,me=='UpperTorso'
     c=coutures(P,me,z,0);sillon=ligne(c,.0045);fil=ligne(c-.012,.0032)*(np.sin((y+x*.7+zz*.7)*260)>-.2);bas=ss(-1.3,-2.4,y)*jambe+.8*est('Renfort')+.6*(me=='RightFoot')+.5*est('Poche')+.4*((me=='RightLowerArm')&(y>-.3))+.35*ss(-.2,-.5,y)*tor
     tache=ss(.05,.42,gros*.9+moyen*.55+fin*.18+bas*.55-.1);eclab=ss(.42,.56,moyen*.7+fin*.55+gros*.25+bas*.2);use=ss(.10,.42,co+.10*fin);plat=lambda A,fond:(lambda im:(im.__setitem__(ici,A),im)[1])(np.full((COTE,COTE)+A.shape[1:],fond,float))
     dossier=os.path.join(ICI,'..','..','modeles','monstres');sauve=lambda im,f,**k:Image.fromarray((np.clip(im,0,1)[::-1]*255+.5).astype(np.uint8)).save(f,**k)
-    cu=est('Gant','Long','Cuir','Botte','Etui');net=est('Peau','Yeux','Verre','Sourcil');ru=np.select([est('Verre'),est('Yeux'),est('Metal','Detail'),est('Torche','Lunettes'),cu|est('Ceinture'),est('Peau')],[.16,.3,.42,.5,.66,.72],.9)+.05*fin+.06*tache*(1-net)-.10*use*cu
+    cu=est('Gant','Long','Cuir','Botte','Etui','Sangle','Languette');net=est('Peau','Yeux','Verre');ru=np.select([est('Verre'),est('Yeux'),est('Metal','Detail'),est('Torche','Lunettes','Coque'),cu|est('Ceinture'),est('Peau')],[.16,.62,.42,.5,.66,.72],.9)+.05*fin+.06*tache*(1-net)-.10*use*cu
     cartes=dict(NormalMap=plat(tn*.5+.5,0.),RoughnessMap=plat(np.clip(ru,.05,1),.9),MetalnessMap=plat(np.where(est('Metal','Detail'),.9,np.where(est('Torche'),.55,0.)),0.));cartes['NormalMap'][~ici]=(.5,.5,1)
-    q=np.full(len(P),9.);r1=tor&est('Veste','Patte');q[r1]=y[r1];k=(me=='RightUpperArm')&est('Veste');q[k]=y[k]-.10;k=(me=='RightLowerArm')&est('Veste');q[k]=y[k]+.27;k=(me=='RightLowerLeg')&est('Pantalon');q[k]=y[k]+2.2;q[tor&(ax<.06)&(zz<0)]=9;bande=np.abs(q)<.062
+    q=np.full(len(P),9.);r1=tor&est('Veste','Patte','Flanc','Poche');q[r1]=y[r1];k=(me=='RightUpperArm')&est('Veste');q[k]=y[k]-.10;k=(me=='RightLowerArm')&est('Veste','Coude');q[k]=y[k]+.27;k=(me=='RightLowerLeg')&est('Pantalon');q[k]=y[k]+2.2;q[tor&(ax<.06)&(zz<0)]=9;bande=np.abs(q)<.062
     couleurs={}
     for nom,S in SKINS.items():
         C=np.zeros((len(P),3));v=S['v']
-        for ns,q_ in((('Veste','Pantalon','Col','Capuche','Ourlet','Patte','Poche'),v),(('Masque',),S['m']),(('Gant','Long','Cuir'),S['g']),(('Botte',),S['b']),(('Laine',),S['l']),(('Renfort',),v*.28+rgb(62,54,44)*.62),(('Semelle',),rgb(30,29,29)),(('Lacets',),S['b']*.45),(('Ceinture',),rgb(50,47,45)),(('Etui',),rgb(74,56,42) if nom not in('noir','nuit','os') else rgb(48,48,51)),(('Torche',),S.get('torche',rgb(52,52,54))),(('Metal',),rgb(112,110,104)),(('Detail',),rgb(58,56,52)),(('Peau',),rgb(214,160,122)),(('Yeux',),rgb(22,18,18)),(('Sourcil',),rgb(52,36,28)),(('Lunettes',),rgb(38,38,41)),(('Verre',),rgb(34,38,43))):C[est(*ns)]=q_
-        C[est('Poche','Patte')]*=.96;C[est('Ourlet','Col')]*=.97;cuir=cu|(toile if S.get('cuir') else False)
+        for ns,q_ in((('Veste','Pantalon','Col','Capuche','Ourlet','Patte','Poche','Rabat'),v),(('Empiece','Flanc','Coude','Passant'),v*.60+rgb(40,39,38)*.26),(('Cordon',),v*.35+rgb(60,58,54)*.4),(('Sangle','Coque'),S['g']*.62),(('Languette',),S['b']*.7),(('Masque',),S['m']),(('Gant','Long','Cuir'),S['g']),(('Botte',),S['b']),(('Laine',),S['l']),(('Renfort',),v*.28+rgb(62,54,44)*.62),(('Semelle',),rgb(30,29,29)),(('Lacets',),S['b']*.45),(('Ceinture',),rgb(50,47,45)),(('Etui',),rgb(74,56,42) if nom not in('noir','nuit','os') else rgb(48,48,51)),(('Torche',),S.get('torche',rgb(52,52,54))),(('Metal',),rgb(112,110,104)),(('Detail',),rgb(58,56,52)),(('Peau',),rgb(176,128,100)),(('Yeux',),rgb(196,188,178)),(('Lunettes',),rgb(38,38,41)),(('Verre',),rgb(34,38,43))):C[est(*ns)]=q_
+        C[est('Poche','Patte')]*=.95;C[est('Rabat')]*=1.05;C[est('Ourlet','Col')]*=.97;cuir=cu|(toile if S.get('cuir') else False)
         if S.get('reflet'):C[bande]=rgb(196,196,66);C[np.abs(q)<.027]=rgb(196,198,194)
-        plat_=C.copy();l=1+.11*gros+.06*moyen+.05*fin+R_*.018+froisse*.13*(toile|cuir);l=np.where(net,1+0*l,l)*np.where(net,.72+.28*ao,.42+.58*ao)*(1-.10*np.clip((tn[:,2]<.8)*1.,0,1));C=C*l[:,None];C=C*(1-.45*sillon)[:,None]+(fil*.16*(1-net))[:,None]*(v*.5+.35)
+        plat_=C.copy();l=1+.11*gros+.06*moyen+.05*fin+R_*.018+froisse*.13*(toile|cuir);l=np.where(net,1+0*l,l)*np.where(net,.72+.28*ao,.36+.64*ao)*(1+np.where(cav>0,.20,.42)*np.where(net,.0,cav))*(.93+.09*G[:,1]);C=C*l[:,None];C=C*(1-.45*sillon)[:,None]+(fil*.16*(1-net))[:,None]*(v*.5+.35)
         d=np.clip(S['d']*(tache*.62+eclab*.55)*np.maximum(toile|est('Renfort','Masque','Laine'),cuir*.6),0,.9)*(1-net);C=C*(1-d[:,None])+S['s']*(l*d)[:,None];e=use*(.30*cuir+.17*toile+.25*est('Renfort','Metal','Torche','Semelle','Lunettes'));C=C*(1-e[:,None])+(C*1.25+.16)*e[:,None]
-        k=est('Peau');C[k]*=(1-.22*ss(1.50,1.485,y[k])-.25*ss(1.59,1.615,y[k]))[:,None];k=est('Verre');C[k]+=(.20*ss(.03,.0,np.abs(y[k]-1.565-.35*x[k]-.03)-.012)+.10*ss(1.5,1.62,y[k]))[:,None]
+        k=est('Peau');u=ax[k]-OE[0];w=y[k]-OE[1];ro=np.sqrt((u/.062)**2+(w/.036)**2);C[k]=C[k]*(1-.40*np.exp(-(ro-.75)**2*5)*(1-.25*fin[k]))[:,None]+rgb(90,30,22)*(.20*np.exp(-(ro-.9)**2*7))[:,None] # cernes, paupières rougies
+        F_=FENTE(P[k]);C[k]*=(1-.45*ss(-.030,.004,F_))[:,None];poil=np.exp(-((y[k]-1.571-.16*np.minimum(u,0)+.25*np.maximum(u-.01,0))/.0135)**4)*ss(-.062,-.045,u)*ss(.085,.05,u)*(.62+.38*np.sin((ax[k]*1.2+y[k]*.7)*900));C[k]=C[k]*(1-.85*poil[:,None])+rgb(34,24,20)*(.85*poil)[:,None]
+        ci=np.exp(-(((np.abs(u)/.050)**2+np.where(w>0,(w/.0175)**2,(w/.0145)**2)-1.06)/.13)**2);C[k]*=(1-.75*ci*(w>-.004))[:,None] # le bord des cils
+        k=est('Yeux');u=ax[k]-OE[0]+.004*np.sign(x[k])*0;w=y[k]-OE[1]-.001;r=np.sqrt(u*u+w*w);C[k]=C[k]*(1-.35*ss(.026,.05,np.abs(u)))[:,None]+rgb(150,40,30)*(.10*ss(.026,.05,np.abs(u)))[:,None];ir=ss(.0235,.0215,r);fi=.75+.25*np.sin(np.arctan2(w,u)*23)*ss(.008,.018,r)
+        C[k]=C[k]*(1-ir[:,None])+(rgb(66,50,34)*fi[:,None]*(1.25-.8*ss(.014,.023,r))[:,None])*ir[:,None];C[k]*=(1-.94*ss(.0105,.009,r))[:,None];C[k]*=(1-.55*ss(.004,.022,w))[:,None];C[k]+=.85*ss(.0052,.0036,np.sqrt((u*np.sign(x[k])+.007)**2+(w-.008)**2))[:,None]
+        k=est('Verre');C[k]+=(.20*ss(.03,.0,np.abs(y[k]-1.54-.35*x[k]-.03)-.012)+.10*ss(1.47,1.6,y[k]))[:,None]
         im=plat(C,0.);im[~ici]=v*.6;couleurs[nom]=im;pass
         if nom=='noir':calques=[('Ombres et plis (produit)',plat(np.repeat(np.clip(l,0,1)[:,None],3,1),1.),ici*1.,'multiply'),('Coutures',plat(np.zeros((len(P),3)),0.),plat(sillon*.45,0.),None),('Crasse',plat(np.tile(S['s'],(len(P),1)),0.),plat(d,0.),None),('Usure des bords',plat(np.ones((len(P),3)),1.),plat(e*.3,0.),None)];plats=plat_
     return cartes,couleurs,dict(z=z,plat=plat,ici=ici,toile=toile,bande=bande,q=q,calques=calques,plats=plats,est=est),sauve
@@ -200,7 +255,7 @@ def objets(): # un objet par morceau, à sa vraie taille
 def assembler(objs): # { pièce : sommets, faces, normales, uv par coin }, la gauche en reflet
     R={}
     for o,S in zip(objs,SUBS):
-        uv=np.array([l.uv for l in o.data.uv_layers[0].data]).reshape(-1,3,2);w=(S['v']+V(0,3,0))*AG-V(0,3,0);R.setdefault(S['nom'],[]).append((w,S['t'],S['n'],uv,S['zone']))
+        uv=np.array([l.uv for l in o.data.uv_layers[0].data]).reshape(-1,3,2);w=(S['v']+V(0,3-.055*S['nom'].startswith('Head'),0))*AG-V(0,3,0);R.setdefault(S['nom'],[]).append((w,S['t'],S['n'],uv,S['zone']))
         if S['nom'].startswith('Right'):R.setdefault('Left'+S['nom'][5:],[]).append((w*V(-1,1,1),S['t'][:,::-1],S['n']*V(-1,1,1),uv[:,::-1],S['zone']))
     Q={}
     for nom,L in R.items():
@@ -233,7 +288,7 @@ def ecrire():
     reperes();f=os.path.join(ICI,'..','..','modeles','monstres','survivant');json.dump(dict(pieces=J),open(f+'.json','w'));bpy.ops.export_scene.gltf(filepath=f+'.glb',export_format='GLB',export_yup=True,export_materials='NONE')
     for nom in SKINS: # une matière par combinaison : un petit cube qui la porte, que le jeu recopie sur le corps
         vide();J=[];reperes();bpy.ops.mesh.primitive_cube_add(size=.2);o=bpy.context.object;o.name=o.data.name='Matiere';o.data.materials.append(matiere(nom,T));J.append(dict(n='Matiere',t=[.2]*3,c=[0,0,0],tri=12));f=os.path.join(ICI,'..','..','modeles','monstres','pbr_'+nom);json.dump(dict(pieces=J),open(f+'.json','w'));bpy.ops.export_scene.gltf(filepath=f+'.glb',export_format='GLB',export_yup=True,export_image_format='AUTO')
-    source(Q,D,T)
+    if not os.environ.get('SEULS'):source(Q,D,T)
 def psd(X,f): # le fichier de travail : un calque par matière, un calque de combinaison par variante, les ombres et la crasse au-dessus
     from PIL import Image;from psd_tools import PSDImage;from psd_tools.constants import BlendMode
     P_=PSDImage.new('RGB',(COTE,COTE));plat,est=X['plat'],X['est']
