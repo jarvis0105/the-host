@@ -2574,7 +2574,7 @@ DEHORS.pelage(MODELES.CorpsChasseur, true, accrocher)
 DEHORS.survivants.batir(MODELES)
 
 -- Un corps sur mesure prêt à porter. Le script client joue ses animations.
-local function creerCorps(role, numero, equipe, enJeu, chasseur)
+local function creerCorps(role, numero, equipe, enJeu, chasseur, joueur) -- `joueur` : pour lui donner la tête de son avatar
 	local source = MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
 	if not source then
 		warn("Corps introuvable : " .. role .. " " .. tostring(numero))
@@ -2586,6 +2586,9 @@ local function creerCorps(role, numero, equipe, enJeu, chasseur)
 	if role == "proprio" and (enJeu or chasseur) then
 		local qui = chasseur or select(2, Partie.chasseur())
 		Catalogue.deguiser(corps, qui, accrocher, equipe and equipe[qui])
+	end
+	if joueur and role ~= "proprio" then
+		DEHORS.survivants.coiffer(corps, joueur)
 	end
 	decorer(corps, role, equipe or {}, enJeu)
 	return corps
@@ -2701,7 +2704,7 @@ local function changerTenue(joueur, voulue)
 	end
 	voiler(perso, false)
 	perso:ScaleTo(voulue and voulue[1] == "proprio" and 1.25 or 1) -- il est GRAND
-	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil)
+	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil, nil, joueur)
 	if corps then
 		local dossier = Instance.new("Folder")
 		dossier.Name = "Deguisement"
@@ -4152,6 +4155,11 @@ local function accueillir(joueur)
 	joueur:SetAttribute("Preference", e.preference)
 	joueur:SetAttribute("Admin", Partie.estAdmin(joueur) or nil)
 	Salon.accueillir(joueur)
+	task.spawn(function() -- la tête de son avatar arrive de Roblox en une seconde ou deux ; d'ici là, la tête sculptée
+		if DEHORS.survivants.demander(joueur) and tenues[joueur] and tenues[joueur][1] ~= "proprio" and not joueur:GetAttribute("Cache") then
+			changerTenue(joueur, tenues[joueur])
+		end
+	end)
 	-- La fiche arrive en tâche de fond : on peut se promener en l'attendant.
 	task.spawn(function()
 		Economie.charger(joueur)
@@ -4201,6 +4209,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 		end
 	end
 	tenues[joueur] = nil
+	DEHORS.survivants.oublier(joueur)
 	Economie.partir(joueur)
 	etat[joueur] = nil
 end)

@@ -2447,13 +2447,13 @@ local function placer(p, cote)
 	return CFrame.new(p.X * AGRANDI * cote, (p.Y + 3) * AGRANDI - 3, p.Z * AGRANDI)
 end
 local SURVIVANT = { -- membre = { centre, taille, zone sans la sculpture } ; le côté droit
-	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(0.86, 0.5, 0.58), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(1.08, 1.46, 0.64), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.68, 0.94, 0.74), "Capuche" },
-	UpperArm = { Vector3.new(0.65, 0.32, 0.03), Vector3.new(0.34, 0.86, 0.34), "Veste" }, LowerArm = { Vector3.new(0.71, -0.32, 0.01), Vector3.new(0.28, 0.66, 0.28), "Veste" }, Hand = { Vector3.new(0.735, -0.9, -0.04), Vector3.new(0.2, 0.6, 0.36), "Gant" },
+	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(0.86, 0.5, 0.58), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(0.9, 1.46, 0.58), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.62, 0.86, 0.66), "Peau" },
+	UpperArm = { Vector3.new(0.575, 0.32, 0.03), Vector3.new(0.27, 0.86, 0.27), "Veste" }, LowerArm = { Vector3.new(0.635, -0.32, 0.01), Vector3.new(0.23, 0.66, 0.23), "Veste" }, Hand = { Vector3.new(0.66, -0.9, -0.04), Vector3.new(0.2, 0.6, 0.36), "Gant" },
 	UpperLeg = { Vector3.new(0.24, -1.26, 0), Vector3.new(0.4, 0.98, 0.42), "Pantalon" }, LowerLeg = { Vector3.new(0.265, -2.16, 0.02), Vector3.new(0.32, 0.94, 0.34), "Pantalon" }, Foot = { Vector3.new(0.275, -2.84, -0.14), Vector3.new(0.28, 0.32, 0.6), "Botte" },
 }
 local LIENS = { -- { de, vers, nom, point } : les plis de la sculpture
 	{ "HumanoidRootPart", "LowerTorso", "Root", Vector3.new(0, -0.74, 0) }, { "LowerTorso", "UpperTorso", "Waist", Vector3.new(0, -0.52, 0) }, { "UpperTorso", "Head", "Neck", Vector3.new(0, 1.04, 0) },
-	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.62, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.69, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.735, -0.62, -0.03) },
+	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.545, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.615, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.66, -0.62, -0.03) },
 	{ "LowerTorso", "UpperLeg", "Hip", Vector3.new(0.22, -0.8, 0) }, { "UpperLeg", "LowerLeg", "Knee", Vector3.new(0.255, -1.72, -0.02) }, { "LowerLeg", "Foot", "Ankle", Vector3.new(0.275, -2.62, 0.05) },
 }
 -- Quatre corps : celui des joueurs (Brain), et trois teintes jamais vendues pour les copains de l'ordinateur et les habitants du hall.
@@ -2521,8 +2521,10 @@ function survivants.habiller(modeles, Catalogue)
 			if membre then
 				local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
 				p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
-				p.CastShadow = quoi ~= "Yeux"
-				p:SetAttribute("Zone", corps and membre:GetAttribute("Zone") or quoi)
+				local visage = membre.Name == "Head" and not corps
+				p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
+				p:SetAttribute("Tete", membre.Name == "Head" or nil)
+				p:SetAttribute("Zone", corps and membre:GetAttribute("Zone") or visage and "Visage" or quoi)
 				if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
 					p:SetAttribute("Patte", membre.Name)
 					p:SetAttribute("Tour", q[3].Rotation)
@@ -2534,6 +2536,81 @@ function survivants.habiller(modeles, Catalogue)
 		end
 		Catalogue.combiner(m, Catalogue.COMBINAISONS[nom])
 	end
+end
+
+-- La tête de chacun : celle de son avatar Roblox, avec ses cheveux et ce qu'il porte sur la tête, posée sur la combinaison. Les copains de l'ordinateur gardent la tête sculptée, comme un joueur dont l'avatar n'arrive pas.
+local HAUT_TETE, MENTON = 0.9, 1.57 -- toutes ramenées à la même hauteur ; le bas de la tête, au-dessus de la racine
+function survivants.demander(joueur) -- rend vrai si la tête est prête
+	local Players = game:GetService("Players")
+	for essai = 1, 3 do
+		local ok, m = pcall(function()
+			local d = Players:GetHumanoidDescriptionFromUserIdAsync(joueur.UserId)
+			d.HeadScale = 1
+			local a, m = Players:CreateHumanoidModelFromDescriptionAsync(d, Enum.HumanoidRigType.R15), Instance.new("Model")
+			local tete, garde = a.Head, {}
+			garde[tete] = CFrame.identity
+			for _, l in a:GetDescendants() do -- { objet, tête, décalage } : un accessoire est soudé dans un sens ou dans l'autre
+				if l:IsA("Weld") and l.Part0 and l.Part1 and (l.Part0 == tete or l.Part1 == tete) and l.Parent:FindFirstAncestorOfClass("Accessory") then
+					local sens = l.Part1 == tete
+					garde[sens and l.Part0 or l.Part1] = sens and l.C1 * l.C0:Inverse() or l.C0 * l.C1:Inverse()
+				end
+			end
+			for p, c in garde do
+				for _, x in p:GetDescendants() do -- ni articulation, ni script : seulement ce qui se voit, et FaceControls
+					if x:IsA("JointInstance") or x:IsA("Constraint") or x:IsA("WeldConstraint") or x:IsA("Attachment") or x:IsA("LuaSourceContainer") then
+						x:Destroy()
+					end
+				end
+				p.Name = p == tete and "TeteAvatar" or "PorteTete"
+				p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, false, true
+				p.CFrame, p.Parent = c, m
+			end
+			tete.Color = d.HeadColor
+			m.PrimaryPart = tete
+			m:ScaleTo(math.clamp(HAUT_TETE / tete.Size.Y, 0.4, 1.6))
+			a:Destroy()
+			return m
+		end)
+		if not joueur.Parent then
+			return false -- déjà reparti
+		elseif ok then
+			survivants.tetes[joueur] = m
+			return true
+		end
+		if not ok and essai == 3 then
+			warn("Tête de " .. joueur.Name .. " : " .. tostring(m))
+		end
+		task.wait(2 * essai)
+	end
+	return false
+end
+survivants.tetes = {} -- [joueur] = sa tête, prête à être copiée
+function survivants.oublier(joueur)
+	if survivants.tetes[joueur] then
+		survivants.tetes[joueur]:Destroy()
+		survivants.tetes[joueur] = nil
+	end
+end
+function survivants.coiffer(corps, joueur)
+	local source, details = survivants.tetes[joueur], corps:FindFirstChild("Details")
+	if not (source and details) then
+		return
+	end
+	for _, p in details:GetChildren() do
+		if p:GetAttribute("Tete") then
+			p:Destroy()
+		end
+	end
+	corps.Head.Transparency = 1
+	local m = source:Clone()
+	local tete = m.TeteAvatar
+	local vers = corps.HumanoidRootPart.CFrame * CFrame.new(0, MENTON + tete.Size.Y / 2, 0) * tete.CFrame:Inverse()
+	for _, p in m:GetChildren() do
+		local w = Instance.new("WeldConstraint")
+		p.CFrame = vers * p.CFrame
+		w.Part0, w.Part1, w.Parent, p.Parent = corps.Head, p, p, details
+	end
+	m:Destroy()
 end
 
 return { survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }

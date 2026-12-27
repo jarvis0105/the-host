@@ -699,6 +699,7 @@ return function(o)
 			corps:Destroy()
 			return corps
 		end
+		Catalogue.grimacer(corps, "Clin")
 		local poser = CONFIG.articuler(corps)
 		poser(fin[1], pose)
 		local bas = math.huge -- le point le plus bas de son corps

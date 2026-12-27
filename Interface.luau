@@ -1038,7 +1038,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. tostring(modele) .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
 	task.spawn(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
-		local porte = modele == "raton1" and Players.LocalPlayer.Character
+		local porte = modele == "raton1" and not (skin and skin.slot ~= "combinaison") and Players.LocalPlayer.Character
 		porte = porte and porte:FindFirstChild("Deguisement")
 		porte = porte and porte:FindFirstChild("Corps")
 		if porte and porte:GetAttribute("Role") == "intrus" and UI.entier(porte) then
@@ -1054,7 +1054,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 			dejaMis:Destroy() -- le sac qu'il porte déjà : on essaie celui-ci
 		end
 		for _, p in m:GetDescendants() do
-			if p:IsA("BasePart") then
+			if p:IsA("BasePart") or p:IsA("Decal") then -- « Decal » : le visage des têtes classiques
 				p.LocalTransparencyModifier = 0 -- son propre corps est caché à la première personne
 			end
 		end
@@ -1727,8 +1727,11 @@ function UI.proie(source, parent)
 			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.LocalTransparencyModifier = true, false, false, false, 0
 			p.Transparency = p:GetAttribute("Avant") or p.Transparency
 			table.insert(r.blocs, p)
+		elseif p:IsA("Decal") then -- le visage d'une tête d'avatar classique
+			p.LocalTransparencyModifier, p.Transparency = 0, p:GetAttribute("Avant") or p.Transparency
 		end
 	end
+	Catalogue.grimacer(m, "Effroi")
 	r.poils = { rgb(112, 106, 98), rgb(38, 35, 40), rgb(74, 70, 80) } -- des lambeaux de tissu
 	r.poser = UI.articuler(m)
 	r.poser(CFrame.identity, {})
@@ -1767,6 +1770,11 @@ function UI.executer(genre, t, r, m)
 	local M = UI.MORTS[genre]
 	local base, pose = M.proie(t, m, r)
 	r.poser(base, pose)
+	local visage = t > 1.62 and "Clin" or r.coups > 1 and "Douleur" or "Effroi"
+	if visage ~= r.visage then
+		r.visage = visage
+		Catalogue.grimacer(r.modele, visage)
+	end
 	UI.gicler(genre, t, r, m)
 	if M.noir and t > M.noir[1] + 0.1 then
 		r.modele.Parent = nil -- emporté
@@ -2211,6 +2219,39 @@ function UI.crisper(p, peur, course, t)
 		local cle = nom .. "Shoulder"
 		p[cle] = CFrame.new(0, 0.12 * serre, 0) * p[cle] * CFrame.Angles(rad(b * sens * 3 - 16 * serre), rad(-46 * sens * serre), rad(-11 * sens * serre))
 	end
+end
+-- L'expression du survivant, d'après ce qu'il vit : rien ne passe par le réseau, chacun la lit sur ce qu'il voit déjà. `c.menace` : le chasseur, s'il est en vue ; `c.peur` : 0 à 1.
+function UI.expression(c, t, dt)
+	local j = c.joueur or c.corps
+	local statut, poche = j and j:GetAttribute("Statut"), j and j:GetAttribute("Poche") or 0
+	c.fatigue = math.clamp((c.fatigue or 0) + ((c.v or 0) > 17 and dt / 4 or -dt / 5), 0, 1.15)
+	c.halete = c.fatigue > 0.95 or c.halete and c.fatigue > 0.35
+	if c.menace and not c.voyait then
+		c.sursaut = t + 0.6 -- la surprise d'abord, l'effroi ensuite
+	end
+	c.voyait = c.menace ~= nil
+	if poche >= (c.pocheVue or poche) + CONFIG.Pieces.grosse then
+		c.ravi = t + 1.4 -- il vient d'empocher une grosse pièce
+	end
+	c.pocheVue = poche
+	local peur = c.peur or 0
+	if statut and statut ~= "actif" then
+		return "Douleur"
+	elseif t < (c.sursaut or 0) then
+		return "Surprise"
+	elseif peur > 0.55 and c.menace then
+		return "Effroi"
+	elseif peur > 0.2 then
+		return "Peur"
+	elseif j and j:GetAttribute("Danse") or c.mime or c.emote and c.emote.IsPlaying or t < (c.ravi or 0) then
+		return "Content"
+	elseif c.halete then
+		return "Souffle"
+	end
+	if t > (c.clin or 0) then
+		c.clin = t + 2 + math.random() * 4
+	end
+	return c.clin - t < 0.13 and "Clin" or "Calme"
 end
 -- Montre, parmi les visages sculptés, celui dont la gueule est ouverte comme demandé (0 fermée, 1 béante).
 function UI.visage(visages, ouvre)

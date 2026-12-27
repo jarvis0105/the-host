@@ -3254,6 +3254,9 @@ do
 			end
 		end
 		c.peur = (c.peur or 0) + ((c.veutPeur or 0) - (c.peur or 0)) * math.min(dt * 3, 1)
+		if not c.cerf then
+			Catalogue.grimacer(double, UI.expression(c, t, dt))
+		end
 		local vise = c.menace and c.menace.Parent and c.racine and versDegres(c.racine, c.menace.Position, c.cerf and 55 or 75)
 		if vise and c.cerf and math.abs(vise) >= 55 then
 			vise = nil -- derrière lui : il ne le voit pas
