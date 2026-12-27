@@ -2943,6 +2943,19 @@ do
 				Economie.code(joueur, saisi)
 			end
 		end,
+		prendre = function(joueur, k)
+			if type(k) == "number" then
+				Economie.prendre(joueur, k)
+			end
+		end,
+		caisse = function(joueur, k)
+			if type(k) == "number" and libre(joueur) then
+				Economie.caisse(joueur, k)
+			end
+		end,
+		liste = function(joueur)
+			Economie.changer(joueur)
+		end,
 		talent = function(joueur, id)
 			if type(id) == "string" and libre(joueur) then
 				Economie.talent(joueur, id)
@@ -3241,17 +3254,42 @@ local function relever(joueur)
 	table.remove(autres, table.find(autres, joueur))
 	alerte(autres, joueur.DisplayName .. " s'est relevé !", MOUSSE, 2.5)
 end
+-- L'écran « Tu es mort » (Hud) : se réanimer, ou continuer en fantôme. Sans réponse à temps, c'est le fantôme.
+function DEHORS.choisir(joueur)
+	local m, e = manche, etat[joueur]
+	if e.tempsMort then
+		return
+	end
+	e.tempsMort = true
+	joueur:SetAttribute("Reserve", (e.releves or 0) + (not e.sels and math.min(e.stock.crochet or 0, 1) or 0))
+	joueur:SetAttribute("TempsMort", workspace:GetServerTimeNow() + CONFIG.TempsMort)
+	m.pause, m.pauseDe = math.max(m.pause, os.clock() + 0.3), joueur
+	task.delay(CONFIG.TempsMort + 0.4, function()
+		if manche == m and e.tempsMort and m.intrus[joueur] == "choix" then
+			DEHORS.trancher(joueur, false)
+		end
+	end)
+end
+function DEHORS.trancher(joueur, debout)
+	etat[joueur].tempsMort = nil
+	joueur:SetAttribute("TempsMort", nil)
+	if debout then
+		relever(joueur)
+	else
+		eliminer(joueur, 0.2)
+	end
+end
 local function reprendre(joueur)
 	local m, h = manche, racine(joueur)
-	m.intrus[joueur], etat[joueur].choixA = "choix", os.clock() + 4 -- pas debout avant : un client pressé ne saute pas sa capture
+	m.intrus[joueur], etat[joueur].choixA, etat[joueur].tempsMort = "choix", os.clock() + 4, nil -- pas debout avant : un client pressé ne saute pas sa capture
 	m.pause, m.pauseDe = math.max(m.pause, os.clock() + CONFIG.DureeCapture + CONFIG.Adieu + 0.3), joueur
 	if h then
 		h.Anchored = true
 		teleporter(joueur, CFrame.new(0, -200, 0)) -- il attend sous la carte, l'écran est couvert
 	end
 	task.delay(CONFIG.DureeCapture + CONFIG.Adieu, function()
-		if manche == m and etat[joueur] then
-			relever(joueur)
+		if manche == m and etat[joueur] and m.intrus[joueur] == "choix" then
+			DEHORS.choisir(joueur)
 		end
 	end)
 end
@@ -3589,6 +3627,9 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 	racine = racine, vitesse = vitesse, corpsDe = corpsDe, creerPart = creerPart, accrocher = accrocher, bloc = bloc, panneau = panneau, lumiere = lumiere, centre = centre,
 	eclat = eclat, eclabousser = eclabousser, jouerSon = jouerSon, brancher = brancher, effetClient = effetClient, alerte = alerte, bruit = bruit, gagner = gagner, quete = function(...)
 		Economie.quete(...)
+	end,
+	sculpte = function(nom)
+		return Salon.sculpte(nom)
 	end,
 	frapper = frapper, surArmoire = surArmoire, actions = actions, rugir = function(ou)
 		local cri = Partie.cri()
@@ -3976,6 +4017,7 @@ local function jouerManche(joueurs, rng, maison)
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
 				butin = j ~= proprio and #bande > 1 and "Pièces : " .. argent .. ", dont " .. (parts[j] or 0) .. " à toi" or "Pièces : " .. argent,
 				gains = gains, surnom = moi,
+				voleurs = intrusGagnent, chasseur = proprio and type(proprio) ~= "table" and proprio.DisplayName or Partie.chasseur().nom, qui = select(2, Partie.chasseur()), tous = #manche.ordre, tenus = #survivants, fete = false,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
 			if j ~= proprio and not vide then
@@ -4015,6 +4057,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	for j, bilan in bilans do -- avant la fête : il se lit par-dessus
 		if j.Parent then
+			bilan.fete = #gagnants > 0
 			effetClient:FireClient(j, "resultat", bilan)
 		end
 	end
@@ -4158,13 +4201,17 @@ game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent:Connect(fun
 		sortirArmoire(joueur)
 	elseif quoi == "vu" and etat[joueur] and manche and os.clock() >= (etat[joueur].choixA or 0) then -- son écran a fini de montrer la capture : inutile de le laisser dans le noir
 		if s == "choix" then
-			relever(joueur)
+			DEHORS.choisir(joueur)
 		elseif s == "attrape" and etat[joueur].rentrer then
 			etat[joueur].rentrer()
 			if manche.pauseDe == joueur then
 				manche.pause = os.clock() + 0.2
 			end
 		end
+	end
+	if (quoi == "reanimer" or quoi == "fantome") and s == "choix" and etat[joueur] and etat[joueur].tempsMort then
+		DEHORS.trancher(joueur, quoi == "reanimer")
+		return
 	end
 	if quoi ~= "abandonner" or not etat[joueur] or manche.finie or s ~= "actif" and s ~= "aterre" and s ~= "choix" then
 		return

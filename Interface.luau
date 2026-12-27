@@ -20,19 +20,18 @@ local C = {
 	OS = rgb(239, 230, 210), SANG = rgb(206, 22, 44), ROUILLE = rgb(239, 59, 47), MOUSSE = rgb(74, 170, 84), VIOLET = rgb(112, 58, 190), BLANC = Color3.new(1, 1, 1),
 }
 UI.C, UI.rgb = C, rgb
--- Une seule police, celle du HUD : grasse pour titrer et cliquer, moyenne pour lire.
-UI.HUD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
+-- Une seule police partout, haute et étroite, d'après les planches du créateur (27 décembre 2026) : grasse pour titrer et cliquer, moyenne pour lire.
+UI.HUD = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiBold)
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
-UI.CORPS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium)
-UI.EPAIS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.SemiBold) -- sur les boutons
--- Les couleurs des boutons, une par usage : vert pour agir ou acheter, bleu pour aller quelque part, rouge pour fermer ou quitter, violet pour le chasseur, gris pour ce qui ne sert pas.
--- Le style : charbon, filets clairs à peine visibles, une seule couleur qui agit (ambre éteint), une seule qui alerte (rouge sourd).
-UI.V = { VERT = rgb(150, 106, 46), JAUNE = rgb(150, 106, 46), ROUGE = rgb(118, 38, 34) } -- agir, choisir, fermer ou perdre
-for _, nom in { "BLEU", "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do -- tout le reste est un bouton neutre
-	UI.V[nom] = rgb(47, 48, 57)
+UI.CORPS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium)
+UI.EPAIS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- sur les boutons
+-- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
+UI.V = { VERT = rgb(47, 178, 98), JAUNE = rgb(240, 166, 34), BLEU = rgb(58, 138, 230), ROUGE = rgb(212, 58, 54) }
+for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
+	UI.V[nom] = rgb(56, 54, 70)
 end
--- La nuit et une seule lumière. Trois profondeurs de bleu-noir (fond, carte, survol) ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre.
-UI.P = { TEXTE = rgb(230, 228, 222), DOUX = rgb(156, 157, 154), AMBRE = rgb(212, 164, 86), VERT = rgb(150, 178, 136), ROUGE = rgb(204, 72, 62), FOND = rgb(12, 13, 14), CARTE = rgb(24, 25, 31), SURVOL = rgb(41, 42, 50), NOIR = rgb(10, 11, 12) }
+-- Une ardoise à peine violette, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
+UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(176, 174, 190), AMBRE = rgb(255, 196, 74), VERT = rgb(98, 226, 142), ROUGE = rgb(255, 98, 84), FOND = rgb(31, 30, 40), CARTE = rgb(46, 44, 58), SURVOL = rgb(66, 63, 82), NOIR = rgb(9, 9, 13) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -212,11 +211,112 @@ function UI.mort(position, classe, qui)
 end
 -- Le résultat d'une partie, ou le cadeau du jour : une carte en bas de l'écran, sept secondes, par-dessus la fête ou le hall. Elle ne bloque rien.
 -- d : gains, titre, butin, surnom, nuits, battu, fete (elle se joue derrière : la carte descend tout en bas). rang : { texte, part, promu }, demandé au serveur quand la carte est déjà là.
+-- La fin d'une partie, en grand (planche du créateur, 27 décembre 2026) : qui a gagné, combien ont été pris, ce que tu gagnes. Pendant la fête, posé sur le film ; sinon, plein écran. Un clic le passe.
+function UI.victoire(d, rang)
+	local P, gui, V2 = UI.P, UI.ecran("Resultat", 22, true), Vector2.new
+	UI.adapter(gui, 0.6)
+	UI.resultatA = os.clock()
+	local fond = UI.cadre(gui, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = not d.fete, Selectable = false, AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2, 2), BackgroundColor3 = Color3.fromRGB(5, 4, 7), BackgroundTransparency = d.fete and 1 or 0 })
+	local teinte = d.voleurs and rgb(255, 190, 62) or rgb(222, 30, 34)
+	if not d.fete then
+		local r = UI.image(gui, "rayons", UDim2.fromOffset(1250, 1250), UDim2.new(0.5, 0, 0.5, 120), nil, teinte)
+		if r then
+			r.ImageTransparency = 0.35
+			UI.animer(r, 9, { Rotation = 24 }, Enum.EasingStyle.Linear)
+		end
+		local t = UI.image(gui, d.voleurs and "tete_survivant" or "tete_" .. d.qui, UDim2.new(0, 700, 0.68, 0), UDim2.new(0.5, 0, 1, 90), V2(0.5, 1))
+		if t then
+			UI.animer(t, 0.7, { Position = UDim2.new(0.5, 0, 1, 10) }, Enum.EasingStyle.Quint)
+		end
+	end
+	local haut = UI.cadre(gui, { AnchorPoint = V2(0.5, 0), Position = UDim2.new(0.5, 0, 0, d.fete and 92 or 40), Size = UDim2.fromOffset(1100, 180), BackgroundTransparency = 1 })
+	local e = Instance.new("UIScale")
+	e.Scale, e.Parent = 1.5, haut
+	UI.animer(e, 0.35, { Scale = d.fete and 0.8 or 1 }, Enum.EasingStyle.Back)
+	UI.haut(UI.graver(UI.texte(haut, d.voleurs and "Les voleurs ont tenu" or "Le chasseur a gagné", UDim2.fromOffset(1100, 96), UDim2.new(), 84), 4)).TextColor3 = d.voleurs and P.AMBRE or rgb(255, 44, 44)
+	UI.graver(UI.texte(haut, d.titre, UDim2.fromOffset(1100, 34), UDim2.fromOffset(0, d.voleurs and 106 or 142), 28), 2)
+	if not d.voleurs then
+		UI.graver(UI.texte(haut, d.chasseur, UDim2.fromOffset(1100, 28), UDim2.fromOffset(0, 106), 24), 2).TextColor3 = P.AMBRE
+	end
+	local function carte(x, large)
+		local f = UI.cadre(gui, { AnchorPoint = V2(x, 1), Position = UDim2.new(x, x == 0 and 40 or -40, 1, 170), Size = UDim2.fromOffset(large, 128), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12 })
+		UI.arrondir(f, 12, 3, P.NOIR)
+		UI.animer(f, 0.5, { Position = UDim2.new(x, x == 0 and 40 or -40, 1, d.fete and -96 or -34) }, Enum.EasingStyle.Quint)
+		return f
+	end
+	local pris = math.max(d.tous - d.tenus, 0)
+	local g = carte(0, math.max(250, 34 + d.tous * 64))
+	UI.gauche(UI.texte(g, pris == 0 and "Personne ne s'est fait prendre" or pris == 1 and "1 voleur attrapé" or pris .. " voleurs attrapés", UDim2.new(1, -36, 0, 22), UDim2.fromOffset(18, 14), 19, P.TEXTE))
+	for k = 1, d.tous do
+		local v = UI.cadre(g, { Position = UDim2.fromOffset(18 + (k - 1) * 64, 52), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = k <= pris and P.NOIR or P.SURVOL, ClipsDescendants = true })
+		UI.arrondir(v, 8, 2, k <= pris and P.NOIR or P.VERT)
+		UI.image(v, "tete_survivant", UDim2.fromScale(1.15, 1.15), UDim2.fromScale(0.5, 0.6), nil, k <= pris and rgb(96, 92, 104) or nil)
+		if k <= pris then
+			UI.icone(v, "croix", 44, UDim2.fromScale(0.5, 0.5), nil, rgb(232, 44, 44))
+		end
+	end
+	local r = carte(1, 330)
+	UI.gauche(UI.texte(r, d.vip and "Ta récompense, x2 avec le VIP" or "Ta récompense", UDim2.fromOffset(290, 22), UDim2.fromOffset(18, 14), 19, P.TEXTE))
+	local somme = UI.gauche(UI.graver(UI.texte(r, "+0", UDim2.fromOffset(150, 48), UDim2.fromOffset(18, 42), 42), 2))
+	somme.TextColor3 = P.AMBRE
+	UI.icone(r, "piece", 46, UDim2.fromOffset(#tostring(d.gains) * 21 + 72, 66))
+	local note = UI.gauche(UI.texte(r, d.battu and "Record : " .. d.meilleur .. " pièces" or d.nuits and d.nuits > 0 and d.gagne and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or d.surnom or "", UDim2.fromOffset(294, 20), UDim2.fromOffset(18, 96), 16, (d.battu or d.gagne and d.nuits) and P.AMBRE or P.DOUX, UI.CORPS))
+	local compte = UI.graver(UI.texte(gui, "", UDim2.fromOffset(300, 34), UDim2.new(0.5, -150, 1, d.fete and -140 or -74), 28), 2)
+	local ouvert = true
+	local function fermer()
+		if ouvert then
+			ouvert = false
+			gui:Destroy()
+		end
+	end
+	if not d.fete then
+		fond.Activated:Connect(fermer)
+	end
+	task.spawn(function()
+		for k = 1, 24 do
+			if not somme.Parent then
+				return
+			end
+			somme.Text = "+" .. math.floor(d.gains * k / 24)
+			if k % 4 == 0 and d.gains > 0 then
+				UI.son(93529351909119, 0.12, 0.9 + k * 0.03)
+			end
+			task.wait(0.03)
+		end
+	end)
+	task.spawn(function() -- puis ce qu'il manque pour le rang suivant
+		local q = rang and rang()
+		if q and r.Parent then
+			task.wait(2.4)
+			if r.Parent then
+				note.Text, note.TextColor3 = q[1], q[3] and P.AMBRE or P.DOUX
+				if q[3] then
+					UI.son(93529351909119, 0.8, 1.2)
+				end
+			end
+		end
+	end)
+	task.spawn(function()
+		for t = d.fete and CONFIG.DureeFete - 1 or 6, 1, -1 do
+			if not ouvert then
+				return
+			end
+			compte.Text = "Hall dans " .. t
+			task.wait(1)
+		end
+		fermer()
+	end)
+	return gui
+end
 function UI.resultat(d, rang)
 	local P, gui = UI.P, UI.ecran("Resultat", 22)
 	local avant = ecran:FindFirstChild("Resultat")
 	if avant and avant ~= gui then
 		avant:Destroy()
+	end
+	if d.qui then
+		gui:Destroy()
+		return UI.victoire(d, rang)
 	end
 	UI.adapter(gui, 0.6)
 	local jeton = UI.cadre(gui, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, 140), Size = UDim2.fromOffset(620, 112), BackgroundTransparency = 1 })
@@ -400,18 +500,38 @@ function UI.passer(encore, action)
 	end)
 end
 -- Éliminé mais utile : un bouton pour faire claquer un placard, au-dessus de la barre « Regarder la partie ».
-function UI.fantome(barre, action)
+function UI.fantome(barre, action, suivant)
 	local joueur, tableau = Players.LocalPlayer, game:GetService("ReplicatedStorage"):WaitForChild("PartieEnCours")
-	local b, mot = UI.bouton(barre, " ", JAUNE, UDim2.fromOffset(280, 46), UDim2.fromOffset(70, -56), function()
+	local dit = UI.graver(UI.texte(barre, "Fais du bruit pour éloigner le chasseur", UDim2.fromOffset(500, 24), UDim2.fromOffset(0, -112), 20), 1.6)
+	local b, mot = UI.bouton(barre, " ", UI.V.BLEU, UDim2.fromOffset(500, 64), UDim2.fromOffset(0, -78), function()
 		action:FireServer("hanter")
 	end)
-	mot = mot or b
+	local jauge = UI.cadre(b, { Size = UDim2.new(0, 0, 1, -6), BackgroundColor3 = UI.V.BLEU:Lerp(UI.P.NOIR, 0.3), ZIndex = 0 }) -- la recharge le remplit
+	UI.arrondir(jauge, 12, 0)
+	local cle = UI.touche(b, "E", UDim2.new(1, -30, 0.5, -3), nil, 28)
+	local function mort()
+		return barre.Visible and joueur:GetAttribute("Statut") == "attrape" and tableau:GetAttribute("EnManche") == true
+	end
+	UserInputService.InputBegan:Connect(function(i)
+		if not barre.Visible or UserInputService:GetFocusedTextBox() then
+			return
+		elseif i.KeyCode == Enum.KeyCode.E and mort() then
+			action:FireServer("hanter")
+		elseif i.KeyCode == Enum.KeyCode.F then
+			suivant()
+		end
+	end)
 	task.spawn(function()
 		while b.Parent do
-			b.Visible = joueur:GetAttribute("Statut") == "attrape" and tableau:GetAttribute("EnManche") == true
-			local reste = math.ceil((joueur:GetAttribute("Hante") or 0) - workspace:GetServerTimeNow())
-			mot.Text = reste > 0 and "Encore " .. reste .. " s" or "Faire claquer un placard"
-			task.wait(0.5)
+			b.Visible = mort()
+			dit.Visible = b.Visible
+			local reste = (joueur:GetAttribute("Hante") or 0) - workspace:GetServerTimeNow()
+			local pret = reste <= 0
+			mot.Text = pret and "Claquer un placard" or "Encore " .. math.ceil(reste) .. " s"
+			UI.reteindre(b, pret and UI.V.BLEU or UI.V.GRIS, 0.1)
+			jauge.Visible, jauge.Size = not pret, UDim2.new(math.clamp(1 - reste / CONFIG.Hanter, 0, 1), 0, 1, -6)
+			cle.BackgroundTransparency = pret and 0 or 0.5
+			task.wait(0.2)
 		end
 	end)
 end
@@ -712,6 +832,11 @@ function UI.degrade(objet, haut, bas, angle)
 	return d
 end
 function UI.texte(parent, contenu, taille, position, tailleTexte, couleur, police)
+	if taille.Y.Scale == 0 then -- Oswald a de hautes marges : la même case doit être un quart plus haute pour des lettres de la même taille
+		local h = taille.Y.Offset
+		taille, position = taille + UDim2.fromOffset(0, h * 0.24), (position or UDim2.new()) + UDim2.fromOffset(0, h * -0.12)
+	end
+	tailleTexte = (tailleTexte or 40) * 1.2
 	local t = cadre(parent, { Classe = "TextLabel", BackgroundTransparency = 1, Size = taille, Position = position or UDim2.new(), FontFace = police or UI.TITRE, Text = contenu, TextColor3 = couleur or OS, TextScaled = true })
 	local trait = Instance.new("UIStroke")
 	trait.Color, trait.Thickness, trait.Transparency, trait.Parent = NUIT, math.clamp((tailleTexte or 40) / 40, 0.6, 1.8), 0.45, t
@@ -740,13 +865,51 @@ function UI.voile(parent, props, angle, cles)
 	d.Rotation, d.Transparency, d.Parent = angle, NumberSequence.new(points), f
 	return f
 end
+-- Une image des menus (modeles/menus, faite par outils/icones.py). Sans numéro, rien : à l'appelant de prévoir un dessin.
+function UI.image(parent, nom, taille, position, ancre, teinte)
+	local id = CONFIG.Images[nom] or 0
+	return id > 0 and cadre(parent, { Classe = "ImageLabel", Name = "Img_" .. nom, BackgroundTransparency = 1, Image = "rbxassetid://" .. id, Size = taille, Position = position, AnchorPoint = ancre or Vector2.new(0.5, 0.5), ScaleType = Enum.ScaleType.Fit, ImageColor3 = teinte or C.BLANC }) or nil
+end
+-- Une touche du clavier : un petit carré blanc. Il disparaît au doigt et à la manette, où il ne voudrait rien dire.
+local touches = {}
+function UI.touche(parent, lettre, position, ancre, px)
+	px = px or 20
+	local f = cadre(parent, { Name = "Touche", AnchorPoint = ancre or Vector2.new(0.5, 0.5), Position = position, Size = UDim2.fromOffset(px, px), BackgroundColor3 = UI.P.TEXTE, ZIndex = 5 })
+	arrondir(f, 4, 2, UI.P.NOIR)
+	UI.texte(f, lettre, UDim2.fromScale(1, 0.84), UDim2.fromScale(0, 0.06), px * 0.72, rgb(24, 23, 32), UI.EPAIS).ZIndex = 6
+	f.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	touches[f] = true
+	f.Destroying:Connect(function()
+		touches[f] = nil
+	end)
+	return f
+end
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+	for f in touches do
+		f.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
+	end
+end)
+-- Un fond de carte : la couleur s'éteint vers le bas, un soleil respire derrière le sujet.
+function UI.eclairer(f, couleur, y)
+	f.ClipsDescendants, f.BackgroundColor3 = true, C.BLANC
+	UI.degrade(f, couleur, couleur:Lerp(UI.P.NOIR, 0.62))
+	local d = math.max(f.Size.X.Offset, f.Size.Y.Offset) * 1.5
+	local r = UI.image(f, "rayons", UDim2.fromOffset(d, d), UDim2.fromScale(0.5, y or 0.4), nil, couleur:Lerp(C.BLANC, 0.45))
+	if r then
+		r.ImageTransparency = 0.55
+		TweenService:Create(r, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { ImageTransparency = 0.74 }):Play() -- il respire ; tourné, il ne serait plus coupé au bord de la carte
+	end
+	return r
+end
 -- Deux passes : toutes les formes épaissies en noir (le contour), puis les couleurs par-dessus. `hote` a une taille en pixels.
 -- teinte : remplace la couleur principale du dessin (première forme), pour les articles de la boutique.
 -- encre, fond : le dessin en une seule couleur, ses parties claires en `encre`, ses creux en `fond`. plein : sans nuance ni contour.
 function UI.dessiner(hote, nom, teinte, encre, fond, plein)
 	hote:ClearAllChildren()
 	local dessin = ICONES[nom]
-	if not dessin then
+	if nom == "piece" and not encre and UI.image(hote, nom, UDim2.fromScale(1.12, 1.12), UDim2.fromScale(0.5, 0.5)) then -- la vraie pièce, en relief
+		return
+	elseif not dessin then
 		return
 	end
 	local aplat = plein or nom:sub(1, 2) == "h_" or dessin.plat -- déjà d'une seule couleur : le clair devient l'encre
@@ -776,25 +939,27 @@ function UI.icone(parent, nom, taille, position, ancre, teinte)
 end
 
 -- Un bouton. `couleur` : celle de C. Jaune, l'action principale, une seule par écran ; cuir, les autres.
-local FONDS = { [C.JAUNE] = UI.V.VERT, [C.CUIR] = UI.V.BLEU, [C.MOUSSE] = UI.V.SARCELLE, [C.ETEINT] = UI.V.GRIS, [C.SANG] = UI.V.ROUGE }
+local FONDS = { [C.JAUNE] = UI.V.VERT, [C.CUIR] = UI.V.GRIS, [C.MOUSSE] = UI.V.SARCELLE, [C.ETEINT] = UI.V.GRIS, [C.SANG] = UI.V.ROUGE }
 -- Le relief d'un bouton à la Roblox : une tranche sombre dessous, une face vive, un reflet, un contour épais. Il grossit au survol et s'enfonce au clic.
 -- `b` : un TextButton vide, dont on garde la taille. À appeler avant d'y poser un dessin ou un mot. UI.reteindre change sa couleur ensuite.
 function UI.reteindre(b, couleur, duree)
 	local face = b.Face
 	b:SetAttribute("Teinte", couleur)
 	UI.animer(face, duree or 0.12, { BackgroundColor3 = couleur })
-	b.BackgroundColor3, b.UIStroke.Color = couleur:Lerp(Color3.new(), 0.42), couleur:Lerp(rgb(8, 9, 16), 0.76)
+	b.BackgroundColor3 = couleur:Lerp(Color3.new(), 0.45) -- la tranche
 end
-function UI.relief(b, couleur, rayon) -- plat : un aplat, un filet, qui s'éclairent quand on passe dessus
-	arrondir(b, rayon or 12, 1, rgb(230, 228, 222))
-	local face = cadre(b, { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, BackgroundTransparency = 0.08, ZIndex = 0 })
+function UI.relief(b, couleur, rayon)
+	local tranche = math.clamp(math.round(b.Size.Y.Offset * 0.09), 3, 6)
+	arrondir(b, rayon or 12, 2, UI.P.NOIR)
+	local face = cadre(b, { Name = "Face", Size = UDim2.new(1, 0, 1, -tranche), BackgroundColor3 = couleur, ZIndex = 0 })
 	arrondir(face, rayon or 12, 0)
+	UI.degrade(face, C.BLANC, rgb(214, 214, 222))
+	cadre(face, { Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -10, 0, 2), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.66, ZIndex = 0 }) -- le reflet du bord
 	UI.reteindre(b, couleur, 0)
-	face.BackgroundColor3, b.BackgroundTransparency, b.UIStroke.Transparency = couleur, 1, 0.82
+	face.BackgroundColor3 = couleur
 	local function survol(oui)
 		local teinte = b:GetAttribute("Teinte")
-		UI.animer(face, 0.12, { BackgroundColor3 = oui and teinte:Lerp(C.BLANC, 0.12) or teinte })
-		UI.animer(b.UIStroke, 0.12, { Transparency = oui and 0.35 or 0.82 })
+		UI.animer(face, 0.12, { BackgroundColor3 = oui and teinte:Lerp(C.BLANC, 0.16) or teinte })
 		if oui and UI.enTrain ~= b then -- un tic à peine audible : la souris vient d'arriver dessus
 			UI.enTrain = b
 			UI.son(88442833509532, 0.09, 1.7)
@@ -805,18 +970,18 @@ function UI.relief(b, couleur, rayon) -- plat : un aplat, un filet, qui s'éclai
 			survol(oui)
 		end)
 	end
-	b.Activated:Connect(function()
+	b.Activated:Connect(function() -- il s'enfonce, puis remonte
 		UI.son(88442833509532, 0.5)
-		face.BackgroundColor3 = b:GetAttribute("Teinte"):Lerp(C.BLANC, 0.3)
-		UI.animer(face, 0.25, { BackgroundColor3 = b:GetAttribute("Teinte") })
+		face.Position = UDim2.fromOffset(0, tranche - 1)
+		UI.animer(face, 0.18, { Position = UDim2.new() }, Enum.EasingStyle.Back)
 	end)
-	return b, 0
+	return b, tranche
 end
 -- Un mot sur un bouton : blanc, épais, cerné de sombre. Lisible sur toutes les couleurs.
 function UI.graver(t, epaisseur)
 	local trait = t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 	t.FontFace, t.TextColor3 = UI.EPAIS, UI.P.TEXTE
-	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = 1, rgb(10, 11, 12), 0.4, epaisseur ~= nil, t
+	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = epaisseur or 1.5, UI.P.NOIR, 0.1, true, t
 	return t
 end
 function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
@@ -829,9 +994,9 @@ function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
 	local etiquette = Instance.new("TextLabel")
 	etiquette.BackgroundTransparency, etiquette.TextScaled, etiquette.Text = 1, true, contenu
 	UI.graver(etiquette)
-	etiquette.Size, etiquette.Position = UDim2.new(1, -g - 10, 0.7, 0), UDim2.new(0, g, 0.15, -tranche / 2)
+	etiquette.Size, etiquette.Position = UDim2.new(1, -g - 10, 0.86, 0), UDim2.new(0, g, 0.07, -tranche / 2)
 	local limite = Instance.new("UITextSizeConstraint")
-	limite.MaxTextSize, limite.Parent = math.clamp(h * 0.4, 15, 28), etiquette
+	limite.MaxTextSize, limite.Parent = math.clamp(h * 0.56, 18, 38), etiquette
 	etiquette.Parent = b
 	if dessin then
 		UI.dessiner(UI.icone(b, "", h * (contenu == "" and 0.52 or 0.46), UDim2.new(contenu == "" and 0.5 or 0, contenu == "" and 0 or h * 0.52, 0.5, -tranche / 2)), dessin, nil, clair, couleur, true)
@@ -842,7 +1007,7 @@ end
 
 -- Un choix parmi plusieurs : une piste sombre, le bon posé dessus, en ambre. options = { { valeur, mot }… }
 function UI.choix(parent, options, valeur, taille, position, surChoix)
-	local fond = UI.contour(cadre(parent, { Size = taille, Position = position, BackgroundColor3 = UI.P.FOND }), 10)
+	local fond = UI.contour(cadre(parent, { Size = taille, Position = position, BackgroundColor3 = UI.P.NOIR, BackgroundTransparency = 0.35 }), 10)
 	local l = (taille.X.Offset - 6) / #options
 	for k, o in options do
 		local pris = o[1] == valeur

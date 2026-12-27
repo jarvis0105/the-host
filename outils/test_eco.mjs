@@ -14,10 +14,10 @@ Quetes = Regles.Quetes
 Regles.Packs, Regles.Passes = {}, {}
 local function pose(j, k, v) j[k] = v end
 local j = { UserId = 7, Parent = true, SetAttribute = pose }
-local dits, vetu, paye = {}, 0, 0
+local dits, vetu, paye, tirees = {}, 0, 0, {}
 local e = { pieces = { Value = 0 }, total = { Value = 0 }, chargeOk = true, possede = {}, equipe = {}, stock = {}, passes = {}, attente = {}, recus = {}, reglages = {}, codes = {}, faits = {}, nuit = {} }
 local succes, primes = 0, 0
-local E = Fabrique({ CONFIG = Regles, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, gagner = function(_, n, raison) if raison == "succes" then succes += n elseif raison == "rang" then primes += n else paye += n assert(raison == "quete") end end, afficherClassement = function() end })
+local E = Fabrique({ CONFIG = Regles, etat = { [j] = e }, rgb = Color3.fromRGB, alerte = function(_, t) table.insert(dits, t) end, flux = function() end, etape = function() end, rhabiller = function() vetu += 1 end, racine = function() end, effetClient = { FireClient = function(_, _, nom, _, id) if nom == "caisse" then table.insert(tirees, id) end end }, gagner = function(_, n, raison) if raison == "succes" then succes += n elseif raison == "rang" then primes += n else paye += n assert(raison == "quete") end end, afficherClassement = function() end })
 local function code(c) e.prochainCode = nil E.code(j, c) end
 E.CODES.RATON, E.CODES.POUBELLE = 100, 150
 code("raton") assert(e.pieces.Value == 100 and e.codes.RATON, "accepte")
@@ -27,18 +27,58 @@ E.code(j, "POUBELLE") assert(e.pieces.Value == 100, "rafale refusee")
 e.chargeOk = false code("POUBELLE") assert(e.pieces.Value == 100 and not e.codes.POUBELLE, "fiche pas chargee")
 e.chargeOk = true code("POUBELLE") assert(e.pieces.Value == 250, "second code")
 E.article(j, "couronne") assert(not e.possede.couronne and e.pieces.Value == 250, "trop cher")
-E.article(j, "lunettes") assert(e.possede.lunettes and e.pieces.Value == 150 and vetu == 1, "achat")
+E.article(j, "emote_rire") assert(e.possede.emote_rire and e.pieces.Value == 130 and vetu == 1, "achat")
 E.article(j, "pelage_galaxie") assert(e.equipe.pelage == nil, "passe")
 -- quêtes : comptées, payées une seule fois, remises à zéro le lendemain, jamais avant la fiche
 local l = E.infos(j).quetes
-assert(#l == 3 and l[1].texte ~= l[2].texte and l[2].texte ~= l[3].texte, "trois du jour")
+assert(#l == 5, "cinq du jour : " .. #l) for a = 1, 5 do for b = a + 1, 5 do assert(l[a].texte ~= l[b].texte, "deux fois la même") end end
 local q for _, x in Quetes do if x.texte == l[1].texte then q = x end end
 e.chargeOk = false E.quete(j, q.raisons[1], q.but) assert(E.infos(j).quetes[1].fait == 0, "fiche pas chargee")
 e.chargeOk = true E.quete(j, "rien", 99) assert(E.infos(j).quetes[1].fait == 0 and paye == 0, "autre action")
-if q.but > 1 then E.quete(j, q.raisons[1], q.but - 1) assert(E.infos(j).quetes[1].fait == q.but - 1 and paye == 0, "presque") end
-E.quete(j, q.raisons[1], 5) assert(E.infos(j).quetes[1].fait == q.but and paye == q.pieces, "payee")
-E.quete(j, q.raisons[1], q.but) assert(paye == q.pieces, "pas deux fois")
-e.quetes.jour -= 1 assert(E.infos(j).quetes[1].fait == 0, "nouveau jour")
+if q.but > 1 then E.quete(j, q.raisons[1], q.but - 1) E.prendre(j, 1) assert(E.infos(j).quetes[1].fait == q.but - 1 and paye == 0, "presque") end
+E.quete(j, q.raisons[1], 5) assert(E.infos(j).quetes[1].fait == q.but and paye == 0, "finie, pas encore encaissée")
+E.prendre(j, 1) assert(paye == q.pieces and E.infos(j).quetes[1].pris, "encaissée")
+E.prendre(j, 1) E.quete(j, q.raisons[1], q.but) E.prendre(j, 1) E.prendre(j, 99) assert(paye == q.pieces, "pas deux fois")
+-- une autre liste : cinq autres, une fois par jour, ce qui était fini est payé d'abord
+do
+	local avant, reste, d = E.infos(j).quetes, e.pieces.Value, nil
+	for _, x in Quetes do if x.texte == avant[2].texte then d = x end end
+	E.quete(j, d.raisons[1], d.but) local du = 0 for k, x in E.infos(j).quetes do du += k > 1 and x.fait >= x.but and x.pieces or 0 end
+	E.changer(j)
+	local neuves = E.infos(j)
+	assert(e.pieces.Value == reste - Regles.NouvelleListe and paye == q.pieces + du and neuves.change and #neuves.quetes == 5, "liste changée")
+	for _, a in neuves.quetes do for _, b in avant do assert(a.texte ~= b.texte or not b.pris, "déjà encaissée") end end
+	E.changer(j) assert(e.pieces.Value == reste - Regles.NouvelleListe, "une fois par jour")
+	-- finie mais oubliée : payée le lendemain
+	for _, x in Quetes do if x.texte == neuves.quetes[1].texte then d = x end end
+	E.quete(j, d.raisons[1], d.but) local oubli = 0 for _, x in E.infos(j).quetes do oubli += x.fait >= x.but and not x.pris and x.pieces or 0 end
+	reste = e.pieces.Value e.quetes.jour -= 1 local l2 = E.infos(j) assert(l2.quetes[1].fait == 0 and not l2.change and e.pieces.Value == reste + oubli, "nouveau jour")
+	e.quetes = { jour = os.time() // 86400, faits = { objets = 80 } } assert(#E.infos(j).quetes == 5, "une fiche d'avant la version 93")
+end
+-- les caisses : jamais sans l'accord de Roblox, jamais un doublon, chances vraies, prix juste
+do
+	local Cat = require(game:GetService("ReplicatedStorage").Catalogue)
+	local avant, attributs, elle = e.possede, {}, nil
+	j.GetAttribute = function(_, k) return attributs[k] end
+	e.possede, e.pieces.Value, tirees = {}, 1000000, {}
+	E.caisse(j, 1) assert(e.pieces.Value == 1000000, "interdite dans son pays")
+	attributs.Caisses = true E.caisse(j, 9) E.caisse(j, 0) assert(e.pieces.Value == 1000000, "caisse inconnue")
+	e.pieces.Value = 149 E.caisse(j, 1) assert(e.pieces.Value == 149 and not next(e.possede), "trop chère") e.pieces.Value = 1000000
+	for k, c in Cat.Caisses do
+		local s = 0 for _, p in (Cat.chances(c, {})) do s += p end
+		assert(math.abs(s - 100) < 0.01, c.nom .. " : " .. s)
+	end
+	local n, tot, reste = 0, 0, e.pieces.Value
+	for _ = 1, 400 do
+		E.caisse(j, 1)
+		if e.pieces.Value == reste then break end
+		assert(e.pieces.Value == reste - 150, "prix") reste = e.pieces.Value n += 1
+	end
+	for id in e.possede do tot += 1 local a = Cat.ParId[id] assert(a.prix and a.slot and not a.reserve and not a.passe and Cat.rarete(a) ~= Cat.Raretes[4], id) end
+	assert(n == tot and n > 20 and #tirees == n, "un doublon : " .. n .. " / " .. tot)
+	local ch = Cat.chances(Cat.Caisses[1], e.possede) assert(ch[1] + ch[2] + ch[3] == 0, "vidée")
+	e.possede, e.pieces.Value = avant, 130
+end
 -- Roblox ne répond pas pour le passe : l'article porté n'est ni mis ni oublié, puis il revient
 do
 	local disque = { joueur_8 = { pieces = 5, equipe = { pelage = "pelage_galaxie", tete = "couronne" }, possede = {} } }
@@ -64,11 +104,11 @@ do
 	e.faits, e.nuit, e.total.Value, e.rang, succes, primes = {}, {}, 0, nil, 0, 0
 	E.rang(j, true) assert(e.rang == 1 and j.Rang == Regles.Rangs[1].nom and primes == 0, "premier rang")
 	e.pieces.Value = 99999 E.article(j, "titre_rang3") assert(not e.possede.titre_rang3 and e.pieces.Value == 99999, "un titre de rang ne s'achète pas")
-	E.quete(j, "objet", 9) assert(succes == 0, "pas encore")
+	E.quete(j, "objet", 199) assert(succes == 0, "pas encore")
 	E.quete(j, "objet", 2) assert(succes == 50, "premier palier : " .. succes)
 	E.quete(j, "objet", 1) assert(succes == 50, "une seule fois")
-	E.quete(j, "objet", 200) assert(succes == 600, "deux paliers d'un coup : " .. succes)
-	assert(E.infos(j).carriere.succes[1] == 212 and e.nuit.objet == 212, "compteurs")
+	E.quete(j, "objet", 5800) assert(succes == 600, "deux paliers d'un coup : " .. succes)
+	assert(E.infos(j).carriere.succes[1] == 6002 and e.nuit.objet == 6002, "compteurs")
 	e.total.Value = 1100 E.quete(j, "butin", 100)
 	assert(e.rang == 3 and primes == 300 and e.possede.titre_rang3 and not e.possede.titre_rang5 and E.infos(j).carriere.promu, "deux rangs d'un coup : " .. primes)
 	E.article(j, "titre_rang3") assert(e.equipe.titre == "titre_rang3", "porté")
@@ -88,7 +128,7 @@ do
 	partie:SetAttribute("Lieu", "chateau") partie:SetAttribute("Diff", "cauchemar")
 	E.quete(j, "victoire", 1) E.quete(j, "victoire", 1)
 	assert(e.faits.lieu == 1 and e.faits.cauchemar == 2 and e.faits.victoire == 2, "lieux et cauchemar")
-	e.chargeOk = false E.quete(j, "objet", 5) assert(e.faits.objet == 212 and e.nuit.objet == 217, "rien dans la fiche avant qu'elle arrive") e.chargeOk = true
+	e.chargeOk = false E.quete(j, "objet", 5) assert(e.faits.objet == 6002 and e.nuit.objet == 6007, "rien dans la fiche avant qu'elle arrive") e.chargeOk = true
 end
 print("TOUT BON : codes, achats, quêtes et carrière")
 `;

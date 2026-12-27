@@ -2356,6 +2356,9 @@ return function(o)
 			end
 		end
 	end
+	function S.sculpte(nom)
+		return PROPS[nom]
+	end
 	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true } -- CONFIG.agrandir les allonge avec le mur
 	local function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
 		local q = PIECES3D[nom] or PROPS[nom]
@@ -2820,6 +2823,7 @@ return function(o)
 		lire(CONFIG.Decor3D, PROPS, "Décor")
 		lire(CONFIG.Dehors3D, PROPS, "Dehors")
 		lire(CONFIG.Cadres3D, PROPS, "Cadres")
+		lire(CONFIG.Piece3D, PROPS, "Pièces")
 		propsPrets = true
 		for _, f in enAttente do
 			f()

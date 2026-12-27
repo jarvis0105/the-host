@@ -1,7 +1,7 @@
 # Tous les contrôles, quatre à la fois. bash batterie.sh : tout (deux minutes environ) ; bash batterie.sh 2 : le deuxième quart seulement.
 # Chaque ligne en échec est écrite ; son journal est dans /tmp/batterie. Un test échoue par son code de retour, ou s'il écrit RATE, ECART ou ERREUR.
 cd "$(dirname "$0")"; mkdir -p /tmp/batterie; node verif.mjs | grep -v ^ok
-un() { n=$(echo "$1" | tr ' /=."' '_____'); timeout 170 bash -c "$1" > "/tmp/batterie/$n.log" 2>&1; r=$?; b=$(grep -c "ECART\|RATE\|ERREUR\|Error" "/tmp/batterie/$n.log"); [ $r = 0 ] && [ $b = 0 ] && echo "ok $1" || echo "ECHEC $1 (/tmp/batterie/$n.log)"; }
+un() { n=$(echo "$1" | tr ' /=."' '_____'); timeout 170 bash -c "$1" > "/tmp/batterie/$n.log" 2>&1; r=$?; b=$(grep -c "ECART\|RATE\|ERREUR\|ECHEC\|Error" "/tmp/batterie/$n.log"); [ $r = 0 ] && [ $b = 0 ] && echo "ok $1" || echo "ECHEC $1 (/tmp/batterie/$n.log)"; }
 export -f un
 awk -v q="${1:-0}" 'q == 0 || (NR - 1) % 4 == q - 1' <<'L' | xargs -P4 -d'\n' -I{} bash -c 'un "$1"' _ {} > "/tmp/batterie/bilan${1:-0}.txt"
 RATONS=1 RATON=Carry MAX=.26 node mesure_pas.mjs

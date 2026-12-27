@@ -1637,9 +1637,32 @@ C.Articles = {
 	{ id = "ticket", onglet = "pratique", nom = "Rôle : le chasseur", prix = 400, conso = true, effet = "Tu es le chasseur à la prochaine partie" },
 }
 -- Rareté : seulement l'allure et le prix, jamais un avantage. Les consommables n'en ont pas.
-C.Raretes = { { "COMMUN", rgb(150, 150, 154) }, { "RARE", rgb(98, 144, 196) }, { "ÉPIQUE", rgb(148, 112, 198) }, { "MYTHIQUE", rgb(208, 108, 100) } }
+C.Raretes = { { "COMMUN", rgb(116, 122, 148) }, { "RARE", rgb(52, 116, 204) }, { "ÉPIQUE", rgb(128, 72, 206) }, { "MYTHIQUE", rgb(214, 134, 28) } }
 function C.rarete(a)
 	return not a.conso and C.Raretes[a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
+end
+-- Les caisses : un article qu'on n'a pas encore, jamais un doublon. `poids` : une part par rareté, de commun à mythique.
+C.Caisses = {
+	{ nom = "Caisse ordinaire", prix = 150, image = "coffre1", poids = { 70, 25, 5, 0 } },
+	{ nom = "Caisse rare", prix = 400, image = "coffre2", poids = { 0, 70, 25, 5 } },
+	{ nom = "Caisse épique", prix = 750, image = "coffre3", poids = { 0, 0, 55, 45 } },
+}
+-- Ce qu'une caisse peut donner à quelqu'un : { chances en pour cent }, { articles par rareté }. Le même calcul pour l'écran et pour le tirage : les chances affichées sont les vraies.
+function C.chances(caisse, possede)
+	local lots, chances, total = { {}, {}, {}, {} }, {}, 0
+	for _, a in C.Articles do
+		if a.prix and a.slot and not (a.reserve or a.conso or a.passe or a.rang or possede[a.id]) then
+			table.insert(lots[table.find(C.Raretes, C.rarete(a))], a)
+		end
+	end
+	for k, l in lots do
+		chances[k] = l[1] and caisse.poids[k] or 0
+		total += chances[k]
+	end
+	for k in chances do
+		chances[k] = total > 0 and chances[k] * 100 / total or 0
+	end
+	return chances, lots
 end
 -- Articles retirés de la vente et du jeu : leur prix est rendu en pièces, une seule fois, au chargement de la fiche (Economie).
 C.Rendus = { trainee_poussiere = 100, trainee_slime = 200, trainee_argent = 450, trainee_etoile = 300, trainee_arc = 800, trainee_feu = 500, trainee_confetti = 250, trainee_comete = 600, trainee_eclair = 700, trainee_coeur = 300, trainee_aurore = 900, trainee_bulle = 220, trainee_neige = 350, trainee_pattes = 350, trainee_ordures = 300, trainee_feuilles = 350, trainee_musique = 450, trainee_champignons = 500, trainee_fantomes = 650, trainee_givre = 700, trainee_police = 850, trainee_butin = 1100, trainee_anneaux = 1300 }

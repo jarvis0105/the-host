@@ -1222,9 +1222,25 @@ return function(o)
 	local function creerPiece(parent, p, valeur, faux)
 		local d = valeur >= CONFIG.Pieces.grosse and 2.5 or 1.5
 		local tour = CFrame.new(p + V(0, d / 2 + 0.7, 0)) * CFrame.Angles(0, (p.X + p.Z) % 6.28, 0)
-		local objet = o.creerPart({ Name = "Butin", Size = V(0.22, d, d), CFrame = tour, Color = faux and rgb(214, 118, 62) or OR, Material = M.Neon, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, parent)
-		local coeur = o.creerPart({ Name = "Coeur", Size = V(0.3, d * 0.74, d * 0.74), CFrame = tour, Color = OR_SOMBRE, Material = M.Metal, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, objet)
-		coeur.Reflectance = 0.15
+		local bord, fond = o.sculpte("PieceRelief"), o.sculpte("PieceCorps")
+		local objet, coeur
+		if bord and fond then -- la vraie pièce : le bord et le trait en relief brillent, le fond est de métal
+			objet, coeur = bord[1]:Clone(), fond[1]:Clone()
+			for p, q in { [objet] = bord, [coeur] = fond } do
+				p.Size *= d
+				p.CFrame, p.Name = tour * q[2].Rotation, p == objet and "Butin" or "Coeur"
+			end
+			objet.Color, objet.Material, coeur.Color, coeur.Material = faux and rgb(196, 104, 52) or rgb(238, 154, 26), M.Neon, faux and rgb(150, 74, 34) or rgb(208, 118, 18), M.Metal
+			objet.Parent, coeur.Parent = parent, objet
+		else
+			objet = o.creerPart({ Name = "Butin", Size = V(0.22, d, d), CFrame = tour, Color = faux and rgb(214, 118, 62) or OR, Material = M.Neon, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, parent)
+			coeur = o.creerPart({ Name = "Coeur", Size = V(0.3, d * 0.74, d * 0.74), CFrame = tour, Color = OR_SOMBRE, Material = M.Metal, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, objet)
+		end
+		coeur.Reflectance = 0.18
+		local eclat = Instance.new("ParticleEmitter") -- un éclat de temps en temps, plus souvent sur les grosses
+		eclat.Texture, eclat.Color, eclat.LightEmission = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(rgb(255, 232, 150)), 1
+		eclat.Rate, eclat.Lifetime, eclat.Speed, eclat.Size = valeur >= CONFIG.Pieces.grosse and 3 or 0.7, NumberRange.new(0.4, 0.7), NumberRange.new(0), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, d * 0.24), NumberSequenceKeypoint.new(1, 0) })
+		eclat.Parent = objet
 		objet:SetAttribute("Valeur", valeur)
 		if valeur >= CONFIG.Pieces.grosse then
 			o.lumiere(objet, 12, 1.1, OR)
@@ -1454,6 +1470,9 @@ return function(o)
 	-- Pris, il perd une part de sa poche (moins avec la doublure) ; un piège lui en prend un peu. Ce qui tombe se ramasse. `un` : un simple coup.
 	function P.lacher(joueur, un)
 		local e, m, C = etat[joueur], o.manche(), CONFIG.Pieces
+		if joueur.Parent then
+			joueur:SetAttribute("Perdu", 0)
+		end
 		if not (e and m and m.butins and (e.poche or 0) > 0) then
 			return
 		end
@@ -1462,6 +1481,7 @@ return function(o)
 		m.argent -= perdu
 		if joueur.Parent then
 			joueur:SetAttribute("Poche", e.poche)
+			joueur:SetAttribute("Perdu", perdu)
 		end
 		tableau:SetAttribute("Argent", m.argent)
 		local h = racine(joueur)
@@ -2416,6 +2436,7 @@ return function(o)
 		if choix then
 			e.hante = t + CONFIG.Hanter
 			joueur:SetAttribute("Hante", workspace:GetServerTimeNow() + CONFIG.Hanter)
+			o.quete(joueur, "hante", 1)
 			o.jouerSon("porte", choix.Position, 1.2, 0.8)
 			o.effetClient:FireClient(m.proprio, "leurre", choix.Position)
 			o.alerte({ joueur }, "Un placard claque : il va voir", nil, 1.8)
@@ -3139,7 +3160,7 @@ return function(o)
 	-- Un tirage, et chacun voit sa chance d'avance : plus on attend son tour, plus elle monte. Un ticket passe devant tout le monde ; on ne l'est jamais deux fois de suite si on peut l'éviter.
 	local function poids(e, numero)
 		local attente = e.dernierCerf and math.min(numero - e.dernierCerf, 8) or 6
-		return (attente - 1) * (e.preference == "cerf" and 3 or e.preference == "raton" and 0.25 or 1)
+		return (attente - 1) * (e.preference == "cerf" and 3 or e.preference == "raton" and 0.25 or 1) * (e.passes and e.passes.chasseur and 2 or 1)
 	end
 	local function peser(joueurs, etats, numero)
 		local parts, total, ticket = {}, 0, false

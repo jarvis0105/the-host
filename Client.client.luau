@@ -1742,7 +1742,7 @@ end)
 ---------------------------------------------------------------- Regarder la partie en cours (depuis la place)
 
 local tableauVue = ReplicatedStorage:WaitForChild("PartieEnCours")
-local barreVue = cadre(jeu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(572, 54), BackgroundTransparency = 1, Visible = false })
+local barreVue = cadre(jeu, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -24), Size = UDim2.fromOffset(500, 50), BackgroundTransparency = 1, Visible = false })
 local cible, nomCible = nil, nil
 local function candidats() -- ceux qui tiennent encore, puis le chasseur si c'est un joueur
 	local l = {}
@@ -1759,7 +1759,7 @@ local function regarder(j)
 	if sujet then
 		camera.CameraSubject = sujet
 	end
-	nomCible.Text = j and j.DisplayName or "Retour au hall"
+	nomCible.Text = j and j.DisplayName or "Personne"
 end
 local function tourner(sens)
 	local l = candidats()
@@ -1767,19 +1767,14 @@ local function tourner(sens)
 		regarder(l[((table.find(l, cible) or (sens > 0 and 0 or 1)) - 1 + sens) % #l + 1])
 	end
 end
-bouton(barreVue, "", CUIR, UDim2.fromOffset(54, 54), nil, function()
-	tourner(-1)
-end, "gauche")
-local _, etiquetteVue = bouton(barreVue, " ", CUIR, UDim2.fromOffset(280, 54), UDim2.fromOffset(70, 0), function()
+local suivre, etiquetteVue = bouton(barreVue, " ", CUIR, UDim2.fromOffset(290, 50), nil, function()
 	tourner(1)
 end, "oeil")
 nomCible = etiquetteVue
-bouton(barreVue, "", CUIR, UDim2.fromOffset(54, 54), UDim2.fromOffset(366, 0), function()
-	tourner(1)
-end, "droite")
-bouton(barreVue, UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and "Hall  [L]" or "Hall", CUIR, UDim2.fromOffset(136, 54), UDim2.fromOffset(436, 0), function()
+UI.touche(suivre, "F", UDim2.new(1, -24, 0.5, -2), nil, 24)
+UI.touche(bouton(barreVue, "Hall", CUIR, UDim2.fromOffset(198, 50), UDim2.fromOffset(302, 0), function()
 	joueur:SetAttribute("Regarde", nil)
-end)
+end), "L", UDim2.new(1, -24, 0.5, -2), nil, 24)
 for a, sens in { [vuePrecedente] = -1, [vueSuivante] = 1 } do
 	a.Pressed:Connect(function()
 		if barreVue.Visible then
@@ -1787,12 +1782,15 @@ for a, sens in { [vuePrecedente] = -1, [vueSuivante] = 1 } do
 		end
 	end)
 end
-UI.fantome(barreVue, action)
+UI.fantome(barreVue, action, function()
+	tourner(1)
+end)
 regarder(nil)
 -- Regarder : au hall avec le bouton ou L (script Menu, attribut « Regarde ») ; tout seul quand on est éliminé.
 joueur:GetAttributeChangedSignal("Regarde"):Connect(function()
 	local oui = joueur:GetAttribute("Regarde") == true
 	barreVue.Visible = oui
+	game:GetService("ProximityPromptService").Enabled = not oui -- E sert à claquer un placard, pas à parler au comptoir où son corps attend
 	regarder(oui and candidats()[1] or nil)
 	if sens.basculer then
 		sens.basculer()
@@ -2334,8 +2332,8 @@ function EFFETS.attrape(proprio, debout, genre)
 	end
 	UI.taire(0.75)
 	UI.adieu()
-	action:FireServer("vu") -- le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après, six secondes au plus
-	local t = os.clock() + 6
+	action:FireServer("vu") -- le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après. S'il lui reste une vie, l'écran « Tu es mort » (Hud) passe devant
+	local t = os.clock() + CONFIG.TempsMort + 4
 	while os.clock() < t and enPartie() and joueur:GetAttribute("Statut") ~= "actif" do
 		task.wait(0.05)
 	end
@@ -3290,14 +3288,16 @@ do
 		end
 		local oeil, t = camera.CFrame.Position, os.clock()
 		for _, o in etiquettes:GetTagged("Butin") do
-			local ici = places[o] or o.CFrame
-			places[o] = ici
-			if (ici.Position - oeil).Magnitude < 70 then
-				local cf = CFrame.new(0, math.sin(t * 2 + ici.X) * 0.14, 0) * ici * CFrame.Angles(0, t * 2.4 + ici.Z, 0)
-				o.CFrame = cf
-				local coeur = o:FindFirstChild("Coeur")
-				if coeur then
-					coeur.CFrame = cf
+			local coeur, ici = o:FindFirstChild("Coeur"), places[o]
+			if not ici then
+				ici = { o.CFrame, coeur and o.CFrame:ToObjectSpace(coeur.CFrame) }
+				places[o] = ici
+			end
+			local p = ici[1].Position
+			if (p - oeil).Magnitude < 70 then
+				o.CFrame = CFrame.new(p + Vector3.new(0, math.sin(t * 2 + p.X) * 0.14, 0)) * CFrame.Angles(0, t * 2.4 + p.Z, 0) * ici[1].Rotation
+				if coeur and ici[2] then
+					coeur.CFrame = o.CFrame * ici[2]
 				end
 			end
 		end

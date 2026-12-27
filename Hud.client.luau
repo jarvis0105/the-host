@@ -9,7 +9,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local UI = require(ReplicatedStorage:WaitForChild("Interface"))
 local CONFIG = require(ReplicatedStorage:WaitForChild("Config"))
-local FIN = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium) -- une seule police en partie, fine et nette
+local FIN = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium) -- une seule police en partie, fine et nette
 local C, H, cadre, icone, arrondir, animer, gauche = UI.C, UI.H, UI.cadre, UI.icone, UI.arrondir, UI.animer, UI.gauche
 
 local joueur = Players.LocalPlayer
@@ -325,6 +325,12 @@ function EFFETS.piece(valeur)
 	suite = os.clock() - suiteA < 1.4 and math.min(suite + 1, 9) or 0
 	suiteA = os.clock()
 	bond(dessinPoche, 1.3)
+	local vole = UI.image(raton, "piece", UDim2.fromOffset(30, 30), UDim2.new(0.5 + math.random() * 0.06 - 0.03, 0, 0.74, 0)) -- elle file jusqu'à la poche
+	if vole then
+		animer(vole, 0.42, { Position = UDim2.new(1, -MARGE - 18, 0, MARGE + 30), Size = UDim2.fromOffset(22, 22) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Once(function()
+			vole:Destroy()
+		end)
+	end
 	local grosse = valeur >= CONFIG.Pieces.grosse
 	UI.son(93529351909119, grosse and 0.8 or 0.35, grosse and 0.9 or 1.1 + suite * 0.06)
 	if grosse then
@@ -746,6 +752,123 @@ do
 		fil.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch -- le sac y est, au doigt
 	end)
 	fil.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+end
+
+-- Mort, avec une vie en réserve : se réanimer, ou continuer en fantôme (planche du créateur, 27 décembre 2026). Le serveur donne l'heure limite dans « TempsMort ».
+do
+	local P, gui, fin, lien = UI.P, nil, 0, nil
+	local function repondre(quoi)
+		if gui then
+			UI.son(88442833509532, 0.6)
+			ReplicatedStorage.PasChezMoi.Action:FireServer(quoi)
+		end
+	end
+	au("TempsMort", function()
+		if gui then
+			gui:Destroy()
+			gui = nil
+			lien:Disconnect()
+		end
+		fin = joueur:GetAttribute("TempsMort")
+		if not fin then
+			return
+		end
+		local qui = CONFIG.Lieux[tableau:GetAttribute("Lieu") or "manoir"].chasseur or "cerf"
+		gui = UI.ecran("Mort", 95, true)
+		UI.adapter(gui, 0.5)
+		local fond = cadre(gui, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(2, 2), BackgroundColor3 = BLANC })
+		UI.degrade(fond, UI.rgb(96, 10, 16), UI.rgb(20, 3, 8), 0)
+		local r = UI.image(gui, "rayons", UDim2.fromOffset(1500, 1500), UDim2.fromScale(0.29, 0.46), nil, UI.rgb(230, 40, 36))
+		if r then
+			r.ImageTransparency = 0.6
+			animer(r, CONFIG.TempsMort + 2, { Rotation = 20 }, Enum.EasingStyle.Linear)
+		end
+		local tete = UI.image(gui, "tete_" .. qui, UDim2.new(0.52, 0, 0.98, 0), UDim2.new(0.29, 0, 1, 20), Vector2.new(0.5, 1))
+		if tete then
+			animer(tete, CONFIG.TempsMort, { Size = UDim2.new(0.58, 0, 1.08, 0) }, Enum.EasingStyle.Linear) -- il se penche
+		end
+		local droite = cadre(gui, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.72, 0.5), Size = UDim2.fromOffset(520, 620), BackgroundTransparency = 1 })
+		local reste = tableau:GetAttribute("Reste") or 0
+		local heure = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 50), UDim2.fromOffset(0, 20), 44), 2)
+		UI.graver(UI.texte(droite, debouts.Text, UDim2.fromOffset(520, 22), UDim2.fromOffset(0, 72), 18), 1.5).TextColor3 = P.ROUGE
+		local titre = UI.haut(UI.graver(UI.texte(droite, "Tu es mort", UDim2.fromOffset(520, 116), UDim2.fromOffset(0, 142), 104), 4))
+		titre.TextColor3 = P.ROUGE
+		bond(titre, 1.25)
+		local perdu = joueur:GetAttribute("Perdu") or 0
+		UI.graver(UI.texte(droite, perdu > 0 and "Tu as laissé tomber " .. perdu .. " pièces" or "Tes poches étaient vides", UDim2.fromOffset(520, 26), UDim2.fromOffset(0, 270), 22), 1.6)
+		local piste = cadre(droite, { Position = UDim2.fromOffset(80, 320), Size = UDim2.fromOffset(360, 8), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.4 })
+		arrondir(piste, 4, 0)
+		local barre = cadre(piste, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC })
+		arrondir(barre, 4, 0)
+		local b = UI.bouton(droite, "Réanimer", UI.V.VERT, UDim2.fromOffset(360, 82), UDim2.fromOffset(80, 338), function()
+			repondre("reanimer")
+		end)
+		b.Modal = true -- en partie, la souris est prise par la vue : l'écran la rend
+		UI.touche(b, "R", UDim2.new(1, -40, 0.5, -3), nil, 32)
+		local n = joueur:GetAttribute("Reserve") or 1
+		local compte = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 24), UDim2.fromOffset(0, 440), 20), 1.6)
+		local x = UI.bouton(droite, "Continuer en fantôme", UI.V.GRIS, UDim2.fromOffset(300, 54), UDim2.fromOffset(110, 490), function()
+			repondre("fantome")
+		end)
+		UI.touche(x, "X", UDim2.new(1, -26, 0.5, -2), nil, 24)
+		lien = UserInputService.InputBegan:Connect(function(i)
+			if i.KeyCode == Enum.KeyCode.R then
+				repondre("reanimer")
+			elseif i.KeyCode == Enum.KeyCode.X then
+				repondre("fantome")
+			end
+		end)
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+			game:GetService("GuiService").SelectedObject = b
+		end
+		local ici = gui
+		task.spawn(function()
+			while gui == ici do
+				local t = math.max(fin - workspace:GetServerTimeNow(), 0)
+				reste = tableau:GetAttribute("Reste") or 0
+				heure.Text = string.format("%d:%02d", reste // 60, reste % 60)
+				barre.Size = UDim2.fromScale(math.clamp(t / CONFIG.TempsMort, 0, 1), 1)
+				compte.Text = "Encore " .. math.ceil(t) .. " s, " .. n .. (n > 1 and " réanimations en réserve" or " réanimation en réserve")
+				compte.TextColor3 = t <= 3 and P.ROUGE or P.TEXTE
+				task.wait(0.05)
+			end
+		end)
+	end)
+	-- Fantôme : un voile bleu, et qui tient encore, à gauche.
+	local spectre = UI.ecran("Fantome", 1, true)
+	spectre.Enabled = false
+	cadre(spectre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.rgb(22, 52, 120), BackgroundTransparency = 0.7 })
+	local liste = groupe(commun, UDim2.fromOffset(220, 300), UDim2.fromOffset(MARGE, 84), Vector2.zero)
+	liste.Visible = false
+	local function lister()
+		liste:ClearAllChildren()
+		local k = 0
+		for _, q in UI.bandits() do
+			local s = q:GetAttribute("Statut")
+			if q:GetAttribute("Role") ~= "proprio" and (q:GetAttribute("EnPartie") or s == "attrape" or s == "choix") then
+				local vif, moi = q:GetAttribute("EnPartie") and s ~= "attrape" and s ~= "choix", q == joueur
+				local teinte = moi and UI.rgb(122, 190, 255) or vif and P.VERT or P.ROUGE
+				local v = cadre(liste, { Position = UDim2.fromOffset(0, k * 58), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = vif and P.DOUX or P.CARTE, ClipsDescendants = true })
+				arrondir(v, 8, 2, vif and P.VERT or P.NOIR)
+				UI.image(v, "tete_survivant", UDim2.fromScale(1.15, 1.15), UDim2.fromScale(0.5, 0.6), nil, not vif and UI.rgb(110, 108, 124) or nil)
+				gauche(UI.graver(UI.texte(liste, moi and "Toi" or q.DisplayName, UDim2.fromOffset(160, 20), UDim2.fromOffset(58, k * 58 + 3), 18)))
+				gauche(UI.graver(UI.texte(liste, moi and "Fantôme" or vif and "En vie" or "Mort", UDim2.fromOffset(160, 18), UDim2.fromOffset(58, k * 58 + 26), 15))).TextColor3 = teinte
+				k += 1
+			end
+		end
+	end
+	au("Regarde", function()
+		local oui = joueur:GetAttribute("Regarde") == true and joueur:GetAttribute("Statut") == "attrape"
+		spectre.Enabled, liste.Visible = oui, oui
+		if oui then
+			task.spawn(function()
+				while joueur:GetAttribute("Regarde") and liste.Visible do
+					lister()
+					task.wait(0.7)
+				end
+			end)
+		end
+	end)
 end
 
 effet.OnClientEvent:Connect(function(nom, ...)

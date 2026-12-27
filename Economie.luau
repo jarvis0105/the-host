@@ -14,7 +14,7 @@ return function(o)
 	local CODES = {} -- { MOTDEPASSE = 100 } : en majuscules, un code par compte. Vide : la page Codes disparaît des paramètres
 	local VERT, OR = o.rgb(92, 220, 96), o.rgb(255, 196, 90)
 	local Achat, serveur = Enum.AnalyticsEconomyTransactionType, game.JobId ~= "" and game.JobId or "studio"
-	local E = { CODES = CODES }
+	local E, hasard = { CODES = CODES }, Random.new()
 
 	local okMagasin, magasin = pcall(DataStoreService.GetDataStore, DataStoreService, "PasChezMoi_v1") -- ancien nom du jeu : ne pas le changer, les fiches y sont
 	local okRang, rang = pcall(DataStoreService.GetOrderedDataStore, DataStoreService, "TrashBandits_Butin")
@@ -166,6 +166,7 @@ return function(o)
 			end
 		end
 		cadeauDuJour(joueur, e)
+		E.caisses(joueur)
 	end
 
 	-- Le verrou se renouvelle avec chaque sauvegarde : une par minute, décalées entre joueurs.
@@ -258,15 +259,98 @@ return function(o)
 
 	---------------------------------------------------------------- Quêtes du jour : comptées et payées ici, sur ce que le serveur a vu
 
+	local function tirerListe(q) -- cinq tâches ni encaissées ni déjà dans la liste, tant qu'il en reste
+		local neuves, encore = {}, {}
+		for _, d in CONFIG.Quetes do
+			if not q.pris[d.id] then
+				table.insert(table.find(q.liste, d.id) and encore or neuves, d.id)
+			end
+		end
+		hasard:Shuffle(neuves)
+		table.move(encore, 1, #encore, #neuves + 1, neuves)
+		q.liste = table.move(neuves, 1, math.min(#neuves, CONFIG.QuetesParJour), 1, {})
+	end
 	local function quetesDuJour(e)
 		local jour, liste = os.time() // 86400, {}
-		if not e.quetes or e.quetes.jour ~= jour then -- nouveau jour, compteurs à zéro
-			e.quetes = { jour = jour, faits = {} }
+		local q = e.quetes
+		if q and q.pris and q.jour ~= jour then -- finies hier et jamais encaissées : payées quand même
+			for _, d in CONFIG.Quetes do
+				if table.find(q.liste, d.id) and not q.pris[d.id] and (q.faits[d.id] or 0) >= d.but then
+					e.pieces.Value += d.pieces
+				end
+			end
 		end
-		for k = 0, 2 do
-			liste[k + 1] = CONFIG.Quetes[(jour * 3 + k) % #CONFIG.Quetes + 1]
+		if not q or q.jour ~= jour or not q.pris then -- nouveau jour, compteurs à zéro
+			e.quetes = { jour = jour, faits = {}, pris = {}, liste = {} }
+			tirerListe(e.quetes)
+		end
+		for k, id in e.quetes.liste do
+			for _, d in CONFIG.Quetes do
+				liste[k] = d.id == id and d or liste[k]
+			end
 		end
 		return liste
+	end
+	function E.prendre(joueur, k) -- encaisser une tâche finie
+		local e = etat[joueur]
+		local q = e and e.chargeOk and quetesDuJour(e)[k]
+		if q and not e.quetes.pris[q.id] and (e.quetes.faits[q.id] or 0) >= q.but then
+			e.quetes.pris[q.id] = true
+			o.gagner(joueur, q.pieces, "quete")
+		end
+	end
+	function E.changer(joueur) -- cinq autres tâches, une fois par jour ; ce qui est fini est encaissé d'abord
+		local e = etat[joueur]
+		if not (e and e.chargeOk) then
+			return
+		end
+		local liste = quetesDuJour(e)
+		if e.quetes.change then
+			return
+		elseif e.pieces.Value < CONFIG.NouvelleListe then
+			o.alerte({ joueur }, "Il te manque " .. (CONFIG.NouvelleListe - e.pieces.Value) .. " pièces. Va voler quelque chose !", nil, 2)
+			return
+		end
+		e.pieces.Value -= CONFIG.NouvelleListe
+		o.flux(joueur, -CONFIG.NouvelleListe, Achat.Shop, "liste")
+		for k in liste do
+			E.prendre(joueur, k)
+		end
+		e.quetes.change = true
+		tirerListe(e.quetes)
+	end
+	-- Une caisse. Roblox interdit le hasard payant dans certains pays : sans réponse de lui, on ne vend pas.
+	function E.caisses(joueur)
+		local ok, regles = pcall(function()
+			return game:GetService("PolicyService"):GetPolicyInfoForPlayerAsync(joueur)
+		end)
+		joueur:SetAttribute("Caisses", ok and regles ~= nil and regles.ArePaidRandomItemsRestricted == false or nil)
+	end
+	function E.caisse(joueur, k)
+		local e, c = etat[joueur], Catalogue.Caisses[k]
+		if not (e and c and e.chargeOk and joueur:GetAttribute("Caisses")) then
+			return
+		end
+		local chances, lots = Catalogue.chances(c, e.possede)
+		local tirage, lot = hasard:NextNumber() * 100, nil
+		for r, part in chances do
+			if part > 0 then
+				lot = (not lot or tirage > 0) and lots[r] or lot
+				tirage -= part
+			end
+		end
+		if not lot then
+			o.alerte({ joueur }, "Tu as déjà tout ce qu'elle contient", nil, 2.5)
+			return
+		elseif e.pieces.Value < c.prix then
+			o.alerte({ joueur }, "Il te manque " .. (c.prix - e.pieces.Value) .. " pièces. Va voler quelque chose !", nil, 2)
+			return
+		end
+		e.pieces.Value -= c.prix
+		o.flux(joueur, -c.prix, Achat.Shop, "caisse" .. k)
+		local a = lot[hasard:NextInteger(1, #lot)]
+		e.possede[a.id] = true
+		o.effetClient:FireClient(joueur, "caisse", k, a.id)
 	end
 
 	-- La carrière : tout ce que le serveur voit passer s'ajoute dans `faits`, pour de bon ; `nuit` repart de zéro à chaque partie (surnoms).
@@ -397,8 +481,7 @@ return function(o)
 			if avant < q.but and table.find(q.raisons, raison) then
 				faits[q.id] = math.min(avant + n, q.but)
 				if faits[q.id] == q.but then
-					o.gagner(joueur, q.pieces, "quete")
-					o.alerte({ joueur }, "Quête finie : " .. q.texte .. " (+$" .. q.pieces * (e.passes.vip and 2 or 1) .. ")", OR, 4)
+					o.alerte({ joueur }, "Tâche finie : " .. q.texte .. ". Ta prime t'attend au hall", OR, 4)
 				end
 			end
 		end
@@ -532,14 +615,14 @@ return function(o)
 		end
 		local quetes = {}
 		for k, q in quetesDuJour(e) do
-			quetes[k] = { texte = q.texte, icone = q.icone, but = q.but, pieces = q.pieces, fait = e.quetes.faits[q.id] or 0 }
+			quetes[k] = { texte = q.texte, icone = q.icone, but = q.but, pieces = q.pieces, fait = e.quetes.faits[q.id] or 0, pris = e.quetes.pris[q.id] == true }
 		end
 		local k, reputes = reputation(e)
 		local carriere = { rang = k, points = reputes, talents = e.talents or {}, libres = points(e), promu = e.nuit ~= nil and e.nuit.promu == true, succes = {} }
 		for i, s in CONFIG.Succes do
 			carriere.succes[i] = somme(e.faits, s.raisons)
 		end
-		return { carriere = carriere, quetes = quetes, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
+		return { carriere = carriere, quetes = quetes, change = e.quetes.change == true, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
 	end
 
 	---------------------------------------------------------------- Classement mondial (même magasin que l'onglet « Global » de Roblox)

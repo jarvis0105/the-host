@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "92 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "93 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -305,17 +305,21 @@ local CONFIG = {
 	DureeCoupure = 7,
 	CadeauQuotidien = { base = 40, parJour = 20, joursMax = 7 },
 	-- Trois quêtes par jour, les mêmes pour tout le monde. `raisons` : ce que le serveur compte (Economie.quete) ; il paie tout seul quand c'est fini.
-	Quetes = {
-		{ id = "objets", texte = "Ramasse 80 pièces d'or", raisons = { "objet" }, but = 80, pieces = 60, icone = "sac" },
-		{ id = "intact", texte = "Tiens jusqu'au bout sans te faire prendre", raisons = { "intact" }, but = 1, pieces = 80, icone = "raton" },
-		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 50, icone = "jouer" },
-		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
-		{ id = "gros", texte = "Ramasse 5 grosses pièces", raisons = { "gros" }, but = 5, pieces = 70, icone = "force" },
-		{ id = "argent", texte = "Rapporte 400 pièces de la maison", raisons = { "butin" }, but = 400, pieces = 70, icone = "liasse" },
-		{ id = "coups", texte = "Touche le chasseur avec 2 objets lancés", raisons = { "lancer" }, but = 2, pieces = 60, icone = "casserole" },
-		{ id = "gagner", texte = "Gagne 2 parties", raisons = { "victoire" }, but = 2, pieces = 60, icone = "couronne" },
-		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 voleurs", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
+	Quetes = { -- cinq par jour, à encaisser soi-même
+		{ id = "objets", texte = "Ramasse 80 pièces d'or", raisons = { "objet" }, but = 80, pieces = 40, icone = "h_piece" },
+		{ id = "intact", texte = "Tiens jusqu'au bout sans te faire prendre", raisons = { "intact" }, but = 1, pieces = 50, icone = "h_coche" },
+		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 30, icone = "jouer" },
+		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 25, icone = "main" },
+		{ id = "gros", texte = "Ramasse 5 grosses pièces", raisons = { "gros" }, but = 5, pieces = 40, icone = "h_piece" },
+		{ id = "argent", texte = "Rapporte 400 pièces de la maison", raisons = { "butin" }, but = 400, pieces = 45, icone = "h_sacados" },
+		{ id = "coups", texte = "Touche le chasseur avec 2 objets lancés", raisons = { "lancer" }, but = 2, pieces = 40, icone = "casserole" },
+		{ id = "gagner", texte = "Gagne 2 parties", raisons = { "victoire" }, but = 2, pieces = 40, icone = "couronne" },
+		{ id = "cerf", texte = "Dans la peau du chasseur, attrape 2 voleurs", raisons = { "attrape" }, but = 2, pieces = 50, icone = "cerf" },
+		{ id = "fantome", texte = "En fantôme, claque 3 placards", raisons = { "hante" }, but = 3, pieces = 30, icone = "h_porte" },
 	},
+	QuetesParJour = 5,
+	NouvelleListe = 40, -- pièces, une fois par jour : cinq autres tâches
+	TempsMort = 9, -- secondes pour se réanimer ; après, on continue en fantôme
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
@@ -391,6 +395,7 @@ local CONFIG = {
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
 		fourrures = { id = 0, nom = "Garde-robe", effet = "Cerf des braises et Poussière d'étoiles" },
+		chasseur = { id = 0, nom = "Chance de chasseur x2", effet = "Le tirage penche vers toi, à chaque partie" },
 		collection = { id = 0, nom = "Pack Collectionneur", effet = "Titre Maître du butin et titre Cauchemar des bois" },
 	},
 	-- Developer Products (Creator Hub > Monétisation > Produits) ; id 0 = pas encore créé.
@@ -408,6 +413,7 @@ CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (mo
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
+CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
 CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
@@ -504,7 +510,10 @@ CONFIG.Cris = {
 	Chaos = { mort = { 9114399212, 2.4, 1 }, peur = { 9114399869, 1.2, 1 } },
 }
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
-CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781 }
+CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781,
+	-- modeles/menus (« menus »), faites par outils/icones.py
+	piece = 116713699747098, pile1 = 117221265052655, pile2 = 85430531256527, pile3 = 139791293139611, coffre1 = 127872299973450, coffre2 = 88091069746086, coffre3 = 119881139428871, liste = 132105021361238, rayons = 121398028000929, tete_cerf = 120066449345782, tete_bouffon = 124155570598925, tete_creature = 92997371286020, tete_survivant = 115237955272852,
+}
 -- Les photos des lieux, pour le vote au hall : de vraies vues du jeu (outils/photos_lieux.py, envoyées avec « ui_lieu_manoir ui_lieu_chateau ui_lieu_backrooms »). À 0, un simple dégradé.
 CONFIG.Photos = { manoir = 129512120241417, chateau = 79745842132054, backrooms = 114494237453837 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
@@ -2288,6 +2297,52 @@ Hall  [L]|Lobby  [L]
 TÂCHES|TASKS
 Tâches|Tasks
 Menu|Menu
+Dans la peau du chasseur, attrape 2 voleurs|As the hunter, catch 2 thieves
+En fantôme, claque 3 placards|As a ghost, slam 3 closets
+Le tirage penche vers toi, à chaque partie|The draw leans your way, every round
+Chance de chasseur x2|Hunter chance x2
+Caisse ordinaire|Plain crate
+Caisse rare|Rare crate
+Caisse épique|Epic crate
+Tu es mort|You died
+Tu as laissé tomber {n} pièces|You dropped {n} coins
+Tes poches étaient vides|Your pockets were empty
+Réanimer|Revive
+Continuer en fantôme|Keep going as a ghost
+Encore {n} s, {n} réanimations en réserve|{n} s left, {n} revives in reserve
+Encore {n} s, {n} réanimation en réserve|{n} s left, {n} revive in reserve
+À la une|Featured
+Caisses|Crates
+Tenues|Outfits
+Extras|Extras
+Jamais ce que tu as déjà|Never something you own
+Tu as déjà tout ce qu'elle contient|You own everything inside
+Tout est à toi|All yours
+Tu joues le monstre à la prochaine partie|You play the monster next round
+Il manque {n}|{n} short
+Porter|Wear
+Obtenir plus|Get more
+Rien ici pour l'instant|Nothing here yet
+Ce que tu achètes ou gagnes arrive dans ces cases.|What you buy or win lands in these slots.
+Tâches du jour|Today's tasks
+Encaissée|Collected
+Prendre +{n}|Take +{n}
+Nouvelle liste dans {n} h {n}|New list in {n} h {n}
+Changer la liste   {n}|New list   {n}
+Tâche finie : {x}. Ta prime t'attend au hall|Task done: {x}. Collect it in the hall
+Les voleurs ont tenu|The thieves held out
+Le chasseur a gagné|The hunter wins
+Personne ne s'est fait prendre|Nobody got caught
+1 voleur attrapé|1 thief caught
+{n} voleurs attrapés|{n} thieves caught
+Ta récompense, x2 avec le VIP|Your reward, x2 with VIP
+Ta récompense|Your reward
+Hall dans {n}|Hall in {n}
+Fais du bruit pour éloigner le chasseur|Make noise to draw the hunter away
+Claquer un placard|Slam a closet
+Fantôme|Ghost
+En vie|Alive
+Mort|Dead
 Un manoir de chasse. S'il neige, tes traces durent.|A hunting manor. If it snows, your tracks last.
 Quand les néons sautent, la Créature est là.|When the lights flicker, the Creature is near.
 Trésor : {x}|Treasure: {x}

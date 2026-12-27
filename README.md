@@ -6,7 +6,7 @@ Jeu Roblox d'horreur-comédie en multijoueur : **un chasseur monstrueux contre u
 
 **Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire). Sources et licences : [CREDITS.md](CREDITS.md).
 
-![Le hall et les écrans, images calculées hors de Roblox](apercus/ecrans-79.jpg)
+![Les menus et les écrans, images calculées hors de Roblox](apercus/ecrans-93.jpg)
 
 ## Ouvrir le jeu
 Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un voleur contre l'ordinateur ; « Jouer le chasseur », au hall, te donne trois voleurs de l'ordinateur à attraper. À plusieurs : onglet Test → Clients et serveurs.
@@ -98,9 +98,11 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **HUD** ([images](apercus/ecrans-92.jpg)) : en haut au milieu, le temps (Oswald), l'état, et en rouge le nombre de survivants debout ; en haut à droite, la poche, puis qui vient d'être pris ; en bas au milieu, l'endurance, un arc fin sans texte. Les mains gantées restent visibles. Ni plan, ni liste, ni consigne.
 
-**Menus** ([images](apercus/ecrans-92.jpg)) : ardoise translucide, plats, coins à peine arrondis, une seule police (Montserrat) ; ambre éteint pour agir, rouge sourd pour fermer, gris pour le reste. Au hall : fiche en haut à gauche, vote en haut au milieu, réglages, amis et sortie à droite, menu en bas. Composants : `UI.relief`, `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
+**Menus** ([images](apercus/ecrans-93.jpg)), d'après les planches du créateur : fenêtre ardoise, onglets (touches 1 à 7), grandes cartes à rayons de la couleur de leur rareté, boutons en relief, touches écrites dans des carrés blancs. Au hall : fiche en haut à gauche, vote en haut au milieu, bourse en haut à droite, réglages à droite, menu en bas. Composants : `UI.relief`, `UI.bouton`, `UI.touche`, `UI.image`, `UI.eclairer` (`Interface.luau`), `vitrine` et `onglets` (`Menu.client.luau`). Images : `python3 outils/icones.py`, dans `modeles/menus`, envoyées avec « menus », numéros dans `Images`.
 
-**Résultat** : une petite carte en bas, sept secondes, qui ne bloque rien (`UI.resultat`). Les grands écrans de victoire, de défaite et « Il t'a eu » n'existent plus ; leurs illustrations servent encore de secours au jumpscare.
+**Caisses** : trois caisses payées en pièces (150, 400, 750), qui donnent un article qu'on n'a pas encore. Les chances affichées sont celles du tirage (`Caisses` et `C.chances`, `Catalogue.luau`). L'onglet n'existe pas dans les pays où Roblox interdit le hasard payant.
+
+**Fin de partie** : qui a gagné, combien de voleurs pris, la récompense (`UI.victoire`). Sur le film quand il y a une fête, sinon en plein écran six secondes ; un clic le passe. Le cadeau du jour garde la petite carte (`UI.resultat`).
 
 **Tableaux** ([images](apercus/tableaux-80.jpg)) : de vraies peintures du domaine public, jamais rognées, une seule fois chacune par partie, loin des portes et sans rien devant (`S.accrocher`, `Salon.luau`). Manoir : *La Nuit étoilée*, *Dante et Virgile*, *Scène de chasse sous la neige*, et des avis de recherche (le cerf). Château : *Stańczyk*, *La Nuit étoilée*, *Le Chevalier aux fleurs*. Backrooms : aucun. Les cinq au hall. Listes et numéros : `Tableaux` et `Murs` (`Config.luau`).
 - *Cadres* ([les dix](apercus/cadres-80.jpg)) : deux par toile, à ses proportions, avec plaque et lampe. Le riche pour un grand format (sept fois sur dix), le sobre pour un petit ; la taille se tire au sort à chaque partie, donc un même tableau change d'une partie à l'autre. Baroque, pavillon de chasse, retable, ébène, roses ; chêne, noyer, ébène, frise rouge, ruban. Faits par `outils/meubles/cadres.py`, dans `modeles/cadres` ; pour les voir : `node cadres.mjs`. Même envoi, avec « cadres », numéro dans `Cadres3D`. À 0, de simples plaques.
@@ -153,7 +155,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Surnoms** : l'écran de fin dit ce que chacun a fait (« Aimant à ennuis », « Gros bras »…). Liste : `Surnoms`.
 
-**Quêtes du jour** : trois par jour, les mêmes pour tous, payées toutes seules. La liste est `Quetes` dans `Config.luau` (texte, but, pièces) ; le serveur compte et paie dans `Economie.luau`. **Inventaire** : seulement ce qu'on possède, pour s'équiper.
+**Tâches du jour** : cinq par jour, à encaisser dans la fenêtre Tâches ; on peut changer la liste une fois par jour (`NouvelleListe`, 40 pièces). Une tâche finie et oubliée est payée le lendemain. Liste : `Quetes` dans `Config.luau` ; compte et paie : `Economie.luau`. **Inventaire** : seulement ce qu'on possède, pour s'équiper.
 
 Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la page « Codes » reste cachée tant qu'elle l'est. Pour en ouvrir un : `CODES = { NOM = 100 }` (100 pièces, une fois par compte). Le dépôt se lit : ne l'y écris qu'au moment de le donner.
 
@@ -168,11 +170,11 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le voleur le plus proche, sauf s'il est caché (`Flaire`).
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
-- **Pris** ([images](apercus/morts-85.jpg)) : le jumpscare, la mise à mort, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis on se retrouve debout loin du chasseur, avec la moitié de ses pièces : une fois par partie, deux avec un flacon de sels (`Releves`). Aucun écran, aucun bouton. Ensuite, on regarde les autres.
+- **Pris** ([images](apercus/morts-85.jpg)) : le jumpscare, la mise à mort, une seconde de noir, la voix du chasseur (« I'm so sorry », dite et jamais écrite), puis l'écran « Tu es mort » : Réanimer (R), loin du chasseur et avec la moitié de ses pièces, ou Continuer en fantôme (X). Neuf secondes pour choisir (`TempsMort`), sinon fantôme. Une réanimation par partie, deux avec un flacon de sels (`Releves`).
 - **Mises à mort** ([images](apercus/morts-85.jpg)) : étranglé (soulevé d'une main à bout de bras, puis lâché), plaqué au sol (il se penche et appuie), emporté (fauché, traîné par la patte, la lumière saute, et il a disparu). **Lisibles de loin** : le chasseur tient sa proie d'un seul bras, à mains nues, loin de sa tête et de ses bois. Les copains à moins de 70 studs ont un voile sombre, une légère secousse et le bruit de la prise. Un peu de sang presque noir, ni chair ni plaie, parce que Roblox réserve la violence crue aux adultes. Tirage : `Mises` ; gestes : `PRISES` et `UI.MORTS` (`Interface.luau`) ; vue du chasseur : `REGARDS`, `EFFETS.prise` (`Client.client.luau`) ; contrôle : `IMAGES=1 SERRE=1 node test_morts.mjs`, puis `python3 emmeles.py cerf` (aucun maillage ne doit traverser l'autre, sauf la main qui serre).
 - **Les morts** : le serveur dit d'avance où le corps va rester (`E.chute`), le pose sur le dos (`GISANTS`, `Config.luau`, `E.coucher`). Plus de physique. Un voleur emporté ne laisse qu'une trace.
 - **Cris des voleurs** : de vraies voix, une des quatre tirée au sort à l'arrivée, quand ils sont pris ou qu'ils ont peur (`Cris`). Ils ramassent en silence.
-- **Éliminé** : on regarde ceux qui tiennent encore, on change de joueur avec les flèches, et on fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
+- **Fantôme** : on regarde ceux qui tiennent encore (F pour changer), la liste des joueurs est à gauche, et E fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
 - De 1 à 5 joueurs : quatre voleurs au plus, et un chasseur.
 - **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs, et un de plus par copain : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), et ne rattrape un voleur qui sprinte sac vide que dans les derniers niveaux ; un sac plein ou un souffle à bout suffisent à se faire prendre. À mesure que son niveau monte, il entend et voit plus loin, cherche plus longtemps et ruse davantage, et les voleurs gagnent 4 % de pièces de plus par niveau. Il voit devant lui, rien dans le dos ni à travers les murs. **Il s'acharne sur un seul voleur** (`tenace`) : les autres en profitent. Une ronde sur cinq passe dehors. Mesuré avec les copains sur des parties simulées, 18 par réglage (version 81) : seul, un débutant tient 61 % du temps au niveau 1, un bon joueur 94 % au niveau 4 et 77 % au niveau 10. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
 - **0:00** : le chasseur s'arrête net, l'aube passe aux fenêtres, quatre secondes, puis la fête (`Aube`, `EFFETS.aube`).
@@ -212,7 +214,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 
 ## Achats en Robux
 Crée-les dans le Creator Hub → Monétisation, puis recopie leurs numéros dans `Config` :
-- **Game Passes** (achetés une fois) : `Passes.vip`, `Passes.fourrures` (Garde-robe), `Passes.collection` (Pack Collectionneur : deux titres, sans effet en jeu).
+- **Game Passes** (achetés une fois) : `Passes.vip`, `Passes.fourrures` (Garde-robe), `Passes.chasseur` (Chance de chasseur x2), `Passes.collection` (Pack Collectionneur : deux titres, sans effet en jeu).
 - **Developer Products** (rachetables) : les quatre lignes de `Packs`.
 
 Un numéro à 0 affiche « Bientôt » et ne vend rien. Rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche. Les objets utiles s'achètent aussi en pièces ; les skins n'avantagent personne. Le VIP double les pièces, pas la force.
