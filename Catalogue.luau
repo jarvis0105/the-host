@@ -2001,12 +2001,12 @@ C.Chasseurs = {
 -- Les chasseurs sculptés (modeles/monstres/*.glb), envoyés une fois sur Roblox : leurs numéros sont Modeles3D, dans Config. Sans eux, les corps en cubes restent.
 -- Une articulation par ligne, depuis le centre du corps : épaule, coude, poignet, hanche, genou, cheville. Tout est mesuré sur la sculpture.
 local STATURES = {
-	cerf = { Waist = V(0.003, 0.935, 0.085), Neck = V(0.046, 2.452, -0.503), Left = { V(-0.749, 2.536, -0.172), V(-0.993, 0.951, -0.172), V(-1.079, -0.643, -0.247), V(-0.274, 0.128, 0.049), V(-0.374, -1.172, -0.451), V(-0.414, -2.092, 0.489) }, Right = { V(1.144, 2.281, -0.179), V(1.392, 0.674, -0.179), V(1.474, -0.838, -0.25), V(0.315, 0.128, -0.128), V(0.415, -1.172, -0.628), V(0.455, -2.092, 0.312) },
-		yeux = { V(0.33, 2.853, -1.684), V(-0.277, 2.853, -1.684) }, rayon = 0.038, couleur = rgb(255, 26, 10), machoire = V(0.026, 2.687, -1.207), oreille = V(0.402, 3.033, -1.128) },
+	cerf = { Waist = V(0, 0.8, 0.1), Neck = V(0, 2.6, -0.62), Left = { V(-0.72, 2.3, -0.44), V(-1, 0.66, -0.12), V(-1.12, -1.1, -0.34), V(-0.25, 0.26, 0.08), V(-0.35, -1.04, -0.42), V(-0.39, -1.96, 0.52) }, Right = { V(0.72, 2.3, -0.44), V(1, 0.66, -0.12), V(1.12, -1.1, -0.34), V(0.25, 0.26, 0.08), V(0.35, -1.04, -0.42), V(0.39, -1.96, 0.52) },
+		yeux = { V(0.324, 3.014, -2.039), V(-0.22, 3.052, -2.039) }, rayon = 0.014, couleur = rgb(150, 40, 20), machoire = V(0.041, 2.876, -1.604), oreille = V(0.333, 3.133, -1.6) },
 	bouffon = { Waist = V(0, 1.599, 0.037), Neck = V(0.047, 2.915, -0.429), Left = { V(-0.552, 2.614, -0.751), V(-0.799, 1.379, -0.751), V(-0.88, 0.223, -0.82), V(-0.184, 0.713, -0.295), V(-0.322, -0.818, -0.295), V(-0.373, -2.876, -0.274) }, Right = { V(0.564, 2.579, -0.335), V(0.789, 1.454, -0.335), V(0.861, 0.41, -0.436), V(0.277, 0.713, -0.148), V(0.404, -0.707, -0.148), V(0.478, -2.729, -0.131) },
 		yeux = { V(0.349, 3.544, -1.296), V(0.152, 3.544, -1.296) }, rayon = 0.03, couleur = rgb(0, 0, 0) },
-	creature = { Waist = V(0, 0.8, 0.1), Neck = V(0, 2.62, -0.36), Left = { V(-0.76, 2.32, -0.14), V(-1, 0.62, 0.06), V(-1.06, -1.1, -0.16), V(-0.25, 0.3, 0.1), V(-0.36, -1.42, -0.24), V(-0.38, -2.92, 0.32) }, Right = { V(0.76, 2.32, -0.14), V(1, 0.62, 0.06), V(1.06, -1.1, -0.16), V(0.25, 0.3, 0.1), V(0.36, -1.42, -0.24), V(0.38, -2.92, 0.32) },
-		yeux = { V(0.09, 3.498, -1.008), V(-0.09, 3.498, -1.008) }, rayon = 0.008, couleur = rgb(235, 245, 255) },
+	creature = { Waist = V(0, 0.8, 0.1), Neck = V(0, 2.62, -0.68), Left = { V(-0.73, 2.3, -0.44), V(-1, 0.62, -0.02), V(-1.05, -1.06, -0.22), V(-0.25, 0.3, 0.1), V(-0.36, -1.68, -0.22), V(-0.38, -3.46, 0.3) }, Right = { V(0.73, 2.3, -0.44), V(1, 0.62, -0.02), V(1.05, -1.06, -0.22), V(0.25, 0.3, 0.1), V(0.36, -1.68, -0.22), V(0.38, -3.46, 0.3) },
+		yeux = { V(0.101, 3.34, -1.319), V(-0.101, 3.34, -1.319) }, rayon = 0.0075, couleur = rgb(235, 245, 255) },
 }
 local MEMBRES = { "Shoulder", "Elbow", "Wrist", "Hip", "Knee", "Ankle" }
 local STATURE, SOL = 1.2, -3.64 -- agrandis depuis les pieds, pour dominer les ratons d'une tête et demie
@@ -2134,7 +2134,7 @@ local function sculpter(corps, id, pieces, accrocher, nez)
 		end
 		p.Parent = corps.Details
 		if q[1] == "RightHand" then
-			corps:SetAttribute("Paume", membre.CFrame:PointToObjectSpace(p.Position)) -- c'est là qu'il tient sa hache
+			corps:SetAttribute("Paume", membre.CFrame:PointToObjectSpace(p.Position + racine.CFrame.UpVector * (d.machoire and 0.55 * STATURE or 0))) -- c'est là qu'il tient son arme ; le cerf a la paume loin au-dessus de ses griffes
 		end
 	end
 	local tete = centre[corps.Head]
@@ -2142,7 +2142,7 @@ local function sculpter(corps, id, pieces, accrocher, nez)
 		accrocher(corps, { T }, { Name = "Eyes", Size = Vector3.one * d.rayon * 2 * STATURE, Color = d.couleur, Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(y) - tete), "Details")
 	end
 	if nez then -- Rodolf : le nez rouge, au bout du museau
-		accrocher(corps, { T }, { Name = "Nez", Size = Vector3.one * 0.34, Color = rgb(255, 34, 30), Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(V(0.026, 2.5, -2.56)) - tete), "Details")
+		accrocher(corps, { T }, { Name = "Nez", Size = Vector3.one * 0.34, Color = rgb(255, 34, 30), Material = M.Neon, Shape = Bo, CastShadow = false }, CFrame.new(grandir(V(0.02, 2.5, -3.1)) - tete), "Details")
 	end
 	return grandir((pieces.yeux or d.yeux)[1]).Y - tete.Y
 end
@@ -2198,6 +2198,9 @@ function C.armer(corps, hache, arme) -- `arme` : celle de la boutique, si le lot
 		if p:IsA("BasePart") then
 			p.Transparency = 1
 		end
+	end
+	if nom:sub(1, 4) == "cerf" then -- décharné, il n'a que ses griffes ; une arme de la boutique se cale dans sa paume
+		place = CFrame.identity
 	end
 	local autre = place and C.ParId[arme or ""] and C.Sculptures.armes and C.ParId[arme].piece
 	if autre then -- la poigne est à l'origine du modèle : elle va dans la paume, l'arme pointe devant

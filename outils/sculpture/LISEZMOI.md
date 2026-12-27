@@ -33,3 +33,14 @@ Ceux-là partent du dessin (`maquettes/reference-monstres.webp`, `maquettes/refe
 Copier ensuite le `.glb` et le `.json` dans `modeles/monstres`, lancer `node test_monstres.mjs`, puis renvoyer le modèle sur Roblox.
 
 À respecter : une pièce par membre, au nom de Roblox (`Head`, `LeftUpperArm`…), 20 000 triangles au plus par pièce, et les trois repères `RepO`, `RepX`, `RepY`, qui permettent au jeu de retrouver l'échelle et le sens après l'import.
+
+## La Créature écorchée (essai, version non mise en jeu)
+Il faut Python avec `bpy`, `numpy`, `scipy`, `scikit-image`, et `numba` si possible (bien plus rapide). Depuis ce dossier, trois à cinq minutes par fichier ; `BROUILLON=1` devant : une et demie.
+
+| Commande | Effet |
+|---|---|
+| `python creature_ecorchee_jeu.py <dossier> jeu` | `creature.glb` et `creature.json`, au format de `modeles/monstres`, et la ligne `STATURES` |
+| `python creature_ecorchee_jeu.py <dossier> cri` | D'une pièce, très détaillée, dans une pose (`guette`, `chasse`, `cri`… : `POSES`). `NET=1` devant : avec la matière du jeu |
+| `python creature_ecorchee_scene.py <fichier.glb> <image.jpg> chasse 24` | Une image mise en scène (vues en tête du fichier) |
+
+La forme est dans `creature_ecorchee.py` (une fonction par membre), les couleurs dans `creature_ecorchee_peau.py`. `NET` règle le compromis : 0, tout le détail ; 1, lisible de loin.

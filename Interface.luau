@@ -1097,7 +1097,7 @@ UI.POSES = {
 }
 -- La fin, réglée sur chaque visage : { distance, hauteur visée depuis ses yeux, hauteur de la caméra au-dessus, champ, tête levée }, à l'arrivée du saut puis à la morsure.
 UI.GUEULES = {
-	cerf = { { 4.6, -0.86, -0.3, 40, 4 }, { 2.35, -0.46, -0.3, 42, 5 } },
+	cerf = { { 4.6, -0.86, -0.3, 40, 4 }, { 2.9, -0.56, -0.3, 42, 5 } },
 	bouffon = { { 2.7, -0.36, -0.06, 42, 0 }, { 1.2, -0.36, -0.06, 54, 4 } },
 	creature = { { 3.2, -0.42, -0.1, 40, -2 }, { 1.12, -0.44, -0.08, 50, -4 } },
 }
@@ -1297,7 +1297,7 @@ local PRISES = {
 	libre = { Waist = T(-7), Neck = T(7), LeftShoulder = T(14, 0, -10), RightShoulder = T(14, 0, 10), LeftElbow = T(22), RightElbow = T(26) },
 	tenu = { Waist = T(-4, 14), Neck = T(7, -8), LeftShoulder = T(68, 40, 38), LeftElbow = T(0, 0, -5), RightShoulder = T(-28, 23, -10), RightElbow = T(8, 0, 37) }, -- à bout de bras, devant lui
 	plaque = { Root = CFrame.new(0, -1.61, 0) * T(-2), Waist = T(-41), Neck = T(-6), LeftShoulder = T(81, 33, 38), LeftElbow = T(2, 0, -37), RightShoulder = T(-15, 7, 26), RightElbow = T(47, 0, 5), LeftHip = T(-4), LeftKnee = T(-57), LeftAnkle = T(-21), RightHip = T(-6), RightKnee = T(-57), RightAnkle = T(44) }, -- accroupi, la main au sol
-	traine = { Root = CFrame.new(0, -0.5, 0) * T(-6), Waist = T(-49), Neck = T(16), LeftShoulder = T(66, 39, 9), LeftElbow = T(8, 0, 17), RightShoulder = T(-12, 11, 29), RightElbow = T(27, 0, -18), LeftHip = T(6), LeftKnee = T(-28), LeftAnkle = T(18), RightHip = T(-6), RightKnee = T(-15), RightAnkle = T(-14) }, -- penché, il tire quelque chose au ras du sol
+	traine = { Root = CFrame.new(0, -0.5, 0) * T(-6), Waist = T(-45), Neck = T(26), LeftShoulder = T(66, 39, 9), LeftElbow = T(8, 0, 17), RightShoulder = T(-12, 11, 29), RightElbow = T(27, 0, -18), LeftHip = T(6), LeftKnee = T(-28), LeftAnkle = T(18), RightHip = T(-6), RightKnee = T(-15), RightAnkle = T(-14) }, -- penché, il tire quelque chose au ras du sol
 	seul = { Waist = T(-6), Neck = T(4, 0, 15), LeftShoulder = T(10, 0, -8), RightShoulder = T(10, 0, 8), LeftElbow = T(14), RightElbow = T(18) }, -- la lumière revient : il est seul, la tête penchée
 }
 local function jouerPrises(L, t) -- L : { instant, prise, brutal } ; entre deux, on glisse, ou on frappe
@@ -1334,11 +1334,11 @@ UI.MORTS = {
 	lancer = { monde = 2.5, film = 2.9, meurt = 1.62, chocs = { { 0.24, 0.4 }, { 0.72, 1.2 }, { 1.58, 0.8 } },
 		sons = { { 0.22, "contre", 1.1 }, { 0.72, "choc", 2 }, { 0.74, "sol", 1.5 }, { 1.1, "tension", 0.9 }, { 1.58, "rupture", 1.6 }, { 1.6, "choc", 1.2 } },
 		corps = function(t)
-			local p = jouerPrises({ { 0, "libre" }, { 0.22, "tenu", true }, { 0.5, "tenu" }, { 0.72, "plaque", true }, { 2, "plaque" }, { 2.5, "libre" } }, t)
+			local p = jouerPrises({ { 0, "libre" }, { 0.22, "tenu", true }, { 0.5, "tenu" }, { 0.72, "plaque", true }, { 1.86, "plaque" }, { 2.3, "libre" } }, t)
 			local appuie = douce(1.35, 1.5, t) - sec(1.5, 1.58, t) * 1.2 + douce(1.6, 1.9, t) * 0.4
-			if p.Waist and t > 0.72 and t < 2 then
+			if p.Waist and t > 0.72 and t < 2.3 then
 				p.Waist = p.Waist * T(appuie * 7)
-				p.Neck = p.Neck * T(0, 0, 14 * douce(0.9, 1.3, t)) -- la tête penche : il l'observe
+				p.Neck = p.Neck * T(26 * douce(1.72, 1.92, t), 0, 14 * douce(0.9, 1.3, t)) -- la tête penche : il l'observe
 			end
 			return p, 0, t > 0.6 and t < 2 and 0.35 or 0.12
 		end,

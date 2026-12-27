@@ -456,21 +456,30 @@ DANSES.allures = {
 			return { h, 20 + math.max(k * sens, 0) * (44 + course * 18) * pas, nil, -sens * 3 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 8 * pas, k * 5 * pas), -choc * 0.10)
-		local buste = (c.sabots and 3 or 13) + course * 13 + choc * 4 + c.souffle * 3
-		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2 + c.fixe * 9, c.guette + s * 7 * pas, c.casse + 11 * (1 - pas) * (1 - c.fixe)) -- au repos, la tête penche ; dès qu'il a vu quelqu'un, elle se redresse
+		local buste = (c.sabots and 9 or 13) + course * (c.sabots and 24 or 13) + choc * 4 + c.souffle * 3
+		p.Waist, p.Neck = A(-buste, -s * 15 * pas, -k * 4 * pas), A(buste - 7 + c.souffle * 2 + c.fixe * 9, c.guette + s * 7 * pas, c.casse + 11 * (1 - pas) * (1 - c.fixe) + course * 9) -- au repos, la tête penche ; dès qu'il a vu quelqu'un, elle se redresse
 		p.LeftShoulder, p.LeftElbow = A((c.sabots and 8 or 20) - s * (c.sabots and 25 or 32) * pas - c.souffle * 2, 0, -9 - c.souffle * 3), A((c.sabots and 12 or 24) + math.max(-s, 0) * 26 * pas)
 		p.RightShoulder, p.RightElbow = A(16 + s * 13 * pas - c.souffle * 2, 0, 10 + c.souffle * 3), A(26 + course * 22)
+		if c.sabots then -- décharné : de longs bras dans l'axe, l'un griffe devant, l'autre part derrière
+			local bras, plie = s * (22 + course * 38) * pas, 14 + course * 18
+			p.LeftShoulder, p.LeftElbow, p.LeftWrist = A(11 + course * 32 - bras - c.souffle * 2, 0, -9 - c.souffle * 3), A(plie + math.max(-s, 0) * 22 * pas), A(7 + course * 10)
+			p.RightShoulder, p.RightElbow = A(11 + course * 32 + bras - c.souffle * 2, 0, 10 + c.souffle * 3), A(plie + math.max(s, 0) * 22 * pas)
+			if not c.corps:GetAttribute("Arme") then
+				p.RightWrist = A(7 + course * 10)
+				return
+			end
+		end
 		p.RightWrist = A(-56 + pas * 26, -10 - pas * 24, 0) -- à l'arrêt, la hache pend ; en marche, la lame de biais : on la voit de face
 	end,
 	bouffon = function(p, c, s, k, pas, t) -- un pantin qui danse : il rebondit, tout pend et suit en retard, la tête ballotte
-		local saut, retard = math.abs(k) * pas, math.sin((c.phase or 0) - 0.9)
+		local saut, retard, course = math.abs(k) * pas, math.sin((c.phase or 0) - 0.9), math.clamp((c.v - 13) / 6, 0, 1)
 		local function jambe(sens)
 			return { 7 + s * sens * 29 * pas, 9 + math.max(k * sens, 0) * 58 * pas, nil, -sens * 5 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(0, s * 9 * pas, k * 3 * pas), -0.1 * pas - (1 - saut) * 0.12 * pas)
-		p.Waist, p.Neck = A(-13 - c.souffle * 2, -s * 15 * pas, -k * 9 * pas), A(9 + c.souffle, c.guette * 0.8 + s * 7 * pas, retard * 13 * pas)
-		p.LeftShoulder, p.LeftElbow = A(9 - retard * 27 * pas, 0, -15 - saut * 14 - c.souffle * 2), A(24 + retard * 16 * pas)
-		p.RightShoulder, p.RightElbow = A(6 + retard * 12 * pas, 0, 13 + saut * 6 + c.souffle * 2), A(22 + pas * 10)
+		p.Waist, p.Neck = A(-13 - course * 19 - c.souffle * 2, -s * 15 * pas, -k * 9 * pas), A(9 + course * 17 + c.souffle, c.guette * 0.8 + s * 7 * pas, retard * 13 * pas - course * 11)
+		p.LeftShoulder, p.LeftElbow = A(9 - course * 24 - retard * 27 * pas, 0, -15 - saut * 14 - c.souffle * 2), A(24 + retard * 16 * pas) -- en course, la marotte brandie devant, l'autre bras qui flotte derrière
+		p.RightShoulder, p.RightElbow = A(6 + course * 82 + retard * 12 * pas, 0, 13 + saut * 6 + c.souffle * 2), A(22 + pas * 10)
 		p.RightWrist = A(-24, -26, 0)
 	end,
 	creature = function(p, c, s, k, pas, t) -- elle marche les bras ballants ; en course, le buste se tord et les épaules lancent les bras
@@ -480,11 +489,11 @@ DANSES.allures = {
 			return { 15 + course * 11 + s * sens * (22 + course * 13) * pas, 24 + math.max(k * sens, 0) * (34 + course * 48) * pas, nil, -sens * 4 }
 		end
 		jambes(p, c, { jambe(1), jambe(-1) }, A(-course * 6, s * (8 + course * 7) * pas, k * 5 * pas), -choc * (0.03 + course * 0.03))
-		local buste, tors = 5 + course * 13 + choc * (3 + course * 3) + c.souffle * 3 - c.fixe * 5, s * (12 + course * 19) * pas
-		p.Waist, p.Neck = A(-buste, -tors, -k * (3 + course * 6) * pas + tic * 3), A(buste - 5 - choc * course * 5, c.guette + tors * 0.85, -tic * 9 + c.casse)
-		local bras, plie = s * (20 + course * 42) * pas, 12 + course * 40
-		p.LeftShoulder, p.LeftElbow = A(9 + course * 14 - bras + c.souffle * 2, -tors * 0.3, -8 - course * 9 - c.souffle * 3), A(plie + math.max(-s, 0) * 26 * pas)
-		p.RightShoulder, p.RightElbow = A(9 + course * 14 + bras + c.souffle * 2, -tors * 0.3, 8 + course * 9 + c.souffle * 3), A(plie + math.max(s, 0) * 26 * pas)
+		local buste, tors = 5 + course * 30 + choc * (3 + course * 3) + c.souffle * 3 - c.fixe * 5, s * (12 + course * 19) * pas
+		p.Waist, p.Neck = A(-buste, -tors, -k * (3 + course * 6) * pas + tic * 3), A(buste - 5 - choc * course * 5, c.guette + tors * 0.85, -tic * 9 + c.casse + course * 12)
+		local bras, plie = s * (20 + course * 40) * pas, 12 + course * 22
+		p.LeftShoulder, p.LeftElbow = A(9 + course * 34 - bras + c.souffle * 2, -tors * 0.3, -8 - course * (9 + math.max(s, 0) * 12) - c.souffle * 3), A(plie + math.max(-s, 0) * 26 * pas)
+		p.RightShoulder, p.RightElbow = A(9 + course * 34 + bras + c.souffle * 2, -tors * 0.3, 8 + course * (9 + math.max(-s, 0) * 12) + c.souffle * 3), A(plie + math.max(s, 0) * 26 * pas)
 	end,
 	boite = function(p, c, s, k, pas, t) -- la patte gauche ne plie plus : il la jette de côté, puis tombe dessus
 		local appui, jete = math.max(-k, 0) * pas, math.max(k, 0) * pas
