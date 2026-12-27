@@ -7,7 +7,7 @@ const pieces=[];M.G.t.task.piece=(t,x,z)=>{pieces.push([t,x,z])};const ap=new M.
 const ws=M.workspace,maison=ws.FindFirstChild("Maison"),L=M.game.GetService("Lighting");L.pr.ExposureCompensation=0;L.pr.Brightness??=1;
 const vieux=ws.FindFirstChild("Decor"),hub=vieux.FindFirstChild("Hub"),zd=ws.FindFirstChild("ZonesDepart");
 const g=await import("./gui.mjs");for(const n of["Decor","ZonesDepart"])for(const x of ws.ch.filter(x=>x.pr.Name===n))if(x!==vieux&&x!==zd)x.ecrit("Parent",undefined);
-const j=g.joueur;mk("Part","P",mk("Model","Marteau",M.RS));const po=M.RS.FindFirstChild("PortraitsPasChezMoi")??mk("Folder","PortraitsPasChezMoi",M.RS),mn=po.FindFirstChild("mains")??mk("Folder","mains",po);for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mn.FindFirstChild(c+n)??mk("MeshPart",c+n,mn);
+const j=g.joueur;mk("Part","P",mk("Model","Marteau",M.RS));const po=M.RS.FindFirstChild("PortraitsPasChezMoi")??mk("Folder","PortraitsPasChezMoi",M.RS),mn=po.FindFirstChild("mains")??mk("Folder","mains",po);for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mn.FindFirstChild(c+n)??mk("Part",c+n,mn);
 const pe=mk("Model","Moi",ws),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new CF(new V(0,4,0));hr.pr.AssemblyLinearVelocity=new V();j.ecrit("Character",pe);ws.pr.CurrentCamera.pr.FieldOfView=70;CF.prototype.ToOrientation=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=()=>{};
 for(const x of[...maison.desc(),...vieux.desc()])for(const t of[...x.tags])if(t!=="Ombre")x.tags.delete(t); // ni portraits ni statues : hors sujet ici
 // Boîtes englobantes de tout ce qui se heurte.

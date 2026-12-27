@@ -12,7 +12,7 @@ M.Inst.prototype.IsDescendantOf=function(x){for(let p=this;p;p=p.par)if(p===x)re
 M.CF.prototype.Lerp=function(o,k){if(k>=1)return o;if(k<=0)return this;const m=this.r.map((v,i)=>v+(o.r[i]-v)*k),c=j=>new M.V(m[j],m[j+3],m[j+6]);const X=c(0).Unit,z=X.Cross(c(1)).Unit,Y=z.Cross(X);return new M.CF(this.p.add(o.p.sub(this.p).mul(k)),[X.X,Y.X,z.X,X.Y,Y.Y,z.Y,X.Z,Y.Z,z.Z])};
 let t=1000;M.G.t.os.clock=()=>t;M.Inst.prototype.GetServerTimeNow=()=>t;
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};
-mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
+mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("Part",c+n,mn);
 const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 // le corps tel que le serveur le prépare au démarrage : cou, ramure, matières
 const modeles=mk("Folder","ModelesTest",M.workspace);for(const n of["CorpsChasseur","CorpsCarry","CorpsBrain","CorpsSneak","CorpsChaos"]){const x=corps(n);x.pr.Name=n;for(const d of x.desc())d.pr.Material??=M.G.t.Enum.Material.SmoothPlastic;x.ecrit("Parent",modeles)}

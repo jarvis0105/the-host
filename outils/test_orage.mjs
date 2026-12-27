@@ -1,7 +1,7 @@
 // L'orage (Client.client.luau) : on fait défiler l'heure du serveur ; un éclair par tranche de 55 s, puis la lumière revient exactement comme avant.
 import*as M from"./monde.mjs";import*as g from"./gui.mjs";
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x},Col=M.Col;
-mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
+mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("Part",c+n,mn);
 const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 M.workspace.pr.CurrentCamera.pr.FieldOfView=70;M.Inst.prototype.BindToRenderStep=()=>{};
 const vitre=mk("Part","Vitre",mk("Folder","Maison",M.workspace)),nuit=new Col(24/255,32/255,58/255);vitre.pr.Color=nuit;

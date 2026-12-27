@@ -197,7 +197,10 @@ local function modele(nom, gauche)
 		local p = membres[(gauche and "Left" or "Right") .. nomMembre]
 		p = p:Clone()
 		p:ClearAllChildren()
-		p.TextureID, p.Material, p.Size = "", matiere, taille
+		p.Material, p.Size = matiere, taille
+		if p:IsA("MeshPart") then -- une simple Part n'a pas de TextureID : l'écrire arrêtait tout ce script (versions 88 à 94)
+			p.TextureID = ""
+		end
 		p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
 		p.Parent = camera
 		ajouter(p, cf * CFrame.Angles(math.rad(90), 0, 0) * (p:GetAttribute("Tour") or CFrame.identity)) -- le demi-tour de l'import, rendu
@@ -1173,6 +1176,9 @@ do
 		end
 		local l1, l2 = 1.1, 1.1
 		local hanche, genou, cheville = articulations.LeftHip, articulations.LeftKnee, articulations.LeftAnkle
+		if j and not (cheville and articulations.RightAnkle and articulations.Neck and articulations.LeftElbow and articulations.RightElbow) then
+			return -- arrivé en morceaux (StreamingEnabled) : on réessaie dans un instant, sinon il glisserait raide toute la partie
+		end
 		if hanche and genou and cheville then
 			l1, l2 = (hanche.Attachment1.Position - genou.Attachment0.Position).Magnitude, (genou.Attachment1.Position - cheville.Attachment0.Position).Magnitude
 		end
@@ -1323,7 +1329,8 @@ do
 			end
 		end
 		for double, c in corpsAnimes do
-			if not double:IsDescendantOf(workspace) then
+			local a = c.joueur and c.articulations
+			if not double:IsDescendantOf(workspace) or a and not (a.Neck:IsDescendantOf(double) and a.LeftAnkle:IsDescendantOf(double) and a.RightElbow:IsDescendantOf(double) and c.racine:IsDescendantOf(workspace)) then -- parti, ou revenu avec des articulations neuves
 				corpsAnimes[double] = nil
 				for _, reste in { c.pleurs or false, c.eclats and c.eclats.dossier or false, c.decor and c.decor.dossier or false, c.trace and c.trace.dossier or false, c.bete and c.bete.modele or false } do
 					if reste then

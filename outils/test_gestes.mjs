@@ -13,7 +13,7 @@ M.CF.prototype.Lerp=function(o,k){if(k>=1)return o;if(k<=0)return this;const m=t
 let t=1000;M.G.t.os.clock=()=>t;M.Inst.prototype.GetServerTimeNow=()=>t;
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};
 for(const x of M.RS.ch.filter(x=>x.pr.Name==="PortraitsPasChezMoi"))x.ecrit("Parent",undefined);
-mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
+mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("Part",c+n,mn);
 if(process.env.VUE){const h=corps("Hache");h.pv=new M.CF(new M.V(0,-200,0));h.ecrit("Parent",mn.par)}
 const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 // le corps tel que le serveur le prépare au démarrage : cou, ramure, matières

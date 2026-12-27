@@ -1,7 +1,7 @@
 // L'immersion (Client.client.luau) : une vraie pièce en blocs, un vrai lancer de rayon ; on se promène et on regarde la météo, l'écho, les sols, les lampes et la rue.
 import fs from"fs";import*as M from"./monde.mjs";import*as g from"./gui.mjs";
 const V=M.V,CF=M.CF,E=M.G.t.Enum,j=g.joueur,ws=M.workspace,mk=(c,n,p,o={})=>{const x=new M.Inst(c);x.pr.Name=n;Object.assign(x.pr,o);x.ecrit("Parent",p);return x},Col=M.Col;
-mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
+mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folder","PortraitsPasChezMoi",M.RS));for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("Part",c+n,mn);
 const pe=mk("Model","Moi",ws),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new CF(new V(0,4,0));hr.pr.AssemblyLinearVelocity=new V();j.ecrit("Character",pe);
 const cam=ws.pr.CurrentCamera;cam.pr.FieldOfView=70;let image;M.CF.prototype.ToOrientation=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=(n,p,f)=>{if(n==="PasChezMoi")image=f};
 const L=M.game.GetService("Lighting"),SS=M.game.GetService("SoundService");L.pr.Brightness=1;L.pr.Ambient=new Col(.17,.16,.19);L.pr.ExposureCompensation=0;const at=mk("Atmosphere","Atmosphere",L,{Density:.34,Haze:1.7});

@@ -120,6 +120,7 @@ local function fermer()
 	hub.DisplayOrder = 5
 	generation += 1
 	fenetre.Visible, ombre.Visible, pied.Visible = false, false, true
+	majTactile()
 	joueur:SetAttribute("Fenetre", nil) -- lu par le HUD : son bandeau s'efface derrière une fenêtre
 	GuiService.SelectedObject, choixOnglet = nil, nil
 	majOccupe()
@@ -1782,6 +1783,15 @@ function majTactile()
 	end
 	echelleFenetre.Scale = tactile and math.max(1, math.min((v.Y - 12) / 650, (v.X - 24) / (fenetre.Size.X.Offset + 60)) / e) or math.min(1, v.X / e / (fenetre.Size.X.Offset + 80))
 	fenetre.Position = UDim2.new(0.5, 0, 0.5, tactile and 8 or 12)
+	if fenetre.Visible then -- la bourse s'écarte de la croix : on ne ferme plus en visant ses pièces
+		local croix = (fenetre.Size.X.Offset / 2 - 14) * echelleFenetre.Scale
+		if tactile then -- à droite de la fenêtre s'il y a la place, sinon plus petite
+			local place = large / 2 - croix - 52 * echelleFenetre.Scale - 34
+			argent.UIScale.Scale = math.clamp(place / 190, 0.6, argent.UIScale.Scale)
+		else
+			argent.Position = UDim2.new(0.5, croix - 36, 0, 16)
+		end
+	end
 	vip.Visible = not tactile and not vipPossede and CONFIG.Passes.vip.id ~= 0
 	pauseBouton.Visible = tactile and joueur:GetAttribute("EnPartie") == true
 end

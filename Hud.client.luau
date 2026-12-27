@@ -292,7 +292,7 @@ au("Endurance", function()
 	local e = joueur:GetAttribute("Endurance") or 100
 	for k, x in arc do
 		local part = math.clamp(e / 100 * 30 - k + 1, 0, 1) -- le dernier trait s'éteint peu à peu
-		x.BackgroundColor3, x.BackgroundTransparency = e < 25 and H.ROUGE or BLANC, e >= 99.5 and 0.86 or 0.84 - part * 0.76
+		x.BackgroundColor3, x.BackgroundTransparency = e < 25 and H.ROUGE or BLANC, e >= 99.5 and 1 or 0.84 - part * 0.76
 	end
 end)
 local function majPas()

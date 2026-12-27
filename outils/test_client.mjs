@@ -2,7 +2,7 @@
 import*as M from"./monde.mjs";import*as g from"./gui.mjs";
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};
 const mm=mk("Model","Marteau",M.RS);mk("Part","P",mm);const po=mk("Folder","PortraitsPasChezMoi",M.RS),mn=mk("Folder","mains",po);
-for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("MeshPart",c+n,mn);
+for(const c of["Left","Right"])for(const n of["Hand","LowerArm"])mk("Part",c+n,mn);
 const pe=mk("Model","Moi",M.workspace);const hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.CF.prototype.ToOrientation=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=(n,p,f)=>{if(n==="PasChezMoi")image=f};
 try{M.charger("Client.client.luau")}catch(e){console.log("CHARGEMENT",e.message.slice(0,300))}

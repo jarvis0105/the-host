@@ -8,27 +8,27 @@ RATONS=1 RATON=Carry MAX=.26 node mesure_pas.mjs
 SCULPTURES=1 QUI=bouffon MAX=.12 node mesure_pas.mjs
 SCULPTURES=1 QUI=cerf MAX=.12 node mesure_pas.mjs
 SCULPTURES=1 QUI=creature MAX=.12 node mesure_pas.mjs
-QUI=cerf SCULPTURES=1 node test_griffes.mjs
-QUI=creature SCULPTURES=1 node test_griffes.mjs
-QUI=bouffon SCULPTURES=1 node test_griffes.mjs
-node test_boucle.mjs
-node test_choix.mjs
-RATONS=1 node test_client.mjs
-node test_client.mjs
-node test_derive.mjs
-node test_eco.mjs
-CHASSEUR=1 SCULPTURES=1 node test_fete.mjs
-node test_fete.mjs
-node test_frayeur.mjs
-SCULPTURES=1 QUI=bouffon node test_gestes.mjs
-SCULPTURES=1 QUI=cerf node test_gestes.mjs
-SCULPTURES=1 QUI=creature node test_gestes.mjs
-node test_gestes.mjs
-node test_hud.mjs
-node test_immersion.mjs
+QUI=cerf SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_griffes.mjs
+QUI=creature SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_griffes.mjs
+QUI=bouffon SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_griffes.mjs
+STRICT=2 node --import ./strict.mjs test_boucle.mjs
+STRICT=2 node --import ./strict.mjs test_choix.mjs
+RATONS=1 STRICT=2 node --import ./strict.mjs test_client.mjs
+STRICT=2 node --import ./strict.mjs test_client.mjs
+STRICT=2 node --import ./strict.mjs test_derive.mjs
+STRICT=2 node --import ./strict.mjs test_eco.mjs
+CHASSEUR=1 SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_fete.mjs
+STRICT=2 node --import ./strict.mjs test_fete.mjs
+STRICT=2 node --import ./strict.mjs test_frayeur.mjs
+SCULPTURES=1 QUI=bouffon STRICT=2 node --import ./strict.mjs test_gestes.mjs
+SCULPTURES=1 QUI=cerf STRICT=2 node --import ./strict.mjs test_gestes.mjs
+SCULPTURES=1 QUI=creature STRICT=2 node --import ./strict.mjs test_gestes.mjs
+STRICT=2 node --import ./strict.mjs test_gestes.mjs
+STRICT=2 node --import ./strict.mjs test_hud.mjs
+STRICT=2 node --import ./strict.mjs test_immersion.mjs
 node test_langue.mjs
-SCULPTURES=1 node test_mains.mjs
-node test_tete.mjs
+SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_mains.mjs
+STRICT=2 node --import ./strict.mjs test_tete.mjs
 STRICT=1 PARTIES="1 2 3" node test_manche.mjs
 STRICT=1 PARTIES="11 12" node test_manche.mjs
 STRICT=1 PARTIES="13 14 15" node test_manche.mjs
@@ -40,21 +40,21 @@ STRICT=1 PARTIES="8" node test_manche.mjs
 STRICT=1 PARTIES="10" node test_manche.mjs
 STRICT=1 PARTIES="9" CONTRATS="commande longue panne oreilles" node test_manche.mjs
 STRICT=1 PARTIES="9" CONTRATS="perces videe presse" node test_manche.mjs
-SCULPTURES=1 QUI=bouffon node test_manies.mjs
-SCULPTURES=1 QUI=cerf node test_manies.mjs
-SCULPTURES=1 QUI=creature node test_manies.mjs
-node test_monstres.mjs
-node test_orage.mjs
-node test_pnj.mjs
-node test_regard.mjs
-node test_sang.mjs
-node test_saut.mjs
-node test_scenettes.mjs
-node test_morts.mjs
-node test_sons.mjs backrooms
-node test_tenues.mjs
-node test_touches.mjs
-node test_vie.mjs
+SCULPTURES=1 QUI=bouffon STRICT=2 node --import ./strict.mjs test_manies.mjs
+SCULPTURES=1 QUI=cerf STRICT=2 node --import ./strict.mjs test_manies.mjs
+SCULPTURES=1 QUI=creature STRICT=2 node --import ./strict.mjs test_manies.mjs
+STRICT=2 node --import ./strict.mjs test_monstres.mjs
+STRICT=2 node --import ./strict.mjs test_orage.mjs
+STRICT=2 node --import ./strict.mjs test_pnj.mjs
+STRICT=2 node --import ./strict.mjs test_regard.mjs
+STRICT=2 node --import ./strict.mjs test_sang.mjs
+STRICT=2 node --import ./strict.mjs test_saut.mjs
+STRICT=2 node --import ./strict.mjs test_scenettes.mjs
+STRICT=2 node --import ./strict.mjs test_morts.mjs
+STRICT=2 node --import ./strict.mjs test_sons.mjs backrooms
+STRICT=2 node --import ./strict.mjs test_tenues.mjs
+STRICT=2 node --import ./strict.mjs test_touches.mjs
+STRICT=2 node --import ./strict.mjs test_vie.mjs
 GRAINES="1 2" PLAN=bassins node test_plans.mjs backrooms
 GRAINES="1 2" PLAN=dedale node test_plans.mjs backrooms
 GRAINES="1 2" PLAN=entrepot node test_plans.mjs backrooms

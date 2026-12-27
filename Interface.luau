@@ -893,17 +893,22 @@ end
 function UI.dessiner(hote, nom, teinte, encre, fond, plein)
 	hote:ClearAllChildren()
 	local dessin = ICONES[nom]
-	if nom == "piece" and not encre and UI.image(hote, nom, UDim2.fromScale(1.12, 1.12), UDim2.fromScale(0.5, 0.5)) then -- la vraie pièce, en relief
-		return
-	elseif not dessin then
+	if not dessin then
 		return
 	end
+	local relief = nom == "piece" and not encre and UI.image(hote, nom, UDim2.fromScale(1.12, 1.12), UDim2.fromScale(0.5, 0.5)) -- la vraie pièce, en relief
 	local aplat = plein or nom:sub(1, 2) == "h_" or dessin.plat -- déjà d'une seule couleur : le clair devient l'encre
 	local function imprimer(c)
 		local l = c.R * 0.3 + c.G * 0.6 + c.B * 0.1
 		return aplat and (l > 0.3 and encre or fond) or fond:Lerp(encre, math.clamp(0.12 + l * 1.25, 0, 1))
 	end
 	local toile = cadre(hote, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = dessin.rot or 0 })
+	if relief then -- la pièce dessinée reste tant que l'image n'est pas arrivée : jamais un trou à côté du nombre
+		relief.ZIndex, toile.Visible = 2, not relief.IsLoaded
+		relief:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+			toile.Visible = not relief.IsLoaded
+		end)
+	end
 	local principale = dessin[1][5]
 	for passe = (dessin.plat or encre) and 2 or 1, 2 do
 		for _, f in ipairs(dessin) do
