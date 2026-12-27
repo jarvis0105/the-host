@@ -10,7 +10,7 @@ local Lighting = game:GetService("Lighting")
 
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")) -- tous les réglages, prix et numéros de produits
 local LUMINOSITE = 1.6
-local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" } -- quatre voix (Cris, Config.luau) ; le corps, lui, est le même pour tous : RATON
+local CLASSES = { "Carry", "Sneak", "Brain", "Chaos" } -- quatre voix (Cris, Config.luau), et quatre teintes pour les copains de l'ordinateur ; les joueurs ont tous le corps RATON, à la couleur de leur combinaison
 local RATON = "Brain"
 local HUB = CONFIG.Hub
 local LOBBY = CFrame.new(HUB + Vector3.new(0, 4, 25)) -- au milieu de la grande salle, face à la porte de la maison
@@ -2574,12 +2574,11 @@ local function retoucher(corps)
 end
 retoucher(MODELES.CorpsChasseur)
 DEHORS.pelage(MODELES.CorpsChasseur, true, accrocher)
-DEHORS.cambrioleurs(MODELES, accrocher)
+DEHORS.survivants.batir(MODELES)
 
 -- Un corps sur mesure prêt à porter. Le script client joue ses animations.
--- `joueur` : son avatar Roblox, s'il est arrivé (DEHORS.avatar) ; sinon, le cambrioleur de secours.
-local function creerCorps(role, numero, equipe, enJeu, chasseur, joueur)
-	local source = role ~= "proprio" and joueur and DEHORS.avatars[joueur] or MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
+local function creerCorps(role, numero, equipe, enJeu, chasseur)
+	local source = MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
 	if not source then
 		warn("Corps introuvable : " .. role .. " " .. tostring(numero))
 		return nil
@@ -2705,7 +2704,7 @@ local function changerTenue(joueur, voulue)
 	end
 	voiler(perso, false)
 	perso:ScaleTo(voulue and voulue[1] == "proprio" and 1.25 or 1) -- il est GRAND
-	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil, nil, joueur)
+	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil)
 	if corps then
 		local dossier = Instance.new("Folder")
 		dossier.Name = "Deguisement"
@@ -2743,9 +2742,9 @@ local function habiller(joueur, role)
 	joueur:SetAttribute("Arme", equipe.arme == "poele" and not Catalogue.Sculptures.armes and "poele" or "hache")
 	joueur:SetAttribute("Empreinte", chasseur and equipe.empreinte or nil)
 	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
-	changerTenue(joueur, { role, joueur:GetAttribute("Classe") or RATON })
+	changerTenue(joueur, { role, type(joueur) == "table" and joueur:GetAttribute("Classe") or RATON })
 	local bras = not chasseur and corpsDe(joueur)
-	if bras and bras:FindFirstChild("RightLowerArm") and bras:FindFirstChild("RightHand") then -- ses mains à la première personne : la couleur de son avatar
+	if bras and bras:FindFirstChild("RightLowerArm") and bras:FindFirstChild("RightHand") then -- ses mains à la première personne : la couleur de sa combinaison
 		joueur:SetAttribute("Manche", bras.RightLowerArm.Color)
 		joueur:SetAttribute("Gants", bras.RightHand.Color)
 	end
@@ -2765,6 +2764,7 @@ do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
 	Catalogue.charger(CONFIG.Modeles3D, 12)
+	DEHORS.survivants.habiller(MODELES, Catalogue)
 	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", RATON }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
@@ -4101,11 +4101,6 @@ local function accueillir(joueur)
 	joueur:SetAttribute("Preference", e.preference)
 	joueur:SetAttribute("Admin", Partie.estAdmin(joueur) or nil)
 	Salon.accueillir(joueur)
-	task.spawn(function() -- son avatar arrive de Roblox en une seconde ou deux ; d'ici là, le cambrioleur
-		if DEHORS.avatar(joueur) and etat[joueur] == e and joueur:GetAttribute("Role") ~= "proprio" and not joueur:GetAttribute("Cache") then
-			changerTenue(joueur, { "intrus", RATON })
-		end
-	end)
 	-- La fiche arrive en tâche de fond : on peut se promener en l'attendant.
 	task.spawn(function()
 		Economie.charger(joueur)
@@ -4155,10 +4150,6 @@ Players.PlayerRemoving:Connect(function(joueur)
 		end
 	end
 	tenues[joueur] = nil
-	if DEHORS.avatars[joueur] then
-		DEHORS.avatars[joueur]:Destroy()
-		DEHORS.avatars[joueur] = nil
-	end
 	Economie.partir(joueur)
 	etat[joueur] = nil
 end)

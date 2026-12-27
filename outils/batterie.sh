@@ -28,7 +28,6 @@ SCULPTURES=1 QUI=cerf node test_gestes.mjs
 SCULPTURES=1 QUI=creature node test_gestes.mjs
 node test_gestes.mjs
 node test_hud.mjs
-node test_avatar.mjs
 node test_immersion.mjs
 node test_langue.mjs
 SCULPTURES=1 node test_mains.mjs

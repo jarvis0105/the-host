@@ -189,7 +189,7 @@ local function modele(nom, gauche)
 		for _, q in pattes and pattes:GetChildren() or {} do
 			if q:GetAttribute("Patte") == p.Name then -- sculptée : à ses proportions, les doigts dans le prolongement du bras
 				p = q
-				taille = nomMembre == "Hand" and q.Size * 1.15 or taille
+				taille = q.Size * (nomMembre == "Hand" and 1.5 or 1.6)
 				cf *= nomMembre == "Hand" and CFrame.new(0, 0, -0.25) * CFrame.Angles(math.rad(-12), 0, 0) or CFrame.identity
 			end
 		end

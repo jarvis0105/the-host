@@ -483,8 +483,10 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 71808688873949, bouffon = 120942884190231, creature = 130325960796661,
 	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, ratons = 97518627152825, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
+	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 0, ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
+-- Les combinaisons du survivant (modeles/monstres/survivant_*.jpg), envoyées par la même action (« survivant » : le corps et les dix images). À 0, une couleur unie.
+CONFIG.Combinaisons = { noir = 0, mousse = 0, bordeaux = 0, nuit = 0, ocre = 0, os = 0, cuir = 0, cendre = 0, sarcelle = 0, brun = 0 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
 -- Peintures du domaine public, jamais rognées (CREDITS.md). Roblox interdit la nudité, même peinte : deux d'entre elles portent des drapés ajoutés (outils/tableaux/draper.py). Les avis de recherche viennent de avis.py : tous les ratons se ressemblent, donc un seul visage.
 CONFIG.Tableaux = {
@@ -2317,7 +2319,7 @@ Voter pour ce lieu|Vote for this place
 Regarder|Watch
 Inviter|Invite
 Tous les voleurs se valent|All thieves are equal
-Ton avatar Roblox, et les mêmes règles pour tous. Ce qu'on porte ne change jamais la partie.|Your Roblox avatar, and the same rules for everyone. What you wear never changes the game.
+Le même corps et les mêmes règles pour tous. La combinaison change l'allure, jamais la partie.|Same body and same rules for everyone. Your suit changes your look, never the game.
 Voix des chasseurs et des voleurs : synthèse vocale|Hunters' and thieves' voices: speech synthesis
 Insaisissable|Uncatchable
 1 voix|1 vote
@@ -2370,6 +2372,18 @@ pièces|coins
 Chasseur au prochain tirage|Hunter in the next draw
 Mon personnage|My character
 Mes objets|My items
+Vert mousse|Moss green
+Des bandes qui brillent, pour qu'on retrouve ton corps|Reflective stripes, so they can find your body
+Du vrai cuir, tanné par quelqu'un d'autre|Real leather, tanned by someone else
+Les bois, moins le cerf|The woods, minus the deer
+Bordeaux|Burgundy
+Les taches ne se voient pas dessus|Stains don't show on it
+Bleu nuit|Midnight blue
+Blanc sale|Dirty white
+Il a été blanc, un jour|It was white once
+Ocre|Ochre
+Un ciré de pêcheur, sans la mer|A fisherman's coat, without the sea
+Cuir sombre|Dark leather
 Cadeau|Gift
 Top voleurs|Top thieves
 Butin : ${n}, dont ${m} à toi|Loot: ${n}, ${m} of it yours

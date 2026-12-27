@@ -191,7 +191,7 @@ pages.raton = { "Mon personnage", function(p)
 	UI.portrait(lui, UI.entier(habit) and habit or "raton1", UDim2.fromOffset(394, 270), UDim2.fromOffset(10, 8), nil, nil, true)
 	local tenue = carte(p, UDim2.fromOffset(414, 286), UDim2.fromOffset(426, 4))
 	gauche(texte(tenue, "Tous les voleurs se valent", UDim2.fromOffset(370, 28), UDim2.fromOffset(22, 20), 22))
-	local suite0 = gauche(petit(tenue, "Ton avatar Roblox, et les mêmes règles pour tous. Ce qu'on porte ne change jamais la partie.", UDim2.fromOffset(370, 66), UDim2.fromOffset(22, 56), 17, P.DOUX))
+	local suite0 = gauche(petit(tenue, "Le même corps et les mêmes règles pour tous. La combinaison change l'allure, jamais la partie.", UDim2.fromOffset(370, 66), UDim2.fromOffset(22, 56), 17, P.DOUX))
 	suite0.TextYAlignment = Enum.TextYAlignment.Top
 	bouton(tenue, "Mes objets", C.CUIR, UDim2.fromOffset(370, 50), UDim2.fromOffset(22, 150), function()
 		ouvrir("inventaire")
@@ -257,7 +257,7 @@ end)
 
 ---------------------------------------------------------------- Boutique
 
-local onglet, rang = "sacs", 1
+local onglet, rang = "skins", 1
 local hauteurRayons = 0 -- où l'on en était dans la colonne
 local attendu -- { article, déjà possédé, en réserve } : l'achat demandé, fêté quand la fiche du serveur le confirme
 local ICONE_SLOT = { bouffon = "bouffon", emote = "danse", effet = "etincelles", demarche = "courir", sac = "sac" }
@@ -267,7 +267,7 @@ local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }
 local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", chasseur = "cerf", pratique = "cafe", robux = "couronne" }
 -- La boutique et l'inventaire sont le même rayon ; `mien` ne garde que ce que le joueur possède.
 local TEINTES = { "ORANGE", "VIOLET", "BLEU", "VERT", "ROSE", "CYAN", "JAUNE", "ROUGE" } -- les rayons, chacun sa couleur
-local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur un avatar
+local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant
 local function aMoi(i, a)
 	if SANS_CORPS[a.slot or ""] or a.id == "compagnon_raton" or a.id == "vehicule_raton" then
 		return false
@@ -461,7 +461,7 @@ local function rayon(p, mien)
 			local taille, position = y and UDim2.fromScale(1, 1) or UDim2.fromOffset(430, 474), y and UDim2.new()
 			if a.slot == "sac" then
 				UI.portrait(f, "raton1", taille, position, nil, a, true)
-			elseif cerf or a.slot == "pelage" or a.costume then
+			elseif cerf or a.slot == "combinaison" or a.costume then
 				UI.portrait(f, a.slot == "arme" and a.id or cerf and "chasseur" or "raton1", taille, position, nil, a.slot ~= "arme" and a, true)
 			elseif a.vehicule or a.animal then
 				UI.objet(f, a, taille, position, true)
@@ -482,7 +482,7 @@ local function rayon(p, mien)
 			action:FireServer("article", a.id)
 			task.wait(0.35)
 			rafraichir(mien and "inventaire" or "boutique")
-		end, dessiner, { a.slot == "pelage" and "raton" or a.slot == "cerf" and "cerf" or dessin, a.couleur, EN_OBJET[a.slot or ""] and a or nil }, Catalogue.rarete(a), Catalogue.Essai[a.slot or ""] and not possede and function()
+		end, dessiner, { a.slot == "combinaison" and "raton" or a.slot == "cerf" and "cerf" or dessin, a.couleur, EN_OBJET[a.slot or ""] and a or nil }, Catalogue.rarete(a), Catalogue.Essai[a.slot or ""] and not possede and function()
 			action:FireServer("essayer", a.id)
 			fermer() -- pour se voir
 		end or a.son and function()
