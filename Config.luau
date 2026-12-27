@@ -452,6 +452,7 @@ local CONFIG = {
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
+CONFIG.Manoir3D = 0 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.

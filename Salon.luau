@@ -847,7 +847,7 @@ return function(o)
 				elseif p.Name == "Sol" and s.X > 6 and s.Z > 6 then
 					p.Color, p.Material = C(86, 88, 102), M.Cobblestone
 				end
-			elseif id == "manoir" and p.Name == "PapierPeint" and s.X > s.Z and s.X > 3 then -- dans chaque pièce, deux murs de rondins répondent aux deux murs de papier vieil or
+			elseif id == "manoir" and CONFIG.Manoir3D == 0 and p.Name == "PapierPeint" and s.X > s.Z and s.X > 3 then -- dans chaque pièce, deux murs de rondins répondent aux deux murs de papier vieil or
 				p.Color, p.Material = C(96, 60, 38), M.WoodPlanks
 				for _, t in p:GetChildren() do
 					if t:IsA("Texture") then
@@ -2203,8 +2203,19 @@ return function(o)
 	function S.sculpte(nom)
 		return PROPS[nom]
 	end
-	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true } -- CONFIG.agrandir les allonge avec le mur
+	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true, balustrade_bois = true, papier_bleu = true, papier_bleu_linteau = true, enduit_creme = true, enduit_creme_linteau = true, lambris_sombre = true, lambris_creme = true, tapis_rosace = true } -- CONFIG.agrandir les allonge avec le mur
+	-- Le manoir a trois visages, un par architecture : les mêmes places, d'autres matières (lot « manoir », outils/meubles/manoir.py).
+	local TENUES = {
+		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat" },
+		bibliotheque = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_creme", tapis = "tapis_rosace", applique_bois = "applique_abat" },
+		ruine = { enduit = "enduit_creme", linteau = "enduit_creme_linteau", canape = "canape_vert" },
+	}
+	local tenue = {}
+	local function habit(nom) -- la version de ce manoir, si elle existe
+		return PROPS[tenue[nom] or ""] and tenue[nom] or nom
+	end
 	local function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
+		nom = habit(nom)
 		local q = PIECES3D[nom] or PROPS[nom]
 		if not q then
 			return
@@ -2235,7 +2246,7 @@ return function(o)
 	local RESTENT = { Ampoule = true, Feu = true, Braise = true, PhareDuPickup = true }
 	-- Des cubes laissent la place à un objet sculpté. g : { nom, pied, échelle, pièces }. Sans échelle, l'objet prend la hauteur du meuble et s'adosse au même endroit.
 	local function remplacer(g, parent)
-		local nom, cf, e = g[1], g[2], g[3]
+		local nom, cf, e = habit(g[1]), g[2], g[3]
 		local q = PIECES3D[nom] or PROPS[nom]
 		if not q or not g[4][1] or not g[4][1].Parent then
 			return
@@ -2290,7 +2301,7 @@ return function(o)
 			local trouvee = false
 			for _, p in modele:GetDescendants() do
 				if p:IsA("BasePart") and p ~= neuf and (p.Name == "Ampoule" or p:FindFirstChildWhichIsA("Light")) then
-					p.Transparency, p.Size, p.CFrame = 0, g[6][2] or V(0.32, 0.5, 0.32), cf * CFrame.new(g[6][1])
+					p.Transparency, p.Size, p.CFrame = 0, g[6][2] or V(0.32, 0.5, 0.32), cf * CFrame.new(nom == "applique_abat" and V(0, 0.75, 1.02) or g[6][1]) -- sous l'abat-jour
 					trouvee = true
 				end
 			end
@@ -2589,6 +2600,7 @@ return function(o)
 		end
 	end
 	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
+		tenue = id == "manoir" and TENUES[maison.plan] or {}
 		if not next(PROPS) then
 			return
 		end
@@ -2632,6 +2644,7 @@ return function(o)
 		lire(CONFIG.Decor3D, PROPS, "Décor")
 		lire(CONFIG.Dehors3D, PROPS, "Dehors")
 		lire(CONFIG.Cadres3D, PROPS, "Cadres")
+		lire(CONFIG.Manoir3D, PROPS, "Manoir")
 		lire(CONFIG.Piece3D, PROPS, "Pièces")
 		propsPrets = true
 		for _, f in enAttente do
@@ -2699,7 +2712,7 @@ return function(o)
 						t:Destroy()
 					end
 				end
-			elseif nom == "PapierPeint" and p.Position.Y < 13 then
+			elseif nom == "PapierPeint" and p.Position.Y < (tenue.enduit and 27 or 13) then
 				table.insert(murs, p)
 			elseif nom == "Lambris" or nom == "Moulure" or nom == "Plinthe" or nom == "Habillage" and p.Material == M.Wood then
 				table.insert(boiseries, p)
@@ -2717,6 +2730,20 @@ return function(o)
 				effacer(p)
 				if p.Size.Y < 1.3 and p.Size.X > 7.9 and p.Position.Y < 2 then
 					poser("foyer", CFrame.new(28, 1, 0)).CastShadow = true
+				end
+			elseif (nom == "Rambarde" or nom == "Salon" and p.Position.Y > 16.5) and PROPS.balustrade_bois and p.Position.Y > 13 and p.Size.Y < 0.7 and math.min(p.Size.X, p.Size.Z) < 0.7 and math.max(p.Size.X, p.Size.Z) > 2 and p.CFrame.UpVector.Y > 0.99 and math.abs(p.Position.X) < 42 and math.abs(p.Position.Z) < 56 then -- la galerie : des balustres tournés
+				local s = p.Size
+				local long, cf = math.max(s.X, s.Z), CFrame.new(p.Position - V(0, 3.1, 0)) * CFrame.Angles(0, s.Z > s.X and math.pi / 2 or 0, 0)
+				for _, q in d:GetChildren() do
+					local l = (q.Name == "Barreau" or q.Name == "Salon" and q.Size.X < 0.5 and q.Size.Z < 0.5) and cf:PointToObjectSpace(q.Position)
+					if l and math.abs(l.Z) < 0.3 and math.abs(l.X) < long / 2 + 0.2 and l.Y > 0 and l.Y < 3.2 then
+						effacer(q)
+					end
+				end
+				effacer(p)
+				local nb = math.max(1, math.round(long / 5.1))
+				for k = 1, nb do
+					poser("balustrade_bois", cf * CFrame.new((k - (nb + 1) / 2) * long / nb, 0, 0), V(long / nb / 5.1, 1, 1))
 				end
 			elseif nom == "Poutre" and p.Size.X > 10 and p.Position.Y < 14 and PIECES3D.poutre then
 				effacer(p)
@@ -3293,6 +3320,12 @@ return function(o)
 				table.insert(maison.lampes, { part = feu, lumiere = o.lumiere(feu, 24, 1.5, C(255, 150, 74)), teinte = C(255, 150, 74) })
 			end
 		end
+		local tourne = id == "manoir" and PROPS.poteau
+		local function tourner(p) -- un poteau tourné, et de quoi s'y cogner
+			local q = o.bloc(d, V(1.7, 12, 1.7), p + V(0, 6, 0), C(54, 39, 32), M.Wood, "Colonne")
+			q.Transparency, q.CastShadow = 1, false
+			poserPiece("poteau", CFrame.new(p), nil, d).CastShadow = true
+		end
 		-- L'architecture : quatre appuis en carré, et ce qu'ils portent. On tourne autour, ils coupent la vue, et la pièce a enfin une échelle.
 		local function charpente(centre, murs, genre)
 			local clos = 0
@@ -3340,15 +3373,19 @@ return function(o)
 				for _, j in { -1, 1 } do
 					local p = centre + V(i * rx, 0, j * rz)
 					if place(i * rx, j * rz) then
-						if id == "manoir" then
-							part(V(1.5, 12, 1.5), p + V(0, 6, 0))
+						if tourne then
+							tourner(p)
 						else
-							part(V(12, 1.9, 1.9), p + V(0, 6, 0), true)
+							if id == "manoir" then
+								part(V(1.5, 12, 1.5), p + V(0, 6, 0))
+							else
+								part(V(12, 1.9, 1.9), p + V(0, 6, 0), true)
+							end
+							part(V(2.3, 1.1, 2.3), p + V(0, 0.55, 0))
+							part(V(2.5, 0.5, 2.5), p + V(0, 1.2, 0))
+							part(V(2.2, 0.5, 2.2), p + V(0, 10.6, 0))
+							part(V(2.9, 0.7, 2.9), p + V(0, 11.1, 0))
 						end
-						part(V(2.3, 1.1, 2.3), p + V(0, 0.55, 0))
-						part(V(2.5, 0.5, 2.5), p + V(0, 1.2, 0))
-						part(V(2.2, 0.5, 2.2), p + V(0, 10.6, 0))
-						part(V(2.9, 0.7, 2.9), p + V(0, 11.1, 0))
 						table.insert(genes, { p - V(1.3, 0, 1.3), p + V(1.3, 12, 1.3), true })
 					end
 				end
@@ -3376,6 +3413,60 @@ return function(o)
 				end
 			end
 		end
+		if tenue.enduit and PROPS[tenue.enduit] then -- les murs du couloir, restés en planches : le même papier, les mêmes boiseries, des deux côtés
+			local faits = {}
+			for _, p in d:GetChildren() do
+				if p.Name == "Garniture" and p:IsA("BasePart") and p.Material == M.Neon then
+					p.Color = C(226, 164, 96) -- un abat-jour, pas un cube blanc
+				elseif p.Name == "Sculpte" and p:IsA("BasePart") and p.Size.Y > 5 and math.min(p.Size.X, p.Size.Z) < 0.2 then
+					table.insert(faits, p)
+				end
+			end
+			for _, p in d:GetChildren() do
+				local q, s = p:IsA("BasePart") and p.Name == "Mur" and p.Transparency < 1 and p.Position, p:IsA("BasePart") and p.Size
+				if q and q.Y > 1 and q.Y < 26 and math.min(s.X, s.Z) < 1.3 and math.max(s.X, s.Z) > 1.5 and s.Y > 2 and math.abs(q.X) < 62 and q.Z > -110 and q.Z < 55 then
+					for _, sens in { -1, 1 } do
+						local n = s.X > s.Z and V(0, 0, sens) or V(sens, 0, 0)
+						local long, deja = math.max(s.X, s.Z), false
+						local cf = CFrame.lookAlong(q + n * (math.min(s.X, s.Z) / 2 + 0.03) - V(0, s.Y / 2, 0), -n)
+						for _, f in faits do
+							local l = cf:PointToObjectSpace(f.Position)
+							deja = deja or math.abs(l.Z) < 0.5 and math.abs(l.X) < (long + math.max(f.Size.X, f.Size.Z)) / 2 - 0.5 and l.Y > 0 and l.Y < s.Y
+						end
+						if not deja and s.Y > 6 then
+							poserPiece("enduit", cf * CFrame.new(0, 3.55, 0), V(long / 9.333, (s.Y - 3.55) / 9.4, 1), d)
+							local nb = math.max(1, math.round(long / 4.667))
+							for k = 1, nb do
+								poserPiece("lambris", cf * CFrame.new((k - 0.5) * long / nb - long / 2, 0, 0.14), V(long / nb / 4.667, 1, 1), d)
+							end
+						elseif not deja then
+							poserPiece("linteau", cf, V(long / 8.2, s.Y / 3.4, 1), d)
+						end
+					end
+				end
+			end
+		end
+		if tourne and maison.plan ~= "ruine" then -- le plafond : à caissons bleus au séjour, crème et lisse à la bibliothèque
+			local caissons = maison.plan == "sejour"
+			for _, p in d:GetChildren() do
+				if p.Name == "Plafond" and p:IsA("BasePart") and p.Position.Y > 11 and p.Position.Y < 15 and p.Size.X * p.Size.Z > 60 then
+					p.Color, p.Material = caissons and C(74, 88, 104) or C(146, 130, 100), M.Plaster
+					for _, t in p:GetChildren() do
+						if t:IsA("Texture") then
+							t:Destroy()
+						end
+					end
+					local bas, s = p.Position - V(0, p.Size.Y / 2 + 0.25, 0), p.Size
+					for axe, l in caissons and { s.X, s.Z } or {} do
+						local autre, nb = axe == 1 and s.Z or s.X, math.max(1, math.round(l / 10.5))
+						for k = 0, nb do
+							local q = o.bloc(d, axe == 1 and V(0.8, 0.5, autre) or V(autre, 0.62, 0.8), bas + (axe == 1 and V((k / nb - 0.5) * l, 0, 0) or V(0, 0, (k / nb - 0.5) * l)), C(52, 30, 21), M.Wood, "Caisson")
+							q.CanCollide, q.CastShadow = false, false
+						end
+					end
+				end
+			end
+		end
 		if id ~= "backrooms" and maison.plan ~= "colonnes" then -- sous la galerie du grand salon : une colonnade, et de longs tapis derrière elle
 			for _, x in { -57, -42, -21, -10, 10 } do
 				local p = V(x, 1, 24)
@@ -3383,7 +3474,10 @@ return function(o)
 				for _, g in genes do
 					place = place and not (g[3] and g[1].X < p.X + 2 and g[2].X > p.X - 2 and g[1].Z < p.Z + 2 and g[2].Z > p.Z - 2 and g[1].Y < 11 and g[2].Y > 1.5)
 				end
-				for _, q in place and (id == "manoir" and { { 1.5, 12, 6 }, { 2.3, 1.1, 0.55 }, { 2.5, 0.5, 1.2 }, { 2.2, 0.5, 10.6 }, { 2.9, 0.7, 11.1 } } or { { 1.9, 12, 6 }, { 2.7, 1.1, 0.55 }, { 2.6, 0.9, 11.2 } }) or {} do
+				if place and tourne then
+					tourner(p)
+				end
+				for _, q in place and not tourne and (id == "manoir" and { { 1.5, 12, 6 }, { 2.3, 1.1, 0.55 }, { 2.5, 0.5, 1.2 }, { 2.2, 0.5, 10.6 }, { 2.9, 0.7, 11.1 } } or { { 1.9, 12, 6 }, { 2.7, 1.1, 0.55 }, { 2.6, 0.9, 11.2 } }) or {} do
 					local c = o.bloc(d, V(q[1], q[2], q[1]), p + V(0, q[3], 0), id == "manoir" and TRI.manoir.bois or C(96, 92, 100), id == "manoir" and M.Wood or M.Slate, "Colonne")
 					c.CastShadow = q[2] > 8
 				end

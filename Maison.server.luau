@@ -2682,9 +2682,6 @@ local function porterCosmetiques(joueur)
 		ancien:Destroy()
 	end
 	local calme = joueur:GetAttribute("EnPartie") ~= true
-	if calme and equipe.sac and equipe.dos ~= "dos_fusee" and perso:FindFirstChild("UpperTorso") then -- au hall, on montre son sac
-		Catalogue.poserSac(perso, Catalogue.ParId[equipe.sac], 1.5, accrocher, "Cosmetiques")
-	end
 	Catalogue.annoncer(joueur, perso, equipe, calme)
 end
 

@@ -1714,6 +1714,9 @@ function C.combiner(corps, t)
 				end
 			end
 			local montre = nil
+			if zone == "Pochette" or zone == "Torche" then -- ni sac ni lampe à la ceinture : rien de cela ne sert dans le jeu
+				montre = false
+			end
 			if zone == "Laine" or zone == "Long" or zone == "Cuir" then
 				montre = zone == t[3]
 			end
