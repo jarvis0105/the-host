@@ -25,7 +25,7 @@ UI.HUD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.B
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium)
 -- La nuit et une seule lumière. Trois profondeurs de bleu-noir (fond, carte, survol) ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre.
-UI.P = { TEXTE = rgb(242, 244, 248), DOUX = rgb(150, 159, 176), AMBRE = rgb(255, 184, 64), VERT = rgb(104, 211, 145), ROUGE = rgb(255, 96, 88), FOND = rgb(14, 16, 22), CARTE = rgb(25, 29, 38), SURVOL = rgb(38, 44, 57), NOIR = rgb(20, 17, 10) }
+UI.P = { TEXTE = rgb(242, 244, 248), DOUX = rgb(180, 188, 204), AMBRE = rgb(255, 184, 64), VERT = rgb(104, 211, 145), ROUGE = rgb(255, 96, 88), FOND = rgb(14, 16, 22), CARTE = rgb(25, 29, 38), SURVOL = rgb(38, 44, 57), NOIR = rgb(20, 17, 10) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent

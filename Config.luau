@@ -2197,6 +2197,12 @@ Partie en cours  {x}  {n} debout|Round in progress  {x}  {n} standing
 En pause : tu ne pars pas|On a break: you won't be sent in
 Je suis prêt|I'm ready
 Prêt|Ready
+Tu es le chasseur|You're the hunter
+Tu es un raton|You're a raccoon
+Passer mon tour|Sit this one out
+On attend du monde|Waiting for players
+En cours, {n} debout|In progress, {n} standing
+Inviter un ami : +{n} % de pièces|Invite a friend: +{n}% coins
 Je suis prêt  {x}|I'm ready  {x}
 Prêt  {x}|Ready  {x}
 Départ dans {x}|Starting in {x}
