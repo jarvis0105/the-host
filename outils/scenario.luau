@@ -900,7 +900,7 @@ do
 				local g = manche.gros
 				assert(g and (g.def[1] == noms[lieu] or lieu == "manoir" and g.def[1] == "Ours empaillé"), "gros lot de " .. lieu)
 				local p = g.objet.Position
-				assert(math.abs(p.X) < 42 and p.Z > -57 and p.Z < 57 and math.abs(p.Y - 1 - g.objet.Size.Y / 2) < 0.01, "posé dans la maison : " .. tostring(p))
+				assert(math.abs(p.X) < 52.5 and p.Z > -85 and p.Z < 57 and math.abs(p.Y - 1 - g.objet.Size.Y / 2) < 0.01, "posé dans la maison : " .. tostring(p))
 				assert(#manche.butins == CONFIG.Objets[2] and not table.find(manche.butins, g.objet), "en plus du butin : " .. #manche.butins)
 				if lieu ~= "manoir" then vu = true manche.finie, manche.perdue = true, true return end
 				local prompt = g.objet.ProximityPrompt
@@ -1272,13 +1272,13 @@ do
 			debut = os.clock()
 			teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
 			teleporter(bot, CFrame.new(Partie.depart + V(20, 3, 0))) Partie.tic()
-			assert(racine(bot).Position.Z > -81, "avant, il est repoussé : " .. racine(bot).Position.Z)
+			assert(racine(bot).Position.Z > -109, "avant, il est repoussé : " .. racine(bot).Position.Z)
 			bot.entendre = function(nom) vu = vu or nom == "leurre" and os.clock() end
 		elseif vu and not fin.entre then
 			fin.entre = true
 			assert(math.abs(vu - debut - CONFIG.Abri.duree) < 1.5, "klaxon à " .. vu - debut .. " s")
 			teleporter(bot, CFrame.new(Partie.depart + V(20, 3, 0))) Partie.tic()
-			assert(racine(bot).Position.Z < -90, "il entre : " .. racine(bot).Position.Z)
+			assert(racine(bot).Position.Z < -118, "il entre : " .. racine(bot).Position.Z)
 			teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
 		elseif vu and os.clock() > vu + CONFIG.Abri.ouvert + 0.5 then
 			Partie.tic()

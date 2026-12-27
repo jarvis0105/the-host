@@ -6,7 +6,7 @@ local CONFIG = {
 	Durees = { 120, 150, 180, 210, 240 },
 	-- À un ou deux ratons, l'ordinateur complète la bande jusqu'à `bande`. Ces copains prennent le petit butin (`modeste` : combien le prix les retient), au plus `places` à la fois, et soufflent `pause` secondes environ entre deux vols.
 	-- vue : d'où ils voient le chasseur ; sent : d'où ils le devinent ; fige : une fois sur combien leurs pattes ne répondent plus en le voyant. bande = 0 : plus de copains.
-	Complices = { bande = 3, places = 2, pause = 6, modeste = 1.2, vue = 40, sent = 13, fige = 0.4, noms = { "Gus", "Nono", "Zouzou", "Biscotte", "Fripouille", "Moustache" } },
+	Complices = { bande = 3, places = 2, pause = 2.6, modeste = 1.2, vue = 40, sent = 12, fige = 0.3, noms = { "Gus", "Nono", "Zouzou", "Biscotte", "Fripouille", "Moustache" } },
 	Objets = { 14, 18, 22, 26 }, -- butin semé dans la maison, selon le nombre de ratons ; les plus chers dorment près du chasseur
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton) ; objets : butin en plus ou en moins ; gains : pièces des ratons.
 	Difficultes = {
@@ -176,9 +176,9 @@ local CONFIG = {
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
 		niveau = { max = 10, parRang = 1.5, parRaton = 1, gain = 0.04 }, -- parRaton : un niveau de plus par copain, sinon il est débordé. gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
-		ronde = { 0.64, 0.78 }, -- de la marche : on peut l'observer et se faufiler
+		ronde = { 0.8, 0.95 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.68, 0.98 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		poursuite = { 0.74, 0.98 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
 		ouie = { 0.6, 1.45 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
 		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
@@ -187,13 +187,14 @@ local CONFIG = {
 		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 62, 72, 106, 130 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 38, 46, 76, 94 }, -- distance à laquelle il voit un raton
-			memoire = { 4, 6, 17, 26 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			cone = { 84, 92, 112, 130 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 40, 48, 92, 108 }, -- distance à laquelle il voit un raton
+			memoire = { 5, 7, 22, 30 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
-			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
-			fouille = { 0.08, 0.2, 0.5, 0.75 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			repit = { 3, 2.4, 1.1, 0.9 }, -- pause après un coup réussi
+			fouille = { 0.12, 0.2, 0.7, 0.85 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			instinct = { 30, 24, 7, 5 }, -- secondes sans voir personne avant de revenir du côté d'un raton
 			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (jamais au début)
 			charge = { 0.015, 0.03, 0.08, 0.16 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
@@ -282,7 +283,7 @@ local CONFIG = {
 	-- Tous les ratons ont le même corps et les mêmes règles ; seule leur voix change (Cris, plus bas).
 	Classes = { Carry = true, Sneak = true, Brain = true, Chaos = true },
 	PrixVu = 24, -- d'où un raton lit le prix d'un butin (studs)
-	Entracte = { seul = 5, plusieurs = 15 }, -- secondes au hall entre deux parties, le temps de voter ; seul, il attend qu'on ait fermé sa fenêtre
+	Entracte = { seul = 30, plusieurs = 45, pret = 3 }, -- secondes au hall entre deux parties : la boutique, les tâches, le vote. Tout le monde a cliqué « Je suis prêt » : on part dans `pret` secondes. Seul, il attend aussi qu'on ait fermé sa fenêtre
 	PiecesTiroir = 15,
 	DureeCapture = 7, -- le jumpscare, puis la mise à mort
 	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. Le Bouffon ne dévore pas : son masque ne s'ouvre pas. DureeMises : secondes pendant lesquelles il est occupé.
@@ -399,9 +400,9 @@ local CONFIG = {
 		{ nom = "Petites mains", raisons = { "butin" }, min = 1, mot = "$" },
 	},
 	SurnomDefaut = "Touriste",
-	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
+	Decharge = Vector3.new(0, 0, -125), -- où l'on livre le butin : la camionnette, au fond du jardin
 	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
-	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 12.2 },
+	Route = { axe = -178, plat = -193, crete = -253, haut = 9, absence = 15, film = 12.2 },
 	Hub = Vector3.new(0, 0, 135), -- le hall : la grande salle est quinze studs plus au sud (Hub.luau)
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	Passes = {
@@ -526,6 +527,160 @@ CONFIG.Affiches = {
 	elimine_bouffon = 88546311458715,
 	elimine_creature = 111157611827324,
 }
+---------------------------------------------------------------- La maison agrandie
+-- Tout se bâtit sur l'ancien plan (des pièces de 28 studs), puis s'étire d'un coup : 35 studs par pièce, moitié plus de sol. La façade ne bouge pas, la maison pousse vers le jardin et sur les côtés.
+-- Contre les murs et au milieu des pièces, rien ne change d'un cheveu ; seule une bande, entre les deux, s'allonge. Donc ni meuble déformé, ni jour derrière un tableau, ni marche qui manque.
+-- { ancien, nouveau } ; au-delà des bouts, tout suit d'un bloc.
+local PLIS = {
+	X = { { -42, -52.5 }, { -37, -47.5 }, { -33.5, -40.5 }, { -22.5, -29.5 }, { -19, -22.5 }, { -14, -17.5 }, { -9, -12.5 }, { -5.5, -5.5 }, { 5.5, 5.5 }, { 9, 12.5 }, { 14, 17.5 }, { 19, 22.5 }, { 22.5, 29.5 }, { 33.5, 40.5 }, { 37, 47.5 }, { 42, 52.5 } },
+	Z = { { -56, -84 }, { -51, -79 }, { -47.5, -72 }, { -36.5, -61 }, { -33, -54 }, { -27, -48 }, { -22.5, -36.5 }, { 0, -14 }, { 5, -9 }, { 8.5, -2 }, { 19.5, 9 }, { 23, 16 }, { 29.5, 22.5 }, { 34.5, 34.5 }, { 56, 56 } }, -- l'escalier et ses trémies tombent dans les parties rigides
+}
+local function plier(axe, v, retour)
+	local L, a, b = PLIS[axe], retour and 2 or 1, retour and 1 or 2
+	if v <= L[1][a] then
+		return v + L[1][b] - L[1][a]
+	end
+	for k = 2, #L do
+		if v <= L[k][a] then
+			local p, q = L[k - 1], L[k]
+			return p[b] + (v - p[a]) * (q[b] - p[b]) / (q[a] - p[a])
+		end
+	end
+	return v + L[#L][b] - L[#L][a]
+end
+function CONFIG.large(p) -- de l'ancien plan au vrai
+	return Vector3.new(plier("X", p.X), p.Y, plier("Z", p.Z))
+end
+function CONFIG.petit(p) -- et retour
+	return Vector3.new(plier("X", p.X, true), p.Y, plier("Z", p.Z, true))
+end
+-- Ce qui fait la maison s'étire ; tout le reste se déplace. `vrai` : dans toutes les dimensions, même les plus petites (une marche rejoint toujours la suivante).
+local PANS = {}
+for _, nom in string.split("Mur Sol Plafond PlafondEtage Salon Niveau PapierPeint Lambris Plinthe Moulure Corniche Soubassement Manoir Rail Poutre Limon Rive Rambarde Terrasse Dehors Cloison SolCave Rue Trottoir Allee Verriere MurSerre SolSerre BacSerre MurGarage SolGarage PlafondGarage Toit Balcon Porche ToitPorche ToitBow BowWindow Habillage Quartier Tapis Rempart Palissade Tringle Agencement Haie Grille Eau Barriere Marquage Rideau Croisillon", " ") do
+	PANS[nom] = true
+end
+local MARCHES = { Marche = true, Joue = true, MarcheEscalier = true }
+function CONFIG.agrandir(racine)
+	local large = CONFIG.large
+	local function pan(p)
+		local cf, s, vrai = p.CFrame, p.Size, MARCHES[p.Name]
+		local mini = vrai and 0 or (PANS[p.Name] or p:GetAttribute("Pan")) and 2.4 or 8.5
+		if p:GetAttribute("Ancre") or math.max(s.X, s.Y, s.Z) <= mini then
+			local ici = p:GetAttribute("Ancre") or cf.Position
+			p.CFrame = cf + (large(ici) - ici)
+			return
+		end
+		local axes, tailles, centre = { cf.RightVector, cf.UpVector, -cf.LookVector }, { s.X, s.Y, s.Z }, cf.Position
+		local neuf, a = large(centre), large(centre)
+		for k, axe in axes do
+			if tailles[k] > mini and math.abs(axe.Y) < 0.9 then
+				local u, v = large(centre + axe * tailles[k] / 2), large(centre - axe * tailles[k] / 2)
+				local d = u - v
+				neuf += (u + v) / 2 - a
+				for _, t in p:GetChildren() do -- une ombre peinte d'un bord à l'autre reste d'un bord à l'autre
+					if t:IsA("Texture") then
+						local f = d.Magnitude / tailles[k]
+						local dessus = t.Face == Enum.NormalId.Top or t.Face == Enum.NormalId.Bottom
+						if k == 3 and dessus and t.StudsPerTileV > tailles[k] * 0.9 then
+							t.StudsPerTileV *= f
+						elseif (k == 1 or k == 3 and not dessus) and t.StudsPerTileU > tailles[k] * 0.9 and (k == 1) == (dessus or t.Face == Enum.NormalId.Front or t.Face == Enum.NormalId.Back) then
+							t.StudsPerTileU *= f
+						end
+					end
+				end
+				tailles[k], axes[k] = d.Magnitude, d.Unit
+			end
+		end
+		p.Size = Vector3.new(tailles[1], tailles[2], tailles[3])
+		local x, z = axes[1], axes[3]
+		local y = z:Cross(x)
+		p.CFrame = y.Magnitude > 0.98 and CFrame.fromMatrix(neuf, x, y.Unit) or cf.Rotation + neuf
+	end
+	-- Les petites pièces qui se touchent (un paravent, un pick-up en morceaux) voyagent ensemble : elles prennent toutes le même point de repère.
+	local petites, cases = {}, {}
+	for _, p in racine:GetChildren() do
+		if p:IsA("BasePart") and not PANS[p.Name] and not MARCHES[p.Name] and not p:GetAttribute("Grand") and not p:GetAttribute("Pan") and not p:GetAttribute("Ancre") and p.Size.Magnitude < 9 and p.Name ~= "Porte" then
+			local cf, d = p.CFrame, p.Size / 2
+			local x, y, z = cf.RightVector, cf.UpVector, cf.LookVector
+			local e = Vector3.new(math.abs(x.X) * d.X + math.abs(y.X) * d.Y + math.abs(z.X) * d.Z, math.abs(x.Y) * d.X + math.abs(y.Y) * d.Y + math.abs(z.Y) * d.Z, math.abs(x.Z) * d.X + math.abs(y.Z) * d.Y + math.abs(z.Z) * d.Z) + Vector3.one * 0.08
+			local q = { p = p, bas = p.Position - e, haut = p.Position + e }
+			table.insert(petites, q)
+			local cle = p.Position.X // 9 * 1000 + p.Position.Z // 9
+			cases[cle] = cases[cle] or {}
+			table.insert(cases[cle], q)
+		end
+	end
+	for _, q in petites do
+		if q.vu then
+			continue
+		end
+		local groupe, file, bas, haut = {}, { q }, q.bas, q.haut
+		q.vu = true
+		while #file > 0 do
+			local a = table.remove(file)
+			table.insert(groupe, a.p)
+			bas, haut = bas:Min(a.bas), haut:Max(a.haut)
+			for dx = -1, 1 do
+				for dz = -1, 1 do
+					for _, b in cases[(a.p.Position.X // 9 + dx) * 1000 + a.p.Position.Z // 9 + dz] or {} do
+						if not b.vu and a.bas.X < b.haut.X and b.bas.X < a.haut.X and a.bas.Z < b.haut.Z and b.bas.Z < a.haut.Z and a.bas.Y < b.haut.Y and b.bas.Y < a.haut.Y then
+							b.vu = true
+							table.insert(file, b)
+						end
+					end
+				end
+			end
+		end
+		if #groupe > 1 and math.max(haut.X - bas.X, haut.Z - bas.Z) < 16 then
+			for _, p in groupe do
+				p:SetAttribute("Ancre", (bas + haut) / 2)
+			end
+		end
+	end
+	local n = 0
+	for _, q in racine:GetChildren() do
+		n += 1
+		if n % 400 == 0 then
+			task.wait()
+		end
+		if q:GetAttribute("Grand") then
+			continue
+		elseif q:IsA("Folder") then
+			CONFIG.agrandir(q)
+		elseif q:IsA("Model") then
+			local t = q:GetExtentsSize()
+			if math.max(t.X, t.Z) > 22 then
+				CONFIG.agrandir(q)
+			else
+				local repere = q:GetAttribute("Repere")
+				local ici = (repere or q:GetPivot()).Position
+				local d = large(ici) - ici
+				q:PivotTo(q:GetPivot() + d)
+				if repere then
+					q:SetAttribute("Repere", repere + d)
+				end
+			end
+		elseif q:IsA("BasePart") then
+			local suite = {}
+			for _, p in q:GetDescendants() do -- soudé à elle : poignée, maillage de la porte
+				if p:IsA("BasePart") then
+					suite[p] = q.CFrame:ToObjectSpace(p.CFrame)
+				end
+			end
+			local avant = q.Position
+			pan(q)
+			for p, place in suite do
+				p.CFrame = q.CFrame * place
+			end
+			if q.Name == "Porte" then
+				q:SetAttribute("Decale", q.Position - avant) -- lu quand elle s'ouvre
+			elseif typeof(q:GetAttribute("Sortie")) == "CFrame" then
+				local s = q:GetAttribute("Sortie")
+				q:SetAttribute("Sortie", s + (large(s.Position) - s.Position))
+			end
+		end
+	end
+end
 -- La météo d'une partie : `tirage` entre 0 et 1.
 function CONFIG.meteo(lieu, tirage)
 	for _, m in CONFIG.Meteos[lieu or ""] or {} do
@@ -2040,6 +2195,11 @@ Tu les laisses entrer… {n}|You're letting them in… {n}
 Il part en chasse dans {n} s|He starts hunting in {n} s
 Partie en cours  {x}  {n} debout|Round in progress  {x}  {n} standing
 En pause : tu ne pars pas|On a break: you won't be sent in
+Je suis prêt|I'm ready
+Prêt|Ready
+Je suis prêt  {x}|I'm ready  {x}
+Prêt  {x}|Ready  {x}
+Départ dans {x}|Starting in {x}
 Vote pour le lieu|Vote for the place
 Vote pour le lieu  {x}|Vote for the place  {x}
 Seul, c'est l'ordinateur qui chasse|Alone, the computer hunts you

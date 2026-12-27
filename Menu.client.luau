@@ -91,6 +91,7 @@ echelleFenetre.Parent = fenetre
 arrondir(cadre(fenetre, { Position = UDim2.fromOffset(-20, -10), Size = UDim2.new(1, 40, 1, 20), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.03, ZIndex = -1 }), 20, 1, P.SURVOL)
 local dessinPage = icone(fenetre, "", 26, UDim2.fromOffset(20, 31))
 local titrePage = gauche(texte(fenetre, "", UDim2.fromOffset(430, 36), UDim2.fromOffset(46, 13), 28))
+local resteFenetre = texte(fenetre, "", UDim2.fromOffset(190, 20), UDim2.new(0.5, -95, 0, 22), 15, P.DOUX, UI.CORPS) -- fenêtre ouverte, on voit encore quand ça part
 local corps = cadre(fenetre, { Position = UDim2.fromOffset(20, 70), Size = UDim2.new(1, -40, 1, -86), BackgroundTransparency = 1 })
 local generation = 0 -- une page remplacée n'écrit plus rien
 local occupe = false
@@ -1006,7 +1007,7 @@ for k, d in { { "Raton", "h_patte", "P", "raton" }, { "Inventaire", "h_sacados",
 end
 
 -- En haut : le compte à rebours, et trois lieux, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
-local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 18), UDim2.fromOffset(560, 164), 1.3)
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 18), UDim2.fromOffset(560, 218), 1.3)
 local tete = carte(vote, UDim2.fromOffset(300, 46), UDim2.fromOffset(130, 0))
 local voteTemps = gauche(texte(tete, "", UDim2.fromOffset(78, 28), UDim2.fromOffset(18, 9), 24))
 local voteMot = texte(tete, "", UDim2.fromOffset(180, 20), UDim2.fromOffset(102, 13), 15, P.DOUX, UI.CORPS)
@@ -1036,6 +1037,14 @@ end
 local regard = pastille(vote, "Regarder la partie", "oeil", "L", UDim2.fromOffset(240, 50), UDim2.fromOffset(160, 58), function()
 	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
 end)
+
+-- Le compte à rebours laisse le temps de tout voir ; qui a fini le dit, et si tout le monde l'a dit, on part.
+local function jeSuisPret()
+	if joueur:GetAttribute("EnFile") and tableau:GetAttribute("Depart") then
+		action:FireServer("pret", joueur:GetAttribute("Pret") ~= true)
+	end
+end
+local pret, pretMot = pastille(vote, "Je suis prêt", nil, "R", UDim2.fromOffset(176, 42), UDim2.fromOffset(192, 172), jeSuisPret)
 
 -- À gauche : la vraie chance d'être tiré au sort comme chasseur, calculée par le serveur.
 local gaucheHall = groupe(Vector2.new(0, 0), UDim2.fromOffset(20, 106), UDim2.fromOffset(290, 124), 1.32, UDim2.fromOffset(20, 130))
@@ -1129,6 +1138,15 @@ local function majHall()
 	voteMot.Size, voteMot.Position = UDim2.fromOffset(sansHeure and 264 or 180, 20), UDim2.fromOffset(sansHeure and 18 or 102, 13)
 	voteMot.TextXAlignment = sansHeure and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right
 	regard.Visible = enCours
+	local prets, tous = 0, 0
+	for _, j in Players:GetPlayers() do
+		tous += j:GetAttribute("EnFile") and 1 or 0
+		prets += j:GetAttribute("EnFile") and j:GetAttribute("Pret") and 1 or 0
+	end
+	pret.Visible = not enCours and joue and depart ~= nil
+	pretMot.Text = (joueur:GetAttribute("Pret") and "Prêt" or "Je suis prêt") .. (tous > 1 and "  " .. prets .. "/" .. tous or "")
+	pretMot.TextColor3 = joueur:GetAttribute("Pret") and P.AMBRE or P.TEXTE
+	resteFenetre.Text = not enCours and joue and depart and "Départ dans " .. string.format("0:%02d", depart) or ""
 	afkMot.Text = joue and "Pause" or "Reprendre"
 	afkMot.TextColor3 = joue and P.TEXTE or P.AMBRE
 	local chasse = joueur:GetAttribute("Preference") == "cerf"
@@ -1149,7 +1167,7 @@ for _, a in { "EnFile", "Chance", "Preference" } do
 	joueur:GetAttributeChangedSignal(a):Connect(majHall)
 end
 local function suivreHall(j)
-	for _, a in { "Lieu", "EnFile" } do
+	for _, a in { "Lieu", "EnFile", "Pret" } do
 		j:GetAttributeChangedSignal(a):Connect(majHall)
 	end
 end
@@ -1356,6 +1374,11 @@ for lettre, page in { I = "inventaire", G = "boutique", T = "quetes", P = "raton
 		end
 	end)
 end
+touche("Pret", K.R).Pressed:Connect(function()
+	if accueil.Visible and not ouverte and not UserInputService:GetFocusedTextBox() then
+		jeSuisPret()
+	end
+end)
 touche("Regarder", K.L, K.ButtonL1).Pressed:Connect(function()
 	local oui = joueur:GetAttribute("Regarde") == true
 	if oui or accueil.Visible and tableau:GetAttribute("EnManche") and not UserInputService:GetFocusedTextBox() then

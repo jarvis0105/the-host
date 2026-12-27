@@ -2348,10 +2348,10 @@ local function convoi(o)
 		q.CFrame, q.CastShadow = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -h / 2, 0), false
 	end
 	dalle(46, 5, r.plat + 1, 0, r.crete, r.haut - 0.1, rgb(54, 56, 40), M.Grass)
-	dalle(13, 0.3, -110, 0.16, r.plat, 0.16, rgb(46, 44, 50), M.Asphalt)
+	dalle(13, 0.3, -138, 0.16, r.plat, 0.16, rgb(46, 44, 50), M.Asphalt)
 	dalle(13, 0.4, r.plat, 0.16, r.crete, r.haut + 0.1, rgb(46, 44, 50), M.Asphalt)
 	for k = 0, 13 do
-		local z = -114 - k * 8
+		local z = -142 - k * 8
 		local function y(ou)
 			return math.max(r.plat - ou, 0) / (r.plat - r.crete) * r.haut + 0.24
 		end
