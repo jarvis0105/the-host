@@ -35,12 +35,12 @@ Copier ensuite le `.glb` et le `.json` dans `modeles/monstres`, lancer `node tes
 À respecter : une pièce par membre, au nom de Roblox (`Head`, `LeftUpperArm`…), 20 000 triangles au plus par pièce, et les trois repères `RepO`, `RepX`, `RepY`, qui permettent au jeu de retrouver l'échelle et le sens après l'import.
 
 ## La Créature écorchée (essai, version non mise en jeu)
-Il faut Python avec `bpy`, `numpy`, `scipy`, `scikit-image`. Depuis ce dossier, environ une minute et demie par fichier.
+Il faut Python avec `bpy`, `numpy`, `scipy`, `scikit-image`, et `numba` si possible (bien plus rapide). Depuis ce dossier, trois à cinq minutes par fichier ; `BROUILLON=1` devant : une et demie.
 
 | Commande | Effet |
 |---|---|
-| `python creature_ecorchee_jeu.py <dossier> jeu` | `creature.glb` et `creature.json`, au format de `modeles/monstres` |
-| `python creature_ecorchee_jeu.py <dossier> pose` | Le modèle d'une pièce, bras écartés, gueule ouverte |
-| `python creature_ecorchee_photo.py <dossier> cri 1` | Une image (`a`, `ados`, `tete`, `tetecri`, `cri`… : liste `VUES`) |
+| `python creature_ecorchee_jeu.py <dossier> jeu` | `creature.glb` et `creature.json`, au format de `modeles/monstres`, et la ligne `STATURES` |
+| `python creature_ecorchee_jeu.py <dossier> cri` | D'une pièce, très détaillée, dans une pose (`guette`, `chasse`, `cri`… : `POSES`). `NET=1` devant : avec la matière du jeu |
+| `python creature_ecorchee_scene.py <fichier.glb> <image.jpg> chasse 24` | Une image mise en scène (vues en tête du fichier) |
 
-La forme est dans `creature_ecorchee.py` (une fonction par membre), les couleurs dans `creature_ecorchee_peau.py`.
+La forme est dans `creature_ecorchee.py` (une fonction par membre), les couleurs dans `creature_ecorchee_peau.py`. `NET` règle le compromis : 0, tout le détail ; 1, lisible de loin.
