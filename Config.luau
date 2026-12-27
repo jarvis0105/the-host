@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "88 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "89 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -2372,6 +2372,24 @@ pièces|coins
 Chasseur au prochain tirage|Hunter in the next draw
 Mon personnage|My character
 Mes objets|My items
+Partie en cours|Match in progress
+Alarme|Alarm
+{n} survivants debout|{n} survivors standing
+{n} survivant debout|{n} survivor standing
+Endurance {n} %|Stamina {n}%
+Maj : courir|Shift: sprint
+Stick gauche : courir|Left stick: sprint
+Prochain lieu|Next place
+Au hasard|Random
+Rôle et salon privé|Role and private lobby
+Survivants|Survivors
+Chasseurs|Hunters
+{x} est pris|{x} got caught
+${n} à l'abri|${n} secured
+{x} arrive|{x} is here
+{x} s'en va|{x} left
+{x} est prêt|{x} is ready
+Un copain|A buddy
 Vert mousse|Moss green
 Des bandes qui brillent, pour qu'on retrouve ton corps|Reflective stripes, so they can find your body
 Du vrai cuir, tanné par quelqu'un d'autre|Real leather, tanned by someone else

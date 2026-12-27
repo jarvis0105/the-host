@@ -24,12 +24,16 @@ UI.C, UI.rgb = C, rgb
 UI.HUD = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Bold)
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Medium)
-UI.EPAIS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy) -- sur les boutons
+UI.EPAIS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.SemiBold) -- sur les boutons
 -- Les couleurs des boutons, une par usage : vert pour agir ou acheter, bleu pour aller quelque part, rouge pour fermer ou quitter, violet pour le chasseur, gris pour ce qui ne sert pas.
-UI.V = { VERT = rgb(52, 190, 72), BLEU = rgb(40, 132, 250), ROUGE = rgb(236, 58, 62), ORANGE = rgb(250, 134, 28), JAUNE = rgb(248, 184, 24), VIOLET = rgb(142, 80, 246), ROSE = rgb(244, 80, 156), CYAN = rgb(24, 178, 200), GRIS = rgb(88, 96, 116), SARCELLE = rgb(28, 148, 124) }
+-- Le style : charbon, filets clairs à peine visibles, une seule couleur qui agit (ambre éteint), une seule qui alerte (rouge sourd).
+UI.V = { VERT = rgb(150, 106, 46), JAUNE = rgb(150, 106, 46), ROUGE = rgb(118, 38, 34) } -- agir, choisir, fermer ou perdre
+for _, nom in { "BLEU", "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do -- tout le reste est un bouton neutre
+	UI.V[nom] = rgb(43, 46, 50)
+end
 -- La nuit et une seule lumière. Trois profondeurs de bleu-noir (fond, carte, survol) ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre.
-UI.P = { TEXTE = rgb(242, 244, 248), DOUX = rgb(180, 188, 204), AMBRE = rgb(255, 184, 64), VERT = rgb(104, 211, 145), ROUGE = rgb(255, 96, 88), FOND = rgb(14, 16, 22), CARTE = rgb(25, 29, 38), SURVOL = rgb(38, 44, 57), NOIR = rgb(20, 17, 10) }
-UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(255, 181, 46), ROUGE = rgb(239, 59, 47), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
+UI.P = { TEXTE = rgb(230, 228, 222), DOUX = rgb(156, 157, 154), AMBRE = rgb(212, 164, 86), VERT = rgb(150, 178, 136), ROUGE = rgb(204, 72, 62), FOND = rgb(12, 13, 14), CARTE = rgb(22, 24, 26), SURVOL = rgb(38, 41, 44), NOIR = rgb(10, 11, 12) }
+UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
 local NUIT, ETEINT, CUIR, JAUNE, OS, SANG, ROUILLE, MOUSSE = C.NUIT, C.ETEINT, C.CUIR, C.JAUNE, C.OS, C.SANG, C.ROUILLE, C.MOUSSE
@@ -625,7 +629,8 @@ end
 local cadre = UI.cadre
 function UI.arrondir(objet, rayon, epaisseur, couleur)
 	local coin = Instance.new("UICorner")
-	coin.CornerRadius = UDim.new(0, rayon)
+	local petit = math.min(objet.Size.X.Offset, objet.Size.Y.Offset)
+	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and 3 or rayon) -- des angles nets, sauf ce qui est vraiment rond
 	coin.Parent = objet
 	if epaisseur ~= 0 then
 		local trait = Instance.new("UIStroke")
@@ -780,21 +785,16 @@ function UI.reteindre(b, couleur, duree)
 	UI.animer(face, duree or 0.12, { BackgroundColor3 = couleur })
 	b.BackgroundColor3, b.UIStroke.Color = couleur:Lerp(Color3.new(), 0.42), couleur:Lerp(rgb(8, 9, 16), 0.76)
 end
-function UI.relief(b, couleur, rayon)
-	arrondir(b, rayon or 12, 2.5, rgb(8, 9, 16))
-	local tranche = math.clamp(math.round(b.Size.Y.Offset * 0.1), 3, 6)
-	local face = cadre(b, { Name = "Face", Size = UDim2.new(1, 0, 1, -tranche), BackgroundColor3 = couleur, ZIndex = 0 })
+function UI.relief(b, couleur, rayon) -- plat : un aplat, un filet, qui s'éclairent quand on passe dessus
+	arrondir(b, rayon or 12, 1, rgb(230, 228, 222))
+	local face = cadre(b, { Name = "Face", Size = UDim2.fromScale(1, 1), BackgroundColor3 = couleur, BackgroundTransparency = 0.08, ZIndex = 0 })
 	arrondir(face, rayon or 12, 0)
-	UI.degrade(face, rgb(255, 255, 255), rgb(206, 206, 214))
-	arrondir(cadre(face, { Name = "Reflet", Position = UDim2.fromOffset(4, 3), Size = UDim2.new(1, -8, 0.4, 0), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.84, ZIndex = 0 }), math.max((rayon or 12) - 4, 3), 0)
-	local e = b:FindFirstChildOfClass("UIScale") or Instance.new("UIScale")
-	e.Parent = b
 	UI.reteindre(b, couleur, 0)
-	face.BackgroundColor3 = couleur
+	face.BackgroundColor3, b.BackgroundTransparency, b.UIStroke.Transparency = couleur, 1, 0.82
 	local function survol(oui)
 		local teinte = b:GetAttribute("Teinte")
-		UI.animer(face, 0.12, { BackgroundColor3 = oui and teinte:Lerp(C.BLANC, 0.18) or teinte, Position = UDim2.new(), Size = UDim2.new(1, 0, 1, -tranche) })
-		UI.animer(e, 0.16, { Scale = oui and 1.04 or 1 }, Enum.EasingStyle.Back)
+		UI.animer(face, 0.12, { BackgroundColor3 = oui and teinte:Lerp(C.BLANC, 0.12) or teinte })
+		UI.animer(b.UIStroke, 0.12, { Transparency = oui and 0.35 or 0.82 })
 		if oui and UI.enTrain ~= b then -- un tic à peine audible : la souris vient d'arriver dessus
 			UI.enTrain = b
 			UI.son(88442833509532, 0.09, 1.7)
@@ -807,17 +807,16 @@ function UI.relief(b, couleur, rayon)
 	end
 	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
-		face.Position, face.Size, e.Scale = UDim2.fromOffset(0, tranche - 1), UDim2.new(1, 0, 1, -tranche), 0.95 -- il s'enfonce
-		UI.animer(face, 0.16, { Position = UDim2.new() })
-		UI.animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
+		face.BackgroundColor3 = b:GetAttribute("Teinte"):Lerp(C.BLANC, 0.3)
+		UI.animer(face, 0.25, { BackgroundColor3 = b:GetAttribute("Teinte") })
 	end)
-	return b, tranche
+	return b, 0
 end
 -- Un mot sur un bouton : blanc, épais, cerné de sombre. Lisible sur toutes les couleurs.
 function UI.graver(t, epaisseur)
 	local trait = t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
-	t.FontFace, t.TextColor3 = UI.EPAIS, C.BLANC
-	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = epaisseur or 1.8, rgb(10, 12, 22), 0.25, true, t
+	t.FontFace, t.TextColor3 = UI.EPAIS, UI.P.TEXTE
+	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = 1, rgb(10, 11, 12), 0.4, epaisseur ~= nil, t
 	return t
 end
 function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)
@@ -1942,6 +1941,11 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		local r, dits = UI.proie(proie, decor), 0
 		r.sol = SCENE.Y
 		local claire, couche = teinte.TintColor, CONFIG.gisant(genre)
+		task.delay(1.62, function() -- la vie s'en va : l'image perd ses couleurs d'un coup
+			if teinte.Parent then
+				UI.animer(teinte, 0.12, { Saturation = -1 })
+			end
+		end)
 		-- De profil dans le couloir : lui d'un côté, le raton de l'autre, à bout de bras. Emporté, au contraire : il recule vers le fond.
 		local pieds = genre == "ombre" and SCENE * CFrame.new(-0.4, 0, 13) or SCENE * CFrame.new(2.7, 0, 9.5) * T(0, 116)
 		jouer({ d = M.film, lampe = 2.2, fond = 1 }, function(u, t)

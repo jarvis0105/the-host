@@ -8,7 +8,7 @@ let t=1e4;const os=M.G.t.os,horloge=os.t?os.t:os;const vrai=horloge.clock;horlog
 M.Inst.prototype.GetServerTimeNow=()=>t;if(Object.hasOwn(M.workspace,"GetServerTimeNow"))M.workspace.GetServerTimeNow=()=>t;
 const ecran=n=>g.ecran.FindFirstChild(n),textes=x=>x.ch.flatMap(e=>[...(e.pr.Visible===false?[]:[e.pr.Text||"",...textes(e)])]).filter(Boolean);
 const veut=(q,s,oui=true)=>{if(textes(ecran(q)).some(x=>String(x).includes(s))!==oui)throw Error(`${q} : « ${s} » ${oui?"absent":"présent"} dans ${textes(ecran(q)).join(" | ")}`)};
-const places=(n,max)=>{const l=ecran("HudRaton").desc().filter(x=>x.pr.Size?.X?.Offset===20&&x.pr.Size?.Y?.Offset===3&&x.pr.Visible!==false),p=l.filter(x=>!x.pr.BackgroundTransparency).length;if(l.length!==max||p!==n)throw Error(`sac : ${p}/${l.length} au lieu de ${n}/${max}`)};
+const places=(n,max)=>{const l=ecran("HudRaton").desc().filter(x=>x.pr.Size?.X?.Offset===44&&x.pr.Size?.Y?.Offset===44&&x.pr.AnchorPoint?.X===1&&x.pr.Visible!==false),p=l.filter(x=>x.ch.some(y=>y.pr.Name==="Icone"&&y.pr.Visible!==false)).length;if(l.length!==max||p!==n)throw Error(`sac : ${p}/${l.length} au lieu de ${n}/${max}`)};
 const T=(k,v)=>g.tableau.SetAttribute(k,v),A=(k,v)=>j.SetAttribute(k,v),n=()=>M.workspace.GetServerTimeNow();
 for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.PreferredInput[mode]??E.PreferredInput.t?.[mode];
  // raton
@@ -33,7 +33,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  for(const[k,v]of[["Marteau",true],["Projectile",true],["Marteau",undefined],["Projectile",undefined],["Recharge1",n()+5]]){A(k,v);pas()}
  // fin, place, puis cerf
  A("EnPartie",false);A("Vie",1);A("Statut","actif");pas();veut("HudRaton","Blessé");for(const k of["Vie","Sac","SacMax","Statut","Recharge1","Classe"])A(k,undefined);pas();T("Argent",0);
- joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+13);A("EnPartie",true);pas();veut("HudCerf","Tu les laisses entrer");veut("HudCerf","Flair :");veut("Hud","Attrape-les tous avant 0:00");veut("Hud","3 voleurs");
+ joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+13);A("EnPartie",true);pas();veut("HudCerf","Tu les laisses entrer");veut("HudCerf","Flair :");veut("Hud","Attrape-les tous avant 0:00");veut("Hud","3 survivants debout");
  A("Reveil",n()-20);pas();veut("HudCerf","Tu les laisses entrer",false);veut("HudCerf","Flair :",false);
  for(const p of[1,2,3,0]){A("Proximite",p);pas();for(const m of["COUCOU","Un raton est proche"])veut("HudCerf",m,false)}A("Bruit",1);ev.tirer("leurre",new M.V(0,4,-60));pas();t+=5;pas();
  joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","choix");pas();joueurs[1].SetAttribute("Statut","actif");joueurs[2].SetAttribute("Statut","attrape");pas();for(const o of joueurs)veut("HudCerf",o.pr.DisplayName,false);

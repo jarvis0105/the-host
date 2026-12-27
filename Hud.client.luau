@@ -94,10 +94,15 @@ local bandes = {}
 for y = 0, 1 do
 	bandes[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.3), Visible = false }, y == 0 and 90 or -90, { { 0, 0.12 }, { 0.5, 0.62 }, { 1, 1 } })
 end
-local haut = groupe(commun, UDim2.fromOffset(460, 96), UDim2.new(0.5, 0, 0, 8), Vector2.new(0.5, 0))
-local plaque = cadre(haut, { Name = "Plaque", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 0), Size = UDim2.fromOffset(110, 78), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45, ZIndex = 0 }) -- le temps passe souvent devant un plafonnier : sans elle, il s'y perd
-arrondir(plaque, 16, 0)
-local tempsBande, temps = bande(haut, "3:00", 34, UDim2.new(0.5, 0, 0, 2), Vector2.new(0.5, 0))
+-- En haut à gauche : le temps, l'état de la partie, et combien sont encore debout. En bas à gauche : le souffle. En bas à droite : le sac. En haut à droite : ce qui arrive aux autres.
+local haut = groupe(commun, UDim2.fromOffset(330, 96), UDim2.fromOffset(MARGE, MARGE - 6), Vector2.zero)
+local plaque = UI.contour(cadre(haut, { Name = "Plaque", Size = UDim2.fromOffset(300, 74), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45 }), 3)
+local tempsBande, temps = bande(haut, "3:00", 30, UDim2.fromOffset(14, 5))
+cadre(haut, { Position = UDim2.fromOffset(98, 13), Size = UDim2.fromOffset(1, 22), BackgroundColor3 = BLANC, BackgroundTransparency = 0.75 })
+local etatBande, etat = bande(haut, "Partie en cours", 15, UDim2.fromOffset(110, 14), nil, GRIS)
+local voyant = cadre(haut, { AnchorPoint = CENTRE, Position = UDim2.fromOffset(19, 56), Size = UDim2.fromOffset(7, 7), BackgroundColor3 = H.ROUGE })
+arrondir(voyant, 4, 0)
+local _, debouts = bande(haut, "", 14, UDim2.fromOffset(31, 46), nil, GRIS)
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
 UI.voile(objectif, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 2), ZIndex = 0 }, 0, { { 0, 1 }, { 0.5, 0.74 }, { 1, 1 } }) -- un fondu, pas une plaque : lisible même devant un néon
@@ -112,7 +117,7 @@ local function tailleObjectif() -- une ligne si elle tient, sinon deux
 	local long = conseil or etape.Text:find("\n", 1, true) -- une aide, ou les premiers pas et leur titre
 	objectif.Size = long and UDim2.fromOffset(tactile and 430 or 300, tactile and 66 or 112) or UDim2.fromOffset(tactile and 480 or 300, (tactile and #etape.Text < 48 or #etape.Text < 28) and 40 or 62)
 	etape.TextColor3 = long and H.JAUNE or BLANC
-	etape.TextXAlignment = tactile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Right
+	etape.TextXAlignment = tactile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
 end
 etape = mot(objectif, "", UDim2.fromOffset(212, 46), UDim2.fromOffset(12, 7), 20, BLANC)
 etape.TextYAlignment = Enum.TextYAlignment.Top
@@ -172,13 +177,13 @@ local function majEtape()
 	end
 end
 -- Le butin à l'abri, sous le temps : une somme qui roule. Le chasseur y lit ce qu'il a perdu, et combien courent encore.
-local _, somme = bande(haut, "", 23, UDim2.new(0.5, 0, 0, 44), Vector2.new(0.5, 0), H.JAUNE)
+local _, somme = bande(haut, "", 17, UDim2.new(0, 286, 0, 44), Vector2.new(1, 0), H.JAUNE)
 local sommeVue, sommeJeton = 0, 0
 local function ecrireSomme(n)
 	local libres = tableau:GetAttribute("Libres") or 0
-	somme.Text = estCerf() and libres .. (libres > 1 and " voleurs" or " voleur") .. (n > 0 and "   -$" .. n or "") or "$" .. n
-	somme.TextColor3 = estCerf() and BLANC or n > 0 and H.JAUNE or GRIS
-	plaque.Size = UDim2.fromOffset(math.max(110, somme.Parent.Size.X.Offset + 40), 78)
+	debouts.Text = libres .. (libres > 1 and " survivants debout" or " survivant debout")
+	somme.Text = (estCerf() and n > 0 and "-$" or "$") .. n
+	somme.TextColor3 = n > 0 and (estCerf() and H.ROUGE or H.JAUNE) or GRIS
 end
 local function majButins()
 	local vise, de = tableau:GetAttribute("Argent") or 0, sommeVue
@@ -341,15 +346,19 @@ local function majMain() -- rien dans les pattes, rien à l'écran
 end
 au("Projectile", majMain)
 
--- Souffle et bruit qu'on fait : ils vont ensemble, courir coûte l'un et trahit l'autre.
-local marche = groupe(raton, UDim2.fromOffset(300, 20), UDim2.new())
-local pasBande, pasTexte = bande(marche, "", 17, UDim2.fromOffset(150, -20), CENTRE)
-local souffle, fondSouffle = jauge(marche, 150, 3, UDim2.fromOffset(150, 10), CENTRE, BLANC)
-fondSouffle.BackgroundColor3, fondSouffle.BackgroundTransparency = BLANC, 0.75
+-- Le souffle, toujours au même endroit : une barre, son pourcentage, la touche pour courir. Au-dessus, ce que son propre corps lui dit.
+local marche = groupe(raton, UDim2.fromOffset(300, 56), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1))
+UI.contour(cadre(marche, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45, ZIndex = 0 }), 3)
+local pasBande, pasTexte = bande(marche, "", 17, UDim2.fromOffset(0, -30))
+local souffleBande, souffleMot = bande(marche, "Endurance", 14, UDim2.fromOffset(14, 9), nil, GRIS)
+local _, courir = bande(marche, "", 13, UDim2.new(1, -14, 0, 10), Vector2.new(1, 0), GRIS)
+local souffle, fondSouffle = jauge(marche, 272, 4, UDim2.fromOffset(150, 41), CENTRE, BLANC)
+fondSouffle.BackgroundColor3, fondSouffle.BackgroundTransparency = BLANC, 0.82
 au("Endurance", function()
 	local e = joueur:GetAttribute("Endurance") or 100
 	animer(souffle, 0.12, { Size = UDim2.fromScale(e / 100, 1), BackgroundColor3 = e < 25 and H.ROUGE or BLANC })
-	fondSouffle.Visible = e < 100 -- plein, il n'apprend rien
+	souffleMot.Text = "Endurance " .. math.round(e) .. " %"
+	teinter(souffleBande, e < 25 and H.ROUGE or GRIS)
 end)
 local function majPas()
 	local porte = joueur:GetAttribute("Porte")
@@ -365,13 +374,12 @@ au("Fuite", majPas)
 au("Vie", majPas)
 
 -- Le sac : sa valeur, puis une case par place. Le nom et le prix de l'objet passent au-dessus quand on le ramasse.
-local sac = groupe(raton, UDim2.fromOffset(170, 44), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1))
+local sac = groupe(raton, UDim2.fromOffset(250, 76), UDim2.new(1, -MARGE, 1, -MARGE), Vector2.new(1, 1))
 local echelleSac = Instance.new("UIScale")
 echelleSac.Parent = sac
-UI.voile(sac, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 60, 1, 2), ZIndex = 0 }, 0, { { 0, 1 }, { 0.5, 0.74 }, { 1, 1 } }) -- un fondu, pas une plaque : lisible même devant un néon
-local _, sacValeur = bande(sac, "", 27, UDim2.new(1, 0, 0, 0), Vector2.new(1, 0))
+local _, sacValeur = bande(sac, "", 19, UDim2.new(1, 0, 0, -4), Vector2.new(1, 0))
 local cases = {}
-local prisBande, nomPris = bande(raton, "", 18, UDim2.new(1, -MARGE, 1, -MARGE - 52), Vector2.new(1, 1))
+local prisBande, nomPris = bande(raton, "", 18, UDim2.new(1, -MARGE, 1, -MARGE - 82), Vector2.new(1, 1))
 local sacVu = 0
 local function majSac()
 	local max = joueur:GetAttribute("SacMax") or CONFIG.Places
@@ -406,16 +414,26 @@ local function majSac()
 	local plein = pris >= max
 	sacValeur.Text = total > 0 and "$" .. total or "" -- vide : des traits éteints suffisent
 	sacValeur.TextColor3 = H.JAUNE
-	while #cases < max do -- un trait par place, sous la valeur
-		local c = cadre(sac, { AnchorPoint = Vector2.new(1, 0), Size = UDim2.fromOffset(20, 3), BackgroundColor3 = BLANC })
-		arrondir(c, 2, 0)
-		table.insert(cases, c)
+	while #cases < max do -- une case par place ; un objet de deux places en remplit deux
+		local c = cadre(sac, { AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45 })
+		UI.contour(c, 3)
+		local dessin = icone(c, "h_butin", 22, UDim2.fromScale(0.5, 0.42), nil, H.JAUNE, H.CHARBON)
+		local prix_ = UI.texte(c, "", UDim2.new(1, -4, 0, 11), UDim2.new(0, 2, 1, -14), 11, GRIS, FIN)
+		table.insert(cases, { c, dessin, prix_ })
 	end
-	for k, c in cases do
-		c.Visible, c.Position = k <= max, UDim2.new(1, (k - max) * 25, 0, 40)
-		c.BackgroundColor3, c.BackgroundTransparency = plein and H.JAUNE or BLANC, k <= pris and 0 or 0.72
+	local parCase = {}
+	for _, objet in objets do
+		for n = 1, objet[2] do
+			table.insert(parCase, n == 1 and "$" .. objet[3] or "")
+		end
+	end
+	for k, q in cases do
+		local c = q[1]
+		c.Visible, c.Position = k <= max, UDim2.new(1, (k - max) * 50, 1, 0)
+		q[2].Visible, q[3].Text = k <= pris, parCase[k] or ""
+		c.UIStroke.Color, c.UIStroke.Transparency = plein and H.JAUNE or BLANC, plein and 0.2 or k <= pris and 0.6 or 0.88
 		if k <= pris and k > sacVu then
-			bond(c, 1.8)
+			bond(c, 1.2)
 		end
 	end
 	sacVu = pris
@@ -436,7 +454,7 @@ local function tresor() -- le plus cher que le sac peut encore prendre
 	return mieux
 end
 -- Le retour : une flèche vers la camionnette et sa distance, seulement quand le sac a quelque chose à livrer.
-local retour, but = bande(raton, "", 20, UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1), nil, 30)
+local retour, but = bande(raton, "", 20, UDim2.new(0, MARGE, 1, -MARGE - 92), Vector2.new(0, 1), nil, 30)
 local versRetour = icone(retour, "h_fleche", 18, UDim2.new(0, 10, 0.5, 0), nil, H.JAUNE)
 
 -- Où se trouve `position` pour celui qui regarde : à droite, vers le bas de l'écran, distance.
@@ -780,7 +798,7 @@ local function basculer()
 		c.disque.Position = c.compte.Position
 	end
 	-- Au doigt, le pouce gauche marche et le droit appuie : tout ce qui se lit monte ou se centre.
-	nomBande.Position = UDim2.fromOffset(tactile and MARGE + 10 or MARGE, tactile and 12 or MARGE - 8)
+	nomBande.Position = tactile and UDim2.fromOffset(MARGE, 104) or UDim2.new(0, MARGE, 1, -MARGE - 52)
 	approche.Position = nomBande.Position + UDim2.fromOffset(0, 27)
 	for k, m in machoires do -- les pièges restants : à droite de la tuile, ou sous le chiffre, dans l'anneau du bouton rond
 		local d = k - (CONFIG.PiegesMax + 1) / 2
@@ -790,15 +808,17 @@ local function basculer()
 	-- Au doigt, les boutons prennent le bas à droite et le pouce gauche le bas à gauche : la camionnette et le sac montent, la consigne passe sous le temps.
 	legendeFin = dedans and os.clock() + (role == "proprio" and CONFIG.DelaiProprio + 12 or 16) or 0
 	aideNote.Position = UDim2.new(0.5, 0, 1, tactile and -40 or -MARGE - 132)
-	objectif.AnchorPoint = Vector2.new(tactile and 0.5 or 1, 0)
-	objectif.Position = tactile and UDim2.new(0.5, 0, 0, role == "proprio" and 96 or 122) or UDim2.new(1, -MARGE, 0, 20)
+	objectif.AnchorPoint = Vector2.new(tactile and 0.5 or 0, 0)
+	objectif.Position = tactile and UDim2.new(0.5, 0, 0, role == "proprio" and 96 or 122) or UDim2.fromOffset(MARGE + 2, 108)
 	tailleObjectif()
 	etape.Position, etape.Size = UDim2.fromOffset(0, 4), UDim2.new(1, 0, 1, -6)
 	montrerObjectif()
 	sac.AnchorPoint, sac.Position, echelleSac.Scale = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 20) or UDim2.new(1, -MARGE, 1, -MARGE), tactile and 0.72 or 1
-	prisBande.AnchorPoint, prisBande.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 56) or UDim2.new(1, -MARGE, 1, -MARGE - 52)
-	retour.AnchorPoint, retour.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(MARGE + 10, 20) or UDim2.new(0, MARGE, 1, -MARGE)
-	marche.Position = tactile and UDim2.new(0.5, -40, 1, -22) or UDim2.new(0.5, 0, 1, -MARGE - 116)
+	prisBande.AnchorPoint, prisBande.Position = Vector2.new(1, tactile and 0 or 1), tactile and UDim2.new(1, -MARGE, 0, 92) or UDim2.new(1, -MARGE, 1, -MARGE - 82)
+	retour.AnchorPoint, retour.Position = Vector2.new(0, tactile and 0 or 1), tactile and UDim2.fromOffset(MARGE, 108) or UDim2.new(0, MARGE, 1, -MARGE - 92)
+	-- Au doigt, le bas à gauche est au pouce : le souffle passe au milieu.
+	marche.AnchorPoint, marche.Position = Vector2.new(tactile and 0.5 or 0, 1), tactile and UDim2.new(0.5, -40, 1, -8) or UDim2.new(0, MARGE, 1, -MARGE)
+	courir.Text = tactile and "" or manette and "Stick gauche : courir" or "Maj : courir"
 	majSac()
 	majMain()
 end
@@ -811,12 +831,70 @@ local function compter()
 	local reste = tableau:GetAttribute("Reste") or CONFIG.Durees[1]
 	temps.Text = string.format("%d:%02d", reste // 60, reste % 60)
 	teinter(tempsBande, (tableau:GetAttribute("Alarme") or reste <= 30) and H.ROUGE or BLANC)
+	etat.Text = tableau:GetAttribute("Alarme") and "Alarme" or "Partie en cours"
+	teinter(etatBande, tableau:GetAttribute("Alarme") and H.ROUGE or GRIS)
+	voyant.BackgroundTransparency = reste % 2 == 0 and 0.55 or 0 -- il bat
 	if reste == 30 or reste <= 10 then
 		bond(tempsBande, 1.12)
 	end
 end
 tableau:GetAttributeChangedSignal("Reste"):Connect(compter)
 compter()
+
+-- Le fil, en haut à droite : qui est pris, ce qui vient d'être mis à l'abri. Rien qui dise où quelqu'un se trouve.
+do
+	local fil, lignes, vus = groupe(commun, UDim2.fromOffset(330, 110), UDim2.new(1, -MARGE, 0, MARGE), Vector2.new(1, 0)), {}, {}
+	local function noter(contenu, couleur)
+		for _, f in lignes do
+			f.Position += UDim2.fromOffset(0, 24)
+		end
+		local f = bande(fil, contenu, 15, UDim2.fromScale(1, 0), Vector2.new(1, 0), couleur)
+		table.insert(lignes, 1, f)
+		if #lignes > 4 then
+			table.remove(lignes):Destroy()
+		end
+		task.delay(6, function()
+			if f.Parent then
+				fondre(f, 0.8, 1)
+			end
+		end)
+	end
+	local function suivre(q, nom)
+		if vus[q] then
+			return
+		end
+		vus[q] = true
+		q:GetAttributeChangedSignal("Statut"):Connect(function()
+			local s = q:GetAttribute("Statut")
+			if q ~= joueur and joueur:GetAttribute("EnPartie") and (s == "attrape" or s == "choix") and q:GetAttribute("Role") ~= "proprio" then
+				noter(nom .. " est pris", H.ROUGE)
+			end
+		end)
+	end
+	local CollectionService = game:GetService("CollectionService")
+	Players.PlayerAdded:Connect(function(j)
+		suivre(j, j.DisplayName)
+	end)
+	for _, j in Players:GetPlayers() do
+		suivre(j, j.DisplayName)
+	end
+	CollectionService:GetInstanceAddedSignal("Complice"):Connect(function(m)
+		task.wait()
+		suivre(m, m:GetAttribute("Nom") or "Un copain")
+	end)
+	local argent = tableau:GetAttribute("Argent") or 0
+	tableau:GetAttributeChangedSignal("Argent"):Connect(function()
+		local n = tableau:GetAttribute("Argent") or 0
+		if n > argent and joueur:GetAttribute("EnPartie") then
+			noter("$" .. n - argent .. " à l'abri", estCerf() and H.ROUGE or H.JAUNE)
+		end
+		argent = n
+	end)
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
+		fil.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch -- le sac y est, au doigt
+	end)
+	fil.Visible = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch
+end
 
 effet.OnClientEvent:Connect(function(nom, ...)
 	if EFFETS[nom] then
