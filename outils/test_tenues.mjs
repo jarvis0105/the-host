@@ -15,7 +15,7 @@ g.joueur.SetAttribute("EffetAnime",undefined);tic();dire(monde("Effet").length==
 fs.writeFileSync("ecrans/S_allures.json",JSON.stringify(liste));
 // Emotes ajoutées : { instants regardés, hauteur des pieds admise }. Celles qui quittent le sol y reviennent.
 const mimes=[];let col=0;
-for(const[e,instants,bas,haut]of[["encourager",[.3,1.1],-.3,.7],["groove",[.3,.8],-.3,.4],["shuffle",[.25,.5],-.3,.5],["robot",[.4,1.6],-.3,.3],["reverence",[.4,1.6],-.35,.5],["tornade",[.7,2.5],-.3,.4],["salto",[.7,.95,2],-.4,6.2],["guitare",[1,2.2],-.3,.3],["levitation",[.4,2.4],-.3,3],["billets",[.3,.9],-.3,.4],["lune",[.6,1.4],-.4,.6],["plongeon",[.5,1.4],-.4,8],["dodo",[2,4.6],-.3,.6],["chef",[.4,1.8],-.3,.5]]){
+for(const[e,instants,bas,haut]of[["encourager",[.3,1.1],-.3,.7],["groove",[.3,.8],-.3,.4],["shuffle",[.25,.5],-.3,.5],["robot",[.4,1.6],-.3,.3],["reverence",[.4,1.6],-.35,.5],["tornade",[.7,2.5],-.3,.4],["salto",[.7,.95,2],-.4,6.5],["guitare",[1,2.2],-.3,.3],["levitation",[.4,2.4],-.3,3],["billets",[.3,.9],-.3,.4],["lune",[.6,1.4],-.4,.6],["plongeon",[.5,1.4],-.4,8],["dodo",[2,4.6],-.3,.6],["chef",[.4,1.8],-.3,.5]]){
  g.joueur.SetAttribute("Emote",e);g.joueur.SetAttribute("EmoteDepart",t);const t0=t,H=[];let i=0;
  while(t-t0<5.4){tic();const l=assembler(c,O);H.push(pieds(l)-sol);if(i<instants.length&&t-t0>=instants[i]){i++;for(const[x,q]of l)sortie(mimes,x,q,col*5);
   const B=l.find(([x])=>x.pr.Name==="UpperTorso")[1],ref=c.FindFirstChild("UpperTorso").pr.CFrame;for(const f of monde("Effet"))for(const p of f.ch)if(!(p.pr.Transparency>.5))sortie(mimes,p,e==="guitare"?B.mul(ref.Inverse()).mul(p.pr.CFrame):new M.CF(p.pr.CFrame.p.add(B.p.sub(ref.p)),p.pr.CFrame.r),col*5);col++}}

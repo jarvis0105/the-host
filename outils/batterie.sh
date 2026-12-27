@@ -34,7 +34,7 @@ SCULPTURES=1 node test_mains.mjs
 STRICT=1 PARTIES="1 2 3" node test_manche.mjs
 STRICT=1 PARTIES="11 12" node test_manche.mjs
 STRICT=1 PARTIES="13 14 15" node test_manche.mjs
-STRICT=1 PARTIES="16 17 18 19" node test_manche.mjs
+STRICT=1 SCULPTURES=1 PARTIES="16 17 18 19" node test_manche.mjs
 STRICT=1 PARTIES="20" node test_manche.mjs
 STRICT=1 PARTIES="4" node test_manche.mjs
 STRICT=1 PARTIES="5 6 7" node test_manche.mjs

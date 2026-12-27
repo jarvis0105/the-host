@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "87.1 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "88 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -483,8 +483,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 71808688873949, bouffon = 120942884190231, creature = 130325960796661,
 	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 0, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_noir = 0, pbr_mousse = 0, pbr_bordeaux = 0, pbr_nuit = 0, pbr_ocre = 0, pbr_os = 0, pbr_cuir = 0, pbr_cendre = 0, pbr_sarcelle = 0, pbr_brun = 0,
+	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 111940837274035, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
+	pbr_noir = 81223340167173, pbr_mousse = 139530858738786, pbr_bordeaux = 74099987252441, pbr_nuit = 131230743178251, pbr_ocre = 90952886997853, pbr_os = 123302045578746, pbr_cuir = 103108080934710, pbr_cendre = 124657958602448, pbr_sarcelle = 125544712114445, pbr_brun = 78699244673269,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.

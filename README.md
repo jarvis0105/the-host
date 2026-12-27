@@ -48,7 +48,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | B | Emotes |
 | M | Menu ; en partie, la pause (la partie continue) |
 
-**Voleurs sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. **Un seul voleur pour tous** (version 80) : sac de quatre places, même vitesse, même bruit ; l'avatar change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
+**Voleurs sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. **Un seul voleur pour tous** (version 80) : sac de quatre places, même vitesse, même bruit ; la combinaison change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le voleur se hisse sur un meuble, une camionnette ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
@@ -69,7 +69,11 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
-**Les voleurs** ([images](apercus/avatars-87.jpg), version 87) : **chaque joueur joue avec son propre avatar Roblox**, habits, cheveux et accessoires compris, ramené à une taille commune pour que personne ne soit plus dur à voir ni à attraper. Il est demandé à Roblox à l'arrivée (`avatar`, à la fin de `Hub.luau`) ; en attendant, ou si Roblox ne répond pas, un cambrioleur en blocs avec bonnet et loup (`cambrioleurs`). Les copains de l'ordinateur et les habitants du hall sont ces cambrioleurs. Les anciens ratons laveurs sont abandonnés : leurs lots `vestiaire` et `mains` sont à 0, le lot `ratons` ne sert plus qu'à fournir un bloc aux arêtes douces.
+**Les voleurs** ([images](apercus/survivant-88.jpg), version 88) : **un seul corps pour tous, le survivant**, d'après la planche et le brief du créateur : combinaison, capuche, cagoule ou masque à lunettes, rangers, ceinture avec torche et pochette (décoratives). 7 600 triangles visibles au plus ; les plis, coutures et poches sont dans la normal map.
+- *Fait par* `python3 outils/sculpture/survivant.py`, qui écrit tout : le corps du jeu (`modeles/monstres/survivant.glb`, 25 pièces rigides), dix matières (`pbr_*.glb`), et les sources dans `modeles/survivant` (`.blend` et `.fbx` avec squelette R15 et poids, `Survivant_calques.psd`, quatre cartes en PNG par variante). `APERCU=x.png SKINS="nuit os"` : la planche.
+- *Le renvoyer* : la même action, avec « survivant », puis recopier les onze numéros dans `Modeles3D`. À 0, des boîtes de couleur.
+- *En jeu* : corps bâti par `survivants` (fin de `Hub.luau`), matière et poignets posés par `C.combiner` (`Catalogue.luau`). Roblox n'autorise pas encore à poser des cartes PBR par numéro en partie : le jeu recopie la matière d'un petit modèle importé (dossier `Matieres`). Si l'import n'a gardé que la couleur, le jeu s'en sert.
+- *Boutique* : Vert mousse, Bordeaux, Bleu nuit à bandes, Ocre, Blanc sale, Cuir sombre ; le noir est offert. Les copains de l'ordinateur ont trois teintes jamais vendues.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
@@ -140,7 +144,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), poids du butin (-12 %). Réglages : `Talents`.
 - *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers le plus beau butin que le sac peut prendre), balle de baseball (rang 3, lancers plus forts), haltère (rang 4, butin 30 % plus léger), sacoche (rang 5, une place de plus).
 
-**Boutique** : 148 articles, dont une soixantaine en réserve depuis la version 87 (skins, chapeaux et accessoires taillés pour les ratons laveurs) (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), douze rayons ([skins de voleur](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
+**Boutique** : 154 articles, dont une soixantaine en réserve depuis la version 87 (skins, chapeaux et accessoires taillés pour les ratons laveurs) (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), douze rayons ([skins de voleur](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Véhicules* : celui de chaque voleur prend une place du convoi, et son butin part dedans. Même coffre, même vitesse.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur voleur se cache.
 - *Effets* (les traînées ont été retirées en version 75, leur prix rendu en pièces) : au hall, et à la fête de fin pour les vainqueurs. Jamais en partie, ils trahiraient les voleurs.

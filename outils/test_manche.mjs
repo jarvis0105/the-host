@@ -16,8 +16,10 @@ M.G.t.joueurs=(...l)=>{M.hooks.joueurs=l};
 M.G.t.tirer=(e,...a)=>e.tirer(...a);
 const modS=M.G.t.require;let salon;M.G.t.require=m=>{const f=modS(m);return m.pr.Name==="Salon"?o=>{const r=f(o);salon=(Array.isArray(r)?r[0]:r);return r}:f};
 M.G.t.arriver=(j,d)=>{M.Inst.prototype.GetJoinData=()=>new M.T([["TeleportData",(function t(x){return x&&x.constructor===Object?new M.T(Object.entries(x).map(([k,v])=>[k,t(v)])):x})(d)]]);M.R.c(salon.get("accueillir"),[j],0)};
-const lit0=M.Inst.prototype.lit;M.Inst.prototype.lit=function(k,l){if(k==='Value'&&this.c==='IntValue'&&this.pr.Value===undefined)return 0;if(k==='Anchored'&&this.pr.Anchored===undefined)return false;if(k==='AssemblyLinearVelocity'&&!this.pr[k])return new M.V(0,0,0);return lit0.call(this,k,l)};
+const lit0=M.Inst.prototype.lit;M.Inst.prototype.lit=function(k,l){if(k==='Position'&&this.c==='Attachment'&&!this.pr.Position)return this.pr.CFrame?.p||new M.V();if(k==='Value'&&this.c==='IntValue'&&this.pr.Value===undefined)return 0;if(k==='Anchored'&&this.pr.Anchored===undefined)return false;if(k==='AssemblyLinearVelocity'&&!this.pr[k])return new M.V(0,0,0);return lit0.call(this,k,l)};
 M.Inst.prototype.SetNetworkOwner=()=>{};
+// Une copie garde ses propres attaches, comme dans Roblox.
+{const clone0=M.Inst.prototype.Clone;let prof=0;M.Inst.prototype.Clone=function(){prof++;const x=clone0.call(this);prof--;if(!prof){const A=[this,...this.desc()],B=[x,...x.desc()],r=new Map(A.map((v,i)=>[v,i]));for(const b of B)for(const k of["Attachment0","Attachment1","Part0","Part1"])if(r.has(b.pr[k]))b.pr[k]=B[r.get(b.pr[k])]}return x}}
 let liens=[];M.G.t.amis=(...l)=>{liens=l};M.Inst.prototype.IsFriendsWithAsync=function(id){return liens.includes(this.pr.UserId)&&liens.includes(id)};
 const gp=M.Inst.prototype.GetPivot,pt=M.Inst.prototype.PivotTo,hrp=x=>x.c==="Model"&&x.ch.find(y=>y.pr.Name==="HumanoidRootPart");
 M.Inst.prototype.GetPivot=function(){const h=hrp(this);return h?h.pr.CFrame:gp.call(this)};

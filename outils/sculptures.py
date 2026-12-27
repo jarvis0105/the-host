@@ -3,7 +3,7 @@ import re
 import bpy,os,math,mathutils
 DOSSIER=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','modeles','monstres');vus={}
 def maille(nom):
-    modele,membre=nom.split('/')
+    modele,membre=nom.split('/');modele,_,combi=modele.partition('@')
     if modele not in vus:
         avant=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=os.path.join(os.path.dirname(DOSSIER),'meubles','meubles.glb') if modele=='meubles' else os.path.join(os.path.dirname(DOSSIER),'props','props.glb') if modele=='props' else os.path.join(os.path.dirname(DOSSIER),'decor','decor.glb') if modele=='decor' else os.path.join(os.path.dirname(DOSSIER),'dehors','dehors.glb') if modele=='dehors' else os.path.join(os.path.dirname(DOSSIER),'cadres','cadres.glb') if modele=='cadres' else os.path.join(DOSSIER,modele+'.glb'));vus[modele]={}
         for o in set(bpy.data.objects)-avant:
@@ -12,11 +12,17 @@ def maille(nom):
                 for v in m.vertices:v.co=[(v.co[i]-(c[0][i]+c[1][i])/2)/max(c[1][i]-c[0][i],1e-6) for i in range(3)]
                 vus[modele][o.name.split('.')[0]]=m;m.use_fake_user=True;m.transform(mathutils.Matrix.Rotation(math.pi,4,'Z')) # le demi-tour de l'import (monde.mjs)
             bpy.data.objects.remove(o)
-    if modele=='survivant' and not vus[modele][membre].materials: # peint comme dans le jeu ; COMBI=bordeaux : une autre combinaison
-        k='combi';t=bpy.data.materials.get(k)
-        if not t:
-            t=bpy.data.materials.new(k);t.use_nodes=True;t.use_fake_user=True;b=[x for x in t.node_tree.nodes if x.type=='BSDF_PRINCIPLED'][0];b.inputs['Roughness'].default_value=.75;i=t.node_tree.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(DOSSIER,'..','survivant','textures','Survivant_%s_ColorMap.png'%os.environ.get('COMBI','mousse')));t.node_tree.links.new(i.outputs[0],b.inputs['Base Color'])
-        for m in vus[modele].values():m.materials.clear();m.materials.append(t)
+    if modele=='survivant': # peint comme dans le jeu, une copie par combinaison
+        k=(combi or os.environ.get('COMBI','noir'),membre)
+        if k not in peints:
+            t=bpy.data.materials.get('combi_'+k[0])
+            if not t:
+                t=bpy.data.materials.new('combi_'+k[0]);t.use_nodes=True;N=t.node_tree.nodes;L=t.node_tree.links.new;b=[x for x in N if x.type=='BSDF_PRINCIPLED'][0];b.inputs['Roughness'].default_value=.8
+                def im(f,q):i=N.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(DOSSIER,'..','survivant','textures',f));i.image.colorspace_settings.name=q;return i.outputs[0]
+                L(im('Survivant_%s_ColorMap.png'%k[0],'sRGB'),b.inputs['Base Color'])
+                if modele=='survivant':q=N.new('ShaderNodeNormalMap');L(im('Survivant_NormalMap.png','Non-Color'),q.inputs['Color']);L(q.outputs[0],b.inputs['Normal'])
+            m=vus[modele][membre].copy();m.materials.clear();m.materials.append(t);peints[k]=m
+        return peints[k]
     return vus[modele][membre]
 
 peints={}

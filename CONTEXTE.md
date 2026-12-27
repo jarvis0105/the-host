@@ -1,10 +1,10 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 27 décembre 2026 (version 87.1). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 27 décembre 2026 (version 88). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
-- **Le jeu :** horreur-comédie à plusieurs. Un chasseur contre une bande de voleurs, chacun avec son avatar Roblox (étape 93 ; « ratons » dans les étapes d'avant et dans le code) ; l'ordinateur complète quand on est peu. **Les voleurs tiennent jusqu'à 0:00, deux à quatre minutes selon le nombre de joueurs, et sortent le plus de butin possible** (étapes 84 et 85 ; les étapes d'avant décrivent parfois d'anciennes règles).
+- **Le jeu :** horreur-comédie à plusieurs. Un chasseur contre une bande de voleurs, tous le même survivant en combinaison (étape 94 ; « ratons » dans les étapes d'avant et dans le code) ; l'ordinateur complète quand on est peu. **Les voleurs tiennent jusqu'à 0:00, deux à quatre minutes selon le nombre de joueurs, et sortent le plus de butin possible** (étapes 84 et 85 ; les étapes d'avant décrivent parfois d'anciennes règles).
 - **Le modèle économique :** cosmétiques et pièces. Rien de payant ne doit rendre plus fort.
 - **Le niveau visé :** « un vrai jeu », détaillé et beau, qui reste fluide sur PC et sur téléphone.
 
@@ -103,6 +103,7 @@
 91. « Mettre la 83 en ligne en gardant les nouveaux monstres de l'autre conversation », le 27 décembre 2026 (version 85, en ligne le 27 décembre 2026, [images](apercus/morts-85.jpg)). Fusion des étapes 88 et 89 (brouillons 82 et 83) avec l'étape 90 (version 84). Le museau du nouveau cerf, plus long, entrait dans le raton dans deux mises à mort : tête relevée (`PRISES.traine`, `UI.MORTS.lancer`), 0 croisement ensuite pour les trois. **Un chasseur remodelé doit repasser par `emmeles.py`. Une seule branche à la fois publie : partir de `main`.**
 92. « Des boutons plus Roblox, des couleurs, de belles photos des maps à la place d'un truc IA, enlève les ratons », le 27 décembre 2026 (version 86, en ligne avec la 87, [images](apercus/boutons-86.jpg)). *Boutons* : `UI.relief`, `UI.reteindre`, `UI.graver`, couleurs `UI.V` (`Interface.luau`) : tranche, reflet, contour épais, mot blanc cerné ; vert agir, bleu aller, rouge fermer, violet le chasseur, gris inutile. **Remplace « l'ambre pour agir » de l'étape 85** ; le HUD en partie reste discret. *Photos* : `outils/photos_lieux.py`, vraies vues des décors, `CONFIG.Photos` ; voix en pastille dans le coin de la carte.
 93. « Enlève les ratons laveurs, abandonne cette idée », puis « Avatars Roblox », le 27 décembre 2026 (version 87.1, en ligne le 27 décembre 2026, [images](apercus/avatars-87.jpg)). **Chacun joue avec son avatar** : `avatar` (fin de `Hub.luau`) le demande à Roblox à l'arrivée, le ramène à une taille commune et remplace ses articulations par celles que nos gestes savent bouger. Tant qu'il n'est pas là, ou si Roblox ne répond pas : un cambrioleur en blocs, bonnet et loup (`cambrioleurs`), qui sert aussi aux copains de l'ordinateur et aux habitants du hall. Contrôle : `test_avatar.mjs`, sur un faux avatar ; **jamais vu avec un vrai**. *Mises à mort* recalées sur un corps humain (couché sur le dos, pas sur le flanc), 0 croisement. *Cris* : de vraies voix humaines. *Boutique* : les 52 articles faits pour le corps du raton sont hors vente et cachés de l'inventaire ; **rien n'est effacé ni remboursé : question posée au créateur, sans réponse**. *Retiré* : expressions, queue, oreilles, pattes en première personne, avis de recherche du raton ; lots `vestiaire` et `mains` à 0. *Admin* : `/admin` dans le chat, à tout moment (`TextChatCommand`, `Partie.luau`), à sa demande. *Page Roblox* : icône et miniatures refaites, à mettre par lui.
+94. « La formule idéale pour ton survivant », une planche de six combinaisons, puis un brief technique, le 27 décembre 2026 (version 88, **en brouillon**, [images](apercus/survivant-88.jpg)). **Remplace les avatars de l'étape 93** (code dans l'historique, version 87.1). Un corps unique à 7 600 triangles, cartes PBR en 1024, poignets et masques interchangeables, sources livrées (voir README). *Écart avec le brief* : en jeu, des pièces rigides qui se recouvrent, comme les chasseurs, et non un maillage déformé ; le `.blend` et les `.fbx` ont, eux, le squelette et les poids. *Mains à l'écran* : gant, poignet et manche de la combinaison portée (`EFFETS.enfiler`). *Marche* : les pieds glissent de 4 à 10 % au lieu de 13 à 20. *Contrôles* : les vraies parties simulées se jouent désormais avec les corps sculptés (`SCULPTURES=1`). *Boutique* : l'inventaire de ratons reste caché, **remboursement toujours sans réponse**.
 
 ## Audit
 
@@ -120,7 +121,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **La version 87** : l'arrivée d'un vrai avatar (temps, habits, cheveux, grands accessoires), sa marche, sa mise à mort, ses mains à l'écran.
+1. **La version 88** : la matière du survivant (relief et brillance, ou seulement la couleur), l'endroit de chaque pièce, ses mains à l'écran, sa mise à mort, le changement de skin en boutique.
    **La version 83** : la fin de partie (plus de chute, pas de joueur figé au hall), la fluidité des lieux garnis sur téléphone, les colonnes dans une poursuite.
    **La version 82** : les mises à mort vues par un copain (voile, noir bref, hache cachée puis rendue), le temps sur un plafond clair.
    **La version 81** : la maison étirée (jours entre deux murs, portes, escaliers, lumière, temps de construction pendant l'écran noir), les bots sur leur carte, la mise à mort vue par le chasseur (caméra rendue ensuite, mur trop près), les corps posés, les cris, le hall et la boutique sur un vrai téléphone.
@@ -164,7 +165,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - Ne supprimer ni mécanique, ni sauvegarde, ni script qui marche.
 
 **Style**
-- **Plus de ratons laveurs (étape 93) : les voleurs sont les avatars des joueurs.** Ne pas les remettre. **Décor : semi-réaliste travaillé depuis l'étape 40** (au manoir seulement, version 38). **Chasseurs : réalistes, d'après les planches du créateur** (décision du 23 décembre 2026, qui remplace « pas de réalisme » pour eux seuls ; il a refusé un essai en boules et en ovales). Comédie horreur sombre, ni pastel ni enfantine. Matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
+- **Ni ratons laveurs, ni avatars Roblox : un seul survivant en combinaison (étape 94)**, d'après la planche du créateur ; les skins changent la matière, les poignets et le masque, jamais la silhouette. 8 000 triangles au plus. **Décor : semi-réaliste travaillé depuis l'étape 40** (au manoir seulement, version 38). **Chasseurs : réalistes, d'après les planches du créateur** (décision du 23 décembre 2026, qui remplace « pas de réalisme » pour eux seuls ; il a refusé un essai en boules et en ovales). Comédie horreur sombre, ni pastel ni enfantine. Matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
 - Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
 - **Tableaux : de vraies peintures, entières, dans un beau cadre éclairé ; plus de portraits inquiétants. Backrooms : presque rien.** (27 décembre 2026).
@@ -234,7 +235,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `SCULPTURES=1 QUI=cerf node test_griffes.mjs` | Les mains dans les jambes ou le sol, et la largeur du chasseur |
 | `python3 outils/sculpture/foret.py pose.glb sortie.jpg` | Une image de présentation, dans la brume |
 | `SCULPTURES=1 node test_mains.mjs` | Les pattes et la lampe à la première personne |
-| `node test_avatar.mjs` | L'avatar Roblox du joueur devient un corps que le jeu sait animer |
+| `python3 outils/sculpture/survivant.py` | Refaire le survivant, ses matières et ses fichiers sources |
 | `node test_saut.mjs` | Foulée, saut, chute, amorti, marche de côté |
 | `node test_vie.mjs` | Le regard vers le chasseur, gros lot porté seul puis à deux (`banc.mjs` : les vrais corps, commun aux deux tests) |
 | `node test_monstres.mjs` | Les chasseurs sculptés : pièces, taille, yeux, pieds, hache, et les cubes si un modèle manque |

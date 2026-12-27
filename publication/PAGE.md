@@ -8,7 +8,7 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 
 **Phrase d'accroche :** Quelques minutes. Volez tout. Sortez vivants.
 
-**Description** (version 87) :
+**Description** (version 88) :
 
 ```
 Quelques minutes. Une maison pleine de trésors. Et quelque chose qui marche derrière toi.
@@ -16,7 +16,6 @@ Quelques minutes. Une maison pleine de trésors. Et quelque chose qui marche der
 1 chasseur contre 1 à 4 voleurs.
 
 VOLEURS
-- Joue avec ton propre avatar
 - Tiens jusqu'à 0:00, vole tout ce qui brille en or
 - Charge la camionnette : ce qui est dedans est à toi
 - Courir s'entend. Cache-toi, ou plonge sous son bras
@@ -41,7 +40,6 @@ A few minutes. A house full of treasure. And something walking behind you.
 1 hunter vs 1 to 4 burglars.
 
 BURGLARS
-- Play as your own avatar
 - Survive until 0:00, steal everything that glows gold
 - Load the van: what's inside is yours
 - Running is loud. Hide, or dive under his arm
