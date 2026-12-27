@@ -9,7 +9,7 @@ const visible=x=>{for(let q=x;q&&q.c!=="ScreenGui";q=q.par)if(q.pr.Visible===fal
 const tuiles=id=>vus().filter(x=>x.pr.Name==="Img_lieu_"+id).map(x=>x.par),fluo=b=>b.ch.find(x=>x.c==="UIStroke")?.pr.Thickness===2,vote=()=>act.envois.filter(e=>e[0]==="vote").at(-1);
 g.tableau.SetAttribute("Depart",9);
 // au hall
-dire(textes().includes("0:09")&&textes().some(x=>x.startsWith("Je suis prêt")),"le compte à rebours");dire(textes().includes("31 %"),"la chance d'être le chasseur");
+dire(textes().includes("0:09")&&textes().some(x=>/^je suis prêt/i.test(x)),"le compte à rebours");dire(textes().some(x=>/ 31 %$/.test(x)),"la chance d'être le chasseur");
 for(const id of lieux){act.envois=[];const b=tuiles(id)[0];b.ev.Activated.tirer();const e=vote();dire(e?.[1].get(1)==="Lieu"&&e[1].get(2)===id,"photo du hall : "+id);j.SetAttribute("Lieu",id);dire(lieux.every(q=>fluo(tuiles(q)[0])===(q===id)),"surligné : "+id);
  const n=id==="chateau"?2:1;dire(tuiles(id)[0].desc().some(x=>x.pr.Text?.toLowerCase?.()===n+" voix"&&visible(x)),n+" voix pour "+id)}
 act.envois=[];tuiles("backrooms")[0].ev.Activated.tirer();dire(vote()&&!vote()[1].get(2),"un second clic retire sa voix");j.SetAttribute("Lieu",undefined);
@@ -17,12 +17,12 @@ act.envois=[];tuiles("backrooms")[0].ev.Activated.tirer();dire(vote()&&!vote()[1
 j.SetAttribute("Page","raton");dire(textes().includes("Tous les voleurs se valent")&&!textes().some(x=>/costaud|cerveau|le chaos/i.test(x)),"un seul voleur, plus de rôle");dire(!textes().some(x=>/^(jouer|je joue|je fais une pause)$/i.test(x)),"plus de bouton pour jouer");
 act.envois=[];const cl=x=>{let q=vus().find(e=>e.c==="TextLabel"&&visible(e)&&e.pr.Text===x);while(q&&q.c!=="TextButton")q=q.par;q.ev.Activated.tirer()};cl("Chasseur");cl("Cauchemar");dire(JSON.stringify(act.envois.filter(e=>e[0]!=="occupe").map(e=>[e[0],e[1]?.get?e[1].get(2):e[1]]))==='[["preference","cerf"],["vote","cauchemar"]]',"rôle, difficulté : "+JSON.stringify(act.envois.map(e=>e[0])));
 // les touches ; seul au hall, une fenêtre retient le départ
-const t=n=>M.RS.ch.find(e=>e.pr.Name==="TrashBanditsMenu").ch.find(e=>e.pr.Name===n),titre=()=>textes().find(x=>["Inventaire","Boutique","Tâches","Mon personnage"].includes(x));
+const t=n=>M.RS.ch.find(e=>e.pr.Name==="TrashBanditsMenu").ch.find(e=>e.pr.Name===n),titre=()=>textes().find(x=>["Inventaire","Boutique","Quêtes","Mon personnage"].includes(x));
 t("Menu").ev.Pressed.tirer();act.envois=[];M.Inst.prototype.GetFocusedTextBox=()=>undefined;
-for(const[l,nom]of[["I","Inventaire"],["G","Boutique"],["T","Tâches"],["P","Mon personnage"]]){t("Page"+l).ev.Pressed.tirer();dire(titre()===nom,l+" ouvre "+titre());t("Menu").ev.Pressed.tirer()}
+for(const[l,nom]of[["I","Inventaire"],["G","Boutique"],["T","Quêtes"],["P","Mon personnage"]]){t("Page"+l).ev.Pressed.tirer();dire(titre()===nom,l+" ouvre "+titre());t("Menu").ev.Pressed.tirer()}
 const occ=act.envois.filter(e=>e[0]==="occupe").map(e=>e[1]);dire(occ.length===8&&occ.every((v,k)=>v===(k%2===0)),"ouvrir et fermer se disent au serveur");
 // pendant une partie
 for(const[k,v]of Object.entries({EnManche:true,Reste:95,Libres:2}))g.tableau.SetAttribute(k,v);g.tableau.SetAttribute("Depart",undefined);dire(textes().includes("1:35")&&textes().includes("En cours, 2 debout")&&!visible(tuiles("manoir")[0]),"partie en cours : le temps, les survivants, plus de vote");
-t("Regarder").ev.Pressed.tirer();dire(j.GetAttribute("Regarde")===true&&!textes().includes("31 %"),"L : on regarde, l'écran du hall s'efface");t("Regarder").ev.Pressed.tirer();dire(j.GetAttribute("Regarde")===undefined,"L encore : retour au hall");
-g.tableau.SetAttribute("EnManche",undefined);j.SetAttribute("EnFile",undefined);dire(textes().some(x=>/en pause/i.test(x))&&textes().includes("0 %"),"en pause : dit, et aucune chance");
+t("Regarder").ev.Pressed.tirer();dire(j.GetAttribute("Regarde")===true&&!textes().some(x=>/ 31 %$/.test(x)),"L : on regarde, l'écran du hall s'efface");t("Regarder").ev.Pressed.tirer();dire(j.GetAttribute("Regarde")===undefined,"L encore : retour au hall");
+g.tableau.SetAttribute("EnManche",undefined);j.SetAttribute("EnFile",undefined);dire(textes().some(x=>/en pause/i.test(x))&&textes().some(x=>/ 0 %$/.test(x)),"en pause : dit, et aucune chance");
 j.SetAttribute("Admin",true);j.SetAttribute("Page","admin");j.SetAttribute("EnPartie",true);dire(textes().includes("Admin"),"le panneau admin reste ouvert quand la partie commence");j.SetAttribute("EnPartie",undefined);j.SetAttribute("Page","boutique");j.SetAttribute("EnPartie",true);dire(!textes().includes("Boutique"),"la boutique, elle, se ferme");bilan();console.log(rate?"RATE":"TOUT BON : choix du lieu, touches, pause");process.exit(rate?1:0);

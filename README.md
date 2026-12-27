@@ -42,7 +42,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 
 | Au hall | |
 |---|---|
-| I, G, T | Inventaire, Boutique, Tâches |
+| I, G, T | Inventaire, Boutique, Quêtes |
 | P | Mon personnage : rôle (voleur ou chasseur), difficulté, salon privé |
 | L | Regarder la partie en cours, ou revenir au hall |
 | B | Emotes |
@@ -95,9 +95,9 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([images](apercus/ecrans-89.jpg)) : tout dans les coins, sur des plaques charbon à demi transparentes. En haut à gauche, le temps, l'état et le nombre de survivants debout ; en bas à gauche, l'endurance ; en bas à droite, le sac, une case par place ; en haut à droite, ce qui arrive aux autres. Ni plan, ni liste de joueurs.
+**HUD** ([images](apercus/ecrans-90.jpg)) : tout dans les coins, sur des plaques charbon à demi transparentes. En haut à gauche, le temps, l'état et le nombre de survivants debout ; en bas à gauche, l'endurance ; en bas à droite, le sac, une case par place ; en haut à droite, ce qui arrive aux autres. Ni plan, ni liste de joueurs.
 
-**Menus** ([images](apercus/ecrans-89.jpg)) : charbon, plats, angles nets, une seule police (Montserrat) ; ambre éteint pour agir, rouge sourd pour fermer, gris pour le reste. Au hall, une colonne de navigation à gauche. Composants : `UI.relief`, `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
+**Menus** ([images](apercus/ecrans-90.jpg)) : ardoise translucide, plats, coins à peine arrondis, une seule police (Montserrat) ; ambre éteint pour agir, rouge sourd pour fermer, gris pour le reste. Au hall : fiche en haut à gauche, vote en haut au milieu, réglages, amis et sortie à droite, menu en bas. Composants : `UI.relief`, `UI.carte`, `UI.bouton`, `UI.choix`, `UI.jauge` (`Interface.luau`).
 
 **Résultat** : une petite carte en bas, sept secondes, qui ne bloque rien (`UI.resultat`). Les grands écrans de victoire, de défaite et « Il t'a eu » n'existent plus ; leurs illustrations servent encore de secours au jumpscare.
 

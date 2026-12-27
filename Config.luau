@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "89 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "90 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -1270,6 +1270,8 @@ function CONFIG.icones(UI)
 			h_sacados = { { 50, 20, 36, 28, J, 0.5 }, { 50, 22, 20, 16, N, 0.5 }, { 50, 60, 72, 66, J, 0.28 }, { 50, 74, 46, 26, N, 0.16 }, { 50, 73, 36, 15, J, 0.2 }, T(24, 50, 76, 50, 6, N), { 50, 54, 14, 14, J, 0.3 } },
 			h_quete = { { 50, 54, 68, 82, J, 0.1 }, { 50, 14, 36, 18, J, 0.3 }, T(46, 38, 72, 38, 7, N), T(46, 57, 72, 57, 7, N), T(46, 76, 72, 76, 7, N), T(26, 38, 30, 42, 5, N), T(30, 42, 37, 33, 5, N), T(26, 57, 30, 61, 5, N), T(30, 61, 37, 52, 5, N), { 31, 76, 10, 10, N } },
 			h_rouage = { { 50, 50, 20, 94, J, 0.2 }, { 50, 50, 94, 20, J, 0.2 }, { 50, 50, 20, 94, J, 0.2, 45 }, { 50, 50, 20, 94, J, 0.2, -45 }, { 50, 50, 68, 68, J }, { 50, 50, 28, 28, N } },
+			h_amis = { { 34, 32, 34, 34, J, 0.5 }, { 34, 74, 58, 38, J, 0.42 }, { 72, 36, 28, 28, J, 0.5 }, { 80, 73, 36, 32, J, 0.42 } },
+			h_porte = { { 34, 50, 50, 88, J, 0.08 }, { 48, 52, 8, 14, N, 0.3 }, T(66, 50, 94, 50, 9, J), T(82, 36, 95, 50, 9, J), T(82, 64, 95, 50, 9, J) },
 			h_trophee = { { 50, 30, 50, 44, J, 0.1 }, { 50, 44, 50, 34, J, 0.5 }, T(24, 20, 10, 24, 7, J), T(10, 24, 16, 42, 7, J), T(16, 42, 30, 48, 7, J), T(76, 20, 90, 24, 7, J), T(90, 24, 84, 42, 7, J), T(84, 42, 70, 48, 7, J), { 50, 68, 12, 24, J }, { 50, 86, 46, 14, J, 0.2 }, { 50, 32, 14, 14, N } },
 			lancer = { { 40, 62, 46, 46, F }, T(66, 38, 88, 16, 9), T(88, 16, 68, 16, 9), T(88, 16, 88, 36, 9) },
 			-- Actions des boutons tactiles
@@ -2329,6 +2331,14 @@ Hall|Lobby
 Hall  [L]|Lobby  [L]
 TÂCHES|TASKS
 Tâches|Tasks
+Menu|Menu
+Vote pour le prochain lieu|Vote for next map
+Amis|Friends
+Sûr ?|Sure?
+À bientôt !|See you soon!
+Rôle et salon|Role and lobby
+{x} • Niv. {n}|{x} • Lv. {n}
+Chance d'être le chasseur : {n} %|Chance as hunter: {n}%
 ${a}, {b} objets    {c}|${a}, {b} items    {c}
 Livre %d objets|Deliver %d items
 Touche le chasseur %d fois|Hit the hunter %d times

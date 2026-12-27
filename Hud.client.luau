@@ -96,7 +96,8 @@ for y = 0, 1 do
 end
 -- En haut à gauche : le temps, l'état de la partie, et combien sont encore debout. En bas à gauche : le souffle. En bas à droite : le sac. En haut à droite : ce qui arrive aux autres.
 local haut = groupe(commun, UDim2.fromOffset(330, 96), UDim2.fromOffset(MARGE, MARGE - 6), Vector2.zero)
-local plaque = UI.contour(cadre(haut, { Name = "Plaque", Size = UDim2.fromOffset(300, 74), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45 }), 3)
+local plaque = UI.contour(cadre(haut, { Name = "Plaque", Size = UDim2.fromOffset(300, 74), BackgroundColor3 = UI.P.CARTE, BackgroundTransparency = 0.3 }), 12)
+plaque.UIStroke.Transparency = 0.76
 local tempsBande, temps = bande(haut, "3:00", 30, UDim2.fromOffset(14, 5))
 cadre(haut, { Position = UDim2.fromOffset(98, 13), Size = UDim2.fromOffset(1, 22), BackgroundColor3 = BLANC, BackgroundTransparency = 0.75 })
 local etatBande, etat = bande(haut, "Partie en cours", 15, UDim2.fromOffset(110, 14), nil, GRIS)
@@ -348,7 +349,7 @@ au("Projectile", majMain)
 
 -- Le souffle, toujours au même endroit : une barre, son pourcentage, la touche pour courir. Au-dessus, ce que son propre corps lui dit.
 local marche = groupe(raton, UDim2.fromOffset(300, 56), UDim2.new(0, MARGE, 1, -MARGE), Vector2.new(0, 1))
-UI.contour(cadre(marche, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45, ZIndex = 0 }), 3)
+UI.contour(cadre(marche, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.P.CARTE, BackgroundTransparency = 0.3, ZIndex = 0 }), 12).UIStroke.Transparency = 0.76
 local pasBande, pasTexte = bande(marche, "", 17, UDim2.fromOffset(0, -30))
 local souffleBande, souffleMot = bande(marche, "Endurance", 14, UDim2.fromOffset(14, 9), nil, GRIS)
 local _, courir = bande(marche, "", 13, UDim2.new(1, -14, 0, 10), Vector2.new(1, 0), GRIS)
@@ -415,8 +416,8 @@ local function majSac()
 	sacValeur.Text = total > 0 and "$" .. total or "" -- vide : des traits éteints suffisent
 	sacValeur.TextColor3 = H.JAUNE
 	while #cases < max do -- une case par place ; un objet de deux places en remplit deux
-		local c = cadre(sac, { AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = H.CHARBON, BackgroundTransparency = 0.45 })
-		UI.contour(c, 3)
+		local c = cadre(sac, { AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(44, 44), BackgroundColor3 = UI.P.CARTE, BackgroundTransparency = 0.3 })
+		UI.contour(c, 10)
 		local dessin = icone(c, "h_butin", 22, UDim2.fromScale(0.5, 0.42), nil, H.JAUNE, H.CHARBON)
 		local prix_ = UI.texte(c, "", UDim2.new(1, -4, 0, 11), UDim2.new(0, 2, 1, -14), 11, GRIS, FIN)
 		table.insert(cases, { c, dessin, prix_ })

@@ -29,10 +29,10 @@ UI.EPAIS = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight
 -- Le style : charbon, filets clairs à peine visibles, une seule couleur qui agit (ambre éteint), une seule qui alerte (rouge sourd).
 UI.V = { VERT = rgb(150, 106, 46), JAUNE = rgb(150, 106, 46), ROUGE = rgb(118, 38, 34) } -- agir, choisir, fermer ou perdre
 for _, nom in { "BLEU", "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do -- tout le reste est un bouton neutre
-	UI.V[nom] = rgb(43, 46, 50)
+	UI.V[nom] = rgb(47, 48, 57)
 end
 -- La nuit et une seule lumière. Trois profondeurs de bleu-noir (fond, carte, survol) ; l'ambre dit ce qui est choisi ou ce qui agit, rien d'autre.
-UI.P = { TEXTE = rgb(230, 228, 222), DOUX = rgb(156, 157, 154), AMBRE = rgb(212, 164, 86), VERT = rgb(150, 178, 136), ROUGE = rgb(204, 72, 62), FOND = rgb(12, 13, 14), CARTE = rgb(22, 24, 26), SURVOL = rgb(38, 41, 44), NOIR = rgb(10, 11, 12) }
+UI.P = { TEXTE = rgb(230, 228, 222), DOUX = rgb(156, 157, 154), AMBRE = rgb(212, 164, 86), VERT = rgb(150, 178, 136), ROUGE = rgb(204, 72, 62), FOND = rgb(12, 13, 14), CARTE = rgb(24, 25, 31), SURVOL = rgb(41, 42, 50), NOIR = rgb(10, 11, 12) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -630,7 +630,7 @@ local cadre = UI.cadre
 function UI.arrondir(objet, rayon, epaisseur, couleur)
 	local coin = Instance.new("UICorner")
 	local petit = math.min(objet.Size.X.Offset, objet.Size.Y.Offset)
-	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and 3 or rayon) -- des angles nets, sauf ce qui est vraiment rond
+	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and 8 or 5) or rayon) -- à peine adoucis, sauf ce qui est vraiment rond
 	coin.Parent = objet
 	if epaisseur ~= 0 then
 		local trait = Instance.new("UIStroke")
@@ -3003,6 +3003,13 @@ local function suivre(x)
 	afficher(x)
 end
 UI.suivre = suivre
+function UI.haut(t) -- cette étiquette s'affiche en capitales, traduite d'abord
+	t:SetAttribute("Capitales", true)
+	if UI.sources[t] then
+		afficher(t)
+	end
+	return t
+end
 -- Le texte français d'une étiquette, pour les scripts qui la relisent.
 function UI.lu(x)
 	return UI.sources[x] and x.Text == UI.sources[x][2] and UI.sources[x][1] or x.Text
