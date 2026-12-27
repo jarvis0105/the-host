@@ -706,6 +706,14 @@ function UI.hanter(f)
 	return H
 end
 
+-- Allumer ou éteindre un écran. Pendant une scène, tous sont cachés : on note, et la scène rend à chacun ce qu'il doit être, pas ce qu'il était.
+function UI.montrer(g, oui)
+	g:SetAttribute("Voulu", oui)
+	if UI.caches then
+		UI.caches[g] = true
+	end
+	g.Enabled = oui and not UI.caches
+end
 function UI.ecran(nom, ordre, plein)
 	local g = Instance.new("ScreenGui")
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling -- un script crée des écrans « Global » : le papier (0, -1) y passerait sous tout le reste
@@ -2054,6 +2062,7 @@ local function plateau(qui)
 			cachees[g], g.Enabled = true, false
 		end
 	end
+	UI.caches = cachees
 	local typeAvant, champAvant, placeAvant = camera.CameraType, camera.FieldOfView, camera.CFrame
 	UI.happe = true -- les pattes du joueur disparaissent (Client)
 	camera.CameraType = Enum.CameraType.Scriptable
@@ -2069,8 +2078,9 @@ local function plateau(qui)
 		for nom, v in avant do
 			Lighting[nom] = v
 		end
+		UI.caches = nil
 		for g in cachees do
-			g.Enabled = true
+			g.Enabled = g:GetAttribute("Voulu") ~= false
 		end
 		UI.happe = nil
 		camera.CameraType, camera.FieldOfView, camera.CFrame = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, placeAvant

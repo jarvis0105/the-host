@@ -635,12 +635,12 @@ end
 
 local function basculer()
 	local dedans, role = joueur:GetAttribute("EnPartie") == true and joueur:GetAttribute("Film") ~= true, joueur:GetAttribute("Role")
-	raton.Enabled = dedans and role == "intrus"
-	cerf.Enabled = dedans and role == "proprio"
+	UI.montrer(raton, dedans and role == "intrus")
+	UI.montrer(cerf, dedans and role == "proprio")
 	if not dedans then
 		majLueurs(nil)
 	end
-	nuit.Enabled = dedans
+	UI.montrer(nuit, dedans)
 	haut.Visible = dedans or joueur:GetAttribute("Regarde") == true and joueur:GetAttribute("Film") ~= true -- qui regarde voit le temps et le butin
 	bandes[0].Visible, bandes[1].Visible = dedans, dedans
 	majButins()
@@ -733,6 +733,14 @@ do
 			end
 		end)
 	end
+	au("EnPartie", function() -- rien de la partie ne traîne au hall, sous la bourse
+		for _, f in joueur:GetAttribute("EnPartie") and {} or lignes do
+			f:Destroy()
+		end
+		if not joueur:GetAttribute("EnPartie") then
+			table.clear(lignes)
+		end
+	end)
 	local CollectionService = game:GetService("CollectionService")
 	Players.PlayerAdded:Connect(function(j)
 		suivre(j, j.DisplayName)
@@ -840,7 +848,7 @@ do
 	end)
 	-- Fantôme : un voile bleu, et qui tient encore, à gauche.
 	local spectre = UI.ecran("Fantome", 1, true)
-	spectre.Enabled = false
+	UI.montrer(spectre, false)
 	cadre(spectre, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.rgb(22, 52, 120), BackgroundTransparency = 0.7 })
 	local liste = groupe(commun, UDim2.fromOffset(220, 300), UDim2.fromOffset(MARGE, 84), Vector2.zero)
 	liste.Visible = false
@@ -863,7 +871,8 @@ do
 	end
 	au("Regarde", function()
 		local oui = joueur:GetAttribute("Regarde") == true and joueur:GetAttribute("Statut") == "attrape"
-		spectre.Enabled, liste.Visible = oui, oui
+		UI.montrer(spectre, oui)
+		liste.Visible = oui
 		if oui then
 			task.spawn(function()
 				while joueur:GetAttribute("Regarde") and liste.Visible do

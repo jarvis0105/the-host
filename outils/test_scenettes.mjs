@@ -62,6 +62,21 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 	end
 end
 UI.essai = nil
+-- la partie finit pendant la scène : le HUD éteint entre-temps ne revient pas par-dessus le hall, et rien ne s'allume pendant
+local jeu, hall = UI.ecran("EssaiJeu", 3), UI.ecran("EssaiHall", 5)
+UI.montrer(jeu, true)
+UI.montrer(hall, false)
+UI.essai = "nu"
+UI.temoin = function()
+	UI.montrer(jeu, false)
+	UI.montrer(hall, true)
+	assert(not hall.Enabled, "un écran s'allume pendant la scène")
+end
+debut("cerf", "écrans")
+assert(UI.jumpscare(rideau, G.chasseur, { os = 1, grogne = 1 }, F, function() end) == true, "la scene a rate")
+UI.temoin = nil
+assert(not jeu.Enabled, "le HUD de la partie revient par-dessus le hall")
+assert(hall.Enabled, "le hall reste caché")
 -- quatre temps, toujours : au bout du couloir, tout près, puis le saut et la gueule (UI.jumpscare)
 local L, vus = UI.PEURS.complet("cerf"), {}
 for _, p in L do
