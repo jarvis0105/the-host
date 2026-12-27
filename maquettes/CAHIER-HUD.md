@@ -43,7 +43,8 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 - **La même grille que l'ordinateur**, flèche de la camionnette comprise.
 
 ## Menus et hub
-- **L'écran du hall** ([image](../apercus/ecrans-79.jpg)) : en haut, où l'on va et quand (trois lieux, une voix chacun, le compte à rebours, ou la partie en cours et « Regarder ») ; en bas, Raton, Inventaire, Boutique, Tâches ; à gauche, le niveau et la chance d'être le chasseur ; à droite, les pièces, le cadeau, la pause, les emotes et les amis. **Aucun bouton pour jouer** : la partie part toute seule. Rien au milieu.
+- **L'écran du hall** ([image](../apercus/hall-81.jpg)) : quatre groupes, jamais plus. En haut à gauche, un seul bloc : visage, nom, niveau, pièces, cadeau, puis la chance d'être le chasseur et « Être le prochain ». En haut au milieu, les trois lieux sur une ligne, sur un fond translucide. En haut à droite, une barre d'icônes : inviter, emotes, micro, pause, paramètres ; le mot vient au survol. En bas, les quatre pages, et juste au-dessus le compte à rebours et « Je suis prêt ». Sous cinq secondes, le temps bat et passe à l'ambre, puis au rouge.
+- **La boutique** : une seule colonne de rayons qui défile ; l'article au milieu, grand, dans un rond de lumière dorée ; à droite, des vignettes de 58 px dont le contour dit la rareté, une coche verte sur ce qu'on possède ; « Acheter » plein, « Essayer » en simple contour.
 - La fenêtre : une carte sombre aux coins arrondis, bord fin. Composants dans `Interface.luau`, ne pas refaire un style dans un menu : `UI.carte`, `UI.contour`, `UI.regle`, `UI.jauge`, `UI.badge`, `UI.bouton`, `UI.choix`.
 - Un seul bouton ambre plein par écran, pour l'action principale. Ambre aussi pour ce qui est choisi, rouge pour le danger.
 - Le résultat d'une partie : une carte en bas, sept secondes, sans rien bloquer. Jamais de grand écran de fin.

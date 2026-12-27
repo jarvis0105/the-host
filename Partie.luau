@@ -1513,7 +1513,6 @@ return function(o)
 			objet.Parent = nil -- dans le sac
 			table.insert(e.sac, objet)
 			majSac(joueur)
-			P.dire(joueur, "hop", 0.4)
 			if def == DIADEME and m.proprio then -- le prendre se paie : le cerf sait où ça s'est passé
 				o.effetClient:FireClient(m.proprio, "leurre", h.Position)
 				o.alerte({ m.proprio }, "On vole le Diadème maudit !", ROUGE, 3)
@@ -1606,7 +1605,7 @@ return function(o)
 		rng:Shuffle(lieux)
 		local ici
 		for _, p in lieux do -- au rez-de-chaussée, là où il tient
-			if p.Y > -1 and p.Y < 6 and p.Z > -84 then
+			if p.Y > -1 and p.Y < 6 and p.Z > -84 and math.abs(p.X) < 52 then
 				ici = ici or p
 				if m.maison.libre(V(p.X, 1.8 + def[3].Y / 2, p.Z), def[3] - V(0, 0.8, 0)) then
 					ici = p
@@ -2185,7 +2184,6 @@ return function(o)
 		end
 		o.effetClient:FireClient(joueur, "livre", total)
 		o.eclat(racine(joueur).Position, { VERT, rgb(255, 200, 90) }, 60, { lumineux = true })
-		P.dire(joueur, "gagne")
 		if m.proprio then
 			o.alerte({ m.proprio }, "Du butin vient de partir : $" .. total, ROUGE, 2.5)
 		end
@@ -2817,7 +2815,7 @@ return function(o)
 		end)
 	end
 	function P.dur(m) -- 0 au premier niveau du bot, 1 au dernier ; un joueur chasseur n'a pas de niveau
-		return type(m.proprio) == "table" and ((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) or 0
+		return type(m.proprio) == "table" and (((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1)) ^ 0.55 or 0
 	end
 	-- Éliminé, on hante : un placard claque loin des copains, et le chasseur y va.
 	function P.hanter(joueur)
@@ -2884,9 +2882,9 @@ return function(o)
 	function P.dire(joueur, quoi, chance)
 		local e, h, t = etat[joueur], racine(joueur), os.clock()
 		local cris = CONFIG.Cris[joueur:GetAttribute("Classe") or ""]
-		if e and h and cris and (cris[quoi] or 0) > 0 and t > (e.voixA or 0) and math.random() < (chance or 1) then
+		if e and h and cris and cris[quoi] and t > (e.voixA or 0) and math.random() < (chance or 1) then
 			e.voixA = t + 8
-			o.jouerSon(cris[quoi], h, 1.1, 0.97 + math.random() * 0.06, 60)
+			o.jouerSon(cris[quoi][1], h, cris[quoi][2], cris[quoi][3] * (0.96 + math.random() * 0.08), 60)
 		end
 	end
 	-- Notre carte d'abord (S.tisser) ; le calcul de Roblox seulement si elle manque.
@@ -3063,7 +3061,7 @@ return function(o)
 	function P.piloter(bot, m, lieux)
 		local R, palier = { patience = CONFIG.BotCerf.patience }, -1
 		local G = CONFIG.BotCerf.gardiens[select(2, chasseur())]
-		local niveau = ((bot:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) -- 0 au premier niveau, 1 au dernier
+		local niveau = (((bot:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1)) ^ 0.55 -- 0 au premier niveau, 1 au dernier ; il progresse surtout dans les premiers
 		local RONDE, POURSUITE = CONFIG.BotCerf.ronde, CONFIG.BotCerf.poursuite
 		RONDE, POURSUITE = RONDE[1] + (RONDE[2] - RONDE[1]) * niveau, POURSUITE[1] + (POURSUITE[2] - POURSUITE[1]) * niveau
 		local cap, lourd = nil, 0 -- sa direction, et jusqu'à quand un virage le ralentit

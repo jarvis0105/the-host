@@ -353,7 +353,7 @@ local POSES = {
 		return { Waist = A(-10 + jete * 22, jete * 25), Neck = A(6), LeftShoulder = A(92 + jete * 80, 0, 6 + math.sin(t * 26) * 7 * (1 - jete)), LeftElbow = A(18 + jete * 50) }
 	end, CFrame.new(0.5, -1.2, 0) },
 	mort_tete = { UI.MORTS.tete.monde, UI.MORTS.tete.corps }, -- les mises à mort (UI.MORTS)
-	mort_lancer = { UI.MORTS.lancer.monde + 0.35, UI.MORTS.lancer.corps },
+	mort_lancer = { UI.MORTS.lancer.monde + 0.3, UI.MORTS.lancer.corps },
 	mort_devore = { UI.MORTS.devore.monde, UI.MORTS.devore.corps },
 	victoire = { math.huge, UI.triompher },
 	boude = { math.huge, function(t) -- en cage : bras croisés, il tape du pied et fait non de la tête
@@ -2511,59 +2511,101 @@ function EFFETS.leurre(position)
 	g:Destroy()
 	p:Destroy()
 end
--- Le joueur chasseur voit la mise à mort au bout de ses propres bras, sans perdre la vue. Le corps mou n'arrive qu'après.
-function EFFETS.prise(source, genre, legende)
+-- Le joueur chasseur voit la mise à mort au bout de ses propres bras, dans la vraie pièce, avec sa lumière et ses ombres. La caméra suit le geste : elle plonge avec le corps, encaisse les chocs.
+local REGARDS = { -- { instant, hauteur du regard en degrés, champ }
+	tete = { { 0, 0, 62 }, { 0.4, 2, 52 }, { 1.25, 4, 42 }, { 1.36, -6, 60 }, { 1.8, -8, 58 }, { 2.25, -42, 62 }, { 2.6, 0, 66 } },
+	lancer = { { 0, 0, 62 }, { 0.3, 4, 58 }, { 0.6, 22, 64 }, { 0.82, -50, 58 }, { 0.98, -48, 58 }, { 1.2, 20, 64 }, { 1.38, -52, 56 }, { 1.55, -46, 58 }, { 1.85, 0, 64 }, { 2.1, 2, 70 } },
+	devore = { { 0, 0, 62 }, { 0.38, 2, 56 }, { 0.52, -8, 52 }, { 1.7, -10, 54 }, { 2, -20, 56 }, { 2.4, -44, 62 }, { 2.6, 0, 66 } },
+}
+function EFFETS.prise(source, genre, legende, fin)
 	local main = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
 	main = main and main:FindFirstChild("Corps")
 	local M = UI.MORTS[genre or ""]
-	if not (source and main and M and source:FindFirstChild("Head")) then
+	if not (source and main and M and fin and source:FindFirstChild("Head")) then
 		return
 	end
-	local vue = cadre(scene, { Classe = "ViewportFrame", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = 2, Ambient = rgb(112, 98, 96), LightColor = rgb(255, 224, 190), LightDirection = Vector3.new(0.3, -0.6, -1) })
-	local monde = Instance.new("WorldModel")
-	monde.Parent = vue
-	local cam = Instance.new("Camera")
-	cam.FieldOfView, cam.CFrame, cam.Parent = 64, CFrame.identity, vue
-	vue.CurrentCamera = cam
+	local monde = Instance.new("Folder")
+	monde.Name, monde.Parent = "Prise", workspace
 	local bras = main:Clone()
 	for _, p in bras:GetDescendants() do
 		if p:IsA("BasePart") then
-			p.Anchored, p.LocalTransparencyModifier = true, 0
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.LocalTransparencyModifier = true, false, false, false, 0
 			p.Transparency = p:GetAttribute("Avant") or p.Transparency
 		end
 	end
+	local arme = bras:FindFirstChild("Hache", true)
+	if arme then
+		arme:Destroy() -- à mains nues
+	end
 	local bouger = articuler(bras)
-	for _, p in bras:GetDescendants() do -- du chasseur, on ne garde que les mains et les avant-bras
+	for _, p in bras:GetDescendants() do -- du chasseur, on ne garde que les mains et les bras
 		local l = p:IsA("BasePart") and p:FindFirstChildOfClass("WeldConstraint")
 		local membre = l and l.Part0 and l.Part0.Name or p.Name
-		if p:IsA("BasePart") and not membre:find("Hand") and not membre:find("LowerArm") then
+		if p:IsA("BasePart") and not membre:find("Hand") and not membre:find("Arm") then
 			p.Transparency = 1
 		end
 	end
+	local typeAvant, champAvant, oeil = camera.CameraType, camera.FieldOfView, camera.CFrame.Position
+	local base = CFrame.lookAlong(oeil, (joueur.Character.HumanoidRootPart.CFrame.LookVector * Vector3.new(1, 0, 1)).Unit)
 	local r = UI.proie(source, monde)
+	r.sol = joueur.Character.HumanoidRootPart.Position.Y - 3
 	bras.Parent = monde
-	local mot = texte(vue, legende, UDim2.fromScale(0.5, 0.05), UDim2.fromScale(0.25, 0.8), 28, JAUNE)
-	local t0, t, dits = os.clock(), 0, 0
-	while t < M.monde and vue.Parent do
-		t = os.clock() - t0
-		local pose = M.corps(t)
-		pose.Waist, pose.Neck = nil, nil
-		bouger(CFrame.new(0, -4.1, -2.6), pose)
-		local m = UI.prises(bras)
-		m.avant, m.face, m.bouche = -Vector3.zAxis, Vector3.zAxis, Vector3.new(0, -1.6, -3.6) -- dévoré : il descend vers toi, sous ton regard
-		UI.executer(genre, t, r, m)
-		mot.TextTransparency = math.clamp(t - M.monde + 0.5, 0, 0.5) * 2
-		while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
-			dits += 1
-			UI.bruitage(M.sons[dits][2], M.sons[dits][3] * 0.8)
-			secousse = math.max(secousse, M.sons[dits][2] == "pop" and 0.7 or 0)
+	local lueur = piece(Vector3.one * 0.2, PAPIER, nil, nil, monde) -- de quoi le voir, même dans une pièce éteinte
+	lueur.Transparency = 1
+	local l = Instance.new("PointLight")
+	l.Range, l.Brightness, l.Color, l.Shadows, l.Parent = 13, 0.9, rgb(255, 214, 180), true, lueur
+	local mot = texte(scene, legende, UDim2.fromScale(0.5, 0.045), UDim2.fromScale(0.25, 0.84), 24, UI.P.TEXTE)
+	camera.CameraType, UI.happe = Enum.CameraType.Scriptable, true
+	local ok, erreur = pcall(function()
+		local t0, t, dits, choc, chocA = os.clock(), 0, 0, 0, 0
+		local bout = M.monde + (genre == "lancer" and fin[5] + 0.3 or 0)
+		local L, doux = REGARDS[genre], not UI.secousses
+		while t < bout and enPartie() do
+			t = os.clock() - t0
+			local pose, _, ouvre = M.corps(t)
+			bouger(base * CFrame.new(0, -4.75, -0.35), pose, nil, 2 + 20 * (ouvre or 0))
+			local m = UI.prises(bras)
+			m.avant, m.bouche = base.LookVector, (base * CFrame.new(0, -0.8, -1.7)).Position
+			m.fin, m.contre, m.vol = UI.reste(fin), fin[4], fin[5]
+			local coup_ = UI.executer(genre, t, r, m)
+			if coup_ then
+				choc, chocA = coup_, t
+			end
+			local k = 1
+			while k < #L - 1 and t > L[k + 1][1] do
+				k += 1
+			end
+			local a, b = L[k], L[k + 1]
+			local u = math.clamp((t - a[1]) / (b[1] - a[1]), 0, 1)
+			u = u * u * (3 - 2 * u)
+			local saute = doux and 0 or choc * math.exp(-(t - chocA) * 7) * 3.2
+			camera.CFrame = base * CFrame.Angles(math.rad(a[2] + (b[2] - a[2]) * u + (math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute), math.rad((math.random() - 0.5) * saute * 1.6))
+			camera.FieldOfView = a[3] + (b[3] - a[3]) * u + saute * 1.4
+			lueur.CFrame = base * CFrame.new(0.6, 0.9, 0.2)
+			mot.TextTransparency = math.clamp(1 - (t - bout + 0.9) / 0.3, 0, 1)
+			while M.sons[dits + 1] and t >= M.sons[dits + 1][1] do
+				dits += 1
+				UI.bruitage(M.sons[dits][2], M.sons[dits][3])
+			end
+			if UI.temoinPrise then
+				UI.temoinPrise(camera, monde, t, r)
+			end
+			task.wait()
 		end
-		task.wait()
+	end)
+	camera.CameraType, camera.FieldOfView, UI.happe = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, nil
+	mot:Destroy()
+	monde:Destroy()
+	if not ok then
+		warn("Mise à mort : " .. tostring(erreur))
 	end
-	vue:Destroy()
-	local h = genre == "lancer" and joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
-	if h then
-		UI.fracas(h.Position + Vector3.new(0, 3, 0), h.CFrame.LookVector)
+end
+function EFFETS.fracas(ou, normale, couleur) -- un raton lancé vient de finir dans ce mur
+	UI.impact(ou, normale, couleur, 1)
+	UI.bruitage("contre", 1.4)
+	local loin = (camera.CFrame.Position - ou).Magnitude
+	if loin < 60 then
+		UI.trembler(0.9 * (1 - loin / 60))
 	end
 end
 function UI.trembler(force)
@@ -2605,15 +2647,16 @@ end
 function EFFETS.releve() -- debout, près des camionnettes
 	voile.BackgroundTransparency = 0
 	animer(voile, 0.8, { BackgroundTransparency = 1 })
-	UI.son((CONFIG.Cris[joueur:GetAttribute("Classe")] or CONFIG.Cris.Carry).peur, 0.9)
+	local cri = (CONFIG.Cris[joueur:GetAttribute("Classe")] or CONFIG.Cris.Carry).peur
+	UI.son(cri[1], cri[2] * 0.7, cri[3])
 end
 -- Un autre vient d'être pris : son cri, et la mise à mort si on est assez près pour la voir.
-function EFFETS.mort(position, classe, qui, genre, chasseur, source)
+function EFFETS.mort(position, classe, qui, genre, chasseur, source, fin)
 	UI.mort(position, classe, qui)
 	local d = chasseur and chasseur:FindFirstChild("Deguisement")
 	d = d and d:FindFirstChild("Corps")
 	if d and genre and (position - camera.CFrame.Position).Magnitude < 130 and chasseur ~= joueur.Character then
-		UI.assister(genre, d, source)
+		UI.assister(genre, d, source, fin)
 	end
 end
 function EFFETS.alarme()

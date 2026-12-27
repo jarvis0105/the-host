@@ -578,6 +578,76 @@ return function(o)
 			end
 		end
 	end)
+	-- Où : dit d'avance à tout le monde, pour que le raton qu'on voit mourir et le corps qui reste soient au même endroit. Rend { place, nom de la pose, place de la tête, contre quoi, durée du vol }.
+	function E.chute(genre, hp)
+		local V, Players = Vector3.new, game:GetService("Players")
+		local filtre, ignores = RaycastParams.new(), {}
+		filtre.RespectCanCollide = true
+		for _, j in Players:GetPlayers() do
+			table.insert(ignores, j.Character)
+		end
+		for _, etiquette in { "CerfBot", "Complice" } do
+			for _, x in game:GetService("CollectionService"):GetTagged(etiquette) do
+				table.insert(ignores, x)
+			end
+		end
+		filtre.FilterDescendantsInstances = ignores
+		local function sol(p) -- le sol sous un point, sinon celui du chasseur
+			local r = workspace:Raycast(p + V(0, 2, 0), V(0, -12, 0), filtre)
+			return V(p.X, r and r.Position.Y or hp.Position.Y - 3, p.Z)
+		end
+		local sens = (hp.CFrame.LookVector * V(1, 0, 1)).Unit
+		local pieds, g = CFrame.lookAlong(sol(hp.Position), sens), CONFIG.gisant(genre)
+		if genre == "lancer" then
+			for _, a in { 0, 24, -24, 48, -48 } do -- un mur, devant ou presque
+				local d = CFrame.Angles(0, math.rad(a), 0) * sens
+				local r = workspace:Raycast(hp.Position + V(0, 1, 0), d * 42, filtre)
+				if r and r.Distance > 6 and math.abs(r.Normal.Y) < 0.3 and r.Instance.Size.Y > 5 then
+					local n = (r.Normal * V(1, 0, 1)).Unit
+					return { CFrame.lookAlong(sol(r.Position + n * 1.1) + V(0, g.ici.Y, 0), n) * g.tour.Rotation * CFrame.Angles(0, math.rad(28), 0), g.nom, nil, CFrame.lookAlong(r.Position + n * 0.9 + V(0, 0.4, 0), n), math.clamp(r.Distance / 72, 0.14, 0.6), r.Position, n, r.Instance.Color }
+				end
+			end
+			local la = sol((pieds * CFrame.new(0, 0, -11)).Position) -- personne ne l'arrête : il roule au sol
+			return { CFrame.lookAlong(la + V(0, 0.72, 0), sens) * CFrame.Angles(0, 0, math.pi / 2), "cote", nil, CFrame.lookAlong(la + V(0, 1.4, 0), -sens), 0.3 }
+		end
+		local la = sol((pieds * CFrame.new(g.ici)).Position)
+		local tete = g.tete and pieds * g.tete
+		return { CFrame.lookAlong(la + V(0, g.ici.Y, 0), sens) * g.tour, g.nom, tete and tete.Rotation + sol(tete.Position) + V(0, 0.95, 0) }
+	end
+	-- Un mort : la pose étudiée, posé au ras du sol, et plus rien ne bouge.
+	function E.coucher(corps, fin, parent)
+		local V = Vector3.new
+		local pose, t = CONFIG.pose(fin[2]), nil
+		pose.Tete = fin[3]
+		for _, d in corps:GetDescendants() do
+			if d:IsA("Light") or d:IsA("AnimationController") or d:IsA("BallSocketConstraint") or d:IsA("ProximityPrompt") then
+				d:Destroy()
+			elseif d:IsA("BasePart") then
+				d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
+				local h = d.Name == "Humeur" and d:GetAttribute("Humeur")
+				if h then -- les yeux mi-clos, la gueule molle
+					d.Transparency = (h == "Paupiere" or h == "Souffle") and 0 or 1
+				end
+			end
+		end
+		if not corps:FindFirstChild("HumanoidRootPart") then
+			corps:Destroy()
+			return corps
+		end
+		local poser = CONFIG.articuler(corps)
+		poser(fin[1], pose)
+		local bas = math.huge -- le point le plus bas de son corps
+		for _, d in corps:GetChildren() do
+			if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" and not (fin[3] and d.Name == "Head") then
+				local cf, s = d.CFrame, d.Size / 2
+				bas = math.min(bas, d.Position.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) * 0.8) -- des membres ronds dans des boîtes : ils s'enfoncent un peu
+			end
+		end
+		local g = CONFIG.gisant(({ mur = "lancer", cote = "devore" })[fin[2]] or "tete")
+		poser(fin[1] + V(0, fin[1].Position.Y - g.ici.Y - bas, 0), pose)
+		corps.Name, corps.Parent = "CorpsMou", parent
+		return corps
+	end
 	-- Une tache de sang sous le point `ici` : un cerne noir, une flaque, des gouttes étirées qui rayonnent, un reflet. `poser(longueur, largeur, cadre, couleur)`.
 	-- Chaque goutte cherche le vrai sol sous ses deux bouts, et disparaît s'il n'y en a pas : au bord d'une marche ou contre un meuble, rien ne flotte.
 	function E.sang(ici, ampleur, poser)

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "80.1 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "81 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -176,11 +176,11 @@ local CONFIG = {
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
 		niveau = { max = 10, parRang = 1.5, parRaton = 1, gain = 0.04 }, -- parRaton : un niveau de plus par copain, sinon il est débordé. gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
-		ronde = { 0.8, 0.95 }, -- de la marche : on peut l'observer et se faufiler
+		ronde = { 0.85, 1.3 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.74, 0.98 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
-		ouie = { 0.6, 1.45 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
-		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
+		poursuite = { 0.7, 1.14 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		ouie = { 0.65, 1.95 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
+		lancee = 4.5, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
 		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
 		dehors = 0.2, -- part de ses rondes dans le jardin ou dans la rue
@@ -188,13 +188,13 @@ local CONFIG = {
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
 			cone = { 84, 92, 112, 130 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 40, 48, 92, 108 }, -- distance à laquelle il voit un raton
+			vue = { 36, 44, 96, 112 }, -- distance à laquelle il voit un raton
 			memoire = { 5, 7, 22, 30 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 3, 2.4, 1.1, 0.9 }, -- pause après un coup réussi
 			fouille = { 0.12, 0.2, 0.7, 0.85 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
-			instinct = { 30, 24, 7, 5 }, -- secondes sans voir personne avant de revenir du côté d'un raton
+			instinct = { 34, 26, 2.5, 1.5 }, -- secondes sans voir personne avant de revenir du côté d'un raton
 			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (jamais au début)
 			charge = { 0.015, 0.03, 0.08, 0.16 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
@@ -288,7 +288,7 @@ local CONFIG = {
 	DureeCapture = 7, -- le jumpscare, puis la mise à mort
 	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. Le Bouffon ne dévore pas : son masque ne s'ouvre pas. DureeMises : secondes pendant lesquelles il est occupé.
 	Mises = { cerf = { "tete", "tete", "devore", "lancer" }, bouffon = { "lancer", "lancer", "tete" }, creature = { "devore", "devore", "lancer", "tete" } },
-	DureeMises = { tete = 2.3, lancer = 1.15, devore = 2.2 },
+	DureeMises = { tete = 2.6, lancer = 2.1, devore = 2.5 },
 	-- Pourquoi on s'est fait prendre : ce que le serveur a vraiment constaté, en une ligne, une fois debout ou spectateur. Rien si on ne sait pas.
 	Causes = {
 		course = "Il t'a entendu courir", marche = "Il a entendu tes pas", latte = "Une latte a craqué sous toi", tiroir = "Il t'a entendu fouiller", porte = "Il a entendu une porte",
@@ -501,19 +501,22 @@ CONFIG.Murs = {
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, etire = 107424121759184, pop = 113145954763486, couic = 96245163099124, tourne = 119635947973041, splat = 99577781485295, gloups = 104977195078541, rot = 82553335469870, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
+CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
+	tension = 9119560180, rupture = 9113542208, dechire = 9113835362, morsure = 9119559740, choc = 9113535051, sol = 9113470178, chute = 9113481839, contre = 9113518403, -- les mises à mort (ProSoundEffects)
+	 sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.
 CONFIG.Paroles = {
 	cerf = { depart = 133127918766299, rire = 123367297309394, fin = 72078486415117, 123683933399831, 125106306509419 },
 	bouffon = { depart = 96953663352329, rire = 80627666026110, fin = 116011865219032, 99929849712938, 83539494207914 },
 	creature = { depart = 124035459650927, rire = 71538982154470, fin = 76887047006822, 124035459650927, 97700560055425 },
 }
--- Le cri de chaque raton (modeles/effets/cri_*.ogg, voix de synthèse montée d'un ton) : mort, quand il est pris ; peur, quand il voit le chasseur ou se relève ; hop, quand il vole ; gagne, quand il livre.
+-- Le cri de chaque raton : { son, volume, vitesse }. De vrais animaux (cochon, coyote, loup : ProSoundEffects), accélérés à sa taille ; plus une syllabe, plus une voix de synthèse. mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
+-- Il vole et livre en silence.
 CONFIG.Cris = {
-	Carry = { mort = 91465910949989, peur = 107895509010046, hop = 91802695386164, gagne = 97102212830356 },
-	Sneak = { mort = 140638058021074, peur = 122440431020172, hop = 134880419264332, gagne = 72711666709915 },
-	Brain = { mort = 87503386367351, peur = 94442600052584, hop = 98402685788331, gagne = 124505071241974 },
-	Chaos = { mort = 84603378089150, peur = 108107499894581, hop = 77966691090945, gagne = 98355289375287 },
+	Carry = { mort = { 9117370072, 1.4, 1.16 }, peur = { 9120791326, 1.2, 1.42 } },
+	Sneak = { mort = { 9113951583, 2, 1.28 }, peur = { 9120790555, 0.8, 1.55 } },
+	Brain = { mort = { 9117370040, 1.7, 1.22 }, peur = { 9120791326, 1.2, 1.6 } },
+	Chaos = { mort = { 9117370251, 3, 1.12 }, peur = { 9120790555, 0.8, 1.4 } },
 }
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781 }
@@ -527,6 +530,86 @@ CONFIG.Affiches = {
 	elimine_bouffon = 88546311458715,
 	elimine_creature = 111157611827324,
 }
+---------------------------------------------------------------- Les corps à terre
+local function T(x, y, z)
+	return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+end
+-- Prend les articulations d'un corps copié ; rend poser(place, pose, tête levée, mâchoire). Sert aux clients (UI.articuler) et au serveur, pour les morts.
+function CONFIG.articuler(double)
+	local racine, liens = double:FindFirstChild("HumanoidRootPart"), {}
+	local function lier(a, b, avant, apres, cle)
+		if a and b and a:IsDescendantOf(double) and b:IsDescendantOf(double) then
+			liens[a], liens[b] = liens[a] or {}, liens[b] or {}
+			table.insert(liens[a], { b, avant, apres, cle })
+			table.insert(liens[b], { a, apres:Inverse(), avant:Inverse(), cle, true })
+		end
+	end
+	local joints = {}
+	for _, l in double:GetDescendants() do
+		if l:IsA("AnimationConstraint") then
+			if l.Attachment0 and l.Attachment1 then
+				lier(l.Attachment0.Parent, l.Attachment1.Parent, l.Attachment0.CFrame, l.Attachment1.CFrame:Inverse(), l.Name)
+			end
+			table.insert(joints, l)
+		elseif l:IsA("WeldConstraint") then
+			if l.Part0 and l.Part1 then
+				lier(l.Part0, l.Part1, l.Part0.CFrame:ToObjectSpace(l.Part1.CFrame), CFrame.identity)
+			end
+			table.insert(joints, l)
+		elseif l:IsA("Weld") then
+			lier(l.Part0, l.Part1, l:GetAttribute("Repos") or l.C0, l.C1:Inverse(), l.Name) -- mâchoire, oreilles, paupières : comme au repos
+			table.insert(joints, l)
+		end
+	end
+	for _, l in joints do
+		l:Destroy()
+	end
+	local ordre, vu, file = {}, { [racine] = true }, { racine }
+	while #file > 0 do
+		local p = table.remove(file)
+		for _, l in liens[p] or {} do
+			if not vu[l[1]] then
+				vu[l[1]] = true
+				table.insert(ordre, { p, l[1], l[2], l[3], l[4], l[5] })
+				table.insert(file, l[1])
+			end
+		end
+	end
+	return function(base, pose, leve, machoire)
+		racine.CFrame = base
+		for _, l in ordre do
+			local t = pose[l[5] or ""]
+			if l[5] == "Neck" then
+				t = (t or CFrame.identity) * T(leve or 0)
+			elseif l[5] == "Charniere" then
+				t = T(-(machoire or 2))
+			end
+			if l[5] == "Neck" and pose.Tete and l[2].Name == "Head" then -- la tête ne tient plus : elle est où on le dit
+				l[2].CFrame = pose.Tete
+				continue
+			end
+			l[2].CFrame = l[1].CFrame * l[3] * (t and (l[6] and t:Inverse() or t) or CFrame.identity) * l[4]
+		end
+	end
+end
+
+-- Comment reste un mort. Des poses étudiées, pas la physique : elle pliait les genoux à l'envers et tremblait.
+local GISANTS = {
+	-- Toujours sur le flanc ou assis : couché à plat, sa queue se dresserait en l'air ou soulèverait le corps.
+	flanc = { T(0, 0, -90), 0.72, { Waist = T(-6, 0, -6), Neck = T(6, -10, -14), LeftShoulder = T(112, 0, -20), RightShoulder = T(150, 0, 8), LeftElbow = T(44), RightElbow = T(18), LeftHip = T(-12, 0, -6), RightHip = T(22), LeftKnee = T(-26), RightKnee = T(-12) } },
+	cote = { T(0, 0, 90), 0.72, { Waist = T(-16), Neck = T(-24, 0, 14), LeftShoulder = T(74, 0, -8), RightShoulder = T(48, 0, 4), LeftElbow = T(30), RightElbow = T(46), LeftHip = T(58), RightHip = T(26), LeftKnee = T(-64), RightKnee = T(-38) } },
+	mur = { T(8), 0.55, { Waist = T(-14, 0, 5), Neck = T(-40, 8, 18), LeftShoulder = T(12, 0, -16), RightShoulder = T(6, 0, 20), LeftElbow = T(10), RightElbow = T(18), LeftHip = T(84, 0, -16), RightHip = T(78, 0, 22), LeftKnee = T(-8), RightKnee = T(-20) } },
+}
+function CONFIG.pose(nom)
+	return table.clone(GISANTS[nom][3])
+end
+-- Où il reste, vu des pieds du chasseur (devant : -Z). Rend { nom, pose, ici, tour, tete }.
+function CONFIG.gisant(genre)
+	local nom = ({ tete = "flanc", devore = "cote", lancer = "mur" })[genre] or "cote"
+	local g = GISANTS[nom]
+	return { nom = nom, pose = g[3], ici = Vector3.new(genre == "tete" and -0.8 or 0.3, g[2], genre == "tete" and -4.6 or -4), tour = T(0, genre == "tete" and 34 or -28) * g[1], tete = genre == "tete" and CFrame.new(2.4, 0.95, -3.6) * T(0, 150, 74) or nil }
+end
+
 ---------------------------------------------------------------- La maison agrandie
 -- Tout se bâtit sur l'ancien plan (des pièces de 28 studs), puis s'étire d'un coup : 35 studs par pièce, moitié plus de sol. La façade ne bouge pas, la maison pousse vers le jardin et sur les côtés.
 -- Contre les murs et au milieu des pièces, rien ne change d'un cheveu ; seule une bande, entre les deux, s'allonge. Donc ni meuble déformé, ni jour derrière un tableau, ni marche qui manque.

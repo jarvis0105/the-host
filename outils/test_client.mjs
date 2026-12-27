@@ -14,13 +14,13 @@ if(ev){g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","prop
 try{g.joueur.SetAttribute("Poursuite",true);g.joueur.SetAttribute("Poursuite",undefined);console.log("ok poursuite")}catch(e){console.log("ERREUR poursuite",e.message)}}else console.log("pas d'evenement")
 try{const ch=()=>M.workspace.pr.CurrentCamera.pr.FieldOfView.toFixed(1);const a=ch();ev.ev.OnClientEvent.tirer("charge",pe);for(let i=0;i<30;i++)image(.033);console.log("vue pendant la charge :",a,"->",ch());ev.ev.OnClientEvent.tirer("sonne",1);for(let i=0;i<40;i++)image(.033);console.log("apres le mur :",ch())}catch(e){console.log("image",e.message.slice(0,200))}
 // Départ du convoi : la camionnette rejoint l'axe de la route, monte vers la crête, puis bascule derrière.
-try{const van=mk("Model","Fourgon",M.workspace);const de=new M.CF(new M.V(-17,0,-102)).mul(M.G.t.CFrame.Angles(0,-38*Math.PI/180,0));van.ecrit("WorldPivot",de);const c=mk("Part","Caisse",van);c.pr.CFrame=de;c.pr.Size=new M.V(6,5,11);c.pr.CanCollide=true;
+try{const van=mk("Model","Fourgon",M.workspace);const de=new M.CF(new M.V(-17,0,-130)).mul(M.G.t.CFrame.Angles(0,-38*Math.PI/180,0));van.ecrit("WorldPivot",de);const c=mk("Part","Caisse",van);c.pr.CFrame=de;c.pr.Size=new M.V(6,5,11);c.pr.CanCollide=true;
 let T0=100;M.G.t.os.clock=()=>T0;M.G.t.task.wait=d=>{T0+=d||.03;return d};M.game.GetService("RunService").lit("Heartbeat").Wait=()=>{T0+=.05};
 const vu=[];const pt=van.PivotTo;van.PivotTo=function(cf){vu.push(cf.p);return pt.call(this,cf)};
 ev.ev.OnClientEvent.tirer("depart",new M.T([[1,van]]),false,new M.T());
-const zs=vu.map(p=>p.Z),bas=Math.min(...zs),haut=Math.max(...vu.map(p=>p.Y));const crete=vu.find(p=>p.Z<-150);
+const zs=vu.map(p=>p.Z),bas=Math.min(...zs),haut=Math.max(...vu.map(p=>p.Y));const crete=vu.find(p=>p.Z<-182);
 console.log("depart :",vu.length,"images, z le plus loin",bas.toFixed(0),"hauteur max",haut.toFixed(1),"x sur la route",crete&&crete.X.toFixed(2),"retour",vu.length&&vu.at(-1).Z.toFixed(0));
-if(!(bas<-240&&Math.abs(haut-9)<.6&&crete&&Math.abs(crete.X)<.5))throw Error("trajet faux")}catch(e){console.log("ERREUR depart",e.message.slice(0,200),e.stack.split("\n").slice(1,7).join("|").slice(0,900))}
+if(!(bas<-268&&Math.abs(haut-9)<.6&&crete&&Math.abs(crete.X)<.5))throw Error("trajet faux")}catch(e){console.log("ERREUR depart",e.message.slice(0,200),e.stack.split("\n").slice(1,7).join("|").slice(0,900))}
 // Le chasseur arrivé en morceaux (Roblox n'envoie que ce qui est près) et aucun portrait : le secours joue le cri, puis le titre ; jamais plus long que ce que le serveur attend.
 {const V=M.V,CF=M.CF,p=mk("Model","Cerf",M.workspace),c=mk("Model","Corps",mk("Folder","Deguisement",p));
 const pose=(n,x,y,z,s)=>{const q=mk("Part",n,c);q.pr.Size=new V(...s);q.pr.CFrame=new CF(new V(x,y,z));q.pr.Position=q.pr.CFrame.p;q.pr.Transparency=0};

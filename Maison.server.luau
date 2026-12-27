@@ -3283,47 +3283,47 @@ function surTrou(joueur, trou)
 	bruit(joueur, CONFIG.PorteeBruit.tiroir)
 end
 
--- La mise à mort : le chasseur s'arrête le temps de la faire, et ce qu'il reste du raton retombe après. Jamais de sang : la tête roule, le corps vole, ou il n'en reste rien.
-function DEHORS.achever(joueur, h, hp, corps, genre, debout)
-	local m, copie, ou, sens = manche, corps and corps:Clone(), corps and corps:GetPivot(), hp and hp.CFrame.LookVector or -h.CFrame.LookVector
+-- La mise à mort : le chasseur s'arrête le temps de la faire, et le corps reste où il est tombé.
+function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
+	local m, copie = manche, corps and corps:Clone()
 	local duree = genre and CONFIG.DureeMises[genre] or 0
 	if genre then
-		m.occupe = os.clock() + duree
+		m.occupe = os.clock() + duree + 0.35
 		DEHORS.figer()
-		task.delay(duree + 0.05, function()
+		task.delay(duree + 0.4, function()
 			if manche == m and not m.finie then
 				DEHORS.figer()
 			end
 		end)
 		Partie.pose(m.proprio, "mort_" .. genre)
 		if m.proprio ~= joueur then
-			effetClient:FireClient(m.proprio, "prise", corps, genre, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"))
+			effetClient:FireClient(m.proprio, "prise", corps, genre, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"), fin)
 		end
 	end
-	task.delay(duree, function()
+	local vol = fin and fin[5]
+	if vol and fin[6] then -- le mur, au moment où il le touche : chez tout le monde
+		task.delay(duree - 0.14 + vol, function()
+			if manche == m then
+				effetClient:FireAllClients("fracas", fin[6], fin[7], fin[8])
+				jouerSon("chute", fin[6], 1)
+			end
+		end)
+	end
+	task.delay(duree + (vol and vol + 0.34 or 0), function()
 		if manche ~= m or not copie then
 			return
 		end
-		local ici = hp and hp.Parent and hp.Position + hp.CFrame.LookVector * 3 or h.Position
-		if genre then
-			ou, sens = CFrame.lookAlong(ici + V(0, 1.5, 0), hp.CFrame.LookVector), hp.CFrame.LookVector
+		if not genre then -- un accident, sans chasseur : il s'effondre sur place
+			local r = workspace:Raycast(h.Position, V(0, -9, 0))
+			fin = { CFrame.new(h.Position.X, (r and r.Position.Y or h.Position.Y - 3) + 0.72, h.Position.Z) * CFrame.Angles(0, math.random() * 6, math.pi / 2), "cote" }
 		end
-		if genre ~= "devore" then
-			local mou = corpsMou(copie, ou, m.maison.dossier, genre == "lancer" and sens * 74 + V(0, 26, 0) or genre and V(0, 4, 0) or sens * 26 + V(0, 24, 0), debout and 6 or nil)
-			if genre == "tete" then -- la tête part de son côté
-				local cou = mou:FindFirstChild("Head") and mou.Head:FindFirstChildWhichIsA("BallSocketConstraint", true)
-				for _, l in mou:GetDescendants() do
-					cou = cou or l:IsA("BallSocketConstraint") and (l.Attachment1 and l.Attachment1.Parent == mou:FindFirstChild("Head") or l.Attachment0 and l.Attachment0.Parent == mou:FindFirstChild("Head")) and l or nil
-				end
-				if cou then
-					cou:Destroy()
-					mou.Head.AssemblyLinearVelocity = sens * 12 + V(0, 18, 0)
-				end
-			end
-			jouerSon("bonk", ici, 1)
-			task.delay(genre == "lancer" and 0.6 or 0.2, jouerSon, "chute", ici, 1)
+		local mort = Economie.coucher(copie, fin, m.maison.dossier)
+		eclabousser((fin[3] and fin[1].Position:Lerp(fin[3].Position, 0.4) or fin[1].Position) + V(0, 1, 0), m.maison.dossier, genre and 0.62 or 0.4)
+		if debout then
+			task.delay(9, function()
+				mort:Destroy()
+			end)
 		end
-		eclat(ici + V(0, 2, 0), { rgb(150, 146, 160), rgb(238, 232, 212) }, 26, { taille = 0.4, vitesse = 9 }) -- des touffes de poils et des miettes d'os
 	end)
 end
 local function attraper(joueur)
@@ -3341,6 +3341,7 @@ local function attraper(joueur)
 	local h, corps, hp = racine(joueur), corpsDe(joueur), manche.proprio and racine(manche.proprio)
 	local choix = CONFIG.Mises[select(2, Partie.chasseur())]
 	local genre = hp and corps and h and (h.Position - hp.Position).Magnitude < 16 and choix[math.random(#choix)] or nil
+	local fin = genre and Economie.chute(genre, hp)
 	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, debout, genre) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
 	local cause = trahi and os.clock() - trahi[2] < 20 and CONFIG.Causes[trahi[1]]
 	if cause and type(joueur) ~= "table" then -- ce que le serveur a vraiment constaté, en une ligne, une fois l'image revenue
@@ -3350,13 +3351,13 @@ local function attraper(joueur)
 		-- Chacun crie à sa façon, et toute la maison l'entend, d'autant plus étouffé qu'on est loin (UI.mort). Puis le chasseur s'amuse, ou s'excuse.
 		for _, j in tousLesJoueurs() do
 			if j ~= joueur then
-				effetClient:FireClient(j, "mort", h.Position, joueur:GetAttribute("Classe"), select(2, Partie.chasseur()), genre, manche.proprio and manche.proprio.Character or nil, corps)
+				effetClient:FireClient(j, "mort", h.Position, joueur:GetAttribute("Classe"), select(2, Partie.chasseur()), genre, manche.proprio and manche.proprio.Character or nil, corps, fin)
 				if manche.intrus[j] and manche.intrus[j] ~= "parti" then
 					alerte({ j }, joueur.DisplayName .. (debout and " s'est fait prendre" or " ne reviendra pas"), OCRE, 2.4)
 				end
 			end
 		end
-		DEHORS.achever(joueur, h, hp, corps, genre, debout)
+		DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 	end
 	joueur:SetAttribute("Danger", 1)
 	if debout then
