@@ -509,8 +509,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 71808688873949, bouffon = 120942884190231, creature = 130325960796661,
 	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 100828699831988, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_noir = 71700954045859, pbr_mousse = 96289457659562, pbr_bordeaux = 74855099899051, pbr_nuit = 118352458672768, pbr_ocre = 136418621121249, pbr_os = 102607931451465, pbr_cuir = 97858729212573, pbr_cendre = 78483089695493, pbr_sarcelle = 92621613801238, pbr_brun = 75212127739605,
+	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 85342783690296, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
+	pbr_noir = 122595537068924, pbr_mousse = 130332333530727, pbr_bordeaux = 73295760176506, pbr_nuit = 100372305413104, pbr_ocre = 108527876387792, pbr_os = 93031643806079, pbr_cuir = 104050846966711, pbr_cendre = 117680299678540, pbr_sarcelle = 123616934935455, pbr_brun = 136755345784401,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
