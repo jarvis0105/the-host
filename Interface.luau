@@ -238,30 +238,16 @@ function UI.victoire(d, rang)
 	if not d.voleurs then
 		UI.graver(UI.texte(haut, d.chasseur, UDim2.fromOffset(1100, 28), UDim2.fromOffset(0, 106), 24), 2).TextColor3 = P.AMBRE
 	end
-	local function carte(x, large)
-		local f = UI.cadre(gui, { AnchorPoint = V2(x, 1), Position = UDim2.new(x, x == 0 and 40 or -40, 1, 170), Size = UDim2.fromOffset(large, 128), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12 })
-		UI.arrondir(f, 12, 3, P.NOIR)
-		UI.animer(f, 0.5, { Position = UDim2.new(x, x == 0 and 40 or -40, 1, d.fete and -96 or -34) }, Enum.EasingStyle.Quint)
-		return f
-	end
-	local pris = math.max(d.tous - d.tenus, 0)
-	local g = carte(0, math.max(250, 34 + d.tous * 64))
-	UI.gauche(UI.texte(g, pris == 0 and "Personne ne s'est fait prendre" or pris == 1 and "1 voleur attrapé" or pris .. " voleurs attrapés", UDim2.new(1, -36, 0, 22), UDim2.fromOffset(18, 14), 19, P.TEXTE))
-	for k = 1, d.tous do
-		local v = UI.cadre(g, { Position = UDim2.fromOffset(18 + (k - 1) * 64, 52), Size = UDim2.fromOffset(56, 56), BackgroundColor3 = k <= pris and P.NOIR or P.SURVOL, ClipsDescendants = true })
-		UI.arrondir(v, 8, 2, k <= pris and P.NOIR or P.VERT)
-		UI.image(v, "tete_survivant", UDim2.fromScale(1.15, 1.15), UDim2.fromScale(0.5, 0.6), nil, k <= pris and rgb(96, 92, 104) or nil)
-		if k <= pris then
-			UI.icone(v, "croix", 44, UDim2.fromScale(0.5, 0.5), nil, rgb(232, 44, 44))
-		end
-	end
-	local r = carte(1, 330)
-	UI.gauche(UI.texte(r, d.vip and "Ta récompense, x2 avec le VIP" or "Ta récompense", UDim2.fromOffset(290, 22), UDim2.fromOffset(18, 14), 19, P.TEXTE))
-	local somme = UI.gauche(UI.graver(UI.texte(r, "+0", UDim2.fromOffset(150, 48), UDim2.fromOffset(18, 42), 42), 2))
-	somme.TextColor3 = P.AMBRE
-	UI.icone(r, "piece", 46, UDim2.fromOffset(#tostring(d.gains) * 21 + 72, 66))
-	local note = UI.gauche(UI.texte(r, d.battu and "Record : " .. d.meilleur .. " pièces" or d.nuits and d.nuits > 0 and d.gagne and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or d.surnom or "", UDim2.fromOffset(294, 20), UDim2.fromOffset(18, 96), 16, (d.battu or d.gagne and d.nuits) and P.AMBRE or P.DOUX, UI.CORPS))
-	local compte = UI.graver(UI.texte(gui, "", UDim2.fromOffset(300, 34), UDim2.new(0.5, -150, 1, d.fete and -140 or -74), 28), 2)
+	-- Le gain, une seule ligne au bas de l'image : ni compte des morts, ni cadre (demande du créateur, 27 décembre 2026).
+	local pied = UI.cadre(gui, { AnchorPoint = V2(0.5, 1), Position = UDim2.new(0.5, 0, 1, d.fete and -104 or -30), Size = UDim2.fromOffset(620, 72), BackgroundTransparency = 1 })
+	UI.voile(gui, { AnchorPoint = V2(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 0, 0, d.fete and 250 or 170) }, -90, { { 0, 0.15 }, { 1, 1 } }).ZIndex = 0
+	local somme = UI.graver(UI.texte(pied, "+0", UDim2.fromOffset(300, 26), UDim2.fromOffset(136, 0), 22), 1.4)
+	somme.TextColor3, somme.TextXAlignment = P.AMBRE, Enum.TextXAlignment.Right
+	UI.icone(pied, "piece", 24, UDim2.fromOffset(454, 13))
+	somme.Size, somme.Position = UDim2.fromOffset(200, 32), UDim2.fromOffset(236, -3)
+	local note = UI.texte(pied, d.battu and "Record : " .. d.meilleur .. " pièces" or d.nuits and d.nuits > 0 and d.gagne and "Nuit " .. d.nuits + 1 .. " : +" .. math.round(CONFIG.Nuits.bonus * 100) * math.min(d.nuits, CONFIG.Nuits.max) .. " %" or d.surnom or "", UDim2.fromOffset(620, 20), UDim2.fromOffset(0, 32), 17, P.DOUX, UI.CORPS)
+	local compte = UI.graver(UI.texte(gui, "", UDim2.fromOffset(160, 20), UDim2.new(1, -190, 1, d.fete and -100 or -44), 17, P.DOUX, UI.CORPS), 1.2)
+	compte.TextColor3, compte.TextXAlignment = P.DOUX, Enum.TextXAlignment.Right
 	local ouvert = true
 	local function fermer()
 		if ouvert then
@@ -286,9 +272,9 @@ function UI.victoire(d, rang)
 	end)
 	task.spawn(function() -- puis ce qu'il manque pour le rang suivant
 		local q = rang and rang()
-		if q and r.Parent then
+		if q and note.Parent then
 			task.wait(2.4)
-			if r.Parent then
+			if note.Parent then
 				note.Text, note.TextColor3 = q[1], q[3] and P.AMBRE or P.DOUX
 				if q[3] then
 					UI.son(93529351909119, 0.8, 1.2)

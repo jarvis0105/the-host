@@ -4026,12 +4026,12 @@ local function jouerManche(joueurs, rng, maison)
 				moi = moi or x:sub(1, #j.DisplayName + 3) == j.DisplayName .. " : " and x:sub(#j.DisplayName + 4) or nil
 			end
 			bilans[j] = { -- une ligne posée sur l'image pendant quelques secondes (UI.resultat) : ni écran, ni bouton
-				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "Personne n'est sorti" or #survivants == 1 and "Un voleur s'est enfui" or #survivants .. " voleurs se sont enfuis") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
+				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "La nuit est à toi" or "Ils t'ont échappé") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
 				gagne = gagne,
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
 				butin = j ~= proprio and #bande > 1 and "Pièces : " .. argent .. ", dont " .. (parts[j] or 0) .. " à toi" or "Pièces : " .. argent,
 				gains = gains, surnom = moi,
-				voleurs = intrusGagnent, chasseur = proprio and type(proprio) ~= "table" and proprio.DisplayName or Partie.chasseur().nom, qui = select(2, Partie.chasseur()), tous = #manche.ordre, tenus = #survivants, fete = false,
+				voleurs = intrusGagnent, chasseur = proprio and type(proprio) ~= "table" and proprio.DisplayName or Partie.chasseur().nom, qui = select(2, Partie.chasseur()), fete = false,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
 			if j ~= proprio and not vide then

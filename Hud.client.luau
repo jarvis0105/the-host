@@ -98,8 +98,8 @@ end
 local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MARGE - 18), Vector2.new(0.5, 0))
 local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0))
 temps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium) -- haute et étroite, comme un vrai compte à rebours
-local etatBande, etat = bande(haut, "Partie en cours", 13, UDim2.new(0.5, 0, 0, 55), Vector2.new(0.5, 0), GRIS)
-local _, debouts = bande(haut, "", 17, UDim2.new(0.5, 0, 0, 76), Vector2.new(0.5, 0), H.ROUGE)
+local etatBande, etat = bande(haut, "Partie en cours", 16, UDim2.new(0.5, 0, 0, 54), Vector2.new(0.5, 0), GRIS)
+local _, debouts = bande(haut, "", 20, UDim2.new(0.5, 0, 0, 78), Vector2.new(0.5, 0), H.ROUGE)
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
 UI.voile(objectif, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 2), ZIndex = 0 }, 0, { { 0, 1 }, { 0.5, 0.74 }, { 1, 1 } }) -- un fondu, pas une plaque : lisible même devant un néon
@@ -795,7 +795,12 @@ do
 		titre.TextColor3 = P.ROUGE
 		bond(titre, 1.25)
 		local perdu = joueur:GetAttribute("Perdu") or 0
-		UI.graver(UI.texte(droite, perdu > 0 and "Tu as laissé tomber " .. perdu .. " pièces" or "Tes poches étaient vides", UDim2.fromOffset(520, 26), UDim2.fromOffset(0, 270), 22), 1.6)
+		local laisse = cadre(droite, { Position = UDim2.fromOffset(80, 258), Size = UDim2.fromOffset(360, 44), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45 }) -- toujours la même ligne, à la même place
+		arrondir(laisse, 8, 0)
+		if perdu > 0 then
+			UI.icone(laisse, "piece", 32, UDim2.fromOffset(28, 22))
+		end
+		UI.graver(UI.texte(laisse, perdu > 0 and perdu .. " pièces laissées au sol" or "Tes poches étaient vides", UDim2.new(1, perdu > 0 and -62 or -20, 0, 26), UDim2.fromOffset(perdu > 0 and 50 or 10, 9), 22), 1.6)
 		local piste = cadre(droite, { Position = UDim2.fromOffset(80, 320), Size = UDim2.fromOffset(360, 8), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.4 })
 		arrondir(piste, 4, 0)
 		local barre = cadre(piste, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = BLANC })
@@ -806,7 +811,7 @@ do
 		b.Modal = true -- en partie, la souris est prise par la vue : l'écran la rend
 		UI.touche(b, "R", UDim2.new(1, -40, 0.5, -3), nil, 32)
 		local n = joueur:GetAttribute("Reserve") or 1
-		local compte = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 24), UDim2.fromOffset(0, 440), 20), 1.6)
+		local compte = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 26), UDim2.fromOffset(0, 438), 22), 1.6)
 		local x = UI.bouton(droite, "Continuer en fantôme", UI.V.GRIS, UDim2.fromOffset(300, 54), UDim2.fromOffset(110, 490), function()
 			repondre("fantome")
 		end)
@@ -851,8 +856,8 @@ do
 				local v = cadre(liste, { Position = UDim2.fromOffset(0, k * 58), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = vif and P.DOUX or P.CARTE, ClipsDescendants = true })
 				arrondir(v, 8, 2, vif and P.VERT or P.NOIR)
 				UI.image(v, "tete_survivant", UDim2.fromScale(1.15, 1.15), UDim2.fromScale(0.5, 0.6), nil, not vif and UI.rgb(110, 108, 124) or nil)
-				gauche(UI.graver(UI.texte(liste, moi and "Toi" or q.DisplayName, UDim2.fromOffset(160, 20), UDim2.fromOffset(58, k * 58 + 3), 18)))
-				gauche(UI.graver(UI.texte(liste, moi and "Fantôme" or vif and "En vie" or "Mort", UDim2.fromOffset(160, 18), UDim2.fromOffset(58, k * 58 + 26), 15))).TextColor3 = teinte
+				gauche(UI.graver(UI.texte(liste, moi and "Toi" or q.DisplayName, UDim2.fromOffset(160, 22), UDim2.fromOffset(58, k * 58 + 1), 20)))
+				gauche(UI.graver(UI.texte(liste, moi and "Fantôme" or vif and "En vie" or "Mort", UDim2.fromOffset(160, 20), UDim2.fromOffset(58, k * 58 + 25), 17))).TextColor3 = teinte
 				k += 1
 			end
 		end

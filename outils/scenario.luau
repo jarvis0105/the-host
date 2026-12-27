@@ -1225,7 +1225,7 @@ do
 	local a, b, d = bilans[A], bilans[B], bilans[D]
 	assert(a.titre == "Tu as tenu" and a.gagne and a.camp == "raton", "Ana : " .. a.titre)
 	assert(b.titre == "Les autres sont sortis sans toi" and not b.gagne, "Bob : " .. b.titre)
-	assert(d.titre == "Un voleur s'est enfui" and not d.gagne, "Dan : " .. d.titre)
+	assert(d.titre == "Ils t'ont échappé" and not d.gagne, "Dan : " .. d.titre)
 	local gagne, attendu = etat[A].pieces.Value - avantA, (prix + CONFIG.Gains.Victoire + CONFIG.Gains.Dernier + CONFIG.Gains.Intact)
 	assert(gagne >= attendu and (gagne - attendu) % 10 == 0, "pièces d'Ana : " .. gagne .. " au lieu de " .. attendu) -- en plus : un succès, et selon le jour une quête
 	assert(a.meilleur == prix and etat[A].faits.record == prix and A:GetAttribute("Record") == prix, "son record")
@@ -1351,7 +1351,7 @@ do
 	end)
 	jouerManche({ D }, r, mz)
 	effetClient.FireClient = avant
-	assert(bilan and bilan.gagne and bilan.titre == "Personne n'est sorti", "il gagne : " .. tostring(bilan and bilan.titre))
+	assert(bilan and bilan.gagne and bilan.titre == "La nuit est à toi", "il gagne : " .. tostring(bilan and bilan.titre))
 	etat[D].preference = "auto"
 	print("20. seul, en chasseur : bon")
 end

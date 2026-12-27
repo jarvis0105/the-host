@@ -295,7 +295,7 @@ local RAYONS = {
 	{ "tenues", "Tenues", "tete_survivant", { "skins", "chapeaux", "accessoires" } },
 	{ "chasseur", "Chasseur", "tete_cerf", { "chasseur" } },
 	{ "caisses", "Caisses", "coffre2", {} },
-	{ "emotes", "Emotes", "danse", { "emotes", "animations" } },
+	{ "emotes", "Émotes", "danse", { "emotes", "animations" } },
 	{ "extras", "Extras", "patte", { "compagnons", "effets", "pratique" } },
 	{ "pieces", "Pièces", "piece", {} },
 }
@@ -325,8 +325,8 @@ local function dessiner(f, a, tourne)
 	elseif a.animal then
 		UI.objet(f, a, taille, UDim2.new(), tourne)
 	elseif a.slot == "emote" then
-		UI.image(f, "tete_survivant", UDim2.fromScale(0.94, 0.94), UDim2.fromScale(0.5, 0.52))
-		UI.icone(f, "danse", 44, UDim2.new(0.5, 74, 0, 34))
+		UI.image(f, "tete_" .. (a.visage == "Calme" and "survivant" or a.visage:lower()), UDim2.fromScale(0.96, 0.96), UDim2.fromScale(0.44, 0.54)) -- son expression, et ce qu'il fait
+		UI.icone(f, a.dessin, 52, UDim2.new(0.5, 78, 0, 40))
 	else
 		UI.icone(f, dessinDe(a), math.clamp(t * 0.62, 84, 170), UDim2.fromScale(0.5, 0.5), nil, a.couleur)
 	end
@@ -336,17 +336,17 @@ local function vitrine(parent, taille, position, d)
 	local f = cadre(parent, { Size = taille, Position = position, BackgroundColor3 = d.teinte })
 	arrondir(f, 12, 3, P.NOIR)
 	UI.eclairer(f, d.teinte)
-	local vue = cadre(f, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -118), BackgroundTransparency = 1 })
+	local vue = cadre(f, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -138), BackgroundTransparency = 1 })
 	d.dessiner(vue)
-	UI.graver(texte(f, d.nom, UDim2.new(1, -20, 0, 30), UDim2.new(0, 10, 1, -110), 25), 2).ZIndex = 3
+	UI.graver(texte(f, d.nom, UDim2.new(1, -16, 0, 32), UDim2.new(0, 8, 1, -134), 27), 2).ZIndex = 3
 	if d.sous then
-		local s = UI.graver(petit(f, d.sous, UDim2.new(1, -20, 0, 20), UDim2.new(0, 10, 1, -80), 15, P.TEXTE), 1.2)
+		local s = UI.graver(petit(f, d.sous, UDim2.new(1, -24, 0, 36), UDim2.new(0, 12, 1, -97), 17, P.TEXTE), 1.4)
 		s.FontFace, s.ZIndex = UI.CORPS, 3
 	end
 	if d.coin then
 		local c = cadre(f, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 8), Size = UDim2.fromOffset(#d.coin[1] * 8 + 20, 24), BackgroundColor3 = d.coin[2] or P.NOIR, BackgroundTransparency = d.coin[2] and 0 or 0.25, ZIndex = 4 })
 		arrondir(c, 6, 0)
-		UI.graver(texte(c, d.coin[1], UDim2.new(1, -10, 0.72, 0), UDim2.new(0, 5, 0.14, 0), 14)).ZIndex = 5
+		UI.graver(texte(c, d.coin[1], UDim2.new(1, -8, 0.88, 0), UDim2.new(0, 4, 0.06, 0), 16)).ZIndex = 5
 	end
 	return f
 end
@@ -375,13 +375,13 @@ local function onglets(p, liste, actuel, teinte, surChoix, depart)
 	local rang = {}
 	for k, o in liste do
 		local ici = o[1] == actuel
-		local large = 78 + #o[2]:gsub("[\128-\191]", "") * 9
+		local large = 80 + #o[2]:gsub("[\128-\191]", "") * 10
 		local b = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(x, -58), Size = UDim2.fromOffset(large, 46), BackgroundColor3 = ici and teinte:Lerp(P.FOND, 0.68) or P.CARTE, BackgroundTransparency = ici and 0 or 1 })
 		arrondir(b, 8, 0)
 		if not UI.image(b, o[3], UDim2.fromOffset(32, 32), UDim2.fromOffset(24, 22)) then
 			UI.icone(b, o[3], 27, UDim2.fromOffset(24, 22))
 		end
-		gauche(texte(b, o[2], UDim2.new(1, -72, 0, 24), UDim2.fromOffset(46, 10), 18, ici and P.TEXTE or P.DOUX))
+		gauche(texte(b, o[2], UDim2.new(1, -74, 0, 26), UDim2.fromOffset(46, 9), 20, ici and P.TEXTE or P.DOUX))
 		UI.touche(b, tostring(k), UDim2.new(1, -16, 0, 22))
 		if ici then
 			cadre(b, { Position = UDim2.new(0, 4, 1, -3), Size = UDim2.new(1, -8, 0, 3), BackgroundColor3 = teinte })
@@ -501,12 +501,12 @@ local function carteCaisse(p, taille, position, k, i)
 	local f = vitrine(p, taille, position, { teinte = r[2], nom = c.nom, sous = reste and "Jamais ce que tu as déjà" or "Tu as déjà tout ce qu'elle contient", dessiner = function(vue)
 		UI.image(vue, c.image, UDim2.new(0.92, 0, 0, 226), UDim2.new(0.5, 0, 0, 124))
 		for n, m in mots do -- les vraies chances, avant d'acheter : Roblox l'exige, et c'est normal
-			local y = 258 + (n - 1) * 30
+			local y = 244 + (n - 1) * 30
 			local l = cadre(vue, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, y), Size = UDim2.new(1, -36, 0, 26), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.4 })
 			arrondir(l, 6, 0)
 			arrondir(cadre(l, { Position = UDim2.fromOffset(8, 7), Size = UDim2.fromOffset(12, 12), BackgroundColor3 = m[3]:Lerp(C.BLANC, 0.25) }), 6, 0)
-			gauche(texte(l, m[1], UDim2.new(0.6, 0, 0, 18), UDim2.fromOffset(28, 4), 15))
-			local pc = texte(l, (string.format("%.1f", m[2]):gsub("%.0$", ""):gsub("%.", ",")) .. " %", UDim2.new(0.3, 0, 0, 18), UDim2.new(0.7, -10, 0, 4), 16)
+			gauche(texte(l, m[1], UDim2.new(0.6, 0, 0, 21), UDim2.fromOffset(28, 3), 18))
+			local pc = texte(l, (string.format("%.1f", m[2]):gsub("%.0$", ""):gsub("%.", ",")) .. " %", UDim2.new(0.3, 0, 0, 21), UDim2.new(0.7, -10, 0, 3), 18)
 			pc.TextXAlignment = Enum.TextXAlignment.Right
 		end
 	end })
@@ -520,7 +520,7 @@ end
 local function carteTicket(p, taille, position, i)
 	local a = Catalogue.ParId.ticket
 	local n = i.stock.ticket or 0
-	local f = vitrine(p, taille, position, { teinte = ROUGE, nom = "Être le chasseur", sous = "Tu joues le monstre à la prochaine partie", dessiner = image("tete_cerf", 1.04), coin = n > 0 and { "En réserve : " .. n .. " / 3" } or nil })
+	local f = vitrine(p, taille, position, { teinte = ROUGE, nom = "Être le chasseur", sous = "Tu joues le chasseur à la prochaine partie", dessiner = image("tete_cerf", 1.04), coin = n > 0 and { "En réserve : " .. n .. " / 3" } or nil })
 	auBas(f, nil, nil, acheter(a, i, "boutique"), nil, a.prix)
 	return f
 end
@@ -689,13 +689,42 @@ pages.inventaire = { "Inventaire", function(p)
 			mot.TextColor3 = porte and P.VERT or P.TEXTE
 		end
 	end
-	local total_ = math.max(8, math.ceil(#miens / 4) * 4)
-	for k = 1, total_ do -- des cases vides jusqu'à deux rangs pleins : on voit ce qu'il reste à trouver
-		local a = miens[k]
+	-- Pas de case vide : ce qui reste à trouver prend la place, éteint, avec son prix. Un clic y mène.
+	local afaire = {}
+	for _, a in Catalogue.Articles do
+		if dansRayon(a, r) and vendable(a, i) and a.prix and not a.conso and not i.possede[a.id] then
+			table.insert(afaire, a)
+		end
+	end
+	table.sort(afaire, function(a, b)
+		return a.prix < b.prix
+	end)
+	local n = #miens
+	for k = 1, math.min(#afaire, math.max(8 - n, (4 - n % 4) % 4)) do
+		table.insert(miens, afaire[k])
+	end
+	for k, a in miens do
 		local place, haut = UDim2.fromOffset(4 + (k - 1) % 4 * 181, 4 + (k - 1) // 4 * 250), (k - 1) // 4 * 250
-		if not a then
-			local vide = cadre(s, { Position = place, Size = UDim2.fromOffset(168, 238), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.72 })
-			arrondir(vide, 10, 2, P.SURVOL)
+		if k > n then
+			local f = cadre(s, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = place, Size = UDim2.fromOffset(168, 238), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45 })
+			arrondir(f, 10, 2, P.SURVOL)
+			survoler(f, P.NOIR)
+			local vue = cadre(f, { Position = UDim2.fromOffset(14, 16), Size = UDim2.new(1, -28, 1, -94), BackgroundTransparency = 1 })
+			ajouter(haut, function()
+				if vue.Parent then
+					dessiner(vue, a)
+				end
+			end)
+			cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.45, ZIndex = 2 })
+			texte(f, a.nom, UDim2.new(1, -8, 0, 26), UDim2.new(0, 4, 1, -70), 20, P.DOUX).ZIndex = 3
+			local prix = texte(f, tostring(a.prix), UDim2.fromOffset(70, 26), UDim2.new(0.5, -46, 1, -38), 21, P.AMBRE)
+			prix.TextXAlignment, prix.ZIndex = Enum.TextXAlignment.Right, 3
+			UI.icone(f, "piece", 24, UDim2.new(0.5, 42, 1, -24)).ZIndex = 3
+			f.Activated:Connect(function()
+				UI.son(88442833509532, 0.5)
+				rayonOuvert.boutique = ici
+				ouvrir("boutique")
+			end)
 			continue
 		end
 		local rarete = Catalogue.rarete(a)
@@ -709,7 +738,7 @@ pages.inventaire = { "Inventaire", function(p)
 				dessiner(vue, a)
 			end
 		end)
-		UI.graver(texte(f, a.nom, UDim2.new(1, -12, 0, 24), UDim2.new(0, 6, 1, -36), 17), 1.8).ZIndex = 3
+		UI.graver(texte(f, a.nom, UDim2.new(1, -8, 0, 28), UDim2.new(0, 4, 1, -38), 21), 1.8).ZIndex = 3
 		if a.slot and i.equipe[a.slot] == a.id then
 			local b = cadre(f, { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(56, 24), BackgroundColor3 = UI.V.VERT, ZIndex = 4 })
 			arrondir(b, 5, 2, P.NOIR)
@@ -720,8 +749,8 @@ pages.inventaire = { "Inventaire", function(p)
 			montrer(a)
 		end)
 	end
-	fini(math.ceil(total_ / 4) * 250 + 4)
-	local a = table.find(miens, Catalogue.ParId[choisi[ici] or ""]) and Catalogue.ParId[choisi[ici]] or miens[1]
+	fini(math.ceil(#miens / 4) * 250 + 4)
+	local a = table.find(miens, Catalogue.ParId[choisi[ici] or ""]) and Catalogue.ParId[choisi[ici]] or n > 0 and miens[1] or nil
 	if a then
 		montrer(a)
 	else -- rien encore : où en trouver
@@ -880,13 +909,13 @@ pages.quetes = { "Tâches", function(p)
 		arrondir(f, 10, 2, fini and not q.pris and P.VERT or P.NOIR)
 		arrondir(cadre(f, { Position = UDim2.fromOffset(12, 12), Size = UDim2.fromOffset(52, 52), BackgroundColor3 = fini and UI.V.VERT:Lerp(P.NOIR, 0.35) or P.FOND }), 8, 2, P.NOIR)
 		icone(f, fini and "h_coche" or q.icone, 32, UDim2.fromOffset(38, 38), nil, P.TEXTE, P.FOND)
-		UI.graver(gauche(texte(f, q.texte, UDim2.fromOffset(440, 26), UDim2.fromOffset(82, 12), 20, q.pris and P.DOUX or P.TEXTE)))
-		local compte = texte(f, q.fait .. " / " .. q.but, UDim2.fromOffset(110, 22), UDim2.fromOffset(530, 15), 17, fini and P.VERT or P.TEXTE)
+		UI.graver(gauche(texte(f, q.texte, UDim2.fromOffset(470, 28), UDim2.fromOffset(82, 11), 23, q.pris and P.DOUX or P.TEXTE)))
+		local compte = texte(f, q.fait .. " / " .. q.but, UDim2.fromOffset(100, 24), UDim2.fromOffset(540, 14), 20, fini and P.VERT or P.TEXTE)
 		compte.TextXAlignment = Enum.TextXAlignment.Right
 		local _, fond = UI.jauge(f, UDim2.fromOffset(82, 46), UDim2.fromOffset(558, 13), q.fait / q.but, P.VERT)
 		fond.BackgroundColor3 = P.NOIR
 		if q.pris then
-			gauche(texte(f, "Encaissée", UDim2.fromOffset(120, 26), UDim2.fromOffset(700, 25), 19, P.VERT))
+			gauche(texte(f, "Encaissée", UDim2.fromOffset(130, 28), UDim2.fromOffset(690, 24), 22, P.VERT))
 		elseif fini then
 			local b = bouton(f, "Prendre +" .. q.pieces, UI.V.VERT, UDim2.fromOffset(160, 48), UDim2.fromOffset(666, 14), function()
 				action:FireServer("prendre", k)
@@ -902,7 +931,7 @@ pages.quetes = { "Tâches", function(p)
 		end
 	end
 	local reste = 86400 - os.time() % 86400
-	gauche(texte(p, i.charge and "Nouvelle liste dans " .. reste // 3600 .. " h " .. reste // 60 % 60 or "Ta sauvegarde se charge…", UDim2.fromOffset(280, 24), UDim2.fromOffset(4, 458), 17, P.DOUX, UI.CORPS))
+	gauche(texte(p, i.charge and "Nouvelle liste dans " .. reste // 3600 .. " h " .. reste // 60 % 60 or "Ta sauvegarde se charge…", UDim2.fromOffset(280, 26), UDim2.fromOffset(4, 457), 20, P.DOUX, UI.CORPS))
 	if not i.change then
 		local b, mot = bouton(p, "Changer la liste   " .. CONFIG.NouvelleListe, UI.V.BLEU, UDim2.fromOffset(260, 50), UDim2.fromOffset(290, 446), function()
 			action:FireServer("liste")
@@ -1426,7 +1455,7 @@ local function outil(k, mot, dessin, surClic)
 	b.Activated:Connect(surClic)
 	return b
 end
-outil(1, "Emotes", "danse", function()
+outil(1, "Émotes", "danse", function()
 	UI.roue(true)
 end)
 local voixBouton = outil(2, "Chat vocal", "h_micro", function() -- point vert : on t'entend ; gris : coupé ou absent

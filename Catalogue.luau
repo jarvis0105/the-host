@@ -1453,7 +1453,7 @@ local function fleurs() -- un sac à dos bleu semé de fleurs, sangles violettes
 	return l
 end
 
-C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "effets", "Effets, titres" }, { "emotes", "Emotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
+C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "effets", "Effets, titres" }, { "emotes", "Émotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
 
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 -- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
@@ -1483,11 +1483,11 @@ C.Articles = {
 	{ id = "pelage_renard", queue = true, onglet = "skins", nom = "Renard", prix = 650, slot = "pelage", couleur = rgb(234, 112, 34), clair = 0.15, ventre = rgb(255, 246, 232), nuit = rgb(48, 32, 32), costume = renard, effet = "Rusé, donc à sa place" },
 	{ id = "pelage_panda", onglet = "skins", nom = "Panda roux", prix = 800, slot = "pelage", couleur = rgb(182, 68, 30), clair = 0.12, ventre = rgb(255, 240, 220), nuit = rgb(56, 30, 32), costume = panda, effet = "Avec sa tige de bambou" },
 	{ id = "pelage_neon", onglet = "skins", nom = "Bandit néon", prix = 1500, slot = "pelage", couleur = rgb(40, 38, 58), clair = 0.12, ventre = rgb(58, 54, 84), nuit = rgb(24, 22, 34), costume = neon, effet = "Ses tubes s'éteignent en partie" },
-	{ id = "cerf_cendre", onglet = "chasseur", nom = "Cerf de cendre", prix = 350, slot = "cerf", couleur = rgb(84, 82, 92), chemise = rgb(52, 58, 74), effet = "Quand tu es le cerf" },
-	{ id = "cerf_vert", onglet = "chasseur", nom = "Bûcheron vert", prix = 200, slot = "cerf", couleur = rgb(92, 58, 42), chemise = rgb(22, 92, 40), effet = "Quand tu es le cerf" },
-	{ id = "cerf_blanc", onglet = "chasseur", nom = "Cerf blanc", prix = 700, slot = "cerf", couleur = rgb(214, 208, 214), chemise = rgb(96, 30, 130), yeux = rgb(190, 110, 255), effet = "Quand tu es le cerf" },
-	{ id = "cerf_noel", onglet = "chasseur", nom = "Rodolf", prix = 600, slot = "cerf", nez = true, couleur = rgb(124, 82, 52), chemise = rgb(30, 92, 56), costume = renne, effet = "Quand tu es le cerf : joyeux Noël" },
-	{ id = "cerf_hante", onglet = "chasseur", nom = "Bûcheron hanté", prix = 1200, slot = "cerf", couleur = rgb(74, 68, 62), chemise = rgb(118, 62, 44), costume = hante, ramure = true, yeux = rgb(196, 255, 226), effet = "Quand tu es le cerf : il ne cligne jamais" },
+	{ id = "cerf_cendre", onglet = "chasseur", nom = "Cerf de cendre", prix = 350, slot = "cerf", couleur = rgb(84, 82, 92), chemise = rgb(52, 58, 74), effet = "Il sort tout droit du foyer" },
+	{ id = "cerf_vert", onglet = "chasseur", nom = "Bûcheron vert", prix = 200, slot = "cerf", couleur = rgb(92, 58, 42), chemise = rgb(22, 92, 40), effet = "La chemise, au moins, est propre" },
+	{ id = "cerf_blanc", onglet = "chasseur", nom = "Cerf blanc", prix = 700, slot = "cerf", couleur = rgb(214, 208, 214), chemise = rgb(96, 30, 130), yeux = rgb(190, 110, 255), effet = "Rare, pâle et de mauvaise humeur" },
+	{ id = "cerf_noel", onglet = "chasseur", nom = "Rodolf", prix = 600, slot = "cerf", nez = true, couleur = rgb(124, 82, 52), chemise = rgb(30, 92, 56), costume = renne, effet = "Joyeux Noël. Cours." },
+	{ id = "cerf_hante", onglet = "chasseur", nom = "Bûcheron hanté", prix = 1200, slot = "cerf", couleur = rgb(74, 68, 62), chemise = rgb(118, 62, 44), costume = hante, ramure = true, yeux = rgb(196, 255, 226), effet = "Il ne cligne jamais" },
 	{ id = "cerf_demon", onglet = "chasseur", nom = "Cerf des braises", passe = "fourrures", slot = "cerf", couleur = rgb(34, 24, 28), chemise = rgb(214, 74, 16), yeux = rgb(255, 36, 8), effet = "Avec la Garde-robe" },
 
 	{ id = "chapeau_haut", onglet = "chapeaux", nom = "Haut-de-forme", prix = 150, slot = "tete", partout = true, costume = hautdeforme, effet = "Sur ta tête, partout" },
@@ -1524,19 +1524,19 @@ C.Articles = {
 	{ id = "bois_guirlande", onglet = "accessoires", nom = "Guirlande abîmée", prix = 250, slot = "coiffe", costume = guirlande, dessin = "ampoule", effet = "Dans les bois du cerf" },
 	{ id = "bois_noel", onglet = "accessoires", nom = "Bonnet de Noël", prix = 350, slot = "coiffe", costume = noel, dessin = "noel", effet = "Sur la tête du cerf" },
 	-- Le rayon du chasseur. arme : `piece` est son nom dans modeles/monstres/armes.glb. cri : { son, volume, vitesse }. empreinte : { couleur, matière, combien d'éclats }. Rien de tout cela ne change la portée, la force ni le bruit.
-	{ id = "bouffon_nuit", onglet = "chasseur", nom = "Bouffon de minuit", prix = 800, slot = "bouffon", couleur = rgb(35, 64, 124), effet = "Quand tu es le Bouffon, au château" },
-	{ id = "bouffon_or", onglet = "chasseur", nom = "Bouffon du trésor", prix = 1400, slot = "bouffon", couleur = rgb(184, 136, 42), effet = "Quand tu es le Bouffon : il a tout dépensé en tissu" },
+	{ id = "bouffon_nuit", onglet = "chasseur", nom = "Bouffon de minuit", prix = 800, slot = "bouffon", couleur = rgb(35, 64, 124), effet = "Il porte la nuit sur lui" },
+	{ id = "bouffon_or", onglet = "chasseur", nom = "Bouffon du trésor", prix = 1400, slot = "bouffon", couleur = rgb(184, 136, 42), effet = "Il a tout dépensé en tissu" },
 	{ id = "poele", onglet = "chasseur", nom = "Poêle en fonte", prix = 300, slot = "arme", piece = "Poele", effet = "Remplace ton arme. La Créature garde ses griffes" },
 	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Il ne manquait plus que la balle" },
 	{ id = "arme_panneau", onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", dessin = "panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
 	{ id = "arme_guitare", onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", dessin = "guitare", effet = "Le dernier concert s'est mal fini" },
-	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "megaphone", effet = "Il se réveille, il souffle, il tue l'ambiance" },
-	{ id = "cri_camion", onglet = "chasseur", nom = "Cri : dix-huit roues", prix = 400, slot = "cri", son = { 9114075649, 1.5, 0.85 }, dessin = "megaphone", effet = "Un klaxon, et il n'a pas de camion" },
+	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "confettis", effet = "Il se réveille, il souffle, il tue l'ambiance" },
+	{ id = "cri_camion", onglet = "chasseur", nom = "Cri : dix-huit roues", prix = 400, slot = "cri", son = { 9114075649, 1.5, 0.85 }, dessin = "camion", effet = "Un klaxon, et il n'a pas de camion" },
 	{ id = "cri_elephant", onglet = "chasseur", nom = "Cri : éléphant", prix = 500, slot = "cri", son = { 9114300941, 2.4, 0.75 }, dessin = "megaphone", effet = "Personne ne sait d'où ça sort" },
-	{ id = "cri_brume", onglet = "chasseur", nom = "Cri : corne de brume", prix = 700, slot = "cri", son = { 9119077419, 1.3, 0.8 }, dessin = "megaphone", effet = "Toute la maison vibre" },
-	{ id = "pas_feuilles", onglet = "chasseur", nom = "Pas : feuilles mortes", prix = 250, slot = "empreinte", trace = { rgb(150, 84, 34), M.Fabric, 4 }, dessin = "patte", effet = "Il traîne la forêt derrière lui" },
+	{ id = "cri_brume", onglet = "chasseur", nom = "Cri : corne de brume", prix = 700, slot = "cri", son = { 9119077419, 1.3, 0.8 }, dessin = "note", effet = "Toute la maison vibre" },
+	{ id = "pas_feuilles", onglet = "chasseur", nom = "Pas : feuilles mortes", prix = 250, slot = "empreinte", trace = { rgb(150, 84, 34), M.Fabric, 4 }, dessin = "feuille", effet = "Il traîne la forêt derrière lui" },
 	{ id = "pas_sang", onglet = "chasseur", nom = "Pas : semelles rouges", prix = 450, slot = "empreinte", trace = { rgb(120, 8, 14), M.SmoothPlastic, 1 }, dessin = "patte", effet = "Du jus de tomate. Sans doute" },
-	{ id = "pas_braises", onglet = "chasseur", nom = "Pas : braises", prix = 800, slot = "empreinte", trace = { rgb(255, 96, 20), M.Neon, 5 }, dessin = "patte", effet = "Le parquet n'a rien demandé" },
+	{ id = "pas_braises", onglet = "chasseur", nom = "Pas : braises", prix = 800, slot = "empreinte", trace = { rgb(255, 96, 20), M.Neon, 5 }, dessin = "flamme", effet = "Le parquet n'a rien demandé" },
 
 	{ id = "sac_jute", reserve = true, onglet = "sacs", nom = "Butin de ferme", prix = 180, slot = "sac", couleur = rgb(190, 158, 108), motif = jute, effet = "Toile de jute et bretelles de cuir" },
 	{ id = "sac_explorateur", reserve = true, onglet = "sacs", nom = "Sac de survie", prix = 380, slot = "sac", couleur = rgb(78, 74, 50), motif = paquetage, effet = "Gourde vide, couverture râpée" },
@@ -1547,40 +1547,40 @@ C.Articles = {
 	{ id = "sac_violet", reserve = true, onglet = "sacs", nom = "Sac violet", prix = 200, slot = "sac", couleur = rgb(140, 60, 220), motif = velours, effet = "Une bourse de velours, taille voleur" },
 	{ id = "sac_or", reserve = true, onglet = "sacs", nom = "Sac doré", prix = 500, slot = "sac", couleur = rgb(240, 184, 60), matiere = Enum.Material.Metal, motif = lingots, effet = "Discrétion zéro" },
 
-	{ id = "emote_salut", onglet = "emotes", nom = "Coucou", prix = 80, slot = "emote", anim = 507770239, effet = "Touche B" },
-	{ id = "emote_rire", onglet = "emotes", nom = "Fou rire", prix = 120, slot = "emote", anim = 507770818, effet = "Touche B" },
-	{ id = "emote_hourra", onglet = "emotes", nom = "Hourra", prix = 120, slot = "emote", anim = 507770677, effet = "Touche B" },
-	{ id = "emote_montre", onglet = "emotes", nom = "C'est lui !", prix = 100, slot = "emote", anim = 507770453, effet = "Touche B" },
-	{ id = "emote_triste", onglet = "emotes", nom = "Gros chagrin", prix = 200, slot = "emote", geste = "triste", effet = "Touche B : de vraies larmes" },
-	{ id = "emote_tremousse", onglet = "emotes", nom = "Trémoussement", prix = 300, slot = "emote", geste = "tremousse", effet = "Touche B" },
-	{ id = "emote_encourager", onglet = "emotes", nom = "Allez, les poubelles !", prix = 150, slot = "emote", geste = "encourager", effet = "Touche B : allez, allez !" },
-	{ id = "emote_groove", onglet = "emotes", nom = "Pas du voleur", prix = 250, slot = "emote", geste = "groove", effet = "Touche B" },
-	{ id = "emote_shuffle", onglet = "emotes", nom = "Shuffle", prix = 300, slot = "emote", geste = "shuffle", effet = "Touche B : il court sur place, vite" },
-	{ id = "emote_robot", onglet = "emotes", nom = "Grille-pain possédé", prix = 300, slot = "emote", geste = "robot", effet = "Touche B : bip" },
-	{ id = "emote_reverence", onglet = "emotes", nom = "Révérence royale", prix = 350, slot = "emote", geste = "reverence", effet = "Touche B : mes hommages" },
-	{ id = "emote_tornade", onglet = "emotes", nom = "Cyclone d'ordures", prix = 400, slot = "emote", geste = "tornade", effet = "Touche B : les déchets suivent" },
-	{ id = "emote_salto", onglet = "emotes", nom = "Cabriole de gouttière", prix = 450, slot = "emote", geste = "salto", effet = "Touche B : et il retombe dessus" },
-	{ id = "emote_guitare", onglet = "emotes", nom = "Solo de poêle", prix = 600, slot = "emote", geste = "guitare", effet = "Touche B : une guitare de récup'" },
-	{ id = "emote_levitation", onglet = "emotes", nom = "Sieste flottante", prix = 800, slot = "emote", geste = "levitation", effet = "Touche B : il médite au-dessus du sol" },
-	{ id = "emote_billets", onglet = "emotes", nom = "Pluie de billets", prix = 550, slot = "emote", geste = "billets", effet = "Il jette la recette de la nuit" },
-	{ id = "emote_lune", onglet = "emotes", nom = "Marche lunaire", prix = 450, slot = "emote", geste = "lune", effet = "Il avance. Non, il recule" },
-	{ id = "emote_plongeon", onglet = "emotes", nom = "Plongeon", prix = 500, slot = "emote", geste = "plongeon", effet = "La tête la première dans la poubelle" },
-	{ id = "emote_dodo", onglet = "emotes", nom = "Dodo debout", prix = 400, slot = "emote", geste = "dodo", effet = "Il imite le patron" },
-	{ id = "emote_chef", onglet = "emotes", nom = "Chef d'orchestre", prix = 350, slot = "emote", geste = "chef", effet = "La symphonie des casseroles" },
-	{ id = "emote_danse2", onglet = "emotes", nom = "Danse du bac", prix = 250, slot = "emote", anim = 507776043, boucle = true, effet = "Touche B" },
-	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, effet = "Touche B" },
+	{ id = "emote_salut", onglet = "emotes", nom = "Coucou", prix = 80, slot = "emote", anim = 507770239, dessin = "doigt", visage = "Content", effet = "Un grand signe de la main" },
+	{ id = "emote_rire", onglet = "emotes", nom = "Fou rire", prix = 120, slot = "emote", anim = 507770818, dessin = "confettis", visage = "Content", effet = "Il se tient les côtes" },
+	{ id = "emote_hourra", onglet = "emotes", nom = "Hourra", prix = 120, slot = "emote", anim = 507770677, dessin = "podium", visage = "Content", effet = "Les deux bras en l'air" },
+	{ id = "emote_montre", onglet = "emotes", nom = "C'est lui !", prix = 100, slot = "emote", anim = 507770453, dessin = "cerf", visage = "Surprise", effet = "Le doigt tendu vers le coupable" },
+	{ id = "emote_triste", onglet = "emotes", nom = "Gros chagrin", prix = 200, slot = "emote", geste = "triste", dessin = "coeur", visage = "Douleur", effet = "De vraies larmes" },
+	{ id = "emote_tremousse", onglet = "emotes", nom = "Trémoussement", prix = 300, slot = "emote", geste = "tremousse", dessin = "danse", visage = "Content", effet = "Les hanches d'abord" },
+	{ id = "emote_encourager", onglet = "emotes", nom = "Allez, la bande !", prix = 150, slot = "emote", geste = "encourager", dessin = "megaphone", visage = "Surprise", effet = "Allez, allez, allez !" },
+	{ id = "emote_groove", onglet = "emotes", nom = "Pas du voleur", prix = 250, slot = "emote", geste = "groove", dessin = "note", visage = "Calme", effet = "Sans bruit, mais en rythme" },
+	{ id = "emote_shuffle", onglet = "emotes", nom = "Shuffle", prix = 300, slot = "emote", geste = "shuffle", dessin = "courir", visage = "Souffle", effet = "Il court sur place, vite" },
+	{ id = "emote_robot", onglet = "emotes", nom = "Grille-pain possédé", prix = 300, slot = "emote", geste = "robot", dessin = "ressort", visage = "Calme", effet = "Bip. Bip. Pain." },
+	{ id = "emote_reverence", onglet = "emotes", nom = "Révérence royale", prix = 350, slot = "emote", geste = "reverence", dessin = "couronne", visage = "Clin", effet = "Mes hommages" },
+	{ id = "emote_tornade", onglet = "emotes", nom = "Cyclone maison", prix = 400, slot = "emote", geste = "tornade", dessin = "nuage", visage = "Effroi", effet = "Les papiers suivent" },
+	{ id = "emote_salto", onglet = "emotes", nom = "Cabriole de gouttière", prix = 450, slot = "emote", geste = "salto", dessin = "ressort", visage = "Surprise", effet = "Et il retombe dessus" },
+	{ id = "emote_guitare", onglet = "emotes", nom = "Solo de poêle", prix = 600, slot = "emote", geste = "guitare", dessin = "guitare", visage = "Content", effet = "Une guitare de récup'" },
+	{ id = "emote_levitation", onglet = "emotes", nom = "Sieste flottante", prix = 800, slot = "emote", geste = "levitation", dessin = "ampoule", visage = "Clin", effet = "Il médite au-dessus du sol" },
+	{ id = "emote_billets", onglet = "emotes", nom = "Il pleut des billets", prix = 550, slot = "emote", geste = "billets", dessin = "liasse", visage = "Content", effet = "Il jette la recette de la nuit" },
+	{ id = "emote_lune", onglet = "emotes", nom = "Marche lunaire", prix = 450, slot = "emote", geste = "lune", dessin = "etoile", visage = "Calme", effet = "Il avance. Non, il recule" },
+	{ id = "emote_plongeon", onglet = "emotes", nom = "Grand plongeon", prix = 500, slot = "emote", geste = "plongeon", dessin = "eclair", visage = "Effroi", effet = "La tête la première" },
+	{ id = "emote_dodo", onglet = "emotes", nom = "Dodo debout", prix = 400, slot = "emote", geste = "dodo", dessin = "bonnet", visage = "Clin", effet = "Il imite le patron" },
+	{ id = "emote_chef", onglet = "emotes", nom = "Chef d'orchestre", prix = 350, slot = "emote", geste = "chef", dessin = "batte", visage = "Calme", effet = "La symphonie des casseroles" },
+	{ id = "emote_danse2", onglet = "emotes", nom = "Danse du grenier", prix = 250, slot = "emote", anim = 507776043, boucle = true, dessin = "danse", visage = "Content", effet = "Un pas à gauche, un pas à droite" },
+	{ id = "emote_danse3", onglet = "emotes", nom = "Danse du butin", prix = 350, slot = "emote", anim = 507777268, boucle = true, dessin = "piece", visage = "Content", effet = "Pour fêter une bonne nuit" },
 
 	-- Visibles au hall et à la fête, jamais pendant la partie : ils trahiraient les ratons.
-	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), effet = "Au hall et à la fête" },
+	{ id = "effet_mouches", onglet = "effets", nom = "Nuage de mouches", prix = 150, slot = "effet", couleur = rgb(20, 18, 24), dessin = "nuage", effet = "Elles te suivent partout au hall" },
 	{ id = "effet_etincelles", onglet = "effets", nom = "Étincelles violettes", prix = 300, slot = "effet", couleur = rgb(178, 96, 255), lumineux = true, effet = "Au hall et à la fête", reserve = true },
-	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, effet = "Au hall et à la fête" },
-	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), anime = "billets", effet = "Au hall et à la fête" },
+	{ id = "effet_braises", onglet = "effets", nom = "Braises", prix = 450, slot = "effet", couleur = rgb(255, 96, 30), lumineux = true, dessin = "flamme", effet = "Tu sens encore le feu de cheminée" },
+	{ id = "effet_billets", onglet = "effets", nom = "Pluie de billets", prix = 700, slot = "effet", couleur = rgb(96, 214, 100), anime = "billets", dessin = "liasse", effet = "La fête, version riche" },
 
-	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", effet = "Au hall et à la fête" },
+	{ id = "effet_miettes", onglet = "effets", nom = "Miettes de biscuit", prix = 120, slot = "effet", couleur = rgb(214, 160, 92), anime = "miettes", dessin = "confetti", effet = "Pratique pour te retrouver" },
 	{ id = "effet_cendres", onglet = "effets", nom = "Cendres du grenier", prix = 180, slot = "effet", couleur = rgb(134, 130, 128), fumee = true, effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "Au hall et à la fête", reserve = true },
-	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, effet = "Avec la Garde-robe" },
+	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, dessin = "etoile", effet = "Avec la Garde-robe" },
 	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
 	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
@@ -1637,7 +1637,7 @@ C.Articles = {
 	{ id = "ticket", onglet = "pratique", nom = "Rôle : le chasseur", prix = 400, conso = true, effet = "Tu es le chasseur à la prochaine partie" },
 }
 -- Rareté : seulement l'allure et le prix, jamais un avantage. Les consommables n'en ont pas.
-C.Raretes = { { "COMMUN", rgb(116, 122, 148) }, { "RARE", rgb(52, 116, 204) }, { "ÉPIQUE", rgb(128, 72, 206) }, { "MYTHIQUE", rgb(214, 134, 28) } }
+C.Raretes = { { "Commun", rgb(116, 122, 148) }, { "Rare", rgb(52, 116, 204) }, { "Épique", rgb(128, 72, 206) }, { "Mythique", rgb(214, 134, 28) } }
 function C.rarete(a)
 	return not a.conso and C.Raretes[a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
 end
