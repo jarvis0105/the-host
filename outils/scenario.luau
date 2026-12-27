@@ -420,6 +420,15 @@ print("3. depart du convoi : bon")
 assert(not Partie.estAdmin(A) and not Partie.estAdmin(B), "un joueur normal n'est pas admin, meme dans Studio")
 A.Name = "AntoninBretaud" -- la casse ne compte pas
 assert(Partie.estAdmin(A), "admin par son nom")
+do -- « /admin » dans le chat : le panneau pour lui, rien pour les autres
+	local recus, vrai = {}, effetClient.FireClient
+	effetClient.FireClient = function(_, j, quoi, page) table.insert(recus, j.Name .. " " .. quoi .. " " .. page) end
+	local c = game:GetService("TextChatService"):FindFirstChild("Admin")
+	assert(c and c.PrimaryAlias == "/admin", "la commande existe")
+	for _, j in { A, B } do tirer(c.Triggered, { UserId = j.UserId }, "/admin") end
+	effetClient.FireClient = vrai
+	assert(#recus == 1 and recus[1] == A.Name .. " menu admin", "/admin : " .. table.concat(recus, ", "))
+end
 for id in CONFIG.Lieux do
 	brancherPas(nil)
 	local r4, mz4 = maisonNeuve()
@@ -1232,7 +1241,7 @@ do
 	local a, b, d = bilans[A], bilans[B], bilans[D]
 	assert(a.titre == "Tu as tenu" and a.gagne and a.camp == "raton", "Ana : " .. a.titre)
 	assert(b.titre == "Les autres sont sortis sans toi" and not b.gagne, "Bob : " .. b.titre)
-	assert(d.titre == "Un raton s'est enfui" and not d.gagne, "Dan : " .. d.titre)
+	assert(d.titre == "Un voleur s'est enfui" and not d.gagne, "Dan : " .. d.titre)
 	local gagne, attendu = etat[A].pieces.Value - avantA, (prix + CONFIG.Gains.Victoire + CONFIG.Gains.Dernier + CONFIG.Gains.Intact)
 	assert(gagne >= attendu and (gagne - attendu) % 10 == 0, "pièces d'Ana : " .. gagne .. " au lieu de " .. attendu) -- en plus : un succès, et selon le jour une quête
 	assert(a.meilleur == prix and etat[A].faits.record == prix and A:GetAttribute("Record") == prix, "son record")

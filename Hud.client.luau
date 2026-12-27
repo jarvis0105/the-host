@@ -176,7 +176,7 @@ local _, somme = bande(haut, "", 23, UDim2.new(0.5, 0, 0, 44), Vector2.new(0.5, 
 local sommeVue, sommeJeton = 0, 0
 local function ecrireSomme(n)
 	local libres = tableau:GetAttribute("Libres") or 0
-	somme.Text = estCerf() and libres .. (libres > 1 and " ratons" or " raton") .. (n > 0 and "   -$" .. n or "") or "$" .. n
+	somme.Text = estCerf() and libres .. (libres > 1 and " voleurs" or " voleur") .. (n > 0 and "   -$" .. n or "") or "$" .. n
 	somme.TextColor3 = estCerf() and BLANC or n > 0 and H.JAUNE or GRIS
 	plaque.Size = UDim2.fromOffset(math.max(110, somme.Parent.Size.X.Offset + 40), 78)
 end

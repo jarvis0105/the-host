@@ -49,11 +49,9 @@ echelleFiche.Parent = identite
 local rond = cadre(identite, { Position = UDim2.fromOffset(18, 16), Size = UDim2.fromOffset(50, 50), BackgroundColor3 = P.SURVOL })
 arrondir(rond, 10, 0)
 local function majVisage()
-	local ancien = rond:FindFirstChildOfClass("ViewportFrame")
-	if ancien then
-		ancien:Destroy()
+	if not rond:FindFirstChildOfClass("ImageLabel") then -- la tête de son avatar, donnée par Roblox
+		arrondir(cadre(rond, { Classe = "ImageLabel", Name = "Tete", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = "rbxthumb://type=AvatarHeadShot&id=" .. joueur.UserId .. "&w=150&h=150" }), 10, 0)
 	end
-	UI.portrait(rond, "raton1", UDim2.fromScale(1, 1), nil, 5)
 end
 majVisage()
 gauche(texte(identite, joueur.DisplayName, UDim2.fromOffset(126, 21), UDim2.fromOffset(78, 16), 17))
@@ -104,6 +102,7 @@ local function majOccupe() -- seul dans le hall, le départ attend qu'on ait fin
 end
 local function fermer()
 	ouverte = nil
+	hub.DisplayOrder = 5
 	generation += 1
 	fenetre.Visible, ombre.Visible, pied.Visible = false, false, true
 	joueur:SetAttribute("Fenetre", nil) -- lu par le HUD : son bandeau s'efface derrière une fenêtre
@@ -127,6 +126,7 @@ local function ouvrir(nom)
 		return
 	end
 	ouverte = nom
+	hub.DisplayOrder = nom == "admin" and 40 or 5 -- le panneau passe devant tout, même un film
 	majOccupe()
 	vider()
 	titrePage.Text, fenetre.Visible, ombre.Visible, pied.Visible = p[1], true, true, false
@@ -184,16 +184,16 @@ local function ordonner(liste) -- { au hasard, puis les entrées de Config dans 
 	end
 	return t
 end
-pages.raton = { "Mon raton", function(p)
+pages.raton = { "Mon personnage", function(p)
 	local lui = carte(p, UDim2.fromOffset(414, 286), UDim2.fromOffset(0, 4))
 	local habit = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
 	habit = habit and habit:FindFirstChild("Corps")
 	UI.portrait(lui, UI.entier(habit) and habit or "raton1", UDim2.fromOffset(394, 270), UDim2.fromOffset(10, 8), nil, nil, true)
 	local tenue = carte(p, UDim2.fromOffset(414, 286), UDim2.fromOffset(426, 4))
-	gauche(texte(tenue, "Tous les ratons se valent", UDim2.fromOffset(370, 28), UDim2.fromOffset(22, 20), 22))
-	local suite0 = gauche(petit(tenue, "Même corps, mêmes règles pour tous. La tenue change l'allure, jamais la partie.", UDim2.fromOffset(370, 66), UDim2.fromOffset(22, 56), 17, P.DOUX))
+	gauche(texte(tenue, "Tous les voleurs se valent", UDim2.fromOffset(370, 28), UDim2.fromOffset(22, 20), 22))
+	local suite0 = gauche(petit(tenue, "Ton avatar Roblox, et les mêmes règles pour tous. Ce qu'on porte ne change jamais la partie.", UDim2.fromOffset(370, 66), UDim2.fromOffset(22, 56), 17, P.DOUX))
 	suite0.TextYAlignment = Enum.TextYAlignment.Top
-	bouton(tenue, "Changer de tenue", C.CUIR, UDim2.fromOffset(370, 50), UDim2.fromOffset(22, 150), function()
+	bouton(tenue, "Mes objets", C.CUIR, UDim2.fromOffset(370, 50), UDim2.fromOffset(22, 150), function()
 		ouvrir("inventaire")
 	end)
 	bouton(tenue, "Voir la boutique", C.CUIR, UDim2.fromOffset(370, 50), UDim2.fromOffset(22, 212), function()
@@ -201,7 +201,7 @@ pages.raton = { "Mon raton", function(p)
 	end)
 	local difficulte = joueur:GetAttribute("Difficulte") or "normal"
 	gauche(texte(p, "Ton rôle", UDim2.fromOffset(300, 22), UDim2.fromOffset(2, 306), 17, P.DOUX, UI.CORPS))
-	UI.choix(p, { { "auto", "Peu importe" }, { "raton", "Raton" }, { "cerf", "Chasseur" } }, joueur:GetAttribute("Preference") or "auto", UDim2.fromOffset(414, 46), UDim2.fromOffset(0, 332), function(v)
+	UI.choix(p, { { "auto", "Peu importe" }, { "raton", "Voleur" }, { "cerf", "Chasseur" } }, joueur:GetAttribute("Preference") or "auto", UDim2.fromOffset(414, 46), UDim2.fromOffset(0, 332), function(v)
 		action:FireServer("preference", v)
 	end)
 	gauche(texte(p, "Difficulté", UDim2.fromOffset(300, 22), UDim2.fromOffset(428, 306), 17, P.DOUX, UI.CORPS))
@@ -257,7 +257,7 @@ end)
 
 ---------------------------------------------------------------- Boutique
 
-local onglet, rang = "skins", 1
+local onglet, rang = "sacs", 1
 local hauteurRayons = 0 -- où l'on en était dans la colonne
 local attendu -- { article, déjà possédé, en réserve } : l'achat demandé, fêté quand la fiche du serveur le confirme
 local ICONE_SLOT = { bouffon = "bouffon", emote = "danse", effet = "etincelles", demarche = "courir", sac = "sac" }
@@ -267,7 +267,11 @@ local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }
 local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", chasseur = "cerf", pratique = "cafe", robux = "couronne" }
 -- La boutique et l'inventaire sont le même rayon ; `mien` ne garde que ce que le joueur possède.
 local TEINTES = { "ORANGE", "VIOLET", "BLEU", "VERT", "ROSE", "CYAN", "JAUNE", "ROUGE" } -- les rayons, chacun sa couleur
+local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur un avatar
 local function aMoi(i, a)
+	if SANS_CORPS[a.slot or ""] or a.id == "compagnon_raton" or a.id == "vehicule_raton" then
+		return false
+	end
 	return i.possede[a.id] or a.passe and i.passes[a.passe].possede or (i.stock[a.id] or 0) > 0
 end
 local function rayon(p, mien)
@@ -290,6 +294,18 @@ local function rayon(p, mien)
 		end
 		if not ici then
 			onglet, rang = rayons[1] and rayons[1][1] or "skins", 1
+		end
+	end
+	if not mien then -- un rayon dont plus rien n'est en vente ne se montre pas
+		rayons = {}
+		for _, o in Catalogue.Onglets do
+			local vend = o[1] == "robux"
+			for _, a in Catalogue.Articles do
+				vend = vend or a.onglet == o[1] and not a.reserve
+			end
+			if vend then
+				table.insert(rayons, o)
+			end
 		end
 	end
 	local colonne = cadre(p, { Classe = "ScrollingFrame", Size = UDim2.fromOffset(158, 511), BackgroundTransparency = 1, ScrollBarThickness = 3, ScrollBarImageColor3 = P.DOUX, CanvasSize = UDim2.fromOffset(0, #rayons * 48 - 6), ScrollingDirection = Enum.ScrollingDirection.Y })
@@ -570,7 +586,7 @@ local function pageTalents(p, i)
 		if a.slot == "outil" then
 			k += 1
 			local porte, a_moi = i.equipe.outil == a.id, i.possede[a.id]
-			local quoi = a.effet:split("Raton : ")[2]
+			local quoi = a.effet:split("Voleur : ")[2]
 			local f = ligne(424, k, a.dessin, a.nom, quoi:sub(1, 1):upper() .. quoi:sub(2))
 			bouton(f, porte and "Porté" or a_moi and "Prendre" or "Rang " .. a.rang, porte and C.MOUSSE or a_moi and C.JAUNE or C.ETEINT, UDim2.fromOffset(100, 46), UDim2.fromOffset(306, 21), demande("article", a.id))
 		end
@@ -662,7 +678,7 @@ pages.reglages = { "Paramètres", function(p)
 		end
 	else
 		local TOUCHES = {
-			"Raton", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", 
+			"Voleur", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", 
 			"Chasseur", "Clic : frapper    E : ouvrir, fouiller", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
@@ -739,7 +755,7 @@ pages.tuto = { "Comment jouer", function(p)
 			fermer()
 		end
 	end)
-end, "h_patte" }
+end, "h_perso" }
 
 ---------------------------------------------------------------- Administration : visible des administrateurs (Config.Admins), et vérifiée par le serveur à chaque ordre
 
@@ -820,7 +836,7 @@ pages.admin = { "Admin", function(p)
 	-- À droite : la partie, le choix du lieu, puis soi.
 	grille("La partie", 424, 72, 412, 3, {
 		{ "lancer", "Lancer", not enManche, not enManche }, { "temps", "+1 minute", enManche }, { "geler", tableau:GetAttribute("Gele") and "Dégeler" or "Geler le bot", enManche, enManche and tableau:GetAttribute("Gele") },
-		{ "courant", "Courant", enManche }, { "ratons", "Ratons gagnent", enManche }, { "cerf", "Chasseur gagne", enManche },
+		{ "courant", "Courant", enManche }, { "ratons", "Voleurs gagnent", enManche }, { "cerf", "Chasseur gagne", enManche },
 	})
 	gauche(texte(p, "Prochain lieu : ton choix l'emporte", UDim2.fromOffset(412, 24), UDim2.fromOffset(424, 202), 22, P.AMBRE))
 	UI.choix(p, ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 232), function(v)
@@ -954,7 +970,7 @@ end, "podium" }
 pages.credits = { "Crédits", function(p)
 	for k, d in {
 		{ "DON'T WAKE THE DEER", 46, P.AMBRE }, { "Idée et direction : Ryaan4980", 26, P.TEXTE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.TEXTE },
-		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.TEXTE }, { "Voix des chasseurs et des ratons : synthèse vocale", 26, P.TEXTE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.TEXTE }, { "Aucun raton laveur n'a été empaillé pendant le développement.", 20, P.AMBRE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.AMBRE },
+		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.TEXTE }, { "Voix des chasseurs et des voleurs : synthèse vocale", 26, P.TEXTE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.TEXTE }, { "Aucun cerf n'a été réveillé pendant le développement.", 20, P.AMBRE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.AMBRE },
 	} do
 		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or nil)
 	end
@@ -1008,7 +1024,7 @@ local function pastille(parent, mot, dessin, lettre, taille, position, surClic, 
 end
 local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -20), UDim2.fromOffset(500, 124), 1.22, UDim2.new(0.5, 0, 1, -6))
 local neuf -- le point ambre de la boutique, jusqu'à la première visite
-for k, d in { { "Raton", "h_patte", "P", "raton", UI.V.ORANGE }, { "Inventaire", "h_sacados", "I", "inventaire", UI.V.BLEU }, { "Boutique", "h_boutique", "G", "boutique", UI.V.VERT }, { "Tâches", "h_quete", "T", "quetes", UI.V.VIOLET } } do
+for k, d in { { "Perso", "h_perso", "P", "raton", UI.V.ORANGE }, { "Inventaire", "h_sacados", "I", "inventaire", UI.V.BLEU }, { "Boutique", "h_boutique", "G", "boutique", UI.V.VERT }, { "Tâches", "h_quete", "T", "quetes", UI.V.VIOLET } } do
 	local b = pastille(bas, d[1], d[2], d[3], UDim2.fromOffset(118, 70), UDim2.fromOffset((k - 1) * 127.33, 54), function()
 		if d[4] == "boutique" then
 			neuf.Visible = false
@@ -1198,13 +1214,13 @@ local function majHall()
 	end
 	local chasse = joueur:GetAttribute("Preference") == "cerf"
 	local part = seul and (chasse and 100 or 0) or joue and joueur:GetAttribute("Chance") or 0
-	chanceDit.Text = seul and (chasse and "Tu es le chasseur" or "Tu es un raton") or "Chasseur"
+	chanceDit.Text = seul and (chasse and "Tu es le chasseur" or "Tu es un voleur") or "Chasseur"
 	chanceDit.Position = UDim2.fromOffset(56, seul and 95 or 84)
 	chanceMot.Text = seul and "" or part .. " %"
 	chanceFond.Visible = not seul
 	animer(chanceJauge, 0.4, { Size = UDim2.fromScale(part / 100, 1) })
 	if os.clock() > sur then
-		prochainMot.Text = seul and (chasse and "Jouer un raton" or "Jouer le chasseur") or "Être le prochain"
+		prochainMot.Text = seul and (chasse and "Jouer un voleur" or "Jouer le chasseur") or "Être le prochain"
 	end
 end
 for _, a in { "EnManche", "Depart", "Reste", "Libres", "Statut" } do
@@ -1447,7 +1463,11 @@ local function basculer()
 	mettrePause(false)
 	majTactile()
 	muet.Visible = not visible -- au hall, la page Chat vocal suffit
-	fermer()
+	if ouverte == "admin" then
+		ouvrir("admin") -- le panneau survit au départ et à la fin d'une partie
+	else
+		fermer()
+	end
 end
 joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
 joueur:GetAttributeChangedSignal("Regarde"):Connect(basculer)

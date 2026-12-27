@@ -1521,7 +1521,7 @@ C.Articles = {
 	{ id = "bouffon_nuit", onglet = "chasseur", nom = "Bouffon de minuit", prix = 800, slot = "bouffon", couleur = rgb(35, 64, 124), effet = "Quand tu es le Bouffon, au château" },
 	{ id = "bouffon_or", onglet = "chasseur", nom = "Bouffon du trésor", prix = 1400, slot = "bouffon", couleur = rgb(184, 136, 42), effet = "Quand tu es le Bouffon : il a tout dépensé en tissu" },
 	{ id = "poele", onglet = "chasseur", nom = "Poêle en fonte", prix = 300, slot = "arme", piece = "Poele", effet = "Remplace ton arme. La Créature garde ses griffes" },
-	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Le raton a apporté la balle" },
+	{ id = "arme_batte", onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Il ne manquait plus que la balle" },
 	{ id = "arme_panneau", onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", dessin = "panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
 	{ id = "arme_guitare", onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", dessin = "guitare", effet = "Le dernier concert s'est mal fini" },
 	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "megaphone", effet = "Il se réveille, il souffle, il tue l'ambiance" },
@@ -1538,7 +1538,7 @@ C.Articles = {
 	{ id = "sac_raye", onglet = "sacs", nom = "Sac rayé", prix = 220, slot = "sac", couleur = rgb(226, 222, 212), motif = raye, effet = "Rayé, comme dans les films" },
 	{ id = "sac_fleurs", onglet = "sacs", nom = "Cartable fleuri", prix = 420, slot = "sac", couleur = rgb(44, 104, 142), motif = fleurs, effet = "Quelqu'un le cherche encore" },
 	{ id = "sac_poubelle", onglet = "sacs", nom = "Sac-poubelle", prix = 80, slot = "sac", couleur = rgb(34, 30, 42), motif = poubelle, effet = "Noué deux fois, percé une fois" },
-	{ id = "sac_violet", onglet = "sacs", nom = "Sac violet", prix = 200, slot = "sac", couleur = rgb(140, 60, 220), motif = velours, effet = "Une bourse de velours, taille raton" },
+	{ id = "sac_violet", onglet = "sacs", nom = "Sac violet", prix = 200, slot = "sac", couleur = rgb(140, 60, 220), motif = velours, effet = "Une bourse de velours, taille voleur" },
 	{ id = "sac_or", onglet = "sacs", nom = "Sac doré", prix = 500, slot = "sac", couleur = rgb(240, 184, 60), matiere = Enum.Material.Metal, motif = lingots, effet = "Discrétion zéro" },
 
 	{ id = "emote_salut", onglet = "emotes", nom = "Coucou", prix = 80, slot = "emote", anim = 507770239, effet = "Touche B" },
@@ -1617,16 +1617,16 @@ C.Articles = {
 	{ id = "allure_cartoon", onglet = "animations", nom = "Démarche cartoon", prix = 450, slot = "demarche", anims = { 742637544, 742640026, 742638842 }, effet = "Repos, marche et course" },
 
 	-- Outils : offerts par le rang, un à la fois, jamais à vendre.
-	{ id = "outil_oeil", onglet = "pratique", nom = "Œil au trésor", rang = 2, slot = "outil", costume = oeilTresor, dessin = "oeil", effet = "Raton : une flèche dorée vers le plus beau butin que ton sac peut prendre" },
-	{ id = "outil_balle", onglet = "pratique", nom = "Balle de baseball", rang = 3, slot = "outil", costume = baseball, dessin = "balle", effet = "Raton : tu arrives avec, et tout ce que tu lances part plus fort" },
-	{ id = "outil_haltere", onglet = "pratique", nom = "Haltère", rang = 4, slot = "outil", costume = haltere, dessin = "force", effet = "Raton : le butin te ralentit 30 % de moins" },
-	{ id = "outil_sacoche", onglet = "pratique", nom = "Sacoche", rang = 5, slot = "outil", costume = sacoche, dessin = "sac", effet = "Raton : une place de plus dans le sac" },
+	{ id = "outil_oeil", onglet = "pratique", nom = "Œil au trésor", rang = 2, slot = "outil", costume = oeilTresor, dessin = "oeil", effet = "Voleur : une flèche dorée vers le plus beau butin que ton sac peut prendre" },
+	{ id = "outil_balle", onglet = "pratique", nom = "Balle de baseball", rang = 3, slot = "outil", costume = baseball, dessin = "balle", effet = "Voleur : tu arrives avec, et tout ce que tu lances part plus fort" },
+	{ id = "outil_haltere", onglet = "pratique", nom = "Haltère", rang = 4, slot = "outil", costume = haltere, dessin = "force", effet = "Voleur : le butin te ralentit 30 % de moins" },
+	{ id = "outil_sacoche", onglet = "pratique", nom = "Sacoche", rang = 5, slot = "outil", costume = sacoche, dessin = "sac", effet = "Voleur : une place de plus dans le sac" },
 
-	{ id = "chaussettes", onglet = "pratique", nom = "Chaussettes", prix = 60, conso = true, effet = "Raton : tes pas s'entendent 40 % moins loin" },
-	{ id = "energie", onglet = "pratique", nom = "Boisson volée", prix = 50, conso = true, effet = "Raton : tu cours 40 % plus longtemps" },
-	{ id = "fromage", reserve = true, onglet = "pratique", nom = "Fromage", prix = 60, conso = true, effet = "Raton (touche H) : soigne une blessure" },
-	{ id = "crochet", onglet = "pratique", nom = "Flacon de sels", prix = 120, conso = true, effet = "Raton : te relève une fois de plus" }, -- l'identifiant date de la cage : il est dans les sauvegardes
-	{ id = "boule", reserve = true, onglet = "pratique", nom = "Boule puante", prix = 90, conso = true, effet = "Raton (touche T) : le chasseur s'étouffe 2 s" },
+	{ id = "chaussettes", onglet = "pratique", nom = "Chaussettes", prix = 60, conso = true, effet = "Voleur : tes pas s'entendent 40 % moins loin" },
+	{ id = "energie", onglet = "pratique", nom = "Boisson volée", prix = 50, conso = true, effet = "Voleur : tu cours 40 % plus longtemps" },
+	{ id = "fromage", reserve = true, onglet = "pratique", nom = "Fromage", prix = 60, conso = true, effet = "Voleur (touche H) : soigne une blessure" },
+	{ id = "crochet", onglet = "pratique", nom = "Flacon de sels", prix = 120, conso = true, effet = "Voleur : te relève une fois de plus" }, -- l'identifiant date de la cage : il est dans les sauvegardes
+	{ id = "boule", reserve = true, onglet = "pratique", nom = "Boule puante", prix = 90, conso = true, effet = "Voleur (touche T) : le chasseur s'étouffe 2 s" },
 	{ id = "cafe", onglet = "pratique", nom = "Café noir", prix = 60, conso = true, effet = "Chasseur : pars 5 s plus tôt" },
 	{ id = "ticket", onglet = "pratique", nom = "Rôle : le chasseur", prix = 400, conso = true, effet = "Tu es le chasseur à la prochaine partie" },
 }
@@ -1939,8 +1939,8 @@ end
 function C.vetir(corps, role, equipe, accrocher, enJeu)
 	corps:SetAttribute("Cape", C.ParId[equipe.dos or ""] and C.ParId[equipe.dos].cape)
 	corps:SetAttribute("Coiffe", equipe.tete) -- un vrai chapeau remplace le casque du gilet
-	if corps:GetAttribute("Chasseur") then
-		return -- le Bouffon et la Créature n'ont ni bois ni chemise : les skins du cerf restent au vestiaire
+	if corps:GetAttribute("Chasseur") or role ~= "proprio" then
+		return -- un avatar garde ses propres habits ; le Bouffon et la Créature n'ont ni bois ni chemise : les skins du cerf restent au vestiaire
 	end
 	for _, id in equipe do
 		local a = C.ParId[id]
@@ -2389,7 +2389,9 @@ end
 C.ParId = {}
 for _, a in C.Articles do
 	C.ParId[a.id] = a
-	if a.slot == "coiffe" then
+	if a.id == "compagnon_raton" or a.id == "vehicule_raton" or a.onglet == "skins" or a.onglet == "chapeaux" or a.onglet == "accessoires" then
+		a.reserve = true -- taillé pour les ratons laveurs, abandonnés en version 87 : ni montré ni vendu, gardé par qui l'a déjà
+	elseif a.slot == "coiffe" then
 		a.reserve = true -- faites pour les anciens bois en cubes : elles flottent à côté des vrais. Qui en a déjà une la garde.
 	end
 end

@@ -2010,7 +2010,7 @@ return function(o)
 	function ADMIN.ratons(_, m)
 		if m then
 			m.victoire = true
-			return "Victoire des ratons"
+			return "Victoire des voleurs"
 		end
 	end
 	function ADMIN.cerf(_, m)
@@ -2100,6 +2100,18 @@ return function(o)
 			local cible = type(d[2]) == "number" and game:GetService("Players"):GetPlayerByUserId(d[2]) or joueur
 			o.alerte({ joueur }, ordre(joueur, o.manche(), cible) or "Impossible maintenant", rgb(255, 190, 60), 2)
 		end
+	end
+	-- « /admin » dans le chat ouvre le panneau, au hall, en partie ou en spectateur. Le message ne part chez personne ; pour un autre joueur, il ne se passe rien.
+	do
+		local commande = Instance.new("TextChatCommand")
+		commande.Name, commande.PrimaryAlias, commande.AutocompleteVisible = "Admin", "/admin", false
+		commande.Triggered:Connect(function(source)
+			local joueur = source and game:GetService("Players"):GetPlayerByUserId(source.UserId)
+			if joueur and P.estAdmin(joueur) then
+				o.effetClient:FireClient(joueur, "menu", "admin")
+			end
+		end)
+		commande.Parent = game:GetService("TextChatService")
 	end
 
 	---------------------------------------------------------------- Les camionnettes : point de départ des ratons, dépôt du butin, et refuge
@@ -3901,7 +3913,7 @@ return function(o)
 						o.alerte({ j }, "CLAC ! " .. chasseur().piege, ROUGE, 2)
 						if m.proprio then
 							o.effetClient:FireClient(m.proprio, "leurre", h.Position)
-							o.alerte({ m.proprio }, "Un raton est pris dans ton piège !", ROUGE, 2.5)
+							o.alerte({ m.proprio }, "Un voleur est pris dans ton piège !", ROUGE, 2.5)
 						end
 					end
 				end

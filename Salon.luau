@@ -88,7 +88,7 @@ return function(o)
 			for _, s in ok and liste or {} do
 				-- Toujours vers l'identifiant le plus petit : deux joueurs seuls ne se croisent pas en échangeant leurs serveurs.
 				if s.key < game.JobId and s.value > 0 and seul.Parent and seul:GetAttribute("EnFile") == true and o.manche() == nil then
-					o.alerte({ seul }, "Un autre raton attend : on te l'amène…", o.VIOLET, 5)
+					o.alerte({ seul }, "Un autre voleur attend : on te l'amène…", o.VIOLET, 5)
 					local options = Instance.new("TeleportOptions")
 					options.ServerInstanceId = s.key
 					partir({ seul }, options, { file = true })

@@ -1131,7 +1131,7 @@ do
 		return p
 	end
 	local function preparer(double, j, racineJ)
-		local controleur = double:FindFirstChildOfClass("AnimationController")
+		local controleur = double:FindFirstChildOfClass("AnimationController") or double:FindFirstChildOfClass("Humanoid")
 		local animateur = controleur and controleur:FindFirstChildOfClass("Animator")
 		if not animateur then
 			return
@@ -3510,40 +3510,10 @@ task.spawn(function()
 		sens.entrer()
 	end
 end)
----------------------------------------------------------------- Ce qui vit : visages, oreilles, queues, gros lot, butin qui vole dans le sac
+---------------------------------------------------------------- Ce qui vit : le regard, le gros lot, le butin qui vole dans le sac
 
 do
-	local V, etiquettes, rad = Vector3.new, game:GetService("CollectionService"), math.rad
-	-- Attache souple : la pièce suit toujours son membre, mais on peut la bouger d'un rien. Chez soi seulement.
-	local function assouplir(p)
-		local dur = p:FindFirstChildOfClass("WeldConstraint")
-		if not (dur and dur.Part0) then
-			return nil
-		end
-		local l = Instance.new("Weld")
-		l.Name, l.Part0, l.Part1, l.C0, l.Parent = "Souple", dur.Part0, p, dur.Part0.CFrame:ToObjectSpace(p.CFrame), p
-		dur.Enabled = false
-		return { p = p, l = l, c0 = l.C0, taille = p.Size, cote = l.C0.X < 0 and -1 or 1 }
-	end
-	local function visage(double)
-		local f = { details = double:FindFirstChild("Details"), yeux = {}, pupilles = {}, sourcils = {}, oreilles = {}, queue = {}, mains = {}, cligne = 0, coup = 0, regardX = 0, regardY = 0, suite = 0 }
-		local ou = { Oeil = f.yeux, Pupille = f.pupilles, Reflet = f.pupilles, Sourcil = f.sourcils, Oreille = f.oreilles, Pavillon = f.oreilles }
-		local d = double:FindFirstChild("Details")
-		for _, p in d and d:GetChildren() or {} do
-			local vie = p:GetAttribute("Vie")
-			local q = vie and assouplir(p)
-			if q and ou[vie] then
-				table.insert(ou[vie], q)
-			elseif q then
-				f.queue[tonumber(vie:sub(6))] = q -- « Queue3 »
-			end
-			local l = p.Name ~= "Meche" and p:FindFirstChildOfClass("WeldConstraint")
-			if l and l.Part0 and l.Part0.Name:find("Hand") then -- le plan du Cerveau, le mégaphone du Chaos
-				table.insert(f.mains, p)
-			end
-		end
-		return f
-	end
+	local V, etiquettes = Vector3.new, game:GetService("CollectionService")
 	local function chasseurVu(c) -- le corps du chasseur le plus proche de ce raton ; jamais en embuscade, sa peur le trahirait
 		local mieux, distance = nil, 34
 		local corps = etiquettes:GetTagged("CerfBot")
@@ -3577,9 +3547,6 @@ do
 		local tete = double:FindFirstChild("Head")
 		if moi or not tete or (tete.Position - camera.CFrame.Position).Magnitude > 55 then
 			c.peur, c.vers, c.menace = nil, nil, nil
-			if c.visage then
-				UI.neutre(c.visage) -- trop loin pour être suivi : aucun morceau d'expression ne doit rester allumé
-			end
 			return
 		end
 		-- Où il regarde, et combien il a peur : quatre fois par seconde.
@@ -3601,76 +3568,6 @@ do
 		end
 		local de, repos = c.vers or c.cerf and c.guette or 0, c.cerf and c.ronde or 0 -- il part d'où il regardait, et il y revient : jamais d'à-coup
 		c.vers = vise and de + (vise - de) * math.min(dt * (c.cerf and 2.6 or 7), 1) or c.vers and math.abs(c.vers - repos) > 1 and c.vers + (repos - c.vers) * math.min(dt * 5, 1) or nil
-		if c.cerf then
-			return
-		end
-		local f = c.visage or visage(double)
-		c.visage = f
-		local prises = c.joueur ~= nil and c.joueur:GetAttribute("Porte") ~= nil
-		if prises ~= (f.prises or false) then -- il range ce qu'il tient pour porter le gros lot
-			f.prises = prises
-			for _, p in f.mains do
-				p.LocalTransparencyModifier = prises and 1 or 0
-			end
-		end
-		-- Paupières : un clin d'œil toutes les deux à six secondes, parfois double. La peur les garde grandes ouvertes.
-		if t > f.cligne then
-			f.coup = t
-			f.cligne = t + (math.random() < 0.18 and 0.28 or 2 + math.random() * 4 + c.peur * 3)
-		end
-		local depuis = t - f.coup
-		local etat = depuis < 0.05 and 0.45 or depuis < 0.12 and 0.1 or depuis < 0.17 and 0.5 or 1
-		UI.humeur(f, c, t, dt, etat)
-		-- Le regard saute d'un point à l'autre, ou reste collé au danger.
-		if t > f.suite then
-			f.suite = t + 0.5 + math.random() * 2.2
-			f.versX, f.versY = (math.random() * 2 - 1) * 0.06, (math.random() * 2 - 1) * 0.035
-			local x, y = c.peur > 0.3 and c.vers and -math.clamp(c.vers / 75, -1, 1) * 0.07 or f.versX, c.peur > 0.3 and 0 or f.versY
-			if c.peur > 0.3 then
-				f.suite = t + 0.12
-			end
-			if math.abs(x - f.regardX) + math.abs(y - f.regardY) > 0.008 then
-				f.regardX, f.regardY = x, y
-			end
-		end
-		-- Oreilles : un frémissement de temps en temps ; couchées quand il a peur.
-		local frisson = t % 5.3
-		frisson = frisson < 0.35 and math.sin(frisson / 0.35 * math.pi * 3) * 10 or 0
-		local couche = math.round(c.peur * 38 + frisson)
-		if couche ~= f.couche then
-			f.couche = couche
-			for _, q in f.oreilles do
-				local pied = CFrame.new(q.c0.X, q.c0.Y - 0.25, q.c0.Z)
-				q.l.C0 = pied * CFrame.Angles(rad(couche * 0.8), 0, rad(-q.cote * couche * 0.5)) * pied:Inverse() * q.c0
-			end
-		end
-		-- Queue : elle ondule, bat au rythme de la course, et se hérisse.
-		local racineQueue = f.queue[1]
-		if racineQueue then
-			local allure = math.clamp((c.v or 0) / 14, 0, 1)
-			-- À l'arrêt elle pend ; un petit coup de temps en temps. En marche, elle suit les pas. La peur la raidit.
-			local coup = (t + c.decale * 3) % 9
-			coup = coup < 1.6 and math.sin(coup / 1.6 * math.pi) or 0
-			local ample = (allure * 5 + (1 - allure) * coup * 8) * (1 - c.peur * 0.8)
-			local temps = allure > 0.1 and (c.phase or 0) or t * 4
-			f.ample = (f.ample or 0) + (ample - (f.ample or 0)) * 0.12
-			local pied = CFrame.new(racineQueue.c0.Position)
-			local retour = pied:Inverse()
-			for k = 2, 7 do
-				local q = f.queue[k]
-				if q then
-					local u = (k - 1) / 6
-					q.l.C0 = pied * CFrame.Angles(rad((c.peur * 20 + allure * 9) * u), rad(math.sin(temps - k * 0.45) * f.ample * (0.5 + u)), 0) * retour * q.c0
-				end
-			end
-			local gonfle = math.round(c.peur * 3) / 3
-			if gonfle ~= f.gonfle then
-				f.gonfle = gonfle
-				for _, q in f.queue do
-					q.p.Size = q.taille * V(1 + gonfle * 0.4, 1 + gonfle * 0.4, 1)
-				end
-			end
-		end
 	end
 
 	-- La hache siffle et te manque : on la sent passer.

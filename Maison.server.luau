@@ -923,7 +923,7 @@ local function trouRaton(maison, base, normale)
 	end
 	centreTrou.Name = "TrouRaton"
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText, prompt.ActionText = "Trou de raton", "Se faufiler"
+	prompt.ObjectText, prompt.ActionText = "Trou dans le mur", "Se faufiler"
 	prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 6, false
 	prompt.Parent = centreTrou
 	brancher(prompt, function(joueur)
@@ -1395,7 +1395,7 @@ local function etage(maison, rng)
 	local m = V(-19, y, -42) -- salle des trophées
 	meubler(maison, { { "Cheminee", m + V(0, 0, -11), 0 }, { "Fauteuil", m + V(-5, 0, -2), 160 }, { "Bibliotheque", m + V(-12.2, 0, 4), 90 }, { "Commode", m + V(9.5, 0, 12.2), 180 } })
 	meubleEnBlocs(maison, tapis(V(12, 0, 9), rgb(96, 60, 34)), CFrame.new(m))
-	for k, texte in { "TRUITE\n(petite)", "PLACE RÉSERVÉE\nAU RATON", "VOISIN\n(non mais)" } do
+	for k, texte in { "TRUITE\n(petite)", "PLACE RÉSERVÉE\nAU VOLEUR", "VOISIN\n(non mais)" } do
 		local trophee = k ~= 2 and MODELES:FindFirstChild("Trophee")
 		if trophee then
 			local copie = trophee:Clone()
@@ -2572,21 +2572,14 @@ local function retoucher(corps)
 		end
 	end
 end
-for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos", "CorpsChasseur" } do
-	local corps = MODELES:FindFirstChild(nom)
-	if corps then
-		retoucher(corps)
-		local finir = nom ~= "CorpsChasseur" and Catalogue.raton(corps, accrocher)
-		DEHORS.pelage(corps, not finir, accrocher)
-		if finir then
-			finir()
-		end
-	end
-end
+retoucher(MODELES.CorpsChasseur)
+DEHORS.pelage(MODELES.CorpsChasseur, true, accrocher)
+DEHORS.cambrioleurs(MODELES, accrocher)
 
 -- Un corps sur mesure prêt à porter. Le script client joue ses animations.
-local function creerCorps(role, numero, equipe, enJeu, chasseur)
-	local source = MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
+-- `joueur` : son avatar Roblox, s'il est arrivé (DEHORS.avatar) ; sinon, le cambrioleur de secours.
+local function creerCorps(role, numero, equipe, enJeu, chasseur, joueur)
+	local source = role ~= "proprio" and joueur and DEHORS.avatars[joueur] or MODELES:FindFirstChild(role == "proprio" and "CorpsChasseur" or "Corps" .. numero)
 	if not source then
 		warn("Corps introuvable : " .. role .. " " .. tostring(numero))
 		return nil
@@ -2712,7 +2705,7 @@ local function changerTenue(joueur, voulue)
 	end
 	voiler(perso, false)
 	perso:ScaleTo(voulue and voulue[1] == "proprio" and 1.25 or 1) -- il est GRAND
-	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil)
+	local corps = voulue and creerCorps(voulue[1], voulue[2], etat[joueur] and (etat[joueur].essai or etat[joueur].equipe), joueur:GetAttribute("Role") ~= nil, nil, joueur)
 	if corps then
 		local dossier = Instance.new("Folder")
 		dossier.Name = "Deguisement"
@@ -2750,7 +2743,12 @@ local function habiller(joueur, role)
 	joueur:SetAttribute("Arme", equipe.arme == "poele" and not Catalogue.Sculptures.armes and "poele" or "hache")
 	joueur:SetAttribute("Empreinte", chasseur and equipe.empreinte or nil)
 	joueur:SetAttribute("Role", role) -- en dernier : le client lit les teintes à ce moment-là
-	changerTenue(joueur, { role, RATON })
+	changerTenue(joueur, { role, joueur:GetAttribute("Classe") or RATON })
+	local bras = not chasseur and corpsDe(joueur)
+	if bras and bras:FindFirstChild("RightLowerArm") and bras:FindFirstChild("RightHand") then -- ses mains à la première personne : la couleur de son avatar
+		joueur:SetAttribute("Manche", bras.RightLowerArm.Color)
+		joueur:SetAttribute("Gants", bras.RightHand.Color)
+	end
 end
 
 -- Mannequins décorés comme en partie : modèles des portraits peints par le script client.
@@ -2767,9 +2765,6 @@ do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
 	Catalogue.charger(CONFIG.Modeles3D, 12)
-	for _, nom in { "CorpsCarry", "CorpsSneak", "CorpsBrain", "CorpsChaos" } do
-		Catalogue.modeler(MODELES[nom])
-	end
 	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", RATON }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
 		if m then
@@ -2782,15 +2777,7 @@ do
 		mains = mains:Clone()
 		mains.Name, mains.Parent = "mains", d
 	end
-	local poignes = Instance.new("Folder")
-	poignes.Name = "Poignes"
-	for _, q in Catalogue.Sculptures.mains or {} do -- ce que le raton voit de ses pattes (outils/sculpture/poignes.py)
-		local p = q[2]:Clone()
-		p.Name, p.Anchored, p.Parent = q[1], true, poignes
-		p:SetAttribute("Place", q[3])
-	end
-	poignes.Parent = d
-	for _, nom in { "RatonEmpaille", "Trophee", "Hache", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
+	for _, nom in { "Trophee", "Hache", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
 		local m = MODELES:FindFirstChild(nom)
 		if m then
 			m:Clone().Parent = d
@@ -3383,7 +3370,7 @@ local function attraper(joueur)
 	end
 	if manche.proprio then
 		gagner(manche.proprio, CONFIG.Gains.Attrape, "attrape")
-		alerte({ manche.proprio }, "Raton attrapé ! +" .. CONFIG.Gains.Attrape .. " pièces", COULEURS.proprio, 2)
+		alerte({ manche.proprio }, "Voleur attrapé ! +" .. CONFIG.Gains.Attrape .. " pièces", COULEURS.proprio, 2)
 	end
 end
 
@@ -3667,7 +3654,7 @@ local function feter(gagnants, perdants, proprio, contreBot)
 			danseurs = k
 		end
 		for k = danseurs + 1, 4 do
-			figurant("intrus", RATON, FETES.piste[k], k)
+			figurant("intrus", CLASSES[(k - 1) % #CLASSES + 1], FETES.piste[k], k)
 		end
 		for k, j in perdants do
 			if j == proprio then
@@ -3958,7 +3945,7 @@ local function jouerManche(joueurs, rng, maison)
 			end
 		end
 	end
-	annoncer(intrusGagnent and "Les ratons gagnent !" or Partie.chasseur().nom .. " gagne !")
+	annoncer(intrusGagnent and "Les voleurs gagnent !" or Partie.chasseur().nom .. " gagne !")
 
 	local bilans, gagnants, perdants = {}, {}, {}
 	local livres, argent, parts = manche.livres, manche.argent, manche.parts
@@ -3987,7 +3974,7 @@ local function jouerManche(joueurs, rng, maison)
 				moi = moi or x:sub(1, #j.DisplayName + 3) == j.DisplayName .. " : " and x:sub(#j.DisplayName + 4) or nil
 			end
 			bilans[j] = { -- une ligne posée sur l'image pendant quelques secondes (UI.resultat) : ni écran, ni bouton
-				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "Personne n'est sorti" or #survivants == 1 and "Un raton s'est enfui" or #survivants .. " ratons se sont enfuis") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
+				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "Personne n'est sorti" or #survivants == 1 and "Un voleur s'est enfui" or #survivants .. " voleurs se sont enfuis") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
 				gagne = gagne,
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
 				butin = j ~= proprio and #bande > 1 and "Butin : $" .. argent .. ", dont $" .. (parts[j] or 0) .. " à toi" or "Butin : $" .. argent,
@@ -4114,6 +4101,11 @@ local function accueillir(joueur)
 	joueur:SetAttribute("Preference", e.preference)
 	joueur:SetAttribute("Admin", Partie.estAdmin(joueur) or nil)
 	Salon.accueillir(joueur)
+	task.spawn(function() -- son avatar arrive de Roblox en une seconde ou deux ; d'ici là, le cambrioleur
+		if DEHORS.avatar(joueur) and etat[joueur] == e and joueur:GetAttribute("Role") ~= "proprio" and not joueur:GetAttribute("Cache") then
+			changerTenue(joueur, { "intrus", RATON })
+		end
+	end)
 	-- La fiche arrive en tâche de fond : on peut se promener en l'attendant.
 	task.spawn(function()
 		Economie.charger(joueur)
@@ -4163,6 +4155,10 @@ Players.PlayerRemoving:Connect(function(joueur)
 		end
 	end
 	tenues[joueur] = nil
+	if DEHORS.avatars[joueur] then
+		DEHORS.avatars[joueur]:Destroy()
+		DEHORS.avatars[joueur] = nil
+	end
 	Economie.partir(joueur)
 	etat[joueur] = nil
 end)

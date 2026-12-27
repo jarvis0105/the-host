@@ -8,14 +8,15 @@ Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblo
 
 **Phrase d'accroche :** Quelques minutes. Volez tout. Sortez vivants.
 
-**Description** (version 79) :
+**Description** (version 87) :
 
 ```
 Quelques minutes. Une maison pleine de trésors. Et quelque chose qui marche derrière toi.
 
-1 chasseur contre 1 à 4 ratons voleurs.
+1 chasseur contre 1 à 4 voleurs.
 
-RATONS
+VOLEURS
+- Joue avec ton propre avatar
 - Tiens jusqu'à 0:00, vole tout ce qui brille en or
 - Charge la camionnette : ce qui est dedans est à toi
 - Courir s'entend. Cache-toi, ou plonge sous son bras
@@ -37,9 +38,10 @@ Premier jeu, encore en test : dis-nous ce qui cloche !
 ```
 A few minutes. A house full of treasure. And something walking behind you.
 
-1 hunter vs 1 to 4 raccoon burglars.
+1 hunter vs 1 to 4 burglars.
 
-RACCOONS
+BURGLARS
+- Play as your own avatar
 - Survive until 0:00, steal everything that glows gold
 - Load the van: what's inside is yours
 - Running is loud. Hide, or dive under his arm
@@ -59,7 +61,7 @@ First game, still in testing: tell us what's wrong!
 **Texte promotionnel** (à partager) :
 
 ```
-4 ratons. 1 manoir. 1 cerf avec une hache.
+4 voleurs. 1 manoir. 1 cerf qui n'a plus rien d'un cerf.
 Volez tout, chargez la camionnette et restez en vie… ou soyez le cerf.
 Horreur et fous rires sur Roblox. Tu joues quel camp ?
 ```

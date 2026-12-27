@@ -336,7 +336,7 @@ local function place(o)
 			end
 			lueur(cf * CFrame.new(0, 5, 5), 22, 0.9, C(126, 150, 230), "LueurLune")
 		end
-		peinture(ici(s * (L - 0.6), 21, 6, s * -90), s < 0 and "dante" or "avis_raton", s < 0 and 7.4 or 6)
+		peinture(ici(s * (L - 0.6), 21, 6, s * -90), s < 0 and "dante" or "chasse", s < 0 and 7.4 or 6)
 	end
 	objet("fenetre", table.remove(cadres, 1), V(1.16, 2.1, 1), V(7.4, 12.6, 0.5), SOMBRE, cadres, true)
 	for _, l in rideaux do
@@ -2609,7 +2609,6 @@ local function fetes(o)
 	meuble("LampePied", CFrame.new(ici + V(8, 0, -18)))
 	for k, x in { -9, 9 } do
 		meuble("Trophee", CFrame.new(ici + V(x, 9, -20.2)) * CFrame.Angles(0, math.pi, 0))
-		meuble("RatonEmpaille", CFrame.new(ici + V(k * 9 - 13.5, 0, -15)) * CFrame.Angles(0, math.pi + k - 1.5, 0))
 	end
 	lumiere(bloc(d, V(2, 1, 0.5), ici + V(0, 1.6, -17), rgb(255, 130, 50), M.Neon, "Braises"), 30, 2.4, rgb(255, 150, 80))
 	lumiere(bloc(d, V(4, 0.4, 4), ici + V(-4, 23.8, -4), rgb(255, 230, 190), M.Neon, "Plafonnier"), 34, 1.2, rgb(255, 214, 160))
@@ -2621,4 +2620,149 @@ local function fetes(o)
 end
 
 
-return { rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, PROJECTILES = PROJECTILES }
+---------------------------------------------------------------- Les voleurs : l'avatar Roblox de chacun, et un cambrioleur de secours
+
+-- Un corps se monte comme ceux des chasseurs : des membres aux noms de Roblox (R15), tenus par des AnimationConstraint que le script client fait bouger.
+local avatars = {} -- [joueur] = son avatar, prêt à être copié
+local function lier(a, b, nom, ca, cb)
+	local p, q, l = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("AnimationConstraint")
+	p.Name, p.CFrame, p.Parent = nom .. "A", ca, a
+	q.Name, q.CFrame, q.Parent = nom .. "B", cb, b
+	l.Name, l.IsKinematic, l.Attachment0, l.Attachment1, l.Parent = nom, true, p, q, b
+end
+local function finir(m, nom)
+	local bas = 0
+	for _, p in m:GetDescendants() do
+		if p:IsA("BasePart") then
+			p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, false, true
+			if p.Name == "LeftFoot" or p.Name == "RightFoot" then
+				bas = math.min(bas, p.Position.Y - p.Size.Y / 2)
+			end
+		end
+	end
+	local details = Instance.new("Folder")
+	details.Name, details.Parent = "Details", m
+	m.Name, m.PrimaryPart = nom, m.HumanoidRootPart
+	m:SetAttribute("Bas", -bas)
+	m:SetAttribute("Avance", 0)
+	return m
+end
+-- Les copains de l'ordinateur, les habitants du hall, et tout le monde quand Roblox ne répond pas : un bonhomme de blocs, bonnet et loup de cambrioleur. { peau, haut, bas, bonnet }.
+local function cambrioleurs(modeles, accrocher)
+	local V, C, M = Vector3.new, Color3.fromRGB, Enum.Material
+	for nom, t in {
+		Brain = { C(234, 188, 150), C(52, 92, 168), C(38, 42, 56), C(30, 34, 46) }, Carry = { C(204, 150, 112), C(176, 58, 52), C(58, 50, 46), C(52, 42, 38) },
+		Sneak = { C(244, 206, 172), C(64, 60, 84), C(34, 34, 42), C(24, 24, 32) }, Chaos = { C(150, 104, 76), C(222, 128, 36), C(48, 60, 84), C(72, 44, 30) },
+	} do
+		local m = Instance.new("Model")
+		local function part(n, taille, x, y, couleur)
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.CFrame, p.Color, p.Material, p.TopSurface, p.BottomSurface, p.Parent = n, taille, CFrame.new(x, y, 0), couleur, M.SmoothPlastic, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth, m
+			return p
+		end
+		local racine, bassin, buste = part("HumanoidRootPart", V(2, 2, 1), 0, 0, t[2]), part("LowerTorso", V(1.96, 0.42, 0.98), 0, -0.8, t[3]), part("UpperTorso", V(2, 1.62, 1), 0, 0.2, t[2])
+		racine.Transparency = 1
+		local tete = part("Head", V(1.24, 1.22, 1.22), 0, 1.62, t[1])
+		lier(racine, bassin, "Root", CFrame.new(0, -0.8, 0), CFrame.identity)
+		lier(bassin, buste, "Waist", CFrame.new(0, 0.2, 0), CFrame.new(0, -0.8, 0))
+		lier(buste, tete, "Neck", CFrame.new(0, 0.8, 0), CFrame.new(0, -0.62, 0))
+		for cote, s in { Left = -1, Right = 1 } do
+			local bras, avant, main = part(cote .. "UpperArm", V(0.96, 0.98, 0.96), s * 1.5, 0.52, t[2]), part(cote .. "LowerArm", V(0.94, 0.94, 0.94), s * 1.5, -0.34, t[2]), part(cote .. "Hand", V(0.96, 0.34, 0.96), s * 1.5, -0.94, C(28, 28, 34))
+			local cuisse, jambe, pied = part(cote .. "UpperLeg", V(0.96, 0.96, 0.96), s * 0.5, -1.4, t[3]), part(cote .. "LowerLeg", V(0.94, 0.96, 0.94), s * 0.5, -2.24, t[3]), part(cote .. "Foot", V(0.96, 0.32, 1.04), s * 0.5, -2.84, C(26, 24, 28))
+			lier(buste, bras, cote .. "Shoulder", CFrame.new(s * 1.06, 0.6, 0), CFrame.new(s * -0.44, 0.28, 0))
+			lier(bras, avant, cote .. "Elbow", CFrame.new(0, -0.42, 0), CFrame.new(0, 0.44, 0))
+			lier(avant, main, cote .. "Wrist", CFrame.new(0, -0.46, 0), CFrame.new(0, 0.14, 0))
+			lier(bassin, cuisse, cote .. "Hip", CFrame.new(s * 0.5, -0.2, 0), CFrame.new(0, 0.4, 0))
+			lier(cuisse, jambe, cote .. "Knee", CFrame.new(0, -0.42, 0), CFrame.new(0, 0.42, 0))
+			lier(jambe, pied, cote .. "Ankle", CFrame.new(0, -0.46, 0), CFrame.new(0, 0.14, 0))
+		end
+		local visage = Instance.new("Decal")
+		visage.Texture, visage.Face, visage.Parent = "rbxasset://textures/face.png", Enum.NormalId.Front, tete
+		finir(m, "Corps" .. nom)
+		for _, q in { { V(1.34, 0.42, 1.32), V(0, 0.5, 0), t[4] }, { V(1.4, 0.2, 1.38), V(0, 0.3, 0), t[4]:Lerp(Color3.new(1, 1, 1), 0.14) }, { V(1.28, 0.3, 0.1), V(0, 0.08, -0.6), C(20, 20, 28) }, { V(0.24, 0.12, 0.06), V(-0.27, 0.08, -0.65), C(244, 244, 240) }, { V(0.24, 0.12, 0.06), V(0.27, 0.08, -0.65), C(244, 244, 240) } } do
+			accrocher(m, { "Head" }, { Name = "Bonnet", Size = q[1], Color = q[3], Material = M.Fabric }, CFrame.new(q[2]), "Details")
+		end
+		local moteur, animateur = Instance.new("AnimationController"), Instance.new("Animator")
+		animateur.Parent, moteur.Parent = moteur, m
+		local ancien = modeles:FindFirstChild(m.Name)
+		if ancien then
+			ancien:Destroy()
+		end
+		m.Parent = modeles
+	end
+end
+-- L'avatar du joueur : ses habits, ses cheveux, ses accessoires, ramenés à une taille commune (personne n'est plus dur à voir ni à attraper). Rend vrai s'il est prêt.
+local function avatar(joueur)
+	local Players = game:GetService("Players")
+	for essai = 1, 3 do
+		local ok, m = pcall(function()
+			local d = Players:GetHumanoidDescriptionFromUserIdAsync(joueur.UserId)
+			d.HeightScale, d.WidthScale, d.DepthScale, d.HeadScale, d.BodyTypeScale, d.ProportionScale = 1, 1, 1, 1, 0, 0
+			local m = Players:CreateHumanoidModelFromDescriptionAsync(d, Enum.HumanoidRigType.R15)
+			local humain, racine = m:FindFirstChildOfClass("Humanoid"), m.HumanoidRootPart
+			-- Il ne vit pas tout seul : c'est un costume porté par le vrai personnage. Le Humanoid reste, sans lui Roblox n'affiche ni t-shirt ni pantalon.
+			humain.EvaluateStateMachine, humain.RequiresNeck, humain.BreakJointsOnDeath = false, false, false
+			humain.DisplayDistanceType, humain.HealthDisplayType = Enum.HumanoidDisplayDistanceType.None, Enum.HumanoidHealthDisplayType.AlwaysOff
+			racine.CFrame = CFrame.identity
+			local joints, soudes = {}, {}
+			for _, l in m:GetDescendants() do
+				if l:IsA("Motor6D") and l.Part0 and l.Part1 then
+					table.insert(joints, l)
+				elseif l:IsA("Weld") and l.Part0 and l.Part1 then
+					table.insert(soudes, l)
+				elseif l:IsA("LuaSourceContainer") then
+					l:Destroy()
+				elseif l:IsA("BallSocketConstraint") then
+					l.Enabled = false
+				elseif l:IsA("AnimationConstraint") and l.Attachment0 and l.Attachment1 then -- les avatars récents : déjà la bonne articulation
+					l.IsKinematic = true
+					table.insert(joints, { Name = l.Name, Part0 = l.Attachment0.Parent, Part1 = l.Attachment1.Parent, C0 = l.Attachment0.CFrame, C1 = l.Attachment1.CFrame })
+				end
+			end
+			local places, reste = { [racine] = true }, #joints
+			while reste > 0 do -- chaque membre à sa place, depuis le bassin
+				local avant = reste
+				for _, l in joints do
+					if places[l.Part0] and not places[l.Part1] then
+						l.Part1.CFrame = l.Part0.CFrame * l.C0 * l.C1:Inverse()
+						places[l.Part1] = true
+						reste -= 1
+						if typeof(l) == "Instance" then
+							lier(l.Part0, l.Part1, l.Name, l.C0, l.C1)
+						end
+					end
+				end
+				if reste == avant then
+					break
+				end
+			end
+			for _, l in joints do
+				if typeof(l) == "Instance" then
+					l:Destroy()
+				end
+			end
+			for _, l in soudes do -- cheveux, chapeaux, sacs : collés au membre qui les porte
+				local objet, membre, c = l.Part0, l.Part1, l.C1 * l.C0:Inverse()
+				if places[objet] then
+					objet, membre, c = membre, objet, l.C0 * l.C1:Inverse()
+				end
+				objet.CFrame = membre.CFrame * c
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1, w.Parent = membre, objet, objet
+				l:Destroy()
+			end
+			return finir(m, "Corps")
+		end)
+		if ok and m and m:FindFirstChild("LeftFoot") and joueur.Parent then
+			avatars[joueur] = m
+			return true
+		end
+		if not ok and essai == 3 then
+			warn("Avatar de " .. joueur.Name .. " : " .. tostring(m))
+		end
+		task.wait(2 * essai)
+	end
+	return false
+end
+
+return { avatars = avatars, avatar = avatar, cambrioleurs = cambrioleurs, rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, PROJECTILES = PROJECTILES }

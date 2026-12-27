@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "86 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "87 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -20,12 +20,12 @@ local CONFIG = {
 	ChanceContrat = 0.7,
 	Contrats = {
 		commande = { nom = "Commande spéciale", effet = "%s : payé triple", prix = 3 },
-		longue = { nom = "Nuit longue", effet = "Une minute de plus à tenir, ratons payés x1,3", duree = 60, gains = 1.3 },
-		panne = { nom = "Quartier en panne", effet = "Le courant saute souvent, ratons payés x1,25", coupures = { 26, 40 }, gains = 1.25 },
-		oreilles = { nom = "Oreilles fines", effet = "On entend les ratons de plus loin, ratons payés x1,3", ouie = 1.35, gains = 1.3 },
-		perces = { nom = "Pièges mortels", effet = "Un seul piège à loup et tu es pris, ratons payés x1,25", mortel = true, gains = 1.25 },
-		videe = { nom = "Maison vidée", effet = "Moitié moins de butin, ratons payés x1,6", part = 0.5, gains = 1.6 },
-		presse = { nom = "Il est pressé", effet = "Le chasseur part cinq secondes plus tôt, ratons payés x1,25", avance = 5, gains = 1.25 },
+		longue = { nom = "Nuit longue", effet = "Une minute de plus à tenir, voleurs payés x1,3", duree = 60, gains = 1.3 },
+		panne = { nom = "Quartier en panne", effet = "Le courant saute souvent, voleurs payés x1,25", coupures = { 26, 40 }, gains = 1.25 },
+		oreilles = { nom = "Oreilles fines", effet = "On entend les voleurs de plus loin, voleurs payés x1,3", ouie = 1.35, gains = 1.3 },
+		perces = { nom = "Pièges mortels", effet = "Un seul piège à loup et tu es pris, voleurs payés x1,25", mortel = true, gains = 1.25 },
+		videe = { nom = "Maison vidée", effet = "Moitié moins de butin, voleurs payés x1,6", part = 0.5, gains = 1.6 },
+		presse = { nom = "Il est pressé", effet = "Le chasseur part cinq secondes plus tôt, voleurs payés x1,25", avance = 5, gains = 1.25 },
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
@@ -215,9 +215,9 @@ local CONFIG = {
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
 	-- Capacités du cerf : touche du clavier et bouton de manette, lus par les commandes et par le HUD.
 	CapacitesCerf = {
-		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces, fait briller les ratons proches" },
+		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces, fait briller les voleurs proches" },
 		{ id = "charge", touche = Enum.KeyCode.Two, bouton = Enum.KeyCode.ButtonL2, nom = "Charge", recharge = 14, effet = "Fonce. Attention aux murs" },
-		{ id = "piege", touche = Enum.KeyCode.Three, bouton = Enum.KeyCode.ButtonR1, nom = "Piège", recharge = 16, effet = "Immobilise un raton" },
+		{ id = "piege", touche = Enum.KeyCode.Three, bouton = Enum.KeyCode.ButtonR1, nom = "Piège", recharge = 16, effet = "Immobilise un voleur" },
 		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Cadenas", recharge = 28, effet = "Enchaîne le butin proche" },
 		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence total : il ne t'entend pas venir" },
 	},
@@ -232,9 +232,9 @@ local CONFIG = {
 			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
 			teinte = Color3.fromRGB(196, 128, 255), frappe = "marotte", sent = "Public", piege = "Boîte à ressort", traces = { Color3.fromRGB(255, 206, 70), Color3.fromRGB(236, 66, 76), Color3.fromRGB(84, 186, 246), Color3.fromRGB(196, 128, 255) },
 			capacites = {
-				{ nom = "Confettis", court = "Confettis", dessin = "confettis", effet = "Marque les traces, fait briller les ratons proches" },
+				{ nom = "Confettis", court = "Confettis", dessin = "confettis", effet = "Marque les traces, fait briller les voleurs proches" },
 				{ nom = "Révérence", court = "Salut", dessin = "reverence", effet = "Tout droit, à grand bruit" },
-				{ nom = "Boîte à ressort", court = "Boîte", dessin = "ressort", effet = "Bondit sur le premier raton venu" },
+				{ nom = "Boîte à ressort", court = "Boîte", dessin = "ressort", effet = "Bondit sur le premier voleur venu" },
 				{ nom = "Gros nœud", court = "Nœud", dessin = "noeud", effet = "Emballe le butin proche, long à défaire" },
 				{ nom = "Pantin", court = "Pantin", dessin = "pantin", effet = "Figé et muet, puis tu frappes. 5 pour en sortir", duree = 10 },
 			},
@@ -244,8 +244,8 @@ local CONFIG = {
 			charge = { 0.7, 64, 1.5, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
 			teinte = Color3.fromRGB(150, 214, 226), frappe = "griffes", sent = "Présence", piege = "Flaque noire", traces = { Color3.fromRGB(206, 232, 236) },
 			capacites = {
-				{ nom = "Empreintes", court = "Traces", dessin = "patte", effet = "Montre les pas, fait briller les ratons proches" },
-				{ nom = "Glissement", court = "Glisse", dessin = "glisse", effet = "File droit sur un raton en vue" },
+				{ nom = "Empreintes", court = "Traces", dessin = "patte", effet = "Montre les pas, fait briller les voleurs proches" },
+				{ nom = "Glissement", court = "Glisse", dessin = "glisse", effet = "File droit sur un voleur en vue" },
 				{ nom = "Flaque noire", court = "Flaque", dessin = "flaque", effet = "Retient les pattes de qui marche dedans" },
 				{ nom = "Moisissure", court = "Moisi", dessin = "moisi", effet = "Recouvre le butin proche, long à gratter" },
 				{ nom = "Grésillement", court = "Néons", dessin = "neon", effet = "Les néons sautent, on ne te situe plus", duree = 5 },
@@ -319,14 +319,14 @@ local CONFIG = {
 		{ id = "argent", texte = "Vole pour 400 $ de butin", raisons = { "butin" }, but = 400, pieces = 70, icone = "liasse" },
 		{ id = "coups", texte = "Touche le chasseur avec 2 objets lancés", raisons = { "lancer" }, but = 2, pieces = 60, icone = "casserole" },
 		{ id = "gagner", texte = "Gagne 2 parties", raisons = { "victoire" }, but = 2, pieces = 60, icone = "couronne" },
-		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 ratons", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
+		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 voleurs", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
 	},
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
 		butin = "Ce qui brille en or se vole : {tenir}.",
 		gros = "Trop gros pour ton sac. À deux, ça roule.",
-		sac = "Sac lourd, raton lent. Fais plusieurs voyages.",
+		sac = "Sac lourd, voleur lent. Fais plusieurs voyages.",
 		proche = "Il est tout près. Courir s'entend, marcher presque pas.",
 		poursuite = "Sors de sa vue, puis cache-toi dans une armoire.",
 		touche = "Un piège blesse. Une livraison soigne.",
@@ -355,7 +355,7 @@ local CONFIG = {
 	-- La toute première page, une seule : le jeu en trois lignes. La partie part toute seule une fois la page fermée. Le reste s'apprend en jouant (PremiersPas), ou dans Tuto.
 	Accueil = { "Reste en vie jusqu'à 0:00", "raton1", { "h_butin", "Entre dans la maison, et vole tout ce qui brille en or." }, { "h_camion", "Charge-le dans la camionnette, derrière la maison : là, il est à toi." }, { "courir", "S'il te touche, tu es pris, et ton sac tombe. Cours, puis cache-toi." } },
 	Tuto = {
-		{ "Tu es un raton voleur", "raton1", { "h_butin", "Tiens jusqu'à 0:00, et pars avec le plus de butin possible." }, { "oeil", "Un chasseur rôde dans la maison. S'il te touche, tu es pris." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
+		{ "Tu es un voleur", "raton1", { "h_butin", "Tiens jusqu'à 0:00, et pars avec le plus de butin possible." }, { "oeil", "Un chasseur rôde dans la maison. S'il te touche, tu es pris." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
 		{ "1. Trouve le butin", "raton3", { "oeil", "De près, ce qui se vole brille en or, et les pièges en rouge." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
 		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Dès que tu as du butin, une flèche les montre." }, { "h_patte", "Va jusqu'à elles : ton butin se charge tout seul, et personne ne peut te le reprendre." }, { "h_butin", "À la fin, ce que tu as encore dans ton sac compte aussi, si tu es debout." } },
 		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin. Marcher, presque pas, sauf sac plein : il tinte." }, { "h_patte", "Saute, puis saute encore en l'air : tu plonges. De quoi passer sous son bras." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
@@ -384,7 +384,7 @@ local CONFIG = {
 		{ nom = "Insaisissable", texte = "Tiens %d fois sans te faire prendre", raisons = { "intact" }, paliers = { 3, 15, 50 }, icone = "raton" },
 		{ nom = "Batterie de cuisine", texte = "Touche le chasseur %d fois", raisons = { "lancer" }, paliers = { 5, 30, 100 }, icone = "casserole" },
 		{ nom = "Curieux", texte = "Fouille %d tiroirs", raisons = { "tiroir" }, paliers = { 20, 100, 300 }, icone = "piece" },
-		{ nom = "Gardien", texte = "Chasseur : attrape %d ratons", raisons = { "attrape" }, paliers = { 5, 25, 80 }, icone = "cerf" },
+		{ nom = "Gardien", texte = "Chasseur : attrape %d voleurs", raisons = { "attrape" }, paliers = { 5, 25, 80 }, icone = "cerf" },
 		{ nom = "Tour du quartier", texte = "Lieux où tu as gagné : %d", raisons = { "lieu" }, paliers = { 1, 2, 3 }, icone = "ticket" },
 		{ nom = "Même pas peur", texte = "Gagne %d parties en Cauchemar", raisons = { "cauchemar" }, paliers = { 2, 8, 25 }, icone = "boule" },
 	},
@@ -407,8 +407,8 @@ local CONFIG = {
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
-		fourrures = { id = 0, nom = "Garde-robe", effet = "Raton galaxie et Poussière d'étoiles" },
-		collection = { id = 0, nom = "Pack Collectionneur", effet = "Titre Maître du butin, titre Cauchemar des bois et Couvercle de poubelle" },
+		fourrures = { id = 0, nom = "Garde-robe", effet = "Cerf des braises et Poussière d'étoiles" },
+		collection = { id = 0, nom = "Pack Collectionneur", effet = "Titre Maître du butin et titre Cauchemar des bois" },
 	},
 	-- Developer Products (Creator Hub > Monétisation > Produits) ; id 0 = pas encore créé.
 	Packs = {
@@ -483,7 +483,7 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 71808688873949, bouffon = 120942884190231, creature = 130325960796661,
 	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, ratons = 97518627152825, vestiaire = 132210684057492, mains = 100796604861110, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
+	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, ratons = 97518627152825, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
 -- Peintures du domaine public, jamais rognées (CREDITS.md). Roblox interdit la nudité, même peinte : deux d'entre elles portent des drapés ajoutés (outils/tableaux/draper.py). Les avis de recherche viennent de avis.py : tous les ratons se ressemblent, donc un seul visage.
@@ -497,7 +497,7 @@ CONFIG.Tableaux = {
 }
 -- Ce qu'on accroche dans chaque lieu. Aux Backrooms, rien.
 CONFIG.Murs = {
-	manoir = { "nuit", "dante", "chasse", "avis_cerf", "avis_raton", "avis_raton" },
+	manoir = { "nuit", "dante", "chasse", "avis_cerf" },
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
@@ -510,13 +510,13 @@ CONFIG.Paroles = {
 	bouffon = { depart = 96953663352329, rire = 80627666026110, fin = 116011865219032, 99929849712938, 83539494207914 },
 	creature = { depart = 124035459650927, rire = 71538982154470, fin = 76887047006822, 124035459650927, 97700560055425 },
 }
--- Le cri de chaque raton : { son, volume, vitesse }. De vrais animaux (cochon, coyote, loup : ProSoundEffects), accélérés à sa taille ; plus une syllabe, plus une voix de synthèse. mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
+-- Le cri de chaque voleur, selon la voix tirée au sort à l'arrivée : { son, volume, vitesse } (ProSoundEffects). mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
 -- Il vole et livre en silence.
 CONFIG.Cris = {
-	Carry = { mort = { 9117370072, 1.4, 1.16 }, peur = { 9120791326, 1.2, 1.42 } },
-	Sneak = { mort = { 9113951583, 2, 1.28 }, peur = { 9120790555, 0.8, 1.55 } },
-	Brain = { mort = { 9117370040, 1.7, 1.22 }, peur = { 9120791326, 1.2, 1.6 } },
-	Chaos = { mort = { 9117370251, 3, 1.12 }, peur = { 9120790555, 0.8, 1.4 } },
+	Carry = { mort = { 9125651408, 0.7, 1 }, peur = { 9125572450, 1.1, 1 } },
+	Sneak = { mort = { 9114399183, 2.2, 1 }, peur = { 9114555843, 1.4, 1 } },
+	Brain = { mort = { 9125652955, 0.8, 1 }, peur = { 9125572759, 1.5, 1 } },
+	Chaos = { mort = { 9114399212, 2.4, 1 }, peur = { 9114399869, 1.2, 1 } },
 }
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781 }
@@ -593,9 +593,9 @@ end
 
 -- Comment reste un mort. Des poses étudiées, pas la physique : elle pliait les genoux à l'envers et tremblait.
 local GISANTS = {
-	-- Toujours sur le flanc ou assis : couché à plat, sa queue se dresserait en l'air ou soulèverait le corps.
-	flanc = { T(0, 0, -90), 0.72, { Waist = T(-6, 0, -6), Neck = T(6, -10, -14), LeftShoulder = T(112, 0, -20), RightShoulder = T(150, 0, 8), LeftElbow = T(44), RightElbow = T(18), LeftHip = T(-12, 0, -6), RightHip = T(22), LeftKnee = T(-26), RightKnee = T(-12) } },
-	cote = { T(0, 0, 90), 0.72, { Waist = T(-16), Neck = T(-24, 0, 14), LeftShoulder = T(74, 0, -8), RightShoulder = T(48, 0, 4), LeftElbow = T(30), RightElbow = T(46), LeftHip = T(58), RightHip = T(26), LeftKnee = T(-64), RightKnee = T(-38) } },
+	-- Sur le dos, bien à plat : bras et jambes tournés sur eux-mêmes, pour que coudes et genoux plient au ras du sol.
+	flanc = { T(90), 0.72, { Waist = T(0, 0, -5), Neck = T(-3, 40), LeftShoulder = T(0, 0, -116) * T(0, 90), LeftElbow = T(52), RightShoulder = T(0, 0, 38) * T(0, 90), RightElbow = T(30), LeftHip = T(0, 0, -7), LeftKnee = T(-3), RightHip = T(0, 0, 36) * T(0, -90), RightKnee = T(-68) } },
+	cote = { T(90), 0.72, { Waist = T(0, 0, 7), Neck = T(-3, -46), LeftShoulder = T(0, 0, -70) * T(0, 90), LeftElbow = T(58), RightShoulder = T(0, 0, 148) * T(0, -90), RightElbow = T(26), LeftHip = T(0, 0, -30) * T(0, 90), LeftKnee = T(-46), RightHip = T(0, 0, 9), RightKnee = T(-3) } },
 }
 function CONFIG.pose(nom)
 	return table.clone(GISANTS[nom][3])
@@ -604,7 +604,7 @@ end
 function CONFIG.gisant(genre)
 	local nom = genre == "lancer" and "cote" or "flanc"
 	local g = GISANTS[nom]
-	return { nom = nom, pose = g[3], ici = Vector3.new(genre == "lancer" and -1.5 or -1, g[2], genre == "lancer" and -5 or -5.6), tour = T(0, genre == "lancer" and 180 or 24) * g[1] }
+	return { nom = nom, pose = g[3], ici = Vector3.new(genre == "lancer" and -1.5 or -1, g[2], genre == "lancer" and -5 or -5.6), tour = T(0, genre == "lancer" and 80 or 122) * g[1] }
 end
 
 ---------------------------------------------------------------- La maison agrandie
@@ -792,7 +792,7 @@ end
 -- Le pas. On décide où le pied se pose et combien de temps il y reste, puis on calcule la jambe : le pied ne patine jamais. (Avant, les angles étaient des sinus, et le pied glissait à 70 % de la vitesse.)
 -- `haut` : hauteur du bassin debout ; `leve` : hauteur du pied en l'air ; `pointe` : le talon qui se décolle ; `rebond` ; `foulee` : longueur du pas ; `retard` : à quelle vitesse suivent buste, tête, épaules, coudes, poignets.
 CONFIG.Pas = {
-	raton = { haut = 0.96, leve = 0.23, pointe = 48, rebond = 0.05, foulee = 1.2, sol = 0.84, retard = { 16, 13, 14, 11, 12 } },
+	raton = { haut = 0.99, leve = 0.22, pointe = 44, rebond = 0.04, foulee = 1.12, sol = 0.84, retard = { 16, 13, 14, 11, 12 } },
 	cerf = { haut = 0.97, leve = 0.3, pointe = 34, rebond = 0.035, foulee = 1, retard = { 9, 6.5, 7, 5, 6 } },
 	bouffon = { haut = 0.97, leve = 0.36, pointe = 52, rebond = 0.075, foulee = 0.94, retard = { 11, 5, 6, 4, 4.5 } },
 	creature = { haut = 0.95, leve = 0.26, pointe = 40, rebond = 0.03, foulee = 1, retard = { 10, 7, 8, 7, 7 } }, -- `pattes = true` : elle poursuit à quatre pattes
@@ -1175,7 +1175,7 @@ function CONFIG.icones(UI)
 		h_coche = { { 28, 62, 40, 13, OS, 0.5, 50 }, { 64, 44, 84, 13, OS, 0.5, -52 } },
 		coche = { { 30, 60, 40, 21, MOUSSE, 0.5, 50 }, { 62, 47, 72, 21, MOUSSE, 0.5, -47 } },
 		rate = { { 50, 50, 88, 23, ROUILLE, 0.5, 45 }, { 50, 50, 88, 23, ROUILLE, 0.5, -45 } },
-		raton = { { 21, 25, 36, 36, rgb(150, 144, 164), 0.1, 38 }, { 79, 25, 36, 36, rgb(150, 144, 164), 0.1, -38 }, { 23, 29, 19, 19, NUIT, 0.1, 38 }, { 77, 29, 19, 19, NUIT, 0.1, -38 }, { 22, 62, 34, 34, OS, 0.12, 45 }, { 78, 62, 34, 34, OS, 0.12, 45 }, { 50, 52, 72, 64, rgb(150, 144, 164), 0.36 }, { 50, 32, 13, 32, NUIT, 0.4 }, { 30, 53, 40, 25, NUIT, 0.5, 16 }, { 70, 53, 40, 25, NUIT, 0.5, -16 }, { 50, 77, 38, 32, OS, 0.5 }, { 33, 52, 15, 15, OS }, { 67, 52, 15, 15, OS }, { 34, 53, 8, 9, NUIT }, { 66, 53, 8, 9, NUIT }, { 50, 69, 17, 12, NUIT } },
+		raton = { { 50, 56, 62, 64, rgb(236, 190, 150), 0.42 }, { 50, 30, 70, 38, rgb(52, 58, 78), 0.4 }, { 50, 42, 76, 12, rgb(34, 38, 54), 0.4 }, { 50, 57, 64, 17, rgb(24, 26, 36), 0.3 }, { 37, 57, 11, 9, OS, 0.5 }, { 63, 57, 11, 9, OS, 0.5 } }, -- un cambrioleur : bonnet et loup
 		chaussettes = { { 36, 38, 26, 60, ROUILLE, 0.3 }, { 48, 72, 50, 26, ROUILLE, 0.5 }, { 36, 14, 30, 14, OS, 0.3 }, { 36, 34, 26, 8, OS, 0 }, { 36, 50, 26, 8, OS, 0 }, { 66, 72, 16, 22, OS } },
 		energie = { { 50, 54, 46, 78, JAUNE, 0.15 }, { 50, 15, 38, 10, GRIS_CLAIR, 0.3 }, { 50, 93, 38, 8, GRIS_CLAIR, 0.3 }, { 46, 44, 12, 30, JAUNE, 0.2, 28 }, { 50, 55, 26, 10, JAUNE, 0.2 }, { 54, 66, 12, 30, JAUNE, 0.2, 28 } },
 		crochet = { { 50, 60, 50, 56, rgb(96, 168, 150), 0.34 }, { 50, 70, 38, 30, rgb(168, 226, 200), 0.3 }, { 50, 27, 20, 20, rgb(96, 168, 150), 0.1 }, { 50, 12, 28, 14, CUIR, 0.3 }, { 34, 54, 6, 22, OS, 0.5 } }, -- le flacon de sels
@@ -1228,6 +1228,7 @@ function CONFIG.icones(UI)
 			end)),
 			h_coeur = { { 32, 36, 42, 42, H.ROUGE }, { 68, 36, 42, 42, H.ROUGE }, { 50, 50, 46, 46, H.ROUGE, 0.1, 45 } },
 			h_butin = { { 50, 63, 78, 62, F, 0.42 }, { 50, 42, 40, 30, F, 0.3 }, { 50, 24, 40, 14, F, 0.3 }, { 38, 17, 13, 18, F, 0.3, -24 }, { 62, 17, 13, 18, F, 0.3, 24 } },
+			h_perso = { { 50, 29, 42, 42, F, 0.5 }, { 50, 78, 78, 44, F, 0.42 } },
 			h_patte = { { 50, 68, 46, 38, F, 0.5 }, { 18, 46, 19, 26, F, 0.5, -18 }, { 39, 27, 19, 27, F }, { 62, 27, 19, 27, F }, { 83, 46, 19, 26, F, 0.5, 18 } },
 			h_micro = { { 50, 34, 28, 48, F }, T(26, 46, 30, 62, 7), T(30, 62, 42, 71, 7), T(42, 71, 58, 71, 7), T(58, 71, 70, 62, 7), T(70, 62, 74, 46, 7), T(50, 74, 50, 90, 7), T(36, 91, 64, 91, 7) },
 			h_camion = { { 37, 47, 62, 46, F, 0.12 }, { 80, 55, 28, 30, F, 0.22 }, { 84, 49, 14, 13, N, 0.2 }, { 50, 70, 88, 9, F, 0.3 }, { 28, 76, 25, 25, N, 0.5 }, { 28, 76, 17, 17, F, 0.5 }, { 76, 76, 25, 25, N, 0.5 }, { 76, 76, 17, 17, F, 0.5 }, { 37, 46, 5, 34, N } },
@@ -1315,11 +1316,11 @@ Cauchemar|Nightmare
 Commande spéciale|Special order
 {x} : payé triple|{x}: pays triple
 Quartier en panne|Blackout
-Le courant saute souvent, ratons payés x1,25|The power keeps failing, raccoons earn x1.25
+Le courant saute souvent, voleurs payés x1,25|The power keeps failing, thieves earn x1.25
 Oreilles fines|Sharp ears
-On entend les ratons de plus loin, ratons payés x1,3|Raccoons are heard from farther, they earn x1.3
+On entend les voleurs de plus loin, voleurs payés x1,3|Thieves are heard from farther, they earn x1.3
 Pièges mortels|Deadly traps
-Un seul piège à loup et tu es pris, ratons payés x1,25|One bear trap and you're caught, raccoons earn x1.25
+Un seul piège à loup et tu es pris, voleurs payés x1,25|One bear trap and you're caught, thieves earn x1.25
 Maison vidée|Empty house
 le grand séjour|the great hall
 la bibliothèque|the library
@@ -1363,11 +1364,11 @@ Prise|Grip
 Dos solide|Strong back
 Poids du butin|Loot weight
 Flair|Scent
-Montre les traces, fait briller les ratons proches|Shows tracks, makes nearby raccoons glow
+Montre les traces, fait briller les voleurs proches|Shows tracks, makes nearby thieves glow
 Charge|Charge
 Fonce. Attention aux murs|Rush. Mind the walls
 Piège|Trap
-Immobilise un raton|Pins a raccoon
+Immobilise un voleur|Pins a thief
 Cadenas|Padlock
 Enchaîne le butin proche|Chains nearby loot
 Embuscade|Ambush
@@ -1391,7 +1392,7 @@ Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.|They came in. They
 La Créature garde tout le monde.|The Creature keeps everyone.
 Glissement|Glide
 Glisse|Glide
-File droit sur un raton en vue|Darts straight at a raccoon in sight
+File droit sur un voleur en vue|Darts straight at a thief in sight
 Grésillement|Static
 Néons|Lights
 Les néons sautent, on ne te situe plus|The lights fail, nobody can place you
@@ -1400,10 +1401,10 @@ Joue 3 parties|Play 3 rounds
 Fouille 4 tiroirs|Search 4 drawers
 Livre un gros lot|Deliver a jackpot
 Touche le chasseur avec 2 objets lancés|Hit the hunter with 2 thrown objects
-Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
+Dans la peau du cerf, attrape 2 voleurs|As the deer, catch 2 thieves
 Ce qui brille en or se vole : {tenir}.|If it glows gold, steal it: {tenir}.
 Trop gros pour ton sac. À deux, ça roule.|Too big for your bag. Carry it together.
-Sac lourd, raton lent. Fais plusieurs voyages.|Heavy bag, slow raccoon. Make several trips.
+Sac lourd, voleur lent. Fais plusieurs voyages.|Heavy bag, slow thief. Make several trips.
 Sors de sa vue, puis cache-toi dans une armoire.|Break his line of sight, then hide in a wardrobe.
 Un piège blesse. Une livraison soigne.|Traps wound. Deliveries heal.
 À bout de souffle ! Marche un peu.|Out of breath! Walk a little.
@@ -1411,7 +1412,7 @@ Copain à terre ! Près de lui, {tenir}.|Friend down! Next to them, {tenir}.
 Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.|Throw it ({frapper}): hit him to stun him, miss to lure him.
 Cet arc montre un bruit. Tourne-toi vers lui.|This arc shows a noise. Turn toward it.
 Fouille les armoires, les lits, les baignoires.|Search wardrobes, beds and bathtubs.
-Tu es un raton voleur|You are a raccoon burglar
+Tu es un voleur|You are a thief
 Les règles|The rules
 En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
 1. Trouve le butin|1. Find the loot
@@ -1446,7 +1447,7 @@ Touche le chasseur {n} fois|Hit the hunter {n} times
 Curieux|Nosy
 Fouille {n} tiroirs|Search {n} drawers
 Gardien|Keeper
-Chasseur : attrape {n} ratons|Hunter: catch {n} raccoons
+Chasseur : attrape {n} voleurs|Hunter: catch {n} thieves
 Tour du quartier|Around the block
 Lieux où tu as gagné : {n}|Places where you won: {n}
 Même pas peur|Not even scared
@@ -1463,9 +1464,9 @@ Touriste|Tourist
 Passe VIP|VIP Pass
 Pièces gagnées x2, pour toujours|Coins earned x2, forever
 Garde-robe|Wardrobe
-Raton galaxie et Poussière d'étoiles|Galaxy raccoon and Stardust
+Cerf des braises et Poussière d'étoiles|Ember deer and Stardust
 Pack Collectionneur|Collector's Pack
-Titre Maître du butin, titre Cauchemar des bois et Couvercle de poubelle|Loot Master title, Nightmare of the Woods title and Trash can lid
+Titre Maître du butin et titre Cauchemar des bois|Loot Master title and Nightmare of the Woods title
 Petit sac de pièces|Small bag of coins
 Coffre de pièces|Chest of coins
 Montagne de pièces|Mountain of coins
@@ -1602,7 +1603,7 @@ Quelqu'un le cherche encore|Someone is still looking for it
 Sac-poubelle|Trash bag
 Noué deux fois, percé une fois|Tied twice, torn once
 Sac violet|Purple bag
-Une bourse de velours, taille raton|A velvet purse, raccoon size
+Une bourse de velours, taille voleur|A velvet purse, thief size
 Sac doré|Golden bag
 Discrétion zéro|Zero discretion
 Coucou|Hello
@@ -1680,22 +1681,22 @@ Démarche ninja|Ninja walk
 Démarche robot|Robot walk
 Démarche cartoon|Cartoon walk
 Œil au trésor|Treasure eye
-Raton : une flèche dorée vers le plus beau butin que ton sac peut prendre|Raccoon: a golden arrow to the best loot your bag can take
+Voleur : une flèche dorée vers le plus beau butin que ton sac peut prendre|Thief: a golden arrow to the best loot your bag can take
 Balle de baseball|Baseball
-Raton : tu arrives avec, et tout ce que tu lances part plus fort|Raccoon: you arrive with it, and everything you throw flies harder
+Voleur : tu arrives avec, et tout ce que tu lances part plus fort|Thief: you arrive with it, and everything you throw flies harder
 Haltère|Dumbbell
-Raton : le butin te ralentit 30 % de moins|Raccoon: loot slows you 30% less
+Voleur : le butin te ralentit 30 % de moins|Thief: loot slows you 30% less
 Sacoche|Satchel
-Raton : une place de plus dans le sac|Raccoon: one more slot in the bag
+Voleur : une place de plus dans le sac|Thief: one more slot in the bag
 Chaussettes|Socks
-Raton : tes pas s'entendent 40 % moins loin|Raccoon: your steps carry 40% less
+Voleur : tes pas s'entendent 40 % moins loin|Thief: your steps carry 40% less
 Boisson volée|Stolen drink
-Raton : tu cours 40 % plus longtemps|Raccoon: you run 40% longer
+Voleur : tu cours 40 % plus longtemps|Thief: you run 40% longer
 Fromage|Cheese
-Raton (touche H) : soigne une blessure|Raccoon (press H): heals a wound
+Voleur (touche H) : soigne une blessure|Thief (press H): heals a wound
 Crochet|Lockpick
 Boule puante|Stink bomb
-Raton (touche T) : le chasseur s'étouffe 2 s|Raccoon (press T): the hunter chokes for 2 s
+Voleur (touche T) : le chasseur s'étouffe 2 s|Thief (press T): the hunter chokes for 2 s
 Café noir|Black coffee
 Rôle : le chasseur|Role: the hunter
 COMMUN|COMMON
@@ -1835,7 +1836,7 @@ Doux|Soft
 Détails d'ambiance|Ambient details
 Non|No
 Touches|Controls
-Raton|Raccoon
+Voleur|Thief
 Chasseur|Hunter
 1 Flair   2 Charge   3 Piège|1 Scent   2 Charge   3 Trap
 4 Cadenas   5 Embuscade|4 Padlock   5 Ambush
@@ -1873,7 +1874,7 @@ La partie|The round
 Dégeler|Unfreeze
 Geler le bot|Freeze bot
 Courant|Power
-Ratons gagnent|Raccoons win
+Voleurs gagnent|Thieves win
 Chasseur gagne|Hunter wins
 Prochain lieu : ton choix l'emporte|Next place: your pick wins
 Toi, en partie|You, in the round
@@ -1906,7 +1907,7 @@ Idée et direction : Ryaan4980|Idea and direction: Ryaan4980
 Code, décors et interface : fabriqués avec Claude|Code, sets and interface: made with Claude
 Sons, musiques et animations : bibliothèque Roblox|Sounds, music and animations: Roblox library
 La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0|The Creature: based on "SCP-096" by Dr Dan, SCP Foundation, CC BY-SA 3.0 license
-Aucun raton laveur n'a été empaillé pendant le développement.|No raccoon was stuffed during development.
+Aucun cerf n'a été réveillé pendant le développement.|No deer was woken during development.
 Le cerf, lui, n'a pas voulu répondre à nos questions.|The deer declined to answer our questions.
 Boutique|Shop
 Inventaire|Inventory
@@ -1964,7 +1965,7 @@ Un instant : ta sauvegarde se charge|One moment: your save is loading
 {x} : c'est à toi, merci !|{x}: it's yours, thank you!
 {x} ! Merci pour ton soutien|{x}! Thanks for your support
 Le voyage a raté. Réessaie dans un instant.|The trip failed. Try again in a moment.
-Un autre raton attend : on te l'amène…|Another raccoon is waiting: bringing you together…
+Un autre voleur attend : on te l'amène…|Another thief is waiting: bringing you together…
 Les parties privées marchent une fois le jeu publié|Private rounds work once the game is published
 Pas de place privée libre. Réessaie.|No private room available. Try again.
 Un code fait 6 lettres ou chiffres|A code has 6 letters or digits
@@ -1987,7 +1988,7 @@ Trop loin l'un de l'autre !|Too far apart!
 LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
 Départ dans un instant|Starting in a moment
-Victoire des ratons|Raccoons win
+Victoire des voleurs|Thieves win
 De nouveau mortel|Mortal again
 Cerf bot gelé|Bot frozen
 Cerf bot libéré|Bot unfrozen
@@ -2022,10 +2023,10 @@ Un placard claque : il va voir|A cupboard slams: he goes to look
 Quel culot !{x}|What nerve!{x}
 Esquivé !{x}|Dodged!{x}
 Ça pue trop par là. Garde ta maison !|It stinks too much over there. Guard your house!
-Un raton est pris dans ton piège !|A raccoon is caught in your trap!
+Un voleur est pris dans ton piège !|A thief is caught in your trap!
 Se cacher / fouiller|Hide / search
 Armoire|Wardrobe
-Trou de raton|Raccoon hole
+Trou dans le mur|Hole in the wall
 Se faufiler|Squeeze through
 Petit tiroir|Small drawer
 Tiroir|Drawer
@@ -2063,7 +2064,7 @@ Trop gros pour passer !|Too big to fit!
 Ça ne passera jamais là-dedans !|That will never fit in there!
 Reprends ton souffle… ({x})|Catch your breath… ({x})
 {x} : ÉLIMINÉ|{x}: ELIMINATED
-Raton attrapé ! +{n}|Raccoon caught! +{n}
+Voleur attrapé ! +{n}|Thief caught! +{n}
 Il ne reste que {x}|Only {x} is left
 En pleine tête !|Right in the head!
 COUIC ! En pleine tête|SQUEAK! Right in the head
@@ -2155,20 +2156,20 @@ Boîte|Box
 Flaque noire|Black puddle
 Flaque|Puddle
 Confettis|Confetti
-Marque les traces, fait briller les ratons proches|Marks tracks, makes nearby raccoons glow
-Bondit sur le premier raton venu|Springs on the first raccoon to come by
+Marque les traces, fait briller les voleurs proches|Marks tracks, makes nearby thieves glow
+Bondit sur le premier voleur venu|Springs on the first thief to come by
 Gros nœud|Big bow
 Nœud|Bow
 Emballe le butin proche, long à défaire|Wraps nearby loot, slow to undo
 Empreintes|Footprints
 Traces|Tracks
-Montre les pas, fait briller les ratons proches|Shows footsteps, makes nearby raccoons glow
+Montre les pas, fait briller les voleurs proches|Shows footsteps, makes nearby thieves glow
 Retient les pattes de qui marche dedans|Holds the paws of whoever steps in it
 Moisissure|Mold
 Moisi|Mold
 Recouvre le butin proche, long à gratter|Covers nearby loot, slow to scrape off
 CLAC ! {a}|SNAP! {a}
-Les ratons gagnent !|The raccoons win!
+Les voleurs gagnent !|The thieves win!
 {x} gagne !|{x} wins!
 Un souci a coupé la partie. On repart !|Something broke the round. Starting again!
 Ce lieu est en panne : on joue au manoir|This place is broken: playing at the Manor
@@ -2217,7 +2218,7 @@ Bouffon du trésor|Treasure Jester
 Quand tu es le Bouffon : il a tout dépensé en tissu|When you are the Jester: he spent it all on fabric
 Remplace ton arme. La Créature garde ses griffes|Replaces your weapon. The Creature keeps its claws
 Batte cloutée|Spiked bat
-Le raton a apporté la balle|The raccoon brought the ball
+Il ne manquait plus que la balle|All it needed was the ball
 Panneau arraché|Torn-off road sign
 Il est écrit STOP. Personne ne l'a lu|It says STOP. Nobody read it
 Guitare cassée|Broken guitar
@@ -2254,10 +2255,10 @@ Encore {n} de réputation|{n} reputation to go
 Pièces gagnées x2|Coins earned x2
 {a} : {b} ({c})|{a}: {b} ({c})
 Nuit longue|Long night
-Une minute de plus à tenir, ratons payés x1,3|One more minute to survive, raccoons earn x1.3
-Moitié moins de butin, ratons payés x1,6|Half the loot, raccoons earn x1.6
+Une minute de plus à tenir, voleurs payés x1,3|One more minute to survive, thieves earn x1.3
+Moitié moins de butin, voleurs payés x1,6|Half the loot, thieves earn x1.6
 Il est pressé|He's in a hurry
-Le chasseur part cinq secondes plus tôt, ratons payés x1,25|The hunter starts five seconds earlier, raccoons earn x1.25
+Le chasseur part cinq secondes plus tôt, voleurs payés x1,25|The hunter starts five seconds earlier, thieves earn x1.25
 Sors de chez moi|Get out of my house
 Tiens jusqu'au bout sans te faire prendre|Last the whole round without getting caught
 Vole pour 400 $ de butin|Steal $400 worth of loot
@@ -2286,7 +2287,7 @@ En pause : tu ne pars pas|On a break: you won't be sent in
 Je suis prêt|I'm ready
 Prêt|Ready
 Tu es le chasseur|You're the hunter
-Tu es un raton|You're a raccoon
+Tu es un voleur|You're a thief
 Passer mon tour|Sit this one out
 On attend du monde|Waiting for players
 En cours, {n} debout|In progress, {n} standing
@@ -2305,8 +2306,8 @@ Le chauffeur s'impatiente et klaxonne. Il arrive, file !|The driver loses patien
 Tu votes pour : {x}|Your vote: {x}
 {x} s'est relevé !|{x} got back up!
 Plus d'air ! Tu as dû sortir|Out of air! You had to come out
-Un raton s'est enfui|One raccoon got away
-{n} ratons se sont enfuis|{n} raccoons got away
+Un voleur s'est enfui|One thief got away
+{n} voleurs se sont enfuis|{n} thieves got away
 ON T'ATTEND|WAITING FOR YOU
 DÉPART DANS {n}|STARTING IN {n}
 La remonter|Wind it up
@@ -2315,9 +2316,9 @@ Il écoute… Profites-en !|He's listening… Make the most of it!
 Voter pour ce lieu|Vote for this place
 Regarder|Watch
 Inviter|Invite
-Tous les ratons se valent|All raccoons are equal
-Même corps, mêmes règles pour tous. La tenue change l'allure, jamais la partie.|Same body, same rules for everyone. Outfits change your look, never the game.
-Voix des chasseurs et des ratons : synthèse vocale|Hunters' and raccoons' voices: speech synthesis
+Tous les voleurs se valent|All thieves are equal
+Ton avatar Roblox, et les mêmes règles pour tous. Ce qu'on porte ne change jamais la partie.|Your Roblox avatar, and the same rules for everyone. What you wear never changes the game.
+Voix des chasseurs et des voleurs : synthèse vocale|Hunters' and thieves' voices: speech synthesis
 Insaisissable|Uncatchable
 1 voix|1 vote
 Avec un ami : +{n} % de pièces|With a friend: +{n}% coins
@@ -2350,8 +2351,8 @@ Chasseur ordinateur : niveau {n} sur {m}, pièces x{x}|Computer hunter: level {n
 Chasseur ordinateur : niveau {n} sur {m}|Computer hunter: level {n} of {m}
 Manette : stick gauche enfoncé pour courir, R2 pour lancer ou frapper, X pour agir.|Gamepad: press left stick to run, R2 to throw or hit, X to interact.
 Partie en cours, {n} debout|Game in progress, {n} standing
-Seul contre trois ratons de l'ordinateur|Alone against three computer raccoons
-Jouer un raton|Play a raccoon
+Seul contre trois voleurs de l'ordinateur|Alone against three computer thieves
+Jouer un voleur|Play a thief
 Jouer le chasseur|Play the hunter
 Cadeau du jour, {n} jours d'affilée|Daily gift, {n} days in a row
 Cadeau du jour, {n} jour d'affilée|Daily gift, day {n}
@@ -2367,7 +2368,8 @@ Les autres sont sortis sans toi|The others got out without you
 pièces, x2 avec le VIP|coins, x2 with VIP
 pièces|coins
 Chasseur au prochain tirage|Hunter in the next draw
-Mon raton|My raccoon
+Mon personnage|My character
+Mes objets|My items
 Cadeau|Gift
 Top voleurs|Top thieves
 Butin : ${n}, dont ${m} à toi|Loot: ${n}, ${m} of it yours

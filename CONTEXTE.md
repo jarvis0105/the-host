@@ -1,10 +1,10 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 27 décembre 2026 (version 86). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 27 décembre 2026 (version 87). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
-- **Le jeu :** horreur-comédie à plusieurs. Un chasseur contre une bande de ratons voleurs ; l'ordinateur complète quand on est peu. **Les ratons tiennent jusqu'à 0:00, deux à quatre minutes selon le nombre de joueurs, et sortent le plus de butin possible** (étapes 84 et 85 ; les étapes d'avant décrivent parfois d'anciennes règles).
+- **Le jeu :** horreur-comédie à plusieurs. Un chasseur contre une bande de voleurs, chacun avec son avatar Roblox (étape 93 ; « ratons » dans les étapes d'avant et dans le code) ; l'ordinateur complète quand on est peu. **Les voleurs tiennent jusqu'à 0:00, deux à quatre minutes selon le nombre de joueurs, et sortent le plus de butin possible** (étapes 84 et 85 ; les étapes d'avant décrivent parfois d'anciennes règles).
 - **Le modèle économique :** cosmétiques et pièces. Rien de payant ne doit rendre plus fort.
 - **Le niveau visé :** « un vrai jeu », détaillé et beau, qui reste fluide sur PC et sur téléphone.
 
@@ -102,6 +102,7 @@
 90. Refonte des trois chasseurs, du 26 au 27 décembre 2026 (version 84, en ligne le 27 décembre 2026, [images](apercus/chasseurs-82.jpg)), d'après ses images, deux vidéos d'autres jeux et neuf critiques. *Créature* : pâle, musclée, d'un seul tenant, **un pagne en lambeaux (`pagne`), ajouté avec son accord parce que Roblox refuse un corps nu : ne pas le retirer**, rouge au visage seulement, corps sombre et visage clair ; elle court debout, plus à quatre pattes (`creature_ecorchee*.py`). *Cerf* : décharné, corps noir, os pâle sous des restes de peau séchée, griffes, cou de travers, mâchoire qui se décroche, dents en aiguilles, orbites presque vides, ramure de bois mort asymétrique, serrée pour les portes ; **plus de hache ni de jean**, sauf arme achetée ; ses six skins viennent du même script (`cerf_nocturne.py`). Mèches en volume et mates, jamais de plans transparents (étape 71). *Bouffon* : têtes, masque et buste gardés ; mains, avant-bras et jambes refaits en habit d'Arlequin (`bouffon_membres.py`, après `peaux.py` pour un skin). *Course* des trois : buste penché, bras opposés, tête qui tremble, buste irrégulier (fin de `CONFIG.marcher`) ; la vitesse réelle ne varie pas, sinon les pieds patinent. `test_griffes.mjs` : aucune main dans une jambe, aucune griffe au sol, moins large qu'une porte. *Risque* : son visage à vif peut encore déplaire à la modération.
 91. « Mettre la 83 en ligne en gardant les nouveaux monstres de l'autre conversation », le 27 décembre 2026 (version 85, en ligne le 27 décembre 2026, [images](apercus/morts-85.jpg)). Fusion des étapes 88 et 89 (brouillons 82 et 83) avec l'étape 90 (version 84). Le museau du nouveau cerf, plus long, entrait dans le raton dans deux mises à mort : tête relevée (`PRISES.traine`, `UI.MORTS.lancer`), 0 croisement ensuite pour les trois. **Un chasseur remodelé doit repasser par `emmeles.py`. Une seule branche à la fois publie : partir de `main`.**
 92. « Des boutons plus Roblox, des couleurs, de belles photos des maps à la place d'un truc IA, enlève les ratons », le 27 décembre 2026 (version 86, **en brouillon**, [images](apercus/boutons-86.jpg)). *Boutons* : `UI.relief`, `UI.reteindre`, `UI.graver`, couleurs `UI.V` (`Interface.luau`) : tranche, reflet, contour épais, mot blanc cerné ; vert agir, bleu aller, rouge fermer, violet le chasseur, gris inutile. **Remplace « l'ambre pour agir » de l'étape 85** ; le HUD en partie reste discret. *Photos* : `outils/photos_lieux.py`, vraies vues des décors, `CONFIG.Photos` ; voix en pastille dans le coin de la carte.
+93. « Enlève les ratons laveurs, abandonne cette idée », puis « Avatars Roblox », le 27 décembre 2026 (version 87, **en brouillon**, [images](apercus/avatars-87.jpg)). **Chacun joue avec son avatar** : `avatar` (fin de `Hub.luau`) le demande à Roblox à l'arrivée, le ramène à une taille commune et remplace ses articulations par celles que nos gestes savent bouger. Tant qu'il n'est pas là, ou si Roblox ne répond pas : un cambrioleur en blocs, bonnet et loup (`cambrioleurs`), qui sert aussi aux copains de l'ordinateur et aux habitants du hall. Contrôle : `test_avatar.mjs`, sur un faux avatar ; **jamais vu avec un vrai**. *Mises à mort* recalées sur un corps humain (couché sur le dos, pas sur le flanc), 0 croisement. *Cris* : de vraies voix humaines. *Boutique* : les 52 articles faits pour le corps du raton sont hors vente et cachés de l'inventaire ; **rien n'est effacé ni remboursé : question posée au créateur, sans réponse**. *Retiré* : expressions, queue, oreilles, pattes en première personne, avis de recherche du raton ; lots `vestiaire` et `mains` à 0. *Admin* : `/admin` dans le chat, à tout moment (`TextChatCommand`, `Partie.luau`), à sa demande. *Page Roblox* : icône et miniatures refaites, à mettre par lui.
 
 ## Audit
 
@@ -119,7 +120,8 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **La version 83** : la fin de partie (plus de chute, pas de joueur figé au hall), la fluidité des lieux garnis sur téléphone, les colonnes dans une poursuite.
+1. **La version 87** : l'arrivée d'un vrai avatar (temps, habits, cheveux, grands accessoires), sa marche, sa mise à mort, ses mains à l'écran.
+   **La version 83** : la fin de partie (plus de chute, pas de joueur figé au hall), la fluidité des lieux garnis sur téléphone, les colonnes dans une poursuite.
    **La version 82** : les mises à mort vues par un copain (voile, noir bref, hache cachée puis rendue), le temps sur un plafond clair.
    **La version 81** : la maison étirée (jours entre deux murs, portes, escaliers, lumière, temps de construction pendant l'écran noir), les bots sur leur carte, la mise à mort vue par le chasseur (caméra rendue ensuite, mur trop près), les corps posés, les cris, le hall et la boutique sur un vrai téléphone.
 2. **Les versions 78 et 79** : le départ tout seul après le vote, le jumpscare suivi de la mise à mort (cadrage, durée, bruits), la relève automatique, le plongeon (force, plafonds bas, escaliers), les copains de l'ordinateur (portes, escaliers, labyrinthe), le spectateur, la luminosité sans lampe, les menus sur téléphone, les voix (en modération à l'envoi), le hall, le klaxon des camionnettes.
@@ -143,7 +145,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus, et il n'y a plus de lampe pour compenser : `Ambiances`. |
 | 6 | **Objets utiles en Robux** | Chaussettes, boisson, flacon de sels (une relève de plus) et café s'achètent en pièces, donc indirectement en Robux, et ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs, ni la durée d'appui sur E, ni la portée des invites à 10 studs près. |
-| 8 | **Scripts presque pleins** | Limite de Roblox : 200 000 caractères. `Maison.server.luau` 195 300, `Catalogue.luau` 191 600, `Client.client.luau` 185 700, `Partie.luau` 183 500, `Interface.luau` 173 900, `Config.luau` 167 100, `Salon.luau` 158 900. De la place dans `Hub.luau` (133 500), `Menu.client.luau`, `Hud.client.luau` et `Economie.luau` (27 500). `Maison` et `Client` ont aussi presque leurs 200 variables : accrocher les nouvelles fonctions à une table (`DEHORS`, `EFFETS`). |
+| 8 | **Scripts presque pleins** | Limite de Roblox : 200 000 caractères. `Maison.server.luau` 196 100, `Catalogue.luau` 192 200, `Partie.luau` 183 700, `Client.client.luau` 182 200, `Salon.luau` 174 800, `Interface.luau` 171 000, `Config.luau` 167 100, `Hub.luau` 141 200. De la place dans `Menu.client.luau`, `Hud.client.luau` et `Economie.luau`. `Maison` et `Client` ont aussi presque leurs 200 variables : accrocher les nouvelles fonctions à une table (`DEHORS`, `EFFETS`). |
 
 ## Décisions à respecter
 
@@ -155,17 +157,17 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - **Mises à mort : brutales et sérieuses, sans rien de comique ; un peu de sang presque noir, jamais de chair, de plaie ni de membre détaché** ; deux silhouettes séparées, un seul bras qui tient (27 décembre 2026).
 - **Lieux : grands, rangés, un seul décor chacun.** Rien de travers, rien qui bouge ; au milieu, seulement quatre colonnes en carré et le sujet de la pièce (étape 89).
 - La phrase d'après capture se dit, elle ne s'écrit pas.
-- **Ratons sans défense : confirmé par le créateur le 25 décembre 2026.** Le plongeon esquive, il ne blesse pas. Si c'est trop dur, régler le bot, sans leur rendre d'arme.
+- **Voleurs sans défense : confirmé par le créateur le 25 décembre 2026.** Le plongeon esquive, il ne blesse pas. Si c'est trop dur, régler le bot, sans leur rendre d'arme.
 - Quatre ratons au plus : le butin, le convoi et l'équilibre sont prévus pour ce nombre.
 - Pas d'entraînement solo guidé, pas d'endurance pour le cerf, pas de nouvelle architecture.
 - La maison doit servir aux deux camps.
 - Ne supprimer ni mécanique, ni sauvegarde, ni script qui marche.
 
 **Style**
-- **Ratons : sculptés et poilus depuis l'étape 65**, d'après la référence du créateur (étapes 66 et 67) : trapus, regard buté, pelage peint, ni mignons ni enfantins ; leurs costumes et chapeaux sont sculptés depuis l'étape 68. **Décor : semi-réaliste travaillé depuis l'étape 40** (au manoir seulement, version 38). **Chasseurs : réalistes, d'après les planches du créateur** (décision du 23 décembre 2026, qui remplace « pas de réalisme » pour eux seuls ; il a refusé un essai en boules et en ovales). Comédie horreur sombre, ni pastel ni enfantine. Matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
-- Ratons nus par défaut. Depuis l'étape 21, tenues, capes et bandanas existent, demandés par le créateur ; aucun raton n'en porte sans l'avoir choisi. Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
+- **Plus de ratons laveurs (étape 93) : les voleurs sont les avatars des joueurs.** Ne pas les remettre. **Décor : semi-réaliste travaillé depuis l'étape 40** (au manoir seulement, version 38). **Chasseurs : réalistes, d'après les planches du créateur** (décision du 23 décembre 2026, qui remplace « pas de réalisme » pour eux seuls ; il a refusé un essai en boules et en ovales). Comédie horreur sombre, ni pastel ni enfantine. Matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
+- Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
-- **Tableaux : de vraies peintures, entières, dans un beau cadre éclairé ; plus de portraits inquiétants. Backrooms : presque rien. Un seul raton recherché, puisqu'ils se ressemblent tous** (27 décembre 2026).
+- **Tableaux : de vraies peintures, entières, dans un beau cadre éclairé ; plus de portraits inquiétants. Backrooms : presque rien.** (27 décembre 2026).
 - **En partie : le HUD le plus discret possible (étape 80)**, Montserrat fin, traits de 3 px, sans plaque.
 - Menus : cartes sombres, Montserrat, boutons en relief et en couleurs (étape 92). Icônes dessinées maison, aucun emoji.
 
@@ -232,9 +234,9 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `SCULPTURES=1 QUI=cerf node test_griffes.mjs` | Les mains dans les jambes ou le sol, et la largeur du chasseur |
 | `python3 outils/sculpture/foret.py pose.glb sortie.jpg` | Une image de présentation, dans la brume |
 | `SCULPTURES=1 node test_mains.mjs` | Les pattes et la lampe à la première personne |
-| `node test_humeurs.mjs` | Les expressions des ratons et ce qui les déclenche |
+| `node test_avatar.mjs` | L'avatar Roblox du joueur devient un corps que le jeu sait animer |
 | `node test_saut.mjs` | Foulée, saut, chute, amorti, marche de côté |
-| `node test_vie.mjs` | Visages, queue, peur, gros lot porté seul puis à deux (`banc.mjs` : les vrais corps, commun aux deux tests) |
+| `node test_vie.mjs` | Le regard vers le chasseur, gros lot porté seul puis à deux (`banc.mjs` : les vrais corps, commun aux deux tests) |
 | `node test_monstres.mjs` | Les chasseurs sculptés : pièces, taille, yeux, pieds, hache, et les cubes si un modèle manque |
 | `node test_frayeur.mjs` | Sons de peur : respiration, embuscade muette, silences |
 | `SCULPTURES=1 QUI=chevalier node test_gestes.mjs` | Les gestes sur un chasseur sculpté (`SCULPTURES=1` devant n'importe quel test : comme si les modèles étaient en ligne) |

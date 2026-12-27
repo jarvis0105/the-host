@@ -554,7 +554,7 @@ return function(o)
 			if ok then
 				for k, entree in pages:GetCurrentPage() do
 					local okNom, nom = pcall(Players.GetNameFromUserIdAsync, Players, tonumber(entree.key) or 0)
-					liste[k] = { nom = okNom and nom or "Raton inconnu", total = entree.value }
+					liste[k] = { nom = okNom and nom or "Voleur inconnu", total = entree.value }
 				end
 			end
 			if #liste == 0 then -- jeu pas encore publié, ou personne : les joueurs présents
@@ -610,10 +610,6 @@ return function(o)
 				d:Destroy()
 			elseif d:IsA("BasePart") then
 				d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
-				local h = d.Name == "Humeur" and d:GetAttribute("Humeur")
-				if h then -- les yeux mi-clos, la gueule molle
-					d.Transparency = (h == "Paupiere" or h == "Souffle") and 0 or 1
-				end
 			end
 		end
 		if not corps:FindFirstChild("HumanoidRootPart") then
