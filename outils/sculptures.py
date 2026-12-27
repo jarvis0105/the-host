@@ -15,7 +15,7 @@ def maille(nom):
     if modele=='survivant' and not vus[modele][membre].materials: # peint comme dans le jeu ; COMBI=bordeaux : une autre combinaison
         k='combi';t=bpy.data.materials.get(k)
         if not t:
-            t=bpy.data.materials.new(k);t.use_nodes=True;t.use_fake_user=True;b=[x for x in t.node_tree.nodes if x.type=='BSDF_PRINCIPLED'][0];b.inputs['Roughness'].default_value=.75;i=t.node_tree.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(DOSSIER,'survivant_%s.jpg'%os.environ.get('COMBI','mousse')));t.node_tree.links.new(i.outputs[0],b.inputs['Base Color'])
+            t=bpy.data.materials.new(k);t.use_nodes=True;t.use_fake_user=True;b=[x for x in t.node_tree.nodes if x.type=='BSDF_PRINCIPLED'][0];b.inputs['Roughness'].default_value=.75;i=t.node_tree.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(os.path.join(DOSSIER,'..','survivant','textures','Survivant_%s_ColorMap.png'%os.environ.get('COMBI','mousse')));t.node_tree.links.new(i.outputs[0],b.inputs['Base Color'])
         for m in vus[modele].values():m.materials.clear();m.materials.append(t)
     return vus[modele][membre]
 

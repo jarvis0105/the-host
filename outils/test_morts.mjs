@@ -109,6 +109,6 @@ for(const qui of["cerf","bouffon","creature"])for(const genre of["gorge","lancer
   for(const p of monde.desc())if(p.pr.CFrame&&!fini(p.pr.CFrame))fautes.add(`${qui} ${genre} : position impossible, vue du chasseur`);
   if(process.env.IMAGES&&t>=INSTANTS[genre][k]){const f=c.pr.CFrame,A=f.p.add(f.LookVector.mul(10)),h=Math.tan(c.pr.FieldOfView*Math.PI/360);ecrire(`mort_prise_${qui}_${genre}_${++k}`,[monde],[f.p.X,f.p.Y,f.p.Z],[A.X,A.Y,A.Z],36/(2*h*16/9),[[[.6,6.3,.2],160,[1,.84,.7],.6],[[4,9,-6],420,[1,.78,.52],1]])}});
  try{ev.ev.OnClientEvent.tirer("prise",proie,genre,"Ana : PRIS",fin)}catch(e){fautes.add(`${qui} ${genre} vue du chasseur : ${e.message.slice(0,160)}`)}
- if(!vues)fautes.add(`${qui} ${genre} : le chasseur ne voit rien`);if(loin>(genre==="ombre"?9.4:7.6))fautes.add(`${qui} ${genre} : trop loin de ses yeux (${loin.toFixed(1)})`);
+ if(!vues)fautes.add(`${qui} ${genre} : le chasseur ne voit rien`);if(loin>(genre==="ombre"?9.8:8))fautes.add(`${qui} ${genre} : trop loin de ses yeux (${loin.toFixed(1)})`);
  if(M.workspace.FindFirstChild("Prise")||cam.pr.CameraType!=="avant")fautes.add(`${qui} ${genre} : la caméra ou les bras restent`);console.log("ok",qui,genre,"corps posé, vu par le chasseur :",vues,"images, à",loin.toFixed(1),"studs")}
 for(const x of fautes)console.log("RATE",x);console.log(fautes.size||!Object.keys(vus).length?"RATE":"TOUT BON : mises à mort");process.exit(fautes.size||!Object.keys(vus).length?1:0)

@@ -30,10 +30,11 @@ jobs:
           [ "$NOMS" = ecrans ] && NOMS=$(cd modeles/ecrans && ls *.jpg | sed "s/^/ecran_/;s/\.jpg$//")
           [ "$NOMS" = effets ] && NOMS=$(cd modeles/effets && ls | sed "s/\..*//")
           [ "$NOMS" = interface ] && NOMS=$(cd modeles/interface && ls | sed "s/^/ui_/;s/\..*//")
-          NOMS=" $NOMS "; NOMS=${NOMS/ survivant / survivant $(cd modeles/monstres && ls survivant_*.jpg | sed "s/\.jpg//") }
+          NOMS=" $NOMS "; NOMS=${NOMS/ survivant / survivant $(cd modeles/monstres && ls pbr_*.glb | sed "s/\.glb//") }
           rate=0
           for n in $NOMS; do
             fichier="modeles/monstres/$n.glb"; genre=Model; mime=model/gltf-binary; dit="Chasseur du jeu"
+            [[ "$n" = survivant || "$n" = pbr_* ]] && dit="Survivant du jeu"
             [ "$n" = meubles ] && { fichier=modeles/meubles/meubles.glb; dit="Meubles du manoir"; }
             [ "$n" = props ] && { fichier=modeles/props/props.glb; dit="Objets du hub et des lieux"; }
             [ "$n" = decor ] && { fichier=modeles/decor/decor.glb; dit="Décor des lieux"; }
@@ -41,7 +42,6 @@ jobs:
             [ "$n" = cadres ] && { fichier=modeles/cadres/cadres.glb; dit="Cadres des tableaux"; }
             [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Image; mime=image/jpeg; dit="Tableau de la maison"; }
             [[ "$n" = ratons_poil || "$n" = vestiaire_usure ]] && { fichier="modeles/monstres/$n.png"; genre=Image; mime=image/png; dit="Matiere des ratons"; }
-            [[ "$n" = survivant_* ]] && { fichier="modeles/monstres/$n.jpg"; genre=Image; mime=image/jpeg; dit="Combinaison du jeu"; }
             [[ "$n" = ecran_* ]] && { fichier="modeles/ecrans/${n#ecran_}.jpg"; genre=Image; mime=image/jpeg; dit="Ecran de fin"; }
             [[ "$n" = ui_* ]] && { fichier=$(ls "modeles/interface/${n#ui_}".* | head -1); genre=Image; mime=image/${fichier##*.}; mime=${mime/jpg/jpeg}; dit="Matiere des menus"; }
             [ -f "modeles/effets/$n.png" ] && { fichier="modeles/effets/$n.png"; genre=Image; mime=image/png; dit="Particules du jeu"; }

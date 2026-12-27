@@ -155,6 +155,8 @@ for _, nom in { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do -- la
 	MAINS[nom] = { { Vector3.one * 0.85, PEAU, CFrame.new(0, -0.25, 0.1), nil, BOULE }, { Vector3.new(1.8, 0.62, 0.62), ENCRE, CFrame.new(0, -0.35, 1.2) * TOURNE, Enum.Material.Fabric, CYLINDRE } }
 end
 local manches, gants = {}, {} -- repeintes aux couleurs du skin porté
+local EFFETS = { manches = {} }
+local GRANDES = 1.7 -- les mains à l'écran, plus grandes que nature
 local corps = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
 local membres = corps and corps:WaitForChild("mains", 5)
 local pattes = membres and membres:WaitForChild("Details", 3)
@@ -171,28 +173,28 @@ local function modele(nom, gauche)
 	local function ajouter(p, cf, transparence)
 		table.insert(parts, { p, cf, transparence })
 	end
-	-- Les pattes sculptées, si le lot est là : elles remplacent la main et le bras ; l'objet à lancer reste le sien.
-	local lot, groupe = corps and corps:FindFirstChild("Poignes"), nom == "poing" and (gauche and "LibreG" or "Libre") or nom ~= "arme" and nom ~= "poele" and "Coupe"
-	local zero = groupe and lot and lot:FindFirstChild("Zero")
-	for _, q in zero and lot:GetChildren() or {} do
-		local quoi = q.Name == groupe and "" or q.Name:sub(1, #groupe) == groupe and q.Name:sub(#groupe + 1)
-		if quoi and (quoi == "" or quoi == "Main" or quoi == "Griffe" or quoi == "Poil") then
-			local p = q:Clone()
-			p.CastShadow, p.Color, p.Parent = false, quoi == "" and p.Color or rgb(30, 25, 25), camera
-			ajouter(p, (groupe == "Coupe" and CFrame.new(0, 0.24, -0.3) or CFrame.identity) * CFrame.new(-zero:GetAttribute("Place").Position) * q:GetAttribute("Place"))
-			table.insert(quoi == "Main" and gants or quoi == "Poil" and manches or {}, p)
+	-- Le gant, le poignet et la manche du survivant, à leur vraie place les uns par rapport aux autres : c'est ce qu'on voit le plus de soi.
+	local cote, zero = gauche and "Left" or "Right", nil
+	for _, q in nom ~= "arme" and nom ~= "poele" and pattes and pattes:GetChildren() or {} do
+		zero = q:GetAttribute("Patte") == cote .. "Hand" and q.CFrame.Position or zero
+	end
+	for _, q in zero and pattes:GetChildren() or {} do
+		local membre_ = q:GetAttribute("Patte")
+		if membre_ and membre_:sub(1, #cote) == cote then
+			local p, tour = q:Clone(), q:GetAttribute("Tour")
+			for _, w in p:GetChildren() do
+				if w:IsA("WeldConstraint") then
+					w:Destroy()
+				end
+			end
+			p.Anchored, p.CastShadow, p.Size, p.Parent = true, false, q.Size * GRANDES, camera
+			ajouter(p, CFrame.new(0, nom == "poing" and 0 or -0.2, nom == "poing" and -0.35 or 0.1) * CFrame.Angles(math.rad(nom == "poing" and 84 or 70), 0, 0) * (tour + (q.CFrame.Position - zero) * GRANDES), p.Transparency)
+			table.insert(EFFETS.manches, { parts[#parts], membre_, q.Name })
 		end
 	end
 	-- Vraie main et vrai avant-bras (ceux des personnages), doigts vers l'avant.
 	local function membre(nomMembre, taille, cf, liste, matiere)
 		local p = membres[(gauche and "Left" or "Right") .. nomMembre]
-		for _, q in pattes and pattes:GetChildren() or {} do
-			if q:GetAttribute("Patte") == p.Name then -- sculptée : à ses proportions, les doigts dans le prolongement du bras
-				p = q
-				taille = q.Size * (nomMembre == "Hand" and 1.5 or 1.6)
-				cf *= nomMembre == "Hand" and CFrame.new(0, 0, -0.25) * CFrame.Angles(math.rad(-12), 0, 0) or CFrame.identity
-			end
-		end
 		p = p:Clone()
 		p:ClearAllChildren()
 		p.TextureID, p.Material, p.Size = "", matiere, taille
@@ -264,6 +266,31 @@ local function modele(nom, gauche)
 			p[1].Transparency = cf and (p[3] or 0) or 1
 			if cf then
 				p[1].CFrame = cf * p[2]
+			end
+		end
+	end
+end
+-- Ses manches et ses gants à l'écran prennent la matière et les poignets de la combinaison qu'il porte.
+function EFFETS.enfiler()
+	local corps_ = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
+	corps_ = corps_ and corps_:FindFirstChild("Corps")
+	local vrais = {}
+	for _, q in corps_ and corps_:FindFirstChild("Details") and corps_.Details:GetChildren() or {} do
+		if q:GetAttribute("Patte") then
+			vrais[q:GetAttribute("Patte") .. q.Name] = q
+		end
+	end
+	for _, m in EFFETS.manches do
+		local p, vrai = m[1][1], vrais[m[2] .. m[3]]
+		if vrai then
+			p.Color, p.TextureID = vrai.Color, vrai.TextureID
+			m[1][3] = vrai:GetAttribute("Avant") or vrai.Transparency
+			local vieille, neuve = p:FindFirstChildOfClass("SurfaceAppearance"), vrai:FindFirstChildOfClass("SurfaceAppearance")
+			if vieille then
+				vieille:Destroy()
+			end
+			if neuve then
+				neuve:Clone().Parent = p
 			end
 		end
 	end
@@ -1905,7 +1932,6 @@ end
 local viseur = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(4, 4), BackgroundColor3 = OS, Visible = false, ZIndex = 0 })
 arrondir(viseur, 3, 1.5)
 
-local EFFETS = {}
 function EFFETS.sonne(duree)
 	secousse, finCharge = 1, 0
 	son(SONS.choc, 0.8)
@@ -2864,6 +2890,8 @@ joueur:GetAttributeChangedSignal("Role"):Connect(function()
 		end
 	end
 	if role() == "intrus" then
+		EFFETS.enfiler()
+		task.delay(1.2, EFFETS.enfiler) -- son corps neuf arrive juste après
 		majAllure() -- touche déjà enfoncée au départ de la manche
 	end
 end)

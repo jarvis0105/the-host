@@ -2682,18 +2682,30 @@ function survivants.batir(modeles)
 end
 -- Pose la sculpture quand elle est arrivée (Catalogue.charger), puis donne à chacun sa teinte. Sans elle, les boîtes restent.
 function survivants.habiller(modeles, Catalogue)
+	local matieres = Instance.new("Folder") -- partagées avec les joueurs : la boutique s'en sert aussi
+	matieres.Name = "Matieres"
+	for nom, l in Catalogue.Sculptures do
+		local quoi = nom:match("^pbr_(%a+)$")
+		if quoi and l[1] then
+			local p = l[1][2]
+			p.Name, p.Parent = quoi, matieres
+			if not p:FindFirstChildOfClass("SurfaceAppearance") and p.TextureID == "" then
+				warn("Combinaison sans matière : " .. quoi)
+			end
+		end
+	end
+	matieres.Parent = game:GetService("ReplicatedStorage")
 	for _, nom in { "Brain", "Carry", "Sneak", "Chaos" } do
 		local m = modeles["Corps" .. nom]
 		for _, q in Catalogue.Sculptures.survivant or {} do
-			local membre, zone = q[1]:match("^(%a+)_(%a+)$")
+			local membre, quoi = q[1]:match("^(%a+)_(%a+)$")
 			membre = membre and m:FindFirstChild(membre)
 			if membre then
-				local p, w = q[2]:Clone(), Instance.new("WeldConstraint")
-				p.Name, p.Size, p.CFrame = zone, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
-				p.CastShadow = not (zone == "Yeux" or zone == "Sourcil" or zone == "Detail" or zone == "Metal" or zone == "Lacets" or zone == "Verre")
-				p:SetAttribute("Zone", zone)
-				p:SetAttribute("Manchette", zone == "Cuir" and membre.Name:find("LowerArm") and true or nil) -- la ceinture aussi est en cuir
-				if zone == "Gant" or zone == "Veste" and membre.Name:find("LowerArm") then -- la vue à la première personne les reprend
+				local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
+				p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
+				p.CastShadow = quoi ~= "Yeux"
+				p:SetAttribute("Zone", corps and membre:GetAttribute("Zone") or quoi)
+				if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
 					p:SetAttribute("Patte", membre.Name)
 					p:SetAttribute("Tour", q[3].Rotation)
 				end

@@ -483,10 +483,10 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 71808688873949, bouffon = 120942884190231, creature = 130325960796661,
 	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 0, ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
+	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 0, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
+	pbr_noir = 0, pbr_mousse = 0, pbr_bordeaux = 0, pbr_nuit = 0, pbr_ocre = 0, pbr_os = 0, pbr_cuir = 0, pbr_cendre = 0, pbr_sarcelle = 0, pbr_brun = 0,
+	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
--- Les combinaisons du survivant (modeles/monstres/survivant_*.jpg), envoyées par la même action (« survivant » : le corps et les dix images). À 0, une couleur unie.
-CONFIG.Combinaisons = { noir = 0, mousse = 0, bordeaux = 0, nuit = 0, ocre = 0, os = 0, cuir = 0, cendre = 0, sarcelle = 0, brun = 0 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
 -- Peintures du domaine public, jamais rognées (CREDITS.md). Roblox interdit la nudité, même peinte : deux d'entre elles portent des drapés ajoutés (outils/tableaux/draper.py). Les avis de recherche viennent de avis.py : tous les ratons se ressemblent, donc un seul visage.
 CONFIG.Tableaux = {

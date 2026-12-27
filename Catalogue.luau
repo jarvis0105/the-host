@@ -1667,27 +1667,34 @@ function C.doux(p)
 	p:Destroy()
 	return q
 end
--- La combinaison du survivant : une image peinte par outils/sculpture/survivant.py (numéros : Combinaisons, Config.luau), une manchette (Laine, Cuir ou Long), et le masque de protection ou les yeux nus.
--- { image, veste, manchette, masque de protection } ; la couleur sert seule tant que l'image n'est pas envoyée.
+-- La combinaison du survivant : le même corps pour tous, une matière par skin (couleur, relief, brillance ; modeles/monstres/pbr_*.glb), une paire de poignets, et les yeux nus ou le masque à lunettes.
+-- { matière, couleur, poignets (Laine, Cuir ou Long), masque à lunettes } ; la couleur sert seule tant que la matière n'est pas chargée.
 C.COMBINAISONS = { Brain = { "noir", rgb(60, 62, 67), "Laine", true }, Carry = { "brun", rgb(122, 96, 70), "Long" }, Sneak = { "cendre", rgb(116, 120, 124), "Laine" }, Chaos = { "sarcelle", rgb(54, 102, 102), "Cuir" } }
-local TOILE = { Veste = 0, Capuche = 0, Col = 0.08, Ourlet = 0.12, Patte = 0.06, Poche = 0.06, Pantalon = 0.05 }
-local FIXES = { Masque = rgb(58, 52, 48), Gant = rgb(54, 52, 50), Long = rgb(54, 52, 50), Cuir = rgb(52, 47, 44), Laine = rgb(66, 58, 50), Botte = rgb(70, 54, 42), Lacets = rgb(34, 28, 24), Semelle = rgb(30, 29, 29), Renfort = rgb(66, 58, 50), Etui = rgb(72, 56, 42), Torche = rgb(52, 52, 54), Metal = rgb(112, 110, 104), Detail = rgb(58, 56, 52), Peau = rgb(214, 160, 122), Yeux = rgb(22, 18, 18), Sourcil = rgb(52, 36, 28), Lunettes = rgb(38, 38, 41), Verre = rgb(34, 38, 43) }
+local CUIRS = { Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Lunettes = rgb(38, 38, 41), Yeux = rgb(22, 18, 18) }
 function C.combiner(corps, t)
-	local image = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).Combinaisons[t[1]] or 0
+	local matieres = game:GetService("ReplicatedStorage"):FindFirstChild("Matieres")
+	local source = matieres and matieres:FindFirstChild(t[1])
+	local peau = source and source:FindFirstChildOfClass("SurfaceAppearance")
 	for _, p in corps:GetDescendants() do
 		local zone = p:IsA("BasePart") and p:GetAttribute("Zone")
 		if zone then
-			p.Color = TOILE[zone] and t[2]:Lerp(Color3.new(), TOILE[zone]) or FIXES[zone] or p.Color
-			p.Material = zone == "Verre" and M.SmoothPlastic or M.Fabric
+			p.Color, p.Material = CUIRS[zone] or t[2], M.Fabric
 			if p:IsA("MeshPart") then
-				p.TextureID = image > 0 and "rbxassetid://" .. image or "" -- opaque, exprès (étape 71)
+				local avant = p:FindFirstChildOfClass("SurfaceAppearance")
+				if avant then
+					avant:Destroy()
+				end
+				p.TextureID = source and source.TextureID or "" -- opaque, exprès (étape 71)
+				if peau then
+					peau:Clone().Parent = p
+				end
 			end
 			local montre = nil
-			if zone == "Laine" or zone == "Long" or zone == "Cuir" and p.Parent ~= corps and p:GetAttribute("Manchette") then
+			if zone == "Laine" or zone == "Long" or zone == "Cuir" then
 				montre = zone == t[3]
-			elseif zone == "Lunettes" or zone == "Verre" then
+			elseif zone == "Lunettes" then
 				montre = t[4] == true
-			elseif zone == "Yeux" or zone == "Sourcil" then
+			elseif zone == "Yeux" then
 				montre = not t[4]
 			end
 			if montre ~= nil then
