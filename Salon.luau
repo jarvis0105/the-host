@@ -2492,7 +2492,7 @@ return function(o)
 		local function faire()
 			for _, g in groupes do
 				if g.toile then
-					S.toile(g.cf, g.toile, g.l, o, d)
+					S.toile(g.cf, g.toile, g.l, o, d, 1)
 				else
 					remplacer(g, d)
 				end
@@ -3092,7 +3092,8 @@ return function(o)
 	-- Les tableaux, quand tous les murs sont montés : chaque œuvre une seule fois, aussi loin que possible des autres (CONFIG.Murs). Le reste des murs reste nu.
 	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
 	local PAROIS = { Mur = true, PapierPeint = true, Lambris = true, Plinthe = true, Tableau = true, Boite = true, Sol = true, Plafond = true }
-	local function toile(cf, nom, l, o, d) -- cf : le mur, au milieu de la toile, l'avant vers -Z. Rend la largeur prise
+	local FRONTON = { dante_1 = 0.62 } -- la lampe passe au-dessus de ce qui dépasse en haut du cadre
+	local function toile(cf, nom, l, o, d, modele) -- cf : le mur, au milieu de la toile, l'avant vers -Z. modele : 1, le cadre riche ; 2, le sobre
 		local q = CONFIG.Tableaux[nom]
 		local h, e, avis = l / q[2], l / (q[3] or l), not q[3]
 		local function plaque(large, haut, epaisseur, sortie, couleur, matiere)
@@ -3109,7 +3110,7 @@ return function(o)
 		if avis then
 			return
 		end
-		local cadre = poserPiece("cadre_" .. nom, cf * CFrame.Angles(0, math.pi, 0), V(e, e, e), d)
+		local cadre = poserPiece("cadre_" .. nom .. "_" .. modele, cf * CFrame.Angles(0, math.pi, 0), V(e, e, e), d)
 		if cadre then
 			cadre.Name, cadre.Anchored, cadre.CanCollide, cadre.CanQuery, cadre.CanTouch, cadre.CastShadow = "Toile", true, false, false, false, false
 			cadre:SetAttribute("Fini", true)
@@ -3125,7 +3126,7 @@ return function(o)
 		mot.Parent, gp.Parent = gp, plaquette
 		-- La lampe du tableau : un tube chaud, sa lumière tombe sur la toile.
 		local tube = plaque(l * 0.44, 0.07, 0.07, 1.33 * e, C(255, 214, 150), M.Neon)
-		tube.CFrame *= CFrame.new(0, h / 2 + 0.88 * e, 0)
+		tube.CFrame *= CFrame.new(0, h / 2 + (0.88 + (FRONTON[nom .. "_" .. modele] or 0)) * e, 0)
 		return tube, o.lumiere(tube, 9.5 * math.max(e, 1), 1.15, C(255, 206, 142))
 	end
 	S.toile = toile
@@ -3190,7 +3191,8 @@ return function(o)
 		local pris = {}
 		for _, nom in CONFIG.Murs[id] or {} do
 			local q = CONFIG.Tableaux[nom]
-			for _, e in q[1] == 0 and {} or q[3] and { 1, 0.8, 0.64 } or { 1 } do -- plus petite, si aucun mur n'est assez large
+			-- La taille se tire au sort, et rétrécit si aucun mur n'est assez large. Un grand format a le plus souvent son cadre riche, un petit toujours le sobre.
+			for _, e in q[1] == 0 and {} or q[3] and (rng:NextNumber() < 0.65 and { 1, 0.8, 0.64 } or { 0.78, 0.64 }) or { 1 } do
 				local l = (q[3] or 2.3) * e
 				local h, marge = l / q[2], q[3] and 2 * e or 0.3
 				local choix, mieux, retirer = nil, 9, nil
@@ -3213,7 +3215,7 @@ return function(o)
 							b:Destroy()
 						end
 					end
-					local tube, lumiere = toile(choix * CFrame.new(0, 0, 0.13), nom, l, o, d)
+					local tube, lumiere = toile(choix * CFrame.new(0, 0, 0.13), nom, l, o, d, e == 1 and rng:NextNumber() < 0.7 and 1 or 2)
 					if tube then
 						table.insert(maison.lampes, { part = tube, lumiere = lumiere, teinte = C(255, 206, 142) })
 					end
