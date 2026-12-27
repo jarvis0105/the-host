@@ -1,5 +1,5 @@
 -- Trash Bandits : un joueur incarne le cerf chasseur, un à quatre joueurs incarnent les ratons voleurs.
--- Les ratons partent du hall, tiennent deux à quatre minutes dans la maison (Durees) et rapportent le butin ; le chasseur les prend dès qu'il les touche.
+-- Les ratons partent du hall, tiennent deux à quatre minutes dans la maison (Durees) et ramassent les pièces ; le chasseur les prend dès qu'il les touche.
 -- Ce script construit la maison (différente à chaque manche), habille les joueurs et déroule les manches.
 -- Règles et capacités : Partie. Achats et sauvegarde : Economie. Files et parties privées : Salon. Décor de la place : Hub.
 -- À mettre dans ServerScriptService (Script). Le décor se construit seul au lancement.
@@ -937,7 +937,7 @@ local VITRE, VOLET = rgb(232, 184, 104), rgb(38, 60, 74)
 
 local MODELES = game:GetService("ServerStorage"):WaitForChild("Modeles", 10) or Instance.new("Folder")
 local FOUILLABLES = { Commode = "Commode", Chevet = "Petit tiroir", Bureau = "Bureau", PlanTravail = "Placard", CoffreFort = "Coffre-fort" }
-local DEHORS = require(script.Parent:WaitForChild("Hub")) -- décor : hub, façade, annexes, camionnettes
+local DEHORS = require(script.Parent:WaitForChild("Hub")) -- décor : hub, façade, annexes
 -- Loin de la carte (la fête de fin est 300 studs plus bas), ou de retour au hall : le sol n'est peut-être pas encore arrivé chez lui (StreamingEnabled), et il tombait dans le vide jusqu'à en mourir.
 -- On le tient donc en l'air, on demande à Roblox d'envoyer l'endroit, et on ne le lâche (`libre`) qu'ensuite.
 function DEHORS.deposer(joueur, cf, libre)
@@ -994,9 +994,7 @@ local function jardinArriere(maison, mx, mz)
 	palissade(V(-bord, 0, -fond - 28), V(-13, 0, -fond - 28)) -- entre les deux : la route du convoi, que seuls les véhicules prennent
 	palissade(V(13, 0, -fond - 28), V(bord, 0, -fond - 28))
 	invisible(V(26, 50, 1), CFrame.new(0, 25, -fond - 28))
-	palissade(V(-bord, 0, -fond), V(-11, 0, -fond)) -- deux trous de ratons dans la clôture : au milieu et à l'est
-	palissade(V(11, 0, -fond), V(27, 0, -fond))
-	palissade(V(37, 0, -fond), V(bord, 0, -fond))
+	palissade(V(-bord, 0, -fond), V(bord, 0, -fond)) -- fermée d'un bout à l'autre
 	for _, x in { -T, T } do
 		b(V(P + 2, 0.5, 2.4), V(x, 0.25, -mz - 2.4), rgb(120, 114, 116), M.Slate, "Marche")
 	end
@@ -2130,8 +2128,8 @@ end
 -- Sol : vrai terrain d'herbe (avec brins si Terrain.Decoration est activé) au lieu de la plaque plate.
 -- En tâche à part : le reste du script (arrivée des joueurs) ne doit pas attendre le terrain.
 local function creuserCave(terrain) -- à chaque lancement : la place enregistrée garde un sol plein
-	for _, x in { -64.5, 64.5 } do -- terre battue sous la serre et le garage : les brins d'herbe traverseraient le sol
-		terrain:FillBlock(CFrame.new(x, -4, -66.5), Vector3.new(20, 4, 36), Enum.Material.Ground)
+	for _, x in { CONFIG.large(Vector3.new(-54, 0, 0)).X, CONFIG.large(Vector3.new(54, 0, 0)).X } do -- terre battue sous la serre et le garage : les brins d'herbe traverseraient le sol
+		terrain:FillBlock(CFrame.new(x, -4, CONFIG.large(Vector3.new(0, 0, -42)).Z), Vector3.new(22, 4, 46), Enum.Material.Ground)
 	end
 	for _, d in { { -28, 36, -32, 24 }, { -8, 8, -74, -32 } } do
 		local p, q = CONFIG.large(Vector3.new(d[1], 0, d[3])), CONFIG.large(Vector3.new(d[2], 0, d[4]))
@@ -2142,7 +2140,7 @@ local function creuserCave(terrain) -- à chaque lancement : la place enregistr�
 		terrain:FillBlock(CFrame.new(c * 33, 45, -273) * CFrame.Angles(0, 0, math.rad(-c * 40)), Vector3.new(34, 90, 160), Enum.Material.Air)
 	end
 end
-local TERRAIN_VERSION = 8 -- à augmenter si on change le terrain : il sera refait au lancement
+local TERRAIN_VERSION = 9 -- à augmenter si on change le terrain : il sera refait au lancement
 task.spawn(function()
 	local terrain = workspace.Terrain
 	for nom, couleur in { Grass = rgb(52, 62, 42), LeafyGrass = rgb(58, 58, 40), Ground = rgb(74, 62, 50), Mud = rgb(44, 36, 30) } do
@@ -2161,13 +2159,12 @@ task.spawn(function()
 		end
 	end
 	-- Terre battue (sans brins d'herbe) sous la maison, la place et l'allée, pour que rien ne traverse les sols.
-	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(C * T + 29, 4, R * T + 8), Enum.Material.Ground)
-	terrain:FillBlock(CFrame.new(0, -4, -70), Vector3.new(C * T + 29, 4, 36), Enum.Material.Ground)
+	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(C * T + 72, 4, R * T + 8), Enum.Material.Ground)
+	terrain:FillBlock(CFrame.new(0, -4, -98), Vector3.new(C * T + 72, 4, 92), Enum.Material.Ground)
 	terrain:FillBlock(CFrame.new(0, -4, 70), Vector3.new(12, 4, 28), Enum.Material.Ground)
 	for x = -150, 150, 100 do
 		terrain:FillBlock(CFrame.new(x, -4, 88), Vector3.new(100, 4, 24), Enum.Material.Ground) -- sous la rue
 	end
-	terrain:FillBlock(CFrame.new(0, -4, -126), Vector3.new(110, 4, 34), Enum.Material.Mud) -- le parking du convoi
 	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 21), Vector3.new(118, 4, 130), Enum.Material.Mud) -- sous le hall
 	terrain:FillBlock(CFrame.new(C * T / 2 + 18.3, -4, 62), Vector3.new(12, 4, 40), Enum.Material.Pavement) -- allée du garage
 	-- Collines tout autour : on ne voit plus le bord du monde.
@@ -2180,7 +2177,7 @@ task.spawn(function()
 	local rng = Random.new(7)
 	for _ = 1, 40 do
 		local x, z = rng:NextNumber(-110, 110), rng:NextNumber(-70, 66)
-		local dansMaison = math.abs(x) < C * T / 2 + 17 and z > -R * T / 2 - 34 and z < R * T / 2 + 6
+		local dansMaison = math.abs(x) < C * T / 2 + 38 and z > -R * T / 2 - 90 and z < R * T / 2 + 6
 		if not dansMaison then
 			local matiere = rng:NextNumber() < 0.7 and Enum.Material.LeafyGrass or Enum.Material.Mud
 			local r = rng:NextNumber(4, 9)
@@ -2253,7 +2250,7 @@ function effetClient:FireAllClients(...)
 	self.evenement:FireAllClients(...)
 end
 
-local tableau = Instance.new("Configuration") -- Statut, Reste, Alarme, Livres, Argent, Libres, File…
+local tableau = Instance.new("Configuration") -- Statut, Reste, Alarme, Argent, Libres, File…
 tableau.Name = "PartieEnCours"
 tableau.Parent = game:GetService("ReplicatedStorage")
 
@@ -2326,10 +2323,10 @@ local function preparerTiroirs(maison, rng)
 			jouerSon("tiroir", tiroir.boite.Position, 0.6)
 			bruit(joueur, CONFIG.PorteeBruit.tiroir)
 			local e, proche, distance = etat[joueur], nil, math.huge
-			for _, objet in contenu == "plan" and manche.butins or {} do
-				local d = (objet.Position - tiroir.boite.Position).Magnitude
-				if objet.Parent == maison.dossier and objet.ProximityPrompt.Enabled and d < distance then
-					proche, distance = objet, d
+			for _, q in contenu == "plan" and manche.butins or {} do
+				local d = q.objet and not q.faux and q.v >= CONFIG.Pieces.grosse and (q.p - tiroir.boite.Position).Magnitude or math.huge
+				if d < distance then
+					proche, distance = q.objet, d
 				end
 			end
 			if contenu == "coeur" and e.vie < CONFIG.Vies then
@@ -2340,7 +2337,7 @@ local function preparerTiroirs(maison, rng)
 			elseif proche then
 				effetClient:FireClient(joueur, "reperage", { proche })
 				Economie.quete(joueur, "tiroir", 1)
-				alerte({ joueur }, "Un plan ! Le butin le plus proche se voit à travers les murs", OCRE, 2.5)
+				alerte({ joueur }, "Un plan ! La grosse pièce la plus proche se voit à travers les murs", OCRE, 2.5)
 			else
 				gagner(joueur, CONFIG.PiecesTiroir, "tiroir")
 				alerte({ joueur }, "+" .. CONFIG.PiecesTiroir .. " pièces au fond du tiroir", OCRE, 1.5)
@@ -3093,7 +3090,7 @@ end
 function changerAllure(joueur, allure)
 	local v = type(allure) == "string" and CONFIG.VitesseIntrus[allure]
 	local e = etat[joueur]
-	if not (v and e and manche and manche.intrus[joueur] == "actif") or (allure == "sprint" and (e.endurance < 15 or e.gros)) then
+	if not (v and e and manche and manche.intrus[joueur] == "actif") or (allure == "sprint" and e.endurance < 15) then
 		return
 	end
 	joueur:SetAttribute("Allure", allure)
@@ -3116,11 +3113,10 @@ local function majCourse(joueur, e, h)
 			jouerSon("couine", h.Position, 0.35) -- il panique
 		end
 		bruit(joueur, CONFIG.PorteeBruit.sprint)
-	elseif v.Magnitude > 4 and os.clock() > e.prochainBruit then -- la marche : de tout près ; sac plein, le butin tinte
-		local plein = Partie.plein(joueur)
+	elseif v.Magnitude > 4 and os.clock() > e.prochainBruit then -- la marche : de tout près
 		e.prochainBruit = os.clock() + 1.2
-		if plein or type(manche.proprio) == "table" then -- un joueur chasseur, lui, a ses oreilles
-			bruit(joueur, plein and CONFIG.PorteeBruit.tinte or CONFIG.PorteeBruit.marche)
+		if type(manche.proprio) == "table" then -- un joueur chasseur, lui, a ses oreilles
+			bruit(joueur, CONFIG.PorteeBruit.marche)
 		end
 	end
 end
@@ -3215,7 +3211,7 @@ local function eliminer(joueur, delai)
 	end)
 end
 
--- Pris : le jumpscare, la phrase du chasseur dans le noir, puis il se retrouve debout près des camionnettes. Tout seul : ni écran, ni bouton.
+-- Pris : le jumpscare, la phrase du chasseur dans le noir, puis il se retrouve debout, loin du chasseur. Tout seul : ni écran, ni bouton.
 local function peutSeRelever(joueur)
 	local e = etat[joueur]
 	return (e.releves or 0) > 0 or not e.sels and (e.stock.crochet or 0) > 0
@@ -3235,7 +3231,7 @@ local function relever(joueur)
 	h.Anchored = false
 	Partie.reveler(joueur, CONFIG.Vies)
 	e.invulnerable = os.clock() + CONFIG.ReleveRepit
-	teleporter(joueur, CFrame.lookAlong(Partie.depart + V(0, 3, 0), Vector3.zAxis))
+	teleporter(joueur, CFrame.lookAlong(Partie.loin(m) + V(0, 3, 0), Vector3.zAxis))
 	joueur:SetAttribute("Statut", "actif")
 	effetClient:FireClient(joueur, "releve")
 	if not peutSeRelever(joueur) then
@@ -3270,9 +3266,6 @@ function surTrou(joueur, trou)
 	end
 	local h, e = racine(joueur), etat[joueur]
 	if manche.intrus[joueur] ~= "actif" or not h or e.cache then
-		return
-	elseif e.gros then
-		alerte({ joueur }, "Ça ne passera jamais là-dedans !", nil, 1.5)
 		return
 	elseif os.clock() < (e.prochainTrou or 0) then
 		alerte({ joueur }, "Reprends ton souffle… (" .. math.ceil(e.prochainTrou - os.clock()) .. " s)", nil, 1.2)
@@ -3602,7 +3595,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 		jouerSon(cri[1], ou, 2, cri[2], 400)
 	end,
 	teleporter = teleporter, lattes = lattes, BARDAGE = BARDAGE, BOISERIE = BOISERIE,
-	convoi = DEHORS.convoi, creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, couperCourant = couperCourant, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
+	creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, couperCourant = couperCourant, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
 })
 
 -- Scènes de fin, loin sous la carte (module Hub) : la tanière des ratons, avec le cerf en cage, et le salon du chasseur.
@@ -3778,26 +3771,26 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	ambiance(maison)
 
-	-- Le butin : une cachette par pièce, plus l'étage, la cave et le balcon.
-	local lieux = { maison.dehors[1] }
+	-- Les pièces : autour de repères semés dans chaque pièce, dans les couloirs, à l'étage, à la cave et dehors.
+	local lieux = table.clone(maison.dehors)
 	for _, l in maison.ailleurs do
 		table.insert(lieux, l)
 	end
 	for i = 1, C * R do
-		for cote = -1, i == id(1, R) and -1 or colRang(i) ~= 2 and 1 or -2, 2 do -- jamais dans le couloir ; deux places par pièce, une de chaque côté
-			local p
-			for essai = 1, 12 do -- jamais dans une colonne ni sous un rayonnage
-				p = CONFIG.large(centre(i)) + V(i == id(1, R) and rng:NextNumber(0, 5) or cote * rng:NextNumber(0.8, 9), 0, rng:NextNumber(-5 - essai / 3, 7 + essai / 3))
-				if maison.libre(p + V(0, 2.4, 0), V(3, 2, 3)) then
-					break
-				end
+		for _, x in { -9, 0, 9 } do
+			for _, z in { -9, 0, 9 } do
+				table.insert(lieux, CONFIG.large(centre(i) + V(x, 0, z)) + V(rng:NextNumber(-2, 2), 0, rng:NextNumber(-2, 2)))
 			end
-			table.insert(lieux, p)
+		end
+	end
+	for _, x in { -30, -8, 8, 30 } do -- l'étage : les chambres et la galerie
+		for _, z in { -92, -70, -48, -26, -4 } do
+			table.insert(lieux, V(x + rng:NextNumber(-2, 2), 15, z))
 		end
 	end
 	Partie.semer(lieux, CONFIG.Objets[math.clamp(#bande, 1, #CONFIG.Objets)] + manche.diff.objets, rng, manche.apparitionProprio.Position)
 	for _, j in joueurs do
-		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", emporte le plus de butin possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
+		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", ramasse le plus de pièces possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
 	end
 	preparerTiroirs(maison, rng)
 
@@ -3931,14 +3924,15 @@ local function jouerManche(joueurs, rng, maison)
 	local intrusGagnent, reste = debout > 0, tableau:GetAttribute("Reste") or 0
 	manche.victoire = intrusGagnent -- lu par le bot : il est dans le film
 	if intrusGagnent then
-		Partie.fuir(manche, survivants)
+		Partie.fuir(manche)
 	end
 	task.wait(math.max(0, manche.pause - os.clock()))
+	Partie.solder(manche)
 	if proprio and proprio.Parent and not intrusGagnent then
 		gagner(proprio, CONFIG.Gains.ProprioGagne, "victoire")
 	end
 	for _, j in survivants do
-		if j.Parent and etat[j] and (manche.parts[j] or 0) > 0 then -- resté caché sans rien voler : pas de prime
+		if j.Parent and etat[j] and (manche.parts[j] or 0) > 0 then -- resté caché sans rien ramasser : pas de prime
 			gagner(j, CONFIG.Gains.Victoire + (#survivants == 1 and #manche.ordre > 1 and CONFIG.Gains.Dernier or 0), "victoire")
 			if not etat[j].pris then
 				gagner(j, CONFIG.Gains.Intact, "intact")
@@ -3948,7 +3942,10 @@ local function jouerManche(joueurs, rng, maison)
 	annoncer(intrusGagnent and "Les voleurs gagnent !" or Partie.chasseur().nom .. " gagne !")
 
 	local bilans, gagnants, perdants = {}, {}, {}
-	local livres, argent, parts = manche.livres, manche.argent, manche.parts
+	local argent, parts = 0, manche.parts
+	for _, n in parts do
+		argent += n
+	end
 	local participants, surnoms = {}, nil
 	for _, j in joueurs do
 		if manche.intrus[j] ~= "parti" then -- qui a quitté reste tranquille au hall
@@ -3977,7 +3974,7 @@ local function jouerManche(joueurs, rng, maison)
 				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "Personne n'est sorti" or #survivants == 1 and "Un voleur s'est enfui" or #survivants .. " voleurs se sont enfuis") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
 				gagne = gagne,
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
-				butin = j ~= proprio and #bande > 1 and "Butin : $" .. argent .. ", dont $" .. (parts[j] or 0) .. " à toi" or "Butin : $" .. argent,
+				butin = j ~= proprio and #bande > 1 and "Pièces : " .. argent .. ", dont " .. (parts[j] or 0) .. " à toi" or "Pièces : " .. argent,
 				gains = gains, surnom = moi,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,
 			}
@@ -4068,8 +4065,8 @@ local function surPersonnage(joueur, perso)
 		vitesseProprio()
 		habiller(joueur, "proprio")
 	elseif manche and not manche.finie and (manche.intrus[joueur] == "choix" or manche.intrus[joueur] == "actif") then
-		-- Personnage réinitialisé : il repart des camionnettes, ou il attend sous la carte de choisir. Pas au hub.
-		placer(joueur, CFrame.new(Partie.depart + V(0, 3, 0)))
+		-- Personnage réinitialisé : il repart loin du chasseur, ou il attend sous la carte de choisir. Pas au hub.
+		placer(joueur, CFrame.new(Partie.loin(manche) + V(0, 3, 0)))
 		habiller(joueur, "intrus")
 		changerAllure(joueur, "marche")
 		if manche.intrus[joueur] == "choix" then
@@ -4141,7 +4138,7 @@ end
 
 Players.PlayerRemoving:Connect(function(joueur)
 	sortirArmoire(joueur)
-	if manche and manche.intrus[joueur] then -- parti en pleine manche : son butin reste par terre, les autres continuent
+	if manche and manche.intrus[joueur] then -- parti en pleine manche : la moitié de ses pièces reste par terre, les autres continuent
 		Partie.lacher(joueur)
 		Partie.reveler(joueur)
 		manche.intrus[joueur] = "parti"
@@ -4154,7 +4151,7 @@ Players.PlayerRemoving:Connect(function(joueur)
 	etat[joueur] = nil
 end)
 
--- « Quitter la partie » du menu pause, pour les ratons : le butin tombe, la manche continue. Sans le cerf il n'y a plus de partie.
+-- « Quitter la partie » du menu pause, pour les ratons : la moitié de ses pièces tombe, la manche continue. Sans le cerf il n'y a plus de partie.
 game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent:Connect(function(joueur, quoi)
 	local s = manche and manche.intrus[joueur]
 	if quoi == "sortir" then -- sauter ou courir dans une cachette
@@ -4197,7 +4194,7 @@ if RunService:IsStudio() then
 			for j, s in manche.intrus do
 				intrus[j.Name] = s
 			end
-			return { manche = true, livres = manche.livres, argent = manche.argent, intrus = intrus, proprio = manche.proprio and manche.proprio.Name }
+			return { manche = true, argent = manche.argent, intrus = intrus, proprio = manche.proprio and manche.proprio.Name }
 		elseif action == "aller" then -- nom = { joueur, CFrame } : déplacement que le contrôle des triches accepte
 			teleporter(nom[1], nom[2])
 		elseif action == "attraper" then

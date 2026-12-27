@@ -13,14 +13,8 @@ const ev=M.RS.ch.find(x=>x.pr.Name==="PasChezMoi")?.desc().find(x=>x.pr.Name==="
 if(ev){g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role","proprio");for(const a of[["frappe",true],["frappe",false],["leurre",new M.V(40,0,0)],["charge",pe],["sonne",1]])try{ev.ev.OnClientEvent.tirer(...a);console.log("ok",a[0])}catch(e){console.log("ERREUR",a[0],e.message.slice(0,200))}
 try{g.joueur.SetAttribute("Poursuite",true);g.joueur.SetAttribute("Poursuite",undefined);console.log("ok poursuite")}catch(e){console.log("ERREUR poursuite",e.message)}}else console.log("pas d'evenement")
 try{const ch=()=>M.workspace.pr.CurrentCamera.pr.FieldOfView.toFixed(1);const a=ch();ev.ev.OnClientEvent.tirer("charge",pe);for(let i=0;i<30;i++)image(.033);console.log("vue pendant la charge :",a,"->",ch());ev.ev.OnClientEvent.tirer("sonne",1);for(let i=0;i<40;i++)image(.033);console.log("apres le mur :",ch())}catch(e){console.log("image",e.message.slice(0,200))}
-// Départ du convoi : la camionnette rejoint l'axe de la route, monte vers la crête, puis bascule derrière.
-try{const van=mk("Model","Fourgon",M.workspace);const de=new M.CF(new M.V(-17,0,-130)).mul(M.G.t.CFrame.Angles(0,-38*Math.PI/180,0));van.ecrit("WorldPivot",de);const c=mk("Part","Caisse",van);c.pr.CFrame=de;c.pr.Size=new M.V(6,5,11);c.pr.CanCollide=true;
-let T0=100;M.G.t.os.clock=()=>T0;M.G.t.task.wait=d=>{T0+=d||.03;return d};M.game.GetService("RunService").lit("Heartbeat").Wait=()=>{T0+=.05};
-const vu=[];const pt=van.PivotTo;van.PivotTo=function(cf){vu.push(cf.p);return pt.call(this,cf)};
-ev.ev.OnClientEvent.tirer("depart",new M.T([[1,van]]),false,new M.T());
-const zs=vu.map(p=>p.Z),bas=Math.min(...zs),haut=Math.max(...vu.map(p=>p.Y));const crete=vu.find(p=>p.Z<-182);
-console.log("depart :",vu.length,"images, z le plus loin",bas.toFixed(0),"hauteur max",haut.toFixed(1),"x sur la route",crete&&crete.X.toFixed(2),"retour",vu.length&&vu.at(-1).Z.toFixed(0));
-if(!(bas<-268&&Math.abs(haut-9)<.6&&crete&&Math.abs(crete.X)<.5))throw Error("trajet faux")}catch(e){console.log("ERREUR depart",e.message.slice(0,200),e.stack.split("\n").slice(1,7).join("|").slice(0,900))}
+// L'aube : la lumière monte, puis le noir où s'ouvre la fête ; sans fête, l'écran se rend.
+try{g.joueur.SetAttribute("EnPartie",true);ev.ev.OnClientEvent.tirer("aube");console.log("ok aube")}catch(e){console.log("ERREUR aube",e.message.slice(0,300));process.exitCode=1}
 // Le chasseur arrivé en morceaux (Roblox n'envoie que ce qui est près) et aucun portrait : le secours joue le cri, puis le titre ; jamais plus long que ce que le serveur attend.
 {const V=M.V,CF=M.CF,p=mk("Model","Cerf",M.workspace),c=mk("Model","Corps",mk("Folder","Deguisement",p));
 const pose=(n,x,y,z,s)=>{const q=mk("Part",n,c);q.pr.Size=new V(...s);q.pr.CFrame=new CF(new V(x,y,z));q.pr.Position=q.pr.CFrame.p;q.pr.Transparency=0};
@@ -35,8 +29,8 @@ try{for(const debout of[true,false])for(let k=0;k<6;k++){lui=debout;g.joueur.Set
  M.Inst.prototype.FireServer=FS;g.joueur.SetAttribute("EnPartie",true);if(vusRecus!==12)throw Error("« vu » reçu "+vusRecus+" fois sur 12");
  if([...vus].some(x=>/IL T'A EU|ÉLIMINÉ|VICTOIRE|DÉFAITE/.test(x)))throw Error("un écran de fin est revenu : "+[...vus].filter(x=>/EU|IN|VIC/.test(x)));
  M.G.t.task.delay=()=>{};ev.ev.OnClientEvent.tirer("mort",new V(0,4,-20),"Sneak","cerf",undefined,p,undefined);
- for(const d of[{titre:"Pris à 12 s de la fin",gagne:false,butin:"Butin : $90",surnom:"Roi du butin ($90)",gains:40,camp:"cerf",fete:false},{titre:"Tu as tenu",gagne:true,butin:"Butin : $90",gains:140,camp:"raton",nuits:2,record:2,meilleur:90,battu:true,fete:true}])ev.ev.OnClientEvent.tirer("resultat",new M.T(Object.entries(d)));
- const R=g.ecran.FindFirstChild("Resultat");if(!R||!R.desc().some(x=>x.pr.Text==="Tu as tenu")||!R.desc().some(x=>x.pr.Text==="Record : $90"))throw Error("résultat absent");if(R.desc().some(x=>x.c==="TextButton"||x.pr.Modal))throw Error("le résultat bloque l'écran");console.log("ok résultat")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
+ for(const d of[{titre:"Pris à 12 s de la fin",gagne:false,butin:"Pièces : 90",surnom:"Roi du butin (90 pièces)",gains:40,camp:"cerf",fete:false},{titre:"Tu as tenu",gagne:true,butin:"Pièces : 90",gains:140,camp:"raton",nuits:2,record:2,meilleur:90,battu:true,fete:true}])ev.ev.OnClientEvent.tirer("resultat",new M.T(Object.entries(d)));
+ const R=g.ecran.FindFirstChild("Resultat");if(!R||!R.desc().some(x=>x.pr.Text==="Tu as tenu")||!R.desc().some(x=>x.pr.Text==="Record : 90 pièces"))throw Error("résultat absent");if(R.desc().some(x=>x.c==="TextButton"||x.pr.Modal))throw Error("le résultat bloque l'écran");console.log("ok résultat")}catch(e){console.log("ERREUR jumpscare",e.message.slice(0,300),e.stack.split("\n").slice(1,5).join("|").slice(0,500));process.exitCode=1}}
 
 // S'agripper : de vrais blocs, un vrai lancer de rayon, et la montée jouée image par image.
 {const V=M.V,j=g.joueur,E=M.G.t.Enum,u=M.game.GetService("UserInputService"),p=new M.Inst("Model"),h=new M.Inst("Part"),hu=new M.Inst("Humanoid"),avant=M.workspace.Raycast;let blocs=[],t=5000;M.G.t.os.clock=()=>t;

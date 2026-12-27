@@ -53,6 +53,19 @@ CONFIG.Complices.bande = 0 -- les copains de l'ordinateur ont leur partie à eux
 local debuter, avance = Partie.debuter, 0 -- `avance` : ce que les ratons ont vraiment, mesuré sur place
 function Partie.debuter(m) local t = os.clock() debuter(m) avance = m.reveil - t end
 local demander = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent -- ce que l'écran du joueur envoie
+local function surPiece(j, k) -- le pose sur la k-ième pièce encore là, et rend sa valeur
+	local n = 0
+	for _, q in manche.butins do
+		if q.objet and not q.faux then
+			n += 1
+			if n == k then
+				local v = q.v
+				teleporter(j, CFrame.new(q.p + V(0, 3, 0)))
+				return v, q
+			end
+		end
+	end
+end
 local function chasse(j) etat[j].stock.ticket = 1 end -- le rôle est tiré au sort : un ticket le garantit
 local function libre(j) -- remis d'aplomb, sans passer par l'écran
 	racine(j).Anchored = false
@@ -104,14 +117,13 @@ brancherPas(function()
 			for k = 1, 12 do etat[D].surTemps -= 0.1 marcher(D, ici(D) + V(0, 0, k % 2 == 0 and 4.8 or -4.8)) assert(Partie.controler(D), "charge " .. k) end
 		end
 	elseif n == 70 then
-		-- invite actionnée de loin : rien
-		local butin
-		for _, b in manche.butins do butin = butin or b.Parent and b end
-		tirer(butin.ProximityPrompt.Triggered, A)
-		assert(#etat[A].sac == 0, "ramassage a distance refuse")
-		teleporter(A, CFrame.new(butin.Position + V(0, 2, 0)))
-		tirer(butin.ProximityPrompt.Triggered, A)
-		assert(#etat[A].sac == 1, "ramassage de pres accepte : " .. (ici(A) - butin.Position).Magnitude .. " " .. tostring(Partie.controler(A)) .. " " .. tostring(manche.intrus[A]) .. " max " .. tostring(butin.ProximityPrompt.MaxActivationDistance) .. " places " .. butin:GetAttribute("Places") .. " " .. A:GetAttribute("Classe") .. " parent " .. tostring(butin.Parent ~= nil))
+		-- une pièce se ramasse en passant dessus, pas de loin
+		local avant = etat[A].poche
+		local _, q = surPiece(A, 5)
+		teleporter(A, CFrame.new(q.p + V(CONFIG.Pieces.rayon + 9, 30, 0))) Partie.tic()
+		assert(etat[A].poche == avant and q.objet, "ramassage à distance refusé")
+		local v = surPiece(A, 5) Partie.tic()
+		assert(etat[A].poche >= avant + v and not q.objet and A:GetAttribute("Poche") == etat[A].poche, "ramassée en passant : " .. etat[A].poche)
 	elseif n == 75 then
 		-- proximité du cerf : B au loin, A à dix puis vingt studs, puis caché
 		local function sent(d, cache)
@@ -223,10 +235,10 @@ brancherPas(function()
 		assert(manche.intrus[A] == "choix", "pas debout avant la fin de la phrase")
 	elseif fin.attend and not fin.revenu and os.clock() > fin.mort + CONFIG.DureeCapture + CONFIG.Adieu + 0.3 then
 		fin.revenu = true
-		assert(manche.intrus[A] == "actif" and not racine(A).Anchored and (ici(A) - Partie.depart).Magnitude < 5, "relevé près des camionnettes")
+		assert(manche.intrus[A] == "actif" and not racine(A).Anchored and ici(A).Y > -5 and (not manche.proprio or (ici(A) - ici(manche.proprio)).Magnitude > 30), "relevé loin du chasseur")
 		assert(etat[A].releves == 0 and etat[A].vie == CONFIG.Vies and etat[A].invulnerable > os.clock() + CONFIG.ReleveRepit - 1, "en forme, et un instant intouchable")
 		perso(A) surPersonnage(A, A.Character)
-		assert((ici(A) - Partie.depart).Magnitude < 5, "réinitialisé : aux camionnettes, pas au hall")
+		assert(ici(A).Y > -5 and ici(A).Y < 8 and ici(A).Z < 100, "réinitialisé : dans la maison, pas au hall")
 		tirer(A.Character.Humanoid.Died)
 		assert(manche.intrus[A] == "attrape", "repris : éliminé")
 		manche.fin = os.clock() -- le temps est écoulé, Bob a tenu
@@ -365,56 +377,52 @@ assert(not manche and etat[bot] == nil and bot.Character.Parent == nil, "le bot 
 assert(A:GetAttribute("EnPartie") ~= true, "retour au hub")
 print("2. cerf joue par l'ordinateur : bon")
 
----- 3. Une livraison, puis 0:00 : tout le convoi part, et ce qui reste dans le sac compte
+---- 3. Les pièces : une poche, une fausse pièce, une réapparition, un piège, puis 0:00 et l'aube
 local r3, mz3 = maisonNeuve()
 n = 0
-local avantLivre, vendu, envois3 = nil, 0, {}
+local tenuA, vendu, envois3, retour3 = nil, 0, {}, nil
 local envoyer = effetClient.FireClient
 effetClient.FireClient = function(soi, j, nom, ...) if j == A then envois3[nom] = { ... } end return envoyer(soi, j, nom, ...) end
-A:SetAttribute("Vehicule", "vehicule_requin") -- sa place dans le convoi, celle du milieu
-local function fourgons()
-	local l = {}
-	for _, x in mz3.dossier:GetChildren() do if x.Name == "Fourgon" then table.insert(l, x) end end
-	return l
-end
-local avantF = fourgons()
-local nus = { #avantF[1]:GetChildren(), #avantF[2]:GetChildren(), #avantF[3]:GetChildren() }
 brancherPas(function()
 	n += 1
 	if not manche or manche.finie then return end
+	local e, C = etat[A], CONFIG.Pieces
 	if n == 2 then
-		local f = fourgons()
-		assert(#f == 3 and #f[2]:GetChildren() == nus[2] and #f[3]:GetChildren() == nus[3], "les autres véhicules n'ont pas bougé")
-		for _, q in Catalogue.ParId.vehicule_requin.vehicule(true) do -- pièce par pièce : c'est bien le requin, au milieu
-			local vu = false
-			for _, p in f[1]:GetChildren() do vu = vu or p:IsA("BasePart") and (p.Size - q[2]).Magnitude < 0.01 end
-			assert(vu, "le requin est garé au milieu")
+		manche.reveil = os.clock() + 9999
+		local grosses, niveaux = 0, {}
+		for _, q in manche.butins do
+			grosses += q.v == C.grosse and 1 or 0
+			niveaux[q.p.Y > 13 and "étage" or q.p.Y < -1 and "cave" or "bas"] = true
+			assert(mz3.libre(q.p + V(0, 2.4, 0), V(1.6, 2, 1.6)), "une pièce dans un mur")
 		end
-		assert(f[1]:FindFirstChild("Corps"), "le chauffeur est resté au volant")
-	elseif n == 3 or n == 9 then
-		manche.reveil = os.clock() + 999
-		local objet = manche.butins[n == 3 and 2 or 3]
-		vendu += objet:GetAttribute("Valeur")
-		teleporter(A, objet.CFrame)
-		actions[objet.ProximityPrompt](A)
-		assert(#etat[A].sac == 1, "objet en main")
-		if n == 3 then
-			teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
-		else
-			avantLivre, manche.fin = os.clock(), os.clock() -- le second est encore dans le sac
-		end
-	elseif n == 7 then
-		assert(#etat[A].sac == 0 and manche.livres == 1 and tableau:GetAttribute("Argent") == vendu and manche.parts[A] == vendu, "livré : $" .. manche.argent)
+		assert(grosses >= 4 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
+		local v, q = surPiece(A, 9) Partie.tic()
+		assert(e.poche >= v and envois3.piece and q.objet == nil, "ramassée")
+		retour3 = { q, os.clock() }
+	elseif n == 3 then
+		e.poche, manche.argent = 100, 100
+		e.invulnerable = 0
+		teleporter(A, CFrame.new(CONFIG.large(centre(1)) + V(0, 3, 0)))
+		local avant = #manche.butins
+		assert(Partie.degats(A, 1), "un piège")
+		assert(e.poche == 100 - math.ceil(100 * C.piege) and manche.argent == e.poche and #manche.butins > avant, "un piège en fait tomber : " .. e.poche)
+		local parTerre = 0
+		for k = avant + 1, #manche.butins do parTerre += manche.butins[k].v assert(manche.butins[k].unique, "celles-là ne reviennent pas") end
+		assert(parTerre == 100 - e.poche, "rien ne se perd : " .. parTerre)
+	elseif retour3 and os.clock() > retour3[2] + C.retour + 3 and not tenuA then
+		assert(retour3[1].objet, "elle a réapparu ailleurs")
+		vendu, tenuA = e.poche, os.clock()
+		e.entrave = 0
+		teleporter(A, CFrame.new(V(0, 3, 83))) -- dans la rue : rien à ramasser
+		vendu, manche.fin = e.poche, os.clock()
 	end
 end)
 jouerManche({ A }, r3, mz3)
 effetClient.FireClient = envoyer
-assert(avantLivre and tableau:GetAttribute("Livres") == 2 and tableau:GetAttribute("Argent") == vendu, "le sac de celui qui a tenu compte : $" .. tostring(tableau:GetAttribute("Argent")) .. " au lieu de $" .. vendu)
-assert(os.clock() - avantLivre >= CONFIG.Route.film, "le convoi est parti avant le bilan")
+assert(tenuA and os.clock() - tenuA >= CONFIG.Aube, "l'aube avant le bilan")
 local b3 = envois3.resultat[1]
-assert(b3.gagne and b3.titre == "Tu as tenu" and b3.camp == "raton" and b3.butin:find("$" .. vendu, 1, true), "bilan : " .. b3.titre .. ", " .. b3.butin)
-A:SetAttribute("Vehicule", nil)
-print("3. depart du convoi : bon")
+assert(b3.gagne and b3.titre == "Tu as tenu" and b3.camp == "raton" and b3.butin:find(tostring(vendu), 1, true), "bilan : " .. b3.titre .. ", " .. b3.butin .. ", " .. vendu)
+print("3. les pièces et l'aube : bon")
 
 ---- 4. Lieux, votes, difficulté et administration
 assert(not Partie.estAdmin(A) and not Partie.estAdmin(B), "un joueur normal n'est pas admin, meme dans Studio")
@@ -445,7 +453,7 @@ for id in CONFIG.Lieux do
 			for _, x in mz4.dossier:GetDescendants() do assert(x.Name ~= "Ragdoll" and not x:FindFirstChildOfClass("Humanoid"), "aucun corps au depart") end
 			Partie.admin(A, { "dieu" }) assert(etat[A].dieu and not Partie.degats(A, 4), "invincible")
 			Partie.admin(A, { "dieu" }) assert(not etat[A].dieu, "mortel")
-			Partie.admin(A, { "butin" }) Partie.admin(A, { "camion" }) Partie.admin(A, { "geler" }) assert(manche.gele, "bot gele")
+			Partie.admin(A, { "butin" }) Partie.admin(A, { "geler" }) assert(manche.gele, "bot gele")
 			local avant = etat[A].pieces.Value
 			Partie.admin(A, { "pieces", 999999 }) assert(etat[A].pieces.Value == avant + 1000, "pieces")
 			local fin = manche.fin
@@ -497,10 +505,10 @@ brancherPas(function()
 	manche.reveil = os.clock() + 999
 	if etapes == 0 and manche.butins then
 		etapes, quand = 1, os.clock()
-		local objet = manche.butins[2]
-		teleporter(A, objet.CFrame) actions[objet.ProximityPrompt](A)
+		etat[A].poche = 50
+		local avant = #manche.butins
 		attraper(A)
-		assert(manche.intrus[A] == "choix" and #etat[A].sac == 0 and objet.Parent == mz5.dossier, "pris : son butin reste par terre")
+		assert(manche.intrus[A] == "choix" and etat[A].poche == 25 and #manche.butins > avant, "pris : la moitié de ses pièces tombe, " .. etat[A].poche)
 	elseif etapes == 1 and os.clock() > quand + CONFIG.DureeCapture + CONFIG.Adieu + 0.3 then
 		assert(manche.intrus[A] == "actif", "relevé tout seul")
 		etapes, quand = 2, os.clock()
@@ -647,6 +655,7 @@ do
 		return k
 	end
 	for id, c in tous do
+		if CONTRATS and not CONTRATS:find(id, 1, true) then continue end -- une moitié à la fois : test_manche, CONTRATS="longue panne"
 		brancherPas(nil)
 		CONFIG.Contrats = { [id] = c }
 		etat[A].faits.nuits = nil A:SetAttribute("Nuits", 0) -- chaque victoire de suite ajoute une prime
@@ -666,34 +675,16 @@ do
 				assert(math.abs(avance - CONFIG.DelaiProprio + (c.avance or 0)) < 0.1, id .. " : avance " .. avance)
 				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
 				if c.prix then
-					local b = manche.butins[2]
-					assert(b:GetAttribute("Valeur") % c.prix == 0 and b.ProximityPrompt.ActionText:find("commande", 1, true) and manche.commande == b:GetAttribute("Nom"), "commande")
+					local triple = false
+					for _, q in manche.butins do triple = triple or q.v == CONFIG.Pieces.grosse * c.prix end
+					assert(triple, "grosses pièces au triple")
 				end
-				-- deux objets en main, un coup : combien tombent ?
-				etat[A].invulnerable = 0
+				-- de l'argent en poche, un coup : combien en reste-t-il ?
+				etat[A].invulnerable, etat[A].poche = 0, 40
 				teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
-				local pris = 0
-				for _, b in manche.butins do
-					if pris < 2 and b:GetAttribute("Places") == 1 then
-						actions[b.ProximityPrompt](A)
-						pris += 1
-					end
-				end
-				assert(#etat[A].sac == 2, "deux objets")
 				Partie.degats(A, 1)
-				assert(manche.intrus[A] == (c.mortel and "choix" or "actif") and #etat[A].sac == (c.mortel and 0 or 1), id .. " : il en reste " .. #etat[A].sac)
+				assert(manche.intrus[A] == (c.mortel and "choix" or "actif") and etat[A].poche == (c.mortel and 20 or 34), id .. " : il en reste " .. etat[A].poche)
 				if c.mortel then libre(A) end
-				-- livraison : combien de cœurs ?
-				etat[A].vie = 1
-				if #etat[A].sac == 0 then
-					for _, b in manche.butins do
-						if #etat[A].sac == 0 and b.Parent and b:GetAttribute("Places") == 1 then b.ProximityPrompt.Enabled = true actions[b.ProximityPrompt](A) end
-					end
-				end
-				etat[A].entrave = 0
-				teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
-			elseif n == 6 then
-				assert(etat[A].vie == math.min(2, CONFIG.Vies), id .. " : coeurs " .. etat[A].vie)
 			end
 			local eteint = mz9.courantCoupe
 			coupures += eteint and not noir and 1 or 0
@@ -706,11 +697,11 @@ do
 		print("9. contrat " .. id .. " : bon")
 	end
 	for id in etat[A].aides do assert(id == "premiere" or CONFIG.Aides[id], "aide inconnue " .. id) end
-	assert(etat[A].aides.butin, "les situations rencontrées ont été expliquées")
+	assert(etat[A].aides.touche, "les situations rencontrées ont été expliquées")
 	-- les surnoms : le meilleur, un seul chacun
-	etat[A].nuit, etat[B].nuit, etat[D].nuit = { butin = 90, gros = 1, tiroir = 5 }, { butin = 200, recu = 4 }, {}
+	etat[A].nuit, etat[B].nuit, etat[D].nuit = { butin = 90, gros = 3, tiroir = 5 }, { butin = 200, recu = 4 }, {}
 	local l = table.concat(Partie.surnoms({ A, B, D }), "|")
-	assert(l == A.DisplayName .. " : Gros bras (1 gros lot)|Bob : Roi du butin ($200)|Dan : Touriste", l)
+	assert(l == A.DisplayName .. " : Nez creux (3 gros coups)|Bob : Roi du butin (200 pièces)|Dan : Touriste", l)
 	effetClient.FireClient, CONFIG.Contrats, CONFIG.ChanceContrat = avant, tous, chance
 	etat[A].chargeOk = false
 	print("9. aide et surnoms : bon")
@@ -807,28 +798,27 @@ do
 		jouerManche({ A }, r, mz)
 		assert(vu, "vérifié")
 	end
-	local function charger(n) -- n places dans le sac
-		local b = { GetAttribute = function(_, k) return k == "Places" and n or 1 end, Destroy = function() end }
-		e.sac = n > 0 and { b } or {}
-	end
 	local function proche(a, b, quoi) assert(math.abs(a - b) < 0.02, quoi .. " : " .. a .. " au lieu de " .. b) end
 	A:SetAttribute("Allure", "sprint")
 	essai({}, nil, function(h)
 		A:SetAttribute("Allure", "sprint")
-		proche(Partie.vitesse(A), 22, "vitesse de base") charger(3) proche(Partie.vitesse(A), 22 * 0.85, "sac plein") charger(0)
-		assert(A:GetAttribute("SacMax") == CONFIG.Places and h.JumpHeight == CONFIG.Saut and A:GetAttribute("Projectile") == nil and A:GetAttribute("Griffes") == 0, "rien sans talent")
+		proche(Partie.vitesse(A), 22, "vitesse de base")
+		assert(A:GetAttribute("Poche") == 0 and h.JumpHeight == CONFIG.Saut and A:GetAttribute("Projectile") == nil and A:GetAttribute("Griffes") == 0, "rien sans talent")
 	end)
 	essai({ pattes = 3, dos = 3, ressort = 2, griffes = 1 }, "outil_haltere", function(h)
 		A:SetAttribute("Allure", "sprint")
 		proche(Partie.vitesse(A), 22 * 1.045, "pattes agiles")
-		charger(3) proche(Partie.vitesse(A), 22 * 1.045 * (1 - 3 * 0.05 * 0.64 * 0.7), "dos solide et haltère")
-		assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite[2], "sac plein, le bot rattrape encore le meilleur raton : " .. Partie.vitesse(A)) charger(0)
-		charger(3) local v = Partie.vitesse(A) for _, corps in { "Carry", "Sneak", "Chaos", "Brain" } do A:SetAttribute("Classe", corps) proche(Partie.vitesse(A), v, "même vitesse pour tous : " .. corps) end charger(0)
+		assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite[2], "le bot rattrape encore le meilleur voleur : " .. Partie.vitesse(A))
+		for _, q in manche.butins do if q.objet then q.objet:Destroy() q.objet = nil end end -- l'aimant et les doigts crochus : plus loin, pas plus
+		local ici_, portee = ici(A), CONFIG.Pieces.rayon + 1.5 + CONFIG.Aimant
+		for _, x in { portee - 0.3, -portee - 0.3 } do table.insert(manche.butins, { p = ici_ + V(x, -2, 0), v = 7, unique = true, objet = Instance.new("Part") }) end
+		Partie.tic()
+		assert(etat[A].poche == 7, "aimant : " .. etat[A].poche)
 		proche(h.JumpHeight, CONFIG.Saut * 1.16, "ressorts") proche(A:GetAttribute("Griffes"), 0.7, "griffes")
 	end)
 	proche(A.Character:FindFirstChildOfClass("Humanoid").JumpHeight, CONFIG.Saut, "le saut redevient normal")
 	assert(A:GetAttribute("Griffes") == nil, "griffes rangées")
-	essai({}, "outil_sacoche", function() assert(A:GetAttribute("SacMax") == CONFIG.Places + 1, "une place de plus") end)
+	essai({}, "outil_sacoche", function() etat[A].poche = 100 Partie.lacher(A) assert(etat[A].poche == 75, "la doublure en sauve : " .. etat[A].poche) end)
 	essai({}, "outil_balle", function()
 		assert(A:GetAttribute("Projectile") == "Balle", "la balle en main")
 		etat[A].cache = nil
@@ -845,12 +835,11 @@ do
 end
 print("10. talents et outils : bon")
 
----- 11. Le gros lot : un par lieu, porté seul au pas, à deux presque normalement, lâché sous les coups, payé aux deux ; et les dehors du château et des Backrooms
+---- 11. Les pièces dans chaque lieu, l'appât du chasseur, et les dehors du château et des Backrooms
 do
 	brancherPas(nil)
 	A:SetAttribute("Classe", "Brain") B:SetAttribute("Classe", "Brain") etat[D].preference = "cerf"
 	for _, j in { A, B, D } do etat[j].talents = {} j:SetAttribute("Outil", nil) j:SetAttribute("Difficulte", "normal") end
-	local noms = { manoir = "Piano à queue", chateau = "Trône du roi", backrooms = "Distributeur" }
 	local function decorPresent(nom)
 		for _, x in workspace.Decor:GetChildren() do if x.Name == nom then return true end end
 		return false
@@ -912,43 +901,23 @@ do
 			if not manche or manche.finie then return end
 			if n == 3 then
 				manche.reveil = os.clock() + 999
-				local g = manche.gros
-				assert(g and (g.def[1] == noms[lieu] or lieu == "manoir" and g.def[1] == "Ours empaillé"), "gros lot de " .. lieu)
-				local p = g.objet.Position
-				assert(math.abs(p.X) < 52.5 and p.Z > -85 and p.Z < 57 and math.abs(p.Y - 1 - g.objet.Size.Y / 2) < 0.01, "posé dans la maison : " .. p.X .. " " .. p.Y .. " " .. p.Z)
-				assert(#manche.butins == CONFIG.Objets[2] and not table.find(manche.butins, g.objet), "en plus du butin : " .. #manche.butins)
-				if lieu ~= "manoir" then vu = true manche.finie, manche.perdue = true, true return end
-				local prompt = g.objet.ProximityPrompt
-				teleporter(A, g.objet.CFrame) actions[prompt](A)
-				assert(etat[A].gros == g and A:GetAttribute("Porte") == g.def[1] .. ":150:1" and not g.objet.Anchored and g.objet:FindFirstChild("Lien"), "soulevé")
-				assert(prompt.ActionText == "Prendre l'autre bout", "un copain est invité")
-				changerAllure(A, "sprint")
-				assert(A:GetAttribute("Allure") ~= "sprint" and math.abs(Partie.vitesse(A) - 14 * CONFIG.GrosLot.seul) < 0.01, "seul, au pas : " .. Partie.vitesse(A))
-				actions[manche.butins[2].ProximityPrompt](A)
-				assert(#etat[A].sac == 0, "les pattes prises")
-				teleporter(B, CFrame.new(ici(A) + V(4, 0, 0))) actions[prompt](B)
-				assert(#g.porteurs == 2 and math.abs(Partie.vitesse(A) - 14 * CONFIG.GrosLot.deux) < 0.01 and Partie.vitesse(B) == Partie.vitesse(A), "à deux")
-				Partie.tic()
-				assert(#g.porteurs == 2, "toujours deux")
-				teleporter(B, CFrame.new(ici(A) + V(13.5, 0, 0))) Partie.tic()
-				assert(#g.porteurs == 1 and g.porteurs[1] == A and B:GetAttribute("Porte") == nil, "trop loin : le second lâche")
-				teleporter(B, CFrame.new(ici(A) + V(4, 0, 0))) actions[prompt](B)
-				etat[A].invulnerable = 0
-				assert(Partie.degats(A, 1), "touché")
-				assert(not etat[A].gros and g.porteurs[1] == B and #g.porteurs == 1 and A:GetAttribute("Porte") == nil, "sous le coup, il lâche ; l'autre tient bon")
-				actions[prompt](B)
-				assert(#g.porteurs == 0 and g.objet.Anchored and not g.objet:FindFirstChild("Lien") and (g.objet.Position - ici(B)).Magnitude < 6 and prompt.ActionText:find("Soulever"), "reposé")
-				actions[prompt](A) actions[prompt](B)
-				etat[A].cache = {} Partie.tic() etat[A].cache = nil
-				assert(#g.porteurs == 1 and g.porteurs[1] == B, "on ne se cache pas avec un piano")
-				actions[prompt](A)
-				local avant, pa, pb = manche.livres, etat[A].nuit.butin or 0, etat[B].nuit.butin or 0
-				teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0))) teleporter(B, CFrame.new(Partie.depart + V(4, 3, 0)))
-				for _, j in { A, B } do etat[j].derniereposition = ici(j) end
-				Partie.tic()
-				assert(manche.livres == avant + CONFIG.GrosLot.compte and not manche.gros and not etat[A].gros and not etat[B].gros, "livré, compte double")
-				assert(A:GetAttribute("Porte") == nil and B:GetAttribute("Porte") == nil and #etat[B].sac == 0, "les pattes libres")
-				assert(etat[A].nuit.gros == 1 and etat[B].nuit.gros == 1, "compté pour les deux")
+				assert(#manche.butins == CONFIG.Objets[2], "pièces de " .. lieu .. " : " .. #manche.butins)
+				local coin = CONFIG.large(V(42, 0, 56))
+				for _, q in manche.butins do
+					assert(q.objet and q.objet:HasTag("Butin") and not q.objet.CanCollide, "une vraie pièce")
+				end
+				-- l'appât : trois au plus ; qui le prend brille, et le chasseur l'apprend
+				teleporter(D, CFrame.new(CONFIG.large(centre(1)) + V(0, 3, 0)))
+				for _ = 1, 4 do etat[D].recharges = {} manche.reveil = 0 manche.sonne = 0 Partie.pouvoir(D, 4) end
+				manche.reveil = os.clock() + 999
+				local faux = {}
+				for _, q in manche.butins do if q.faux then table.insert(faux, q) end end
+				assert(#faux == CONFIG.AppatsMax, "trois appâts au plus : " .. #faux)
+				local avant = etat[A].poche
+				for _, q in manche.butins do if q.objet and not q.faux and (q.p - faux[1].p).Magnitude < 9 then q.objet:Destroy() q.objet = nil end end
+				teleporter(D, CFrame.new(V(0, 4, 90)))
+				teleporter(A, CFrame.new(faux[1].p + V(0, 3, 0))) Partie.tic()
+				assert(A:GetAttribute("Revele") and etat[A].poche == avant and not table.find(manche.butins, faux[1]), "il a mordu")
 				vu = true
 				manche.finie, manche.perdue = true, true
 			end
@@ -960,7 +929,7 @@ do
 	local _, mz = maisonNeuve()
 	assert(decorPresent("Haie") and decorPresent("Voiture"), "tout le décor est revenu")
 end
-print("11. gros lot et dehors : bon")
+print("11. pièces, appâts et dehors : bon")
 
 ---- 12. les portes qu'on pousse
 do
@@ -1036,9 +1005,9 @@ do
 		chasse(D)
 		jouerManche({ A, B, D }, r, mz)
 		assert(pris and pris >= 0 and pris < 0.6, "pris " .. tostring(pris) .. " s après son départ")
-		local cri
+		local cri -- le simulateur rattrape l'heure par bonds : un peu en retard, jamais en avance
 		for _, e in envois do cri = cri or e[2]:find("est en chasse", 1, true) and e[1] end
-		assert(cri and math.abs(cri - depart) < 0.6, "son cri : " .. tostring(cri) .. " au lieu de " .. depart)
+		assert(cri and cri >= depart - 0.1 and cri - depart < 2.5, "son cri : " .. tostring(cri) .. " au lieu de " .. depart)
 		return vraie
 	end
 	local a = essai(false)
@@ -1235,9 +1204,9 @@ do
 		elseif quand and manche.intrus[B] == "attrape" and os.clock() > quand + CONFIG.DureeCapture + 3 then
 			assert(vus > 1, "« vu » jamais essayé : " .. vus)
 			assert(manche.dernier == A, "Ana est la dernière")
-			local objet = manche.butins[4]
-			teleporter(A, objet.CFrame) actions[objet.ProximityPrompt](A)
-			prix, avantA, etat[A].bouge = objet:GetAttribute("Valeur"), etat[A].pieces.Value, true
+			prix, avantA, etat[A].bouge = 40, etat[A].pieces.Value, true
+			etat[A].poche, etat[A].ramasse = 40, 10
+			teleporter(A, CFrame.new(V(0, 3, 83)))
 			manche.fin = os.clock()
 		end
 	end)
@@ -1272,41 +1241,6 @@ do
 	for _, j in { A, B, D } do etat[j].chargeOk, etat[j].faits = false, {} end
 	print("17. qui a tenu, qui regarde, qui n'a rien volé : bon")
 end
-
----- 18. L'abri des camionnettes ne dure pas : le chauffeur klaxonne, le chasseur peut entrer, puis plus
-do
-	local r, mz = maisonNeuve()
-	local n, vu, debut = 0, false, nil
-	brancherPas(function()
-		n += 1
-		if not manche or manche.finie or n < 3 then return end
-		manche.contrat, manche.reveil = {}, 0
-		etat[A].invulnerable = os.clock() + 9
-		local bot = manche.proprio
-		if not debut then
-			debut = os.clock()
-			teleporter(A, CFrame.new(Partie.depart + V(0, 3, 0)))
-			teleporter(bot, CFrame.new(Partie.depart + V(20, 3, 0))) Partie.tic()
-			assert(racine(bot).Position.Z > -109, "avant, il est repoussé : " .. racine(bot).Position.Z)
-			bot.entendre = function(nom) vu = vu or nom == "leurre" and os.clock() end
-		elseif vu and not fin.entre then
-			fin.entre = true
-			assert(math.abs(vu - debut - CONFIG.Abri.duree) < 1.5, "klaxon à " .. vu - debut .. " s")
-			teleporter(bot, CFrame.new(Partie.depart + V(20, 3, 0))) Partie.tic()
-			assert(racine(bot).Position.Z < -118, "il entre : " .. racine(bot).Position.Z)
-			teleporter(A, CFrame.new(centre(1) + V(0, 3, 0)))
-		elseif vu and os.clock() > vu + CONFIG.Abri.ouvert + 0.5 then
-			Partie.tic()
-			assert(racine(bot).Position.Z > -109, "puis il ressort : " .. racine(bot).Position.Z)
-			fin.ressort = true
-			manche.finie, manche.perdue = true, true
-		end
-	end)
-	Partie.creerBot({ A })
-	jouerManche({ A }, r, mz)
-	assert(fin.ressort, "vérifié")
-end
-print("18. abri des camionnettes : bon")
 
 ---- 19. Le chasseur est tiré au sort, et la chance affichée est la vraie
 do
@@ -1358,7 +1292,7 @@ do
 		end
 		if not pousse.dedans then pousse.dedans = true Partie.tic() pousse.dedans = false end -- leur cerveau occupe le premier plan : c'est ici que la partie avance
 		if n == 4 then
-			assert(#vus == BANDE - 1 and #manche.butins == CONFIG.Objets[BANDE], "bande : " .. #vus .. " copains, " .. #manche.butins .. " objets")
+			assert(#vus == BANDE - 1 and #manche.butins == CONFIG.Objets[BANDE], "bande : " .. #vus .. " copains, " .. #manche.butins .. " pièces")
 			local classes = { [A:GetAttribute("Classe")] = true }
 			for _, c in vus do
 				assert(c.Character:HasTag("Complice") and c:GetAttribute("Role") == "intrus" and c.Character:FindFirstChild("HumanoidRootPart"), c.DisplayName .. " : son corps")
@@ -1383,7 +1317,7 @@ do
 	for _, c in vus do
 		assert(etat[c] == nil and c.Character.Parent == nil, "rangé")
 	end
-	print("20. la bande de l'ordinateur : bon") -- ce qu'ils volent et livrent se voit avec jouer.sh (« argent » moins « moi »)
+	print("20. la bande de l'ordinateur : bon") -- ce qu'ils ramassent se voit avec jouer.sh (« argent » moins « moi »)
 	-- Seul, et chasseur : trois ratons de l'ordinateur en face ; tous pris, il gagne
 	r, mz = maisonNeuve()
 	etat[D].preference, etat[D].stock.ticket = "cerf", nil

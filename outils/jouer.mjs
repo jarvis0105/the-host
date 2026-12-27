@@ -31,7 +31,7 @@ const rayon=(o,d,par,R=0)=>{rayons++;const f=par?.FilterDescendantsInstances,ex=
 M.Inst.prototype.Raycast=(o,d,par)=>rayon(o,d,par);M.Inst.prototype.Spherecast=(o,r,d,par)=>rayon(o,d,par,r);
 M.Inst.prototype.GetPartBoundsInBox=function(cf,s){const o=[],a=[cf.p.X-s.X/2,cf.p.Y-s.Y/2,cf.p.Z-s.Z/2],b=[cf.p.X+s.X/2,cf.p.Y+s.Y/2,cf.p.Z+s.Z/2];for(const p of this.desc()){if(!p.pr.CFrame||!p.pr.Size||p.pr.CanQuery===false)continue;const c=boite(p);if(c[0]<b[0]&&c[3]>a[0]&&c[1]<b[1]&&c[4]>a[1]&&c[2]<b[2]&&c[5]>a[2])o.push(p)}return M.tab(o)};
 ////////////////////////////////////////////////// Le sol où marcher : des étages de cases d'un stud
-const X0=-76,Z0=-140,W=153,D=240;let NAV={};
+const X0=-90,Z0=-144,W=181,D=246;let NAV={};
 function tisser(rayon,haut=4.4){const col=Array.from({length:W*D},()=>[]);
  for(const p of pieces()){if(p.mort||/^(Porte|HumanoidRootPart|Head|UpperTorso|Projectile|Vase|Casserole|Canard|Reveil|Citrouille)$/.test(p.pr.Name)||p.par?.pr.Name==="Porte"||p.pr.Anchored===false&&p.par?.c==="Model"&&p.par.ch.some(x=>x.c==="Humanoid"))continue;const c=boite(p);if(c[3]<X0||c[0]>X0+W||c[5]<Z0||c[2]>Z0+D||c[1]>34)continue;
   const r=p.pr.CFrame.r,q=p.pr.CFrame.p,s=p.pr.Size;
@@ -122,7 +122,7 @@ const PROFILS={ // course : part du temps où il court pour fouiller ; fuite : �
  novice:{course:.6,fuite:24,cache:.35,calme:4,reflexe:.7,plonge:.1,choix:11}, // il court partout et réagit tard
  normal:{course:.1,fuite:36,cache:.55,calme:6,reflexe:.4,plonge:.45,choix:8.5},
  prudent:{course:0,fuite:48,cache:.75,calme:8,reflexe:.25,plonge:.7,choix:8},
- campeur:{course:0,fuite:36,cache:.6,calme:6,reflexe:.4,plonge:.4,choix:8,campe:true}}; // il attend la fin aux camionnettes
+ campeur:{course:0,fuite:36,cache:.6,calme:6,reflexe:.4,plonge:.4,choix:8,campe:true}}; // il attend la fin dans le jardin
 class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=new Map();this.visites=new Set();this.chemin=null;this.but=null;this.tient=0;this.humeur="chercher";this.reagit=0;this.attend=0;this.court=false}
  get h(){return this.j.pr.Character.FindFirstChild("HumanoidRootPart")}
  voit(p,max){const a=this.h.pr.CFrame.p.add(new V(0,1.2,0)),d=p.sub(a);if(d.Magnitude>max)return false;const r=M.workspace.Raycast(a,d.mul(Math.max(0,1-1.6/Math.max(d.Magnitude,1.7))),{FilterDescendantsInstances:M.tab([this.j.pr.Character]),RespectCanCollide:true});return !r}
@@ -131,12 +131,12 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
  tic(m){const st=m.get("intrus").get(this.j),h=this.h,p=h.pr.CFrame.p;
   if(st!=="actif"){this.chemin=null;this.but=null;this.tient=0;if(st!==this.st){note(this.j.pr.Name,"-> "+st);this.prisA=t}this.st=st;this.humeur="chercher";return}
   this.st=st;const e=J.etat(this.j),bot=m.get("proprio"),hb=bot.get("Character").FindFirstChild("HumanoidRootPart"),pb=hb.pr.CFrame.p,attend=t<m.get("reveil"),d=pb.sub(p).Magnitude,cache=e.get("cache");
-  const places=e.get("sac")?.arr().reduce((s,b)=>s+b.GetAttribute("Places"),0)||0,max=this.j.GetAttribute("SacMax")||3,reste=m.get("fin")-t;
+  const reste=m.get("fin")-t;
   this.n=(this.n||0)+1;const oeil=this.n%2===0;
   // ce qu'il voit : le butin à portée de lampe, le chasseur
-  if(oeil){for(const b of m.get("butins").arr())if(!b.mort&&b.par===maison.get("dossier")&&!this.vus.has(b)&&this.voit(b.pr.CFrame.p,42)){this.vus.set(b,b.pr.CFrame.p);note(this.j.pr.Name,"voit "+b.GetAttribute("Nom"))}
+  if(oeil){for(const b of m.get("butins").arr()){const q=b.get("p");if(b.get("objet")&&!this.vus.has(b)&&q.sub(p).Magnitude<42&&this.voit(q.add(new V(0,1.5,0)),42))this.vus.set(b,q)}
    this.menace=!attend&&(d<this.p.fuite&&this.voit(pb,60)||d<15&&Math.abs(pb.Y-p.Y)<8)}
-  for(const b of[...this.vus.keys()])if(b.mort||b.par!==maison.get("dossier"))this.vus.delete(b);
+  for(const[b,q]of[...this.vus])if(!b.get('objet')||b.get('p')!==q)this.vus.delete(b);
   if(cache){ // il écoute derrière la porte
    if(d>30&&t>this.sortA){J.sortir(this.j);this.humeur="chercher";note(this.j.pr.Name,"sort de sa cachette")}return}
   // le plongeon, au dernier moment
@@ -147,25 +147,21 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
      // une cachette hors de sa vue, sinon le plus loin possible
      let mieux=null,note_=-1e9;const vue=this.voit(pb,60);
      if(!vue&&t>(e.get("prochaineCache")||0)&&rand()<this.p.cache)for(const a of maison.get("armoires").arr()){const q=a.pr.CFrame.p;if(a.GetAttribute("Occupee"))continue;const l=q.sub(p).Magnitude;if(l<30&&l<pb.sub(q).Magnitude&&Math.abs(q.Y-p.Y)<7&&(30-l)>note_){note_=30-l;mieux=a}}
-     if(mieux){this.vise=mieux;this.aller(mieux.pr.CFrame.p,pb)}else{this.vise=null;for(let k=0;k<14;k++){const s=NAV.raton.sol[Math.floor(rand()*NAV.raton.sol.length)],q=new V(s.x+X0,s.y+3,s.z+Z0);if(Math.abs(q.X)>52||q.Z<-84||q.Z>54)continue;const l=q.sub(p).Magnitude;if(l<18||l>75||Math.abs(q.Y-p.Y)>16)continue;const x=pb.sub(q).Magnitude-l*.7-(q.sub(p).Unit.Dot(pb.sub(p).Unit)>.3?60:0);if(x>note_){note_=x;this.fuiteVers=q;mieux=q}}if(mieux)this.aller(mieux,pb)}}
+     if(mieux){this.vise=mieux;this.aller(mieux.pr.CFrame.p,pb)}else{this.vise=null;for(let k=0;k<14;k++){const s=NAV.raton.sol[Math.floor(rand()*NAV.raton.sol.length)],q=new V(s.x+X0,s.y+3,s.z+Z0);if(Math.abs(q.X)>63||q.Z<-112||q.Z>54)continue;const l=q.sub(p).Magnitude;if(l<18||l>75||Math.abs(q.Y-p.Y)>16)continue;const x=pb.sub(q).Magnitude-l*.7-(q.sub(p).Unit.Dot(pb.sub(p).Unit)>.3?60:0);if(x>note_){note_=x;this.fuiteVers=q;mieux=q}}if(mieux)this.aller(mieux,pb)}}
     if(this.vise&&this.vise.pr.CFrame.p.sub(p).Magnitude<6.5&&!(this.voit(pb,60)&&d<40)){J.placard(this.j,this.vise);if(e.get("cache"))compte.caches++;this.sortA=t+6+rand()*5;this.vise=null;note(this.j.pr.Name,"se cache");return}
     return}
    this.humeur="chercher";this.chemin=null;this.but=null}
-  // le campeur : aux camionnettes, et il n'en bouge que si le chasseur arrive
+  // le campeur : au fond du jardin, et il n'en bouge que si le chasseur arrive
   if(this.p.campe){const z=new V(8,1,-125);this.allure("marche");if(p.sub(z).Magnitude>4&&(!this.chemin||this.rang>=this.chemin.length)){this.but=null;this.aller(z,attend?null:pb)}return}
   // il court pour fouiller, ou il marche
   if(!(t<this.humeurA)){this.humeurA=t+3;this.court=rand()<this.p.course}
-  this.allure(this.court&&e.get("endurance")>30&&!(d<30&&!attend)?"sprint":p.Z<-62&&e.get("endurance")>60?"sprint":"marche");
-  // livrer : sac plein, ou de quoi mettre à l'abri avant la fin
-  if(places>=max||places>0&&reste<55&&reste>12||this.humeur==="livrer"&&places>0){if(this.humeur!=="livrer"){this.humeur="livrer";this.but=null;note(this.j.pr.Name,"va livrer "+places+" places")}const z=new V((this.i-1.5)*2,1,-122);if(!this.chemin||this.rang>=this.chemin.length||t>(this.refait||0)+4){this.refait=t;this.but=null;if(!this.aller(z,attend?null:pb))compte.perdu=(compte.perdu||0)+1}return}
-  if(this.humeur==="livrer"){this.humeur="chercher";this.but=null;compte.livraisons.push(t)}
-  // prendre ce qu'on voit : le meilleur rapport entre le prix et la distance
-  if(this.cible&&(this.cible.mort||this.cible.par!==maison.get("dossier")||places+this.cible.GetAttribute("Places")>max)){this.cible=null;this.but=null;this.tient=0}
-  if(!this.cible){let mieux=null,l=-1;for(const[b,q]of this.vus){if(places+b.GetAttribute("Places")>max||this.rate?.has(b))continue;const x=b.GetAttribute("Valeur")/b.GetAttribute("Places")/(12+q.sub(p).Magnitude+(Math.abs(q.Y-p.Y)>7?35:0));if(x>l){l=x;mieux=b}}if(mieux){this.cible=mieux;this.but=null}else if(places>0&&this.vus.size&&[...this.vus.keys()].every(b=>places+b.GetAttribute("Places")>max)){this.humeur="livrer";return}}
-  if(this.cible){const q=this.cible.pr.CFrame.p;if(q.sub(p).Magnitude<6.2){this.chemin=null;this.tient+=.1;if(this.tient>=.7){this.tient=0;const pr=this.cible.FindFirstChildOfClass("ProximityPrompt");for(const f of pr.ev.Triggered?.l||[])fil(f,this.j);if(this.cible.par!==maison.get("dossier")){compte.prises.push(t);note(this.j.pr.Name,"prend "+this.cible.GetAttribute("Nom"))}else{(this.rate??=new Set()).add(this.cible)}this.cible=null}return}
-   if(!this.chemin||this.rang>=this.chemin.length)if(!this.aller(q)){(this.rate??=new Set()).add(this.cible);this.cible=null}return}
+  this.allure(this.court&&e.get("endurance")>30&&!(d<30&&!attend)?"sprint":p.Z<-112&&e.get("endurance")>60?"sprint":"marche");
+  // une pièce d'or en vue : la plus proche, les grosses attirent ; on passe dessus, c'est tout
+  if(this.cible&&!this.vus.has(this.cible)){if(!this.cible.get("objet"))compte.prises.push(t);this.cible=null;this.but=null}
+  if(!this.cible){let mieux=null,l=-1;for(const[b,q]of this.vus){if(this.rate?.has(b))continue;const x=Math.sqrt(b.get("v"))/(6+q.sub(p).Magnitude+(Math.abs(q.Y-p.Y)>7?35:0));if(x>l){l=x;mieux=b}}if(mieux){this.cible=mieux;this.but=null;this.cibleA=t}}
+  if(this.cible){const q=this.cible.get("p");if(t>this.cibleA+12){(this.rate??=new Set()).add(this.cible);this.cible=null;return}if(!this.chemin||this.rang>=this.chemin.length)if(!this.aller(q)){(this.rate??=new Set()).add(this.cible);this.cible=null}return}
   // explorer : la pièce la plus proche pas encore visitée
-  if(!this.chemin||this.rang>=this.chemin.length||!this.piece){if(this.piece)this.visites.add(this.piece);if(this.visites.size>=lieuxVisite.length)this.visites.clear();let mieux=null,l=1e9;for(const q of lieuxVisite){if(this.visites.has(q))continue;const x=q.sub(p).Magnitude*(.7+rand()*.6)+(Math.abs(q.Y-p.Y)>7?30:0);if(x<l){l=x;mieux=q}}this.piece=mieux;this.but=null;if(mieux&&!this.aller(mieux)){this.visites.add(mieux);compte.injoignable=(compte.injoignable||new Set()).add(mieux.X+","+mieux.Y+","+mieux.Z)}}}
+  if(!this.chemin||this.rang>=this.chemin.length||!this.piece){if(this.piece)this.visites.add(this.piece);if(this.visites.size>=lieuxVisite.length)this.visites.clear();let mieux=null,l=1e9;for(const q of lieuxVisite){if(this.visites.has(q))continue;const x=q.sub(p).Magnitude*(.7+rand()*.6)+(Math.abs(q.Y-p.Y)>7?30:0);if(x<l){l=x;mieux=q}}this.piece=mieux;this.but=null;if(mieux&&!this.aller(mieux)){this.visites.add(mieux);if(E.OU)console.log("OU",[p.X,p.Y,p.Z].map(v=>v.toFixed(0)).join(","),"->",mieux.X.toFixed(0),mieux.Y.toFixed(0),mieux.Z.toFixed(0),"t",(t-debut.t).toFixed(0));compte.injoignable=(compte.injoignable||new Set()).add(mieux.X+","+mieux.Y+","+mieux.Z)}}}
  bouge(dt){const h=this.h,c=this.j.pr.Character,hu=c.FindFirstChildOfClass("Humanoid");if(h.pr.Anchored===true){h.pr.AssemblyLinearVelocity=new V;return}if(!this.chemin||this.rang>=this.chemin.length){h.pr.AssemblyLinearVelocity=new V;return}
   let v=t<this.vol?42:hu.pr.WalkSpeed??0,reste=v*dt;const d0=h.pr.CFrame.p;while(reste>1e-3&&this.rang<this.chemin.length){const q=this.chemin[this.rang],p=h.pr.CFrame.p,dx=q.X-p.X,dz=q.Z-p.Z,l=Math.hypot(dx,dz);if(l<=reste){h.pr.CFrame=new CF(q);reste-=l;this.rang++}else{const k=reste/l;h.pr.CFrame=new CF(new V(p.X+dx*k,p.Y+(q.Y-p.Y)*k,p.Z+dz*k));reste=0}}
   const w=h.pr.CFrame.p.sub(d0);h.pr.AssemblyLinearVelocity=new V(w.X/dt,0,w.Z/dt)}}
@@ -189,5 +185,5 @@ while(!fini&&t<(debut.t||t)+520&&Date.now()-t00<(+(E.LIMITE||110))*1e3){t+=DT;n+
   else if(m.get("finie")&&!compte.fin){compte.fin=t;compte.gagne=!!m.get("victoire");compte.debout=R.filter(r=>m.get("intrus").get(r.j)==="actif").length}}
  if(m0&&!m&&!compte.fin)compte.fin=t}
 const d0=debut.t||0;
-const res={lieu,plan:E.PLAN||"",niveau,profil,graine,n:combien,gagne:!!compte.gagne,debout:compte.debout||0,duree:+((compte.fin||t)-d0).toFixed(0),argent:m0?.get("argent")||0,livres:m0?.get("livres")||0,pertes:compte.pertes||[],moi:joueurs.reduce((s,j)=>s+(m0?.get("parts")?.get(j)||0),0),captures:compte.captures,premiereCapture:compte.captureA?+(compte.captureA[0]-d0).toFixed(0):null,causes:compte.causes||[],caches:compte.caches,fuites:compte.fuites,plonges:compte.plonges,klaxons:compte.klaxons,prises:compte.prises.length,premierePrise:compte.prises[0]?+(compte.prises[0]-d0).toFixed(0):null,livraisonA:compte.livraisons.map(x=>+(x-d0).toFixed(0)),coince:+(compte.coince||0).toFixed(1),perdu:compte.perdu||0,injoignable:[...(compte.injoignable||[])],pres:compte.pres&&+compte.pres.toFixed(1),sec:((Date.now()-t00)/1e3).toFixed(0),rayons,erreurs:[...erreurs.keys()]};
+const res={lieu,plan:E.PLAN||"",niveau,profil,graine,n:combien,gagne:!!compte.gagne,debout:compte.debout||0,duree:+((compte.fin||t)-d0).toFixed(0),argent:m0?.get("argent")||0,pertes:compte.pertes||[],moi:joueurs.reduce((s,j)=>s+(m0?.get("parts")?.get(j)||0),0),captures:compte.captures,premiereCapture:compte.captureA?+(compte.captureA[0]-d0).toFixed(0):null,causes:compte.causes||[],caches:compte.caches,fuites:compte.fuites,plonges:compte.plonges,klaxons:compte.klaxons,prises:compte.prises.length,premierePrise:compte.prises[0]?+(compte.prises[0]-d0).toFixed(0):null,livraisonA:compte.livraisons.map(x=>+(x-d0).toFixed(0)),coince:+(compte.coince||0).toFixed(1),perdu:compte.perdu||0,injoignable:[...(compte.injoignable||[])],pres:compte.pres&&+compte.pres.toFixed(1),sec:((Date.now()-t00)/1e3).toFixed(0),rayons,erreurs:[...erreurs.keys()]};
 console.log(JSON.stringify(res));if(E.PILE)console.log([...M.avis].filter(x=>/interrompue|pcall/.test(x)).join("\n"));if(E.PILE)for(const[k,v]of erreurs)console.log(k,"\n",v);process.exit(0);

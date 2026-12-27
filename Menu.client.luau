@@ -30,7 +30,7 @@ local pieces = joueur:WaitForChild("leaderstats"):WaitForChild("Pièces")
 local hub = UI.ecran("Hub", 5)
 UI.adapter(hub)
 local pages, ouverte = {}, nil -- [nom] = { titre, construire(corps) }
-local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, pas = false, bascule = UserInputService.PreferredInput == Enum.PreferredInput.Touch, champ = 0, taille = 1, vocal = "ouvert" }
+local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, bascule = UserInputService.PreferredInput == Enum.PreferredInput.Touch, champ = 0, taille = 1, vocal = "ouvert" }
 
 ---------------------------------------------------------------- Accueil : tout ce qui est à soi, dans un seul bloc en haut à gauche
 
@@ -275,7 +275,7 @@ local ROBUX_ICONE = { "piece", "piece", "sac", "cerf", "boule" }
 local ONGLET_ICONE = { skins = "raton", chapeaux = "chapeau", accessoires = "gilet", compagnons = "patte", vehicules = "camion", sacs = "sac", emotes = "danse", effets = "etincelles", animations = "courir", chasseur = "cerf", pratique = "cafe", robux = "couronne" }
 -- La boutique et l'inventaire sont le même rayon ; `mien` ne garde que ce que le joueur possède.
 local TEINTES = { "GRIS" } -- les rayons, chacun sa couleur
-local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant
+local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true, sac = true, vehicule = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant ; ni sac, ni véhicule en partie
 local function aMoi(i, a)
 	if SANS_CORPS[a.slot or ""] or a.id == "compagnon_raton" or a.id == "vehicule_raton" then
 		return false
@@ -717,11 +717,7 @@ pages.tuto = { "Comment jouer", function(p)
 	if leconA > 0 then
 		texte(scene, leconA .. " / " .. #CONFIG.Tuto, UDim2.fromOffset(200, 22), UDim2.new(0, 50, 1, -34), 16, P.DOUX, UI.CORPS)
 	end
-	if lecon[2] == "vehicule" then
-		icone(scene, "h_camion", 170, UDim2.fromScale(0.5, 0.48), nil, P.AMBRE)
-	else
-		UI.portrait(scene, lecon[2], UDim2.new(1, 0, 1, -40), UDim2.fromOffset(0, 6))
-	end
+	UI.portrait(scene, lecon[2], UDim2.new(1, 0, 1, -40), UDim2.fromOffset(0, 6))
 	gauche(texte(p, lecon[1], UDim2.fromOffset(516, 50), UDim2.fromOffset(322, 4), 42))
 	for k = 1, 3 do
 		local d = lecon[k + 2]
@@ -816,7 +812,7 @@ pages.admin = { "Admin", function(p)
 	task.spawn(function()
 		while compte.Parent and compte:IsDescendantOf(fenetre) do
 			local r = tableau:GetAttribute("Reste") or 0
-			compte.Text = tableau:GetAttribute("EnManche") and ("$%d, %d objets    %d:%02d"):format(tableau:GetAttribute("Argent") or 0, tableau:GetAttribute("Livres") or 0, r // 60, r % 60) or (tableau:GetAttribute("File") or 0) .. " en file"
+			compte.Text = tableau:GetAttribute("EnManche") and ("%d pièces    %d:%02d"):format(tableau:GetAttribute("Argent") or 0, r // 60, r % 60) or (tableau:GetAttribute("File") or 0) .. " en file"
 			task.wait(0.5)
 		end
 	end)
@@ -855,7 +851,7 @@ pages.admin = { "Admin", function(p)
 		task.delay(0.35, rafraichir, "admin")
 	end)
 	grille("Toi, en partie", 424, 338, 412, 2, {
-		{ "dieu", "Invincible", nil, joueur:GetAttribute("Dieu") }, { "butin", "Aller au butin", jeSuis }, { "camion", "Aller au camion", jeSuis }, { "chasseur", "Aller au chasseur", jeSuis },
+		{ "dieu", "Invincible", nil, joueur:GetAttribute("Dieu") }, { "butin", "Aller aux pièces", jeSuis }, { "chasseur", "Aller au chasseur", jeSuis },
 	})
 end, "h_rouage" }
 joueur:GetAttributeChangedSignal("Dieu"):Connect(function()
@@ -1648,7 +1644,6 @@ local function reprendre()
 	end
 	vipPossede = ok and i and i.passes.vip.possede or false
 	appliquer()
-	joueur:SetAttribute("Debutant", ok and i and i.charge and not reglages.pas or nil) -- lu par le HUD : ses premiers pas
 	majMicro()
 	majTactile()
 	if not reglages.tuto and not joueur:GetAttribute("EnPartie") and not ouverte then -- première visite

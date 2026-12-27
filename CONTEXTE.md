@@ -1,6 +1,6 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 27 décembre 2026 (version 91). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 27 décembre 2026 (version 92). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -107,6 +107,7 @@
 95. Deux descriptions d'interface (HUD en partie, écran du hall) et deux vidéos d'autres jeux, le 27 décembre 2026 (version 89, **en brouillon**, [images](apercus/ecrans-89.jpg)). **Remplace les boutons en relief et en couleurs de l'étape 92, et la disposition du hall de l'étape 87.** *Hall* : titre et colonne de navigation à gauche, profil en haut à droite, prochain lieu et « Je suis prêt » en bas à droite, journal (arrivées, départs, prêts) en bas à gauche. *HUD* : temps, état et survivants en haut à gauche ; endurance en bas à gauche ; sac en cases à droite ; fil d'événements en haut à droite (pris, mis à l'abri ; jamais un lieu). Au doigt : pas de fil ni de journal. *Couleurs* : `UI.V`, `UI.P`, `UI.relief` (`Interface.luau`). *Vidéos* : l'image perd ses couleurs quand la victime meurt ; pas d'exécution de personnages qui supplient. **Pas repris** : le nom « The Bleak » (un autre jeu), « Quit game » (Roblox a le sien), et tout ce qui n'existe pas dans le jeu : lampe à batterie, taser, crochet. **Lampe et taser contredisent deux décisions (étapes 77 et 85) : question posée au créateur.**
 96. Maquette du créateur pour l'interface du hall, « change pas le hub, c'est juste un exemple pour le HUD », le 27 décembre 2026 (version 90, **en brouillon**, [images](apercus/ecrans-90.jpg)). **Remplace la disposition du hall de l'étape 95** ; la salle 3D n'a pas bougé. *Hall* : fiche en haut à gauche, vote et temps en haut au milieu, Paramètres, Amis et Quitter à droite, menu en bas avec « Je suis prêt » en seul ambre (il devient « Regarder » pendant une partie). *Ajouté à sa maquette*, parce que le jeu en a besoin : rôle et salon, être le prochain, cadeau, emotes, micro, pause. « Quitter » (deux clics) ferme le jeu. Coins à peine arrondis partout, plaques du HUD assorties ; au doigt, tout grandit selon la largeur de l'écran (`majTactile`). « Tâches » s'appelle « Quêtes ».
 97. Fiche « Spécifications et direction UI » du créateur et « envoie tous les plans des maps », le 27 décembre 2026 (version 91, **en brouillon**, [images](apercus/ecrans-91.jpg)). *Hall* : lumière froide et sombre, rais du vitrail (`filtre` dans `Client.client.luau`, `lueur` et le vitrail dans `Hub.luau`) ; **panneau brun au-dessus de la porte retiré, ne pas le remettre** ; profil sur une ligne (un clic : rôle et difficulté), plus de boutons « Rôle et salon » ni « Être le prochain » (dans la page Mon personnage). *Boutique* : piédestal, raretés sourdes, MYTHIQUE au lieu de LÉGENDAIRE. *HUD* : temps au centre, survivants en rouge, arc d'endurance en bas, sac et camionnette en haut à droite ; **ni somme du butin, ni « Mets ton butin à l'abri »** : passé les premiers pas, seulement « Sac plein » et l'alarme (remplace « toujours une phrase » de l'étape 30). Mains toujours visibles. *Plans* : `plan_net.py`, `apercus/plans-<plan>.jpg` ; ils ont montré des cachettes « Sous le lit » sans lit dans cinq architectures : retirées (`Partie.luau`, avant `CONFIG.agrandir`). Équipement en main : pas ajouté, la question de la lampe attend toujours.
+98. « Enlève les objets, remplace-les par des pièces partout, enlève le camion, agrandis les maps », le 27 décembre 2026 (version 92, **en brouillon**, [images](apercus/ecrans-92.jpg)). **Change la règle du jeu : plus d'objets à voler, de sac, de gros lot, de diadème, de camionnettes ni de film de fuite ; ne pas les remettre.** *Pièces* (`Pieces` dans `Config.luau`, `semis`, `ramasser`, `repousser` dans `Partie.luau`) : 125 à 170 par maison, en traînées, ramassées en passant dessus ; elles réapparaissent ailleurs ; une sur dix est grosse. Tout va dans la poche (`e.poche`, attribut `Poche`) ; pris, on en laisse tomber la moitié ; la poche est payée à la fin (`P.solder`). *Chasseur* : le cadenas devient l'appât, une fausse pièce qui fait briller qui la prend (`CERF.cadenas`). *0:00* : l'aube, quatre secondes (`EFFETS.aube`). *Relève* : une pièce loin du chasseur (`P.loin`). *Jardin* fermé d'un bout à l'autre. *HUD* : temps en Oswald, survivants en rouge sans fond ni icône, poche en haut à droite, arc sans texte, **ni premiers pas, ni consigne**. *Maisons* : 42 studs par pièce au lieu de 35 (`PLIS`), donc 125 % de sol en plus que le plan d'origine ; colonnade sous la galerie, plus de meubles aux murs (`PAR_MAISON`). *Talents et outils* : portée de ramassage, aimant, doublure. *Boutique* : sacs et véhicules hors vente et cachés, **ni effacés ni remboursés : même question que les articles de raton**. Les objets à lancer (vase, réveil…) restent : c'est la seule défense. Mesuré : un voleur simulé repart avec environ 300 pièces ; bon joueur au niveau 4, 13 parties tenues sur 14, donc encore trop facile.
 
 ## Audit
 
@@ -155,7 +156,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 
 **Jeu**
 - Le cerf est d'abord un vrai joueur. L'ordinateur le joue quand un raton est seul, et dans 30 % des parties à plusieurs si personne ne demande le rôle (décision du 22 décembre 2026, qui remplace « jamais une IA »). Ses cinq capacités restent.
-- Le butin se charge dans des camionnettes. Dès qu'un raton y dépose quelque chose, le véhicule file vers l'horizon, un raton au volant ; à 0:00, tout le convoi part.
+- **On ramasse des pièces d'or, rien d'autre : ni objets, ni sac, ni camion (étape 98).**
 - **Marcher ou courir, rien d'autre** ; pas de sommeil, pas de quota, pas de cage, pas de lampe, pas de plan ni de liste de joueurs (26 décembre 2026).
 - Ni écran « Il t'a eu », ni écran de victoire ou de défaite, ni bouton pour jouer.
 - **Mises à mort : brutales et sérieuses, sans rien de comique ; un peu de sang presque noir, jamais de chair, de plaie ni de membre détaché** ; deux silhouettes séparées, un seul bras qui tient (27 décembre 2026).
@@ -172,7 +173,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
 - **Tableaux : de vraies peintures, entières, dans un beau cadre éclairé ; plus de portraits inquiétants. Backrooms : presque rien.** (27 décembre 2026).
-- **En partie : temps et survivants en haut au milieu, sac à droite, arc d'endurance en bas (étape 97)**, Montserrat fin, sans plaque, centre toujours libre.
+- **En partie : temps et survivants en haut au milieu, poche à droite, arc d'endurance sans texte en bas (étapes 97 et 98)**, Montserrat fin, sans plaque, centre toujours libre.
 - Menus : ardoise translucide, plats, coins à peine arrondis, filets clairs, ambre éteint pour agir et rouge sourd pour fermer (étapes 95 et 96). Icônes dessinées maison, aucun emoji.
 
 **Honnêteté et droits**
@@ -250,12 +251,10 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `python outils/sculpture/recevoir.py <dossier> cerf` | Remettre à la façon du jeu un chasseur rendu avec un squelette |
 | `outils/sculpture` | Refaire un chasseur depuis les planches (voir `LISEZMOI.md` dans ce dossier) |
 | `node modeles.mjs` puis `python scenes.py m_<article> …` | Chaque compagnon et chaque véhicule, en image |
-| `VEHICULES="vehicule_neon vehicule_or" node test_film.mjs` | Le film de fin dans les véhicules des ratons |
 | `node costumes.mjs` puis `python scenes.py c_<article> …` | Chaque article porté, en image ; et les vignettes de la boutique et des lieux (`o_<article>`, `o_lieu_<lieu>`, caméra dans `ecrans/objets.txt`) |
 | `node test_immersion.mjs` | Météo, écho, sols, lustres, rue visible, tout rendu en sortant |
 | `node immersion_maison.mjs chateau` | Les mêmes mesures dans une vraie maison : fenêtres, lampes, écho pièce par pièce |
 | `node test_orage.mjs` | L'éclair, le tonnerre, et la lumière rendue après |
-| `node test_film.mjs` puis `bash film.sh ecrans/f.png "0 3 5 8"` | Joue le film de fin sur les vrais corps, puis en rend les images clés (0 à 8) |
 | `node test_fete.mjs` | Joue la fête de fin sur les vrais corps |
 | `node maison_run.mjs` | Construit la maison et le hub, et écrit les fichiers pour Blender |
 | `bash planche.sh accueil raton cerf-tel` | Images des écrans dans `outils/ecrans/` |

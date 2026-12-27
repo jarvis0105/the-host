@@ -1158,8 +1158,8 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 		mur(1, 41, s * 41.6, 77.2) -- la salle d'arrivée
 		mur(24, 1, s * 54, 57.4)
 		mur(1, 142, s * 65.6, -13.4) -- le long du jardin
-		mur(43.6, 1, s * 43.8, -84.4) -- le fond, ouvert au milieu
 	end
+	mur(131.2, 1, 0, -84.4) -- le fond
 	mur(84, 1, 0, 97.6)
 	local plafond = B.bloc(132.4, 1, 183, 0, HAUT, 6.6, DALLE, M.CeramicTiles, nil, "Niveau")
 	plafond.CastShadow = false
@@ -1212,430 +1212,128 @@ return function(o)
 
 	local tableau = o.tableau -- lu par les deux HUD
 
-	---------------------------------------------------------------- Butin
-
-	-- { nom, valeur, places dans le sac, pièces : { taille, position, couleur, matière, forme } }
-	local BUTINS = {
-		{ "Télé", 40, 2, { { V(3, 1.9, 0.3), V(0, 0.4, 0), NOIR }, { V(2.7, 1.6, 0.1), V(0, 0.45, -0.18), rgb(96, 70, 170), M.Neon }, { V(1.2, 0.2, 0.9), V(0, -0.65, 0), NOIR } } },
-		{ "Tableau de maître", 45, 2, { { V(2.4, 2.8, 0.25), V(0, 0.4, 0), rgb(196, 146, 60), M.Metal }, { V(1.9, 2.3, 0.1), V(0, 0.4, -0.12), rgb(60, 34, 74) }, { V(0.8, 0.9, 0.06), V(0, 0.6, -0.18), rgb(214, 170, 130) } } },
-		{ "Sac de billets", 35, 1, { { V(1.7, 1.5, 1.5), V(0, 0, 0), rgb(156, 104, 58), M.Fabric }, { V(0.7, 0.5, 0.7), V(0, 0.95, 0), rgb(156, 104, 58), M.Fabric }, { V(0.7, 0.9, 0.1), V(0, 0, -0.78), VERT, M.Neon } } },
-		{ "Coffret à bijoux", 38, 1, { { V(1.7, 0.8, 1.1), V(0, -0.2, 0), rgb(120, 30, 60), M.Wood }, { V(1.8, 0.2, 1.2), V(0, 0.3, 0), rgb(220, 170, 70), M.Metal }, { V(0.5, 0.5, 0.5), V(0, 0.65, 0), rgb(120, 230, 255), M.Neon } } },
-		{ "Console", 28, 1, { { V(1.9, 0.5, 1.3), V(0, -0.2, 0), rgb(236, 232, 240) }, { V(1.1, 0.35, 0.6), V(0.3, 0.3, -0.5), NOIR }, { V(0.16, 0.16, 0.16), V(0.6, 0.52, -0.5), ROUGE, M.Neon } } },
-		{ "Jerrican", 16, 1, { { V(1.3, 1.7, 0.7), V(0, 0, 0), rgb(190, 26, 34) }, { V(0.8, 0.25, 0.3), V(-0.1, 1.05, 0), rgb(150, 18, 26) }, { V(0.3, 0.4, 0.3), V(0.5, 1, 0), NOIR } } },
-		{ "Meule de fromage", 14, 1, { { V(1, 1.8, 1.8), V(0, 0, 0), rgb(250, 190, 60), nil, Cy }, { V(1.02, 0.4, 0.4), V(0, 0.35, 0.3), rgb(214, 146, 34), nil, Cy }, { V(1.02, 0.3, 0.3), V(0, -0.4, -0.2), rgb(214, 146, 34), nil, Cy } } },
-		{ "Grille-pain", 18, 1, { { V(1.7, 1.1, 0.9), V(0, 0, 0), rgb(170, 174, 186), M.Metal }, { V(1.1, 0.5, 0.2), V(0, 0.65, 0), rgb(196, 140, 84) }, { V(0.2, 0.4, 0.2), V(0.92, 0, 0), NOIR } } },
-		{ "Vase Ming", 42, 1, { { V(1.5, 1.5, 1.5), V(0, 0, 0), rgb(232, 236, 244), nil, Bo }, { V(0.36, 1.56, 1.56), V(0, 0, 0), rgb(44, 84, 190), nil, Cy, true }, { V(0.8, 0.6, 0.6), V(0, 0.95, 0), rgb(232, 236, 244), nil, Cy, true }, { V(0.2, 0.95, 0.95), V(0, 1.4, 0), rgb(44, 84, 190), nil, Cy, true }, { V(0.25, 0.9, 0.9), V(0, -0.8, 0), rgb(44, 84, 190), nil, Cy, true } } },
-		{ "Gramophone", 48, 2, { { V(1.6, 0.7, 1.6), V(0, -0.4, 0), rgb(126, 80, 48), M.Wood }, { V(0.08, 1.3, 1.3), V(0, 0, 0), NOIR, nil, Cy, true }, { V(0.5, 0.45, 0.45), V(0, 0.8, 0), rgb(240, 184, 60), M.Metal, Cy }, { V(0.4, 0.9, 0.9), V(0.35, 0.95, 0), rgb(240, 184, 60), M.Metal, Cy }, { V(0.35, 1.5, 1.5), V(0.7, 1.1, 0), rgb(240, 184, 60), M.Metal, Cy } } },
-		{ "Pendule", 26, 1, { { V(1.3, 1.5, 0.7), V(0, 0, 0), rgb(126, 80, 48), M.Wood }, { V(1.6, 0.25, 0.95), V(0, 0.85, 0), rgb(92, 58, 40), M.Wood }, { V(1.6, 0.25, 0.95), V(0, -0.8, 0), rgb(92, 58, 40), M.Wood }, { V(0.95, 0.95, 0.08), V(0, 0.15, -0.38), rgb(240, 226, 190) }, { V(0.1, 0.4, 0.06), V(0, 0.3, -0.44), NOIR }, { V(0.3, 0.1, 0.06), V(0.12, 0.12, -0.44), NOIR } } },
-		{ "Trophée de bowling", 30, 1, { { V(1, 0.5, 1), V(0, -0.5, 0), NOIR }, { V(0.3, 0.7, 0.3), V(0, 0.1, 0), rgb(240, 184, 60), M.Metal }, { V(1, 1, 1), V(0, 0.9, 0), rgb(240, 184, 60), M.Metal, Bo } } },
-	}
-
-	-- Une forme ronde de taille inégale devient un ovale ; la sixième case est `true` (cylindre debout) ou une rotation.
-	do
-		local OR, OR_S, BOIS, CUIR = rgb(222, 166, 58), rgb(160, 108, 36), rgb(112, 62, 36), rgb(64, 40, 30)
-		local R = CFrame.Angles
-		local function ajouter(nom, valeur, taille, pieces)
-			table.insert(BUTINS, { nom, valeur, taille, pieces })
-			return pieces
-		end
-		local lingots = ajouter("Lingots d'or", 55, 2, {})
-		for k, p in { V(-0.62, -0.5, 0), V(0, -0.5, 0), V(0.62, -0.5, 0), V(-0.31, -0.14, 0), V(0.31, -0.14, 0), V(0, 0.22, 0) } do
-			table.insert(lingots, { V(0.56, 0.26, 1.5), p, k % 2 == 0 and OR or rgb(236, 184, 78), M.Metal })
-			table.insert(lingots, { V(0.42, 0.34, 1.36), p, rgb(246, 204, 104), M.Metal })
-		end
-		ajouter("Violon", 46, 2, {
-			{ V(0.3, 1.1, 1.1), V(0, -0.5, 0), rgb(150, 70, 30), M.Wood, Cy, R(0, math.pi / 2, 0) }, { V(0.3, 0.84, 0.84), V(0, 0.22, 0), rgb(150, 70, 30), M.Wood, Cy, R(0, math.pi / 2, 0) }, { V(0.6, 0.6, 0.28), V(0, -0.1, 0), rgb(134, 60, 26), M.Wood },
-			{ V(0.18, 1.5, 0.12), V(0, 0.9, -0.16), rgb(28, 20, 18), M.Wood }, { V(0.24, 0.34, 0.24), V(0, 1.72, -0.1), CUIR, M.Wood }, { V(0.5, 0.07, 0.07), V(0, 1.66, -0.1), CUIR, M.Wood }, { V(0.5, 0.07, 0.07), V(0, 1.8, -0.1), CUIR, M.Wood },
-			{ V(0.36, 0.12, 0.12), V(0, -0.34, -0.2), rgb(214, 176, 120), M.Wood }, { V(0.22, 0.4, 0.08), V(0, -0.74, -0.2), rgb(28, 20, 18), M.Wood }, { V(0.03, 2, 0.03), V(-0.05, 0.5, -0.25), rgb(214, 210, 196), M.Metal }, { V(0.03, 2, 0.03), V(0.05, 0.5, -0.25), rgb(214, 210, 196), M.Metal },
-			{ V(0.06, 2.5, 0.06), V(0.78, 0.3, -0.1), CUIR, M.Wood, nil, R(0, 0, 0.18) }, { V(0.03, 2.3, 0.05), V(0.68, 0.28, -0.1), rgb(226, 220, 204), M.Fabric, nil, R(0, 0, 0.18) },
-		})
-		local oeuf = ajouter("Œuf de tsar", 58, 1, {
-			{ V(1.1, 1.5, 1.1), V(0, 0.35, 0), rgb(24, 88, 74), M.Glass, Bo }, { V(0.1, 1.13, 1.13), V(0, 0.35, 0), OR, M.Metal, Cy, true }, { V(0.07, 0.98, 0.98), V(0, 0.72, 0), OR, M.Metal, Cy, true }, { V(0.07, 0.98, 0.98), V(0, -0.02, 0), OR, M.Metal, Cy, true },
-			{ V(0.26, 0.3, 0.26), V(0, 1.16, 0), ROUGE, M.Glass, Bo }, { V(0.14, 0.7, 0.7), V(0, -0.46, 0), OR, M.Metal, Cy, true },
-		})
-		for k = 0, 5 do
-			local a = R(0, k * math.pi / 3, 0)
-			table.insert(oeuf, { V(0.16, 0.16, 0.1), a * V(0, 0.35, -0.56), rgb(236, 232, 222), M.Glass, nil, a * R(0, 0, math.pi / 4) })
-			if k % 2 == 0 then
-				table.insert(oeuf, { V(0.1, 0.5, 0.12), a * V(0, -0.72, -0.34), OR_S, M.Metal, nil, a * R(0.35, 0, 0) })
-			end
-		end
-		local chandelier = ajouter("Chandelier d'argent", 34, 1, {
-			{ V(0.14, 1, 1), V(0, -0.85, 0), rgb(168, 170, 178), M.Metal, Cy, true }, { V(0.16, 0.6, 0.6), V(0, -0.72, 0), rgb(196, 198, 206), M.Metal, Cy, true }, { V(1.3, 0.16, 0.16), V(0, 0, 0), rgb(168, 170, 178), M.Metal, Cy, true }, { V(0.34, 0.26, 0.34), V(0, 0, 0), rgb(206, 208, 214), M.Metal, Bo },
-			{ V(1.7, 0.12, 0.12), V(0, 0.36, 0), rgb(168, 170, 178), M.Metal },
-		})
-		for k = -1, 1 do
-			local y = k == 0 and 0.72 or 0.5
-			table.insert(chandelier, { V(0.12, 0.42, 0.42), V(k * 0.8, y, 0), rgb(206, 208, 214), M.Metal, Cy, true })
-			table.insert(chandelier, { V(0.6, 0.2, 0.2), V(k * 0.8, y + 0.34, 0), rgb(232, 222, 196), M.SmoothPlastic, Cy, true })
-			table.insert(chandelier, { V(0.12, 0.24, 0.12), V(k * 0.8, y + 0.74, 0), rgb(255, 176, 80), M.Neon, Bo })
-		end
-		ajouter("Nain de jardin", 20, 1, {
-			{ V(1, 1, 0.9), V(0, -0.3, 0), rgb(44, 70, 104), M.SmoothPlastic, Bo }, { V(1.02, 0.14, 0.92), V(0, -0.4, 0), CUIR, M.SmoothPlastic }, { V(0.2, 0.2, 0.08), V(0, -0.4, -0.48), OR, M.Metal }, { V(0.68, 0.64, 0.64), V(0, 0.4, 0), rgb(206, 150, 118), M.SmoothPlastic, Bo },
-			{ V(0.62, 0.8, 0.36), V(0, 0.08, -0.28), rgb(226, 222, 212), M.Fabric, Bo }, { V(0.2, 0.18, 0.2), V(0, 0.42, -0.36), rgb(190, 104, 84), M.SmoothPlastic, Bo }, { V(0.09, 0.1, 0.06), V(-0.15, 0.54, -0.29), NOIR, nil, Bo }, { V(0.09, 0.1, 0.06), V(0.15, 0.54, -0.29), NOIR, nil, Bo },
-			{ V(0.24, 0.78, 0.78), V(0, 0.68, 0), rgb(150, 34, 34), M.Fabric, Cy, true }, { V(0.34, 0.56, 0.56), V(0, 0.92, 0), rgb(150, 34, 34), M.Fabric, Cy, true }, { V(0.36, 0.34, 0.34), V(0.05, 1.2, 0), rgb(150, 34, 34), M.Fabric, Cy, R(0, 0, math.rad(82)) }, { V(0.3, 0.16, 0.16), V(0.14, 1.46, 0), rgb(150, 34, 34), M.Fabric, Cy, R(0, 0, math.rad(66)) },
-			{ V(0.36, 0.24, 0.6), V(-0.26, -0.82, -0.08), rgb(48, 34, 28), M.SmoothPlastic, Bo }, { V(0.36, 0.24, 0.6), V(0.26, -0.82, -0.08), rgb(48, 34, 28), M.SmoothPlastic, Bo },
-		})
-		ajouter("Appareil photo", 32, 1, {
-			{ V(1.6, 0.86, 0.6), V(0, 0, 0), rgb(34, 32, 34), M.Leather }, { V(1.62, 0.2, 0.62), V(0, 0.52, 0), rgb(176, 178, 184), M.Metal }, { V(0.5, 0.26, 0.5), V(0, 0.72, 0), rgb(176, 178, 184), M.Metal }, { V(0.36, 0.76, 0.76), V(0, -0.02, -0.44), rgb(176, 178, 184), M.Metal, Cy, R(0, math.pi / 2, 0) },
-			{ V(0.24, 0.62, 0.62), V(0, -0.02, -0.66), NOIR, M.Metal, Cy, R(0, math.pi / 2, 0) }, { V(0.06, 0.46, 0.46), V(0, -0.02, -0.78), rgb(70, 96, 140), M.Glass, Cy, R(0, math.pi / 2, 0) }, { V(0.12, 0.24, 0.24), V(0.56, 0.68, 0), rgb(120, 122, 128), M.Metal, Cy, true }, { V(0.1, 0.18, 0.18), V(-0.56, 0.66, 0), ROUGE, M.SmoothPlastic, Cy, true },
-			{ V(0.1, 0.7, 0.14), V(-0.9, 0.34, 0), CUIR, M.Leather, nil, R(0, 0, 0.3) }, { V(0.1, 0.7, 0.14), V(0.9, 0.34, 0), CUIR, M.Leather, nil, R(0, 0, -0.3) },
-		})
-		ajouter("Jambon entier", 22, 1, {
-			{ V(1.5, 1.05, 1), V(-0.15, 0, 0), rgb(150, 66, 52), M.SmoothPlastic, Bo, R(0, 0, -0.2) }, { V(1.1, 0.7, 0.66), V(0.5, 0.18, 0), rgb(168, 82, 62), M.SmoothPlastic, Bo, R(0, 0, 0.35) }, { V(0.7, 0.2, 0.2), V(1.02, 0.42, 0), rgb(232, 222, 200), M.SmoothPlastic, Cy, R(0, 0, 0.45) }, { V(0.26, 0.24, 0.24), V(1.32, 0.66, 0.08), rgb(232, 222, 200), nil, Bo }, { V(0.26, 0.24, 0.24), V(1.38, 0.5, -0.08), rgb(232, 222, 200), nil, Bo },
-			{ V(0.12, 0.76, 0.76), V(-0.82, -0.14, 0), rgb(232, 186, 170), M.SmoothPlastic, Cy, R(0, 0, -0.2) }, { V(0.14, 0.46, 0.46), V(-0.84, -0.14, 0), rgb(190, 88, 76), M.SmoothPlastic, Cy, R(0, 0, -0.2) }, { V(0.06, 1.08, 1.03), V(-0.1, 0, 0), rgb(222, 206, 170), M.Fabric, Cy, R(0, 0, 0.1) }, { V(0.06, 0.96, 0.92), V(0.24, 0.08, 0), rgb(222, 206, 170), M.Fabric, Cy, R(0, 0, 0.2) },
-		})
-		ajouter("Poisson qui chante", 24, 1, {
-			{ V(2.3, 1.2, 0.2), V(0, 0, 0.12), BOIS, M.Wood }, { V(2.1, 1, 0.08), V(0, 0, 0), rgb(140, 84, 50), M.Wood }, { V(1.4, 0.62, 0.42), V(-0.08, 0.04, -0.18), rgb(78, 104, 84), M.SmoothPlastic, Bo }, { V(1.1, 0.34, 0.4), V(-0.1, -0.1, -0.22), rgb(196, 186, 150), M.SmoothPlastic, Bo },
-			{ V(0.4, 0.44, 0.1), V(0.72, 0.18, -0.16), rgb(58, 80, 66), nil, nil, R(0, 0, 0.7) }, { V(0.4, 0.44, 0.1), V(0.72, -0.1, -0.16), rgb(58, 80, 66), nil, nil, R(0, 0, -0.7) }, { V(0.6, 0.3, 0.08), V(-0.05, 0.38, -0.16), rgb(58, 80, 66), nil, nil, R(0, 0, 0.2) },
-			{ V(0.17, 0.17, 0.1), V(-0.5, 0.14, -0.37), rgb(236, 226, 190), nil, Bo }, { V(0.09, 0.09, 0.08), V(-0.52, 0.14, -0.42), NOIR, nil, Bo }, { V(0.24, 0.08, 0.2), V(-0.74, -0.04, -0.22), rgb(120, 40, 40), nil, Bo }, { V(0.26, 0.14, 0.05), V(0.7, -0.44, -0.06), OR, M.Metal },
-		})
-	end
-
-	-- La pièce maîtresse, une par manche : elle remplit un sac à elle seule et compte double.
-	-- Un diadème ouvert derrière, haut devant : bandeau d'or noirci, fleurons, perles, et deux bois de cerf autour d'un rubis.
-	local DIADEME = { "Diadème maudit", 120, 3, {} }
-	do
-		local OR, SOMBRE, OS = rgb(232, 178, 66), rgb(122, 80, 28), rgb(238, 230, 212)
-		local pieces, R = DIADEME[4], CFrame.Angles
-		local function poser(taille, cf, couleur, matiere, forme)
-			table.insert(pieces, { taille, cf.Position, couleur, matiere, forme, cf.Rotation })
-		end
-		for k = -5, 5 do
-			local cf = R(0, k * 0.42, 0) * CFrame.new(0, 0, -1) -- le bandeau fait les trois quarts du tour
-			local h = 0.95 - math.abs(k) * 0.13 -- plus haut devant
-			poser(V(0.46, 0.34, 0.12), cf * CFrame.new(0, -0.5, 0), OR, M.Metal)
-			poser(V(0.47, 0.07, 0.18), cf * CFrame.new(0, -0.34, 0), SOMBRE, M.Metal)
-			poser(V(0.47, 0.07, 0.18), cf * CFrame.new(0, -0.66, 0), SOMBRE, M.Metal)
-			if k ~= 0 then
-				poser(V(0.09, h, 0.09), cf * CFrame.new(0, -0.32 + h / 2, 0), OR, M.Metal)
-				poser(V(0.2, 0.2, 0.08), cf * CFrame.new(0, -0.36 + h * 0.62, 0) * R(0, 0, math.pi / 4), OR, M.Metal)
-				poser(V(0.17, 0.17, 0.17), cf * CFrame.new(0, -0.26 + h, 0), OS, M.SmoothPlastic, Bo)
-			end
-			poser(V(0.15, 0.15, 0.08), cf * CFrame.new(0, -0.5, -0.07) * R(0, 0, math.pi / 4), k % 2 == 0 and rgb(170, 18, 34) or OS, M.Glass)
-		end
-		local devant = CFrame.new(0, 0, -1.02)
-		poser(V(0.62, 0.62, 0.1), devant * CFrame.new(0, 0.12, 0) * R(0, 0, math.pi / 4), OR, M.Metal)
-		poser(V(0.44, 0.44, 0.16), devant * CFrame.new(0, 0.12, -0.04) * R(0, 0, math.pi / 4), SOMBRE, M.Metal)
-		poser(V(0.32, 0.4, 0.26), devant * CFrame.new(0, 0.12, -0.12), ROUGE, M.Neon, Bo)
-		for _, s in { -1, 1 } do -- { x, y, longueur, angle }
-			for _, d in { { 0.24, 0.72, 0.6, 0.42 }, { 0.44, 1.14, 0.46, 0.12 }, { 0.36, 1.46, 0.34, -0.35 }, { 0.5, 0.84, 0.36, 1.05 }, { 0.62, 1.24, 0.3, 0.8 } } do
-				poser(V(0.1, d[3], 0.1), devant * CFrame.new(s * d[1], d[2], 0) * R(0, 0, -s * d[4]), OR, M.Metal)
-			end
-		end
-	end
-
-	-- Le gros lot, un par lieu : { nom, valeur, taille hors tout, pièces }. Trop lourd pour un sac : il se porte à bout de bras, mieux à deux.
-	local GROS = {}
-	do
-		local R, OR, BOIS, FER = CFrame.Angles, rgb(206, 156, 62), rgb(112, 62, 36), rgb(70, 72, 80)
-		local d90 = R(0, math.pi / 2, 0)
-		local laque, ivoire = rgb(22, 20, 24), rgb(238, 230, 212)
-		local piano = {
-			{ V(4.6, 0.9, 1.6), V(0, 0.1, -0.9), laque }, { V(3.9, 0.9, 1.2), V(-0.35, 0.1, 0.5), laque }, { V(2.5, 0.9, 1), V(-1.05, 0.1, 1.5), laque },
-			{ V(4.66, 0.08, 1.66), V(0, -0.24, -0.9), OR, M.Metal }, { V(3.96, 0.08, 1.26), V(-0.35, -0.24, 0.5), OR, M.Metal }, { V(3.4, 0.06, 2.4), V(-0.4, 0.57, 0.1), rgb(168, 118, 52), M.Metal },
-			{ V(4.3, 0.24, 0.9), V(0, -0.1, -2), laque }, { V(3.8, 0.14, 0.7), V(0, 0.08, -2.02), ivoire }, { V(3.8, 0.1, 0.08), V(0, 0.14, -1.66), rgb(150, 24, 34), M.Fabric },
-			{ V(4.2, 0.12, 2.9), V(0.1, 1.42, 0.25), laque, nil, nil, R(0, 0, 0.42) }, { V(0.1, 1.5, 0.1), V(1.5, 1.2, -0.2), OR, M.Metal, nil, R(0, 0, 0.1) }, { V(1.7, 0.75, 0.08), V(0, 0.95, -1.35), laque, nil, nil, R(-0.3, 0, 0) },
-			{ V(1.2, 0.6, 0.04), V(0, 1, -1.42), ivoire, nil, nil, R(-0.3, 0, 0) }, { V(0.12, 0.7, 0.4), V(0, -0.85, -1.2), OR, M.Metal },
-		}
-		for _, p in { V(-1.9, -0.95, -1.2), V(1.9, -0.95, -1.2), V(-0.9, -0.95, 1.4) } do
-			table.insert(piano, { V(1.1, 0.4, 0.4), p, laque, nil, Cy, true })
-			table.insert(piano, { V(0.24, 0.3, 0.3), p - V(0, 0.55, 0), OR, M.Metal, Cy, true })
-		end
-		for k = 0, 12 do
-			if k % 7 ~= 2 and k % 7 ~= 6 then
-				table.insert(piano, { V(0.13, 0.12, 0.42), V(-1.74 + k * 0.29, 0.2, -1.9), laque })
-			end
-		end
-		GROS.manoir = { "Piano à queue", 150, V(4.8, 3.2, 4.4), piano }
-		local poil, clair, creme = rgb(92, 60, 40), rgb(118, 80, 54), rgb(196, 160, 118)
-		local ours = {
-			{ V(3.6, 0.3, 3.4), V(0, -1.55, 0), BOIS, M.Wood }, { V(3.8, 0.12, 3.6), V(0, -1.42, 0), rgb(76, 40, 24), M.Wood }, { V(1.5, 0.36, 0.06), V(0, -1.55, -1.72), OR, M.Metal },
-			{ V(2.4, 2.2, 1.9), V(0, -0.35, 0.3), poil }, { V(1.5, 1.6, 0.3), V(0, -0.4, -0.72), creme }, { V(2.7, 0.7, 2.1), V(0, -1.05, 0.25), clair },
-			{ V(1.7, 1.3, 1.4), V(0, 1.05, 0.05), poil }, { V(0.9, 0.6, 0.7), V(0, 0.82, -0.9), creme }, { V(0.46, 0.3, 0.2), V(0, 1.02, -1.28), NOIR }, { V(0.6, 0.1, 0.1), V(0, 0.66, -1.24), NOIR },
-			{ V(3, 0.2, 0.3), V(0, 0.42, -0.1), rgb(170, 40, 44), M.Fabric }, { V(0.5, 1, 0.24), V(0.5, 0, -0.95), rgb(170, 40, 44), M.Fabric, nil, R(0, 0, 0.14) },
-		}
-		for _, s in { -1, 1 } do
-			for _, q in {
-				{ V(0.5, 0.5, 0.36), V(s * 0.68, 1.72, 0.1), poil }, { V(0.28, 0.28, 0.1), V(s * 0.68, 1.72, -0.12), creme }, { V(0.2, 0.22, 0.08), V(s * 0.42, 1.24, -0.68), rgb(255, 176, 60), M.Neon }, { V(0.5, 0.14, 0.14), V(s * 0.42, 1.46, -0.66), rgb(58, 36, 26), nil, nil, R(0, 0, s * 0.35) },
-				{ V(0.76, 0.76, 1.7), V(s * 1.35, 0.05, -0.5), poil, nil, nil, R(0.35, 0, 0) }, { V(0.8, 0.8, 0.3), V(s * 1.35, 0.36, -1.4), clair, nil, nil, R(0.35, 0, 0) }, { V(0.95, 0.85, 1.7), V(s * 0.8, -1, -0.85), poil }, { V(0.8, 0.7, 0.12), V(s * 0.8, -1, -1.74), creme },
-			} do
-				table.insert(ours, q)
-			end
-			for g = -1, 1 do
-				table.insert(ours, { V(0.12, 0.12, 0.3), V(s * 1.35 + g * 0.24, 0.24, -1.66), ivoire })
-			end
-		end
-		GROS.ours = { "Ours empaillé", 150, V(3.8, 3.6, 3.6), ours }
-		local velours, sombre = rgb(132, 24, 38), rgb(94, 16, 28)
-		local trone = {
-			{ V(3.2, 0.3, 2.9), V(0, -1.65, 0), rgb(86, 84, 94), M.Slate }, { V(2.6, 0.4, 2.2), V(0, -0.75, -0.05), OR, M.Metal }, { V(2.2, 0.36, 1.9), V(0, -0.45, -0.1), velours, M.Fabric },
-			{ V(2.6, 2.7, 0.4), V(0, 0.45, 0.95), OR, M.Metal }, { V(1.9, 2, 0.16), V(0, 0.4, 0.7), velours, M.Fabric }, { V(1.35, 1.35, 0.4), V(0, 1.55, 0.95), OR, M.Metal, nil, R(0, 0, math.pi / 4) }, { V(0.62, 0.62, 0.2), V(0, 1.62, 0.7), rgb(190, 26, 44), M.Neon, nil, R(0, 0, math.pi / 4) },
-			{ V(2.62, 0.14, 2.24), V(0, -0.96, -0.05), rgb(140, 98, 34), M.Metal },
-		}
-		for _, x in { -0.6, 0, 0.6 } do
-			for _, y in { -0.1, 0.6 } do
-				table.insert(trone, { V(0.16, 0.16, 0.1), V(x, y, 0.6), OR, M.Metal, nil, R(0, 0, math.pi / 4) })
-			end
-		end
-		for _, s in { -1, 1 } do
-			for _, q in {
-				{ V(0.4, 0.3, 2), V(s * 1.3, 0.3, -0.1), OR, M.Metal }, { V(0.44, 0.12, 1.5), V(s * 1.3, 0.5, -0.05), velours, M.Fabric }, { V(0.56, 0.56, 0.56), V(s * 1.3, 0.34, -1.15), OR, M.Metal, Bo }, { V(0.3, 1, 0.3), V(s * 1.3, -0.3, -0.95), OR, M.Metal },
-				{ V(0.36, 0.7, 0.36), V(s * 1.1, -1.2, -0.95), OR, M.Metal }, { V(0.36, 0.7, 0.36), V(s * 1.1, -1.2, 0.9), OR, M.Metal }, { V(0.5, 0.5, 0.5), V(s * 1.3, 2, 0.95), OR, M.Metal, Bo }, { V(0.1, 1.9, 0.1), V(s * 0.98, 0.4, 0.64), sombre, M.Fabric },
-			} do
-				table.insert(trone, q)
-			end
-		end
-		GROS.chateau = { "Trône du roi", 150, V(3.2, 3.8, 3), trone }
-		local rouge, vitre = rgb(176, 36, 40), rgb(196, 226, 232)
-		local machine = {
-			{ V(2.8, 3.5, 1.9), V(0, 0.05, 0.15), rouge, M.Metal }, { V(2.9, 0.2, 2), V(0, 1.8, 0.15), rgb(120, 22, 28), M.Metal }, { V(2.7, 0.24, 1.7), V(0, -1.76, 0.15), NOIR, M.Metal }, { V(1.8, 2.5, 0.1), V(-0.36, 0.4, -0.84), rgb(40, 44, 52) },
-			{ V(1.74, 0.36, 0.12), V(-0.36, 1.4, -0.88), vitre, M.Neon }, { V(1.8, 0.5, 0.12), V(-0.36, -1.25, -0.86), NOIR, M.Metal }, { V(0.56, 0.4, 0.08), V(0.96, 0.9, -0.84), rgb(120, 220, 150), M.Neon }, { V(0.5, 0.9, 0.08), V(0.96, 0.1, -0.84), rgb(196, 198, 204), M.Metal }, { V(0.3, 0.08, 0.06), V(0.96, 0.4, -0.9), NOIR }, { V(0.46, 0.3, 0.1), V(0.96, -0.7, -0.84), NOIR },
-		}
-		for r = 0, 3 do
-			table.insert(machine, { V(1.74, 0.06, 0.2), V(-0.36, 0.84 - r * 0.5, -0.92), rgb(150, 154, 160), M.Metal })
-			for k = 0, 3 do
-				table.insert(machine, { V(0.36, 0.26, 0.26), V(-0.99 + k * 0.42, 1.05 - r * 0.5, -0.96), ({ rgb(236, 170, 48), rgb(70, 150, 110), rgb(226, 222, 210), rgb(64, 104, 176) })[(k + r) % 4 + 1], M.Metal, Cy, true })
-			end
-		end
-		GROS.backrooms = { "Distributeur", 150, V(2.9, 3.8, 2.2), machine }
-	end
+	---------------------------------------------------------------- Les pièces d'or : posées partout, ramassées en marchant dessus. Plus d'objets, plus de sac, plus de camion.
 
 	local function hauteurSol(p)
-		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or p.Z < -85 and 0 or 1
+		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or CONFIG.petit(p).Z < -57 and 0 or 1
 	end
-	local function deposer(objet, p)
-		objet.CFrame = CFrame.new(p.X, hauteurSol(p) + 1, p.Z) * CFrame.Angles(0, math.random() * 6, 0)
-		objet.Parent = o.manche().maison.dossier
-		objet.ProximityPrompt.Enabled = true
-	end
-	local function places(e)
-		local n = 0
-		for _, b in e.sac or {} do
-			n += b:GetAttribute("Places")
+	local OR, OR_SOMBRE = rgb(255, 196, 74), rgb(176, 112, 28)
+	-- Une pièce debout, à hauteur de genou : le script client la fait tourner. `faux` : l'appât du chasseur, un peu trop cuivré pour qui regarde bien.
+	local function creerPiece(parent, p, valeur, faux)
+		local d = valeur >= CONFIG.Pieces.grosse and 2.5 or 1.5
+		local tour = CFrame.new(p + V(0, d / 2 + 0.7, 0)) * CFrame.Angles(0, (p.X + p.Z) % 6.28, 0)
+		local objet = o.creerPart({ Name = "Butin", Size = V(0.22, d, d), CFrame = tour, Color = faux and rgb(214, 118, 62) or OR, Material = M.Neon, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, parent)
+		local coeur = o.creerPart({ Name = "Coeur", Size = V(0.3, d * 0.74, d * 0.74), CFrame = tour, Color = OR_SOMBRE, Material = M.Metal, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, objet)
+		coeur.Reflectance = 0.15
+		objet:SetAttribute("Valeur", valeur)
+		if valeur >= CONFIG.Pieces.grosse then
+			o.lumiere(objet, 12, 1.1, OR)
 		end
-		return n
-	end
-	function P.plein(joueur)
-		local e = etat[joueur]
-		return e ~= nil and #e.sac > 0 and places(e) >= P.capacite(joueur, e)
-	end
-	local function capacite(joueur, e)
-		return CONFIG.Places + (joueur:GetAttribute("Outil") == "outil_sacoche" and CONFIG.PlacesSacoche or 0)
-	end
-	P.capacite = capacite
-	-- Le sac se voit sur le dos : plus il est gros, plus le raton vaut la peine d'être poursuivi.
-	local function majSac(joueur)
-		local e = etat[joueur]
-		local noms = {}
-		for _, b in e.sac or {} do
-			table.insert(noms, b:GetAttribute("Nom") .. ":" .. b:GetAttribute("Places") .. ":" .. b:GetAttribute("Valeur"))
-		end
-		joueur:SetAttribute("Sac", table.concat(noms, "|"))
-		joueur:SetAttribute("SacMax", capacite(joueur, e))
-		local corps = o.corpsDe(joueur)
-		local dos = corps and corps:FindFirstChild("UpperTorso")
-		if not dos then
-			return
-		end
-		local ancien = corps:FindFirstChild("SacButin")
-		if ancien then
-			ancien:Destroy()
-		end
-		local n = places(e)
-		local article = Catalogue.ParId[joueur:GetAttribute("SacChoisi") or ""]
-		for _, p in corps:GetDescendants() do -- le jet pack laisse la place au butin
-			if p.Name == "Dorsal" then
-				if p:GetAttribute("Avant") then
-					p:SetAttribute("Avant", n > 0 and 1 or 0) -- caché : il reviendra ainsi
-				else
-					p.Transparency = n > 0 and 1 or 0
-				end
-			end
-		end
-		if n > 0 then
-			Catalogue.poserSac(corps, article, 0.9 + n * 0.32, o.accrocher, "SacButin")
-		end
-	end
-
-	local function assembler(objet, pieces)
-		for _, d in pieces do
-			local ovale = d[5] == Bo and not (d[1].X == d[1].Y and d[1].Y == d[1].Z)
-			local p = o.creerPart({ Name = "Morceau", Size = d[1], CFrame = objet.CFrame * CFrame.new(d[2]) * (d[6] == true and DEBOUT or d[6] or CFrame.identity), Color = d[3], Material = d[4] or M.SmoothPlastic, Shape = not ovale and d[5] or nil, Anchored = false, CanCollide = false, Massless = true }, objet)
-			if ovale then
-				Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
-			end
-			local w = Instance.new("WeldConstraint")
-			w.Part0, w.Part1, w.Parent = objet, p, p
-		end
-	end
-	local function creerButin(def, position)
-		local maison = o.manche().maison
-		local objet = o.creerPart({ Name = "Butin", Size = V(2, 2, 2), Transparency = 1, CanCollide = false }, maison.dossier)
-		objet:SetAttribute("Nom", def[1])
-		objet:SetAttribute("Valeur", def[2])
-		objet:SetAttribute("Places", def[3])
-		objet:SetAttribute("Compte", def == DIADEME and 2 or 1)
-		assembler(objet, def[4])
-		o.lumiere(objet, def == DIADEME and 16 or 8, def == DIADEME and 2 or 1.2, rgb(255, 196, 96))
-		objet:AddTag("Butin") -- le client le retrouve sans parcourir les milliers de pièces de la maison
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ObjectText, prompt.ActionText = def[1], def[1] .. "  $" .. def[2] .. (def == DIADEME and "  (compte double)" or "")
-		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 0.5, 7, false
-		prompt.Parent = objet
-		prompt.PromptButtonHoldBegan:Connect(function(joueur)
-			local m = o.manche()
-			if objet:GetAttribute("Protege") and m and m.proprio and m.intrus[joueur] == "actif" then
-				o.effetClient:FireClient(m.proprio, "leurre", objet.Position)
-				o.alerte({ m.proprio }, "On force un de tes cadenas !", ROUGE, 2)
-			end
-		end)
-		o.brancher(prompt, function(joueur)
-			local m, e, h = o.manche(), etat[joueur], racine(joueur)
-			if not (m and not m.finie and m.intrus[joueur] == "actif" and e and h) or e.cache or not objet.Parent then
-				return
-			end
-			if e.gros then
-				o.alerte({ joueur }, "Tu as les pattes prises !", nil, 1.6)
-				return
-			elseif places(e) + def[3] > capacite(joueur, e) then
-				o.alerte({ joueur }, "Sac plein ! File à la camionnette", nil, 2)
-				return
-			end
-			prompt.Enabled = false
-			o.eclat(objet.Position, { rgb(255, 196, 96), VIOLET }, 22, { lumineux = true, vitesse = 8, taille = 0.35 })
-			objet:SetAttribute("Protege", nil)
-			prompt.HoldDuration = 0.5
-			local chaine = objet:FindFirstChild("Chaine")
-			if chaine then
-				chaine:Destroy()
-			end
-			objet.Parent = nil -- dans le sac
-			table.insert(e.sac, objet)
-			majSac(joueur)
-			if def == DIADEME and m.proprio then -- le prendre se paie : le cerf sait où ça s'est passé
-				o.effetClient:FireClient(m.proprio, "leurre", h.Position)
-				o.alerte({ m.proprio }, "On vole le Diadème maudit !", ROUGE, 3)
-			end
-			o.jouerSon("tiroir", h.Position, 0.5)
-			o.bruit(joueur, CONFIG.PorteeBruit.tiroir)
-		end)
-		deposer(objet, position)
+		objet:AddTag("Butin") -- le client la retrouve sans parcourir les milliers de pièces de la maison
 		return objet
 	end
-
-	-- Le gros lot. `porteurs` : le premier le tient, l'objet suit son corps ; chaque client le dessine entre les deux quand ils sont deux.
-	local function majGros(g)
-		local tenu, h = g.porteurs[1], g.porteurs[1] and racine(g.porteurs[1])
-		if g.lien then
-			g.lien:Destroy()
-			g.lien = nil
-		end
-		g.objet.Anchored, g.objet.Massless = not h, true
-		if h then
-			local l = Instance.new("Weld")
-			l.Name, l.Part0, l.Part1 = "Lien", h, g.objet
-			l.C0 = CFrame.new(0, g.objet.Size.Y / 2 - CONFIG.GrosLot.sol, -g.objet.Size.Z / 2 - 1.4)
-			l.Parent = g.objet
-			g.lien = l
-		end
-		for k = 1, 2 do
-			g.objet:SetAttribute("Porteur" .. k, g.porteurs[k] and g.porteurs[k].UserId or nil)
-		end
-		g.objet.ProximityPrompt.ActionText = tenu and "Prendre l'autre bout" or "Soulever : " .. g.def[1] .. "  $" .. g.def[2]
-		for _, j in g.porteurs do
-			j:SetAttribute("Porte", g.def[1] .. ":" .. g.def[2] .. ":" .. #g.porteurs)
-		end
+	local function poserPiece(m, p, valeur, unique)
+		local q = { p = p, v = valeur, unique = unique, objet = creerPiece(m.maison.dossier, p, valeur) }
+		table.insert(m.butins, q)
+		return q
 	end
-	local function lacherGros(joueur, ou, muet)
-		local e, m = etat[joueur], o.manche()
-		local g = m and m.gros
-		if not (e and e.gros) then
-			return false
-		end
-		e.gros = nil
-		joueur:SetAttribute("Porte", nil)
-		local k = g and table.find(g.porteurs, joueur)
-		if not k then
-			return false
-		end
-		table.remove(g.porteurs, k)
-		majGros(g)
-		if not g.porteurs[1] then
-			local h = racine(joueur)
-			local p = ou or h and h.Position.Y > -60 and h.Position + h.CFrame.LookVector * 2.4 or e.derniereposition or V(0, 1, 0)
-			g.objet.CFrame = CFrame.new(p.X, hauteurSol(p) + g.objet.Size.Y / 2, p.Z) * CFrame.Angles(0, h and math.atan2(-h.CFrame.LookVector.X, -h.CFrame.LookVector.Z) or 0, 0)
-			if not muet then
-				o.jouerSon("bonk", g.objet.Position, 1.2)
-				o.effetClient:FireAllClients("chute", g.objet.Position)
-				o.bruit(joueur, CONFIG.PorteeBruit.porte)
-			end
-		end
-		return true
-	end
-	local function soulever(joueur)
-		local m, e, h = o.manche(), etat[joueur], racine(joueur)
-		local g = m and m.gros
-		if not (g and not m.finie and m.intrus[joueur] == "actif" and e and h) or e.cache or not g.objet.Parent then
-			return
-		elseif e.gros then
-			lacherGros(joueur)
-			return
-		elseif #g.porteurs >= 2 then
-			return
-		end
-		table.insert(g.porteurs, joueur)
-		e.gros, e.derniereposition = g, h.Position
-		majGros(g)
-		o.changerAllure(joueur, "marche")
-		o.jouerSon("tiroir", h.Position, 0.8)
-		if #g.porteurs == 2 then
-			o.alerte(g.porteurs, "À deux, ça roule !", VERT, 1.8)
-		elseif not g.vu then -- la première fois, toute la bande est prévenue
-			g.vu = true
-			for j, s in m.intrus do
-				if j ~= joueur and s == "actif" then
-					o.alerte({ j }, joueur.DisplayName .. " porte le gros lot : va l'aider !", rgb(255, 190, 60), 3)
-				end
-			end
-		end
-	end
-	local function semerGros(m, lieux, rng)
-		local def = GROS[m.lieu == "manoir" and rng:NextNumber() < 0.5 and "ours" or m.lieu]
+	-- Des traînées de cinq pièces autour de chaque repère, là où il y a un sol et la place de passer.
+	local function semis(m, lieux, rng, assez)
+		local places, total = {}, 0
+		lieux = table.clone(lieux)
 		rng:Shuffle(lieux)
-		local ici
-		for _, p in lieux do -- au rez-de-chaussée, là où il tient
-			if p.Y > -1 and p.Y < 6 and p.Z > -84 and math.abs(p.X) < 52 then
-				ici = ici or p
-				if m.maison.libre(V(p.X, 1.8 + def[3].Y / 2, p.Z), def[3] - V(0, 0.8, 0)) then
-					ici = p
+		for _, ici in lieux do
+			if total > assez then
+				break
+			end
+			local sol = hauteurSol(ici)
+			for _, axe in rng:NextNumber() < 0.5 and { V(1, 0, 0), V(0, 0, 1) } or { V(0, 0, 1), V(1, 0, 0) } do
+				local rang = {}
+				local function passe(k) -- un sol, et la place d'un corps
+					local p = V(ici.X, sol, ici.Z) + axe * k * CONFIG.Pieces.ecart
+					local porte = sol < 1 and sol > -1 -- dehors, c'est le terrain
+					for _, x in workspace:GetPartBoundsInBox(CFrame.new(p - V(0, 0.4, 0)), V(1, 0.6, 1)) do
+						porte = porte or x.CanCollide
+					end
+					return porte and m.maison.libre(p + V(0, 2.4, 0), V(2.6, 3, 2.6)) and p
+				end
+				for _, sens in { 1, -1 } do -- du repère vers les bouts : elle s'arrête au premier mur, elle ne le traverse pas
+					for k = sens == 1 and 0 or 1, 2 do
+						local p = (k == 0 or passe((k - 0.5) * sens)) and passe(k * sens)
+						if not p then
+							break
+						end
+						table.insert(rang, p)
+					end
+				end
+				if #rang > 2 then
+					table.insert(places, rang)
+					total += #rang
 					break
 				end
 			end
 		end
-		if not ici then
+		return places
+	end
+	local function empocher(joueur, m, q, k)
+		local e, C = etat[joueur], CONFIG.Pieces
+		q.objet:Destroy()
+		if q.faux then -- l'appât : il se referme sur le voleur
+			table.remove(m.butins, k)
+			e.revele = os.clock() + CONFIG.Revele.duree
+			joueur:SetAttribute("Revele", true)
+			o.jouerSon("metal", q.p, 0.9)
+			o.alerte({ joueur }, "Fausse pièce ! Il sait où tu es", ROUGE, 2.2)
+			if m.proprio then
+				o.effetClient:FireClient(m.proprio, "leurre", q.p)
+				o.alerte({ m.proprio }, "Un voleur a mordu à l'appât !", ROUGE, 2.5)
+			end
 			return
 		end
-		table.remove(lieux, table.find(lieux, ici))
-		local objet = o.creerPart({ Name = "Butin", Size = def[3], CFrame = CFrame.new(ici.X, hauteurSol(ici) + def[3].Y / 2, ici.Z) * CFrame.Angles(0, rng:NextInteger(0, 3) * math.pi / 2, 0), Transparency = 1, CanCollide = false }, m.maison.dossier)
-		for nom, valeur in { Nom = def[1], Valeur = def[2], Places = 99, Compte = CONFIG.GrosLot.compte, Gros = true } do
-			objet:SetAttribute(nom, valeur)
+		e.poche += q.v
+		m.argent += q.v
+		joueur:SetAttribute("Poche", e.poche)
+		tableau:SetAttribute("Argent", m.argent)
+		e.ramasse += 1
+		if q.v >= C.grosse then
+			o.quete(joueur, "gros", 1)
 		end
-		assembler(objet, def[4])
-		o.lumiere(objet, 12, 1, rgb(255, 196, 96))
-		objet:AddTag("Butin")
-		objet:AddTag("GrosLot")
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ObjectText, prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = def[1], CONFIG.GrosLot.maintien, CONFIG.GrosLot.portee, false
-		prompt.Parent = objet
-		o.brancher(prompt, soulever)
-		m.gros = { objet = objet, def = def, porteurs = {}, portes = {}, prochain = 0 }
-		for _, p in m.maison.dossier:GetChildren() do
-			if p.Name == "Porte" then
-				table.insert(m.gros.portes, p)
+		o.effetClient:FireClient(joueur, "piece", q.v)
+		if q.unique then
+			table.remove(m.butins, k)
+		else -- elle reviendra ailleurs : la maison n'est jamais vide
+			q.objet, q.retour = nil, os.clock() + C.retour
+		end
+	end
+	local function ramasser(joueur, h, m)
+		local rayon = CONFIG.Pieces.rayon + P.talent(joueur, 4) + (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Aimant or 0)
+		local p = h.Position
+		for k = #m.butins, 1, -1 do
+			local q = m.butins[k]
+			local d = q.objet and p - q.p
+			if d and d.X * d.X + d.Z * d.Z < rayon * rayon and d.Y > -1.5 and d.Y < 7 then
+				empocher(joueur, m, q, k)
 			end
 		end
-		majGros(m.gros)
+	end
+	local function repousser(m, t) -- une pièce ramassée réapparaît sur une place libre, loin des yeux si possible
+		for _, q in m.butins do
+			if q.retour and t > q.retour then
+				local rang = m.places[math.random(#m.places)]
+				local p, pris = rang[math.random(#rang)], false
+				for _, x in m.butins do
+					pris = pris or x.objet and (x.p - p).Magnitude < 2
+				end
+				for j in m.intrus do
+					local h = racine(j)
+					pris = pris or h and (h.Position - p).Magnitude < 26
+				end
+				if not pris then
+					q.p, q.retour = p, nil
+					q.objet = creerPiece(m.maison.dossier, p, q.v)
+				end
+			end
+		end
 	end
 	-- Une porte fermée s'ouvre quand on marche dessus, raton ou chasseur : pas de touche à chercher en pleine fuite. E sert à la refermer.
 	local function pousser(m)
@@ -1674,72 +1372,34 @@ return function(o)
 			essayer(m.proprio)
 		end
 	end
-	-- Dix fois par seconde : qui le tient encore, et le vacarme.
-	local function ticGros(m, t)
-		local g = m.gros
-		for _, j in table.clone(g.porteurs) do
-			local h, e = racine(j), etat[j]
-			local avant = e and e.derniereposition
-			if not (h and e) or m.intrus[j] ~= "actif" or e.cache or avant and (h.Position - avant).Magnitude > 14 then
-				lacherGros(j, avant)
-			end
-		end
-		local a, b = g.porteurs[1], g.porteurs[2]
-		if b and (racine(a).Position - racine(b).Position).Magnitude > CONFIG.GrosLot.ecart then
-			lacherGros(b)
-			o.alerte({ a, b }, "Trop loin l'un de l'autre !", ROUGE, 1.8)
-			b = nil
-		end
-		local h = a and racine(a)
-		local v = h and h.AssemblyLinearVelocity * V(1, 0, 1) or V(0, 0, 0)
-		if v.Magnitude < 2 then
-			return
-		end
-		if t > g.prochain then
-			g.prochain = t + CONFIG.GrosLot.cadence
-			do
-				o.jouerSon("craquement", h.Position, b and 0.25 or 0.6)
-				o.bruit(a, b and CONFIG.GrosLot.bruitDeux or CONFIG.GrosLot.bruitSeul)
-			end
-		end
-	end
-
-	-- Le butin : `n` objets tirés au sort. Les plus chers sont rangés près de l'endroit d'où part le chasseur (`lit`) : vite et peu, ou loin et cher.
+	-- `lieux` : les repères de la maison ; les grosses pièces dorment près de l'endroit d'où part le chasseur (`lit`).
 	function P.semer(lieux, n, rng, lit)
-		local m = o.manche()
-		local equipe = {}
-		for j in m.intrus do
-			table.insert(equipe, j)
-		end
-		P.garer(equipe)
-		m.butins, m.pieges, m.traces, m.vises, m.livres, m.argent = {}, {}, {}, {}, 0, 0
+		local m, C = o.manche(), CONFIG.Pieces
+		m.butins, m.pieges, m.traces, m.vises, m.argent = {}, {}, {}, {}, 0
 		m.contrat, m.debut = P.contrat, os.clock()
-		tableau:SetAttribute("Livres", 0)
 		tableau:SetAttribute("Argent", 0)
-		semerGros(m, lieux, rng)
-		local melange, lot, places = table.clone(BUTINS), { DIADEME }, {}
-		rng:Shuffle(melange)
-		n = math.min(math.max(math.round(n * (m.contrat.part or 1)), 4), #lieux)
-		for k = 1, n do
-			lot[k] = lot[k] or melange[(k - 2) % #melange + 1]
-			local p = table.remove(lieux, rng:NextInteger(1, #lieux))
-			places[k] = { p, (p - lit).Magnitude + rng:NextNumber(0, 26) } -- un peu de hasard : ce n'est pas une règle à suivre les yeux fermés
+		m.places = semis(m, lieux, rng, n * 1.3) -- un peu plus de places que de pièces : elles y réapparaissent
+		n = math.max(math.round(n * (m.contrat.part or 1)), 10)
+		local total = 0
+		for _, rang in m.places do
+			for _, p in rang do
+				if total < n then
+					total += 1
+					poserPiece(m, p, C.valeur)
+				end
+			end
 		end
-		table.sort(lot, function(a, b)
-			return a[2] > b[2]
+		local proches = table.clone(m.butins)
+		table.sort(proches, function(a, b)
+			return (a.p - lit).Magnitude < (b.p - lit).Magnitude
 		end)
-		table.sort(places, function(a, b)
-			return a[2] < b[2]
-		end)
-		for k = 1, n do
-			table.insert(m.butins, creerButin(lot[k], places[k][1]))
-		end
-		if m.contrat.prix then -- jamais le diadème : il vaut déjà double
-			local objet = m.butins[2]
-			local valeur = objet:GetAttribute("Valeur") * m.contrat.prix
-			objet:SetAttribute("Valeur", valeur)
-			objet.ProximityPrompt.ActionText = objet:GetAttribute("Nom") .. "  $" .. valeur .. "  (commande)"
-			m.commande = objet:GetAttribute("Nom")
+		for k = 1, math.min(math.round(n * C.part), #proches) do -- une sur deux tout près de lui, les autres au hasard
+			local q = k % 2 == 1 and proches[k * 2] or proches[rng:NextInteger(1, #proches)]
+			if q and q.v < C.grosse then
+				q.objet:Destroy()
+				q.v = C.grosse * (m.contrat.prix or 1)
+				q.objet = creerPiece(m.maison.dossier, q.p, q.v)
+			end
 		end
 		if P.plans and P.plans.nocturne then
 			P.plans.nocturne(m, lieux, P, o)
@@ -1782,40 +1442,40 @@ return function(o)
 			end
 		end
 	end
-	function P.exposer(parent, cf, k)
-		local def = k == 0 and DIADEME or BUTINS[k]
-		for _, d in def[4] do
-			local ovale = d[5] == Bo and not (d[1].X == d[1].Y and d[1].Y == d[1].Z)
-			local p = o.creerPart({ Name = "Hub", Size = d[1], CFrame = cf * CFrame.new(d[2]) * (d[6] == true and DEBOUT or d[6] or CFrame.identity), Color = d[3], Material = d[4] or M.SmoothPlastic, Shape = not ovale and d[5] or nil, CanCollide = false, CanQuery = false, CastShadow = false }, parent)
-			if ovale then
-				Instance.new("SpecialMesh", p).MeshType = Enum.MeshType.Sphere
+	function P.exposer(parent, cf, k) -- sur le comptoir de la boutique : des piles de pièces
+		for i = 0, 2 do
+			for y = 0, (k * 3 + i * 5) % 6 + 2 do
+				local p = o.creerPart({ Name = "Hub", Size = V(0.16, 0.9, 0.9), CFrame = cf * CFrame.new(i - 1, y * 0.17 - 0.75, (i % 2) * 0.5) * DEBOUT, Color = y % 2 == 0 and OR or OR_SOMBRE, Material = M.Metal, Shape = Cy, CanCollide = false, CanQuery = false, CastShadow = false }, parent)
+				p.Reflectance = 0.1
 			end
 		end
-		return def[1], def[2], def[3]
 	end
 
-	-- Tout tomber par terre (capture, départ, mise à terre) ; `un` : un seul objet, sur un simple coup.
+	-- Pris, il perd une part de sa poche (moins avec la doublure) ; un piège lui en prend un peu. Ce qui tombe se ramasse. `un` : un simple coup.
 	function P.lacher(joueur, un)
-		if lacherGros(joueur) and un then
+		local e, m, C = etat[joueur], o.manche(), CONFIG.Pieces
+		if not (e and m and m.butins and (e.poche or 0) > 0) then
 			return
 		end
-		local e, m = etat[joueur], o.manche()
-		if not (e and e.sac and #e.sac > 0) then
-			return
-		end
-		local h = racine(joueur)
-		local ici = h and h.Position.Y > -60 and h.Position or e.derniereposition or V(0, 1, 0)
-		for k = #e.sac, un and #e.sac or 1, -1 do
-			local objet = table.remove(e.sac, k)
-			if m then
-				local a = math.random() * 6.28
-				deposer(objet, ici + V(math.cos(a) * 1.8, 0, math.sin(a) * 1.8))
-			else
-				objet:Destroy()
-			end
-		end
+		local perdu = math.ceil(e.poche * (un and C.piege or C.perte) * (joueur:GetAttribute("Outil") == "outil_sacoche" and CONFIG.Doublure or 1))
+		e.poche -= perdu
+		m.argent -= perdu
 		if joueur.Parent then
-			majSac(joueur)
+			joueur:SetAttribute("Poche", e.poche)
+		end
+		tableau:SetAttribute("Argent", m.argent)
+		local h = racine(joueur)
+		local ici = h and h.Position.Y > -60 and h.Position or e.derniereposition
+		if not ici then
+			return
+		end
+		local n = math.clamp(math.ceil(perdu / C.valeur / 2), 1, 7)
+		for k = 1, n do
+			local a = k / n * 6.28
+			local v = perdu // n + (k <= perdu % n and 1 or 0)
+			if v > 0 then
+				poserPiece(m, V(ici.X + math.cos(a) * 3.2, hauteurSol(ici), ici.Z + math.sin(a) * 3.2), v, true)
+			end
 		end
 	end
 
@@ -1903,7 +1563,7 @@ return function(o)
 			end
 			CONFIG.agrandir(maison.dossier)
 			for _, l in maison.lampes do
-				l.lumiere.Range = math.min(l.lumiere.Range * 1.18, 60)
+				l.lumiere.Range = math.min(l.lumiere.Range * 1.42, 60)
 			end
 			local large = CONFIG.large
 			for _, L in { maison.lattes, maison.dehors, maison.ailleurs } do
@@ -2062,17 +1722,11 @@ return function(o)
 			return cible.DisplayName .. " est expulsé"
 		end
 	end
-	function ADMIN.camion(joueur, m)
-		if m and m.intrus[joueur] == "actif" then
-			o.teleporter(joueur, CFrame.new(CONFIG.Decharge + V(0, 3, 0)))
-			return "À la camionnette"
-		end
-	end
-	function ADMIN.butin(joueur, m)
-		for _, b in m and m.intrus[joueur] == "actif" and m.butins or {} do
-			if b.Parent == m.maison.dossier then
-				o.teleporter(joueur, CFrame.new(b.Position + V(0, 3, 2)))
-				return b:GetAttribute("Nom")
+	function ADMIN.butin(joueur, m) -- devant une grosse pièce
+		for _, q in m and m.intrus[joueur] == "actif" and m.butins or {} do
+			if q.objet and q.v >= CONFIG.Pieces.grosse then
+				o.teleporter(joueur, CFrame.new(q.p + V(0, 3, 5)))
+				return "Une grosse pièce"
 			end
 		end
 	end
@@ -2125,117 +1779,51 @@ return function(o)
 		commande.Parent = game:GetService("TextChatService")
 	end
 
-	---------------------------------------------------------------- Les camionnettes : point de départ des ratons, dépôt du butin, et refuge
+	---------------------------------------------------------------- D'où l'on part, où l'on se relève, et l'aube
 
-	local LIMITE, ZONE = -113, CONFIG.Decharge -- le cerf ne passe pas la palissade
-	local ranger, garer
-	P.depart = ZONE
+	local LIMITE = CONFIG.large(V(0, 0, -85)).Z -- la palissade du fond, fermée d'un bout à l'autre
+	P.depart = V(0, 0, 83) -- la rue, devant le portail
 	function P.decharge(maison)
 		rendre()
 		LIEUX.interieur(maison, o.bloc)
-		local avant = {}
-		for _, q in maison.dossier:GetChildren() do
-			avant[q] = true
-		end
-		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, van = P.plans and P.plans.van, route = CONFIG.Route, chauffeur = function(k)
-			return o.creerCorps("intrus", "Brain")
-		end })
-		for _, q in maison.dossier:GetChildren() do -- le convoi est déjà à sa vraie place
-			if not avant[q] then
-				q:SetAttribute("Grand", true)
+	end
+	-- Où se relever : une pièce loin du chasseur, jamais deux fois sous son nez.
+	function P.loin(m)
+		local hp, mieux, note = m.proprio and racine(m.proprio), P.depart, -1
+		for _, rang in m.places or {} do
+			local p = rang[1]
+			local d = hp and (p - hp.Position).Magnitude + math.random() * 24 or 0
+			if p.Y > -2 and p.Y < 4 and d > note then
+				mieux, note = p, d
 			end
 		end
+		return mieux
 	end
-
-	function P.charger(...)
-		return ranger(...)
-	end
-	function P.garer(equipe)
-		garer(equipe)
-	end
-	-- Le butin de ce raton est compté pour de bon : à la camionnette, ou dans son sac quand le temps s'arrête. Rend sa valeur ; les objets passent dans `coffre`.
-	local function compter(joueur, e, m, coffre)
-		local total, avant, g = 0, m.livres, e.gros
-		if g then -- le gros lot passe devant, et rapporte autant à celui qui tenait l'autre bout
-			for _, j in table.clone(g.porteurs) do
-				lacherGros(j, nil, true)
-				o.quete(j, "gros", 1)
-				if j ~= joueur then
-					o.gagner(j, g.def[2], "butin")
-					o.effetClient:FireClient(j, "livre", g.def[2])
-				end
-			end
-			table.insert(e.sac, 1, g.objet)
-			m.gros = nil
-		end
-		for _, objet in e.sac do
-			total += objet:GetAttribute("Valeur")
-			m.livres += objet:GetAttribute("Compte")
-			table.insert(coffre, objet)
-		end
-		table.clear(e.sac)
-		majSac(joueur)
-		if m.livres > avant then
-			o.quete(joueur, "objet", m.livres - avant)
-		end
-		return total
-	end
-	local function encaisser(joueur, total, m)
-		m.argent += total
-		m.parts[joueur] = (m.parts[joueur] or 0) + total
-		tableau:SetAttribute("Livres", m.livres)
-		tableau:SetAttribute("Argent", m.argent)
-		o.gagner(joueur, total, "butin")
-	end
-	local function livrer(joueur, e, m)
-		local coffre, copain = {}, false
-		local total = compter(joueur, e, m, coffre)
-		o.effetClient:FireAllClients("depart", ranger(coffre, false, joueur), false) -- chargée, la camionnette file vers l'horizon
-		-- À deux dans le cercle, la prise vaut un quart de plus ; et chaque livraison remet d'aplomb.
+	-- Les poches se vident pour de bon à la fin : tout pour qui a tenu, ce qu'il en reste pour les autres.
+	function P.solder(m)
 		for j, s in m.intrus do
-			local hj = j ~= joueur and s == "actif" and racine(j)
-			copain = copain or hj and ((hj.Position - ZONE) * V(1, 0, 1)).Magnitude < 9.5
-		end
-		if copain then
-			total = math.floor(total * 1.25)
-			o.alerte({ joueur }, "Travail d'équipe : +25 % !", VERT, 2)
-		end
-		e.endurance, e.vie = 100, math.min(e.vie + 1, CONFIG.Vies)
-		joueur:SetAttribute("Vie", e.vie)
-		encaisser(joueur, total, m)
-		if e.chargeOk and e.aides and not e.aides.premiere then
-			e.aides.premiere = true
-			o.gagner(joueur, CONFIG.PrimePremiere)
-			o.alerte({ joueur }, "Première livraison : +" .. CONFIG.PrimePremiere .. " pièces. Tu connais le métier !", rgb(255, 200, 90), 4)
-		end
-		o.effetClient:FireClient(joueur, "livre", total)
-		o.eclat(racine(joueur).Position, { VERT, rgb(255, 200, 90) }, 60, { lumineux = true })
-		if m.proprio then
-			o.alerte({ m.proprio }, "Du butin vient de partir : $" .. total, ROUGE, 2.5)
-		end
-	end
-	-- 0:00. Ceux qui ont tenu sautent dans les camionnettes, avec ce qu'ils ont encore dans leur sac : c'est le film de fin.
-	function P.fuir(m, survivants)
-		local coffre, equipage, cerf = {}, {}, m.proprio and m.proprio.Character
-		for _, j in survivants do
-			local total = compter(j, etat[j], m, coffre)
-			if total > 0 then
-				encaisser(j, total, m)
-			end
-			table.insert(equipage, j.Character)
-		end
-		m.pause = math.max(m.pause, os.clock() + CONFIG.Route.film)
-		task.delay(0.4, function() -- dans le film jouent leurs doubles : les vrais attendent dans un coin du parking, hors champ
-			for k, perso in { cerf, table.unpack(equipage) } do
-				local humain = perso.Parent and perso:FindFirstChildOfClass("Humanoid")
-				if humain then
-					humain.WalkSpeed = 0
-					perso.HumanoidRootPart.Anchored = true -- il ne tombe pas pendant le film (rendu par DEHORS.deposer)
-					perso:PivotTo(CFrame.new(ZONE + V(k * 3 - 48, 3, 0)))
+			local e = etat[j]
+			if e and s ~= "parti" and j.Parent and (e.poche or 0) > 0 then
+				m.parts[j] = e.poche
+				o.gagner(j, e.poche, "butin")
+				o.quete(j, "objet", e.ramasse)
+				if e.chargeOk and e.aides and not e.aides.premiere then
+					e.aides.premiere = true
+					o.gagner(j, CONFIG.PrimePremiere)
 				end
 			end
-		end)
-		o.effetClient:FireAllClients("depart", ranger(coffre, true), true, equipage, cerf)
+		end
+	end
+	-- 0:00 : l'aube. Le chasseur s'arrête net, le jour passe aux fenêtres, et c'est fini.
+	function P.fuir(m)
+		m.pause = math.max(m.pause, os.clock() + CONFIG.Aube)
+		for _, qui in { m.proprio } do
+			local h = racine(qui)
+			if h then
+				h.Anchored = true -- rendu par DEHORS.deposer
+			end
+		end
+		o.effetClient:FireAllClients("aube")
 	end
 
 	---------------------------------------------------------------- Vies et mise à terre
@@ -2244,20 +1832,16 @@ return function(o)
 		local t = CONFIG.Talents[k]
 		return ((etat[joueur].talents or {})[t.id] or 0) * t.pas
 	end
+	P.talent = talent
 	function P.vitesse(joueur)
 		local e, t = etat[joueur], os.clock()
 		if t < (e.entrave or 0) then
 			return 0
 		end
 		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"] * (1 + talent(joueur, 1))
-		if e.gros then -- à bout de bras : au pas quand on est seul, presque normalement à deux
-			local G = CONFIG.GrosLot
-			return math.min(v, CONFIG.VitesseIntrus.marche * (1 + talent(joueur, 1)) * (#e.gros.porteurs > 1 and G.deux or G.seul))
-		elseif t < (e.force or 0) then
+		if t < (e.force or 0) then
 			return v * 1.15
 		end
-		local poids = CONFIG.PoidsButin * (1 + talent(joueur, 4)) * (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Haltere or 1)
-		v *= 1 - math.min(places(e) * math.max(poids, CONFIG.PoidsMin), 0.35)
 		return v * (t < (e.elan or 0) and 1.2 or t < (e.fuite or 0) and CONFIG.Frisson.vitesse or 1)
 	end
 
@@ -2412,7 +1996,7 @@ return function(o)
 	function P.plonger(joueur)
 		local m, e, t, D = o.manche(), etat[joueur], os.clock(), CONFIG.Plongeon
 		local dedans = m ~= nil and m.intrus[joueur] == "actif" and not m.finie
-		if t < (e.plongeA or 0) or dedans and (e.cache or e.gros or e.endurance < D.souffle) or not dedans and joueur:GetAttribute("EnPartie") then
+		if t < (e.plongeA or 0) or dedans and (e.cache or e.endurance < D.souffle) or not dedans and joueur:GetAttribute("EnPartie") then
 			return
 		end
 		e.plongeA = t + D.repit - 0.3 -- le réseau
@@ -2618,55 +2202,22 @@ return function(o)
 		P.pose(joueur, "piege")
 		return true
 	end
-	function CERF.cadenas(joueur, h, _, m) -- enchaîne le butin le plus proche
-		local proche, d = nil, 16
-		for _, objet in m.butins do
-			if objet.Parent and not objet:GetAttribute("Protege") and (objet.Position - h.Position).Magnitude < d then
-				proche, d = objet, (objet.Position - h.Position).Magnitude
-			end
-		end
-		if not proche then
-			o.alerte({ joueur }, "Aucun objet à enchaîner ici", nil, 1.8)
-			return false
-		end
-		proche:SetAttribute("Protege", true)
-		proche.ProximityPrompt.HoldDuration = CONFIG.CadenasForce
-		local chaine = Instance.new("Model")
-		chaine.Name = "Chaine"
-		local _, qui = chasseur()
-		local function attache(taille, x, y, z, tour, couleur, matiere)
-			o.creerPart({ Name = "Maillon", Size = taille, CFrame = proche.CFrame * CFrame.Angles(0, 0, math.rad(tour)) * CFrame.new(x, y, z), Color = couleur, Material = matiere, CanCollide = false }, chaine)
-		end
-		if qui == "bouffon" then -- un paquet cadeau
-			local RUBAN = rgb(206, 44, 92)
-			attache(V(3.6, 0.42, 0.14), 0, 0, -0.95, 0, RUBAN, M.Fabric) attache(V(3.6, 0.42, 0.14), 0, 0, -0.96, 90, RUBAN, M.Fabric)
-			for _, c in { -1, 1 } do
-				attache(V(1.1, 0.62, 0.3), c * 0.62, 0.1, -1.12, c * 22, RUBAN, M.Fabric) attache(V(0.32, 1.1, 0.12), c * 0.3, -0.7, -1.08, c * 16, RUBAN, M.Fabric)
-			end
-			attache(V(0.5, 0.5, 0.42), 0, 0, -1.16, 0, rgb(236, 180, 56), M.Fabric)
-		elseif qui == "creature" then -- de la moisissure
-			for k = 0, 13 do
-				local t = 0.36 + k * 5 % 7 * 0.09
-				attache(V(t, t, 0.2), 0.1 + k * 0.09, 0, -0.86 - k % 4 * 0.05, k * 137, ({ rgb(108, 124, 76), rgb(58, 66, 48), rgb(150, 158, 120) })[k % 3 + 1], M.Grass)
-			end
-		else
-			for _, angle in { 45, -45 } do
-				for k = -3, 3 do
-					o.creerPart({ Name = "Maillon", Size = V(0.5, 0.26, 0.2), CFrame = proche.CFrame * CFrame.Angles(0, 0, math.rad(angle)) * CFrame.new(k * 0.52, 0, -0.95), Color = rgb(150, 146, 164), Material = M.Metal, CanCollide = false }, chaine)
+	function CERF.cadenas(joueur, h, _, m) -- l'appât : une fausse pièce, trois au plus (l'identifiant date du cadenas)
+		local n = 0
+		for k = #m.butins, 1, -1 do
+			if m.butins[k].faux then
+				n += 1
+				if n >= CONFIG.AppatsMax then
+					m.butins[k].objet:Destroy()
+					table.remove(m.butins, k)
 				end
 			end
-			o.creerPart({ Name = "Cadenas", Size = V(0.7, 0.7, 0.3), CFrame = proche.CFrame * CFrame.new(0, 0, -1.1), Color = ROUGE, Material = M.Metal, CanCollide = false }, chaine)
 		end
-		chaine.Parent = proche
-		o.jouerSon("metal", proche.Position, 0.9)
+		local p = h.Position + h.CFrame.LookVector * V(1, 0, 1) * 4
+		p = V(p.X, hauteurSol(p), p.Z)
+		table.insert(m.butins, 1, { p = p, v = CONFIG.Pieces.valeur, faux = true, unique = true, objet = creerPiece(m.maison.dossier, p, CONFIG.Pieces.valeur, true) })
+		o.jouerSon("metal", p, 0.5)
 		P.pose(joueur, "cadenas")
-		task.delay(CONFIG.CadenasDuree, function()
-			if chaine.Parent then
-				chaine:Destroy()
-				proche:SetAttribute("Protege", nil)
-				proche.ProximityPrompt.HoldDuration = 0.5
-			end
-		end)
 		return true
 	end
 	local function regard(joueur, allume) -- les yeux, et le tube au néon de la Créature
@@ -2984,7 +2535,7 @@ return function(o)
 			return nil
 		end
 		local function refuge(danger) -- loin de lui, sans passer devant lui
-			local mieux, note = ZONE, -math.huge
+			local mieux, note = h.Position, -math.huge
 			for _, p in lieux do
 				local vers, fuite = p - h.Position, h.Position - danger
 				local n = (p - danger).Magnitude - vers.Magnitude * 0.7 + (vers.Magnitude > 1 and fuite.Magnitude > 1 and vers.Unit:Dot(fuite.Unit) * 26 or 0) + math.random() * 8
@@ -2994,28 +2545,28 @@ return function(o)
 			end
 			return mieux
 		end
-		local function la(b) -- encore dans la maison : ni dans un sac, ni déjà chargé dans une camionnette
-			return b ~= nil and b.Parent == m.maison.dossier and b.ProximityPrompt.Enabled
+		local function la(q) -- encore là
+			return q ~= nil and q.objet ~= nil and q.objet.Parent ~= nil
 		end
-		local function convoite() -- le petit butin d'abord, et jamais sous le nez d'un joueur : le beau est pour lui
-			local mieux, note, libre = nil, math.huge, math.min(C.places, capacite(bot, e)) - places(e)
-			for _, b in m.butins do
-				if la(b) and not b:GetAttribute("Protege") and b:GetAttribute("Places") <= libre and (not m.vises[b] or m.vises[b] == bot) then
-					local n = (b.Position - h.Position).Magnitude + b:GetAttribute("Valeur") * C.modeste
+		local function convoite() -- la plus proche, et jamais sous le nez d'un joueur ni du chasseur
+			local mieux, note = nil, math.huge
+			for _, q in m.butins do
+				if la(q) and (not m.vises[q] or m.vises[q] == bot) then
+					local n = (q.p - h.Position).Magnitude + (q.v >= CONFIG.Pieces.grosse and C.modeste or 0)
 					for j, s in m.intrus do
 						local hj = type(j) ~= "table" and s == "actif" and racine(j)
-						n += hj and (hj.Position - b.Position).Magnitude < 16 and 400 or 0
+						n += hj and (hj.Position - q.p).Magnitude < 16 and 400 or 0
 					end
-					n += peur and (peur[1] - b.Position).Magnitude < 34 and 300 or 0 -- pas à côté du chasseur
+					n += peur and (peur[1] - q.p).Magnitude < 34 and 300 or 0
 					if n < note and n < 380 then
-						mieux, note = b, n
+						mieux, note = q, n
 					end
 				end
 			end
 			return mieux
 		end
 		local pause, abri, abriA, cible, flane = os.clock() + 1 + math.random() * 2, nil, 0, nil, nil
-		local peurA, fige = 0, 0
+		local peurA, fige, prises = 0, 0, 0
 		local function changer(b)
 			if cible then
 				m.vises[cible] = nil
@@ -3048,26 +2599,18 @@ return function(o)
 				if bot:GetAttribute("Allure") == "sprint" then
 					o.changerAllure(bot, "marche")
 				end
-				local plein = places(e) >= math.min(C.places, capacite(bot, e)) or places(e) > 0 and m.fin - t < 30
 				if t < pause then
 					humain:MoveTo(h.Position)
-				elseif plein then
-					changer(nil)
-					aller(ZONE + V(0, 3, 0)) -- la livraison se fait toute seule dans le cercle
 				else
 					if not la(cible) then
 						changer(convoite())
 					end
 					if cible then
-						local va = aller(cible.Position)
-						if va then
-							humain:MoveTo(h.Position)
-							task.wait(0.6)
-							if la(cible) and m.intrus[bot] == "actif" and o.actions[cible.ProximityPrompt] then
-								o.actions[cible.ProximityPrompt](bot)
-							end
+						local va = aller(cible.p)
+						if va then -- elle se ramasse toute seule (P.tic) ; ils soufflent de temps en temps : le gros est pour les vrais joueurs
 							changer(nil)
-							pause = os.clock() + C.pause * (0.6 + math.random() * 0.8) -- ils prennent leur temps : le gros du butin est pour les vrais joueurs
+							prises += 1
+							pause = prises % C.places == 0 and os.clock() + C.pause * (0.6 + math.random() * 0.8) or 0
 						elseif va == false then
 							m.vises[cible], cible = true, nil -- inaccessible : plus personne n'essaie
 						end
@@ -3183,7 +2726,7 @@ return function(o)
 			local meilleur, distance, mieux, bord = nil, math.huge, math.huge, math.cos(math.rad(R.cone / 2))
 			for j, s in m.intrus do
 				local hj, e = racine(j), etat[j]
-				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") and hj.Position.Z > (m.limite or LIMITE) + 1 then
+				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") then
 					local d = hj.Position - h.Position
 					local cout = d.Magnitude * (j == proie and CONFIG.BotCerf.tenace or 1) -- il s'acharne : à plusieurs, il ne saute pas de l'un à l'autre
 					if d.Magnitude < R.vue and cout < mieux and (d.Magnitude < 5 or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
@@ -3220,7 +2763,7 @@ return function(o)
 		local bloqueA, bloqueP, suivi = os.clock(), h.Position, 0
 		local function aller(p) -- renvoie vrai quand il y est, faux s'il n'y a pas de chemin
 			local t = os.clock()
-			p = V(math.clamp(p.X, -72, 72), p.Y, math.max(p.Z, (m.limite or LIMITE) + 4))
+			p = V(math.clamp(p.X, -84, 84), p.Y, math.max(p.Z, LIMITE + 4))
 			if t > suivi + 0.35 then -- il s'était arrêté exprès : il n'est pas coincé
 				bloqueA, bloqueP = t, h.Position
 			end
@@ -3492,9 +3035,9 @@ return function(o)
 			-- 4. Sa ronde : souvent vers ce qu'il reste à voler.
 			if not ronde then
 				local restes = {}
-				for _, b in m.butins do
-					if b.Parent == m.maison.dossier and b.ProximityPrompt.Enabled then
-						table.insert(restes, b.Position)
+				for _, q in m.butins do
+					if q.objet and q.v >= CONFIG.Pieces.grosse then
+						table.insert(restes, q.p + V(0, 3, 0))
 					end
 				end
 				local tirage = math.random()
@@ -3504,7 +3047,7 @@ return function(o)
 					flairA = t
 					local proies = {}
 					for j, s in m.intrus do
-						if s == "actif" and racine(j) and racine(j).Position.Z > LIMITE + 6 then
+						if s == "actif" and racine(j) then
 							table.insert(proies, racine(j).Position)
 						end
 					end
@@ -3711,9 +3254,9 @@ return function(o)
 	end
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
-		e.sac, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = {}, {}, 0, 0, 0, 0, nil, nil
-		e.vie, e.poursuite, e.nuit, e.gros, e.fuite, e.revele = CONFIG.Vies, 0, {}, nil, 0, nil
-		e.releves, e.sels, e.pris, e.abri, e.prochaineCache, e.voixA = CONFIG.Releves, nil, nil, 0, nil, 0
+		e.poche, e.ramasse, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = 0, 0, {}, 0, 0, 0, 0, nil, nil
+		e.vie, e.poursuite, e.nuit, e.fuite, e.revele = CONFIG.Vies, 0, {}, 0, nil
+		e.releves, e.sels, e.pris, e.prochaineCache, e.voixA = CONFIG.Releves, nil, nil, nil, 0
 		joueur:SetAttribute("Revele", nil)
 		joueur:SetAttribute("Fuite", nil)
 		joueur:SetAttribute("Frisson", nil)
@@ -3725,7 +3268,7 @@ return function(o)
 		for n = 1, 5 do
 			joueur:SetAttribute("Recharge" .. n, nil)
 		end
-		majSac(joueur)
+		joueur:SetAttribute("Poche", raton and 0 or nil)
 		if raton then
 			joueur:SetAttribute("Griffes", talent(joueur, 3))
 			if joueur:GetAttribute("Outil") == "outil_balle" then
@@ -3762,9 +3305,7 @@ return function(o)
 			aider(j, "touche", e.vie < CONFIG.Vies)
 			aider(j, "souffle", e.endurance < 5)
 			aider(j, "lancer", j:GetAttribute("Projectile") ~= nil)
-			aider(j, "gros", m.gros ~= nil and (racine(j).Position - m.gros.objet.Position).Magnitude < 13)
-			aider(j, "sac", #e.sac > 0)
-			aider(j, "butin", t > m.debut + 9 and #e.sac == 0)
+			aider(j, "sac", e.poche >= 60)
 		end
 	end
 
@@ -3804,7 +3345,7 @@ return function(o)
 			for j in m.intrus do
 				table.insert(tous, j)
 			end
-			o.alerte(tous, c.nom .. ". " .. (m.commande and c.effet:format(m.commande) or c.effet), rgb(255, 190, 60), 5)
+			o.alerte(tous, c.nom .. ". " .. c.effet, rgb(255, 190, 60), 5)
 		end
 		if c.coupures and m.diff.duree - m.fin + t > 25 then
 			if m.noir and t > m.noir then
@@ -3822,23 +3363,18 @@ return function(o)
 	local prochaineTrace = 0
 	function P.tic()
 		local m, t = o.manche(), os.clock()
-		for j in m.intrus do -- avant tout le reste : une livraison ne compte pas depuis une position refusée
+		for j in m.intrus do -- avant tout le reste : une pièce ne se ramasse pas depuis une position refusée
 			P.controler(j)
 		end
 		if m.proprio then
 			P.controler(m.proprio)
 		end
 		local hp = m.proprio and racine(m.proprio)
-		m.limite = t < (m.ouvertA or 0) and -168 or LIMITE
-		if hp and hp.Position.Z < m.limite and hp.Position.Y > -60 then -- les camionnettes sont aux ratons
-			m.proprio.Character:PivotTo(CFrame.new(math.clamp(hp.Position.X, -38, 38), hp.Position.Y, m.limite + 5) * hp.CFrame.Rotation)
-			o.alerte({ m.proprio }, "Ça pue trop par là. Garde ta maison !", nil, 1.6)
-		end
 		if m.alarme and hp and t > (m.flaire or 0) then -- la dernière minute : il sent à peu près où est le plus proche. Une cachette le trompe
 			local S, ici, loin = CONFIG.Flaire, nil, math.huge
 			for j, s in m.intrus do
 				local h = s == "actif" and etat[j] and not etat[j].cache and racine(j)
-				local d = h and h.Position.Z > m.limite and (h.Position - hp.Position).Magnitude or math.huge
+				local d = h and (h.Position - hp.Position).Magnitude or math.huge
 				if d < loin then
 					ici, loin = h.Position, d
 				end
@@ -3856,9 +3392,7 @@ return function(o)
 			end
 		end
 		pousser(m)
-		if m.gros then
-			ticGros(m, t)
-		end
+		repousser(m, t)
 		local libres, plusProche = 0, math.huge
 		for j, s in m.intrus do
 			if j.Parent then
@@ -3877,7 +3411,7 @@ return function(o)
 				e.derniereposition = h.Position
 				-- La peur donne des jambes : il court, il s'éloigne d'un chasseur déjà parti. Une embuscade reste muette.
 				local loin, va = hp and (h.Position - hp.Position) or V(0, 0, 0), h.AssemblyLinearVelocity * V(1, 0, 1)
-				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.gros and not e.cache and not m.proprio:GetAttribute("Embuscade") then
+				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
 				end
 				if CONFIG.CaptureDirecte and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
@@ -3910,7 +3444,7 @@ return function(o)
 					end
 				end
 				P.conseiller(j, m, s, hp and (h.Position - hp.Position).Magnitude or math.huge)
-				if tracer and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") == "sprint" and h.Position.Z > LIMITE then -- marcher ne laisse pas de traces
+				if tracer and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") == "sprint" then -- marcher ne laisse pas de traces
 					table.insert(m.traces, { V(h.Position.X, hauteurSol(h.Position) + 0.08, h.Position.Z), t })
 				end
 				for k = #m.pieges, 1, -1 do
@@ -3928,17 +3462,8 @@ return function(o)
 						end
 					end
 				end
-				-- L'abri des camionnettes ne dure pas : passé ce temps, le chauffeur klaxonne et le chasseur peut entrer.
-				local abri = h.Position.Z < LIMITE and h.Position.Y > -5
-				e.abri = math.max(e.abri + (abri and 0.1 or -0.2), 0)
-				if abri and e.abri > CONFIG.Abri.duree and t > (m.ouvertA or 0) and hp then
-					m.ouvertA, e.abri = t + CONFIG.Abri.ouvert, 0
-					o.jouerSon(9114402481, ZONE, 1.4, 0.85, 260)
-					o.effetClient:FireClient(m.proprio, "leurre", ZONE)
-					o.alerte({ j }, "Le chauffeur s'impatiente et klaxonne. Il arrive, file !", ROUGE, 3)
-				end
-				if (#e.sac > 0 or e.gros) and h.Position.Y > -5 and ((h.Position - ZONE) * V(1, 0, 1)).Magnitude < 9.5 then
-					livrer(j, e, m)
+				if not e.cache then
+					ramasser(j, h, m)
 				end
 			end
 		end
@@ -3954,20 +3479,17 @@ return function(o)
 		end
 	end
 
-	-- Fin de manche : les corps à terre se relèvent, les sacs se vident.
+	-- Fin de manche : les corps à terre se relèvent, les poches se vident.
 	function P.ranger(joueur)
 		reveler(joueur)
 		local e = etat[joueur]
 		if e then
-			for _, objet in e.sac or {} do
-				objet:Destroy()
-			end
-			e.sac, e.gros = {}, nil
+			e.poche = 0
 		end
 		if type(joueur) ~= "table" then
 			sauter(joueur, 1)
 		end
-		for _, nom in { "Revele", "Fuite", "Frisson", "Porte", "Griffes", "Vie", "Statut", "Sac", "SacMax", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
+		for _, nom in { "Revele", "Fuite", "Frisson", "Griffes", "Vie", "Statut", "Poche", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
 			joueur:SetAttribute(nom, nil)
 		end
 	end

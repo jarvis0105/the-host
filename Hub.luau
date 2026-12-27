@@ -249,7 +249,7 @@ local function place(o)
 		local x = -L
 		objet("ilot", ici(x + 9, 0.3, 3.4, 90), V(1, 1, 1), V(6.6, 4, 3.5), NOYER, { ici(x + 9, 0.3, 10, 90), ici(x + 9, 0.3, 16.6, 90) })
 		objet("bibliotheque", ici(x + 1.6, 0.3, 3.4, 90), V(1, 1.1, 1), V(6.1, 10, 2.2), SOMBRE, { ici(x + 1.6, 0.3, 10, 90), ici(x + 1.6, 0.3, 16.6, 90) })
-		for k, z in { 1.6, 5.6, 9, 13.4, 18 } do -- quelques belles prises, sur le comptoir
+		for k, z in { 1.6, 5.6, 9, 13.4, 18 } do -- des piles de pièces, sur le comptoir
 			o.exposer(d, ici(x + 9, 5.2, z, 90), ({ 9, 0, 10, 15, 4 })[k])
 		end
 		local comptoir = b(V(3.8, 4.4, 20), ici(x + 9, 2.4, 10), NOYER, M.Wood)
@@ -1717,7 +1717,7 @@ local function garnir(o)
 	end
 end
 
----------------------------------------------------------------- Dehors de la maison : le manoir, la serre, le garage et les camionnettes des voleurs
+---------------------------------------------------------------- Dehors de la maison : le manoir, la serre et le garage
 
 -- `o` : { rgb, bloc, lumiere, dossier }. Tout est posé par son dessous : largeur, hauteur, profondeur, x, y, z.
 local function batisseur(o)
@@ -2230,195 +2230,6 @@ local function rue(o)
 	end
 end
 
--- Le convoi des voleurs, au fond du jardin : trois véhicules moteur allumé, un raton au volant. Chargé, un véhicule file vers l'horizon. On charge le butin par l'arrière de celui du milieu.
--- `o` en plus : zone, panneau. Renvoie ranger(objet) : le butin livré s'empile dans la camionnette, à la vue de tous.
-local function convoi(o)
-	local M, V, rgb = Enum.Material, Vector3.new, o.rgb
-	local Cy, NOIR = Enum.PartType.Cylinder, rgb(26, 24, 25)
-	local vehicules = {}
-	local Catalogue = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
-	-- La carrosserie d'une place du convoi : la camionnette d'origine, ou le véhicule d'un raton (rayon « Véhicules » de la boutique).
-	local function carrosser(v, article)
-		for _, q in v.van:GetChildren() do
-			if q.Name ~= "Corps" then
-				q:Destroy()
-			end
-		end
-		local function poser(q)
-			local r = q[7] or Vector3.zero
-			local b = o.bloc(v.van, q[2], Vector3.zero, q[4], q[5] or M.SmoothPlastic, "Camionnette", q[6])
-			b.CFrame = v.cf * CFrame.new(q[3]) * CFrame.Angles(math.rad(r.X), math.rad(r.Y), math.rad(r.Z))
-			b.CastShadow = q[2].X * q[2].Y * q[2].Z > 12
-			b:SetAttribute("Garde", q[8])
-			if q[8] == "Vitre" then
-				b.Transparency = 0.75
-			elseif q[8] == "Feu" and q[3].X > 0 then
-				o.lumiere(b, 10, 0.8, rgb(255, 60, 50))
-			elseif q[8] == "Lampe" then
-				o.lumiere(b, 16, 1.4, q[4])
-			elseif q[8] == "Phare" then
-				local faisceau = Instance.new("SpotLight")
-				faisceau.Face, faisceau.Range, faisceau.Angle, faisceau.Brightness, faisceau.Parent = Enum.NormalId.Front, 24, 70, 1.6, b
-			elseif q[8] == "Pot" then
-				local fumee = Instance.new("Smoke")
-				fumee.Color, fumee.Opacity, fumee.RiseVelocity, fumee.Size, fumee.Parent = rgb(150, 148, 156), 0.08, 1, 0.6, b
-			end
-			return b
-		end
-		for _, q in (article and article.vehicule or Catalogue.fourgon(v.couleur))(v.ouvert) do
-			poser(q)
-		end
-		if v.ouvert then -- la rampe, et une lampe au plafond (dans l'air, si le véhicule n'a pas de toit)
-			poser({ "", V(5.4, 0.2, 5), V(0, 0.98, 8), rgb(120, 118, 124), M.DiamondPlate, nil, V(20, 0, 0) }).CanCollide = false
-			local lampe = poser({ "", V(2.4, 0.2, 1), V(0, 6.95, 2), rgb(255, 206, 140), M.Neon, nil, nil, "Lampe" })
-			if article and article.decouvert then
-				lampe.Transparency, lampe.CanCollide, lampe.CanQuery = 1, false, false
-			end
-		end
-		local mots = not article and v.mots or article and article.mots
-		for _, c in mots and { -1, 1 } or {} do
-			local e = o.panneau(v.van, V(article and 3 or 6.6, article and 1.2 or 2, 0.12), Vector3.zero, article and article.couleur or v.couleur, mots, 60)
-			e.TextColor3 = rgb(250, 240, 214)
-			e.Parent.Parent.CFrame = v.cf * (article and CFrame.new(c * 3.36, 3.9, -3.9) or CFrame.new(c * 3.36, 5.4, 1.9)) * CFrame.Angles(0, math.rad(c * 90), 0) -- une boutique roulante a déjà son guichet : le nom va sur la portière
-		end
-		v.article = article
-		if o.van then
-			o.van(v)
-		end
-	end
-	local function fourgon(cf, couleur, mots, ouvert) -- l'arrière regarde +Z
-		local van = Instance.new("Model")
-		van.Name, van.WorldPivot, van.Parent = "Fourgon", cf, o.dossier
-		local v = { van = van, cf = cf, libre = 0, couleur = couleur, mots = mots, ouvert = ouvert }
-		table.insert(vehicules, v)
-		local chauffeur = o.chauffeur(#vehicules)
-		if chauffeur then
-			chauffeur:ScaleTo(chauffeur:GetScale() * 0.8)
-			chauffeur.HumanoidRootPart.Anchored = true
-			chauffeur:AddTag("Statue") -- le script client le fait respirer et saluer
-			chauffeur:PivotTo(cf * CFrame.new(-1.5, 2.2 + chauffeur:GetAttribute("Bas") * 0.8, -3))
-			chauffeur.Parent = van
-		end
-		carrosser(v)
-	end
-	fourgon(CFrame.new(o.zone.X, 0, o.zone.Z - 8.2), rgb(206, 200, 190), "DÉMÉNAGEMENT\nEXPRESS", true)
-	fourgon(CFrame.new(o.zone.X - 17, 0, o.zone.Z - 5) * CFrame.Angles(0, math.rad(-38), 0), rgb(70, 92, 84), "PIZZA\nPAS SUSPECTE")
-	fourgon(CFrame.new(o.zone.X + 17, 0, o.zone.Z - 5) * CFrame.Angles(0, math.rad(38), 0), rgb(150, 74, 44), "PLOMBIER\nDE NUIT")
-	-- Au sol : la zone où l'on livre, et des cônes
-	local function rond(d, h, couleur, matiere, voile, nom)
-		local q = o.bloc(o.dossier, V(h, d, d), o.zone + V(0, 0.05 + h / 2, 0), couleur, matiere, nom, Cy)
-		q.CFrame *= CFrame.Angles(0, 0, math.rad(90))
-		q.CanCollide, q.CastShadow, q.Transparency = false, false, voile
-		return q
-	end
-	rond(19, 0.06, rgb(255, 190, 80), M.Neon, 0.55, "ZoneLivraison")
-	rond(17.6, 0.1, rgb(58, 48, 40), M.Mud, 0, "ZoneLivraison")
-	for k = 0, 5 do
-		local a = math.rad(k * 60 + 30)
-		local pied = o.zone + V(math.cos(a) * 9.6, 0, math.sin(a) * 9.6)
-		if pied.Z > o.zone.Z - 2 and k ~= 1 then -- pas celui du milieu : c'est par là qu'on court
-			for e, d in { 1.5, 1, 0.5 } do
-				local q = o.bloc(o.dossier, V(0.8, d, d), pied + V(0, e * 0.8 - 0.4, 0), e == 2 and rgb(240, 236, 226) or rgb(232, 98, 36), M.SmoothPlastic, "Cone", Cy)
-				q.CFrame *= CFrame.Angles(0, 0, math.rad(90))
-				q.CanCollide = false
-			end
-		end
-	end
-	-- Autour : cartons déjà prêts, un diable, deux projecteurs de chantier.
-	local function pose(l, h, pr, x, y, z, couleur, matiere, rot)
-		local q = o.bloc(o.dossier, V(l, h, pr), Vector3.zero, couleur, matiere, "Camionnette")
-		q.CFrame = CFrame.new(o.zone + V(x, y + h / 2, z)) * (rot or CFrame.identity)
-		q.CastShadow = l * h * pr > 12
-		return q
-	end
-	local CARTON = rgb(156, 116, 74)
-	for k, d in { { -9.6, 0, -6, 2.8 }, { -7.4, 0, -7.6, 2.2 }, { -9.2, 2.8, -6.4, 2 }, { 8.6, 0, -7, 2.6 }, { 28, 0, -8, 3 }, { 25.4, 0, -9, 2.4 }, { 27.4, 3, -8.4, 2 }, { -29, 0, -7, 2.8 } } do
-		pose(d[4], d[4], d[4], d[1], d[2], d[3], CARTON:Lerp(NOIR, k % 3 * 0.1), M.Cardboard, CFrame.Angles(0, k * 0.7, 0))
-		pose(d[4] + 0.04, 0.06, 0.5, d[1], d[2] + d[4], d[3], rgb(196, 176, 130), nil, CFrame.Angles(0, k * 0.7, 0)).CanCollide = false
-	end
-	for _, c in { -1, 1 } do
-		pose(0.2, 5, 0.2, 9.4 + c * 0.8, 0.3, -3.4, rgb(170, 44, 38), M.Metal, CFrame.Angles(-0.25, 0, 0)).CanCollide = false -- le diable
-		pose(0.4, 1.1, 1.1, 9.4 + c * 1.1, 0, -3, NOIR, M.Rubber).CanCollide = false
-		pose(0.4, 9, 0.4, c * 25, 0, 6, NOIR, M.Metal)
-		local tete = pose(2, 1.2, 0.8, c * 25, 8.6, 6, rgb(60, 58, 62), M.Metal)
-		local verre = pose(1.7, 0.9, 0.2, c * 25, 8.75, 5.5, rgb(255, 214, 150), M.Neon)
-		o.lumiere(verre, 34, 1.7, rgb(255, 200, 130))
-		tete.CanCollide = false
-	end
-	pose(1.9, 0.2, 1.4, 9.4, 0.3, -3.6, rgb(120, 122, 128), M.Metal).CanCollide = false
-
-	-- La route : plate jusqu'à la colline, puis une montée. Derrière la crête, on ne voit plus rien : c'est l'horizon.
-	local r = o.route
-	local function dalle(l, h, z1, y1, z2, y2, couleur, matiere, x) -- le dessus passe par les deux points
-		local a, b = V(x or 0, y1, z1), V(x or 0, y2, z2)
-		local q = o.bloc(o.dossier, V(l, h, (b - a).Magnitude), Vector3.zero, couleur, matiere, "Route")
-		q.CFrame, q.CastShadow = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, -h / 2, 0), false
-	end
-	dalle(46, 5, r.plat + 1, 0, r.crete, r.haut - 0.1, rgb(54, 56, 40), M.Grass)
-	dalle(13, 0.3, -138, 0.16, r.plat, 0.16, rgb(46, 44, 50), M.Asphalt)
-	dalle(13, 0.4, r.plat, 0.16, r.crete, r.haut + 0.1, rgb(46, 44, 50), M.Asphalt)
-	for k = 0, 13 do
-		local z = -142 - k * 8
-		local function y(ou)
-			return math.max(r.plat - ou, 0) / (r.plat - r.crete) * r.haut + 0.24
-		end
-		dalle(0.5, 0.1, z, y(z), z - 4, y(z - 4), rgb(214, 196, 140), M.SmoothPlastic)
-		if k % 3 == 1 then -- bornes à réflecteur
-			for _, c in { -1, 1 } do
-				o.bloc(o.dossier, V(0.4, 2.4, 0.4), V(c * 7.6, y(z) + 1.2, z), rgb(226, 220, 206), M.SmoothPlastic, "Route")
-				o.bloc(o.dossier, V(0.44, 0.4, 0.44), V(c * 7.6, y(z) + 2, z), rgb(255, 92, 40), M.Neon, "Route")
-			end
-		end
-	end
-	for _, q in { { 84, 0.9, rgb(255, 120, 60) }, { 64, 0.8, rgb(255, 132, 66) }, { 46, 0, rgb(255, 176, 104) } } do -- la lune rousse, à moitié couchée
-		local disque = o.bloc(o.dossier, V(0.4, q[1], q[1]), V(0, r.haut + 11, r.crete - 95 - q[1] * 0.05), q[3], M.Neon, "LuneRousse", Cy)
-		disque.CFrame *= CFrame.Angles(0, math.rad(90), 0)
-		disque.Transparency, disque.CastShadow, disque.CanCollide = q[2], false, false
-	end
-
-	-- Range le butin dans le véhicule du raton s'il est là, sinon dans le premier présent, et rend ceux qui partent (tous, à la dernière livraison).
-	return function(objets, dernier, joueur)
-		local t, choisi = os.clock(), vehicules[1]
-		for _, v in vehicules do
-			if v.libre <= t and not dernier and (choisi.libre > t or v.joueur == joueur) then -- la dernière fois, toujours celui du milieu : ses portes sont ouvertes, l'équipage saute dedans
-				choisi = v
-			end
-		end
-		for n, objet in objets do
-			local rang = (n - 1) % 6
-			objet.CFrame = choisi.cf * CFrame.new(rang % 3 * 1.95 - 1.95, 2.9 + (n - 1) // 6 * 1.7, 0.2 + rang // 3 * 2.4) * CFrame.Angles(0, math.rad(n * 37 % 50 - 25), 0)
-			if dernier then -- au fond, contre la cabine : l'équipage s'assoit derrière, et la caméra regarde par-dessus
-				objet.CFrame = choisi.cf * CFrame.new(rang % 3 * 1.7 - 1.7, 2.8, -0.9 + (n - 1) // 3 * 0.9) * CFrame.Angles(0, math.rad(n * 37 % 30 - 15), 0)
-			end
-			if objet:GetAttribute("Gros") then -- au milieu, posé sur le plancher ; à la fuite, sur le toit du voisin : il cachait les ratons
-				objet.CFrame = dernier and vehicules[2].cf * CFrame.new(0, (vehicules[2].decouvert and 1.9 or 8.8) + objet.Size.Y / 2, 1.6) or choisi.cf * CFrame.new(0, 1.9 + objet.Size.Y / 2, 3.4)
-			end
-			objet.ProximityPrompt.Enabled, objet.Parent = false, dernier and objet:GetAttribute("Gros") and vehicules[2].van or choisi.van
-			if not dernier then
-				game:GetService("Debris"):AddItem(objet, r.absence / 2) -- parti derrière la crête
-			end
-		end
-		local partants = { choisi.van }
-		for _, v in dernier and vehicules or {} do
-			if v ~= choisi and v.libre <= t then
-				table.insert(partants, v.van)
-			end
-		end
-		choisi.libre = t + r.absence
-		return partants
-	end, function(joueurs) -- au départ, les véhicules des ratons prennent les places, celle du milieu d'abord
-		local k = 0
-		for _, j in joueurs do
-			local article = Catalogue.ParId[j:GetAttribute("Vehicule") or ""]
-			if article and vehicules[k + 1] then
-				k += 1
-				vehicules[k].joueur, vehicules[k].decouvert = j, article.decouvert
-				carrosser(vehicules[k], article)
-			end
-		end
-	end
-end
-
 ---------------------------------------------------------------- Objets à lancer et lieux
 
 -- { son, casse, touche = message, pièces : { taille, position, couleur, matière, forme, rotation } }. La première pièce porte les collisions.
@@ -2725,4 +2536,4 @@ function survivants.habiller(modeles, Catalogue)
 	end
 end
 
-return { survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, convoi = convoi, PROJECTILES = PROJECTILES }
+return { survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }

@@ -1,5 +1,5 @@
 -- Trash Bandits — script client « Client » (StarterPlayer > StarterPlayerScripts, LocalScript)
--- Vue à la première personne, touches, animations, invites « E », grands moments (rôle, capture, fuite) et mode spectateur.
+-- Vue à la première personne, touches, animations, invites « E », grands moments (rôle, capture, aube) et mode spectateur.
 -- Les deux HUD sont dans « Hud », les menus et la boutique dans « Menu ».
 -- Le serveur décide de tout : ce script ne fait qu'afficher et envoyer des demandes.
 local Players = game:GetService("Players")
@@ -929,7 +929,6 @@ local function image(dt)
 	local v = racine and Vector2.new(racine.AssemblyLinearVelocity.X, racine.AssemblyLinearVelocity.Z).Magnitude or 0
 	local sprinte = joueur:GetAttribute("Allure") == "sprint" and v > 16 and dedans
 	temps += dt * math.max(v * 0.55, 1.5)
-	local porte = dedans and joueur:GetAttribute("Porte") ~= nil -- le gros lot : les deux pattes prises
 
 	-- Les mains traînent un peu derrière le regard : elles ont du poids.
 	local ecart = ancienRegard:ToObjectSpace(cf)
@@ -948,20 +947,19 @@ local function image(dt)
 	local tremble = UI.frisson(os.clock(), effroi)
 	local tenue = cf * CFrame.new(balanceX + tremble * 0.035, -balanceY + UI.frisson(os.clock() + 7, effroi) * 0.03, 0) * CFrame.Angles(0, 0, tremble * 0.03)
 	local cache = joueur:GetAttribute("Cache") == true
-	local jet = r == "intrus" and dedans and not cache and not porte and joueur:GetAttribute("Projectile") or nil
+	local jet = r == "intrus" and dedans and not cache and joueur:GetAttribute("Projectile") or nil
 	for nom, poser in lances do
 		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
 	end
 	local court = r == "intrus" and dedans and v > 10
-	-- Ses mains, toujours en bas de l'image ; elles montent quand il court, qu'il a peur ou qu'il porte.
+	-- Ses mains, toujours en bas de l'image ; elles montent quand il court, ou qu'il a peur.
 	local b = math.sin(temps)
 	local calme = r == "intrus" and dedans and not cache and joueur:GetAttribute("Statut") == "actif"
 	local marche = math.min(v / 16, 1) * 0.1
 	coup = math.min(coup + dt / (r == "proprio" and CONFIG.ElanFrappe + 0.29 or 0.45), 1)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
-	local effort = porte and math.sin(temps * 0.5) * 0.06 or 0
-	poingGauche(porte and tenue * CFrame.new(-1.35, -1.35 + effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(-14), 0) or effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.3, -1.5 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil)
-	poingDroit(porte and tenue * CFrame.new(1.35, -1.35 - effort, -2.2) * CFrame.Angles(math.rad(24), math.rad(14), 0) or effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.3, -1.5 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil)
+	poingGauche(effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.3, -1.5 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil)
+	poingDroit(effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.3, -1.5 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local e = CONFIG.ElanFrappe
 		local t = coup * (e + 0.29)
@@ -988,7 +986,7 @@ local function image(dt)
 		sens.bas += sens.elan * p
 	end
 	if humanoide then
-		local pas = dedans and v > 2 and math.min(v / 16, 1.4) * (1 + (porte and 1.3 or 0.6 * (sens.charge or 0))) or 0 -- plus le sac est lourd, plus on tangue
+		local pas = dedans and v > 2 and math.min(v / 16, 1.4) or 0
 		-- Force au carré : un grand choc claque, un petit se sent à peine. Le roulis, lui, ne touche pas la visée (la direction du regard ne change pas).
 		local choc, h = UI.secousses and secousse * secousse or 0, os.clock() * 14
 		local bruitCam = Vector3.new(math.noise(h, 1), math.noise(h, 2), 0) * choc * 1.7
@@ -1124,13 +1122,6 @@ local function demarche(c, cerf, t)
 	c.souffle, c.guette, c.casse, c.v = souffle, guette, casse, v
 	if c.genre then
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
-	end
-	if not cerf and c.joueur and c.joueur:GetAttribute("Porte") then -- le gros lot à bout de bras, le dos en arrière
-		local peine = math.sin(t * 9) * 2
-		p.Waist, p.Neck = A(9, 0, k * 4 * pas), A(-5, guette * 0.4)
-		for nom, sens in { Left = 1, Right = -1 } do
-			p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(62 + peine * sens, 0, 10 * sens), A(20 - peine)
-		end
 	end
 	local vraie = CONFIG.Pas[c.genre or "raton"] and c.articulations.Root and c.articulations.LeftAnkle and CONFIG.marcher(p, c, v, t, UI.auSol(c), cerf and CONFIG.guetter(p, c, t) or math.clamp(peur * 0.3 + (c.recu or 0), 0, 1)) -- les démarches achetées gardent leurs angles
 	if math.abs(c.biais or 0) > 1 then -- de côté : le bassin suit les pas, le buste reste face au regard
@@ -1588,7 +1579,7 @@ do
 	UserInputService.JumpRequest:Connect(function()
 		local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
 		local t = os.clock()
-		if humain and humain.FloorMaterial == Enum.Material.Air and t - auSol < 0.13 and t - saute > 0.5 and humain:GetState() == Enum.HumanoidStateType.Freefall and not joueur:GetAttribute("Cache") and not joueur:GetAttribute("Porte") then
+		if humain and humain.FloorMaterial == Enum.Material.Air and t - auSol < 0.13 and t - saute > 0.5 and humain:GetState() == Enum.HumanoidStateType.Freefall and not joueur:GetAttribute("Cache") then
 			saute = t
 			humain:ChangeState(Enum.HumanoidStateType.Jumping)
 		elseif humain and humain.FloorMaterial ~= Enum.Material.Air then
@@ -1601,7 +1592,7 @@ do
 		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
 		local neuf = t - appel > 0.12 -- un nouvel appui : tant qu'on garde Saut enfoncé, Roblox rappelle sans arrêt
 		appel = t
-		if not (h and humain) or h.Anchored or role() == "proprio" and enPartie() or enPartie() and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache") or joueur:GetAttribute("Porte")) or humain.FloorMaterial ~= Enum.Material.Air then
+		if not (h and humain) or h.Anchored or role() == "proprio" and enPartie() or enPartie() and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache")) or humain.FloorMaterial ~= Enum.Material.Air then
 			return
 		end
 		filtre.FilterDescendantsInstances = { perso }
@@ -1708,11 +1699,7 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, e
 	e.Scale = 0.4
 	e.Parent = rond
 	animer(e, 0.18, { Scale = 1 }, Enum.EasingStyle.Back)
-	local gros = invite.Parent and invite.Parent:GetAttribute("Gros")
-	local function libelle()
-		return gros and joueur:GetAttribute("Porte") and "Poser" or invite.ActionText
-	end
-	local nom = texte(rond, libelle(), UDim2.fromOffset(0, 30), nil, 20)
+	local nom = texte(rond, invite.ActionText, UDim2.fromOffset(0, 30), nil, 20)
 	nom.TextScaled, nom.TextSize, nom.AutomaticSize, nom.LayoutOrder = false, 20, Enum.AutomaticSize.X, 1
 	local barre = cadre(g, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, tactile and 66 or 52), Size = UDim2.fromOffset(0, 7), BackgroundColor3 = JAUNE })
 	arrondir(barre, 4, 0)
@@ -1720,16 +1707,7 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, e
 
 	local liens = {
 		invite:GetPropertyChangedSignal("ActionText"):Connect(function()
-			nom.Text = libelle()
-		end),
-		joueur:GetAttributeChangedSignal("Porte"):Connect(function()
-			nom.Text = libelle()
-			if gros and joueur:GetAttribute("Porte") and not tactile then
-				task.wait(3)
-				g.Enabled = not joueur:GetAttribute("Porte") -- on a compris : le centre redevient libre, la touche marche toujours
-			else
-				g.Enabled = true
-			end
+			nom.Text = invite.ActionText
 		end),
 		invite.PromptButtonHoldBegan:Connect(function()
 			animer(barre, invite.HoldDuration, { Size = UDim2.fromOffset(120, 7) }, Enum.EasingStyle.Linear)
@@ -1738,9 +1716,6 @@ game:GetService("ProximityPromptService").PromptShown:Connect(function(invite, e
 			animer(barre, 0.1, { Size = UDim2.fromOffset(0, 5) })
 		end),
 		invite.Triggered:Connect(function()
-			if invite.Parent and invite.Parent:HasTag("Butin") and not gros and sens.saisir then
-				sens.saisir(invite.Parent)
-			end
 			son(SONS.clic, 0.3)
 			e.Scale = 0.8
 			animer(e, 0.2, { Scale = 1 }, Enum.EasingStyle.Back)
@@ -1959,11 +1934,6 @@ function EFFETS.dernier(proprio, maison)
 	if proprio then
 		surligner(proprio, ROUGE)
 	end
-	for _, o in maison:GetChildren() do
-		if o.Name == "Butin" then
-			surligner(o, JAUNE)
-		end
-	end
 	voile.BackgroundColor3 = ROUILLE
 	voile.BackgroundTransparency = 0.25
 	intro.Text, grand.Text, but.Text = "Il ne reste que toi…", "DERNIER SURVIVANT", "Tu le vois à travers les murs. Bonne chance."
@@ -2058,327 +2028,23 @@ function EFFETS.fete(o, duree, cerf)
 		b:Destroy()
 	end
 end
--- Où est une camionnette après `s` studs : elle rejoint l'axe de la route, monte vers la crête et bascule derrière.
-local ROUTE = CONFIG.Route
-local function surRoute(depart, s)
-	local a, b = depart.Position, Vector3.new(0, 0, ROUTE.axe)
-	local l = (b - a).Magnitude * 1.03
-	local function point(d)
-		local p = Vector3.new(0, 0, ROUTE.axe + l - d)
-		if d < l then
-			local u = d / l
-			local w = 1 - u
-			p = a * w ^ 3 + (a + depart.LookVector * l / 3) * (3 * w * w * u) + (b + Vector3.new(0, 0, l / 3)) * (3 * w * u * u) + b * u ^ 3
-		end
-		local montee = math.clamp((ROUTE.plat - p.Z) / (ROUTE.plat - ROUTE.crete), 0, 1) * ROUTE.haut
-		return Vector3.new(p.X, montee - math.max(ROUTE.crete - p.Z, 0) * 0.5, p.Z)
-	end
-	local ici = point(s)
-	return CFrame.lookAt(ici, point(s + 1))
-end
--- Les cahots de la route : une bosse toutes les 0,9 s, vite amortie (0 à 0,53). Tout ce qui est dans la camionnette saute avec.
-local function cahot(t)
-	local u = t % 0.9
-	return math.exp(-u * 6) * math.abs(math.sin(u * 13))
-end
--- La camionnette à `s` studs de sa place. `t` : secondes depuis le démarrage ; `elan` (0 à 1) : force des cahots. Elle se cabre en partant, puis danse sur ses ressorts.
-local function rouler(van, chez, s, t, elan)
-	elan = elan or math.clamp(t, 0, 1)
-	local bosse = cahot(os.clock()) * elan
-	local cadre = surRoute(chez, s) * CFrame.new(0, bosse * 0.4, 0) * CFrame.Angles(math.exp(-((t - 0.45) / 0.3) ^ 2) * math.min(t * 4, 1) * 0.09 - bosse * 0.03, 0, math.sin(os.clock() * 3.1) * 0.02 * elan)
-	van:PivotTo(cadre)
-	return cadre
-end
-local function volant(t) -- le chauffeur : deux pattes sur le volant, un œil dans le rétroviseur
-	local tourne = math.sin(t * 3.1) * 14 + math.sin(t * 7.3) * 5
-	return { Waist = A(-6, tourne * 0.4), Neck = A(4, math.sin(t * 1.3) > 0.55 and 48 or -tourne * 0.5), LeftShoulder = A(66 + tourne, 0, 8), RightShoulder = A(66 - tourne, 0, -8), LeftElbow = A(24), RightElbow = A(24) }
-end
--- Prépare un départ. `chez` est retenu au premier : au suivant, la camionnette peut être encore sur la route. `tour` arrête le départ d'avant.
-local courses = setmetatable({}, { __mode = "k" })
-local function atteler(van)
-	local c = courses[van] or { chez = van:GetPivot(), tour = 0, solides = {} }
-	courses[van] = c
-	c.tour += 1
-	for _, p in van:GetDescendants() do
-		if p:IsA("BasePart") and p.CanCollide then
-			p.CanCollide = false -- elle ne pousse personne en revenant
-			table.insert(c.solides, p)
-		end
-	end
-	local chauffeur = van:FindFirstChild("Corps")
-	if chauffeur then
-		JEUX[chauffeur] = volant
-	end
-	local caisse = van:FindFirstChildWhichIsA("BasePart")
-	local function bruit(id, volume, vitesse)
-		local s = Instance.new("Sound")
-		s.SoundId, s.Volume, s.PlaybackSpeed, s.RollOffMaxDistance, s.SoundGroup = "rbxassetid://" .. id, volume, vitesse or 1, 260, UI.effets
-		s.Parent = caisse
-		s:Play()
-		return s
-	end
-	return c, bruit, chauffeur
-end
-
--- La fuite : le film de la dernière livraison. Les ratons sautent à l'arrière, le cerf court derrière et prend un sac poubelle dans la figure.
--- Tout dépend du seul temps `t` : véhicules, acteurs et caméra tiennent dans une boucle. Ce sont des doubles, les vrais personnages ne bougent pas.
-local FUITE = { depart = 2.5, charge = 2.94, cabine = 3, dedans = 4.1, lance = 6.1, choc = 6.7, horizon = 8.1, fin = 11.2 }
-local PLACES = { { 2.2, 4.8, 180 }, { -1.8, 4, -30 }, { 1.9, 2.2, 30 }, { -1.8, 1.7, -30 } } -- x, z, orientation à l'arrière. Le premier reste debout à la porte.
-local function doublure(perso, parent, echelle)
-	local corps = perso and perso:FindFirstChild("Corps", true)
-	local d = corps and corps:Clone()
-	if not d then
-		return nil
-	end
-	for _, x in d:GetDescendants() do
-		if x:IsA("Weld") and not (x.Part0 and x.Part0:IsDescendantOf(d)) then
-			x:Destroy() -- ce qui l'attachait au vrai joueur
-		elseif x:IsA("BasePart") then
-			x.LocalTransparencyModifier = 0
-		end
-	end
-	d.HumanoidRootPart.Anchored = true
-	d:ScaleTo(d:GetScale() * echelle)
-	d:AddTag("Statue")
-	d.Parent = parent
-	return d, (d:GetAttribute("Bas") or 2.6) * echelle
-end
-local function fuite(vans, equipage, cerf)
-	local v = Vector3.new
-	local _, encore, bandes = ouvrirFilm(CONFIG.Decharge)
-	local debut, t = os.clock(), 0
-	local decor = Instance.new("Folder")
-	decor.Name, decor.Parent = "Fuite", vans[1].Parent
-	local attelages = {}
-	for k, van in vans do
-		local c, bruit = atteler(van)
-		attelages[k] = { van, c.chez, bruit }
-	end
-	local chez, bruit = attelages[1][2], attelages[1][3]
-
-	-- Les ratons : ils courent, ils sautent, le premier de la liste embarque en dernier.
-	local acteurs, arrivees = {}, {}
-	for n, perso in equipage do
-		local place = PLACES[n]
-		local d, bas = doublure(perso, decor, 0.85)
-		if d and place then
-			local arrive = 2.7 - (n - 1) * 0.42
-			table.insert(acteurs, { d, bas, place, arrive })
-			table.insert(arrivees, arrive)
-			JEUX[d] = function(horloge, c)
-				if t < arrive - 0.5 then
-					return {} -- il court : la marche suffit
-				elseif t < arrive then -- en plein vol, les quatre pattes écartées
-					return { Waist = A(-24), Neck = A(20), LeftShoulder = A(150, 0, -24), RightShoulder = A(150, 0, 24), LeftElbow = A(10), RightElbow = A(10), LeftHip = A(-34), RightHip = A(28), LeftKnee = A(-50), RightKnee = A(-60) }
-				elseif n > 1 then -- assis par terre : à chaque bosse, il décolle et lève les bras
-					local saut = cahot(horloge - n * 0.05)
-					local p = { Root = CFrame.new(0, 0.3 + saut * 0.9 - c.l1 - c.l2, 0), Waist = A(6, math.sin(horloge * 1.7 + n) * 8), Neck = A(0, math.sin(horloge * 1.1 + n * 2) * 26) }
-					for nom, sens in { Left = 1, Right = -1 } do
-						p[nom .. "Hip"], p[nom .. "Knee"], p[nom .. "Ankle"] = A(84 + saut * 24, 0, -8 * sens), A(-14), A(10)
-						p[nom .. "Shoulder"], p[nom .. "Elbow"] = A(26 + saut * 230, 0, -(14 + saut * 40) * sens), A(34)
-					end
-					return p
-				elseif t < FUITE.lance - 0.4 or not cerf then -- debout à la porte : il nargue, les pouces aux oreilles
-					local b = math.sin(horloge * 9)
-					return { Waist = A(-10, b * 14, b * 6), Neck = A(8, -b * 12), LeftShoulder = A(74, 0, -62), RightShoulder = A(74, 0, 62), LeftElbow = A(118 + b * 12), RightElbow = A(118 - b * 12) }
-				elseif t < FUITE.lance + 0.4 then -- il arme, puis il lance
-					local k = math.clamp((t - FUITE.lance + 0.06) / 0.12, 0, 1)
-					return { Waist = A(12 - k * 40, -24 + k * 48), Neck = A(k * 18), LeftShoulder = A(70 - k * 90, 0, -20), LeftElbow = A(20), RightShoulder = A(195 - k * 130, 0, 6), RightElbow = A(50 - k * 45) }
-				end
-				local b = math.abs(math.sin(horloge * 8)) -- touché ! Il fait la fête, les poings en l'air
-				return { Root = CFrame.new(0, -b * 0.3, 0), Waist = A(4), Neck = A(6), LeftHip = A(b * 24), RightHip = A(b * 24), LeftKnee = A(-b * 48), RightKnee = A(-b * 48), LeftAnkle = A(b * 24), RightAnkle = A(b * 24), LeftShoulder = A(150 + b * 20, 0, -18), RightShoulder = A(150 + b * 20, 0, 18), LeftElbow = A(24), RightElbow = A(24) }
-			end
-		end
-	end
-
-	-- Le cerf : il attend au fond du jardin, il charge, il se prend le sac, il reste planté là.
-	local chasseur, basCerf = doublure(cerf, decor, 1)
-	local tete, sac, ordures = chasseur and chasseur:FindFirstChild("Head", true), nil, {}
-	if chasseur then
-		JEUX[chasseur] = function(horloge)
-			local u = t - FUITE.choc
-			if t < FUITE.charge then -- les bras ouverts, il gonfle
-				return { Waist = A(8 + math.sin(horloge * 20) * 1.5), Neck = A(6), LeftShoulder = A(24, 0, -52), RightShoulder = A(24, 0, 52), LeftElbow = A(38), RightElbow = A(38) }
-			elseif u < 0 then -- il court, les mains tendues vers les portes
-				local b = math.sin(horloge * 13) * 14
-				return { Waist = A(-30), Neck = A(34), LeftShoulder = A(98 + b, 0, 6), RightShoulder = A(98 - b, 0, -6), LeftElbow = A(16), RightElbow = A(16) }
-			elseif u < 0.8 then -- PAF : la tête part en arrière, les bras moulinent
-				local k = math.sin(math.min(u / 0.8, 1) * math.pi)
-				return { Waist = A(34 * k), Neck = A(30 * k), LeftShoulder = A(80 + u * 500, 0, -40), RightShoulder = A(120 + u * 500, 0, 40), LeftElbow = A(20), RightElbow = A(20), LeftHip = A(40 * k), LeftKnee = A(-30 * k) }
-			elseif t < 9.5 then -- il tire sur le sac à deux mains
-				local b = math.sin(horloge * 22) * 8
-				return { Waist = A(-16 + b, b), Neck = A(-8, b * 2), LeftShoulder = A(96, 0, 34), RightShoulder = A(96, 0, -34), LeftElbow = A(92 + b), RightElbow = A(92 - b) }
-			end
-			return { Waist = A(6), Neck = A(12), LeftShoulder = A(-10, 0, -26), LeftElbow = A(40), RightShoulder = A(168 + math.sin(horloge * 24) * 12, 0, 12), RightElbow = A(30) } -- le poing vers la lune
-		end
-		sac = piece(v(1.9, 2, 1.9), rgb(50, 52, 62), nil, BOULE, decor)
-		sac.Reflectance = 0.12
-		for k = 1, 9 do -- ce qu'il y avait dedans
-			ordures[k] = piece(k % 3 == 0 and v(0.9, 0.24, 0.3) or k % 3 == 1 and v(0.7, 0.44, 0.44) or v(0.5, 0.6, 0.1), k % 3 == 0 and rgb(236, 196, 60) or k % 3 == 1 and rgb(176, 60, 50) or rgb(222, 214, 196), nil, k % 3 == 1 and CYLINDRE or nil, decor)
-			ordures[k].Transparency = 1
-		end
-	end
-	local function routeCerf()
-		return math.max(-33.2, math.min(-14.5 + 24.7 * (t - 3.7), 59.6)) + 2.5 * (1 - math.exp(-4 * math.max(t - FUITE.choc, 0)))
-	end
-
-	local pieces = {}
-	for k = 1, 18 do -- la paie, sur le plancher
-		pieces[k] = { piece(v(0.09, 0.5, 0.5), rgb(255, 196, 64), Enum.Material.Metal, CYLINDRE, decor), k * 137 % 47 / 10 - 2.35, 0.8 + k * 61 % 45 / 10, 0.6 + k * 29 % 13 / 10 }
-	end
-
-	-- Les sons, chacun à son heure.
-	local moteur
-	local heures = {
-		{ 0, function() moteur = bruit(SONS.moteur, 1) end },
-		{ 0.5, function() bruit(SONS.grogne, 0.9, 0.7) end },
-		{ FUITE.depart, function()
-			bruit(SONS.pneus, 0.9)
-			animer(moteur, 5, { PlaybackSpeed = 1.5 })
-		end },
-		{ 3.3, function() bruit(SONS.klaxon, 0.8) end },
-		{ FUITE.dedans, function() son(SONS.tintement, 0.7) end },
-		{ FUITE.lance, function() bruit(SONS.vent, 0.6, 1.8) end },
-		{ FUITE.choc, function()
-			if chasseur then
-				son(SONS.choc, 0.8)
-				bruit(SONS.couine, 0.8, 1.2)
-				gerbe("choc", tete.Position)
-				gerbe("mur", tete.Position)
-			end
-		end },
-		{ 9.5, function() bruit(SONS.grogne, 1, 0.6) end },
-		{ 9.7, function() bruit(SONS.klaxon, 0.25, 0.96) end }, -- de loin, juste avant la crête
-	}
-	local entendu, poudre, champ = 0, 0, camera.FieldOfView
-	local yeux = UI.guetteur(decor, chez * v(8.6, 5.6, -70)) -- le dernier plan n'est pas vide
-
-	while encore() and vans[1].Parent and t < FUITE.fin do
-		local dt = RunService.Heartbeat:Wait() or 1 / 60
-		if chasseur and t > FUITE.choc - 0.1 and t < FUITE.choc + 0.25 then
-			debut += dt * 0.65 -- le sac arrive : le temps se fige presque
-		end
-		yeux(t)
-		t = os.clock() - debut
-		while heures[entendu + 1] and t >= heures[entendu + 1][1] do
-			entendu += 1
-			heures[entendu][2]()
-		end
-		for k = 2, #attelages do -- les deux autres filent devant
-			local u = math.max(t + 1 - k * 0.5, 0)
-			rouler(attelages[k][1], attelages[k][2], math.min(7 * u * u, 180), u)
-		end
-		-- La camionnette de l'équipage : elle s'écrase à chaque raton qui atterrit, et elle décolle sur la crête.
-		local u = math.max(t - FUITE.depart, 0)
-		local s = u < 1.2 and 8 * u * u or 11.5 + 19.2 * (u - 1.2) + 3 * math.max(t - FUITE.horizon, 0) ^ 2
-		local caisse = rouler(vans[1], chez, s, u)
-		local tasse, vol = 0, math.sin(math.clamp((s - 116) / 24, 0, 1) * math.pi)
-		for _, arrive in arrivees do
-			local a = math.max(t - arrive, 0)
-			tasse += math.exp(-5 * a) * math.sin(15 * a) * 0.34
-		end
-		caisse *= CFrame.new(0, vol * 1.8 - tasse, 0) * CFrame.Angles(tasse * 0.12, 0, vol * 0.06)
-		vans[1]:PivotTo(caisse)
-		if t > FUITE.depart and t < FUITE.horizon and t > poudre then -- la terre sous les roues, et sous ses sabots
-			poudre = t + 0.09
-			gerbe("pas", caisse * v(poudre * 50 % 2 > 1 and 2 or -2, 0.4, 5))
-			if chasseur and t > FUITE.charge and t < FUITE.choc then
-				gerbe("corne", tete.Position - v(0, 7, 0))
-			end
-		end
-
-		for n, a in acteurs do
-			local d, bas, place, arrive = a[1], a[2], a[3], a[4]
-			local tour = n == 1 and math.clamp((t - FUITE.choc - 0.3) / 0.3, 0, 1) * 150 or 0 -- après son lancer, il se tourne vers les copains
-			local assise = caisse * CFrame.new(place[1], 1.95 + bas, place[2]) * CFrame.Angles(0, math.rad(place[3] + tour), 0)
-			local saute = math.clamp((t - arrive) / 0.5 + 1, 0, 1)
-			local course = math.clamp((arrive - 0.5 - t) * 20, 0, 17)
-			d:SetAttribute("Vitesse", saute == 0 and course < 17 and 20 or 0)
-			d:PivotTo(saute == 1 and assise or (chez * CFrame.new(place[1] * 1.3, bas, 12.5 + course)):Lerp(assise, saute) + v(0, 5 * saute * (1 - saute), 0))
-		end
-		for k, p in pieces do
-			local saut = cahot(os.clock() - k % 5 * 0.03) * math.min(u, 1) * p[4]
-			p[1].CFrame = caisse * CFrame.new(p[2], 2.02 + saut * 1.5, p[3]) * CFrame.Angles(saut * 5, k, math.rad(90) + saut * 3)
-		end
-		if chasseur then
-			-- Il part du coin de la pelouse (au milieu, il y a l'escalier de la cave) et rejoint l'axe de la route.
-			local sol = surRoute(chez, routeCerf()).Position - v(7 * math.clamp(1 - (t - FUITE.charge) / 1.5, 0, 1), 0, 0)
-			chasseur:SetAttribute("Vitesse", t > FUITE.charge and t < FUITE.choc and 25 or 0)
-			chasseur:PivotTo(CFrame.new(sol + v(0, basCerf, 0)))
-			local main, museau = caisse * v(2, 6, 6), tete.CFrame * v(0, 0.2, -0.9)
-			local k = math.clamp((t - FUITE.lance) / (FUITE.choc - FUITE.lance), 0, 1)
-			sac.Transparency = t < FUITE.lance - 0.4 and 1 or 0
-			sac.CFrame = CFrame.new(main:Lerp(museau, k) + v(0, 6 * k * (1 - k), 0)) * (k == 1 and tete.CFrame.Rotation or CFrame.Angles(t * 9, t * 5, 0))
-			for i, o in ordures do
-				local e = t - FUITE.choc
-				o.Transparency = e > 0 and 0 or 1
-				local haut = 7 + (9 + i % 4 * 3) * e - 22 * e * e
-				o.CFrame = CFrame.new(sol + v(math.sin(i * 2.4) * (2 + 5 * math.min(e, 1)), math.max(haut, 0.2), math.cos(i * 2.4) * (2 + 4 * math.min(e, 1)))) * CFrame.Angles(haut > 0.2 and e * 9 + i or 0, i, 0)
-			end
-		end
-
-		camera.CFrame, camera.FieldOfView = UI.cadrer(t, FUITE, chez, caisse, surRoute(chez, s), chasseur and tete.Position, chez * v(0, 0, -62), ROUTE.crete)
-	end
-	camera.FieldOfView = champ
-	if encore() then
-		animer(voile, 0.4, { BackgroundTransparency = 0 }) -- la fête s'ouvre sur ce noir
-	end
-	task.wait(0.5)
-	decor:Destroy()
-	for _, b in bandes do
-		b:Destroy()
-	end
-	task.wait(4)
-	if encore() then -- la fête n'est pas venue : on rend la main
-		voile.BackgroundTransparency = 1
-		EFFETS.fete()
-	end
-end
-
--- Chargée, une camionnette file vers l'horizon, un raton au volant ; vide, elle revient en marche arrière. Chacun l'anime chez lui : c'est fluide, et le serveur n'envoie rien.
--- À la dernière livraison (`dernier`), ceux qui jouent voient la fuite ; pour les autres, la maison est refaite.
-function EFFETS.depart(vans, dernier, equipage, cerf)
-	if dernier then
-		if enPartie() or joueur:GetAttribute("Regarde") then
-			fuite(vans, equipage, cerf)
-		end
+-- 0:00 : le jour se lève. La cloche, une clarté chaude qui gagne tout, puis le noir où s'ouvre la fête.
+function EFFETS.aube()
+	if not (enPartie() or joueur:GetAttribute("Regarde")) then
 		return
 	end
-	for _, van in vans do
-		task.spawn(function()
-			local c, bruit, chauffeur = atteler(van)
-			local tour, moteur = c.tour, bruit(SONS.moteur, 1)
-			local function trajet(duree, loi, elan)
-				local t0 = os.clock()
-				while van.Parent and c.tour == tour and os.clock() - t0 < duree do
-					local t = os.clock() - t0
-					rouler(van, c.chez, loi(t), t, elan and elan(t))
-					RunService.Heartbeat:Wait()
-				end
-				return van.Parent and c.tour == tour
-			end
-			task.wait(0.7) -- on voit le butin tomber dedans
-			bruit(SONS.pneus, 0.6)
-			bruit(SONS.klaxon, 0.5)
-			animer(moteur, 5, { PlaybackSpeed = 1.5 })
-			if trajet(6.2, function(t)
-				return 4.6 * t * t
-			end) and trajet(6, function(t)
-				return 176 * (1 - t / 6) ^ 2
-			end, function(t)
-				return 1 - t / 6
-			end) then
-				van:PivotTo(c.chez)
-				for _, p in c.solides do
-					p.CanCollide = true
-				end
-				c.solides = {}
-				if chauffeur then
-					JEUX[chauffeur] = nil
-				end
-			end
-			moteur:Destroy()
-		end)
+	son(9113804436, 1, 1.15)
+	if role() == "proprio" then
+		son(SONS.grogne, 0.8, 0.6)
+	end
+	animer(filtre, 2.4, { TintColor = rgb(255, 226, 184), Contrast = -0.05, Saturation = -0.1 })
+	voile.BackgroundColor3 = rgb(255, 228, 188)
+	animer(voile, CONFIG.Aube - 1.2, { BackgroundTransparency = 0.12 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	task.wait(CONFIG.Aube - 1)
+	animer(voile, 0.8, { BackgroundColor3 = Color3.new(), BackgroundTransparency = 0 })
+	task.wait(7)
+	if voile.BackgroundTransparency < 0.05 and not joueur:GetAttribute("Film") then -- la fête n'est pas venue : on rend la main
+		animer(voile, 0.6, { BackgroundTransparency = 1 })
 	end
 end
 -- Écran noir avant une téléportation : on ne voit jamais le décor sauter.
@@ -2675,7 +2341,7 @@ function EFFETS.attrape(proprio, debout, genre)
 	end
 	animer(voile, 0.7, { BackgroundTransparency = 1 })
 end
-function EFFETS.releve() -- debout, près des camionnettes
+function EFFETS.releve() -- debout, loin du chasseur
 	voile.BackgroundTransparency = 0
 	animer(voile, 0.8, { BackgroundTransparency = 1 })
 	local cri = (CONFIG.Cris[joueur:GetAttribute("Classe")] or CONFIG.Cris.Carry).peur
@@ -2779,7 +2445,7 @@ task.spawn(function()
 		task.wait(0.5)
 	end
 end)
--- Ce qui compte se signale de près : le butin en or, les pièges en rouge, si on regarde vers eux. Jamais à travers un mur.
+-- Ce qui compte se signale de près : les pièges en rouge, si on regarde vers eux. Jamais à travers un mur.
 task.spawn(function()
 	local contours = {}
 	for k = 1, 4 do -- peu et réutilisés : un contour coûte cher sur téléphone
@@ -2796,12 +2462,11 @@ task.spawn(function()
 			local filtre = RaycastParams.new()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character }, true
 			local etiquettes = game:GetService("CollectionService")
-			local cibles = etiquettes:GetTagged("Butin")
-			table.move(etiquettes:GetTagged("Piege"), 1, CONFIG.PiegesMax, #cibles + 1, cibles)
+			local cibles = etiquettes:GetTagged("Piege") -- les pièces, elles, brillent toutes seules
 			local vus = {}
 			for _, p in cibles do -- des étiquettes, pas les milliers d'enfants de la maison sept fois par seconde
 				local d = p.Position - oeil
-				if d.Magnitude < (p.Name == "Butin" and 38 or 22) and d.Unit:Dot(regard) > 0.7 then
+				if d.Magnitude < 22 and d.Unit:Dot(regard) > 0.7 then
 					table.insert(vus, { p, d.Magnitude })
 				end
 			end
@@ -2813,8 +2478,7 @@ task.spawn(function()
 				local mur = n < #contours and workspace:Raycast(oeil, p.Position - oeil, filtre)
 				if n < #contours and (not mur or (mur.Position - p.Position).Magnitude < 3.5) then
 					n += 1
-					local c = p.Name == "Butin" and JAUNE or ROUGE
-					contours[n].Adornee, contours[n].FillColor, contours[n].OutlineColor, contours[n].Enabled = p, c, c, true
+					contours[n].Adornee, contours[n].FillColor, contours[n].OutlineColor, contours[n].Enabled = p, ROUGE, ROUGE, true
 				end
 			end
 		end
@@ -3540,7 +3204,7 @@ task.spawn(function()
 		sens.entrer()
 	end
 end)
----------------------------------------------------------------- Ce qui vit : le regard, le gros lot, le butin qui vole dans le sac
+---------------------------------------------------------------- Ce qui vit : le regard, les pièces qui tournent
 
 do
 	local V, etiquettes = Vector3.new, game:GetService("CollectionService")
@@ -3618,100 +3282,24 @@ do
 		end)
 	end
 
-	-- Le butin saute de sa place dans le sac. On garde une copie le temps que le serveur dise oui.
-	local attente, attenteA = nil, 0
-	function sens.saisir(objet)
-		local m = Instance.new("Model")
-		for _, p in objet:GetChildren() do
-			if p:IsA("BasePart") then
-				local q = p:Clone()
-				for _, x in q:GetChildren() do -- ni attache ni lumière : la copie ne doit rien tirer derrière elle
-					if not x:IsA("DataModelMesh") then
-						x:Destroy()
-					end
-				end
-				q.Anchored, q.CanCollide, q.CastShadow, q.Parent = true, false, false, m
-			end
-		end
-		attente, attenteA = m, os.clock()
-	end
-	local dernierSac = ""
-	joueur:GetAttributeChangedSignal("Sac"):Connect(function()
-		local sac = joueur:GetAttribute("Sac") or ""
-		local gagne = #sac > #dernierSac
-		dernierSac = sac
-		local pris = 0
-		for _, b in sac:split("|") do
-			pris += tonumber(b:split(":")[2]) or 0
-		end
-		sens.charge = math.min(pris / (joueur:GetAttribute("SacMax") or CONFIG.Places), 1)
-		local m = attente
-		attente = nil
-		if not (gagne and m and os.clock() - attenteA < 2 and #m:GetChildren() > 0) then
+	-- Les pièces tournent et flottent un peu, chez chacun ; au-delà de soixante-dix studs, elles attendent.
+	local places = setmetatable({}, { __mode = "k" })
+	RunService.PreSimulation:Connect(function()
+		if not (enPartie() or joueur:GetAttribute("Regarde")) then
 			return
 		end
-		son(SONS.prise, 0.7)
-		if UI.secousses then
-			camera.FieldOfView -= 2.5
-		end
-		m.Parent = workspace
-		local de, debut = m:GetPivot(), os.clock()
-		task.spawn(function()
-			while m.Parent do
-				local u = (os.clock() - debut) / 0.3
-				if u >= 1 then
-					break
-				end
-				local vers = camera.CFrame * CFrame.new(0.9, -1.5, -1.2) * CFrame.Angles(0, u * 5, u * 3)
-				local ici = de:Lerp(vers, u * u * (3 - 2 * u))
-				m:PivotTo(ici + V(0, math.sin(u * math.pi) * 0.8, 0))
-				m:ScaleTo(math.max(1 - u * 0.75, 0.05))
-				RunService.RenderStepped:Wait()
-			end
-			m:Destroy()
-		end)
-	end)
-	function EFFETS.chute(position) -- le gros lot vient de retomber
-		local d = (position - camera.CFrame.Position).Magnitude
-		if d < 70 and enPartie() then
-			gerbe("mur", position)
-			secousse = math.max(secousse, 0.9 * (1 - d / 40))
-		end
-	end
-
-	-- Le gros lot : porté seul, il tangue devant le raton ; à deux, chacun tient un bout. Les copains le voient à travers les murs tant qu'il manque quelqu'un.
-	local contour
-	RunService.PreSimulation:Connect(function()
-		local appel
-		for _, objet in enPartie() and etiquettes:GetTagged("GrosLot") or {} do
-			local lien, un, deux = objet:FindFirstChild("Lien"), objet:GetAttribute("Porteur1"), objet:GetAttribute("Porteur2")
-			local a, b = un and Players:GetPlayerByUserId(un), deux and Players:GetPlayerByUserId(deux)
-			local ha = a and a.Character and a.Character:FindFirstChild("HumanoidRootPart")
-			local hb = b and b.Character and b.Character:FindFirstChild("HumanoidRootPart")
-			if lien and ha then
-				local bas, t = objet.Size.Y / 2 - CONFIG.GrosLot.sol, os.clock()
-				local v = ha.AssemblyLinearVelocity
-				local marche = math.min(V(v.X, 0, v.Z).Magnitude / 8, 1)
-				local tangue = CFrame.new(0, math.abs(math.sin(t * 6)) * 0.12 * marche, 0) * CFrame.Angles(math.sin(t * 6) * 0.025 * marche, 0, math.sin(t * 3) * (hb and 0.03 or 0.07) * marche)
-				local ecart = hb and (hb.Position - ha.Position) * V(1, 0, 1)
-				if ecart and ecart.Magnitude > 1 then
-					local milieu = (ha.Position + hb.Position) / 2 + V(0, bas, 0)
-					lien.C0 = ha.CFrame:ToObjectSpace(CFrame.lookAt(milieu, milieu + ecart:Cross(V(0, 1, 0))) * tangue)
-				else
-					lien.C0 = CFrame.new(0, bas, -objet.Size.Z / 2 - 1.4) * tangue
+		local oeil, t = camera.CFrame.Position, os.clock()
+		for _, o in etiquettes:GetTagged("Butin") do
+			local ici = places[o] or o.CFrame
+			places[o] = ici
+			if (ici.Position - oeil).Magnitude < 70 then
+				local cf = CFrame.new(0, math.sin(t * 2 + ici.X) * 0.14, 0) * ici * CFrame.Angles(0, t * 2.4 + ici.Z, 0)
+				o.CFrame = cf
+				local coeur = o:FindFirstChild("Coeur")
+				if coeur then
+					coeur.CFrame = cf
 				end
 			end
-			if un and not deux and un ~= joueur.UserId and role() == "intrus" and joueur:GetAttribute("Statut") == "actif" then
-				appel = objet
-			end
-		end
-		if appel and not contour then
-			contour = Instance.new("Highlight")
-			contour.Name, contour.DepthMode, contour.FillTransparency, contour.OutlineColor, contour.Parent = "Appel", Enum.HighlightDepthMode.AlwaysOnTop, 0.85, JAUNE, scene
-			contour.FillColor = JAUNE
-		end
-		if contour then
-			contour.Adornee, contour.Enabled = appel, appel ~= nil
 		end
 	end)
 end

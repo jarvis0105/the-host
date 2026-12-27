@@ -642,7 +642,7 @@ return function(o)
 				end
 				local p = r.Instance
 				-- Ni une boîte de collision invisible, ni un corps, ni ce qui bouge ou s'emporte (butin, porte, objet à lancer) : on regarde dessous.
-				if p.Transparency < 0.9 and p.Anchored and not p.Parent:FindFirstChildOfClass("Humanoid") and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 3 and p.Name ~= "Morceau" then
+				if p.Transparency < 0.9 and p.Anchored and p.Parent and not p.Parent:FindFirstChildOfClass("Humanoid") and math.max(p.Size.X, p.Size.Y, p.Size.Z) >= 3 and p.Name ~= "Morceau" then
 					return r.Normal.Y > 0.96 and r.Position.Y or nil
 				end
 				filtre:AddToFilter(p)

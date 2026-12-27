@@ -19,9 +19,6 @@ node test_derive.mjs
 node test_eco.mjs
 CHASSEUR=1 SCULPTURES=1 node test_fete.mjs
 node test_fete.mjs
-LIEU=backrooms node test_film.mjs
-LIEU=chateau node test_film.mjs
-node test_film.mjs
 node test_frayeur.mjs
 SCULPTURES=1 QUI=bouffon node test_gestes.mjs
 SCULPTURES=1 QUI=cerf node test_gestes.mjs
@@ -34,12 +31,14 @@ SCULPTURES=1 node test_mains.mjs
 STRICT=1 PARTIES="1 2 3" node test_manche.mjs
 STRICT=1 PARTIES="11 12" node test_manche.mjs
 STRICT=1 PARTIES="13 14 15" node test_manche.mjs
-STRICT=1 SCULPTURES=1 PARTIES="16 17 18 19" node test_manche.mjs
+STRICT=1 SCULPTURES=1 PARTIES="16 17 19" node test_manche.mjs
 STRICT=1 PARTIES="20" node test_manche.mjs
 STRICT=1 PARTIES="4" node test_manche.mjs
 STRICT=1 PARTIES="5 6 7" node test_manche.mjs
-STRICT=1 PARTIES="8 10" node test_manche.mjs
-STRICT=1 PARTIES="9" node test_manche.mjs
+STRICT=1 PARTIES="8" node test_manche.mjs
+STRICT=1 PARTIES="10" node test_manche.mjs
+STRICT=1 PARTIES="9" CONTRATS="commande longue panne oreilles" node test_manche.mjs
+STRICT=1 PARTIES="9" CONTRATS="perces videe presse" node test_manche.mjs
 SCULPTURES=1 QUI=bouffon node test_manies.mjs
 SCULPTURES=1 QUI=cerf node test_manies.mjs
 SCULPTURES=1 QUI=creature node test_manies.mjs

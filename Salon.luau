@@ -1633,7 +1633,7 @@ return function(o)
 	-- Le calcul de chemin de Roblox échouait en silence, et le chasseur restait planté. Ici, tout est à nous, et se joue pareil dans outils/jouer.mjs.
 	-- Des cases de deux studs sur chaque sol ; deux cases se rejoignent si un corps passe de l'une à l'autre. Les liens se mesurent à la demande, puis se gardent.
 	function S.tisser(maison, ignores)
-		local PAS, X0, Z0, NX, NZ = 2, -76, -134, 77, 119
+		local PAS, X0, Z0, NX, NZ = 2, -88, -140, 89, 122
 		local N = { lieux = {} }
 		local filtre = RaycastParams.new()
 		filtre.FilterType, filtre.RespectCanCollide = Enum.RaycastFilterType.Exclude, true
@@ -1641,7 +1641,7 @@ return function(o)
 		local function filtrer()
 			local t = ignores()
 			for _, p in maison.dossier:GetChildren() do
-				if p.Name == "Porte" or p:GetAttribute("Valeur") then -- une porte s'ouvre, un butin se contourne
+				if p.Name == "Porte" or p:GetAttribute("Valeur") then -- une porte s'ouvre, une pièce se traverse
 					table.insert(t, p)
 				end
 			end
@@ -2520,41 +2520,6 @@ return function(o)
 			PosteOrdi = { "poste_ordi", nil, nil, { V(-0.5, 4.55, 0.68), V(2.1, 1.55, 0.05) } },
 		},
 	}
-	function S.van(v) -- une camionnette du convoi : la tôle prend sa couleur, les cubes ne gardent que leurs collisions, leurs vitres et leurs feux
-		local function faire()
-			if not PROPS.van_corps or not v.van.Parent or v.article or v.van:FindFirstChild("Sculpte") then
-				return
-			end
-			for _, p in v.van:GetChildren() do
-				if p.Name == "Camionnette" and not p:GetAttribute("Garde") and p.Material ~= M.Neon and p.Material ~= M.DiamondPlate then
-					if p.CanCollide then
-						p.Transparency, p.CastShadow = 1, false
-					else
-						p:Destroy()
-					end
-				end
-			end
-			local arriere = v.cf * CFrame.Angles(0, math.pi, 0)
-			poserPiece("van_corps", arriere, nil, v.van).CastShadow = true
-			local peints, angle = { poserPiece("van_peint", arriere, nil, v.van) }, v.ouvert and math.rad(147) or 0
-			table.insert(peints, poserPiece("van_battant", v.cf * CFrame.new(-3.08, 1.85, 5.8) * CFrame.Angles(0, -angle, 0), nil, v.van))
-			table.insert(peints, poserPiece("van_battant", v.cf * CFrame.new(3.08, 6.95, 5.8) * CFrame.Angles(0, angle, 0) * CFrame.Angles(0, 0, math.pi), nil, v.van))
-			for _, p in peints do
-				p.Color, p.CastShadow = v.couleur, true
-				local peau = p:FindFirstChildOfClass("SurfaceAppearance")
-				if peau then
-					pcall(function() -- sans teinte, la camionnette reste crème : rien de grave
-						peau.Color = v.couleur
-					end)
-				end
-			end
-		end
-		if propsPrets then
-			faire()
-		else
-			table.insert(enAttente, faire)
-		end
-	end
 	---------------------------------------------------------------- Dehors et sous terre : un thème par lieu. La cour et la cave étaient les mêmes partout
 	-- { objet, x, z, angle, échelle, collision (largeur, hauteur, profondeur) } ; la hauteur du sol est ajoutée.
 	local COUR = {
@@ -3047,25 +3012,25 @@ return function(o)
 	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
 	local FORMES = { bibliotheque = V(6.15, 2.3, 9.4), plan_travail = V(7, 3.4, 5), lavabo = V(5.2, 2.8, 4), casier_vin = V(6.8, 2.1, 7), fauteuil = V(4.6, 3.7, 4.8), gueridon = V(3.4, 2.3, 3.4), cheminee = V(8.6, 3.7, 12), candelabre = V(4, 1.5, 6.3), hub_horloge = V(3.6, 1.9, 9),
 		ossuaire = V(6.05, 2, 9), gisant = V(11.5, 3.8, 4), ratelier = V(7, 1.6, 8.7), armure = V(4.6, 2.9, 6.9), siege = V(4.6, 3.3, 8.6), hub_banniere = V(5.4, 0.6, 11.4), tonneau = V(3.4, 3, 3.7) }
-	local PAR_MAISON = { armure = 6, fauteuil = 8, bibliotheque = 18, cheminee = 2, ossuaire = 10, hub_horloge = 5, siege = 8 } -- les plus lourds à afficher : un téléphone doit suivre
+	local PAR_MAISON = { armure = 8, fauteuil = 12, bibliotheque = 24, cheminee = 3, ossuaire = 14, hub_horloge = 6, siege = 10 } -- les plus lourds à afficher : un téléphone doit suivre
 	local MURALES = {
 		manoir = {
-			bureau = { { "suite", "bibliotheque", 5 }, { "suite", "bibliotheque", 5 }, { "trio", "fauteuil", "gueridon" } },
-			chambre = { { "trio", "fauteuil", "gueridon" }, { "suite", "bibliotheque", 2 }, { "suite", "hub_horloge", 1 } },
-			repas = { { "trio", "candelabre", "cheminee" }, { "suite", "casier_vin", 3 }, { "suite", "hub_horloge", 1 } },
-			cuisine = { { "suite", "plan_travail", 4 }, { "suite", "casier_vin", 3 }, { "suite", "tonneau", 3 } },
-			bain = { { "suite", "lavabo", 4 }, { "suite", "lavabo", 3 } },
-			buanderie = { { "suite", "casier_vin", 4 }, { "suite", "tonneau", 4 } },
-			salon = { { "suite", "bibliotheque", 4 }, { "trio", "fauteuil", "gueridon" }, { "suite", "hub_horloge", 1 } },
+			bureau = { { "suite", "bibliotheque", 7 }, { "suite", "bibliotheque", 7 }, { "trio", "fauteuil", "gueridon" } },
+			chambre = { { "trio", "fauteuil", "gueridon" }, { "suite", "bibliotheque", 3 }, { "suite", "hub_horloge", 1 } },
+			repas = { { "trio", "candelabre", "cheminee" }, { "suite", "casier_vin", 5 }, { "suite", "hub_horloge", 1 } },
+			cuisine = { { "suite", "plan_travail", 6 }, { "suite", "casier_vin", 5 }, { "suite", "tonneau", 5 } },
+			bain = { { "suite", "lavabo", 6 }, { "suite", "lavabo", 5 } },
+			buanderie = { { "suite", "casier_vin", 6 }, { "suite", "tonneau", 6 } },
+			salon = { { "suite", "bibliotheque", 6 }, { "trio", "fauteuil", "gueridon" }, { "suite", "hub_horloge", 1 } },
 		},
 		chateau = {
-			bureau = { { "suite", "ossuaire", 5 }, { "suite", "ossuaire", 4 }, { "trio", "candelabre", "siege" } },
-			chambre = { { "trio", "hub_banniere", "siege" }, { "trio", "candelabre", "cheminee" }, { "suite", "hub_banniere", 3 } },
-			repas = { { "trio", "hub_banniere", "cheminee" }, { "suite", "hub_banniere", 4 }, { "suite", "casier_vin", 2 } },
-			cuisine = { { "suite", "casier_vin", 4 }, { "trio", "tonneau", "cheminee" }, { "suite", "tonneau", 4 } },
-			bain = { { "suite", "gisant", 2 }, { "suite", "ossuaire", 4 }, { "suite", "candelabre", 4 } },
-			buanderie = { { "suite", "ratelier", 4 }, { "suite", "armure", 4 }, { "suite", "hub_banniere", 3 } },
-			salon = { { "trio", "hub_banniere", "siege" }, { "suite", "hub_banniere", 3 }, { "suite", "armure", 2 } },
+			bureau = { { "suite", "ossuaire", 7 }, { "suite", "ossuaire", 6 }, { "trio", "candelabre", "siege" } },
+			chambre = { { "trio", "hub_banniere", "siege" }, { "trio", "candelabre", "cheminee" }, { "suite", "hub_banniere", 5 } },
+			repas = { { "trio", "hub_banniere", "cheminee" }, { "suite", "hub_banniere", 6 }, { "suite", "casier_vin", 3 } },
+			cuisine = { { "suite", "casier_vin", 6 }, { "trio", "tonneau", "cheminee" }, { "suite", "tonneau", 6 } },
+			bain = { { "suite", "gisant", 2 }, { "suite", "ossuaire", 6 }, { "suite", "candelabre", 6 } },
+			buanderie = { { "suite", "ratelier", 4 }, { "suite", "armure", 4 }, { "suite", "hub_banniere", 5 } },
+			salon = { { "trio", "hub_banniere", "siege" }, { "suite", "hub_banniere", 5 }, { "suite", "armure", 2 } },
 		},
 	}
 	local function derriere(m, le, dehors, w, f) -- la surface de mur que ce meuble couvre
@@ -3094,7 +3059,7 @@ return function(o)
 			if p.Name == "Meuble" and p:IsA("BasePart") and (p.Material == M.Fabric and math.min(p.Size.X, p.Size.Z) < 0.13 and p.Size.X * p.Size.Y < 7 or p.Size.X > 8.5 and p.Size.Y < 0.13) and p.Position.Y > 6 then
 				p:Destroy() -- le linge à plat contre le mur, qui passait devant une porte
 			elseif p:IsA("BasePart") and p.Position.Y > -1 and p.Position.Y < 28 then
-				if id == "chateau" and p.Position.Y < 13 and math.abs(p.Position.X) < 53.5 and p.Position.Z > -86 and p.Position.Z < 57.5 then -- le sol se détache des murs, et une fenêtre donne sur la nuit
+				if id == "chateau" and p.Position.Y < 13 and math.abs(p.Position.X) < 64 and p.Position.Z > -114 and p.Position.Z < 57.5 then -- le sol se détache des murs, et une fenêtre donne sur la nuit
 					if p.Name == "Sol" then
 						p.Material, p.Color = M.Cobblestone, C(66, 61, 66)
 					elseif p.Name == "Vitre" then
@@ -3157,10 +3122,10 @@ return function(o)
 		local function charpente(centre, murs, genre)
 			local clos = 0
 			for _, m in murs do
-				local l = m[1](11) or m[1](-11)
-				clos += l and l > 14 and 1 or 0
+				local l = m[1](13) or m[1](-13)
+				clos += l and l > 17 and 1 or 0
 			end
-			if clos < 3 then
+			if clos < 2 then -- le grand salon, ouvert sur l'entrée, a ses colonnes aussi
 				return
 			end
 			local function place(x, z)
@@ -3172,9 +3137,9 @@ return function(o)
 				end
 				return true
 			end
-			local rx, rz, mieux = 10.5, 10.5, -1
-			for _, a in { 10.5, 9.5, 11.5, 8.5 } do
-				for _, b in { 10.5, 9.5, 11.5, 8.5 } do
+			local rx, rz, mieux = 12.5, 12.5, -1
+			for _, a in { 12.5, 11.5, 13.5, 10 } do
+				for _, b in { 12.5, 11.5, 13.5, 10 } do
 					local n = 0
 					for _, i in { -1, 1 } do
 						for _, j in { -1, 1 } do
@@ -3213,8 +3178,8 @@ return function(o)
 					end
 				end
 				if id == "manoir" then
-					part(V(34, 1, 1.2), centre + V(0, 11.6, i * rz)).CanCollide = false
-					part(V(1, 0.8, 34), centre + V(i * rx, 11.7, 0)).CanCollide = false
+					part(V(41, 1, 1.2), centre + V(0, 11.6, i * rz)).CanCollide = false
+					part(V(1, 0.8, 41), centre + V(i * rx, 11.7, 0)).CanCollide = false
 				else
 					poserPiece("arc", CFrame.new(centre + V(0, 12.7, i * rz)), V(rx * 2 / 25.2, 0.7, 1), d) -- son repère est en haut
 				end
@@ -3236,11 +3201,28 @@ return function(o)
 				end
 			end
 		end
+		if id ~= "backrooms" and maison.plan ~= "colonnes" then -- sous la galerie du grand salon : une colonnade, et de longs tapis derrière elle
+			for _, x in { -57, -42, -21, -10, 10 } do
+				local p = V(x, 1, 24)
+				local place = true
+				for _, g in genes do
+					place = place and not (g[3] and g[1].X < p.X + 2 and g[2].X > p.X - 2 and g[1].Z < p.Z + 2 and g[2].Z > p.Z - 2 and g[1].Y < 11 and g[2].Y > 1.5)
+				end
+				for _, q in place and (id == "manoir" and { { 1.5, 12, 6 }, { 2.3, 1.1, 0.55 }, { 2.5, 0.5, 1.2 }, { 2.2, 0.5, 10.6 }, { 2.9, 0.7, 11.1 } } or { { 1.9, 12, 6 }, { 2.7, 1.1, 0.55 }, { 2.6, 0.9, 11.2 } }) or {} do
+					local c = o.bloc(d, V(q[1], q[2], q[1]), p + V(0, q[3], 0), id == "manoir" and TRI.manoir.bois or C(96, 92, 100), id == "manoir" and M.Wood or M.Slate, "Colonne")
+					c.CastShadow = q[2] > 8
+				end
+				if place then
+					table.insert(genes, { p - V(1.3, 0, 1.3), p + V(1.3, 12, 1.3), true })
+				end
+			end
+		end
 		local total, tous, tousPans = 0, genes, pans
 		for _, y in { 1, 14 } do
-			for _, x in { -35, 0, 35 } do
-				for _, z in { -66.5, -31.5, 3.5, 38.5 } do -- le vrai milieu des pièces, dans la maison agrandie
-					local centre = V(x, y, z)
+			for _, x0 in { -28, 0, 28 } do
+				for _, z0 in { -42, -14, 14, 42 } do -- le vrai milieu des pièces, dans la maison agrandie
+					local centre = z0 == 42 and V(CONFIG.large(V(x0, 0, 0)).X, y, 35) or CONFIG.large(V(x0, y, z0)) -- la rangée de l'entrée ne s'étire que d'un côté
+					local x, z = centre.X, centre.Z
 					local genre = genres[tuile(centre)]
 					local motifs, n, murs = MURALES[id][genre or "salon"], 0, {}
 					if x == 0 then -- une pause toutes les trois pièces
@@ -3249,13 +3231,13 @@ return function(o)
 					genes, pans = {}, {} -- seulement ce qui est dans la pièce : tout relire figerait le serveur
 					for vers, L in { [genes] = tous, [pans] = tousPans } do
 						for _, g in L do
-							if g[1].X < x + 22 and g[2].X > x - 22 and g[1].Z < z + 22 and g[2].Z > z - 22 and g[1].Y < y + 14 and g[2].Y > y - 1 then
+							if g[1].X < x + 25 and g[2].X > x - 25 and g[1].Z < z + 25 and g[2].Z > z - 25 and g[1].Y < y + 14 and g[2].Y > y - 1 then
 								table.insert(vers, g)
 							end
 						end
 					end
 					if y > 13 then -- à l'étage, les pièces sont plus étroites : derrière leur mur, il n'y a que le toit
-						centre = V(math.sign(x) * 26, y, centre.Z)
+						centre = V(math.sign(x) * 31, y, centre.Z)
 					end
 					for k = 0, 3 do
 						local dehors = V(math.round(math.cos(k * math.pi / 2)), 0, math.round(math.sin(k * math.pi / 2))) -- vers le mur
@@ -3267,7 +3249,7 @@ return function(o)
 								if a.Y < p.Y and b.Y > p.Y + 3 then
 									local l = dehors.X ~= 0 and p.Z > a.Z and p.Z < b.Z or dehors.Z ~= 0 and p.X > a.X and p.X < b.X
 									local loin = l and math.min((a - p):Dot(dehors), (b - p):Dot(dehors))
-									if loin and loin > 5 and loin < 20 and (not mieux or loin < mieux) then
+									if loin and loin > 5 and loin < 24 and (not mieux or loin < mieux) then
 										mieux = loin
 									end
 								end
@@ -3308,8 +3290,8 @@ return function(o)
 						for i, m in murs do
 							do
 								local debut, loin
-								for u = -17, 17.5, 0.5 do
-									local l = u <= 17 and m[1](u)
+								for u = -20.5, 21, 0.5 do
+									local l = u <= 20.5 and m[1](u)
 									local bon = l and (not loin or math.abs(l - loin) < 0.2) and m[2](u, 0.5, l, boite)
 									if bon and not debut then
 										debut, loin = u, l
