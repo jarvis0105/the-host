@@ -38,8 +38,9 @@ def perso(fichier,nom,corps=False):
         n=o.name.split('.')[0]
         if n.startswith('Rep') and not n.startswith('RepOeil') or nom=='bouffon' and n in('Quart','Mi','Trois','Cri') or nom=='creature' and n in('Head','Quart','Trois','Cri'):o.hide_render=True;O.remove(o)
         elif n.startswith('RepOeil'):
-            o.data.materials.clear()
-            o.data.materials.append(mat((1,.12,.06),0,.5,7)) if nom=='cerf' else setattr(o,'hide_render',True)
+            o.hide_render=True
+            if nom=='cerf': # une braise ronde à la place du repère
+                p=sum((o.matrix_world@Vector(q) for q in o.bound_box),Vector())/8;bpy.ops.mesh.primitive_uv_sphere_add(radius=.05,location=p);bpy.context.object.data.materials.append(mat((1,.015,.01),0,.5,2.2))
     tete=next(o for o in O if o.name.split('.')[0] in(('Mi',) if nom=='creature' else('Head',)));c=[tete.matrix_world@Vector(q) for q in tete.bound_box];mil=sum(c,Vector())/8;ht=max(q.z for q in c)-min(q.z for q in c)
     bas=min((o.matrix_world@Vector(q)).z for o in O for q in o.bound_box);haut=max((o.matrix_world@Vector(q)).z for o in O for q in o.bound_box);print(nom,'tete',tuple(mil),ht,'corps',bas,haut,[o.name for o in O][:40])
     d={'cerf':1.15,'bouffon':1.0,'creature':1.5}.get(nom,1)
