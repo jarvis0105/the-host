@@ -37,8 +37,10 @@ def mat(c,neon,m='',axe=0,trav=1):
 import os
 IMAGES={};D0=globals().get('D') or os.path.dirname(os.path.abspath(sys.argv[0] if not globals().get('__file__') else __file__))
 FACES={'Front':((0,0,-1),(-1,0,0),(0,1,0)),'Back':((0,0,1),(1,0,0),(0,1,0)),'Left':((-1,0,0),(0,0,1),(0,1,0)),'Right':((1,0,0),(0,0,-1),(0,1,0)),'Top':((0,1,0),(1,0,0),(0,0,-1)),'Bottom':((0,-1,0),(1,0,0),(0,0,1))}
+import re as _re
+TOILES={n:D0+'/../modeles/tableaux/'+k+'.jpg' for k,n in _re.findall(r'(\w+) = \{ (\d{9,}), [\d.]+[^}]*\}',open(D0+'/../Config.luau',encoding='utf-8').read())} if os.path.exists(D0+'/../Config.luau') else {} # les tableaux de la maison
 def motif(p,t,ou):
-    face,num,c,tu,tv,tr,dec,zi=(*t,0,1)[:8];f=D0+'/textures/'+num+'.png'
+    face,num,c,tu,tv,tr,dec,zi=(*t,0,1)[:8];f=TOILES.get(num) or D0+'/textures/'+num+'.png'
     if VITE or not ee or not os.path.exists(f) or p['f']!='Block' or p['w']:return
     k=(num,tuple(round(v,2) for v in c),round(tr,2))
     if k not in IMAGES:

@@ -1,5 +1,5 @@
 // Joue de vraies manches de Maison.server.luau avec de faux joueurs et une fausse horloge : capture + réinitialisation, triche, entraînement.
-import fs from "fs";import*as M from"./monde.mjs";
+import fs from "fs";import*as M from"./monde.mjs";const strict=process.env.STRICT?await import("./strict.mjs"):null; // STRICT=1 : note aussi tout ce que Roblox refuserait
 M.modeles();let s=fs.readFileSync((process.argv[2]||M.D)+"Maison.server.luau","utf8");
 s=s.slice(0,s.lastIndexOf("while true do"));
 s=s.replace("local function changerTenue(joueur, voulue)\n","local function changerTenue(joueur, voulue)\n\tif true then return end -- habillage non simulé\n");
@@ -33,3 +33,4 @@ const tot=new M.Inst("Player");tot.ecrit("Name","Eve");tot.ecrit("DisplayName","
 let sc=fs.readFileSync("scenario.luau","utf8").split(/^(?=---- \d+\.)/m);const voulu=(process.env.PARTIES||"").split(" ").filter(Boolean);if(voulu.length)sc=sc.filter((x,i)=>!i||voulu.includes(x.slice(5).split(".")[0]));
 s+="\n;(function()\n"+sc.join("")+"\nend)()\n";
 try{M.charger("Maison",s,M.scr)}catch(e){console.log("ECHEC",e.message.slice(0,400),(e.stack||"").split("\n").slice(1,4).join("\n"));process.exitCode=1}
+if(strict){for(const k of strict.fautes.keys())if(/PartyId|Humanoid.Vers/.test(k))strict.fautes.delete(k);strict.bilan()} // ces deux-là viennent du scénario, pas du jeu

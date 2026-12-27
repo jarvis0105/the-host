@@ -1,10 +1,10 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 23 décembre 2026. À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 27 décembre 2026 (version 80.1). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
-- **Le jeu :** horreur-comédie à plusieurs. Un cerf chasseur contre un à quatre ratons voleurs, tous joués par de vraies personnes.
+- **Le jeu :** horreur-comédie à plusieurs. Un chasseur contre une bande de ratons voleurs ; l'ordinateur complète quand on est peu. **Les ratons tiennent jusqu'à 0:00, deux à quatre minutes selon le nombre de joueurs, et sortent le plus de butin possible** (étapes 84 et 85 ; les étapes d'avant décrivent parfois d'anciennes règles).
 - **Le modèle économique :** cosmétiques et pièces. Rien de payant ne doit rendre plus fort.
 - **Le niveau visé :** « un vrai jeu », détaillé et beau, qui reste fluide sur PC et sur téléphone.
 
@@ -93,149 +93,61 @@
 81. « Supprime les traînées et "appuie sur JOUER", et les maps sont toujours assez répétitives », puis « fais une refonte des jumpscares » avec deux planches de lui, le 25 et le 26 décembre 2026 (version 75, en ligne le 26 décembre 2026 avec la 76). *Traînées* : retirées, leur prix rendu en pièces une fois (`C.Rendus`, `Economie.luau`) ; **ne pas les remettre**. Le bandeau du hub ne s'affiche que s'il a quelque chose à dire. *Lieux* ([images](apercus/lieux-75.jpg)) : la vraie cause était que les trois lieux avaient le même rectangle, le même axe et ne changeaient pas d'une partie à l'autre. **Trois architectures par lieu, tirées au sort** (`PLANS`, `BATIR`, `trouer` dans `Salon.luau`, `CONFIG.Plans`). Entrée, escaliers et grand salon restent à la même place. *Jumpscares* ([images](apercus/jumpscares-76.jpg)) : **les petites scènes absurdes et la vignette sur fond noir sont remplacées** par quatre temps dans un vrai couloir éclairé (`UI.jumpscare`, `UI.PEURS`, `Interface.luau`). Sa planche montre un clown à dents : le Bouffon garde son masque sans dents, comme demandé avant.
 82. Seconde planche de jumpscares, « supprime le message repéré, c'est faux », et un article de Numerama sur les Backrooms, le 26 décembre 2026 (version 76, en ligne le 26 décembre 2026). *« Repéré ! »* s'affichait dès qu'un bruit portait jusqu'au chasseur, même endormi : retiré, ainsi que « On t'entend » pendant la course ; **ne rien affirmer que le jeu ne sait pas**. *Jumpscares* ([images](apercus/jumpscares-76.jpg)) : couloir de soixante studs avec des portes, mains nues tendues, tête penchée d'environ 15° à la fin (sa planche ; **remplace « droit » de l'étape 55**, le visage reste de face), échos transparents de la tête pour imiter un flou vers les bords. *Lieux qui se dérèglent* ([images](apercus/derives-76.jpg)) : labyrinthe qui se refait dans le dos, bassins qui débordent, porte de trop, erreurs de construction (`Derives` dans `Config.luau`, `S.deriver` et `S.clocher` dans `Salon.luau`).
 83. « Le jumpscare passe pas tout le temps », le 26 décembre 2026, sur la version 76.1 en ligne (version 77, en ligne le 26 décembre 2026). Pas reproduit dans Roblox ; quatre causes trouvées dans le code et corrigées. *Corps en morceaux* : la place a `StreamingEnabled`, donc le chasseur peut arriver incomplet chez le joueur, et la scène s'annulait sans rien dire ; `UI.entier` le vérifie, sinon le portrait du chasseur du lieu joue. *Visages qui crient* : invisibles toute la partie, donc sans doute pas téléchargés quand ils doivent surgir ; `UI.precharger`, puis une répétition de quatre images dans le noir. *Fin de partie* : à l'élimination, le bilan arrivait avant la fin de l'écran. *Erreur* : `UI.surgir` montre l'illustration avec le cri si la scène rate, et l'écrit dans la console (« Jumpscare de secours »). Pas de jumpscare quand le temps s'écoule ni quand la cage expire : c'est voulu, à lui de dire s'il en veut un.
-84. Nouvelle Créature, les 26 et 27 décembre 2026 (**essai, pas dans le jeu**, [images](apercus/creature-essai.jpg)), d'après ses images, deux vidéos d'un autre jeu et six critiques de sa part : pâle, musclée, d'un seul tenant, sans pantalon, visage à vif, dents, langue et bave. **Rouge au visage seulement** (essayé sur le corps, refusé). Deux niveaux de détail : `modeles/essais/creature.glb` (format du jeu, 71 000 triangles : corps sombre et lisse, visage et mains clairs, le rouge ne vient qu'avec le cri) et `creature_ecorchee_cri.glb` (gros plan, pour les images). **Le bassin doit rester lisse, même en ombre chinoise.** Scripts : `outils/sculpture/creature_ecorchee*.py`. Pour la mettre dans le jeu : copier `creature.*` dans `modeles/monstres`, recopier `modeles/essais/stature.txt` dans `Catalogue.luau`, recadrer `UI.GUEULES` si besoin, envoyer sur Roblox. `test_gestes.mjs` compte 6 pas au lieu de 7 (jambes plus longues) ; un corps sans vêtement peut gêner la modération ; la lumière des Backrooms est à assombrir pour retrouver l'effet des images. *Course* ([images](apercus/creature-course.jpg)), refaite sur sa critique : buste à 40°, bras dans l'axe (un qui attrape, l'autre derrière), épaules tordues à l'inverse du bassin, tête penchée de 13° ; c'est `POSES['chasse']`, **une pose du modèle, pas l'animation du jeu**. Il veut ensuite la même chose pour le cerf et le Bouffon. C'est la dernière étape faite.
+84. « Teste tout le jeu, note, regarde ce qu'il manque, améliore », puis « enlève la marche discrète » et « enlève le sommeil », avec deux images d'un autre jeu pour l'écran du hall, le 26 décembre 2026 (version 78, en ligne avec la 79). Note de la 77.1 : 10/20, chiffres et raisons dans le [bilan](BILAN.md). **Le jeu change de règle** : tenir trois minutes avec le plus de butin (`Duree`, `P.fuir`). **Plus de quota, de sommeil, de marche discrète, de cage ni de copain à relever : ne pas les remettre.** Le chasseur part au bout de 12 s (`P.debuter`) ; la dernière minute, il sent où l'on est (`Flaire`). *Pris* : jumpscare, sa voix (« I'm so sorry », **dite, jamais écrite**, `Paroles`), puis se relever une fois ou regarder (`UI.prise`, `relever`). *Plongeon* au second saut (`P.plonger`, `UI.plonger`) ; cachettes et abri des camionnettes limités. *Hub* : une seule grande salle de manoir ([images](apercus/hall-78.jpg), `place` dans `Hub.luau`) ; vote, parties enchaînées, vraie chance d'être le chasseur ([écrans](apercus/ecrans-78.jpg)). *Pièces* : une scène au milieu de chacune ([images](apercus/pieces-78.jpg), `SCENES` dans `Salon.luau`), vraies armures au château, **plus rien du Chevalier démoniaque** (sa demande). *Difficulté* mesurée sur des parties simulées (`outils/jouer.sh`). *Contrôles* : une matière inexistante aurait planté le serveur sans qu'aucun test le voie ; `verif.mjs` vérifie désormais chaque valeur d'Enum, `STRICT=1` le reste. **Le nom ne dit plus vrai : proposition faite, à lui de choisir.**
+85. « Enlève la map et les joueurs, une interface plus moderne, plus d'écran Il t'a eu ni victoire, plus de bouton play, des voix à la mort de chacun, une partie possible à peu, une durée selon le nombre de joueurs », puis « enlève la lampe », puis des mises à mort, le 26 décembre 2026 (version 79, en ligne le 26 décembre 2026, version 65 chez Roblox, [écrans](apercus/ecrans-79.jpg), [mises à mort](apercus/morts-79.jpg)). *Interface* : cartes sombres et Montserrat, **remplace le dossier du casse de l'étape 79 : ni papier, ni ruban, ni surligneur**. *En partie* : ni plan, ni liste. *Prise* : jumpscare, mise à mort, voix, puis on se relève tout seul (`reprendre`) ; l'écran du joueur dit « vu » au serveur, qui n'attend plus pour rien. *Fin* : petite carte (`UI.resultat`). *Durée* : `Durees`, le dernier tiers en alarme. *Copains de l'ordinateur* (`Complices`, `P.piloterComplice`) jusqu'à trois ratons ; seul, on peut être le chasseur ; **deux choix faits à sa place, à lui de les confirmer**. *Lampe* : retirée, lieux éclaircis. *Mises à mort* (`UI.MORTS`, `Mises`, `DEHORS.achever`) : tête et colonne, lancer, dévorer, vues des trois côtés ; **sans chair ni sang**, parce que Roblox réserve la violence réaliste aux plus de 18 ans, et qu'il faut les avoir pour la publier. *Sons* : seize cris de ratons, une voix de départ par chasseur, sept bruits calculés.
+86. « Au lieu des tableaux creepy, La Nuit étoilée, Courbet, Dante et Virgile, des wanted ; Matejko, La Nuit étoilée et le Chevalier aux fleurs au château ; Backrooms quasi vierges ; enlève les rôles », puis deux vidéos (*The Bleak*) pour les effets, puis « améliore les cadres, ne rogne pas, un seul wanted », le 26 et le 27 décembre 2026 (version 80.1, en ligne le 27 décembre 2026, [tableaux](apercus/tableaux-80.jpg), [effets](apercus/effets-80.jpg)). *Tableaux* : `Tableaux`, `Murs`, `S.accrocher` ; peintures entières. **Roblox interdit la nudité sans exception pour l'art** : *Dante et Virgile* et *Le Chevalier aux fleurs* sont drapés par `draper.py`, ne jamais envoyer les originaux. Portraits hantés et scènes en 3D retirés. *Cadres* : dix modèles, deux par toile, tirés selon la taille ([images](apercus/cadres-80.jpg), `cadres.py`, lot `Cadres3D`). *Rôles* : Costaud, Ombre, Cerveau et Chaos n'existent plus ; un seul corps (`RATON`, `Maison`), sac de quatre places, `Classe` ne choisit plus que la voix. Les quatre corps restent pour les habitants du hall. *Backrooms* : `NU` dans `S.vider`, plus de classeurs, cadres vides, cartons, repères ni voitures. *Effets* : `UI.eclater`, `UI.poussiere`, `UI.impact`, `UI.fracas`, `UI.GICLEES`, faisceaux sous les lampes (`recenserLampes`). La mue du monstre au départ n'a pas été reprise : c'est la signature de l'autre jeu.
+87. Nouvelle Créature, les 26 et 27 décembre 2026 (**essai, pas dans le jeu**, [images](apercus/creature-essai.jpg)), d'après ses images, deux vidéos d'un autre jeu et six critiques de sa part : pâle, musclée, d'un seul tenant, sans pantalon, visage à vif, dents, langue et bave. **Rouge au visage seulement** (essayé sur le corps, refusé). Deux niveaux de détail : `modeles/essais/creature.glb` (format du jeu, 71 000 triangles : corps sombre et lisse, visage et mains clairs, le rouge ne vient qu'avec le cri) et `creature_ecorchee_cri.glb` (gros plan, pour les images). **Le bassin doit rester lisse, même en ombre chinoise.** Scripts : `outils/sculpture/creature_ecorchee*.py`. Pour la mettre dans le jeu : copier `creature.*` dans `modeles/monstres`, recopier `modeles/essais/stature.txt` dans `Catalogue.luau`, recadrer `UI.GUEULES` si besoin, envoyer sur Roblox. `test_gestes.mjs` compte 6 pas au lieu de 7 (jambes plus longues) ; un corps sans vêtement peut gêner la modération ; la lumière des Backrooms est à assombrir pour retrouver l'effet des images. *Course* ([images](apercus/creature-course.jpg)), refaite sur sa critique : buste à 40°, bras dans l'axe (un qui attrape, l'autre derrière), épaules tordues à l'inverse du bassin, tête penchée de 13° ; c'est `POSES['chasse']`, **une pose du modèle, pas l'animation du jeu**. Il veut ensuite la même chose pour le cerf et le Bouffon. C'est la dernière étape faite.
 
 ## Audit
 
-Notes et avis du 23 décembre 2026 (à modifier, à supprimer, à ajouter) : [BILAN.md](BILAN.md).
+Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 
 ### Ce qui est solide
-- **Boucle complète :** vol, transport, dépôt, mise à terre, capture, cage, sauvetage, résultats. Une manche dure 6 minutes.
-- **Jouable seul :** après 18 s d'attente, la partie part avec un cerf joué par l'ordinateur.
+- **Boucle complète :** vote, douze secondes d'avance, vol, livraison, capture, relève ou spectateur, fuite, résultat, partie suivante. Une partie dure de deux à quatre minutes.
+- **Jouable seul :** raton avec deux copains de l'ordinateur, ou chasseur contre trois. La partie part cinq secondes après qu'on a fermé sa fenêtre.
 - **Le serveur décide de tout :** butin, coups, captures, gains, achats, quêtes.
 - **Sauvegarde :** réparée à l'étape 17, **vérifiée en ligne par le créateur le 24 décembre 2026** (version 56). Un seul serveur à la fois tient la fiche d'un joueur, donc ni perte ni doublon de pièces.
 - **Achats :** rien n'est donné avant la confirmation de Roblox et l'écriture de la fiche.
-- **Contenu :** 5 capacités par chasseur, 3 chasseurs, 3 lieux à trois architectures, avec chacun son gros lot (deux au manoir), 4 classes de ratons, 7 contrats, 148 articles dont 6 en réserve, 3 titres, 6 points de talent et 4 outils à gagner, 7 rangs, 8 succès, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
+- **Contenu :** 5 capacités par chasseur, 3 chasseurs, 3 lieux à trois architectures, avec chacun son gros lot (deux au manoir), 7 contrats, 148 articles dont 6 en réserve, 3 titres, 6 points de talent et 4 outils à gagner, 7 rangs, 8 succès, cadeau quotidien, 3 quêtes par jour, codes, classement, salons privés, chat vocal.
 - **Vérification :** les contrôles automatiques passent (syntaxe, manches, achats et quêtes, écrans, effets, gestes, construction), et la place contient bien les 12 scripts de ce dossier. Le cerf bot a joué une partie simulée : il entend, vient, frappe et capture.
 
 ### Ce qui n'a jamais été vérifié
-**Confirmé en ligne par le créateur le 24 décembre 2026, version 56 :** la sauvegarde des pièces ; une arme du rayon « Chasseur » en main pendant un coup et les quatre cris ; le hub et le manoir fluides sur téléphone. Ces points sont à retirer des listes qui suivent. Le château et les Backrooms sur téléphone ne sont pas encore confirmés.
+**Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-Le 22 décembre 2026, premier essai dans Studio : le serveur plantait au démarrage (`Lighting.LightingStyle` est interdit aux scripts, il se règle dans la place) et n'accueillait pas un joueur arrivé pendant la construction. Corrigé, puis le créateur a joué une première fois ; ses remarques sont l'étape 7. **Rien depuis l'étape 7, sauf la fluidité de l'étape 12, n'est confirmé dans Roblox** (une partie jouée le 23 décembre, sur une version inconnue ; le créateur trouve la maison différente des images) : les images du dossier `apercus` sont calculées en dehors du jeu. À regarder en premier :
-- la marche des ratons, qui se faisait à quatre pattes ;
-- le cerf bot dans les portes, les escaliers et la cave : son chemin dépend de Roblox, le simulateur ne le teste pas ;
-- le départ des camionnettes, le col taillé dans la colline et le film de fin (cinq plans, réglés dans `fuite`, `Client.client.luau`) ;
-- les pas du cerf (rythme et volume), le roulis de la vue pendant une secousse, la force de l'éclair, et si le tonnerre s'entend ;
-- le jumpscare (cadrage, volume du cri, durée) et l'écran de défaite avec le cerf dans l'ombre ;
-- les flammes du hub (des particules, invisibles dans les aperçus) et les nouveaux sons.
-
-De l'étape 82 : le couloir de trop (téléportation, contrôle des triches), l'eau sur téléphone, les murs qui bougent et le chemin du bot, les échos de la tête (deux morceaux transparents).
-
-De l'étape 81 : **le jumpscare en vrai** (force des lumières, flou, fluidité sur téléphone, retour de la caméra), le bot dans les six nouvelles architectures (rampe de la ruine, allées de la bibliothèque, rayonnages), l'équilibre de la brèche, la fluidité de la bibliothèque.
-
-De l'étape 80 : la lisibilité des mots sans fond dans un lieu clair, et sur un petit téléphone.
-
-De l'étape 79 : **la portée du contact** (4,6 studs : trop, pas assez ?), les matières des menus (en attente de modération à l'envoi), la largeur des étiquettes, les photos penchées de JOUER, tout l'affichage sur téléphone.
-
-De l'étape 78 : les rangées de poil pendant la course, la fluidité à quatre ratons sur téléphone.
-
-De l'étape 77 : l'équilibre sans aucune défense, les trois sons du cerf (jamais écoutés), les pattes et la lampe à l'écran, l'effroi.
-
-De l'étape 76 : **la marche des quatre corps** (escaliers, virages, demi-tours du bot), la course à quatre pattes dans les portes, les coins et l'escalier de la cave (le seul des Backrooms), les manies pendant ses pauses, le jumpscare de la nouvelle Créature.
-
-De l'étape 75 : la marche du cerf et ses sabots, tous les sons fabriqués (jamais écoutés), les planches de particules, la berceuse en vraie partie (le chasseur arrive-t-il jusqu'à elle ?), la fluidité des cours et des bassins sur téléphone, la fuite en entier.
-
-De l'étape 74 : les matières du hub dans la vraie lumière.
-
-De l'étape 73 : les ratons sous tous les angles, les mains en première personne, raton et chasseur.
-
-De l'étape 70 : l'équilibre de la fuite (un sac plein à +10 % va un peu plus vite que le bot, tant que le souffle tient, environ 4 s), la force des tremblements, la lueur au travers des murs.
-
-De l'étape 69 : les expressions vues à plusieurs (déclenchement, lisibilité dans le noir).
-
-De l'étape 68 : les costumes sur un raton qui court et qui danse (épaules, taille), les vignettes de la boutique sur téléphone.
-
-De l'étape 67 : épaules, coudes et taille pendant la course et les danses.
-
-De l'étape 65 : **les ratons sculptés** (le lot charge-t-il ? sinon cubes et avertissement dans la console F9), les plis aux coudes et aux genoux pendant la course, la fluidité à quatre ratons et dans la boutique sur téléphone, les pattes autour de ce qu'elles tiennent.
-
-De l'étape 64 : le Bouffon endormi, en Pantin et en marche ; les arcs de bruit (assez visibles, pas gênants ?) ; les pièges du Bouffon et de la Créature.
-
-De l'étape 59 à 63 (version 59) : la course à bascule au doigt, la roue sur téléphone et à la manette, la souris rendue par la roue en première personne, les signaux à travers les murs, les compagnons qui volent dans les portes, la fluidité avec cinq traînées à la fois.
-
-De l'étape 62 : les skins en jeu (grandes pièces sur la tête dans les portes et les cachettes, queue de l'écureuil).
-
-De l'étape 60 : les traces de pas.
-
-De l'étape 59 : **le sommeil** d'abord (assez de temps pour voler ? trop facile en silence total ?), son retour au lit par son chemin Roblox, l'anglais dans les plus petites cases, les parties à plusieurs avec un joueur qui dort 25 s.
-
-De l'étape 58 : les illustrations (modération de Roblox en cours à l'envoi, netteté en plein écran, cadrage sur téléphone), les matières du hub et sa fluidité, les nouveaux ordres admin.
-
-De l'étape 57 : les musiques et sons de fin (choisis sur leur nom et leurs mesures, jamais écoutés), le raton de face à la fête.
-
-De l'étape 54 : la teinte des camionnettes (sinon elles restent crème), la fluidité du manoir sur téléphone, le film de fin avec les nouvelles camionnettes.
-
-De l'étape 53 : le hall avec ses objets (le vitrail et les bannières sont-ils assez éclairés ?), le court instant où les cubes se voient avant que le lot arrive.
-
-De l'étape 50 : la Créature en marche et en course, ses bras longs dans les portes, ses yeux dans le noir.
-
-De l'étape 49 : le chasseur dans le labyrinthe et sur les tribunes (son chemin dépend de Roblox), une chute depuis une tribune, la lumière de la nef, l'équilibre (moins de tiroirs, plus de vue d'ensemble au château).
-
-De l'étape 48 : les scènes de jumpscare en vrai (rythme, sons choisis sur leur nom, jamais écoutés, lumière d'en dessous), le cerf à genoux dans sa cage, le nouveau pelage.
-
-De l'étape 47 : l'allure du bot en vrai (trop lent, pas assez ?), ses virages coupés près des escaliers, ses sorties par les portes, l'équilibre au dernier rang.
-
-De l'étape 46 : les grelots et le cri (choisis sur leur nom, jamais écoutés), six armures au château sur téléphone ; le bouffon sans yeux lumineux est-il visible dans le noir ?
-
-De l'étape 43 : **les pivots du visage** (paupières et oreilles à leur place après l'import), le passage d'un visage à l'autre de SCP-096, sa taille sous les portes (8,3 studs), la brillance humide autour des yeux et de la gueule.
-
-De l'étape 33 : **les neuf modèles et les huit tableaux**, envoyés et approuvés le 24 décembre 2026 mais jamais vus en jeu, puis les larmes, le jumpscare en vrai (la lumière d'une vignette Roblox n'est pas celle de la planche), le bot au niveau 1 et au niveau 10, son chemin entre les nouvelles cloisons, le poids des trois têtes par chasseur sur téléphone (35 600 à 39 400 triangles, deux têtes cachées), la netteté des tableaux.
-
-De l'étape 32 : **les corps articulés** d'abord (marche, course, queue, pieds au sol), la caméra quand on est à terre, les effets à la fête, les faces qui scintillaient.
-
-De l'étape 28 : **le bonus entre amis** (Roblox doit répondre qui est ami avec qui ; le simulateur fait semblant), le poids du grand toit du chalet et ce que voit la caméra dessous, les meubles de chaque lieu à hauteur de raton, les capes pendant la course.
-
-De l'étape 27 : **la brume et le grain** d'abord (trop forts ou trop faibles, sur téléphone surtout), les teintes par lieu, les textures posées l'une sur l'autre (`ZIndex`), le poids des textures en mémoire, le clignotement des néons.
-
-De l'étape 26 : **l'arrivée dans le hall** d'abord (la caméra sous les lustres, le seuil entre le hall et la décharge, la montée de l'escalier, si un nouveau trouve la sortie tout seul), la fluidité du hub, plus lourd d'environ 1 260 pièces, et le tremblement des bougies.
-
-De l'étape 25 : la noirceur du manoir (la lumière ambiante a baissé), la hache sculptée vue par le cerf, les trois démarches, les piliers et armoires des Backrooms sur le chemin du bot.
-
-De l'étape 24 : **l'envoi des modèles** d'abord (jamais essayé : rien ne garantit que Roblox garde le nom des pièces, sinon `C.charger` les refuse et les cubes restent), puis les plis aux articulations pendant la course, la taille du cerf sous les portes (9 studs avec la ramure), la place de la hache dans la main, la fluidité des trois chasseurs sur téléphone, la noirceur des bords sur un petit écran, et tous les sons de `Frayeurs`, choisis à la mesure et jamais écoutés en jeu.
-
-De l'étape 23 : **le gros lot à plusieurs** d'abord (le porter dans les portes et l'escalier de la terrasse, la gêne pour la vue quand on est seul, l'écart de 12 studs avec une mauvaise connexion), la fluidité du château, les visages vus de près, le dosage du sifflement de la hache.
-
-De l'étape 22 : **la rue à l'arrivée** d'abord, puis la fluidité sous la pluie (sinon « Détails d'ambiance : Non »), le dosage des sons (réglé sur le niveau mesuré des fichiers, jamais écouté en jeu), la force des rais de lune et de l'éclair, le balancement des lustres, le retard de la lampe.
-
-De l'étape 21 : **s'agripper** d'abord (la prise, le passage du rebord, les endroits où on ne devrait pas monter), les compagnons dans les portes et les escaliers, le film de fin dans un véhicule sans toit, la fluidité de la boutique sur téléphone (21 chapeaux en 3D d'un coup), les capes pendant la course.
-
-De l'étape 20 : la lisibilité de l'aide en pleine action, l'équilibre des contrats (surtout « Livraison express » et « Maison vidée »), le rang gardé après avoir quitté.
-
-De l'étape 19 : le bot en vrai (vitesse, cône de vue, recherche, virages du Chevalier) ; Roblox calcule son chemin, le simulateur non.
-
-De l'étape 18 : la charge en ligne droite (`LinearVelocity`) et ses arrêts contre les murs, la Créature sous les portes, la pose de statue du Chevalier à côté des vraies armures, la lumière des deux lieux, le rythme des néons.
-
-De l'étape 16 : les démarches et les emotes en mouvement, les costumes sur les quatre classes, le sac acheté du Costaud, les titres au-dessus des têtes.
-
-De l'étape 15 : la force des saccades (et que la visée ne dérive pas), la lueur à travers les murs, la lisibilité des tuiles, les poses des personnages dans les trois scènes de fin, et surtout la place des boutons du téléphone autour du vrai bouton de saut (calculée d'après les tailles de Roblox).
-
-De l'étape 14 : l'arrivée dans la rue, la porte d'entrée qui s'ouvre, les murs invisibles de la rue.
-
-De l'étape 13 : la luminosité, les contours de la lampe, le complice à la cave, les mèches pendant les animations.
-
-De l'étape 12 : les danses et les larmes, la montée du mirador, la durée réelle d'une partie, le son de la cloche.
-
-Restent aussi à voir : la manette, une partie à plusieurs, la voix.
+1. **Les versions 78 et 79** : le départ tout seul après le vote, le jumpscare suivi de la mise à mort (cadrage, durée, bruits), la relève automatique, le plongeon (force, plafonds bas, escaliers), les copains de l'ordinateur (portes, escaliers, labyrinthe), le spectateur, la luminosité sans lampe, les menus sur téléphone, les voix (en modération à l'envoi), le hall, le klaxon des camionnettes.
+2. **Le bot** : son chemin est calculé par Roblox. Allure aux niveaux 1 et 10, portes, escaliers, rampe de la ruine, tribunes, rayonnages, labyrinthe qui bouge ; charge contre les murs.
+3. **Le jumpscare** : force des lumières, flou, échos de la tête, retour de la caméra, fluidité sur téléphone, durée.
+4. **Les chasseurs** : marche (escaliers, virages, demi-tours), la Créature à quatre pattes dans les portes, visages et pivots, Bouffon en Pantin, arme en main, larmes, skins.
+5. **Les ratons** : plis des membres en course, costumes et capes en mouvement, mains en première personne, compagnons dans les portes, s'agripper, expressions dans le noir.
+6. **À plusieurs** : gros lot porté à deux (portes, mauvaise connexion), bonus entre amis, signaux, salons privés, voix, film et fête de fin.
+7. **Les lieux** : luminosité, brume et grain, bassins, porte de trop, faces qui scintillent, tableaux ; fluidité du château, des Backrooms et de la pluie sur téléphone.
+8. **Les sons** : pas, sabots, grelots, cris, sons du cerf, boîte à musique, musiques de fin. Choisis sur leur nom ou calculés.
+9. **L'affichage** : HUD sur un décor clair et sur un petit téléphone, boutons autour du saut, vignettes 3D de la boutique, anglais dans les plus petites cases, manette.
+10. **Les illustrations et matières envoyées** : un avertissement dans la console (F9) dit ce qui n'a pas chargé.
 
 ### Risques, du plus grave au moins grave
 | # | Risque | Détail |
 |---|---|---|
-| 1 | **Fluidité** | Maison : environ 8 200 pièces et 81 lampes. Hub : environ 6 220 pièces et 31 lampes depuis le hall de l'étape 26 (4 800 et 25 avant). À l'étape 12 : 6 300 et 78, 3 700 et 23, fluide chez le créateur ; l'étape 13 n'est pas mesurée. Depuis l'étape 22, la rue et le jardin s'affichent aussi en partie : environ 1 140 pièces et 11 lampes de plus. À l'étape 23, le plus lourd est le château : environ 9 040 pièces et 71 lampes, contre 8 910 et 67 avant (Backrooms : 6 980 et 83). À l'étape 24 : manoir 8 680 pièces, château 9 560 et 76 lampes, Backrooms 6 750 et 88. À l'étape 25, un peu plus lourd en pièces : manoir 8 820 et 86, château 9 700 et 89, Backrooms 6 880 et 91 (corps et départ du convoi compris) ; mais moins d'ombres : 1 755 pièces en projettent au manoir au lieu de 2 097, 1 774 au château au lieu de 2 710. À l'étape 28 : manoir inchangé, chalet environ 8 810 pièces, abandonnée 8 980, château 9 450, Backrooms 6 400. À l'étape 27, mêmes pièces mais environ 890 textures de plus ou changées dans les Backrooms : à surveiller sur téléphone. Chaque chasseur sculpté compte 35 600 à 39 400 triangles en 17 ou 18 pièces, dont deux têtes sur trois cachées, avec une texture de 2 048 pixels. |
-| 2 | **Le bot** | Depuis l'étape 33, son niveau suit celui des joueurs ; ce qui suit date d'avant et vaut à peu près pour un niveau 7. Réglé sur le preset de l'étape 19, jamais joué. Calculé en ligne droite, sans obstacle, repéré à 25 studs : sac vide, il touche après environ 190 studs (7 pièces) ; sac plein, 110 (4 pièces). Seul contre lui, un complice ouvre la cage une fois ; la deuxième capture finit la partie. S'il est trop dur : `poursuite` d'abord. Un raton au dernier rang, tous ses points en vitesse et en dos, haltère à la ceinture, reste rattrapé sac plein, mais de très peu (21,4 studs/s contre 21,6) ; avec un ou deux objets, il sème le bot. |
+| 1 | **Fluidité** | Pièces visibles à la version 78 : hall environ 1 060 (6 220 avant), manoir 4 100, château 3 700, Backrooms 2 040 ; de 63 à 72 lampes par lieu. Objets sculptés : environ 405 000 triangles au manoir, 325 000 au château, 130 000 aux Backrooms. Un chasseur : 41 000 à 60 000, avec ses têtes cachées. À surveiller sur téléphone. |
+| 2 | **Le bot** | Réglé sur des parties simulées (étape 84), jamais dans Roblox. Avec les copains de l'ordinateur : un débutant seul tient 62 % du temps au niveau 1 et un bon joueur 96 % au niveau 4 (version 80, 24 parties chacun) ; à la 79, un bon joueur 62 % au niveau 10, deux débutants 83 % au niveau 2. Un copain sur deux environ se fait prendre, et ils emportent un quart du butin. S'il est trop dur ou trop mou : `poursuite`, puis `ouie` et `vue` dans `BotCerf`. **Moins de 24 parties simulées par réglage ne veut rien dire** : 16 parties donnaient 44 %, 12 autres 92 %. |
 | 3 | **Aide jamais vue par un débutant** | Dix phrases, au bon moment, une fois par compte (étape 20). À vérifier avec quelqu'un qui n'a jamais joué : comprend-il sans qu'on lui parle ? |
-| 4 | **Équilibre non testé** | Le cerf ne sent plus les ratons cachés, et un raton discret seulement à moins de 14 studs. Si c'est trop dur pour lui : `PorteeDiscret` dans `Config.luau`. |
-| 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus. |
-| 6 | **Objets utiles en Robux** | Les boules puantes et les fromages s'achètent aussi en pièces, mais ils aident en partie. À surveiller. |
+| 4 | **Équilibre à plusieurs** | Jamais joué. Un joueur chasseur n'est pas l'ordinateur : `DelaiProprio`, `Durees`, `Releves`, `Complices`. |
+| 5 | **Luminosité** | L'éclairage « Realistic » de Roblox peut être plus sombre ou plus clair que les aperçus, et il n'y a plus de lampe pour compenser : `Ambiances`. |
+| 6 | **Objets utiles en Robux** | Chaussettes, boisson, flacon de sels (une relève de plus) et café s'achètent en pièces, donc indirectement en Robux, et ils aident en partie. À surveiller. |
 | 7 | **Triche** | Les téléportations et la vitesse sont contrôlées, pas la traversée des murs, ni la durée d'appui sur E, ni la portée des invites à 10 studs près. |
-| 8 | **Script presque plein** | `Maison.server.luau` : environ 197 000 caractères sur 200 000. `Client.client.luau` : environ 194 300 ; `Hub.luau` : environ 194 600. `Partie.luau` : environ 174 000 depuis l'étape 36. `Catalogue.luau` : environ 198 400  presque plein. Il reste de la place dans `Economie.luau`, `Salon.luau` (serveur) et `Interface.luau`, `Menu.client.luau` (joueur) ; pour un gros ajout côté serveur, y déplacer d'abord un morceau de `Partie.luau`. Sortir du code avant d'en ajouter. |
+| 8 | **Scripts presque pleins** | Limite de Roblox : 200 000 caractères. `Maison.server.luau` 194 200, `Catalogue.luau` 191 700, `Client.client.luau` 183 400, `Partie.luau` 181 300, `Interface.luau` 172 600, `Salon.luau` 164 100, `Config.luau` 155 900. De la place dans `Hub.luau` (134 000), `Menu.client.luau`, `Hud.client.luau` et `Economie.luau`. `Maison` et `Client` ont aussi presque leurs 200 variables : accrocher les nouvelles fonctions à une table (`DEHORS`, `EFFETS`). |
 
 ## Décisions à respecter
 
 **Jeu**
 - Le cerf est d'abord un vrai joueur. L'ordinateur le joue quand un raton est seul, et dans 30 % des parties à plusieurs si personne ne demande le rôle (décision du 22 décembre 2026, qui remplace « jamais une IA »). Ses cinq capacités restent.
-- Le butin se charge dans des camionnettes. Dès qu'un raton y dépose quelque chose, le véhicule file vers l'horizon, un raton au volant ; à la dernière livraison, tout le convoi part.
-- **Ratons sans défense : confirmé par le créateur le 25 décembre 2026.** Si c'est trop dur, régler le bot ou le sommeil, sans leur rendre d'arme.
-- Quatre ratons au plus : les cages, les quotas et l'équilibre sont prévus pour ce nombre.
+- Le butin se charge dans des camionnettes. Dès qu'un raton y dépose quelque chose, le véhicule file vers l'horizon, un raton au volant ; à 0:00, tout le convoi part.
+- **Marcher ou courir, rien d'autre** ; pas de sommeil, pas de quota, pas de cage, pas de lampe, pas de plan ni de liste de joueurs (26 décembre 2026).
+- Ni écran « Il t'a eu », ni écran de victoire ou de défaite, ni bouton pour jouer.
+- **Mises à mort : jamais de chair ni de sang.**
+- La phrase d'après capture se dit, elle ne s'écrit pas.
+- **Ratons sans défense : confirmé par le créateur le 25 décembre 2026.** Le plongeon esquive, il ne blesse pas. Si c'est trop dur, régler le bot, sans leur rendre d'arme.
+- Quatre ratons au plus : le butin, le convoi et l'équilibre sont prévus pour ce nombre.
 - Pas d'entraînement solo guidé, pas d'endurance pour le cerf, pas de nouvelle architecture.
 - La maison doit servir aux deux camps.
 - Ne supprimer ni mécanique, ni sauvegarde, ni script qui marche.
@@ -244,8 +156,9 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 - **Ratons : sculptés et poilus depuis l'étape 65**, d'après la référence du créateur (étapes 66 et 67) : trapus, regard buté, pelage peint, ni mignons ni enfantins ; leurs costumes et chapeaux sont sculptés depuis l'étape 68. **Décor : semi-réaliste travaillé depuis l'étape 40** (au manoir seulement, version 38). **Chasseurs : réalistes, d'après les planches du créateur** (décision du 23 décembre 2026, qui remplace « pas de réalisme » pour eux seuls ; il a refusé un essai en boules et en ovales). Comédie horreur sombre, ni pastel ni enfantine. Matières travaillées, lumière chaude dans la maison, nuit bleue dehors.
 - Ratons nus par défaut. Depuis l'étape 21, tenues, capes et bandanas existent, demandés par le créateur ; aucun raton n'en porte sans l'avoir choisi. Cerf façon wendigo : grande ramure couleur os, deux yeux rouges dans des orbites noires sous des sourcils froncés. Garder la lueur autour très faible : une lueur forte noie les yeux.
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
+- **Tableaux : de vraies peintures, entières, dans un beau cadre éclairé ; plus de portraits inquiétants. Backrooms : presque rien. Un seul raton recherché, puisqu'ils se ressemblent tous** (27 décembre 2026).
 - **En partie : le HUD le plus discret possible (étape 80)**, Montserrat fin, traits de 3 px, sans plaque.
-- Menus : le dossier du casse (étape 79). Papier pour lire, ruban plastique pour cliquer, surligneur pour le choix ; jaune pour agir, rouge pour le danger ; Special Elite titre, Roboto Condensed se lit, Roboto Mono gras est sur les rubans, Permanent Marker sous les photos seulement. Icônes dessinées maison, aucun emoji.
+- Menus : cartes sombres, Montserrat, ambre pour agir et pour ce qui est choisi, rouge pour le danger (étape 85). Icônes dessinées maison, aucun emoji.
 
 **Honnêteté et droits**
 - **Quand le créateur demande une note** : sèche, détachée, sans ménagement ni encouragement. Gameplay /5, Visuel /5, Originalité /5, Maintien des joueurs /3, Compréhension /2, total /20. Dire ce qui n'a pas été vu en jeu. Première note, version 36, 24 décembre 2026 : 3, 3, 3, 1,5, 1, soit 11,5. Version 54, sans indulgence : 2,5, 3, 2,5, 1,5, 1, soit 10,5. Version 65, « comme un hater » : 2,5, 3, 2,5, 1, 1, soit 10.
@@ -255,13 +168,11 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 - Le seul avantage du VIP est « Pièces gagnées x2, pour toujours ».
 
 ## Reste à faire
-1. **Regarder un chasseur et un tableau dans Roblox** : neuf modèles et huit peintures sont en ligne (version 33.1). S'il reste en cubes, Roblox a renommé les pièces : lire l'avertissement dans la console (F9).
-1. **Ouvrir la place dans Roblox** et regarder la luminosité, puis le château et les Backrooms sur téléphone. Corriger ça avant toute nouveauté.
-2. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
-3. **Régler le cerf bot** (risque 2).
-4. **Créer les 3 passes et les 5 produits** dans le Creator Hub, puis recopier leurs numéros dans `Config.luau`. À 0, le jeu affiche « Bientôt ».
-5. **Vérifier que le nom « Don't Wake the Deer » est libre** sur Roblox, le donner à l'expérience, puis publier (étapes dans le README).
-6. Ensuite seulement : le suivi du retour des joueurs après 1 et 7 jours.
+1. **Choisir le nom** (il ne dit plus vrai depuis l'étape 84), vérifier qu'il est libre sur Roblox, puis refaire l'icône, les miniatures et le titre.
+2. **Jouer dix minutes dans Roblox**, dans l'ordre de la liste ci-dessus. Corriger ça avant toute nouveauté.
+3. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.
+4. **Créer les 3 passes et les 4 produits** dans le Creator Hub, puis recopier leurs numéros dans `Config.luau`. À 0, le jeu affiche « Bientôt ».
+5. Des badges Roblox (première nuit tenue, cent objets volés…), puis le suivi du retour des joueurs après 1 et 7 jours.
 
 ## Reprendre le travail
 - **Roblox Studio ralentit beaucoup le PC** (6 Go de mémoire) : ne pas l'ouvrir sans raison. Les outils ci-dessous s'en passent.
@@ -270,7 +181,11 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 
 | Commande | Effet |
 |---|---|
-| `node verif.mjs` | Relit les 12 scripts : syntaxe et noms inconnus |
+| `node verif.mjs` | Relit les 12 scripts : syntaxe, noms inconnus, valeurs d'Enum qui n'existent pas |
+| `bash batterie.sh`, `bash batterie.sh 2` | Tous les contrôles, ou un quart (moins d'une minute chacun) ; journaux dans `/tmp/batterie` |
+| `STRICT=1 PARTIES="5" node test_manche.mjs`, `STRICT=2 node --import ./strict.mjs test_client.mjs` | Tout ce que Roblox refuserait, dans une partie entière ou dans n'importe quel test |
+| `PLAN=nef NIVEAU=5 PROFIL=novice GRAINES="1 2 3" bash jouer.sh chateau` | De vraies parties, jouées par des ratons simulés (`novice`, `normal`, `prudent`, `campeur`) : survie, butin, captures et leurs causes ; `JOURNAL=1` : tout ce qui se passe |
+| `python3 vue.py arrivee hub.json 0,8,166 0,9.5,110` | Une vue du hall ou d'un lieu, à hauteur de joueur (mode d'emploi en tête du fichier) |
 | `node test_manche.mjs` | Joue des manches simulées |
 | `PARTIES="9 6" node test_manche.mjs` | Seulement ces morceaux du scénario, pour en lancer plusieurs à la fois |
 | `node test_eco.mjs` | Codes, achats, quêtes, carrière, talents |
@@ -286,7 +201,7 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 | `node photo.mjs victoire admin …` | Photographie sous Linux les écrans écrits par `ecrans.mjs` |
 | `python3 outils/interface.py` | Refaire les matières des menus, à envoyer avec « interface » |
 | `LANGUE=fr-fr node ecrans.mjs jouer` | Un écran tel qu'en jeu, étiquettes en capitales comprises |
-| `node test_langue.mjs` | L'anglais : les textes sans traduction (les morceaux de phrases listés sont normaux) ; `LANGUE=en-us node ecrans.mjs jouer` : un écran en anglais |
+| `node test_langue.mjs` | L'anglais : échoue si un texte n'a pas sa ligne ; `LANGUE=en-us node ecrans.mjs jouer` : un écran en anglais |
 | `node test_sang.mjs` | Aucune goutte de sang en l'air |
 | `CHASSEUR=1 SCULPTURES=1 node test_fete.mjs` | La fête, quand c'est le chasseur qui gagne |
 | `node test_derive.mjs` | Labyrinthe, marée, porte de trop, erreurs de construction (`DERIVE=1 node lieux.mjs …` pour les voir) |
@@ -296,7 +211,9 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 | `node test_regard.mjs` | La tête des chasseurs, leur souffle, la silhouette à la fenêtre |
 | `node larmes.mjs` | Les larmes sur les trois chasseurs et un raton, à photographier avec `LARMES=… scene_js.py` |
 | `node test_touches.mjs` | Course tenue ou à bascule, touche B brève ou maintenue |
-| `node test_choix.mjs` | Les miniatures de lieu de JOUER envoient bien le vote |
+| `node test_boucle.mjs` | La vraie boucle du serveur : attente, vote, compte à rebours, parties enchaînées, arrivées et départs |
+| `node test_choix.mjs` | L'écran du hall : votes, touches, pause, chance d'être le chasseur |
+| `node test_morts.mjs` | Les mises à mort, vues par la proie, le chasseur et un copain ; `python3 outils/effets.py comique` : leurs bruits |
 | `node test_lieux.mjs chateau` | Construit un lieu et relève ce que Roblox refuserait (`strict.mjs`, `api_roblox.json`) |
 | `SCULPTURES=1 QUI=creature node mesure_pas.mjs` | Glissement des pieds, temps en l'air, à-coups, à cinq allures (`MAX=.12` : échoue au-delà ; `RATONS=1 RATON=Carry` : un raton) |
 | `SCULPTURES=1 QUI=cerf node test_manies.mjs` | Les gestes des chasseurs à l'arrêt, coupés en Embuscade |
@@ -324,8 +241,6 @@ Restent aussi à voir : la manette, une partie à plusieurs, la voix.
 | `bash planche.sh accueil raton cerf-tel` | Images des écrans dans `outils/ecrans/` |
 | `bash rendre.sh ecrans/x.png decor.json 0,8,166 0,14,104 19 eevee vite terre` | Vue 3D du hub (après `maison_run.mjs`) |
 | `node lieux.mjs chateau`, `node vitrine.mjs` | Exporte la maison dans un lieu, ou tous les objets en rang, pour `affiche.py` |
-| `node toiles.mjs` puis `bash toiles.sh` | Les tableaux peints de la maison |
-| `node toiles.mjs` puis `python scenes.py …` | Une scène de fin, avec la lumière plate de Roblox (réglages en tête du fichier) |
 | `bash vues.sh ecrans/x.png maison.json "0,8,166 0,14,104 19 vite terre" "…"` | Plusieurs vues 3D d'un coup, collées en une image |
 | `node ecrire_place.mjs` | Met les 12 scripts dans `PasChezMoi.rbxl`, **Studio fermé** |
 | `node lire_place.mjs` | Doit afficher 12 fois « identique » |

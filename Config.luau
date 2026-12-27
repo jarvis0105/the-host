@@ -1,26 +1,31 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "77.1 (26/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "80.1 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
-	-- cerf : { début, fin } de la montée en puissance du bot (0 à 1) ; vitesse : en plus ; quota : objets en plus ; gains : pièces des ratons.
-	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton).
+	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
+	Durees = { 120, 150, 180, 210, 240 },
+	-- À un ou deux ratons, l'ordinateur complète la bande jusqu'à `bande`. Ces copains prennent le petit butin (`modeste` : combien le prix les retient), au plus `places` à la fois, et soufflent `pause` secondes environ entre deux vols.
+	-- vue : d'où ils voient le chasseur ; sent : d'où ils le devinent ; fige : une fois sur combien leurs pattes ne répondent plus en le voyant. bande = 0 : plus de copains.
+	Complices = { bande = 3, places = 2, pause = 6, modeste = 1.2, vue = 40, sent = 13, fige = 0.4, noms = { "Gus", "Nono", "Zouzou", "Biscotte", "Fripouille", "Moustache" } },
+	Objets = { 14, 18, 22, 26 }, -- butin semé dans la maison, selon le nombre de ratons ; les plus chers dorment près du chasseur
+	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton) ; objets : butin en plus ou en moins ; gains : pièces des ratons.
 	Difficultes = {
-		facile = { ordre = 1, nom = "Facile", duree = 420, cerf = { 0, 0.5 }, vitesse = -0.08, quota = -2, gains = 0.7 },
-		normal = { ordre = 2, nom = "Normal", duree = 360, cerf = { 0, 1 }, vitesse = 0, quota = 0, gains = 1 },
-		cauchemar = { ordre = 3, nom = "Cauchemar", duree = 330, cerf = { 0.5, 1 }, vitesse = 0.02, quota = 1, gains = 1.5 },
+		facile = { ordre = 1, nom = "Facile", cerf = { 0, 0.5 }, vitesse = -0.08, objets = 2, gains = 0.7 },
+		normal = { ordre = 2, nom = "Normal", cerf = { 0, 1 }, vitesse = 0, objets = 0, gains = 1 },
+		cauchemar = { ordre = 3, nom = "Cauchemar", cerf = { 0.5, 1 }, vitesse = 0.02, objets = -2, gains = 1.5 },
 	},
 	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
-	-- duree et quota s'ajoutent, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
-	-- coupures : secondes entre deux pannes ; mortel : un piège met à terre comme la hache ; choix : objets en plus du quota (6 d'habitude) ; sommeil : ce que vaut un bruit pour le réveiller.
+	-- duree s'ajoute, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
+	-- coupures : secondes entre deux pannes ; mortel : un piège suffit pour être pris ; part : ce qu'il reste du butin ; vitesse : ajoutée à celle du bot.
 	ChanceContrat = 0.7,
 	Contrats = {
 		commande = { nom = "Commande spéciale", effet = "%s : payé triple", prix = 3 },
-		express = { nom = "Livraison express", effet = "Une minute de moins, ratons payés x1,5", duree = -60, gains = 1.5 },
+		longue = { nom = "Nuit longue", effet = "Une minute de plus à tenir, ratons payés x1,3", duree = 60, gains = 1.3 },
 		panne = { nom = "Quartier en panne", effet = "Le courant saute souvent, ratons payés x1,25", coupures = { 26, 40 }, gains = 1.25 },
 		oreilles = { nom = "Oreilles fines", effet = "On entend les ratons de plus loin, ratons payés x1,3", ouie = 1.35, gains = 1.3 },
 		perces = { nom = "Pièges mortels", effet = "Un seul piège à loup et tu es pris, ratons payés x1,25", mortel = true, gains = 1.25 },
-		videe = { nom = "Maison vidée", effet = "Un objet de moins à livrer, mais bien moins de choix", quota = -1, choix = 2 },
-		lourd = { nom = "Sommeil lourd", effet = "Il faut deux fois plus de bruit pour le réveiller, ratons payés x0,8", sommeil = 0.5, gains = 0.8 },
+		videe = { nom = "Maison vidée", effet = "Moitié moins de butin, ratons payés x1,6", part = 0.5, gains = 1.6 },
+		presse = { nom = "Il est pressé", effet = "Le chasseur part cinq secondes plus tôt, ratons payés x1,25", avance = 5, gains = 1.25 },
 	},
 	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
@@ -39,34 +44,27 @@ local CONFIG = {
 		manoir = { { "pluie", 0.35 }, { "neige", 0.3 }, { "brume", 0.2 } },
 		chateau = { { "pluie", 0.6 }, { "brume", 0.25 } }, backrooms = {},
 	},
-	-- La lumière de chaque lieu, en partie : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
+	-- La lumière de chaque lieu, en partie (les ratons n'ont pas de lampe : elle doit suffire) : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(50, 50, 66), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chateau = { ambiante = Color3.fromRGB(40, 48, 88), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
-		backrooms = { ambiante = Color3.fromRGB(84, 77, 50), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
+		manoir = { ambiante = Color3.fromRGB(76, 74, 92), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
+		chateau = { ambiante = Color3.fromRGB(64, 72, 116), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
+		backrooms = { ambiante = Color3.fromRGB(102, 94, 64), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(255, 250, 230), brume = { 14, 88, Color3.fromRGB(56, 47, 24) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		ruine = { ambiante = Color3.fromRGB(46, 52, 78), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(236, 242, 255) },
-		cloitre = { ambiante = Color3.fromRGB(44, 54, 92), contraste = 0.17, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
-		bassins = { ambiante = Color3.fromRGB(70, 96, 96), contraste = 0.1, saturation = -0.06, teinte = Color3.fromRGB(234, 255, 250), brume = { 18, 110, Color3.fromRGB(62, 92, 90) } },
-		entrepot = { ambiante = Color3.fromRGB(52, 50, 48), contraste = 0.18, saturation = -0.2, teinte = Color3.fromRGB(255, 244, 226), brume = { 10, 84, Color3.fromRGB(30, 29, 28) } },
+		ruine = { ambiante = Color3.fromRGB(70, 77, 106), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(236, 242, 255) },
+		cloitre = { ambiante = Color3.fromRGB(66, 77, 118), contraste = 0.17, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
+		bassins = { ambiante = Color3.fromRGB(84, 110, 110), contraste = 0.1, saturation = -0.06, teinte = Color3.fromRGB(234, 255, 250), brume = { 18, 110, Color3.fromRGB(62, 92, 90) } },
+		entrepot = { ambiante = Color3.fromRGB(80, 77, 74), contraste = 0.18, saturation = -0.2, teinte = Color3.fromRGB(255, 244, 226), brume = { 10, 84, Color3.fromRGB(30, 29, 28) } },
 	},
-	-- Les habitants de la décharge (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
+	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
 		marchand = { nom = "Marcel", ton = 0.85, "Tout est tombé d'un camion, {nom}. Le mien.", "Satisfait ou satisfait. Je rembourse pas.", "Un chapeau, ça protège de rien. Mais on meurt élégant.", "Tu me ramènes le trône du château, je te fais un prix." },
 		bricoleur = { nom = "Boulon", ton = 1.2, "Le moteur ? Il marche. C'est la voiture qui manque.", "Essaie devant le miroir. Lui, il ment pas.", "J'ai réparé la lampe. Enfin, elle clignote moins.", "Si ça fait « clic », recule." },
 		videuse = { nom = "Mirza", ton = 1.05, "T'es sur la liste ? Moi non plus.", "Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.", "Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs." },
-		cuisinier = { nom = "Gaston", ton = 0.95, "Le plat du jour, c'est hier.", "C'est du poulet. Je crois. Ça a eu des plumes.", "Mange, {nom}. On court mieux le ventre plein que le sac plein." },
 		ancien = { nom = "Le Vieux", ton = 0.62, "J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.", "Quand la maison se tait, compte jusqu'à trois. Puis cours.", "Il ne chasse pas pour manger. Il chasse pour que ça se taise.", "Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore." },
-		dj = { nom = "DJ Poubelle", ton = 1.35, "Quoi ? PARLE PLUS FORT !", "Celui-là, je l'ai samplé dans un broyeur.", "Danse tant que t'es ici, {nom}. Là-bas, plus personne ne danse." },
-		danseur = { nom = "Bébert", ton = 0.78, "Je m'arrête quand la musique s'arrête.", "J'ai plus de genoux depuis mardi." },
-		-- Le cerf du portail : dans l'ordre, puis il se rendort. `son` : { nom dans SONS (Maison), volume, vitesse }.
-		cerf = { nom = "Il dort", action = "Toucher", { "…", "renifle", 0.8, 0.6 }, { "Hmmf.", "grogne", 1, 0.7 }, { "…{nom}.", "grogne", 1.4, 0.5 }, { "NE. ME. RÉVEILLE. PAS.", "rugit", 2.2, 0.6, reveil = true } },
-		-- Le pickup du hall : klaxon, démarreur, puis la radio, toute seule.
-		pickup = { nom = "Vieux pickup", action = "Klaxonner", { "TUUUT", 9114402481, 0.9, 0.8 }, { "…rrr… rrr… clonk.", 9125345489, 1, 0.75 }, { "« …kkrr… si vous m'entendez… il est déjà dans la… kkrr… »", 9118027586, 0.9, 0.8 }, { "Batterie à plat. La radio, elle, continue.", 9118027586, 0.5, 0.6 } },
 	},
 	Break = { attente = 3, coups = 5, repos = 60 }, -- la voiture du cerf, dans la rue : son alarme part après `attente` secondes et l'attire ; puis `repos` secondes
 	-- Ce qu'on entend près des choses : { son, volume, portée, vitesse }. `courant` : se tait quand le courant est coupé. `une` : un meuble (ou une lampe) sur `une`.
-	-- `glas` : ce qui sonne quand il reste une minute ; sans lui, le courant du lieu faiblit.
+	-- `glas` : ce qui sonne quand il reste un tiers du temps ; sans lui, le courant du lieu faiblit.
 	Voix = {
 		manoir = {
 			meubles = {
@@ -85,47 +83,36 @@ local CONFIG = {
 			glas = { 9113804573, 1.1, 220, 0.75 },
 		},
 		backrooms = {
-			meubles = {
-				GrandeCheminee = { 9112889325, 0.35, 44, 0.7, courant = true }, Frigo = { 9112889082, 0.2, 26, courant = true }, PosteOrdi = { 9112889082, 0.14, 18, 1.2, courant = true },
-				ChauffeEau = { 9126190860, 0.4, 30, 0.8 }, Lavabo = { 9126190860, 0.35, 24 },
-			},
-			lampes = { 9112823813, 0.2, 30, une = 5, courant = true }, -- le bourdonnement des néons, partout et nulle part
+			meubles = {},
+			lampes = { 9112823813, 0.24, 34, une = 3, courant = true }, -- plus un meuble : rien que le bourdonnement des néons, partout et nulle part
 		},
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
 	Lampes = {
-		manoir = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 },
-		chateau = { une = 4, reste = 0.25, force = 1.45, portee = 1.1 }, backrooms = { une = 2, reste = 0.15, force = 1.25, portee = 1 },
+		manoir = { une = 4, reste = 0.4, force = 1.5, portee = 1.25 },
+		chateau = { une = 4, reste = 0.4, force = 1.5, portee = 1.25 }, backrooms = { une = 2, reste = 0.25, force = 1.3, portee = 1.1 },
 	},
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
-	DureeAlarme = 90, -- temps restant (au plus) une fois l'alarme partie
-	ResteAlarme = 2, -- elle part quand il ne manque plus que ce nombre d'objets
-	-- Le titre du jeu : le chasseur dort, et c'est le bruit des ratons qui le réveille. Chaque bruit remplit une jauge de 0 à 100, plus fort de près ; le silence la vide.
-	-- La berceuse : une boîte à musique par partie, cachée dans la maison. On la remonte sans bouger ; le chasseur vient l'écouter et s'endort devant. S'il dort déjà, son sommeil redevient profond.
+	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
 	Berceuse = {
 		remonter = 3, duree = 12, tours = 2, -- secondes à tenir la touche, longueur de l'air, et combien de fois le ressort tient
-		portee = 30, ouie = 130, -- à la dernière note, il doit être à moins de `portee` studs ; `ouie` : d'où on l'entend
-		jauge = 25, joueur = 7, -- son sommeil est léger au début ; un vrai joueur chasseur ne somnole que `joueur` secondes
+		charme = 12, ouie = 130, -- à moins de `charme` studs, il s'arrête pour écouter ; `ouie` : d'où on l'entend
 		repos = 25, -- secondes entre deux airs
 	},
+	Flaire = { 13, 4 }, -- le dernier tiers : toutes les combien de secondes il sent où est le raton le plus proche (premier, dernier niveau du bot)
+	Abri = { duree = 12, ouvert = 14 }, -- les camionnettes protègent `duree` secondes ; ensuite, le chasseur peut y entrer pendant `ouvert` secondes
+	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
-	Sommeil = {
-		parStud = 0.15, -- ce que vaut un bruit, par stud de portée (PorteeBruit) : courir remplit la jauge en huit secondes environ
-		leurre = 34, livraison = 20, -- un objet lancé, le diadème pris, un cadenas forcé ; le moteur d'une camionnette
-		calme = 2, baisse = 3, -- après deux secondes de silence, trois points de moins par seconde
-		joueur = 25, cafe = 8, -- un vrai joueur ne dort jamais plus longtemps ; le café noir l'avance
-		lever = 1.6, -- entre le cri et le premier pas : le temps de filer
-		rendort = 40, siestes = 2, -- le bot, s'il n'entend ni ne voit plus rien pendant ce temps, retourne se coucher
-	},
-	DelaiProprio = 13, -- le propriétaire reste figé au début : les intrus ont le temps de se disperser
+	DelaiProprio = 12, -- l'avance des ratons : il ne bouge pas avant
+	Cafe = 5, -- le café noir (boutique) le fait partir plus tôt
 	VitesseHub = 16,
-	VitesseIntrus = { discret = 8, marche = 14, sprint = 22 },
+	VitesseIntrus = { marche = 14, sprint = 22 }, -- marcher : presque muet ; courir : il t'entend de loin
 	VitesseProprio = 18, -- plus rapide qu'un intrus qui marche, moins qu'un intrus qui sprinte
 	PorteeFrappe = 8,
 	RechargeFrappe = 0.9,
 	ElanFrappe = 0.34, -- il s'arme, on le voit venir, puis il frappe : les dégâts tombent quand le coup arrive. Plus long = plus facile à esquiver
-	PorteeBruit = { sprint = 60, marche = 14, porte = 42, latte = 34, tiroir = 26, tinte = 16 }, -- distance à laquelle le propriétaire repère le bruit
+	PorteeBruit = { sprint = 60, marche = 12, porte = 42, latte = 34, tiroir = 26, tinte = 24 }, -- distance à laquelle le chasseur repère le bruit ; tinte : marcher le sac plein
 	Colonnes = 3,
 	Rangees = 4,
 	TailleCase = 28,
@@ -134,15 +121,18 @@ local CONFIG = {
 	HauteurPorte = 8,
 	PortesPoussees = true, -- une porte fermée s'ouvre quand on marche vers elle ; false : il faut appuyer sur E à chacune
 	PortesEnPlus = 3, -- ouvertures en plus du strict nécessaire : des boucles pour semer le propriétaire
-	Gains = { Victoire = 40, Attrape = 25, Objet = 10, ProprioGagne = 50, Assomme = 15, Dernier = 30, Liberer = 15 }, -- Dernier : si le dernier raton libre gagne, en plus
+	Gains = { Victoire = 40, Intact = 25, Attrape = 25, Objet = 10, ProprioGagne = 50, Assomme = 15, Dernier = 30, Liberer = 15 }, -- Victoire : encore debout à la fin ; Intact : sans avoir été pris ; Dernier : seul à avoir tenu
 	BonusAmi = 0.2, -- jouer avec au moins un ami Roblox dans la partie : 20 % de pièces en plus, pour les deux
 	-- Se défendre. Le poing gagne une seconde, le marteau en gagne trois mais casse. Après chaque coup, un répit
 	-- commun à tous les intrus : même à cinq, on ne peut pas bloquer le propriétaire indéfiniment.
-	-- Les ratons sont nus face à lui (demande du créateur, version 72) : courir, se faufiler, se cacher, lancer ce qu'on ramasse, et la lampe. Ni poing, ni capacité de classe, ni boule puante, ni fromage, ni emote en partie.
+	-- Les ratons sont nus face à lui (demande du créateur, version 72) : courir, plonger, se cacher, lancer ce qu'on ramasse. Ni lampe (version 79), ni poing, ni capacité de classe, ni boule puante, ni fromage, ni emote en partie.
 	RatonSobre = true,
 	Poing = { portee = 6, recharge = 1.2, endurance = 15, duree = 0.9, repit = 4 },
-	DelaiComplice = 12, -- seul contre le cerf : secondes en cage avant qu'un complice vienne ouvrir, une seule fois
-	DureeCage = 45, -- temps pour libérer un raton en cage ; à la deuxième capture, il est éliminé
+	-- Pris : le jumpscare, la phrase du chasseur dans le noir (`Adieu` secondes), puis on se retrouve debout près des camionnettes, sac perdu. Plus de vie : on regarde les autres.
+	Releves = 1, -- fois par partie ; une de plus avec les sels de la boutique
+	ReleveSeul = 1, -- une vie de plus pour un raton seul face à un vrai joueur
+	Adieu = 2.4,
+	ReleveRepit = 4, -- secondes où il ne peut pas être repris
 	Marteau = { portee = 8, recharge = 0.9, endurance = 0, duree = 3, repit = 8, coups = 2 },
 	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
@@ -150,14 +140,11 @@ local CONFIG = {
 	-- Butin et vies
 	JoueursMin = 2, -- un cerf et un raton ; seul, on joue contre le bot (BotCerf)
 	JoueursMax = 5, -- un cerf et quatre ratons
-	Quotas = { 7, 8, 9, 10 }, -- objets à rapporter selon le nombre de ratons
-	Places = 3, -- places dans le sac
-	PlacesCostaud = 2, -- en plus pour le Costaud
+	Places = 4, -- places dans le sac
 	-- Le gros lot : un objet par partie, différent selon le lieu, trop lourd pour un sac. Vitesses en parts de la marche ; bruits en studs, un par `cadence` secondes.
 	-- ecart : au-delà, le second lâche. sol : du centre du raton à ses pattes, moins un peu (l'objet flotte à peine).
-	GrosLot = { compte = 2, maintien = 0.8, portee = 9, seul = 0.55, costaud = 0.72, deux = 0.95, ecart = 12, bruitSeul = 44, bruitDeux = 20, cadence = 1.3, sol = 2.5 },
+	GrosLot = { compte = 2, maintien = 0.8, portee = 9, seul = 0.55, deux = 0.95, ecart = 12, bruitSeul = 44, bruitDeux = 20, cadence = 1.3, sol = 2.5 },
 	PoidsButin = 0.05, -- vitesse perdue par place occupée
-	PoidsCostaud = 0.02, -- la même chose pour le Costaud
 	PoidsMin = 0.015, -- ni le talent ni l'haltère ne descendent plus bas
 	-- Talents des ratons : un point par rang gagné, repris quand on veut. Jamais contre des pièces : elles se vendent en Robux.
 	-- `pas` : ce qu'apporte chaque niveau. Pattes et ressort en part de la valeur normale, dos en part du poids, griffes en studs.
@@ -169,27 +156,30 @@ local CONFIG = {
 		{ id = "dos", nom = "Dos solide", texte = "Poids du butin", pas = -0.12, bilan = "%s %%", echelle = 100, icone = "sac" },
 	},
 	Saut = 7.2, -- hauteur d'un saut, en studs (celle de Roblox)
+	-- Le plongeon : un second appui sur Saut en l'air. `vitesse` pendant `duree` : une quinzaine de studs ; `esquive` : secondes pendant lesquelles le chasseur ne peut pas le prendre ; `souffle` : ce que ça coûte.
+	Plongeon = { vitesse = 42, duree = 0.34, monte = 17, souffle = 25, esquive = 0.45, repit = 2.2, bruit = 34 },
 	-- S'agripper : en l'air face à un rebord, le raton se hisse. haut : au-dessus du sol, sans talent ; bras : au-dessus de ses pieds.
 	Grimpe = { haut = 8, bas = 5.5, bras = 3.4, repit = 0.6 }, -- sous `bas`, un saut normal suffit : pas de second élan
 	-- Les outils, un seul à la fois, offerts par le rang (articles « outil_… » du Catalogue).
 	Haltere = 0.7, -- part du poids qui reste
 	PlacesSacoche = 1,
 	CoupMortel = true, -- un seul coup du chasseur (hache, charge) suffit ; false : un cœur par coup, comme avant
-	Contact = 4.6, -- studs : le chasseur réveillé attrape dès qu'il touche, sans donner de coup (demande du créateur)
-	CaptureDirecte = true, -- plus de vie : jumpscare et cage tout de suite (demande du créateur) ; false : d'abord à terre, un copain peut relever
+	Contact = 4.6, -- studs : le chasseur attrape dès qu'il touche, sans donner de coup (demande du créateur)
+	CaptureDirecte = true, -- plus de vie : jumpscare tout de suite (demande du créateur) ; false : d'abord à terre, un copain peut relever
 	Hanter = 15, -- secondes entre deux bruits d'un raton éliminé
 	Vies = 2, -- deux pièges à loup : blessé, puis pris
 	-- Le cerf joué par l'ordinateur : quand un raton est seul, et parfois quand personne ne demande à être le cerf (jamais à cinq).
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
-		attenteSeul = 5, -- secondes à attendre un autre joueur avant de lancer une partie seul
+		attenteSeul = 2, -- secondes à attendre un autre joueur avant de lancer le compte à rebours seul
 		-- Le même cerveau pour les trois gardiens. Les vitesses sont des parts de celles d'un raton au sac vide : dur, mais pas impossible.
 		-- Son niveau : 1 si tous les ratons sont au premier rang, puis `parRang` de plus par rang de moyenne. Il monte donc plus vite qu'eux : à haut rang, mieux vaut venir à plusieurs.
-		niveau = { max = 10, parRang = 1.5, gain = 0.04 }, -- gain : pièces en plus pour les ratons, par niveau au-dessus du premier
+		niveau = { max = 10, parRang = 1.5, parRaton = 1, gain = 0.04 }, -- parRaton : un niveau de plus par copain, sinon il est débordé. gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
 		ronde = { 0.64, 0.78 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.74, 0.9 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		poursuite = { 0.68, 0.98 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		ouie = { 0.6, 1.45 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
 		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
 		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
@@ -197,16 +187,17 @@ local CONFIG = {
 		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 66, 76, 92, 104 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 44, 52, 64, 74 }, -- distance à laquelle il voit un raton qui marche ; discret : PorteeDiscret
-			memoire = { 5, 7, 11, 15 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			cone = { 62, 72, 106, 130 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 38, 46, 76, 94 }, -- distance à laquelle il voit un raton
+			memoire = { 4, 6, 17, 26 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 2.2, 1.8, 1.2, 0.95 }, -- pause après un coup réussi
-			fouille = { 0.08, 0.2, 0.4, 0.62 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
+			fouille = { 0.08, 0.2, 0.5, 0.75 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
 			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (jamais au début)
-			charge = { 0.015, 0.03, 0.055, 0.11 }, -- chance de charger, dix fois par seconde, quand la voie est libre
+			charge = { 0.015, 0.03, 0.08, 0.16 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
+		tenace = 0.45, -- il garde sa proie tant qu'un autre raton n'est pas deux fois plus près
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
 		-- Ce que chaque gardien y change. charge : { durée, part du sprint d'un raton } ; virage : sa vitesse quand il tourne ;
 		-- couloir : il ne charge que si la voie est libre sur cette longueur ; neons : distance où les lampes sautent à son passage.
@@ -221,7 +212,6 @@ local CONFIG = {
 	Esquive = { portee = 11, pieces = 4, souffle = 25, repit = 3, max = 8 },
 	Invulnerable = 2.5, -- après un coup
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
-	PorteeDiscret = 14, -- un raton discret n'est senti par le cerf qu'en dessous de cette distance
 	-- Capacités du cerf : touche du clavier et bouton de manette, lus par les commandes et par le HUD.
 	CapacitesCerf = {
 		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces, fait briller les ratons proches" },
@@ -262,12 +252,13 @@ local CONFIG = {
 		},
 	},
 	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
-	-- Des phrases qui passent à l'écran d'un raton, n'importe quand : elles ne disent jamais où est le chasseur. `fin` : quand il t'a pris. La Créature parle anglais à tout le monde.
+	-- Des phrases qui passent à l'écran d'un raton, n'importe quand : elles ne disent jamais où est le chasseur. Quand il t'a pris, il parle pour de vrai (CONFIG.Paroles). La Créature parle anglais à tout le monde.
 	Murmures = {
-		tous = { 38, 85 }, -- secondes entre deux
-		creature = { "I'm so sorry", "Please don't look at me", "It wasn't me", "I can't stop", "Is it five o'clock yet?", "I had a desk here", "Don't cry. I tried that", fin = "I'm so sorry" },
-		cerf = { "Je t'entends respirer", "Tu m'as réveillé", "C'est chez moi, ici", "Cours", "Il en manque un", "J'ai gardé leurs dents", "Je n'ai jamais dormi", fin = "Il fallait me laisser dormir" },
-		bouffon = { "Tu ne ris pas ?", "Encore une fois", "Je connais ton prénom", "Un, deux, trois…", "On a commencé sans toi", "Regarde, je ne bouge pas", fin = "C'était drôle, non ?" },
+		tous = { 30, 70 }, -- secondes entre deux
+		voix = 0.5, -- part de ces phrases qu'il chuchote pour de vrai (Paroles) au lieu de les écrire
+		creature = { "I'm so sorry", "Please don't look at me", "It wasn't me", "I can't stop", "Is it five o'clock yet?", "I had a desk here", "Don't cry. I tried that" },
+		cerf = { "Je t'entends respirer", "Sors de chez moi", "C'est chez moi, ici", "Cours", "Il en manque un", "J'ai gardé leurs dents", "Je n'ai jamais dormi" },
+		bouffon = { "Tu ne ris pas ?", "Encore une fois", "Je connais ton prénom", "Un, deux, trois…", "On a commencé sans toi", "Regarde, je ne bouge pas" },
 	},
 	Frayeurs = {
 		fond = { 9114353374, 0.55 }, -- un grondement presque inaudible : on ne le remarque que quand il s'arrête
@@ -288,19 +279,23 @@ local CONFIG = {
 	CadenasForce = 4, -- secondes pour forcer un cadenas
 	CadenasDuree = 60,
 	EmbuscadeDuree = 7,
-	-- Classes des ratons : un avantage permanent et une capacité (touche G).
-	Classes = {
-		Carry = { id = "Carry", ordre = 1, titre = "LE COSTAUD", nom = "Coup de rein", recharge = 24, effet = "Son sac a 5 places, pas 3" },
-		Sneak = { id = "Sneak", ordre = 2, titre = "L'OMBRE", nom = "Disparaître", recharge = 28, effet = "On t'entend de bien moins loin" },
-		Brain = { id = "Brain", ordre = 3, titre = "LE CERVEAU", nom = "Repérage", recharge = 20, effet = "Voit les prix de loin" },
-		Chaos = { id = "Chaos", ordre = 4, titre = "LE CHAOS", nom = "Mégaphone", recharge = 22, effet = "Fouille les tiroirs en silence" },
-	},
-	CompteARebours = 10, -- dans le cercle de lumière
+	-- Tous les ratons ont le même corps et les mêmes règles ; seule leur voix change (Cris, plus bas).
+	Classes = { Carry = true, Sneak = true, Brain = true, Chaos = true },
+	PrixVu = 24, -- d'où un raton lit le prix d'un butin (studs)
+	Entracte = { seul = 5, plusieurs = 15 }, -- secondes au hall entre deux parties, le temps de voter ; seul, il attend qu'on ait fermé sa fenêtre
 	PiecesTiroir = 15,
-	DureeCapture = 4.4, -- jumpscare, avant le retour à la place
+	DureeCapture = 7, -- le jumpscare, puis la mise à mort
+	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. Le Bouffon ne dévore pas : son masque ne s'ouvre pas. DureeMises : secondes pendant lesquelles il est occupé.
+	Mises = { cerf = { "tete", "tete", "devore", "lancer" }, bouffon = { "lancer", "lancer", "tete" }, creature = { "devore", "devore", "lancer", "tete" } },
+	DureeMises = { tete = 2.3, lancer = 1.15, devore = 2.2 },
+	-- Pourquoi on s'est fait prendre : ce que le serveur a vraiment constaté, en une ligne, une fois debout ou spectateur. Rien si on ne sait pas.
+	Causes = {
+		course = "Il t'a entendu courir", marche = "Il a entendu tes pas", latte = "Une latte a craqué sous toi", tiroir = "Il t'a entendu fouiller", porte = "Il a entendu une porte",
+		tinte = "Ton sac plein a tinté", vu = "Il t'a vu", cachette = "Il a ouvert ta cachette", piege = "Deux pièges se sont refermés sur toi",
+	},
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
-	DureeFete = 8, -- petit film de fin : les gagnants dansent, les perdants regardent depuis une cage
-	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton discret ou caché. 0 = jamais
+	DureeFete = 8, -- petit film de fin : ceux qui ont tenu dansent, les autres boudent
+	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton caché. 0 = jamais
 	-- La peur : à moins de `portee` studs du chasseur, un raton se crispe et frissonne (l'image, chez tous). S'il file en courant loin de lui, au même étage : `vitesse`, et encore `reste` secondes après.
 	Frisson = { portee = 34, vitesse = 1.1, reste = 1.5 },
 	-- Le Flair (et ses cousins) fait briller les ratons proches à travers les murs, à la couleur du chasseur. Caché ou à pas de loup, on y échappe. `bot` : sa portée quand l'ordinateur joue.
@@ -316,25 +311,25 @@ local CONFIG = {
 	-- Trois quêtes par jour, les mêmes pour tout le monde. `raisons` : ce que le serveur compte (Economie.quete) ; il paie tout seul quand c'est fini.
 	Quetes = {
 		{ id = "objets", texte = "Charge 4 objets dans la camionnette", raisons = { "objet" }, but = 4, pieces = 60, icone = "sac" },
-		{ id = "copains", texte = "Libère 2 copains de leur cage", raisons = { "relever", "liberation" }, but = 2, pieces = 60, icone = "raton" },
+		{ id = "intact", texte = "Tiens jusqu'au bout sans te faire prendre", raisons = { "intact" }, but = 1, pieces = 80, icone = "raton" },
 		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 50, icone = "jouer" },
 		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 40, icone = "piece" },
 		{ id = "gros", texte = "Livre un gros lot", raisons = { "gros" }, but = 1, pieces = 70, icone = "force" },
-		{ id = "argent", texte = "Vole pour 250 $ de butin", raisons = { "butin" }, but = 250, pieces = 70, icone = "liasse" },
+		{ id = "argent", texte = "Vole pour 400 $ de butin", raisons = { "butin" }, but = 400, pieces = 70, icone = "liasse" },
 		{ id = "coups", texte = "Touche le chasseur avec 2 objets lancés", raisons = { "lancer" }, but = 2, pieces = 60, icone = "casserole" },
-		{ id = "gagner", texte = "Gagne une partie", raisons = { "victoire" }, but = 1, pieces = 50, icone = "couronne" },
+		{ id = "gagner", texte = "Gagne 2 parties", raisons = { "victoire" }, but = 2, pieces = 60, icone = "couronne" },
 		{ id = "cerf", texte = "Dans la peau du cerf, attrape 2 ratons", raisons = { "attrape" }, but = 2, pieces = 80, icone = "cerf" },
 	},
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
 	Aides = {
-		sommeil = "Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.",
 		butin = "Ce qui brille en or se vole : {tenir}.",
 		gros = "Trop gros pour ton sac. À deux, ça roule.",
 		sac = "Sac lourd, raton lent. Fais plusieurs voyages.",
-		proche = "Courir s'entend. En discret ({discret}), silence… sauf sac plein.",
+		proche = "Il est tout près. Courir s'entend, marcher presque pas.",
 		poursuite = "Sors de sa vue, puis cache-toi dans une armoire.",
 		touche = "Un piège blesse. Une livraison soigne.",
+		plonge = "En l'air, saute encore : tu plonges sous son bras.",
 		souffle = "À bout de souffle ! Marche un peu.",
 		copain = "Copain à terre ! Près de lui, {tenir}.",
 		lancer = "Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.",
@@ -346,29 +341,31 @@ local CONFIG = {
 		{ id = "ici", texte = "Par ici !", icone = "h_fleche", anim = 507770239 },
 		{ id = "danger", texte = "Il arrive !", icone = "bruit", anim = 507770453 },
 		{ id = "aide", texte = "À l'aide !", icone = "h_coeur", anim = 507770239 },
-		{ id = "chut", texte = "Plus un bruit…", icone = "discret", anim = 507770453 },
+		{ id = "chut", texte = "Plus un bruit…", icone = "ombre", anim = 507770453 },
 	},
 	-- Premiers pas : la toute première partie d'un compte, une chose à la fois, à la place de la consigne. L'ordre est celui de la liste ; `fait` est lu par Hud.
 	PremiersPas = {
 		{ fait = "prendre", texte = "Ce qui brille en or se vole. Approche-toi et {tenir}" },
-		{ fait = "discret", texte = "Il dort : marche sans bruit ({discret})" },
 		{ fait = "livrer", texte = "Porte ton butin aux camionnettes, derrière la maison" },
+		{ fait = "tenir", texte = "Recommence, et reste en vie jusqu'à 0:00" },
 	},
 	PrimePremiere = 100, -- pièces, à la toute première livraison
 	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
+	-- La toute première page, une seule : le jeu en trois lignes. La partie part toute seule une fois la page fermée. Le reste s'apprend en jouant (PremiersPas), ou dans Tuto.
+	Accueil = { "Reste en vie jusqu'à 0:00", "raton1", { "h_butin", "Entre dans la maison, et vole tout ce qui brille en or." }, { "h_camion", "Charge-le dans la camionnette, derrière la maison : là, il est à toi." }, { "courir", "S'il te touche, tu es pris, et ton sac tombe. Cours, puis cache-toi." } },
 	Tuto = {
-		{ "Tu es un raton voleur", "raton1", { "h_butin", "Entre dans la maison et vole assez d'objets avant la fin du temps." }, { "oeil", "Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
-		{ "1. Trouve le butin", "raton3", { "lampe", "Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
-		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Le plan les montre." }, { "h_patte", "Va jusqu'à elles avec ton butin : il se charge tout seul." }, { "h_coeur", "Chaque livraison soigne une blessure." } },
-		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin." }, { "discret", "Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton2", { "h_coeur", "Un cœur par raton. S'il te touche, tu es pris. Deux pièges aussi." }, { "h_pris", "Pris, tu vas en cage à la cave. La deuxième fois, c'est fini." }, { "h_libre", "Un copain en cage ? Descends à la cave et {tenir} pour l'ouvrir." } },
-		{ "5. Joue avec les autres", "raton5", { "lampe", "Pas de griffes, pas de coups : tu n'as que ta lampe et ce que tu ramasses. {frapper} le lance." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
+		{ "Tu es un raton voleur", "raton1", { "h_butin", "Tiens jusqu'à 0:00, et pars avec le plus de butin possible." }, { "oeil", "Un chasseur rôde dans la maison. S'il te touche, tu es pris." }, { "h_fleche", "En partie, une phrase à l'écran te dit toujours quoi faire." } },
+		{ "1. Trouve le butin", "raton3", { "oeil", "De près, ce qui se vole brille en or, et les pièges en rouge." }, { "poing", "Approche-toi, puis {tenir} pour le prendre." }, { "h_poubelle", "Sac plein, tu es lent et le chasseur te voit briller. Va livrer." } },
+		{ "2. Livre-le", "vehicule", { "h_camion", "Les camionnettes attendent derrière la maison. Dès que tu as du butin, une flèche les montre." }, { "h_patte", "Va jusqu'à elles : ton butin se charge tout seul, et personne ne peut te le reprendre." }, { "h_butin", "À la fin, ce que tu as encore dans ton sac compte aussi, si tu es debout." } },
+		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin. Marcher, presque pas, sauf sac plein : il tinte." }, { "h_patte", "Saute, puis saute encore en l'air : tu plonges. De quoi passer sous son bras." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
+		{ "4. Reste en vie", "raton1", { "h_coeur", "S'il te touche, tu es pris, et ton sac tombe. Deux pièges aussi." }, { "h_libre", "Tu te relèves une fois, près des camionnettes. Ensuite, tu regardes les autres." }, { "bruit", "Vers la fin, l'alarme sonne : il sent où tu es. Tiens bon !" } },
+		{ "5. Joue avec les autres", "raton1", { "casserole", "Pas de griffes, pas de coups : tu n'as que ce que tu ramasses. {frapper} le lance." }, { "h_butin", "Le gros lot se porte à deux. Il vaut une fortune." }, { "megaphone", "Fais du bruit loin des copains : le chasseur te suivra, toi." } },
 	},
 	Touches = { -- { clavier, manette, téléphone }
-		lampe = { "F", "croix, haut", "bouton lampe" }, discret = { "Ctrl", "B", "bouton des pas" }, frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
+		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
 	},
 	-- La carrière. Rangs : la réputation, c'est le butin volé en tout, plus ce que rapporte chaque action (Reputation) ; `pieces` est versé en y arrivant.
-	Reputation = { victoire = 50, attrape = 40, relever = 25, liberation = 25 },
+	Reputation = { victoire = 50, attrape = 40, intact = 25, relever = 25, liberation = 25 }, -- relever, liberation : l'ancienne cage ; les points gagnés avec elle restent
 	Rangs = {
 		{ points = 0, nom = "Fouille-poubelles", pieces = 0 },
 		{ points = 300, nom = "Chapardeur", pieces = 100 },
@@ -383,7 +380,7 @@ local CONFIG = {
 	Succes = {
 		{ nom = "Déménageur", texte = "Livre %d objets", raisons = { "objet" }, paliers = { 10, 50, 200 }, icone = "sac" },
 		{ nom = "Bande gagnante", texte = "Gagne %d parties", raisons = { "victoire" }, paliers = { 3, 15, 50 }, icone = "couronne" },
-		{ nom = "Ange gardien", texte = "Libère %d copains de leur cage", raisons = { "relever", "liberation" }, paliers = { 5, 20, 75 }, icone = "raton" },
+		{ nom = "Insaisissable", texte = "Tiens %d fois sans te faire prendre", raisons = { "intact" }, paliers = { 3, 15, 50 }, icone = "raton" },
 		{ nom = "Batterie de cuisine", texte = "Touche le chasseur %d fois", raisons = { "lancer" }, paliers = { 5, 30, 100 }, icone = "casserole" },
 		{ nom = "Curieux", texte = "Fouille %d tiroirs", raisons = { "tiroir" }, paliers = { 20, 100, 300 }, icone = "piece" },
 		{ nom = "Gardien", texte = "Chasseur : attrape %d ratons", raisons = { "attrape" }, paliers = { 5, 25, 80 }, icone = "cerf" },
@@ -392,25 +389,20 @@ local CONFIG = {
 	},
 	-- Le surnom de fin de partie : un par joueur, au meilleur de chaque ligne, dans l'ordre. `mot` : l'unité, écrite avec le compte.
 	Surnoms = {
-		{ nom = "Ange gardien", raisons = { "relever", "liberation" }, min = 1, mot = "sauvetage" },
 		{ nom = "Gros bras", raisons = { "gros" }, min = 1, mot = "gros lot" },
 		{ nom = "Roi du butin", raisons = { "butin" }, min = 60, mot = "$" },
 		{ nom = "Gardien féroce", raisons = { "attrape" }, min = 1, mot = "capture" },
 		{ nom = "Main lourde", raisons = { "lancer" }, min = 2, mot = "coup" },
-		{ nom = "Aimant à hache", raisons = { "recu" }, min = 2, mot = "coup" },
+		{ nom = "Aimant à ennuis", raisons = { "recu" }, min = 2, mot = "ennui" },
 		{ nom = "Vide-tiroirs", raisons = { "tiroir" }, min = 2, mot = "tiroir" },
+		{ nom = "Courant d'air", raisons = { "intact" }, min = 1, mot = "nuit sans être pris" },
 		{ nom = "Petites mains", raisons = { "butin" }, min = 1, mot = "$" },
 	},
 	SurnomDefaut = "Touriste",
 	Decharge = Vector3.new(0, 0, -97), -- où l'on livre le butin : la camionnette, au fond du jardin
 	-- La route du convoi : plate jusqu'à z = plat, puis elle monte à `haut` jusqu'à z = crete. absence : secondes avant qu'un véhicule parti soit revenu.
 	Route = { axe = -150, plat = -165, crete = -225, haut = 9, absence = 15, film = 12.2 },
-	-- Le hub : son centre (le feu de camp), puis chaque lieu par rapport à lui. Le décor et la minimap lisent les mêmes chiffres.
-	Hub = Vector3.new(0, 0, 135), -- côté rue : la façade se voit dès l'arrivée
-	LieuxHub = {
-		portail = Vector3.new(0, 0, -23), boutique = Vector3.new(-30, 0, -13), atelier = Vector3.new(31, 0, -12), club = Vector3.new(-42, 0, 17),
-		classement = Vector3.new(43, 0, 13), quetes = Vector3.new(27, 0, 27), cadeau = Vector3.new(-20, 0, 23),
-	},
+	Hub = Vector3.new(0, 0, 135), -- le hall : la grande salle est quinze studs plus au sud (Hub.luau)
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
 	Passes = {
 		vip = { id = 0, nom = "Passe VIP", effet = "Pièces gagnées x2, pour toujours" },
@@ -431,7 +423,8 @@ local CONFIG = {
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
-CONFIG.Decor3D = 79854001628224 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
+CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
+CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },
@@ -487,14 +480,40 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 }
 CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
-	cerf = 76898495462275, bouffon = 103474926589342, chevalier = 113176842592691, creature = 84114910452344,
+	cerf = 76898495462275, bouffon = 103474926589342, creature = 84114910452344,
 	cerf_cendre = 130055903071653, cerf_vert = 118952917307554, cerf_blanc = 119696726248351, cerf_noel = 91263850180265, cerf_hante = 104705221871469, cerf_demon = 115958822134125,
 	bouffon_nuit = 130156448580208, bouffon_or = 108713617445207, armes = 90097682113036, ratons = 97518627152825, vestiaire = 132210684057492, mains = 100796604861110, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
--- Les tableaux peints (modeles/tableaux), envoyés par la même action (« tableaux ») : recopier leurs numéros ici. À 0, l'ancien tableau en 3D reste.
-CONFIG.Tableaux = { cerf = 134781772898859, cerf_hante = 109745956650876, chevalier = 118538082336469, creature = 98874322198215, couloir = 136642138676755, fenetre = 105875859353941, foret = 120418419516928, lac = 87948722235054 }
+-- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
+-- Peintures du domaine public, jamais rognées (CREDITS.md). Roblox interdit la nudité, même peinte : deux d'entre elles portent des drapés ajoutés (outils/tableaux/draper.py). Les avis de recherche viennent de avis.py : tous les ratons se ressemblent, donc un seul visage.
+CONFIG.Tableaux = {
+	nuit = { 101163141843020, 1.263, 5.4, "Vincent van Gogh, 1889" },
+	chasse = { 74180975585339, 1.216, 5.4, "Gustave Courbet, 1864" },
+	dante = { 137602852446979, 0.7975, 4, "William Bouguereau, 1850" },
+	stanczyk = { 116648271032245, 1.344, 5.4, "Jan Matejko, 1862" },
+	chevalier = { 121863603479492, 1.6, 6.2, "Georges Rochegrosse, 1894" },
+	avis_raton = { 136465054912831, 0.75 }, avis_cerf = { 140369616274032, 0.75 },
+}
+-- Ce qu'on accroche dans chaque lieu. Aux Backrooms, rien.
+CONFIG.Murs = {
+	manoir = { "nuit", "dante", "chasse", "avis_cerf", "avis_raton", "avis_raton" },
+	chateau = { "stanczyk", "nuit", "chevalier" },
+}
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
+CONFIG.Effets = { fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, etire = 107424121759184, pop = 113145954763486, couic = 96245163099124, tourne = 119635947973041, splat = 99577781485295, gloups = 104977195078541, rot = 82553335469870, sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
+-- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.
+CONFIG.Paroles = {
+	cerf = { depart = 133127918766299, rire = 123367297309394, fin = 72078486415117, 123683933399831, 125106306509419 },
+	bouffon = { depart = 96953663352329, rire = 80627666026110, fin = 116011865219032, 99929849712938, 83539494207914 },
+	creature = { depart = 124035459650927, rire = 71538982154470, fin = 76887047006822, 124035459650927, 97700560055425 },
+}
+-- Le cri de chaque raton (modeles/effets/cri_*.ogg, voix de synthèse montée d'un ton) : mort, quand il est pris ; peur, quand il voit le chasseur ou se relève ; hop, quand il vole ; gagne, quand il livre.
+CONFIG.Cris = {
+	Carry = { mort = 91465910949989, peur = 107895509010046, hop = 91802695386164, gagne = 97102212830356 },
+	Sneak = { mort = 140638058021074, peur = 122440431020172, hop = 134880419264332, gagne = 72711666709915 },
+	Brain = { mort = 87503386367351, peur = 94442600052584, hop = 98402685788331, gagne = 124505071241974 },
+	Chaos = { mort = 84603378089150, peur = 108107499894581, hop = 77966691090945, gagne = 98355289375287 },
+}
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
@@ -503,15 +522,10 @@ CONFIG.Affiches = {
 	defaite_cerf = 75059669268144,
 	defaite_bouffon = 90476384519764,
 	defaite_creature = 126759709278566,
-	capture_cerf = 131580872793362,
-	capture_bouffon = 87198071974751,
-	capture_creature = 77836528578492,
 	elimine_cerf = 107370724516411,
 	elimine_bouffon = 88546311458715,
 	elimine_creature = 111157611827324,
 }
--- Quelle peinture remplace quel sujet de la maison.
-CONFIG.Toiles = { chasseur = "cerf", raton5 = "chevalier", raton3 = "creature", raton1 = "couloir", raton2 = "fenetre", foret = "foret", manoir = "couloir", nature = "fenetre", barque = "lac", maitre = "cerf_hante" }
 -- La météo d'une partie : `tirage` entre 0 et 1.
 function CONFIG.meteo(lieu, tirage)
 	for _, m in CONFIG.Meteos[lieu or ""] or {} do
@@ -537,7 +551,7 @@ function CONFIG.niveauBot(rangs)
 	for _, r in rangs do
 		total += r
 	end
-	return math.clamp(math.round(1 + (total / math.max(#rangs, 1) - 1) * n.parRang), 1, n.max)
+	return math.clamp(math.round(1 + (total / math.max(#rangs, 1) - 1) * n.parRang + math.max(#rangs - 1, 0) * n.parRaton), 1, n.max)
 end
 -- L'anglais (lu par UI.traduire, dans Interface). Une ligne : français|anglais. {n} : un nombre ; {autre} : n'importe quoi, traduit à son tour.
 -- Le pas. On décide où le pied se pose et combien de temps il y reste, puis on calcule la jambe : le pied ne patine jamais. (Avant, les angles étaient des sinus, et le pied glissait à 70 % de la vitesse.)
@@ -723,6 +737,17 @@ do
 			local k = 1 - math.clamp((t - 0.5) / 0.6, 0, 1)
 			return { Waist = A(16 * k, 18 * k, 5 * k), Neck = A(26 * k, -28 * k, 16 * k), LeftShoulder = A(118 * k, 0, 14 * k), LeftElbow = A(108 * k) }
 		end },
+		plonge = { 0.86, function(t) -- à plat, les pattes devant ; puis une roulade
+			local vol, r = math.clamp(t / 0.12, 0, 1), math.clamp((t - 0.36) / 0.4, 0, 1)
+			local boule = math.sin(r * math.pi)
+			vol *= 1 - math.clamp((t - 0.36) / 0.1, 0, 1)
+			return {
+				Root = CFrame.new(0, -0.5 * vol - 1.1 * boule, 0) * A(t < 0.36 and -80 * vol or -80 - 280 * r),
+				Waist = A(-8 * vol - 54 * boule), Neck = A(40 * vol - 34 * boule),
+				LeftShoulder = A(172 * vol + 70 * boule, 0, -6), RightShoulder = A(172 * vol + 70 * boule, 0, 6), LeftElbow = A(6 * vol + 80 * boule), RightElbow = A(6 * vol + 80 * boule),
+				LeftHip = A(-10 * vol + 96 * boule), RightHip = A(6 * vol + 96 * boule), LeftKnee = A(-18 * vol - 104 * boule), RightKnee = A(-6 * vol - 104 * boule), LeftAnkle = A(-30 * vol), RightAnkle = A(-30 * vol),
+			}
+		end },
 	}
 end
 -- À l'arrêt, chaque chasseur a ses manies. Une à la fois, jamais dans le même ordre, et tout cesse dès qu'il voit quelqu'un. `k` : 0 à 1, la manie s'installe puis passe ; `x` : secondes depuis son début. Rend de combien il s'accroupit.
@@ -896,7 +921,6 @@ function CONFIG.icones(UI)
 		couronne = { { 23, 46, 28, 28, JAUNE, 0.12, 45 }, { 50, 38, 36, 36, JAUNE, 0.12, 45 }, { 77, 46, 28, 28, JAUNE, 0.12, 45 }, { 50, 66, 78, 34, JAUNE, 0.2 }, { 50, 78, 78, 11, MIEL, 0.3 }, { 23, 24, 13, 13, SANG }, { 50, 12, 15, 15, JAUNE }, { 77, 24, 13, 13, SANG }, { 50, 60, 14, 14, SANG, 0.2, 45 }, { 28, 62, 9, 9, MOUSSE }, { 72, 62, 9, 9, MOUSSE } },
 		bruit = barres(ROUILLE, { 44, 92, 66, 84 }),
 		marche = barres(JAUNE, { 24, 46, 34, 40 }),
-		discret = barres(MOUSSE, { 13, 13, 13, 13 }),
 		courir = { { 34, 46, 36, 50, SANG, 0.3 }, { 60, 62, 66, 32, SANG, 0.5 }, { 53, 80, 86, 15, OS }, { 52, 52, 7, 20, OS, 0.5, 30 }, { 66, 56, 7, 18, OS, 0.5, 30 }, { 34, 24, 36, 10, OS, 0.4 } },
 		poing = { { 50, 62, 78, 54, PEAU_, 0.35 }, { 21, 36, 20, 38, PEAU_ }, { 40, 32, 20, 40, PEAU_ }, { 60, 32, 20, 40, PEAU_ }, { 79, 36, 20, 38, PEAU_ }, { 30.5, 38, 3, 28, NUIT }, { 50, 36, 3, 32, NUIT }, { 69.5, 38, 3, 28, NUIT }, { 40, 63, 54, 4, NUIT, 0.5, -8 } },
 		lampe = { rot = -35, { 32, 50, 52, 30, CUIR, 0.3 }, { 64, 50, 22, 46, JAUNE, 0.25 }, { 82, 50, 14, 46, JAUNE, 0.5 }, { 34, 44, 14, 8, OS } },
@@ -911,7 +935,7 @@ function CONFIG.icones(UI)
 		raton = { { 21, 25, 36, 36, rgb(150, 144, 164), 0.1, 38 }, { 79, 25, 36, 36, rgb(150, 144, 164), 0.1, -38 }, { 23, 29, 19, 19, NUIT, 0.1, 38 }, { 77, 29, 19, 19, NUIT, 0.1, -38 }, { 22, 62, 34, 34, OS, 0.12, 45 }, { 78, 62, 34, 34, OS, 0.12, 45 }, { 50, 52, 72, 64, rgb(150, 144, 164), 0.36 }, { 50, 32, 13, 32, NUIT, 0.4 }, { 30, 53, 40, 25, NUIT, 0.5, 16 }, { 70, 53, 40, 25, NUIT, 0.5, -16 }, { 50, 77, 38, 32, OS, 0.5 }, { 33, 52, 15, 15, OS }, { 67, 52, 15, 15, OS }, { 34, 53, 8, 9, NUIT }, { 66, 53, 8, 9, NUIT }, { 50, 69, 17, 12, NUIT } },
 		chaussettes = { { 36, 38, 26, 60, ROUILLE, 0.3 }, { 48, 72, 50, 26, ROUILLE, 0.5 }, { 36, 14, 30, 14, OS, 0.3 }, { 36, 34, 26, 8, OS, 0 }, { 36, 50, 26, 8, OS, 0 }, { 66, 72, 16, 22, OS } },
 		energie = { { 50, 54, 46, 78, JAUNE, 0.15 }, { 50, 15, 38, 10, GRIS_CLAIR, 0.3 }, { 50, 93, 38, 8, GRIS_CLAIR, 0.3 }, { 46, 44, 12, 30, JAUNE, 0.2, 28 }, { 50, 55, 26, 10, JAUNE, 0.2 }, { 54, 66, 12, 30, JAUNE, 0.2, 28 } },
-		crochet = { rot = -40, { 30, 50, 46, 24, CUIR, 0.4 }, { 70, 50, 52, 8, GRIS_CLAIR, 0.3 }, { 94, 43, 8, 22, GRIS_CLAIR, 0.3 } },
+		crochet = { { 50, 60, 50, 56, rgb(96, 168, 150), 0.34 }, { 50, 70, 38, 30, rgb(168, 226, 200), 0.3 }, { 50, 27, 20, 20, rgb(96, 168, 150), 0.1 }, { 50, 12, 28, 14, CUIR, 0.3 }, { 34, 54, 6, 22, OS, 0.5 } }, -- le flacon de sels
 		boule = { { 50, 60, 62, 62, MOUSSE }, { 42, 50, 14, 14, OS }, { 50, 24, 16, 14, CUIR, 0.2 }, { 24, 16, 18, 18, GRIS_CLAIR }, { 76, 14, 22, 22, GRIS_CLAIR }, { 54, 8, 14, 14, GRIS_CLAIR } },
 		flair = { { 50, 60, 60, 44, rgb(110, 74, 58), 0.45 }, { 38, 62, 14, 20, NUIT }, { 62, 62, 14, 20, NUIT }, { 22, 22, 9, 30, SANG, 0.5, 20 }, { 50, 16, 9, 30, SANG, 0.5, -14 }, { 78, 22, 9, 30, SANG, 0.5, 20 } },
 		cafe = { { 76, 58, 30, 34, OS }, { 76, 58, 14, 18, ROUILLE }, { 44, 62, 60, 54, OS, 0.2 }, { 44, 40, 54, 14, rgb(110, 70, 48) }, { 34, 16, 6, 22, OS, 0.5, 14 }, { 52, 14, 6, 22, OS, 0.5, -14 } },
@@ -1004,7 +1028,6 @@ function CONFIG.icones(UI)
 			lancer = { { 40, 62, 46, 46, F }, T(66, 38, 88, 16, 9), T(88, 16, 68, 16, 9), T(88, 16, 88, 36, 9) },
 			-- Actions des boutons tactiles
 			courir = { { 34, 56, 34, 40, F, 0.3, -8 }, { 60, 68, 58, 24, F, 0.5 }, T(20, 86, 90, 86, 8), T(4, 40, 22, 40, 7), T(2, 56, 14, 56, 7) },
-			discret = { { 36, 60, 22, 34, F, 0.5, -12 }, { 32, 34, 11, 13, F }, { 64, 48, 22, 34, F, 0.5, 12 }, { 68, 22, 11, 13, F }, T(16, 90, 84, 90, 6) },
 			danse = { { 36, 76, 36, 26, F, 0.5, -16 }, T(52, 74, 52, 16, 9), T(52, 16, 80, 28, 12), T(80, 28, 80, 42, 8) },
 			lampe = { rot = -35, { 30, 50, 50, 24, F, 0.3 }, { 62, 50, 18, 40, F, 0.25 }, { 84, 50, 14, 38, H.JAUNE, 0.5 }, { 32, 47, 14, 6, N } },
 		} do
@@ -1048,8 +1071,6 @@ Normal|Normal
 Cauchemar|Nightmare
 Commande spéciale|Special order
 {x} : payé triple|{x}: pays triple
-Livraison express|Express delivery
-Une minute de moins, ratons payés x1,5|One minute less, raccoons earn x1.5
 Quartier en panne|Blackout
 Le courant saute souvent, ratons payés x1,25|The power keeps failing, raccoons earn x1.25
 Oreilles fines|Sharp ears
@@ -1057,9 +1078,6 @@ On entend les ratons de plus loin, ratons payés x1,3|Raccoons are heard from fa
 Pièges mortels|Deadly traps
 Un seul piège à loup et tu es pris, ratons payés x1,25|One bear trap and you're caught, raccoons earn x1.25
 Maison vidée|Empty house
-Un objet de moins à livrer, mais bien moins de choix|One item less to deliver, but far less to pick from
-Sommeil lourd|Heavy sleeper
-Il faut deux fois plus de bruit pour le réveiller, ratons payés x0,8|It takes twice the noise to wake him, raccoons earn x0.8
 le grand séjour|the great hall
 la bibliothèque|the library
 l'aile effondrée|the collapsed wing
@@ -1087,30 +1105,12 @@ Si ça fait « clic », recule.|If it goes "click", step back.
 T'es sur la liste ? Moi non plus.|You on the list? Me neither.
 Marche doucement, {nom}. Celui qui court, on l'entend. Celui qu'on entend, on le retrouve pas.|Walk softly, {nom}. Runners get heard. The ones who get heard never get found.
 Pas de sac plein à l'intérieur. Ça brille, il voit à travers les murs.|No full bags inside. They glow, and he sees through walls.
-Le plat du jour, c'est hier.|Today's special is yesterday's.
-C'est du poulet. Je crois. Ça a eu des plumes.|It's chicken. I think. It had feathers once.
-Mange, {nom}. On court mieux le ventre plein que le sac plein.|Eat, {nom}. You run better with a full belly than a full bag.
 Le Vieux|The Old One
 J'étais cinq, dans mon équipe. J'ai toujours la clé du fourgon.|There were five of us on my crew. I still have the van key.
 Quand la maison se tait, compte jusqu'à trois. Puis cours.|When the house goes quiet, count to three. Then run.
 Il ne chasse pas pour manger. Il chasse pour que ça se taise.|He doesn't hunt to eat. He hunts to make it quiet.
 Les Backrooms ? J'y ai laissé une chaussure. Elle marche encore.|The Backrooms? I left a shoe there. It's still walking.
-DJ Poubelle|DJ Trashcan
-Quoi ? PARLE PLUS FORT !|What? SPEAK UP!
-Celui-là, je l'ai samplé dans un broyeur.|I sampled this one from a garbage crusher.
-Danse tant que t'es ici, {nom}. Là-bas, plus personne ne danse.|Dance while you're here, {nom}. Nobody dances over there.
-Je m'arrête quand la musique s'arrête.|I stop when the music stops.
-J'ai plus de genoux depuis mardi.|My knees have been gone since Tuesday.
-Il dort|He's asleep
-Il remue…|He's stirring…
-Il va se réveiller !|He's about to wake up!
 Toucher|Touch
-NE. ME. RÉVEILLE. PAS.|DON'T. WAKE. ME.
-Vieux pickup|Old pickup
-Klaxonner|Honk
-TUUUT|HOOONK
-« …kkrr… si vous m'entendez… il est déjà dans la… kkrr… »|"…kkrr… if you can hear me… he's already in the… kkrr…"
-Batterie à plat. La radio, elle, continue.|Dead battery. The radio keeps going anyway.
 Pattes agiles|Quick paws
 Vitesse|Speed
 Ressorts|Springs
@@ -1152,32 +1152,15 @@ File droit sur un raton en vue|Darts straight at a raccoon in sight
 Grésillement|Static
 Néons|Lights
 Les néons sautent, on ne te situe plus|The lights fail, nobody can place you
-LE COSTAUD|THE TANK
-Coup de rein|Heave
-Son sac a 5 places, pas 3|5 slots in the bag, not 3
-L'OMBRE|THE SHADOW
-Disparaître|Vanish
-On t'entend de bien moins loin|Heard from much closer only
-LE CERVEAU|THE BRAIN
-Repérage|Scout
-Voit les prix de loin|Sees prices from afar
-LE CHAOS|CHAOS
-Mégaphone|Megaphone
-Fouille les tiroirs en silence|Searches drawers silently
 Charge 4 objets dans la camionnette|Load 4 items into the van
-Libère 2 copains de leur cage|Free 2 friends from their cage
 Joue 3 parties|Play 3 rounds
 Fouille 4 tiroirs|Search 4 drawers
 Livre un gros lot|Deliver a jackpot
-Vole pour 250 $ de butin|Steal $250 of loot
 Touche le chasseur avec 2 objets lancés|Hit the hunter with 2 thrown objects
-Gagne une partie|Win a round
 Dans la peau du cerf, attrape 2 ratons|As the deer, catch 2 raccoons
-Cette jauge, c'est son sommeil. Ne cours plus : elle redescend.|This bar is his sleep. Stop running and it drops.
 Ce qui brille en or se vole : {tenir}.|If it glows gold, steal it: {tenir}.
 Trop gros pour ton sac. À deux, ça roule.|Too big for your bag. Carry it together.
 Sac lourd, raton lent. Fais plusieurs voyages.|Heavy bag, slow raccoon. Make several trips.
-Courir s'entend. En discret ({discret}), silence… sauf sac plein.|Running is loud. Sneak ({discret}) for silence… unless your bag is full.
 Sors de sa vue, puis cache-toi dans une armoire.|Break his line of sight, then hide in a wardrobe.
 Un piège blesse. Une livraison soigne.|Traps wound. Deliveries heal.
 À bout de souffle ! Marche un peu.|Out of breath! Walk a little.
@@ -1186,29 +1169,16 @@ Lance-le ({frapper}) : sur lui, ça l'étourdit ; ailleurs, ça l'attire.|Throw 
 Cet arc montre un bruit. Tourne-toi vers lui.|This arc shows a noise. Turn toward it.
 Fouille les armoires, les lits, les baignoires.|Search wardrobes, beds and bathtubs.
 Tu es un raton voleur|You are a raccoon burglar
-Entre dans la maison et vole assez d'objets avant la fin du temps.|Get into the house and steal enough items before time runs out.
-Le chasseur dort. Chaque bruit remplit sa jauge : pleine, il se réveille.|The hunter is asleep. Every noise fills his gauge: when it's full, he wakes up.
+Les règles|The rules
 En partie, une phrase à l'écran te dit toujours quoi faire.|During a round, a line on screen always tells you what to do.
 1. Trouve le butin|1. Find the loot
-Sous ta lampe, ce qui se vole brille en or. {lampe} l'éteint : le chasseur la voit.|What you can steal glows gold in your flashlight. {lampe} turns it off: the hunter sees it.
 Approche-toi, puis {tenir} pour le prendre.|Get close, then {tenir} to grab it.
 Sac plein, tu es lent et le chasseur te voit briller. Va livrer.|With a full bag you're slow and the hunter sees you glow. Go deliver.
 2. Livre-le|2. Deliver it
-Les camionnettes attendent derrière la maison. Le plan les montre.|The vans wait behind the house. The map shows them.
-Va jusqu'à elles avec ton butin : il se charge tout seul.|Walk up to them with your loot: it loads by itself.
-Chaque livraison soigne une blessure.|Each delivery heals a wound.
 3. Échappe au chasseur|3. Escape the hunter
 Courir ({courir}) s'entend de loin.|Running ({courir}) is heard from afar.
-Marcher discrètement ({discret}) ne fait aucun bruit, sauf sac plein : il tinte.|Sneaking ({discret}) is silent, unless your bag is full: it jingles.
 Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire.|Is he chasing you? Break his sight, then hide: wardrobe, bed, bathtub.
 4. Reste en vie|4. Stay alive
-Un cœur par raton. S'il te touche, tu es pris. Deux pièges aussi.|One heart per raccoon. If he touches you, you're caught. Two traps too.
-Pris, tu vas en cage à la cave. La deuxième fois, c'est fini.|Caught, you go to a cage in the basement. The second time, it's over.
-Un copain en cage ? Descends à la cave et {tenir} pour l'ouvrir.|Friend in a cage? Go down to the basement and {tenir} to open it.
-Capturé, tu vas en cage à la cave. Un copain peut t'ouvrir.|If captured, you go to a cage in the basement. A friend can open it.
-croix, haut|D-pad up
-bouton lampe|flashlight button
-bouton des pas|footsteps button
 bouton lancer|throw button
 clic|click
 Maj|Shift
@@ -1228,8 +1198,6 @@ Déménageur|Mover
 Livre {n} objets|Deliver {n} items
 Bande gagnante|Winning crew
 Gagne {n} parties|Win {n} rounds
-Ange gardien|Guardian angel
-Libère {n} copains de leur cage|Free {n} friends from their cage
 Batterie de cuisine|Kitchen drummer
 Touche le chasseur {n} fois|Hit the hunter {n} times
 Curieux|Nosy
@@ -1244,7 +1212,8 @@ Gros bras|Big arms
 Roi du butin|Loot king
 Gardien féroce|Fierce keeper
 Main lourde|Heavy hand
-Aimant à hache|Axe magnet
+Aimant à ennuis|Trouble magnet
+{n} ennuis|{n} mishaps
 Vide-tiroirs|Drawer raider
 Petites mains|Small paws
 Touriste|Tourist
@@ -1259,7 +1228,6 @@ Coffre de pièces|Chest of coins
 Montagne de pièces|Mountain of coins
 Être le chasseur|Be the hunter
 Tu es le chasseur à la prochaine partie|You're the hunter next round
-Panier du voleur|Burglar's basket
 Skins|Skins
 Chapeaux|Hats
 Accessoires|Accessories
@@ -1270,13 +1238,11 @@ Effets, titres|Effects, titles
 Démarches|Walks
 Pratique|Useful
 Raton minuit|Midnight raccoon
-Pelage de ton raton|Your raccoon's fur
 Raton miel|Honey raccoon
 Raton bonbon|Candy raccoon
 Raton radioactif|Radioactive raccoon
-Il brille à la décharge, pas en partie|Glows at the junkyard, not in rounds
+Il brille au hall, pas en partie|Glows in the lobby, not in rounds
 Raton doré|Golden raccoon
-Pour ceux qui ont tout volé|For those who stole it all
 Gilet d'éboueur|Garbage vest
 Se porte par-dessus ton pelage|Worn over your fur
 Carton sur la tête|Box on the head
@@ -1291,7 +1257,6 @@ La couronne s'efface sous un autre chapeau|The crown hides under another hat
 Lumière de la lune|Moonlight
 Un croissant derrière la tête|A crescent behind the head
 Déchet toxique|Toxic waste
-Le fond du fût lui coule dessus|The bottom of the barrel drips on him
 Ombre|Shadow
 L'air invisible. Seulement l'air.|Looks invisible. Only looks.
 Pain d'épice|Gingerbread
@@ -1381,7 +1346,6 @@ Dans les bois du cerf|In the deer's antlers
 Bonnet de Noël|Christmas hat
 Sur la tête du cerf|On the deer's head
 Poêle en fonte|Cast iron pan
-Remplace la hache du cerf|Replaces the deer's axe
 Butin de ferme|Farm loot
 Toile de jute et bretelles de cuir|Burlap and leather straps
 Sac de survie|Survival pack
@@ -1425,7 +1389,7 @@ Touche B : il médite au-dessus du sol|Press B: meditates above the ground
 Danse du bac|Bin dance
 Danse du butin|Loot dance
 Nuage de mouches|Cloud of flies
-À la décharge et à la fête|At the junkyard and the party
+Au hall et à la fête|In the lobby and at the party
 Étincelles violettes|Purple sparks
 Braises|Embers
 Pluie de billets|Raining cash
@@ -1487,11 +1451,9 @@ Raton : tu cours 40 % plus longtemps|Raccoon: you run 40% longer
 Fromage|Cheese
 Raton (touche H) : soigne une blessure|Raccoon (press H): heals a wound
 Crochet|Lockpick
-Raton : ouvre ta propre cage, une fois|Raccoon: opens your own cage, once
 Boule puante|Stink bomb
 Raton (touche T) : le chasseur s'étouffe 2 s|Raccoon (press T): the hunter chokes for 2 s
 Café noir|Black coffee
-Chasseur : réveillé 8 s plus tôt|Hunter: wakes up 8 s earlier
 Rôle : le chasseur|Role: the hunter
 COMMUN|COMMON
 RARE|RARE
@@ -1534,35 +1496,26 @@ Nature morte (très morte)|Still life (very still)
 Le Radeau de la Poubelle|The Raft of the Trashcan
 La Cène des ratons|The Raccoons' Supper
 Le maître des lieux|The master of the house
-Un objet de plus et ils gagnent|One more item and they win
-Protège ton butin|Protect your loot
 Sac plein, tu brilles : file à la camionnette|Full bag: you glow! Get to the van
 Porte ton butin aux camionnettes, derrière la maison|Take your loot to the vans, behind the house
-Cherche ce qui brille en or sous ta lampe|Look for what glows gold under your flashlight
-{a} : en cage|{a}: caged
 à terre, {n} s|down, {n} s
 à terre|down
 en cage|caged
 éliminé|out
-Blessé : encore un piège et tu tombes|Wounded: one more trap and you're down
 Pouvoir|Power
 Clic|Click
 Frapper|Hit
 Boule|Bomb
 Lancer|Throw
 Trop lourd, tout craque|Too heavy, everything creaks
-Silencieux|Silent
 Tu brilles, il te voit !|You glow, it sees you!
 La peur te donne des ailes|Fear gives you wings
 {a}, ${b}, {n} places|{a}, ${b}, {n} slots
 Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
 Camionnette|Van
 Avec un ami : +{n} % de pièces.|With a friend: +{n}% coins.
-Sans joueur chasseur : ordinateur niveau {a} sur {b}.|No hunter player: computer level {a} of {b}.
-Sans joueur chasseur : ordinateur niveau {a} sur {b}. Pièces x{c}.|No hunter player: computer level {a} of {b}. Coins x{c}.
 Sur toi|On you
 À toi|Yours
-Pièce n° {n}|Exhibit {n}
 Cadeau du jour|Daily gift
 Pris|Taken
 vide|empty
@@ -1570,10 +1523,8 @@ Toi|You
 blessé|wounded
 Tu es à terre|You're down
 Un copain peut te relever avant la capture|A friend can revive you before you're captured
-Tu dors. Un bruit de trop te réveillera ({n} s au plus)|You're asleep. One noise too many will wake you ({n} s at most)
 Debout !|Up!
 DÉPART DANS {n} · {x}|STARTING IN {n} · {x}
-Partie en cours : la prochaine arrive|Round in progress: the next one is coming
 Trésor|Treasure
 En haut|Up
 En bas|Down
@@ -1584,34 +1535,16 @@ Niveau {n}|Level {n}
 JOUER|PLAY
 Au hasard|Random
 Lieu au hasard|Random place
-Choisis le lieu|Pick the place
-Aucun choix : ce sera au hasard|No pick: it will be random
-Ton choix : {x}|Your pick: {x}
-Envoi au serveur…|Sending…
 {n} voix|{n} votes
 Peu importe|Any role
-Plutôt raton|Raccoon
 Plutôt chasseur|Hunter
-Quitter la file|Leave the queue
-Trouver une partie|Find a round
-Le lieu le plus demandé l'emporte, sinon c'est le hasard.|The most requested place wins, otherwise it's random.
 Boîte à musique|Music box
-Remonter la berceuse|Wind up the lullaby
-La berceuse joue… Il dort plus profond.|The lullaby plays… He sleeps deeper.
-La berceuse joue. Il arrive : éloigne-toi !|The lullaby plays. He's coming: get away!
-Avec cette alarme, plus rien ne l'endort !|With this alarm, nothing can put him to sleep!
-Il s'est endormi devant la boîte… Plus un bruit.|He fell asleep by the box… Not a sound.
-Il était trop loin pour s'endormir.|He was too far away to fall asleep.
-Nuits tenues de suite : {a}. Record : {b}|Nights survived in a row: {a}. Best: {b}
-Tu retombes à la nuit {n}|You fall back to night {n}
 Nuit {a} : +{b} %|Night {a}: +{b}%
 Nuit {a} : pièces +{b} %, record {c}|Night {a}: coins +{b}%, best {c}
 Plus tard|Later
-Avec un ami : +{n} % de pièces. Sans joueur chasseur : ordinateur niveau {a} sur {b}, il monte avec vos rangs.|With a friend: +{n}% coins. No player hunter: computer level {a} of {b}, it rises with your ranks.
 Salon privé|Private room
 Salon privé {x}|Private room {x}
 Retour au public|Back to public
-Créer un salon privé|Create a private room
 Rejoindre|Join
 Essayer|Try on
 Voir le prix|See price
@@ -1661,14 +1594,9 @@ Non|No
 Touches|Controls
 Raton|Raccoon
 Chasseur|Hunter
-Maj : courir    Ctrl / C : discret|Shift: run    Ctrl / C: sneak
-Clic : frapper ou lancer    E : agir|Click: hit or throw    E: act
-F : lampe    B : emote|F: flashlight    B: emote
-Clic : coup de hache    E : capturer, ouvrir|Click: axe    E: capture, open
 1 Flair   2 Charge   3 Piège|1 Scent   2 Charge   3 Trap
 4 Cadenas   5 Embuscade|4 Padlock   5 Ambush
 M : menu et pause    V : parler|M: menu and pause    V: talk
-Manette : stick gauche enfoncé pour courir, R2 pour frapper, Y pour la capacité, croix haut pour la lampe.|Gamepad: press left stick to run, R2 to hit, Y for the ability, D-pad up for the flashlight.
 Comment jouer|How to play
 COMMENT JOUER|HOW TO PLAY
 Chat vocal|Voice chat
@@ -1684,7 +1612,7 @@ Pas de partie en cours|No round in progress
 {n} en file|{n} in queue
 Joueurs|Players
 en file|in queue
-décharge|junkyard
+hall|lobby
 libre|free
 chasseur|hunter
 {x} (toi)|{x} (you)
@@ -1724,7 +1652,6 @@ Voix indisponible : active-la dans les réglages de ton compte Roblox|Voice unav
 CADEAU DU JOUR|DAILY GIFT
 Reviens chaque jour : le cadeau grossit pendant sept jours. Un jour manqué, et on repart au premier.|Come back every day: the gift grows for seven days. Miss one and it starts over.
 Jour {n}|Day {n}
-Jour {n} d'affilée. Reviens demain, il grossira.|Day {n} in a row. Come back tomorrow, it will grow.
 Cadeau d'aujourd'hui déjà dans ta poche.|Today's gift is already in your pocket.
 Ta sauvegarde se charge : le cadeau arrive avec elle.|Your profile is still loading: the gift comes with it.
 Un code ne sert qu'une fois par joueur. On les annonce sur la page du jeu.|Each code works once per player. They're announced on the game page.
@@ -1754,8 +1681,6 @@ La partie continue pendant la pause|The round goes on while paused
 Contrat|Contract
 Contrat : {x}|Contract: {x}
 Parler|Talk
-RECHERCHÉ|WANTED
-MORT OU EMPAILLÉ|DEAD OR STUFFED
 Courir|Run
 Discret|Sneak
 Danser|Dance
@@ -1764,21 +1689,22 @@ Regarder la partie|Watch the round
 Il ne reste que toi…|You're the only one left…
 DERNIER SURVIVANT|LAST SURVIVOR
 Tu le vois à travers les murs. Bonne chance.|You see him through walls. Good luck.
-Minuit. La maison dort encore…|Midnight. The house is still asleep…
+Minuit. La porte est ouverte…|Midnight. The door is unlocked…
 Des griffes sur ton parquet…|Claws on your floorboards…
-CAPTURÉ|CAPTURED
 ÉLIMINÉ|ELIMINATED
-En cage, à la cave|Caged in the basement
-{x} t'a eu pour de bon|{x} got you for good
-Un copain peut t'ouvrir. Seul, un complice viendra une fois.|A friend can open it. Alone, an accomplice comes once.
-Tu peux regarder la fin de la partie.|You can watch the end of the round.
-Il ne manquait qu'un objet !|Only one item short!
-Il manquait {n} objets|{n} items short
-Continuer|Continue
+Il t'a entendu courir|He heard you running
+Il a entendu tes pas|He heard your footsteps
+Une latte a craqué sous toi|A floorboard creaked under you
+Il t'a entendu fouiller|He heard you looting
+Il a entendu une porte|He heard a door
+Ton sac plein a tinté|Your full bag jingled
+Il t'a vu|He saw you
+Il a ouvert ta cachette|He opened your hiding spot
+Deux pièges se sont refermés sur toi|Two traps snapped shut on you
+Inviter un ami|Invite a friend
+Créer un salon|Private room
 Nouveau rang : {x} !|New rank: {x}!
 {x} : encore {n}|{x}: {n} to go
-{x} : à ta portée !|{x}: you can afford it!
-Avec le VIP : +{n}|With VIP: +{n}
 Studio : sauvegarde coupée, rien ne sera gardé|Studio: saving is off, nothing will be kept
 Sauvegarde injoignable : reviens plus tard, rien n'est perdu|Saving is unreachable: come back later, nothing is lost
 Il te manque {n} pièces. Va voler quelque chose !|You're {n} coins short. Go steal something!
@@ -1815,12 +1741,10 @@ Soulever : {x}|Lift: {x}
 {x} porte le gros lot : va l'aider !|{x} is carrying the jackpot: go help!
 Trop loin l'un de l'autre !|Too far apart!
 {x}  (commande)|{x}  (order)
-LA DÉCHARGE|THE JUNKYARD
 LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
 Départ dans un instant|Starting in a moment
 Victoire des ratons|Raccoons win
-Victoire du cerf|Hunter wins
 De nouveau mortel|Mortal again
 Cerf bot gelé|Bot frozen
 Cerf bot libéré|Bot unfrozen
@@ -1836,7 +1760,6 @@ Près de {x}|Next to {x}
 Il est juste devant toi|He's right in front of you
 Impossible maintenant|Not possible right now
 Travail d'équipe : +25 % !|Teamwork: +25%!
-Ils ont sorti du butin : {x}|They got loot out: {x}
 Capturer / Relever|Capture / Revive
 Debout ! On file !|Up! Let's go!
 À terre ! Un copain peut te relever…|You're down! A friend can revive you…
@@ -1852,14 +1775,10 @@ Tous tes pièges sont posés ({x})|All your traps are set ({x})
 Piège à loup|Bear trap
 Désamorcer|Disarm
 Aucun objet à enchaîner ici|Nothing to chain here
-{x} est réveillé… COURS !|{x} is awake… RUN!
-Il dort : ne le réveille pas !|He's asleep: don't wake him!
 Un placard claque : il va voir|A cupboard slams: he goes to look
-{x} se rendort… Plus un bruit.|{x} goes back to sleep… Not a sound.
 Quel culot !{x}|What nerve!{x}
 Esquivé !{x}|Dodged!{x}
 Ça pue trop par là. Garde ta maison !|It stinks too much over there. Guard your house!
-CLAC ! Un piège à loup|SNAP! A bear trap
 Un raton est pris dans ton piège !|A raccoon is caught in your trap!
 Se cacher / fouiller|Hide / search
 Armoire|Wardrobe
@@ -1879,12 +1798,9 @@ JARDIN  >|GARDEN  >
 JARDIN|GARDEN
 MAISON|HOUSE
 Cage|Cage
-Libérer|Free
 PENSION POUR RATONS|RACCOON BOARDING HOUSE
 Placard sous l'escalier|Cupboard under the stairs
 DÉFENSE D'ENTRER !|KEEP OUT!
-Tu as déjà un marteau !|You already have a hammer!
-Un marteau ! {n} coups avant qu'il casse|A hammer! {n} hits before it breaks
 Un reste de pizza : une blessure en moins|Leftover pizza: one wound less
 Un plan ! Le butin le plus proche se voit à travers les murs|A map! The nearest loot glows through the walls
 {n} pièces au fond du tiroir|{n} coins at the bottom of the drawer
@@ -1894,42 +1810,21 @@ Canard|Duck
 Citrouille|Pumpkin
 Marteau|Hammer
 Lance d'abord ce que tu tiens (clic)|Throw what you're holding first (click)
-La hache est tombée.|The axe has fallen.
-Attrapé par la queue !|Caught by the tail!
-Le chasseur t'a flairé !|The hunter sniffed you out!
-Une place de plus au-dessus de la cheminée.|One more spot above the fireplace.
 Tableau électrique|Fuse box
 Couper le courant|Cut the power
 Pas touche, c'est le tableau du chasseur !|Hands off, that's the hunter's fuse box!
 Le tableau recharge… ({x})|The fuse box is recharging… ({x})
 Le courant est coupé…|The power is out…
-Lieu demandé : {x}|Requested place: {x}
 Essai : {x}|Trying on: {x}
-Attrapé ! Regarde la fin de la partie avec le bouton du bas|Caught! Watch the end of the round with the button below
-Psst ! Ton complice crochète la serrure…|Psst! Your accomplice is picking the lock…
-Il ne reviendra pas une deuxième fois|He won't come a second time
-En cage ! Un complice est en route, tiens bon|Caged! An accomplice is on the way, hang on
-En cage ! Un autre raton peut te libérer|Caged! Another raccoon can free you
-{x} est en cage à la cave ! {n} s pour le libérer|{x} is caged in the basement! {n} s to free them
-Impossible seul. Ton complice arrive…|You can't alone. Your accomplice is coming…
-Il te faudrait un crochet (boutique) ou un copain…|You'd need a lockpick (shop) or a friend…
-{x} : libéré par un complice !|{x}: freed by an accomplice!
-{x} s'est échappé de sa cage !|{x} escaped from the cage!
 Trop gros pour passer !|Too big to fit!
 Ça ne passera jamais là-dedans !|That will never fit in there!
 Reprends ton souffle… ({x})|Catch your breath… ({x})
-{x} : EN CAGE|{x}: CAGED
 {x} : ÉLIMINÉ|{x}: ELIMINATED
 Raton attrapé ! +{n}|Raccoon caught! +{n}
 Il ne reste que {x}|Only {x} is left
-Il est sur ses gardes : fuis !|He's on guard: run!
-BONK ! Encore un coup|BONK! One more hit
-BONK ! Le marteau a cassé|BONK! The hammer broke
 En pleine tête !|Right in the head!
 COUIC ! En pleine tête|SQUEAK! Right in the head
 DRRRING ! En pleine tête|RIIING! Right in the head
-Pas encore… ({x})|Not yet… ({x})
-Plus de boule puante (boutique)|Out of stink bombs (shop)
 Vide…|Empty…
 Caché ! Saute, Maj ou E pour sortir|Hidden! Jump, Shift or E to get out
 Une mèche d'argent et le col relevé|A silver lock and a turned-up collar
@@ -1958,7 +1853,6 @@ Il flotte et tient mal son pied de biche|Floats, and can't hold a crowbar
 Le petit du patron|The boss's kid
 Il dort debout. Surtout, ne pas le réveiller|Sleeps standing up. Do not wake him
 5. Joue avec les autres|5. Play with the others
-Pas de griffes, pas de coups : tu n'as que ta lampe et ce que tu ramasses. {frapper} le lance.|No claws, no punches: all you have is your flashlight and what you pick up. {frapper} throws it.
 Le gros lot se porte à deux. Il vaut une fortune.|The big prize takes two to carry. It is worth a fortune.
 Fais du bruit loin des copains : le chasseur te suivra, toi.|Make noise away from your friends: the hunter will follow you.
 Maintiens B|Hold B
@@ -1971,31 +1865,26 @@ Is it five o'clock yet?|Is it five o'clock yet?
 I had a desk here|I had a desk here
 Don't cry. I tried that|Don't cry. I tried that
 Je t'entends respirer|I can hear you breathing
-Tu m'as réveillé|You woke me
 C'est chez moi, ici|This is my home
 Cours|Run
 Il en manque un|One is missing
 J'ai gardé leurs dents|I kept their teeth
 Je n'ai jamais dormi|I was never asleep
-Il fallait me laisser dormir|You should have let me sleep
 Tu ne ris pas ?|You're not laughing?
 Encore une fois|One more time
 Je connais ton prénom|I know your name
 Un, deux, trois…|One, two, three…
 On a commencé sans toi|We started without you
 Regarde, je ne bouge pas|Look, I'm not moving
-C'était drôle, non ?|That was funny, wasn't it?
 Le bouton danse|The dance button
 Par ici !|Over here!
 Il arrive !|He's coming!
 À l'aide !|Help!
 Plus un bruit…|Not a sound…
 Ce qui brille en or se vole. Approche-toi et {tenir}|What glows gold can be stolen. Get close and {tenir}
-Il dort : marche sans bruit ({discret})|He's asleep: walk silently ({discret})
 Premiers pas {a} / {b}|First steps {a} / {b}
 Première livraison : +{n} pièces. Tu connais le métier !|First delivery: +{n} coins. You know the trade!
 Danse|Dance
-Tes emotes|Your emotes
 D'autres emotes à la boutique|More emotes in the shop
 Réglages|Options
 Maintenir|Hold
@@ -2005,7 +1894,6 @@ Champ de vision|Field of view
 Large|Wide
 Taille de l'affichage|HUD size
 Grande|Large
-F : lampe|F: flashlight
 Clic : lancer    E : agir|Click: throw    E: act
 Il jette la recette de la nuit|He throws away the night's takings
 Marche lunaire|Moon stroll
@@ -2037,28 +1925,12 @@ Moisissure|Mold
 Moisi|Mold
 Recouvre le butin proche, long à gratter|Covers nearby loot, slow to scrape off
 CLAC ! {a}|SNAP! {a}
-ALARME ! Dépêche-toi !|ALARM! Hurry up!
-LA CHASSE EST BONNE|A GOOD HUNT
-ILS ONT TOUT PRIS !|THEY TOOK EVERYTHING!
-Entre par la porte. Les camionnettes t'attendent derrière.|Go in through the front door. The vans wait out back.
-{x}. Vole {n} objets, charge la camionnette.{y}|{x}. Steal {n} items, load the van.{y}
 Les ratons gagnent !|The raccoons win!
 {x} gagne !|{x} wins!
-VICTOIRE !|VICTORY!
-DÉFAITE|DEFEAT
-Les ratons ont réussi leur cambriolage !|The raccoons pulled off the heist!
-Butin volé : {a} / {b} objets, ${c}|Loot stolen: {a} / {b} items, ${c}
 Un souci a coupé la partie. On repart !|Something broke the round. Starting again!
 Ce lieu est en panne : on joue au manoir|This place is broken: playing at the Manor
-TROUVER UNE PARTIE  {x}|FIND A ROUND  {x}
-TROUVER UNE PARTIE|FIND A ROUND
-En attente d'un autre bandit…|Waiting for another bandit…
 DÉPART DANS {n}  ({x})|STARTING IN {n}  ({x})
-Seul contre le chasseur : départ dans {n} s|Alone against the hunter: starting in {n} s
-La partie commence dans {n} s|The round starts in {n} s
-PARTIE EN COURS…|ROUND IN PROGRESS…
 ATELIER|WORKSHOP
-CLUB PRIVÉ|PRIVATE CLUB
 CLASSEMENT|LEADERBOARD
 CHAPEAUX|HATS
 SACS|BAGS
@@ -2067,16 +1939,11 @@ CRÉDIT|CREDIT
 QUÊTES DU JOUR|DAILY QUESTS
 Trois missions,|Three missions,
 trois récompenses|three rewards
-MIDI|LUNCH
 SOIR|DINNER
-les restes|leftovers
-du midi|from lunch
 ARRIÈRE-COUR|BACKYARD
-MUSÉE DU CASSE|HEIST MUSEUM
 compte double|counts double
 LA PISTE|DANCE FLOOR
 TOUCHE B|PRESS B
-pour danser|to dance
 Armoire de jardin|Garden cabinet
 PAS TOUCHE À MON CAMION|HANDS OFF MY TRUCK
 Casier du garage|Garage locker
@@ -2099,7 +1966,6 @@ DEMAIN, ÇA CHANGE|TOMORROW WILL BE DIFFERENT
 Butin|Loot
 Pièces|Coins
 Langue|Language
-Couper le contact|Turn off
 Bas|Low
 Passer|Skip
 Bouffon de minuit|Midnight Jester
@@ -2128,8 +1994,6 @@ Du jus de tomate. Sans doute|Tomato juice. Probably
 Pas : braises|Steps: embers
 Le parquet n'a rien demandé|The floor did nothing wrong
 Écouter|Listen
-{n} sauvetages|{n} saves
-{n} sauvetage|{n} save
 {n} gros lots|{n} jackpots
 Les traînées sont retirées : {n} pièces rendues|Trails are gone: {n} coins refunded
 Ce couloir n'était pas là tout à l'heure|That hallway wasn't there before
@@ -2146,5 +2010,123 @@ Le couloir t'a recraché|The hallway spat you out
 Encore {n} de réputation|{n} reputation to go
 Pièces gagnées x2|Coins earned x2
 {a} : {b} ({c})|{a}: {b} ({c})
+Nuit longue|Long night
+Une minute de plus à tenir, ratons payés x1,3|One more minute to survive, raccoons earn x1.3
+Moitié moins de butin, ratons payés x1,6|Half the loot, raccoons earn x1.6
+Il est pressé|He's in a hurry
+Le chasseur part cinq secondes plus tôt, ratons payés x1,25|The hunter starts five seconds earlier, raccoons earn x1.25
+Sors de chez moi|Get out of my house
+Tiens jusqu'au bout sans te faire prendre|Last the whole round without getting caught
+Vole pour 400 $ de butin|Steal $400 worth of loot
+Il est tout près. Courir s'entend, marcher presque pas.|He's close. Running is loud, walking barely.
+En l'air, saute encore : tu plonges sous son bras.|In mid-air, jump again: you dive under his arm.
+Recommence, et reste en vie jusqu'à 0:00|Do it again, and stay alive until 0:00
+Charge-le dans la camionnette, derrière la maison : là, il est à toi.|Load it into the van behind the house: then it's yours.
+Un chasseur rôde dans la maison. S'il te touche, tu es pris.|A hunter prowls the house. If he touches you, you're caught.
+Va jusqu'à elles : ton butin se charge tout seul, et personne ne peut te le reprendre.|Walk up to them: your loot loads by itself, and nobody can take it back.
+À la fin, ce que tu as encore dans ton sac compte aussi, si tu es debout.|At the end, whatever is still in your bag counts too, if you're standing.
+Courir ({courir}) s'entend de loin. Marcher, presque pas, sauf sac plein : il tinte.|Running ({courir}) is heard from afar. Walking barely, unless your bag is full: it jingles.
+Saute, puis saute encore en l'air : tu plonges. De quoi passer sous son bras.|Jump, then jump again in mid-air: you dive. Enough to slip under his arm.
+S'il te touche, tu es pris, et ton sac tombe. Deux pièges aussi.|If he touches you, you're caught and your bag drops. Two traps do it too.
+Courant d'air|Draft
+{n} nuits sans être pris|{n} nights uncaught
+{n} nuit sans être pris|{n} night uncaught
+Attrape-les tous avant 0:00|Catch them all before 0:00
+Reste en vie : à 0:00, ton sac compte aussi|Stay alive: at 0:00, your bag counts too
+Reste en vie jusqu'à 0:00|Stay alive until 0:00
+Mets ton butin à l'abri, aux camionnettes|Get your loot to safety, at the vans
+Ton souffle|Your breath
+Tu les laisses entrer… {n}|You're letting them in… {n}
+Il part en chasse dans {n} s|He starts hunting in {n} s
+Partie en cours  {x}  {n} debout|Round in progress  {x}  {n} standing
+En pause : tu ne pars pas|On a break: you won't be sent in
+Vote pour le lieu|Vote for the place
+Vote pour le lieu  {x}|Vote for the place  {x}
+Seul, c'est l'ordinateur qui chasse|Alone, the computer hunts you
+Être le prochain|Be the next one
+{n} pièces ?|{n} coins?
+Victoire du chasseur|Hunter wins
+{x} est en chasse !|{x} is hunting!
+Le chauffeur s'impatiente et klaxonne. Il arrive, file !|The driver loses patience and honks. He's coming, go!
+Tu votes pour : {x}|Your vote: {x}
+{x} s'est relevé !|{x} got back up!
+Plus d'air ! Tu as dû sortir|Out of air! You had to come out
+Un raton s'est enfui|One raccoon got away
+{n} ratons se sont enfuis|{n} raccoons got away
+ON T'ATTEND|WAITING FOR YOU
+DÉPART DANS {n}|STARTING IN {n}
+La remonter|Wind it up
+La boîte à musique joue. Il arrive : éloigne-toi !|The music box is playing. He's coming: get away!
+Il écoute… Profites-en !|He's listening… Make the most of it!
+Voter pour ce lieu|Vote for this place
+Regarder|Watch
+Inviter|Invite
+Tous les ratons se valent|All raccoons are equal
+Même corps, mêmes règles pour tous. La tenue change l'allure, jamais la partie.|Same body, same rules for everyone. Outfits change your look, never the game.
+Voix des chasseurs et des ratons : synthèse vocale|Hunters' and raccoons' voices: speech synthesis
+Insaisissable|Uncatchable
+1 voix|1 vote
+Avec un ami : +{n} % de pièces|With a friend: +{n}% coins
+pris|caught
+Hall|Lobby
+Hall  [L]|Lobby  [L]
+TÂCHES|TASKS
+Tâches|Tasks
+${a}, {b} objets    {c}|${a}, {b} items    {c}
+Livre %d objets|Deliver %d items
+Touche le chasseur %d fois|Hit the hunter %d times
+Lieux où tu as gagné : %d|Places where you won: %d
+Bacs à linge|Laundry bins
+Du butin vient de partir : ${n}|Loot just left: ${n}
+Expulsé par un administrateur.|Kicked by an administrator.
+Entre dans la maison, et vole tout ce qui brille en or.|Get into the house and steal everything that glows gold.
+Tiens jusqu'à 0:00, et pars avec le plus de butin possible.|Last until 0:00 and leave with as much loot as you can.
+De près, ce qui se vole brille en or, et les pièges en rouge.|Up close, loot glows gold and traps glow red.
+Les camionnettes attendent derrière la maison. Dès que tu as du butin, une flèche les montre.|The vans wait behind the house. As soon as you carry loot, an arrow points to them.
+Tu te relèves une fois, près des camionnettes. Ensuite, tu regardes les autres.|You get back up once, near the vans. After that, you watch the others.
+Vers la fin, l'alarme sonne : il sent où tu es. Tiens bon !|Near the end, the alarm rings: he senses where you are. Hang on!
+Pas de griffes, pas de coups : tu n'as que ce que tu ramasses. {frapper} le lance.|No claws, no punches: all you have is what you pick up. {frapper} throws it.
+Ça se termine : tu les sens. Prends-les tous|It's almost over: you sense them. Get them all
+Blessé : au prochain piège, tu es pris|Hurt: the next trap gets you caught
+Ton rôle|Your role
+Difficulté|Difficulty
+L'ordinateur complète la bande. Chasseur ordinateur : niveau {n} sur {m}|Computer teammates fill the crew. Computer hunter: level {n} of {m}
+L'ordinateur complète la bande. Chasseur ordinateur : niveau {n} sur {m}, pièces x{x}|Computer teammates fill the crew. Computer hunter: level {n} of {m}, coins x{x}
+Chasseur ordinateur : niveau {n} sur {m}, pièces x{x}|Computer hunter: level {n} of {m}, coins x{x}
+Chasseur ordinateur : niveau {n} sur {m}|Computer hunter: level {n} of {m}
+Manette : stick gauche enfoncé pour courir, R2 pour lancer ou frapper, X pour agir.|Gamepad: press left stick to run, R2 to throw or hit, X to interact.
+Partie en cours, {n} debout|Game in progress, {n} standing
+Seul contre trois ratons de l'ordinateur|Alone against three computer raccoons
+Jouer un raton|Play a raccoon
+Jouer le chasseur|Play the hunter
+Cadeau du jour, {n} jours d'affilée|Daily gift, {n} days in a row
+Cadeau du jour, {n} jour d'affilée|Daily gift, day {n}
+Dernière vie|Last life
+{x} s'est fait prendre|{x} got caught
+{x} ne reviendra pas|{x} won't be back
+Ça se termine ! Il te sent. Tiens bon !|Almost over! He senses you. Hang on!
+Vivant, mais les poches vides|Alive, but empty-handed
+Tu as tenu|You made it
+Personne n'est sorti|Nobody got out
+Pris à {n} s de la fin|Caught {n} s from the end
+Les autres sont sortis sans toi|The others got out without you
+pièces, x2 avec le VIP|coins, x2 with VIP
+pièces|coins
+Chasseur au prochain tirage|Hunter in the next draw
+Mon raton|My raccoon
+Cadeau|Gift
+Top voleurs|Top thieves
+Butin : ${n}, dont ${m} à toi|Loot: ${n}, ${m} of it yours
+Butin : ${n}|Loot: ${n}
+Record : ${n}|Record: ${n}
+Nuit {n} : +{m} %|Night {n}: +{m}%
+{n} min à tenir|{n} min to survive
+{n} min {m} à tenir|{n} min {m} to survive
+{x}. Tiens {n} min {m}, emporte le plus de butin possible.|{x}. Last {n} min {m}, grab as much loot as you can.
+{x}. Tiens {n} min, emporte le plus de butin possible.|{x}. Last {n} min, grab as much loot as you can.
++{n} % de pièces|+{n}% coins
+Reviens demain, il grossira|Come back tomorrow, it grows
+Cherche ce qui brille en or|Look for what glows gold
+Clic : coup de hache    E : ouvrir, fouiller|Click: axe swing    E: open, search
 ]==]
 return CONFIG

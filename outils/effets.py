@@ -108,7 +108,22 @@ def souffle(): # une bête lourde qui respire par le nez : l'air entre, un temps
     A=conduit(b*inn,[(0,[(420,160,1),(1150,260,.8),(2600,500,.45)]),(.35,[(640,180,1),(1500,300,.9),(3000,600,.5)]),(1,[(640,180,1),(1500,300,.9),(3000,600,.5)])]);gr=gorge(courbe(n,[0,.44,.6,1],[52,58,44,36]),np.ones(n));gr/=gr.std()
     B=conduit(b*ex+.55*gr*ex**1.4*(.6+.4*np.sin(2*np.pi*23*x+1.5*np.sin(2*np.pi*2.1*x))),[(0,[(300,110,1),(780,200,.6),(1900,420,.22)]),(.5,[(300,110,1),(780,200,.6),(1900,420,.22)]),(1,[(210,90,1),(560,170,.4),(1500,400,.10)])]);ecrire('souffle',A/np.abs(A).max()*.55+B/np.abs(B).max());print('souffle')
 def voix():hurle();rire();souffle()
+def comique(): # les bruits des mises à mort : du caoutchouc, des os de xylophone, un estomac. Rien de mouillé.
+    x=lambda d:np.arange(int(d*F))/F
+    def glisse(d,f,a):t=x(d);h=np.interp(t/d,np.linspace(0,1,len(f)),f);return np.sin(2*np.pi*np.cumsum(h)/F)*np.interp(t/d,np.linspace(0,1,len(a)),a)
+    t=x(.62);h=np.interp(t,[0,.62],[190,720]);cran=np.sin(2*np.pi*np.cumsum(np.interp(t,[0,.62],[14,46]))/F);b=bande(R.normal(size=len(t)),700,5200);s=(np.sin(2*np.pi*np.cumsum(h)/F)*.5+np.sin(4*np.pi*np.cumsum(h)/F)*.3)*(.55+.45*np.sign(cran))+.35*b/b.std()*np.maximum(cran,0);ecrire('etire',salle(s*np.interp(t,[0,.1,.62],[.2,.7,1]))) # un ballon qu'on tord
+    n=int(1.5*F);s=np.zeros(n);k=glisse(.075,[240,1150],[1,.9,0]);s[:len(k)]+=2.2*k;s+=frappe(n,.002,[(170,1.2,.05)],.9,300,7000,.006)
+    for i in range(9):f=1480*2**(-i*2/12);s+=.75*(1-.05*i)*frappe(n,.10+i*.052+.0025*i*i,[(f,.7,.055),(f*2.76,.35,.022),(f*5.4,.18,.010)],.12,1200,8000,.004)
+    ecrire('pop',salle(s,.22)) # le bouchon, puis neuf vertèbres, de plus en plus graves
+    s=np.concatenate([glisse(.11,[900,1650,1300],[0,1,.7]),glisse(.16,[1300,2100,900],[.7,1,0])]);s=np.sign(s)*np.abs(s)**.6;ecrire('couic',salle(np.concatenate([s,np.zeros(int(.12*F))]))) # un jouet qu'on presse
+    d=1.0;t=x(d);r=np.interp(t,[0,d],[2.6,8]);ph=np.cumsum(r)/F;b=bande(R.normal(size=len(t)),260,2600);ecrire('tourne',b/b.std()*np.maximum(np.sin(2*np.pi*ph),0)**2*np.interp(t,[0,d],[.3,1])) # la fronde
+    n=int(1.6*F);s=1.6*frappe(n,.0,[(92,1.3,.07),(180,.6,.05)],1.3,150,3800,.03);t=x(.85);g=np.interp(t,[0,.3,.85],[900,1500,620]);q=np.sin(2*np.pi*np.cumsum(g*(1+.05*np.sin(2*np.pi*23*t)))/F)*np.interp(t,[0,.15,.7,.85],[0,.35,.25,0])*(.6+.4*np.sin(2*np.pi*31*t));k=int(.5*F);s[k:k+len(q)]+=q;ecrire('splat',salle(s)) # contre la vitre, puis il glisse en grinçant
+    n=int(1.25*F);s=np.zeros(n)
+    for i,(o,a) in enumerate(((0,.8),(.2,.9),(.44,1.3))):k=glisse(.17+.05*i,[520-60*i,210,110-15*i,190],[0,1,.9,0]);j=int(o*F);s[j:j+len(k)]+=a*(k+.4*np.sign(k)*np.abs(k)**2)
+    ecrire('gloups',salle(s,.2)) # trois bouchées
+    n=int(.95*F);f0=courbe(n,[0,.2,.6,1],[96,118,84,62]);g=gorge(f0,courbe(n,[0,1],[.7,1]));s=conduit(g/g.std(),[(0,[(330,90,1),(760,140,.7),(1900,300,.2)]),(.4,[(620,110,1),(1080,160,.9),(2300,330,.25)]),(1,[(380,90,1),(800,150,.6),(1800,300,.15)])])*courbe(n,[0,.06,.7,1],[0,1,.8,0]);ecrire('rot',salle(s,.25));print('comique')
 if __name__=='__main__':
     import sys
     if sys.argv[1:]==['voix']:voix();sys.exit()
+    if sys.argv[1:]==['comique']:comique();sys.exit()
     os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire();berceuse();voix()

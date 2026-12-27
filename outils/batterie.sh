@@ -1,0 +1,75 @@
+# Tous les contrôles, quatre à la fois. bash batterie.sh : tout (deux minutes environ) ; bash batterie.sh 2 : le deuxième quart seulement.
+# Chaque ligne en échec est écrite ; son journal est dans /tmp/batterie. Un test échoue par son code de retour, ou s'il écrit RATE, ECART ou ERREUR.
+cd "$(dirname "$0")"; mkdir -p /tmp/batterie; node verif.mjs | grep -v ^ok
+un() { n=$(echo "$1" | tr ' /=."' '_____'); timeout 170 bash -c "$1" > "/tmp/batterie/$n.log" 2>&1; r=$?; b=$(grep -c "ECART\|RATE\|ERREUR\|Error" "/tmp/batterie/$n.log"); [ $r = 0 ] && [ $b = 0 ] && echo "ok $1" || echo "ECHEC $1 (/tmp/batterie/$n.log)"; }
+export -f un
+awk -v q="${1:-0}" 'q == 0 || (NR - 1) % 4 == q - 1' <<'L' | xargs -P4 -d'\n' -I{} bash -c 'un "$1"' _ {} > /tmp/batterie/bilan.txt
+RATONS=1 RATON=Carry MAX=.26 node mesure_pas.mjs
+SCULPTURES=1 QUI=bouffon MAX=.12 node mesure_pas.mjs
+SCULPTURES=1 QUI=cerf MAX=.12 node mesure_pas.mjs
+SCULPTURES=1 QUI=creature MAX=.12 node mesure_pas.mjs
+node test_boucle.mjs
+node test_choix.mjs
+RATONS=1 node test_client.mjs
+node test_client.mjs
+node test_derive.mjs
+node test_eco.mjs
+CHASSEUR=1 SCULPTURES=1 node test_fete.mjs
+node test_fete.mjs
+LIEU=backrooms node test_film.mjs
+LIEU=chateau node test_film.mjs
+node test_film.mjs
+node test_frayeur.mjs
+SCULPTURES=1 QUI=bouffon node test_gestes.mjs
+SCULPTURES=1 QUI=cerf node test_gestes.mjs
+SCULPTURES=1 QUI=creature node test_gestes.mjs
+node test_gestes.mjs
+node test_hud.mjs
+node test_humeurs.mjs
+node test_immersion.mjs
+node test_langue.mjs
+SCULPTURES=1 node test_mains.mjs
+STRICT=1 PARTIES="1 2 3" node test_manche.mjs
+STRICT=1 PARTIES="11 12" node test_manche.mjs
+STRICT=1 PARTIES="13 14 15" node test_manche.mjs
+STRICT=1 PARTIES="16 17 18 19" node test_manche.mjs
+STRICT=1 PARTIES="20" node test_manche.mjs
+STRICT=1 PARTIES="4" node test_manche.mjs
+STRICT=1 PARTIES="5 6 7" node test_manche.mjs
+STRICT=1 PARTIES="8 10" node test_manche.mjs
+STRICT=1 PARTIES="9" node test_manche.mjs
+SCULPTURES=1 QUI=bouffon node test_manies.mjs
+SCULPTURES=1 QUI=cerf node test_manies.mjs
+SCULPTURES=1 QUI=creature node test_manies.mjs
+node test_monstres.mjs
+node test_orage.mjs
+node test_pnj.mjs
+node test_regard.mjs
+node test_sang.mjs
+node test_saut.mjs
+node test_scenettes.mjs
+node test_morts.mjs
+node test_sons.mjs backrooms
+node test_tenues.mjs
+node test_touches.mjs
+node test_vie.mjs
+GRAINES="1 2" PLAN=bassins node test_plans.mjs backrooms
+GRAINES="1 2" PLAN=dedale node test_plans.mjs backrooms
+GRAINES="1 2" PLAN=entrepot node test_plans.mjs backrooms
+GRAINES="1 2" PLAN=cloitre node test_plans.mjs chateau
+GRAINES="1 2" PLAN=colonnes node test_plans.mjs chateau
+GRAINES="1 2" PLAN=nef node test_plans.mjs chateau
+GRAINES="1 2" PLAN=bibliotheque node test_plans.mjs manoir
+GRAINES="1 2" PLAN=ruine node test_plans.mjs manoir
+GRAINES="1 2" PLAN=sejour node test_plans.mjs manoir
+SCULPTURES=1 MEUBLES=1 PLAN=bassins node test_lieux.mjs backrooms
+SCULPTURES=1 MEUBLES=1 PLAN=dedale node test_lieux.mjs backrooms
+SCULPTURES=1 MEUBLES=1 PLAN=entrepot node test_lieux.mjs backrooms
+SCULPTURES=1 MEUBLES=1 PLAN=cloitre node test_lieux.mjs chateau
+SCULPTURES=1 MEUBLES=1 PLAN=colonnes node test_lieux.mjs chateau
+SCULPTURES=1 MEUBLES=1 PLAN=nef node test_lieux.mjs chateau
+SCULPTURES=1 MEUBLES=1 PLAN=bibliotheque node test_lieux.mjs manoir
+SCULPTURES=1 MEUBLES=1 PLAN=ruine node test_lieux.mjs manoir
+SCULPTURES=1 MEUBLES=1 PLAN=sejour node test_lieux.mjs manoir
+L
+grep ^ECHEC /tmp/batterie/bilan.txt; echo "$(grep -c ^ok /tmp/batterie/bilan.txt) bons, $(grep -c ^ECHEC /tmp/batterie/bilan.txt) en échec"

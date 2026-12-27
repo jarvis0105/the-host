@@ -22,10 +22,10 @@ local function marquer(m, cerf)
 end
 for _, a in C.Articles do if a.costume or a.motif or a.slot == "pelage" or a.slot == "sac" or a.slot == "cerf" then
 local cerf = a.slot == "cerf" or a.slot == "coiffe"
-local m = G:FindFirstChild(cerf and "chasseur" or a.slot == "sac" and "raton2" or "${process.argv[2]||"raton1"}"):Clone() marquer(m, cerf) m.Name = "S_c_" .. a.id
+local m = G:FindFirstChild(cerf and "chasseur" or a.slot == "sac" and "raton1" or "${process.argv[2]||"raton1"}"):Clone() marquer(m, cerf) m.Name = "S_c_" .. a.id
 if a.slot == "sac" then C.poserSac(m, a, 1.7, poser) else C.costumer(m, a, poser) end
 m:PivotTo(CFrame.new()) m.Parent = workspace end end
-for _, r in { "raton1", "raton2", "raton3" } do -- la panoplie de l'explorateur, sur chaque classe
+for _, r in { "raton1" } do -- la panoplie de l'explorateur, sur chaque classe
 local m = G:FindFirstChild(r):Clone() marquer(m, false) m.Name = "S_c_explorateur_" .. r
 C.costumer(m, C.ParId.tenue_explorateur, poser) C.costumer(m, C.ParId.tete_explorateur, poser) C.poserSac(m, C.ParId.sac_explorateur, r == "raton1" and 2.2 or 1.5, poser)
 m:PivotTo(CFrame.new()) m.Parent = workspace end

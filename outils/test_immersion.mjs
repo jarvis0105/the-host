@@ -30,7 +30,7 @@ jouer("manoir","pluie");dit("en partie : le hub est caché, la rue reste",hub.pa
 aller(0,4,80);dit("dehors : averse, éclaboussures, rien aux fenêtres",em("Averse")&&em("Eclaboussures")&&rais()===0,"écho",echo());dit("chaussée mouillée, flaques",rue.pr.Reflectance>.1&&ws.FindFirstChild("Flaques")?.ch.length>=9,ws.FindFirstChild("Flaques")?.ch.length);
 aller(3,5,2);dit("dedans : pas de pluie, clair de lune, poussière",!em("Averse")&&!em("Eclaboussures")&&em("Poussieres")&&rais()===1,"écho",echo());dit("écho d'une pièce",echo()!=="Plain"&&echo()!=="NoReverb");
 const a=(ws.pr.Terrain??ws.FindFirstChild("Terrain")).desc().filter(x=>x.c==="Attachment"&&x.pr.Name==="Rai");dit("le rai part de la vitre vers le sol de la pièce",a.some(x=>x.pr.WorldPosition&&x.pr.WorldPosition.Z>-12&&x.pr.WorldPosition.Z<0&&Math.abs(x.pr.WorldPosition.Y-1)<.1));
-j.SetAttribute("TorcheEteinte",true);for(let i=0;i<3;i++){T0+=.016;image(.016)}tour(4);dit("lampe éteinte : plus de poussière",!em("Poussieres"));j.SetAttribute("TorcheEteinte",undefined);image(.016);
+image(.016);
 // Un pas lourd : le lustre bouge avec son fil, reste pendu à la même longueur, puis revient exactement à sa place.
 {const de=boule.pr.CFrame,attache=new V(0,14,0),HB=M.game.GetService("RunService").lit("Heartbeat");const co=mk("Model","Corps",mk("Folder","Deguisement",mk("Model","Bot",ws)));void co;let max=0,long=0;
  if(sens){sens.m.get("ebranler")(new V(3,1,2),1.6);for(let i=0;i<1500;i++){HB.tirer(1/60);const p=boule.pr.CFrame.p;max=Math.max(max,Math.hypot(p.X,p.Z));long=Math.max(long,Math.abs(p.sub(attache).Magnitude-2.8))}

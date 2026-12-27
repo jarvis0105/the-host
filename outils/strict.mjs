@@ -17,3 +17,5 @@ R.mc=(o,n,a,l)=>{if(o instanceof Inst&&vrai(o.c)){const m=membre(o.c,n);if(!m||m
  if(n==="SetAttribute"){if(!/^[A-Za-z0-9_]{1,100}$/.test(a[0]))note(l,`attribut « ${a[0]} » : nom refusé`);if(a[1] instanceof Inst||a[1] instanceof T||typeof a[1]=="function")note(l,`attribut ${a[0]} : valeur refusée`)}}return mc(o,n,a,l)};
 const neuf=M.G.t.Instance.new;M.G.t.Instance.new=(n,p)=>{if(!vrai(n)||A.c[n][2])note("?",`Instance.new("${n}") : impossible`);return neuf(n,p)};
 export const bilan=()=>{for(const[k,n]of fautes)console.log("  "+n+"× "+k);console.log(fautes.size?`RATE : ${fautes.size} écarts avec Roblox`:"TOUT BON : rien que Roblox refuserait")};
+// N'importe quel test au crible : STRICT=2 node --import ./strict.mjs test_client.mjs
+if(process.env.STRICT==="2")process.on("exit",()=>bilan());

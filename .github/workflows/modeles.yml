@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       noms:
-        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « dehors », « tableaux », « ecrans », « effets », « interface », ou un seul tableau (tableau_cerf…)"
+        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « dehors », « cadres », « tableaux », « ecrans », « effets », « interface », ou un seul tableau (tableau_cerf…)"
         default: tous
 permissions:
   contents: read
@@ -37,7 +37,8 @@ jobs:
             [ "$n" = props ] && { fichier=modeles/props/props.glb; dit="Objets du hub et des lieux"; }
             [ "$n" = decor ] && { fichier=modeles/decor/decor.glb; dit="Décor des lieux"; }
             [ "$n" = dehors ] && { fichier=modeles/dehors/dehors.glb; dit="Cours et sous-sols"; }
-            [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Decal; mime=image/jpeg; dit="Tableau de la maison"; }
+            [ "$n" = cadres ] && { fichier=modeles/cadres/cadres.glb; dit="Cadres des tableaux"; }
+            [[ "$n" = tableau_* ]] && { fichier="modeles/tableaux/${n#tableau_}.jpg"; genre=Image; mime=image/jpeg; dit="Tableau de la maison"; }
             [[ "$n" = ratons_poil || "$n" = vestiaire_usure ]] && { fichier="modeles/monstres/$n.png"; genre=Image; mime=image/png; dit="Matiere des ratons"; }
             [[ "$n" = ecran_* ]] && { fichier="modeles/ecrans/${n#ecran_}.jpg"; genre=Image; mime=image/jpeg; dit="Ecran de fin"; }
             [[ "$n" = ui_* ]] && { fichier=$(ls "modeles/interface/${n#ui_}".* | head -1); genre=Image; mime=image/${fichier##*.}; mime=${mime/jpg/jpeg}; dit="Matiere des menus"; }

@@ -14,7 +14,7 @@ for(const g of graines){const d=M.RS.FindFirstChild("Maison"+g),pcs=d.desc().fil
   for(let x=Math.max(0,Math.ceil(c.p.X-hx-1.1-X0));x<=Math.min(W-1,c.p.X+hx+1.1-X0);x++)for(let z=Math.max(0,Math.ceil(c.p.Z-hz-1.1-Z0));z<=Math.min(D-1,c.p.Z+hz+1.1-Z0);z++){const l=c.PointToObjectSpace?c.PointToObjectSpace(new M.V(x+X0,Math.min(Math.max(4,c.p.Y-hy),c.p.Y+hy),z+Z0)):null;if(!l||Math.abs(l.X)<q.X/2+1.1&&Math.abs(l.Z)<q.Z/2+1.1||Math.abs(r[4])<.9)plein[z*W+x]=1}}
  const vu=new Uint8Array(W*D),k0=(47-Z0)*W+(0-X0);const f=[k0];vu[k0]=1;while(f.length){const k=f.pop(),x=k%W,z=(k-x)/W;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Z=z+b,K=Z*W+X;if(X>=0&&Z>=0&&X<W&&Z<D&&!vu[K]&&!plein[K]){vu[K]=1;f.push(K)}}}
  const pres=(x,z,n)=>{for(let a=-n;a<=n;a++)for(let b=-n;b<=n;b++)if(vu[(Math.round(z)+b-Z0)*W+Math.round(x)+a-X0])return true;return false};
- const rate=[];for(const x of[-28,0,28])for(const z of[-42,-14,14,42])if(!pres(x,z,3))rate.push([x,z]);
+ const rate=[];for(const x of[-28,0,28])for(const z of[-42,-14,14,42])if(!pres(x,z,3)&&[[-8,-8],[8,-8],[-8,8],[8,8]].filter(([a,b])=>pres(x+a,z+b,3)).length<3)rate.push([x,z]); // un grand sujet occupe parfois le milieu : alors on contrôle les quatre coins, trois au moins
  dire(!rate.length,`graine ${g} : les douze pièces se rejoignent ${rate.length?JSON.stringify(rate):""}`);
  const haut=pcs.filter(p=>p.pr.CFrame.p.Y-p.pr.Size.Y/2>5&&p.pr.CFrame.p.Y<13);
  const cach=d.ch.filter(p=>p.pr.Name==="Armoire"&&p.pr.CFrame.p.Y>0&&p.pr.CFrame.p.Y<13&&Math.abs(p.pr.CFrame.p.X)<42&&Math.abs(p.pr.CFrame.p.Z)<56),perdues=cach.filter(p=>!pres(p.pr.CFrame.p.X,p.pr.CFrame.p.Z,5));
