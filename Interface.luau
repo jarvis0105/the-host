@@ -852,9 +852,55 @@ function UI.voile(parent, props, angle, cles)
 	return f
 end
 -- Une image des menus (modeles/menus, faite par outils/icones.py). Sans numéro, rien : à l'appelant de prévoir un dessin.
+-- Une image envoyée peut ne jamais s'afficher (Roblox la garde privée, ou l'examine encore) : au bout d'une seconde, la même chose en 3D ou dessinée prend la place. L'écran ne dépend plus d'elles.
+local CHASSEURS3D = { tete_cerf = "chasseur", tete_bouffon = "bouffon", tete_creature = "creature" }
+local function secourir(l, nom)
+	local genre, petite, place = nom:match("^%a+"), l.Size.Y.Scale == 0 and l.Size.Y.Offset < 60, UDim2.fromScale(1, 1)
+	if genre == "tete" and not petite then
+		local mine = nom:sub(6)
+		UI.mine = not CHASSEURS3D[nom] and mine ~= "survivant" and mine:gsub("^%l", string.upper) or nil
+		return UI.portrait(l, CHASSEURS3D[nom] or "raton1", place, UDim2.new(), CHASSEURS3D[nom] and 11 or 6.5)
+	elseif genre == "coffre" then
+		local teinte = ({ coffre1 = rgb(142, 98, 58), coffre2 = rgb(186, 52, 48), coffre3 = rgb(112, 66, 178) })[nom] or rgb(142, 98, 58)
+		local f = cadre(l, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.52), Size = UDim2.fromScale(0.72, 0.72), BackgroundTransparency = 1 })
+		local cote = Instance.new("UIAspectRatioConstraint")
+		cote.AspectRatio, cote.Parent = 1.25, f
+		for _, q in { { 0, 0.36, 1, 0.64, teinte }, { 0, 0, 1, 0.4, teinte:Lerp(C.BLANC, 0.14) }, { 0.1, 0, 0.1, 1, rgb(226, 172, 62) }, { 0.8, 0, 0.1, 1, rgb(226, 172, 62) }, { 0, 0.36, 1, 0.07, rgb(60, 34, 26) }, { 0.41, 0.28, 0.18, 0.26, rgb(240, 196, 88) }, { 0.47, 0.37, 0.06, 0.1, rgb(60, 34, 26) } } do
+			arrondir(cadre(f, { Position = UDim2.fromScale(q[1], q[2]), Size = UDim2.fromScale(q[3], q[4]), BackgroundColor3 = q[5] }), petite and 2 or 5, petite and 1 or 2, UI.P.NOIR)
+		end
+		return f
+	elseif genre == "pile" or genre == "tete" then
+		local hote = cadre(l, { Name = "Icone", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = petite and UDim2.fromOffset(28, 28) or UDim2.fromOffset(120, 120) })
+		UI.dessiner(hote, genre == "pile" and "piece" or CHASSEURS3D[nom] and "cerf" or "courir")
+		return hote
+	end
+end
+local vues, muettes = {}, false -- une seule image arrivée suffit à attendre les autres
 function UI.image(parent, nom, taille, position, ancre, teinte)
 	local id = CONFIG.Images[nom] or 0
-	return id > 0 and cadre(parent, { Classe = "ImageLabel", Name = "Img_" .. nom, BackgroundTransparency = 1, Image = "rbxassetid://" .. id, Size = taille, Position = position, AnchorPoint = ancre or Vector2.new(0.5, 0.5), ScaleType = Enum.ScaleType.Fit, ImageColor3 = teinte or C.BLANC }) or nil
+	if id == 0 then
+		return nil
+	end
+	local l = cadre(parent, { Classe = "ImageLabel", Name = "Img_" .. nom, BackgroundTransparency = 1, Image = "rbxassetid://" .. id, Size = taille, Position = position, AnchorPoint = ancre or Vector2.new(0.5, 0.5), ScaleType = Enum.ScaleType.Fit, ImageColor3 = teinte or C.BLANC })
+	if nom ~= "piece" and nom ~= "rayons" then
+		local relais
+		l:GetPropertyChangedSignal("IsLoaded"):Connect(function()
+			if l.IsLoaded then
+				vues[nom], muettes = true, false
+				if relais then
+					relais:Destroy()
+					relais = nil
+				end
+			end
+		end)
+		task.delay(muettes and 0 or 1, function()
+			if l.Parent and l.IsLoaded == false and not vues[nom] then
+				muettes = next(vues) == nil
+				relais = secourir(l, nom)
+			end
+		end)
+	end
+	return l
 end
 -- Une touche du clavier : un petit carré blanc. Il disparaît au doigt et à la manette, où il ne voudrait rien dire.
 local touches = {}
@@ -1024,10 +1070,35 @@ function UI.choix(parent, options, valeur, taille, position, surChoix)
 	end
 	return fond
 end
+-- Une vignette en 3D reste immobile, donc gratuite, et ne tourne que tant que son attribut « Vif » est posé ; puis elle revient de face. voir(angle) place sa caméra.
+local function tournoyer(vue, voir)
+	local a, train = 0, false
+	local function tourner()
+		if train or not vue:GetAttribute("Vif") then
+			return
+		end
+		train = true
+		while vue.Parent and (vue:GetAttribute("Vif") or a > 0.01) do
+			local dt = math.min(task.wait(), 0.05)
+			if vue:GetAttribute("Vif") then
+				a = (a + dt * 1.7) % (math.pi * 2)
+			else
+				a = a > math.pi and a + math.max(math.pi * 2 - a, 0.2) * dt * 7 or a - math.max(a, 0.2) * dt * 7
+				a = a >= math.pi * 2 and 0 or math.max(a, 0)
+			end
+			voir(a)
+		end
+		train = false
+	end
+	vue:GetAttributeChangedSignal("Vif"):Connect(tourner)
+	task.spawn(tourner)
+end
 -- Un vrai personnage du jeu dans un cadre (portrait du HUD, skins de la boutique ; sans distance : en pied). modele : « chasseur » ou « raton1, 2, 3, 5 ».
 function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. tostring(modele) .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
 	vue:SetAttribute("Article", skin and skin.id or typeof(modele) == "string" and modele or nil) -- pour s'y retrouver, et pour les aperçus hors de Roblox
+	local mine = UI.mine -- l'expression demandée, pour ce portrait seulement
+	UI.mine = nil
 	task.spawn(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
 		local porte = modele == "raton1" and not (skin and skin.slot ~= "combinaison") and Players.LocalPlayer.Character
@@ -1062,6 +1133,9 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 		elseif skin and source.Name ~= skin.id then
 			Catalogue.costumer(m, skin, coller)
 		end
+		if mine then
+			Catalogue.grimacer(m, mine)
+		end
 		m:PivotTo(CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or -22), 0)) -- un sac se regarde de dos
 		m.Parent = vue
 		local vise
@@ -1085,6 +1159,18 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 		local cam = Instance.new("Camera")
 		cam.FieldOfView, cam.CFrame, cam.Parent = 40, CFrame.lookAt(vise - Vector3.new(0, 0, distance), vise), vue
 		vue.CurrentCamera = cam
+		for _, p in m:GetDescendants() do -- ce qui est caché (visages qui crient, membres sous la sculpture) ne se verra jamais ici : autant de triangles en moins
+			if p:IsA("BasePart") and p.Transparency >= 1 and not p:FindFirstChildWhichIsA("Decal") then
+				p:Destroy()
+			end
+		end
+		if not tourne then
+			tournoyer(vue, function(a)
+				local tour = CFrame.Angles(0, a, 0)
+				cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, 0, -distance), Vector3.zero)
+				vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
+			end)
+		end
 		while tourne and vue.Parent do -- la caméra tourne autour du personnage : une seule valeur à changer par image
 			local tour = CFrame.Angles(0, os.clock() * 0.22, 0) -- un tour en une demi-minute
 			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, distance * 0.1, -distance), Vector3.zero)
@@ -1124,7 +1210,13 @@ function UI.objet(parent, article, taille, position, tourne)
 			vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
 		end
 		cam.FieldOfView, cam.Parent, vue.CurrentCamera = 40, vue, cam
-		voir(article.slot == "dos" and math.pi * 0.86 or 0.5) -- une cape se regarde de dos
+		local face = article.slot == "dos" and math.pi * 0.86 or 0.5 -- une cape se regarde de dos
+		voir(face)
+		if not tourne then
+			tournoyer(vue, function(a)
+				voir(face + a)
+			end)
+		end
 		while tourne and vue.Parent do
 			voir(os.clock() * 0.3)
 			task.wait()
@@ -1463,12 +1555,15 @@ function UI.surgir(parent, qui, sons, f, secouer)
 	UI.son(sons.os, 0.9)
 	secouer()
 	local vue = UI.affiche(parent, "elimine_" .. qui, 1)
+	local relief = UI.portrait(parent, qui == "cerf" and "chasseur" or qui, UDim2.fromScale(1, 1), UDim2.new(), 5) -- son vrai visage, au cas où l'illustration ne se charge pas
+	relief.ZIndex = 5
 	if vue then
 		local e = Instance.new("UIScale")
 		vue.ZIndex, e.Scale, e.Parent = 6, 1.15, vue
 		UI.animer(e, 0.9, { Scale = 2.1 }, Enum.EasingStyle.Quint)
 	end
 	task.wait(0.95)
+	relief:Destroy()
 	if vue then
 		vue:Destroy()
 	end
