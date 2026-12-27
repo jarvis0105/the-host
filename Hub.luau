@@ -294,20 +294,23 @@ local function place(o)
 
 	do
 		local pied = ici(19, 0.3, 2.5, -52)
-		local R = 4.4
+		local R = 4.6
 		local axe = pied * CFrame.new(0, 7, 0)
 		local roue = Instance.new("Model")
 		roue.Name = "Roue"
 		local repere = vu(V(0.5, 0.5, 0.5), axe, LAITON, M.Metal)
 		repere.Transparency, repere.Parent, roue.PrimaryPart = 1, roue, repere
 		for a, anneau in o.CONFIG.monterRoue(axe, R) do
-			local lots = o.CONFIG.Roue.anneaux[a]
+			local lots = o.CONFIG.Roue.anneaux[a] or {}
 			for k, lot in lots do
-				local pas, r = 360 / #lots, R * ({ 0.86, 0.5, 0 })[a]
-				local mot = o.panneau(anneau, a == 3 and V(1.9, 0.5, 0.06) or V(a == 1 and 1.9 or 1.6, 1, 0.06), Vector3.zero, SOMBRE, lot.nom, 44)
-				mot.FontFace, mot.TextColor3 = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold), lot.suivant and C(40, 22, 8) or C(248, 240, 224)
+				if a == 3 then
+					continue -- le centre se passe de mot : on y voit la bête
+				end
+				local pas, r = 360 / #lots, R * ({ 0.84, 0.52 })[a]
+				local mot = o.panneau(anneau, V(a == 1 and 2.5 or 2, 1, 0.06), Vector3.zero, SOMBRE, lot.nom, 46)
+				mot.FontFace, mot.TextColor3 = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold), lot.suivant and C(48, 26, 8) or C(232, 224, 208)
 				local plaque = mot.Parent.Parent
-				plaque.CFrame = axe * CFrame.Angles(0, 0, -math.rad((k - 1) * pas)) * CFrame.new(0, a == 3 and -R * 0.17 or r, R * (0.05 * (a - 1) + 0.035))
+				plaque.CFrame = axe * CFrame.Angles(0, 0, -math.rad((k - 1) * pas)) * CFrame.new(0, r, R * (0.05 * (a - 1) + 0.035))
 				plaque.CastShadow, plaque.CanCollide, plaque.Transparency = false, false, 1
 			end
 			anneau.Parent = roue
@@ -316,14 +319,6 @@ local function place(o)
 		for _, s in { -1, 1 } do -- ce qui ne bouge pas : le pied et l'aiguille
 			b(V(0.7, 7.4, 0.7), pied * CFrame.new(s * 1.9, 3.5, -0.9) * CFrame.Angles(0, 0, math.rad(s * 12)), NOYER, M.Wood)
 		end
-		for _, s in { -1, 1 } do -- l'aiguille : une pointe vers le bas, en deux coins
-			local w = Instance.new("WedgePart")
-			w.Name, w.Anchored, w.CanCollide, w.CanQuery, w.CanTouch, w.CastShadow = "Hub", true, false, false, false, false
-			w.Size, w.Color, w.Material = V(0.3, 1.5, 0.45), C(236, 226, 206), M.SmoothPlastic
-			w.CFrame = axe * CFrame.new(s * 0.225, R + 0.45, 0.42) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.pi, 0, 0)
-			w.Parent = d
-		end
-		vu(V(1.2, 0.35, 0.5), axe * CFrame.new(0, R + 1.3, 0.35), LAITON, M.Metal)
 		local socle = b(V(7, 0.7, 3), pied * CFrame.new(0, 0.35, -0.5), SOMBRE, M.Wood)
 		vu(V(0.5, 1.3, 0.3), axe * CFrame.new(0, R + 0.9, 0.3), C(214, 44, 40), M.Neon)
 		vu(V(1.1, 0.4, 0.4), axe * CFrame.new(0, R + 1.6, 0.25), LAITON, M.Metal)

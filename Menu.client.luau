@@ -100,7 +100,7 @@ local echelleFenetre = Instance.new("UIScale")
 echelleFenetre.Parent = fenetre
 local plaque = cadre(fenetre, { Position = UDim2.fromOffset(-20, -10), Size = UDim2.new(1, 40, 1, 20), BackgroundColor3 = P.FOND, ZIndex = -1 })
 arrondir(plaque, 14, 3, P.NOIR)
-UI.degrade(plaque, C.BLANC, Color3.fromRGB(196, 194, 206))
+UI.degrade(plaque, C.BLANC, Color3.fromRGB(150, 148, 158))
 local dessinPage = icone(fenetre, "", 28, UDim2.fromOffset(22, 31))
 local titrePage = UI.graver(gauche(texte(fenetre, "", UDim2.fromOffset(430, 38), UDim2.fromOffset(48, 12), 30)), 2)
 local resteFenetre = texte(fenetre, "", UDim2.fromOffset(150, 22), UDim2.new(1, -220, 0, 22), 16, P.DOUX, UI.CORPS) -- fenêtre ouverte, on voit encore quand ça part
@@ -146,6 +146,8 @@ local function ouvrir(nom)
 	end
 	ouverte = nom
 	fenetre.Size = UDim2.fromOffset(p[4] or 880, 600)
+	plaque.Visible = nom ~= "roue"
+	ombre.BackgroundTransparency = nom == "roue" and 0.14 or 0.28
 	toucheFermer:FindFirstChildOfClass("TextLabel").Text = LETTRES[nom] or "M"
 	choixOnglet = nil
 	hub.DisplayOrder = nom == "admin" and 40 or 5 -- le panneau passe devant tout, même un film
@@ -473,11 +475,9 @@ local function vitrine(parent, taille, position, d)
 	local l, h = taille.X.Offset, taille.Y.Offset
 	local couchee, petite = h < 300 and l > h * 1.3, l < 270
 	local f = cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Size = taille, Position = position + UDim2.fromOffset(l / 2, h / 2), BackgroundColor3 = d.teinte })
-	arrondir(f, 12, 3, P.NOIR)
-	local rayons = UI.eclairer(f, d.teinte)
-	if couchee and rayons then
-		rayons.Position = UDim2.fromScale(0.24, 0.5)
-	end
+	arrondir(f, 12, 1.5, P.NOIR)
+	UI.eclairer(f, d.teinte)
+	cadre(f, { Size = UDim2.new(1, 0, 0, 2), BackgroundColor3 = d.teinte, BackgroundTransparency = 0.15, ZIndex = 2 }) -- la rareté : un filet, pas toute la carte
 	local gaucheX = couchee and math.floor(l * 0.48) or 0
 	f:SetAttribute("Gauche", gaucheX)
 	local bas = petite and (d.sous and 120 or 86) or 138
@@ -1127,46 +1127,56 @@ end, "h_quete" }
 
 ---------------------------------------------------------------- La roue du hall : cette page ne s'ouvre que devant elle
 
-local tours, ecranRoue, rapide = { 0, 0, 0 }, nil, false -- où chaque anneau s'est arrêté, en degrés ; la roue dessinée à l'écran ; « tour rapide »
+local tours, ecranRoue, rapide, aide_ = { 0, 0, 0 }, nil, false, false -- où chaque anneau s'est arrêté, en degrés ; la roue dessinée à l'écran ; « tour rapide » ; les explications, ouvertes par « ? »
 pages.roue = { "", function(p)
 	local i = demander()
 	if not i then
 		return
 	end
-	-- À gauche, la roue : chaque anneau est une vue 3D et ses étiquettes, qu'on fait tourner d'un bloc
-	local D, R = 600, 250 -- le côté de la vue, le rayon des parts
-	local roue = cadre(p, { Position = UDim2.fromOffset(-14, -66), Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1 })
+	-- La roue, au milieu de l'écran, sans fenêtre : chaque anneau est une vue 3D et ses étiquettes, qu'on fait tourner d'un bloc
+	local D, R = 544, 226 -- le côté de la vue, le rayon des parts
+	local cx, cy = 560, 214
+	UI.graver(texte(p, "La roue", UDim2.fromOffset(500, 54), UDim2.fromOffset(cx - 250, cy - 346), 44), 2)
+	texte(p, "Un tour gratuit par jour. Rien ne s'achète ici.", UDim2.fromOffset(500, 22), UDim2.fromOffset(cx - 250, cy - 298), 16, P.DOUX, UI.CORPS)
+	local roue = cadre(p, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1 })
 	local vus = { cadres = {} }
+	local recul = CFrame.new(0, 0, D / 2 / R / math.tan(math.rad(2)))
 	for a, anneau in CONFIG.monterRoue(CFrame.new(), 1) do
-		local lots = CONFIG.Roue.anneaux[a]
-		local f = cadre(roue, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = -tours[a], ZIndex = a })
-		local vue = cadre(f, { Classe = "ViewportFrame", Name = "Anneau_" .. a, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 180, 186), LightColor = Color3.fromRGB(255, 240, 214), LightDirection = Vector3.new(-0.3, -0.5, -1) })
+		local lots = CONFIG.Roue.anneaux[a] or {}
+		local f = cadre(roue, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = -(tours[a] or 0), ZIndex = a })
+		local vue = cadre(f, { Classe = "ViewportFrame", Name = "Anneau_" .. a, Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Ambient = Color3.fromRGB(176, 166, 170), LightColor = Color3.fromRGB(255, 236, 206), LightDirection = Vector3.new(-0.3, -0.5, -1) })
 		local cam = Instance.new("Camera") -- de très loin et très serré : presque sans perspective, les étiquettes tombent juste
-		cam.FieldOfView, cam.CFrame, cam.Parent, vue.CurrentCamera = 4, CFrame.new(0, 0, D / 2 / R / math.tan(math.rad(2))), vue, cam
+		cam.FieldOfView, cam.CFrame, cam.Parent, vue.CurrentCamera = 4, recul, vue, cam
 		anneau.Parent = vue
 		for k, lot in lots do
 			local part = cadre(f, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Rotation = (k - 1) * 360 / #lots, ZIndex = 2 })
-			local r = R * ({ 0.88, 0.52, 0 })[a]
-			if a < 3 and not lot.suivant then
-				UI.icone(part, lot.dessin, 28, UDim2.new(0.5, 0, 0.5, -r - 13))
+			local r = R * ({ 0.86, 0.53, 0 })[a]
+			if lot.suivant then -- deux chevrons vers le centre : on passe à l'anneau d'après
+				for _, y in { 0, 13 } do
+					for _, x in { -1, 1 } do
+						cadre(part, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x * 9, 0.5, -r + y - 16), Size = UDim2.fromOffset(24, 7), BackgroundColor3 = Color3.fromRGB(70, 40, 10), Rotation = x * -34 })
+					end
+				end
+			elseif a < 3 then
+				local g = a == 1 and 40 or 32
+				if not (lot.pieces and UI.image(part, lot.pieces > 10 and "pile2" or "pile1", UDim2.fromOffset(g + 12, g + 12), UDim2.new(0.5, 0, 0.5, -r - 16), Vector2.new(0.5, 0.5))) then
+					UI.icone(part, lot.dessin, g, UDim2.new(0.5, 0, 0.5, -r - 16))
+				end
 			end
-			local mot = UI.graver(texte(part, lot.nom, UDim2.fromOffset(lot.suivant and 74 or a == 1 and 92 or 82, a == 3 and 24 or lot.suivant and 50 or 34), UDim2.new(0.5, lot.suivant and -37 or a == 1 and -46 or -41, 0.5, a == 3 and 30 or lot.suivant and -r - 25 or -r + 3), a == 3 and 22 or lot.suivant and 20 or 16), 1.5)
-			mot.TextWrapped, mot.TextYAlignment = true, lot.suivant and Enum.TextYAlignment.Center or Enum.TextYAlignment.Top
+			if a < 3 then
+				local l = a == 1 and 136 or 108
+				local mot = UI.graver(texte(part, lot.nom, UDim2.fromOffset(l, 22), UDim2.new(0.5, -l / 2, 0.5, -r + 12), a == 1 and 17 or 15), 1.2)
+			end
 		end
 		vus.cadres[a] = f
 	end
-	-- L'aiguille descend d'un anneau à l'autre
-	vus.aiguille = cadre(roue, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -R - 22), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = P.TEXTE, Rotation = 45, ZIndex = 8 })
-	arrondir(vus.aiguille, 5, 3, P.NOIR)
+	-- Au centre, la bête elle-même
+	UI.image(vus.cadres[3], "tete_cerf", UDim2.fromOffset(R * 0.6, R * 0.6), UDim2.new(0.5, 0, 0.5, -R * 0.03), Vector2.new(0.5, 0.5)).ZIndex = 3
+	local gros = UI.graver(texte(vus.cadres[3], "Gros lot", UDim2.fromOffset(150, 30), UDim2.new(0.5, -75, 0.5, R * 0.17), 26), 2)
+	gros.ZIndex = 5
 	ecranRoue = vus
 
-	-- À droite : le gros lot, le bouton, la clé d'un salon vocal, la tenue du groupe
-	local x, l = 610, 360
-	gauche(UI.graver(texte(p, "La roue", UDim2.fromOffset(l - 60, 58), UDim2.fromOffset(x, -52), 50), 3))
-	gauche(texte(p, "Un tour gratuit par jour. Rien ne s'achète ici.", UDim2.fromOffset(l, 24), UDim2.fromOffset(x, 10), 18, P.DOUX, UI.CORPS))
-	local gros = carte(p, UDim2.fromOffset(l, 190), UDim2.fromOffset(x, 48), nil, 12)
-	UI.icone(gros, "cadeau", 62, UDim2.fromOffset(48, 50))
-	gauche(texte(gros, "Au centre : le gros lot", UDim2.fromOffset(256, 28), UDim2.fromOffset(92, 14), 24, P.AMBRE))
+	-- Dessous, le bouton ; à gauche, le tour rapide ; à droite, « ? » et la clé d'un salon vocal
 	local part = 1
 	for a = 1, 2 do
 		local n = 0
@@ -1175,14 +1185,10 @@ pages.roue = { "", function(p)
 		end
 		part *= #CONFIG.Roue.anneaux[a] / n
 	end
-	for _, q in { { "Un article épique que tu n'as pas encore, environ un tour sur " .. math.round(part), 92, 44, 256, 46 }, { "Dans un anneau, toutes les parts ont la même chance. L'or fait tourner l'anneau suivant", 18, 102, 326, 74 } } do
-		local t = gauche(petit(gros, q[1], UDim2.fromOffset(q[4], q[5]), UDim2.fromOffset(q[2], q[3]), 18, P.TEXTE))
-		t.TextYAlignment = Enum.TextYAlignment.Top
-	end
 	local reste, n = 86400 - os.time() % 86400, i.roue.tours
 	if n > 0 then
 		local b, mot
-		b, mot = bouton(p, "Tourner (" .. n .. ")", UI.V.VERT, UDim2.fromOffset(l, 84), UDim2.fromOffset(x, 254), function()
+		b, mot = bouton(p, "Tourner (" .. n .. ")", UI.V.VERT, UDim2.fromOffset(260, 66), UDim2.fromOffset(cx - 130, cy + 262), function()
 			if b:GetAttribute("Lance") then
 				return
 			end
@@ -1197,39 +1203,52 @@ pages.roue = { "", function(p)
 			end)
 		end)
 	else
-		local f = carte(p, UDim2.fromOffset(l, 84), UDim2.fromOffset(x, 254), nil, 12)
-		texte(f, "Prochain tour dans " .. reste // 3600 .. " h " .. reste // 60 % 60, UDim2.fromOffset(l - 20, 34), UDim2.fromOffset(10, 25), 26)
+		local f = carte(p, UDim2.fromOffset(300, 56), UDim2.fromOffset(cx - 150, cy + 266), nil, 5)
+		texte(f, "Prochain tour dans " .. reste // 3600 .. " h " .. reste // 60 % 60, UDim2.fromOffset(280, 28), UDim2.fromOffset(10, 14), 22)
 	end
-	local _, vite
-	_, vite = bouton(p, rapide and "Tour rapide : oui" or "Tour rapide : non", UI.V.BLEU, UDim2.fromOffset(l, 46), UDim2.fromOffset(x, 350), function()
+	local case = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, Position = UDim2.fromOffset(cx - 520, cy + 272), Size = UDim2.fromOffset(200, 44) })
+	UI.graver(texte(case, "Tour rapide", UDim2.fromOffset(130, 30), UDim2.fromOffset(0, 7), 24), 1)
+	local boite = cadre(case, { Position = UDim2.fromOffset(142, 7), Size = UDim2.fromOffset(30, 30), BackgroundColor3 = P.FOND })
+	arrondir(boite, 3, 1.5, P.DOUX)
+	local coche = cadre(boite, { Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(16, 16), BackgroundColor3 = P.AMBRE, Visible = rapide })
+	case.Activated:Connect(function()
 		rapide = not rapide
-		vite.Text = rapide and "Tour rapide : oui" or "Tour rapide : non"
+		coche.Visible = rapide
+		UI.son(88442833509532, 0.4)
 	end)
-	local membre, cles = CONFIG.Groupe > 0, i.roue.cles
-	local bas = carte(p, UDim2.fromOffset(l, 104), UDim2.fromOffset(x, 410), nil, 12)
-	if membre and cles == 0 then
-		local a = i.possede.combi_sarcelle
-		gauche(texte(bas, "La tenue du groupe", UDim2.fromOffset(200, 26), UDim2.fromOffset(16, 12), 22))
-		local t = gauche(petit(bas, "Offerte à tous les membres de notre groupe Roblox", UDim2.fromOffset(196, 60), UDim2.fromOffset(16, 40), 17, P.DOUX))
+	local dit = carte(p, UDim2.fromOffset(250, 190), UDim2.fromOffset(cx + 330, cy - 200), nil, 5)
+	dit.Visible = aide_
+	for _, q in { { "Au centre : un article épique que tu n'as pas encore, environ un tour sur " .. math.round(part), 14, 70 }, { "Dans un anneau, toutes les parts ont la même chance. L'or fait tourner l'anneau suivant", 92, 84 } } do
+		local t = gauche(petit(dit, q[1], UDim2.fromOffset(222, q[3]), UDim2.fromOffset(14, q[2]), 17, P.TEXTE))
 		t.TextYAlignment = Enum.TextYAlignment.Top
-		bouton(bas, a and "À toi" or "Prendre", a and UI.V.GRIS or UI.V.VERT, UDim2.fromOffset(124, 50), UDim2.fromOffset(222, 26), function()
+	end
+	bouton(p, "?", UI.V.BLEU, UDim2.fromOffset(48, 48), UDim2.fromOffset(cx + 330, cy - 262), function()
+		aide_ = not aide_
+		dit.Visible = aide_
+	end)
+	local cles = i.roue.cles
+	if cles > 0 then
+		local bas = carte(p, UDim2.fromOffset(250, 150), UDim2.fromOffset(cx + 330, cy + 160), nil, 5)
+		local mot = gauche(petit(bas, cles > 1 and "Un salon privé où tout le monde a la voix. Il te reste " .. cles .. " clés" or "Un salon privé où tout le monde a la voix. Il te reste 1 clé", UDim2.fromOffset(222, 66), UDim2.fromOffset(14, 12), 17, P.TEXTE))
+		mot.TextYAlignment = Enum.TextYAlignment.Top
+		bouton(bas, "Ouvrir le salon", UI.V.VERT, UDim2.fromOffset(222, 46), UDim2.fromOffset(14, 90), function()
+			action:FireServer("vocal")
+		end)
+	end
+	if CONFIG.Groupe > 0 then
+		local a = i.possede.combi_sarcelle
+		local bas = carte(p, UDim2.fromOffset(200, 150), UDim2.fromOffset(cx - 520, cy + 120), nil, 5)
+		gauche(texte(bas, "La tenue du groupe", UDim2.fromOffset(180, 26), UDim2.fromOffset(12, 10), 21))
+		petit(bas, "Offerte à tous les membres de notre groupe Roblox", UDim2.fromOffset(176, 48), UDim2.fromOffset(12, 38), 16, P.DOUX)
+		bouton(bas, a and "À toi" or "Prendre", a and UI.V.GRIS or UI.V.VERT, UDim2.fromOffset(176, 44), UDim2.fromOffset(12, 94), function()
 			if not a then
 				action:FireServer("groupe")
 				task.wait(0.8)
 				rafraichir("roue")
 			end
 		end)
-	else
-		icone(bas, "h_micro", 34, UDim2.fromOffset(32, 52), nil, cles > 0 and P.VERT or P.DOUX, P.CARTE)
-		local dit = gauche(petit(bas, cles > 1 and "Un salon privé où tout le monde a la voix. Il te reste " .. cles .. " clés" or cles == 1 and "Un salon privé où tout le monde a la voix. Il te reste 1 clé" or "Un salon privé où tout le monde a la voix. La clé se gagne à la roue", UDim2.fromOffset(cles > 0 and 156 or 280, 88), UDim2.fromOffset(62, 8), 17, P.TEXTE))
-		dit.TextWrapped = true
-		if cles > 0 then
-			bouton(bas, "Ouvrir le salon", UI.V.VERT, UDim2.fromOffset(124, 50), UDim2.fromOffset(224, 26), function()
-				action:FireServer("vocal")
-			end)
-		end
 	end
-end, nil, 1010 }
+end, nil, 1160 }
 -- Elle tourne pour tous ceux qui sont là ; seul celui qui l'a lancée voit son lot. `arrets` : la part où chaque anneau s'arrête ; `article` : ce que donne un « article ».
 effet.OnClientEvent:Connect(function(nom, arrets, qui, article)
 	if nom ~= "roue" then
@@ -1254,9 +1273,6 @@ effet.OnClientEvent:Connect(function(nom, arrets, qui, article)
 				places[x] = anneau.PrimaryPart.CFrame:ToObjectSpace(x.CFrame)
 			end
 		end
-		if ecran and ecran.aiguille.Parent then
-			animer(ecran.aiguille, 0.35, { Position = UDim2.new(0.5, 0, 0.5, -250 * CONFIG.RoueRayons[a] - 22) }, Enum.EasingStyle.Back)
-		end
 		local depart = tours[a] % 360
 		local arrivee = depart + 360 * (lots[2] and 5 or 1) + ((k - 1) * pas + (lots[2] and (math.random() - 0.5) * pas * 0.7 or 0) - depart) % 360
 		local debut, cran, bat = os.clock(), depart // pas, 0
@@ -1274,7 +1290,7 @@ effet.OnClientEvent:Connect(function(nom, arrets, qui, article)
 			if ecran and ecran.cadres[a].Parent then
 				ecran.cadres[a].Rotation = -tours[a]
 				bat *= 0.8
-				ecran.aiguille.Rotation = 45 + bat * 14
+				ecran.cadres[4].Rotation = bat * -1.6
 			end
 			task.wait()
 		until u >= 1

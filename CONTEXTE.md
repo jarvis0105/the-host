@@ -1,6 +1,6 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 27 décembre 2026 (version 96). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 27 décembre 2026 (version 97). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -114,6 +114,7 @@
 102. « Où sont les jumpscares et les animations ? », « on ne peut pas sprinter, l'arc est toujours là », « les pièces à côté du nombre ne se voient pas, trop près de la croix », le 27 décembre 2026 (version 94.4, en ligne le 27 décembre 2026). **Cause : depuis l'étape 94, le script `Client` s'arrêtait à son démarrage dans Roblox** (`TextureID` écrit sur une `Part`, dans `modele`) : ni course, ni gestes, ni mains, ni jumpscare. Le simulateur laissait passer ; la batterie joue maintenant ces tests avec `STRICT=2`, qui échoue sur tout ce que Roblox refuserait. **Tout ce qui a été jugé en ligne des versions 88 à 94.1 est donc à rejuger.** Corps arrivé en morceaux (streaming) : on attend ses articulations, et on les reprend s'il disparaît puis revient. Endurance : **une ligne droite, plus d'arc** (sa demande, version 94.3), invisible quand elle est pleine. Pièce dessinée tant que l'image n'est pas chargée ; bourse écartée de la croix.
 103. « Le shop est lent, on y voit peu de chose, peu d'animation », puis « toujours pas de jumpscare, un écran noir, et pas le monstre à gauche », le 27 décembre 2026 (version 95.1, **en brouillon**). **Images envoyées : Roblox les marque toutes « PrivateImage »** (403 sans droit, alors qu'une image normale est « Image ») : monstres des menus, pièces, coffres, illustrations ne s'affichaient sans doute pas ; cause exacte à confirmer par la console. Le jeu n'en dépend plus : au bout d'une seconde, `secourir` (`Interface.luau`) met la même chose en 3D ou dessinée ; `MORTES=1` devant `ecrans.mjs` le montre. *Écran noir* : probablement un serveur resté en 94.1 (la victime attend sous la carte) ; **à confirmer**. *Admins* : version et dernières erreurs écrites en bas à gauche de leur écran (fin de `Menu.client.luau`). *Boutique* : fiche du joueur gardée entre les pages (`demander`, `lire`), une vignette dessinée par image, morceaux cachés retirés des vignettes 3D ; cinq cartes par rang (quatre au doigt), « À la une » passe de 3 à 13 articles ; cartes qui arrivent une à une, se soulèvent, tournent au survol, reflet (`animerCarte`, `reflet`, `tournoyer`). *Encore l'écran noir* (version 95.1) : la même capture marche dans le simulateur (`test_capture.mjs`), donc cause propre à Roblox, **pas trouvée**. Filets : le HUD joue le jumpscare si `Client` n'est pas arrivé au bout (`UI.pret`, `secourir`), un peu de lumière ambiante dans le couloir, et une ligne « Capture : … » dans le journal des admins. *Mode examen* : la clé n'a pas le droit `luau-execution-sessions`.
 104. Images de référence du créateur : « pour la roue et pour les Backrooms, à refaire comme les autres car les maps sont bof », puis « pour le manoir », puis « enlève le sac du joueur », le 27 décembre 2026 (version 96, **en brouillon**). *Roue* ([image](apercus/roue-96.jpg)) : trois anneaux, parts dorées, gros lot épique, tour rapide ; dessinée en 3D à l'écran, sans aucune image envoyée. *Backrooms* ([images](apercus/backrooms-96.jpg)) : bureaux, piscines, hôtel (**remplace l'entrepôt et l'ancien labyrinthe**), `S.niveau`. *Manoir* ([images](apercus/manoir-96.jpg)) : un visage par architecture (`TENUES`), rondins abandonnés, lot `Manoir3D`. *Sac* : plus de sac sur le dos au hall, ni pochette ni torche à la ceinture ; **ne pas les remettre**. Le château reste à refaire dans le même esprit.
+105. Neuf demandes du créateur sur la 96, le 27 décembre 2026 (version 97, **en brouillon**, [écrans](apercus/ecrans-97.jpg), [peur](apercus/peur-97.jpg)). *Plongeon* plus long, glissade, 0,4 s par terre. *Départ* : plus de texte tapé lettre à lettre ; roulette des têtes, puis transformation. *Jumpscare* : code inchangé depuis la 81.1, qu'il avait vue marcher ; cause de l'écran noir toujours pas prouvée. Le noir est maintenant à part, la caméra est surveillée, le secours est en 3D. **Moins de lumière, plus d'ombres**, dans la scène et dans les lieux (`Ambiances`). *Interfaces* plus mûres : teintes éteintes, presque pas de relief, coins à 5 px, plus de rayons derrière les articles ; **remplace les couleurs et reliefs de l'étape 99**. *Roue* en plein écran, longue aiguille, bête au centre. *Cadeau* redessiné. *Aile effondrée* retirée, **ne plus rien casser au manoir** ; la salle de réception la remplace.
 
 ## Audit
 
@@ -182,7 +183,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - Violet en petites touches seulement. Pas de pierres rondes en guise de chemin.
 - **Tableaux : de vraies peintures, entières, dans un beau cadre éclairé ; plus de portraits inquiétants. Backrooms : presque rien.** (27 décembre 2026).
 - **En partie : temps et survivants en haut au milieu, poche à droite, ligne d'endurance sans texte en bas (étapes 97, 98 et 102)**, Oswald, sans plaque, centre toujours libre.
-- Menus : ardoise violette, boutons en relief, cartes à rayons, Oswald ; vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer (étape 99). Icônes maison, aucun emoji.
+- Menus : anthracite, boutons presque plats, teintes éteintes, Oswald, **rien d'enfantin** ; vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer (étapes 99 et 105). Icônes maison, aucun emoji.
 
 **Honnêteté et droits**
 - **Quand le créateur demande une note** : sèche, détachée, sans ménagement ni encouragement. Gameplay /5, Visuel /5, Originalité /5, Maintien des joueurs /3, Compréhension /2, total /20. Dire ce qui n'a pas été vu en jeu. Première note, version 36, 24 décembre 2026 : 3, 3, 3, 1,5, 1, soit 11,5. Version 54, sans indulgence : 2,5, 3, 2,5, 1,5, 1, soit 10,5. Version 65, « comme un hater » : 2,5, 3, 2,5, 1, 1, soit 10.
@@ -222,7 +223,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `python outils/meubles/decor.py siege lot` | Refaire un objet du lot « decor », puis le lot (`armure.py` : la statue) |
 | `python outils/meubles/atelier.py canape lot` | Refaire un meuble, puis le lot à envoyer (`surfaces.py` : parquet, enduit) |
 | `node test_pnj.mjs` | Les PNJ, le cerf du portail, le pickup, l'alarme du break |
-| `IMAGES=1 node test_scenettes.mjs` puis `python3 peur.py peur_cerf_1 …` | Les jumpscares : de face, dans l'écran, tout rendu ensuite ; et leurs images |
+| `IMAGES=1` (ou `ombre`, `mue`) `node test_scenettes.mjs` puis `python3 peur.py peur_cerf_1 …` | Les jumpscares : de face, dans l'écran, tout rendu ensuite ; et leurs images |
 | `SCULPTURES=1 node fins.mjs` puis `bash fins.sh .8 40 victoire elimine_cerf …` | Les illustrations des écrans de fin (décors : `MEUBLES=1 node lieux.mjs manoir` d'abord) ; `icone mini1 mini2` puis `node publication.mjs` : la page Roblox |
 | `node photo.mjs victoire admin …` | Photographie sous Linux les écrans écrits par `ecrans.mjs` |
 | `python3 outils/icones.py tete_cerf coffre2` | Refaire une image des menus, ou la pièce du jeu (`modele`), à envoyer avec « menus » (seul) ou « piece » |
@@ -233,13 +234,14 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `CHASSEUR=1 SCULPTURES=1 node test_fete.mjs` | La fête, quand c'est le chasseur qui gagne |
 | `node test_derive.mjs` | La marée des bassins, les couloirs droits des bureaux |
 | `NAV=1 PLAN=nef GRAINES=1 bash jouer.sh chateau` | La carte des bots comparée à celle du simulateur : « SIM SEULE » veut dire un endroit que les bots n'atteignent pas |
-| `PLAN=ruine node lieux.mjs manoir` | Une architecture précise ; `PLAN` marche aussi devant `test_plans.mjs` et `test_lieux.mjs` |
+| `PLAN=reception node lieux.mjs manoir` | Une architecture précise ; `PLAN` marche aussi devant `test_plans.mjs` et `test_lieux.mjs` |
 | `python3 outils/planche/planche.py mesures.json sortie.jpg` | La planche de conception ; ses scènes : `outils/planche.mjs` |
 | `node test_plans.mjs chateau` | Chaque pièce, cachette et trou d'un lieu se rejoignent (manoir et château : un tirage à la fois, `GRAINES=2`) |
 | `node lieux.mjs chateau` puis `python plan2d.py ecrans/p.png chateau` | Un lieu vu de dessus, les deux niveaux : juger l'encombrement |
 | `INFOS=1 MEUBLES=1 PLAN=nef node lieux.mjs chateau > plan_nef.txt` puis `python3 plan_net.py nef` | Le plan lisible d'une architecture : murs, portes, cachettes, escaliers, noms des pièces |
 | `node test_regard.mjs` | La tête des chasseurs, leur souffle, la silhouette à la fenêtre |
 | `node larmes.mjs` | Les larmes sur les trois chasseurs et un raton, à photographier avec `LARMES=… scene_js.py` |
+| `IMAGES=1 node test_plongeon.mjs` | Le plongeon : à plat ventre sur le sol, puis debout |
 | `node test_touches.mjs` | Course tenue ou à bascule, touche B brève ou maintenue |
 | `node test_boucle.mjs` | La vraie boucle du serveur : attente, vote, compte à rebours, parties enchaînées, arrivées et départs |
 | `node test_choix.mjs` | L'écran du hall : votes, touches, pause, chance d'être le chasseur |

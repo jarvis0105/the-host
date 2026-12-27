@@ -2061,44 +2061,100 @@ function EFFETS.fondu(duree)
 		animer(voile, 0.9, { BackgroundTransparency = 1 })
 	end
 end
--- Annonce du rôle : noir complet, la phrase s'écrit lettre par lettre, puis le nom surgit en grésillant.
-function EFFETS.role(nom, objectif)
-	local teinte = role() ~= "proprio" and rgb(226, 222, 236) or rgb(214, 24, 34)
-	voile.BackgroundColor3 = Color3.new()
-	voile.BackgroundTransparency = 0
-	local couleurs = { [intro] = intro.TextColor3, [grand] = grand.TextColor3, [but] = but.TextColor3 }
-	for _, t in { intro, grand, but } do
-		t.Text, t.TextTransparency = "", 0
-		t.TextColor3, t.UIStroke.Transparency = t == grand and teinte or rgb(170, 164, 180), 1
+-- Le début d'une partie : qui sera le chasseur ? Les têtes défilent, avec la vraie chance de chacun ; l'une s'arrête ; et ce n'est plus quelqu'un (UI.mue). Puis le lieu, en deux lignes.
+-- `d` : { gens = { { compte, nom, chance } … }, choisi } (Partie.tirage) ; le compte 0 est l'ordinateur.
+local noirSeul = cadre(ecranGui("Noir", 21, true), { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BackgroundTransparency = 1 }) -- le noir des scènes : à lui seul, aucun autre effet n'y touche
+local function noircir(oui)
+	noirSeul.BackgroundTransparency = oui and 0 or 1
+end
+function EFFETS.roulette(d)
+	local P, L, H = UI.P, 150, 196
+	local toile = cadre(noirSeul, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	UI.adapter(toile)
+	UI.graver(texte(toile, "Qui sera le chasseur ?", UDim2.fromOffset(800, 44), UDim2.new(0.5, -400, 0.5, -190), 34, P.TEXTE), 0)
+	local fenetre = cadre(toile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(960, H + 8), BackgroundTransparency = 1, ClipsDescendants = true })
+	local bande, cartes, n = cadre(fenetre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }), {}, #d.gens
+	local but_ = 24 // n * n + d.choisi -- la carte où elle s'arrête
+	for k = 1, but_ + 4 do
+		local g = d.gens[(k - 1) % n + 1]
+		local c = cadre(bande, { Position = UDim2.new(0.5, (k - 0.5) * L - L / 2 + 5, 0, 4), Size = UDim2.fromOffset(L - 10, H), BackgroundColor3 = P.CARTE })
+		UI.arrondir(c, 5, 1, P.SURVOL)
+		if g[1] == 0 then
+			UI.image(c, "tete_" .. UI.traqueur(), UDim2.fromOffset(110, 110), UDim2.fromOffset(15, 10), Vector2.zero)
+		else -- la tête du compte, fournie par Roblox : toujours lisible
+			cadre(c, { Classe = "ImageLabel", BackgroundColor3 = P.FOND, Position = UDim2.fromOffset(15, 10), Size = UDim2.fromOffset(110, 110), Image = "rbxthumb://type=AvatarHeadShot&id=" .. math.abs(g[1]) .. "&w=150&h=150" })
+		end
+		local nom = texte(c, g[2], UDim2.new(1, -12, 0, 22), UDim2.fromOffset(6, 126), 18, P.DOUX, UI.CORPS)
+		nom.TextTruncate = Enum.TextTruncate.AtEnd
+		texte(c, g[3] .. " %", UDim2.new(1, 0, 0, 32), UDim2.fromOffset(0, 152), 28, P.TEXTE)
+		cartes[k] = c
 	end
-	local phrase = role() ~= "proprio" and "Minuit. La porte est ouverte…" or "Des griffes sur ton parquet…"
-	for k in utf8.codes(phrase) do
-		intro.Text = phrase:sub(1, (utf8.offset(phrase, 2, k) or #phrase + 1) - 1)
-		task.wait(0.055)
+	for _, s in { -1, 1 } do -- le repère : un trait au-dessus, un autre dessous, rien sur les visages
+		cadre(toile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, s * (H / 2 + 16)), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = P.ROUGE })
+	end
+	for _, s in { 0, 1 } do -- les bords se perdent dans le noir
+		local f, g = cadre(fenetre, { AnchorPoint = Vector2.new(s, 0), Position = UDim2.fromScale(s, 0), Size = UDim2.fromScale(0.3, 1), BackgroundColor3 = Color3.new(), ZIndex = 4 }), Instance.new("UIGradient")
+		g.Transparency, g.Rotation, g.Parent = NumberSequence.new(0, 1), s * 180, f
+	end
+	local t0, duree, passe = os.clock(), n > 1 and 3.4 or 1.6, -1
+	local arret = (but_ - 0.5) * L - L / 2 + 5 + (L - 10) / 2
+	local depart = arret - (n > 1 and but_ - 2 or 5) * L
+	repeat
+		local u = math.min((os.clock() - t0) / duree, 1)
+		local x = depart + (arret - depart) * (1 - (1 - u) ^ 4)
+		bande.Position = UDim2.fromOffset(-x, 0)
+		if x // L ~= passe then
+			passe = x // L
+			son(SONS.clic, 0.25, 0.7 + 0.5 * (1 - u))
+		end
+		task.wait()
+	until u >= 1 or not enPartie()
+	son(SONS.stinger, 0.7, 0.8)
+	local elu = cartes[but_]
+	elu.ZIndex, elu.UIStroke.Color, elu.UIStroke.Thickness = 3, P.ROUGE, 3
+	animer(elu, 0.3, { BackgroundColor3 = rgb(74, 16, 20) })
+	for k, c in cartes do
+		if k ~= but_ then
+			animer(c, 0.3, { BackgroundTransparency = 0.7 })
+		end
+	end
+	task.wait(0.9)
+	toile:Destroy()
+end
+function EFFETS.role(nom, objectif, d)
+	voile.BackgroundTransparency, noirSeul.BackgroundTransparency = 1, 0
+	local ok, erreur = pcall(function()
+		if d and enPartie() then
+			EFFETS.roulette(d)
+			local g = d.gens[d.choisi]
+			local homme, bete = corps and corps:FindFirstChild("raton1"), corps and corps:FindFirstChild(UI.chasseur())
+			if homme and bete and enPartie() then
+				local dit = UI.graver(texte(noirSeul.Parent, g[1] == joueur.UserId and "Tu es le chasseur" or g[2] .. " est le chasseur", UDim2.fromScale(0.8, 0.06), UDim2.fromScale(0.1, 0.86), 34, UI.P.TEXTE), 1)
+				dit.ZIndex = 3
+				UI.mue(noircir, homme, bete, SONS, CONFIG.Frayeurs, function()
+					secousse = 1
+				end)
+				dit:Destroy()
+			end
+		end
+	end)
+	if not ok then
+		warn("Roulette : " .. tostring(erreur))
+	end
+	noirSeul:ClearAllChildren()
+	noirSeul.BackgroundTransparency = 0
+	local moi = role() == "proprio"
+	local lieu = UI.graver(texte(noirSeul, nom, UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.1, 0.42), 58, UI.P.TEXTE), 0)
+	local quoi = texte(noirSeul, objectif, UDim2.fromScale(0.7, 0.07), UDim2.fromScale(0.15, 0.53), 22, moi and UI.P.ROUGE or UI.P.DOUX, UI.CORPS)
+	quoi.TextWrapped = true
+	task.wait(1.3)
+	animer(noirSeul, 1.1, { BackgroundTransparency = 1 })
+	task.wait(0.8)
+	for _, t in { lieu, quoi } do
+		animer(t, 0.6, { TextTransparency = 1 })
 	end
 	task.wait(0.7)
-	son(SONS.stinger, 0.9)
-	secousse = 0.8
-	grand.Text = nom
-	local place = grand.Position
-	for k = 1, 26 do -- le nom tremble et clignote comme une vieille ampoule
-		local force = 1 - k / 26
-		grand.Position = place + UDim2.fromOffset(math.random(-14, 14) * force, math.random(-9, 9) * force)
-		grand.TextTransparency = math.random() < 0.3 * force and 0.85 or 0
-		voile.BackgroundColor3 = role() == "proprio" and math.random() < 0.3 * force and rgb(60, 0, 6) or Color3.new()
-		task.wait(0.045)
-	end
-	grand.Position, grand.TextTransparency, voile.BackgroundColor3 = place, 0, Color3.new()
-	but.Text = objectif
-	task.wait(1.8)
-	animer(voile, 1.6, { BackgroundTransparency = 1 })
-	for _, t in { intro, grand, but } do
-		animer(t, 1.2, { TextTransparency = 1 })
-	end
-	task.wait(1.3)
-	for _, t in { intro, grand, but } do
-		t.TextColor3 = couleurs[t]
-	end
+	noirSeul:ClearAllChildren()
 end
 -- Le cerf entend un craquement du côté du bruit, le même pour un vrai raton et pour un leurre.
 local prochaineOreille = 0
@@ -2314,8 +2370,9 @@ function UI.trembler(force)
 	secousse = math.max(secousse, force)
 end
 function EFFETS.attrape(proprio, debout, genre)
-	voile.BackgroundColor3 = Color3.new()
-	voile.BackgroundTransparency = 0
+	voile.BackgroundTransparency = 1 -- le noir de la scène n'appartient qu'à elle : un fondu ou un flash en cours ne peut plus la recouvrir
+	noirSeul:ClearAllChildren()
+	noircir(true)
 	local d = proprio and proprio:FindFirstChild("Deguisement")
 	d = d and d:FindFirstChild("Corps")
 	local moi = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
@@ -2326,14 +2383,16 @@ function EFFETS.attrape(proprio, debout, genre)
 	end
 	local fait, joue = pcall(function()
 		return source ~= nil and UI.jumpscare(function(noir)
-			voile.BackgroundTransparency = noir and 0 or 1
+			noircir(noir)
+			voile.BackgroundTransparency = 1
 		end, source, SONS, CONFIG.Frayeurs, secouer, moi, genre)
 	end)
 	local s = fait and UI.scene or {}
 	warn(string.format("Capture : %s, corps %s, %d images, chasseur %s, caméra %s, erreur %s", fait and joue and "scène" or "secours", UI.entier(d) and "entier" or source and "portrait" or "absent", s.images or 0, tostring(s.corps), tostring(s.camera), tostring(not fait and joue or s.erreur or "aucune")))
 	if not (fait and joue) then
-		voile.BackgroundTransparency, UI.happe = 0, nil
-		UI.surgir(scene, UI.traqueur(), SONS, CONFIG.Frayeurs, secouer)
+		UI.happe = nil
+		noircir(true)
+		UI.surgir(noirSeul, UI.traqueur(), SONS, CONFIG.Frayeurs, secouer)
 	end
 	if not enPartie() then
 		sens.basculer() -- la partie s'est finie pendant ce temps : la lumière du hall, pas celle de la maison
@@ -2345,7 +2404,7 @@ function EFFETS.attrape(proprio, debout, genre)
 	while os.clock() < t and enPartie() and joueur:GetAttribute("Statut") ~= "actif" do
 		task.wait(0.05)
 	end
-	animer(voile, 0.7, { BackgroundTransparency = 1 })
+	animer(noirSeul, 0.7, { BackgroundTransparency = 1 })
 end
 function EFFETS.releve() -- debout, loin du chasseur
 	voile.BackgroundTransparency = 0

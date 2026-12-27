@@ -3,7 +3,7 @@
 import json,sys,glob
 from PIL import Image,ImageDraw,ImageFont
 P=4;E=P*2 # pixels par stud, dessinés deux fois plus grand
-NOMS={'sejour':('Le manoir','Le grand séjour'),'bibliotheque':('Le manoir','La bibliothèque'),'ruine':('Le manoir',"L'aile effondrée"),'nef':('Le château hanté','La nef'),'cloitre':('Le château hanté','Le cloître'),'colonnes':('Le château hanté','La salle aux colonnes'),'dedale':('Les Backrooms','Les bureaux'),'bassins':('Les Backrooms','Les piscines'),'hotel':('Les Backrooms',"L'hôtel")}
+NOMS={'sejour':('Le manoir','Le grand séjour'),'bibliotheque':('Le manoir','La bibliothèque'),'reception':('Le manoir',"La salle de réception"),'nef':('Le château hanté','La nef'),'cloitre':('Le château hanté','Le cloître'),'colonnes':('Le château hanté','La salle aux colonnes'),'dedale':('Les Backrooms','Les bureaux'),'bassins':('Les Backrooms','Les piscines'),'hotel':('Les Backrooms',"L'hôtel")}
 SOL={'Le manoir':(66,54,47),'Le château hanté':(48,54,74),'Les Backrooms':(74,67,40)}
 F=lambda n,b=0:ImageFont.truetype(sorted(glob.glob('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'%('-Bold' if b else '')))[0],n)
 FOND=(14,16,20);MUR=(232,232,228);AMBRE=(224,170,82);VERT=(110,205,130);BLEU=(96,160,225)
@@ -63,9 +63,9 @@ def niveau(l,infos,sol,lieu,plan,titre):
             mot('Entrée',0,46);mot('Grand salon',-42,28) if (-1,3) not in genres else 0
             for i in(-1,1):
                 for j in range(4):
-                    if (i,j) not in genres and (i,j)!=(-1,3) and not(plan=='ruine' and i==1 and j in(1,2)): None if plan=='colonnes' else mot('Rayonnages' if plan=='bibliotheque' and i==1 else 'Salon',i*42,-91+j*42-11)
-            c={'nef':'La nef','cloitre':'Le cloître (à ciel ouvert)','colonnes':'Les colonnes','sejour':'Hall','bibliotheque':'Hall','ruine':'Hall'}[plan];mot(c,2,-60 if plan!='cloitre' else -28,30)
-            if plan=='ruine': mot('Aile effondrée',42,-28,30)
+                    if (i,j) not in genres and (i,j)!=(-1,3) and not(plan=='reception' and i==1 and j in(1,2)): None if plan=='colonnes' else mot('Rayonnages' if plan=='bibliotheque' and i==1 else 'Salon',i*42,-91+j*42-11)
+            c={'nef':'La nef','cloitre':'Le cloître (à ciel ouvert)','colonnes':'Les colonnes','sejour':'Hall','bibliotheque':'Hall','reception':'Hall'}[plan];mot(c,2,-60 if plan!='cloitre' else -28,30)
+            if plan=='reception': mot('Réception',42,-28,30)
     if not etage and not cave: B=lieu=='Les Backrooms';mot('ANNEXE' if B else 'SERRE',-75,-118,20);mot('ANNEXE' if B else 'GARAGE',75,-118,20);mot('ENTRÉE' if B else 'RUE : ENTRÉE',0,68,22);None if B else mot('JARDIN',0,-126,22)
     if cave: im=im.crop((int((-54-X0)*E),0,int((54-X0)*E),im.height))
     d=ImageDraw.Draw(im);d.text((24,20),titre,font=F(40,1),fill=AMBRE)

@@ -3235,6 +3235,18 @@ return function(o)
 		end
 		return 1
 	end
+	-- Le tirage du chasseur, et ce que la roulette en montre : { gens = { { compte, nom, chance } … }, choisi }. Le compte 0 est l'ordinateur. Les chances sont les vraies.
+	function P.tirage(joueurs, etats, numero, rng)
+		local gens, parts, bot = {}, peser(joueurs, etats, numero), P.partDuBot(joueurs, etats)
+		for k, j in joueurs do
+			gens[k] = { j.UserId, j.DisplayName, math.round(parts[k] * (1 - bot) * 100) }
+		end
+		if bot > 0 then
+			table.insert(gens, { 0, "L'ordinateur", math.round(bot * 100) })
+		end
+		local k = rng:NextNumber() < bot and #gens or P.choisirCerf(joueurs, etats, numero, rng)
+		return joueurs[k] and k or nil, { gens = gens, choisi = k }
+	end
 	-- La part que garde l'ordinateur : tout si on est seul ; sinon un peu, quand personne ne demande le rôle. Jamais à cinq, il n'y a que quatre places de raton.
 	function P.partDuBot(joueurs, etats)
 		if #joueurs < 2 then -- seul : « Plutôt chasseur » le met contre une bande jouée par l'ordinateur

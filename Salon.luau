@@ -229,7 +229,7 @@ return function(o)
 		nef = NUE, cloitre = NUE, colonnes = { COULOIR, TOUT }, -- une nef et deux longues salles ; ou plus un mur
 		sejour = { { { "c", 5.5, -14 }, { "c", 5.5, 14 }, { "x", 14, -14 }, { "x", 14, 14 }, { "z", 0, 28 }, { "z", -28, 28 } } }, -- tout l'est d'un seul tenant, autour du feu
 		bibliotheque = { { { "c", 5.5, -14 }, { "c", 5.5, 14 }, { "x", 14, -14 }, { "x", 14, 14 }, { "z", 0, 28 }, { "z", 0, 0 } } },
-		ruine = { { { "x", 14, -14 }, { "x", 14, 14 }, { "z", 0, 28 }, { "c", -5.5, 14 }, { "z", -28, -28 } } },
+		reception = { { { "x", 14, -14 }, { "x", 14, 14 }, { "z", 0, 28 }, { "c", -5.5, 14 }, { "z", -28, -28 } } },
 		dedale = { COULOIR, TOUT }, bassins = { COULOIR, TOUT }, hotel = { COULOIR, TOUT },
 	}
 	local function oter(p, o) -- jamais une invite qui pointe vers un objet détruit
@@ -1133,58 +1133,17 @@ return function(o)
 			end
 		end
 	end
-	function BATIR.ruine(b, rng, libre, lumiere, _, _, maison, o) -- l'aile est a brûlé : plus de toit, plus d'étage, la forêt est entrée
-		local CHARBON, PIERRE, BOIS, TERRE_ = C(34, 28, 26), C(98, 92, 86), C(66, 48, 38), C(58, 50, 40)
-		local sculpter = porteur(maison)
-		degager(maison, 14.8, 40.3, -26.6, 26.6, o, false, 13.4)
-		trouer(maison, V(17, 12.4, -27), V(41.4, 70, 27), o)
-		trouer(maison, V(39.8, 5.2, -27), V(47, 70, 27), o) -- le mur de l'est, tombé
-		trouer(maison, V(39.8, 1.02, -5.5), V(47, 70, 5.5), o) -- et la brèche, par où l'on sort
-		for k = 0, 17 do -- ce qui tient encore : un bord déchiqueté, en bas comme en haut
-			local z = -25.6 + k * 3
-			if math.abs(z) > 6 then
-				local h = rng:NextNumber(0.4, 5.4)
-				b(V(0.9, h, 3), V(42.2, 5.2 + h / 2, z), BOIS, M.WoodPlanks, true)
-			end
-			local l = rng:NextNumber(0.6, 4.6)
-			if math.abs(z - 9) > 4 then
-				b(V(l, 0.5, 2.9), V(17 + l / 2, 13.5, z), BOIS, M.WoodPlanks, true, false, CFrame.Angles(0, 0, -rng:NextNumber(0, 0.16)))
-			end
-			if k % 3 == 0 then -- les chevrons brûlés, au-dessus du vide
-				local t = rng:NextNumber(6, 15)
-				b(V(t, 0.7, 0.7), V(17 + t / 2 - 0.5, 25.4 + rng:NextNumber(-0.4, 0.4), z), CHARBON, M.Wood, false, false, CFrame.Angles(0, 0, -rng:NextNumber(0, 0.2)))
+	function BATIR.reception(b, rng, libre, lumiere, _, _, maison, o) -- la salle de réception : deux grandes tables dressées, d'un bout à l'autre de l'aile est (la scène « repas », deux fois). Rien n'y est cassé
+		local NOIR, VERRE = C(34, 24, 20), C(255, 206, 140)
+		degager(maison, 14.8, 40.3, -26.6, 26.6, o, true)
+		for _, z in { -14, 14 } do
+			for _, x in { 24, 32 } do
+				b(V(0.12, 3, 0.12), V(x, 11.4, z), NOIR, M.Metal)
+				b(V(0.5, 1.9, 1.9), V(x, 9.8, z), C(72, 24, 24), M.Metal, false, true)
+				lampe(maison, b(V(0.3, 1.3, 1.3), V(x, 9.45, z), VERRE, M.Neon, false, true), lumiere, 20, 1, VERRE)
 			end
 		end
-		-- Le plancher de l'étage est tombé d'un bloc : on y monte.
-		local pente = CFrame.new(24.8, 7.2, 9) * CFrame.Angles(0, 0, math.rad(-39.5))
-		b(V(20.4, 0.7, 7), pente.Position, C(84, 64, 50), M.WoodPlanks, true, false, pente.Rotation)
-		for _, s in { -1, 0, 1 } do
-			b(V(20, 0.7, 0.6), (pente * CFrame.new(0, -0.6, s * 3)).Position, CHARBON, M.Wood, false, false, pente.Rotation)
-		end
-		for _, p in { { 21, -20, 11, 38, 24 }, { 34, 16, 13, -30, -20 }, { 33, -10, 12, 70, 16 } } do -- les poutres tombées en travers
-			b(V(p[3], 0.9, 0.9), V(p[1], 3.2, p[2]), CHARBON, M.Wood, true, false, CFrame.Angles(0, math.rad(p[4]), 0) * CFrame.Angles(0, 0, math.rad(p[5])))
-		end
-		b(V(26, 0.14, 53), V(28, 1.08, 0), TERRE_, M.Ground)
-		for k = 1, 9 do
-			local t = rng:NextNumber(4, 9)
-			b(V(t, 0.16, t * rng:NextNumber(0.6, 1)), V(rng:NextNumber(19, 37), 1.1 + k * 0.012, rng:NextNumber(-23, 23)), k % 3 == 0 and C(70, 74, 46) or C(48, 58, 38), M.Grass, false, false, CFrame.Angles(0, k, 0))
-		end
-		for _, c in { { 38.5, -14, 1.5 }, { 37, 12, 1.2 }, { 19, -8, 1 }, { 38, -24, 1.1 } } do -- les gravats, en tas
-			for _ = 1, 5 do
-				local t = rng:NextNumber(0.9, 2.3) * c[3]
-				b(V(t, t * 0.7, t * 0.9), V(c[1] + rng:NextNumber(-2, 2), 1 + t * 0.25, c[2] + rng:NextNumber(-2, 2)), PIERRE:Lerp(CHARBON, rng:NextNumber(0, 0.4)), M.Cobblestone, true, false, CFrame.Angles(rng:NextNumber(-0.5, 0.5), rng:NextNumber(0, 6), rng:NextNumber(-0.5, 0.5)))
-			end
-		end
-		for _, a in { { "sapin", 33, -19, 0.95, 1.3 }, { "sapin", 24, 22, 0.7, 1.1 }, { "arbre_mort", 27, -4, 1.25, 1.8 } } do
-			local tronc = b(V(a[5], 12, a[5]), V(a[2], 7, a[3]), C(58, 44, 34), M.Wood, true)
-			sculpter(a[1], CFrame.new(a[2], 1, a[3]) * CFrame.Angles(0, a[2], 0), V(a[4], a[4], a[4]), { tronc })
-		end
-		for _, z in { -14, 14 } do -- la lune, et rien d'autre
-			local lune = b(V(1, 1, 1), V(30, 21, z), C(150, 176, 235), M.SmoothPlastic)
-			lune.Transparency = 1
-			lampe(maison, lune, lumiere, 44, 1.1, C(140, 168, 235))
-		end
-		local places = { { V(20.4, 0, -25), V(0, 0, 1) }, { V(27, 0, -25), V(0, 0, 1) }, { V(33.5, 0, 25), V(0, 0, -1) } }
+		local places = { { V(20.4, 0, -25), V(0, 0, 1) }, { V(35.5, 0, -25), V(0, 0, 1) }, { V(33.5, 0, 25), V(0, 0, -1) }, { V(20.4, 0, 25), V(0, 0, -1) } }
 		for k, a in cachettes(maison, 13, 41, -27, 27) do
 			if places[k] then
 				deplacer(maison, a, places[k][1], places[k][2])
@@ -1874,6 +1833,9 @@ return function(o)
 				salles[(p.X > 0 and 28 or -28) .. "," .. p.Z // 28 * 28 + 14] = genre
 			end
 		end
+		if maison.plan == "reception" then
+			salles["28,-14"], salles["28,14"] = "repas", "repas"
+		end
 		local ancre -- le milieu de la scène : elle se déplace d'un bloc quand la maison s'agrandit
 		local function bloc(taille, cf, teinte, matiere, creux)
 			local q = cf * CFrame.new(0, taille.Y / 2, 0)
@@ -2208,7 +2170,7 @@ return function(o)
 	local TENUES = {
 		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat" },
 		bibliotheque = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_creme", tapis = "tapis_rosace", applique_bois = "applique_abat" },
-		ruine = { enduit = "enduit_creme", linteau = "enduit_creme_linteau", canape = "canape_vert" },
+		reception = { enduit = "enduit_creme", linteau = "enduit_creme_linteau", canape = "canape_vert" },
 	}
 	local tenue = {}
 	local function habit(nom) -- la version de ce manoir, si elle existe
@@ -3446,7 +3408,7 @@ return function(o)
 				end
 			end
 		end
-		if tourne and maison.plan ~= "ruine" then -- le plafond : à caissons bleus au séjour, crème et lisse à la bibliothèque
+		if tourne and maison.plan ~= "reception" then -- le plafond : à caissons bleus au séjour, crème et lisse à la bibliothèque
 			local caissons = maison.plan == "sejour"
 			for _, p in d:GetChildren() do
 				if p.Name == "Plafond" and p:IsA("BasePart") and p.Position.Y > 11 and p.Position.Y < 15 and p.Size.X * p.Size.Z > 60 then

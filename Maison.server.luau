@@ -3761,10 +3761,11 @@ local function jouerManche(joueurs, rng, maison)
 	-- Seul, tu es le raton contre un chasseur joué par l'ordinateur ; ou le chasseur, si tu l'as demandé, contre une bande jouée par l'ordinateur.
 	-- À plusieurs, c'est lui aussi, de temps en temps, si personne ne demande le rôle. Jamais à cinq : il n'y a que quatre places de raton.
 	local proprio = nil
-	if rng:NextNumber() < Partie.partDuBot(joueurs, etat) then
+	local tire, roulette = Partie.tirage(joueurs, etat, numeroManche, rng)
+	if not tire then
 		proprio = Partie.creerBot(joueurs)
 	else
-		proprio = table.remove(joueurs, Partie.choisirCerf(joueurs, etat, numeroManche, rng))
+		proprio = table.remove(joueurs, tire)
 		etat[proprio].dernierCerf = numeroManche
 		consommer(proprio, "ticket")
 	end
@@ -3824,7 +3825,7 @@ local function jouerManche(joueurs, rng, maison)
 		tableauElectrique(maison, pieceCerf)
 		direRole(proprio, "")
 		etape(proprio, 2, "Premiere manche lancee")
-		effetClient:FireClient(proprio, "role", Partie.chasseur().nom:upper(), Partie.chasseur().accueil)
+		effetClient:FireClient(proprio, "role", Partie.chasseur().nom:upper(), Partie.chasseur().accueil, roulette)
 		Partie.debuter(manche)
 	end
 	ambiance(maison)
@@ -3854,7 +3855,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	Partie.semer(lieux, CONFIG.Objets[math.clamp(#bande, 1, #CONFIG.Objets)] + manche.diff.objets, rng, manche.apparitionProprio.Position)
 	for _, j in joueurs do
-		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", ramasse le plus de pièces possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""))
+		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", ramasse le plus de pièces possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""), roulette)
 	end
 	preparerTiroirs(maison, rng)
 

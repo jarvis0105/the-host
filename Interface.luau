@@ -26,12 +26,12 @@ UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium)
 UI.EPAIS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- sur les boutons
 -- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
-UI.V = { VERT = rgb(47, 178, 98), JAUNE = rgb(240, 166, 34), BLEU = rgb(58, 138, 230), ROUGE = rgb(212, 58, 54) }
+UI.V = { VERT = rgb(44, 112, 74), JAUNE = rgb(176, 124, 44), BLEU = rgb(58, 84, 124), ROUGE = rgb(140, 36, 36) } -- des teintes éteintes : un jeu d'horreur, pas un jouet
 for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
-	UI.V[nom] = rgb(56, 54, 70)
+	UI.V[nom] = rgb(48, 47, 56)
 end
 -- Une ardoise à peine violette, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
-UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(176, 174, 190), AMBRE = rgb(255, 196, 74), VERT = rgb(98, 226, 142), ROUGE = rgb(255, 98, 84), FOND = rgb(31, 30, 40), CARTE = rgb(46, 44, 58), SURVOL = rgb(66, 63, 82), NOIR = rgb(9, 9, 13) }
+UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(176, 174, 190), AMBRE = rgb(222, 172, 88), VERT = rgb(116, 190, 142), ROUGE = rgb(222, 84, 72), FOND = rgb(20, 20, 24), CARTE = rgb(33, 32, 38), SURVOL = rgb(66, 63, 82), NOIR = rgb(9, 9, 13) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -162,23 +162,41 @@ function UI.plonger(h, sens)
 	elan.ForceLimitsEnabled, elan.ForceLimitMode, elan.MaxAxesForce = true, Enum.ForceLimitMode.PerAxis, Vector3.new(60000, 0, 60000) -- la chute reste libre
 	h.AssemblyLinearVelocity = Vector3.new(h.AssemblyLinearVelocity.X, D.monte, h.AssemblyLinearVelocity.Z)
 	elan.Parent = h
-	task.delay(D.duree, function()
+	local humain = h.Parent:FindFirstChildOfClass("Humanoid")
+	task.spawn(function() -- il glisse sur le ventre, reste un instant par terre, puis se relève
+		task.wait(D.duree)
+		local t0, t = os.clock(), 0
+		if humain then
+			humain:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
+		end
+		while t < D.glisse + D.sol and h.Parent and not h.Anchored do
+			t = os.clock() - t0
+			elan.VectorVelocity = sens * D.vitesse * math.max(1 - t / D.glisse, 0) ^ 2
+			task.wait()
+		end
 		elan:Destroy()
 		prise:Destroy()
+		if humain then
+			humain:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
+		end
 	end)
+	task.delay(D.duree - 0.06, UI.son, 9113804436, 0.35, 2.2) -- le ventre touche le sol
 	UI.son(9120742710, 0.5, 1.3) -- l'air siffle
 	if not UI.secousses then
 		return
 	end
 	local debut, R = os.clock(), game:GetService("RunService")
 	R:BindToRenderStep("Plongeon", Enum.RenderPriority.Camera.Value + 4, function() -- la visée ne bouge pas : seule l'image bascule
-		local t = (os.clock() - debut) / 0.7
-		if t > 1 then
+		local t = os.clock() - debut
+		local bas = D.duree + D.glisse + D.sol
+		if t > bas + 0.4 then
 			R:UnbindFromRenderStep("Plongeon")
 			return
 		end
-		local k = math.sin(t * math.pi)
-		camera.CFrame *= CFrame.new(0, -1.2 * k, 0) * CFrame.Angles(-0.16 * k, 0, 0.07 * k)
+		local k = math.min(t / 0.3, 1) * math.clamp((bas + 0.4 - t) / 0.4, 0, 1) -- on descend au ras du sol, on y reste, on remonte
+		k = k * k * (3 - 2 * k)
+		local coup = math.max(1 - math.abs(t - D.duree) / 0.16, 0) -- le choc
+		camera.CFrame = CFrame.new(0, -2.9 * k - 0.25 * coup, 0) * camera.CFrame * CFrame.Angles(-0.07 * coup, 0, 0.09 * k + 0.03 * coup)
 	end)
 end
 -- Après le jumpscare : le vide, puis la voix du chasseur dans le noir. Rien à lire, rien à choisir ; le serveur le relève tout seul, ou il devient spectateur.
@@ -736,7 +754,7 @@ local cadre = UI.cadre
 function UI.arrondir(objet, rayon, epaisseur, couleur)
 	local coin = Instance.new("UICorner")
 	local petit = math.min(objet.Size.X.Offset, objet.Size.Y.Offset)
-	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and 8 or 5) or rayon) -- à peine adoucis, sauf ce qui est vraiment rond
+	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and 5 or 3) or rayon) -- à peine adoucis, sauf ce qui est vraiment rond
 	coin.Parent = objet
 	if epaisseur ~= 0 then
 		local trait = Instance.new("UIStroke")
@@ -921,17 +939,11 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		f.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	end
 end)
--- Un fond de carte : la couleur s'éteint vers le bas, un soleil respire derrière le sujet.
-function UI.eclairer(f, couleur, y)
+-- Un fond de carte : une teinte sourde qui s'éteint vers le bas, comme sous une seule lampe. Plus de soleil derrière le sujet.
+function UI.eclairer(f, couleur)
 	f.ClipsDescendants, f.BackgroundColor3 = true, C.BLANC
-	UI.degrade(f, couleur, couleur:Lerp(UI.P.NOIR, 0.62))
-	local d = math.max(f.Size.X.Offset, f.Size.Y.Offset) * 1.5
-	local r = UI.image(f, "rayons", UDim2.fromOffset(d, d), UDim2.fromScale(0.5, y or 0.4), nil, couleur:Lerp(C.BLANC, 0.45))
-	if r then
-		r.ImageTransparency = 0.55
-		TweenService:Create(r, TweenInfo.new(2.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { ImageTransparency = 0.74 }):Play() -- il respire ; tourné, il ne serait plus coupé au bord de la carte
-	end
-	return r
+	local sourde = couleur:Lerp(rgb(44, 42, 50), 0.52)
+	UI.degrade(f, sourde, sourde:Lerp(UI.P.NOIR, 0.78))
 end
 -- Deux passes : toutes les formes épaissies en noir (le contour), puis les couleurs par-dessus. `hote` a une taille en pixels.
 -- teinte : remplace la couleur principale du dessin (première forme), pour les articles de la boutique.
@@ -986,12 +998,13 @@ function UI.reteindre(b, couleur, duree)
 	b.BackgroundColor3 = couleur:Lerp(Color3.new(), 0.45) -- la tranche
 end
 function UI.relief(b, couleur, rayon)
-	local tranche = math.clamp(math.round(b.Size.Y.Offset * 0.09), 3, 6)
-	arrondir(b, rayon or 12, 2, UI.P.NOIR)
+	local tranche = 2 -- à peine un bord : ni bonbon, ni jouet
+	rayon = math.min(rayon or 5, 5)
+	arrondir(b, rayon, 1.5, UI.P.NOIR)
 	local face = cadre(b, { Name = "Face", Size = UDim2.new(1, 0, 1, -tranche), BackgroundColor3 = couleur, ZIndex = 0 })
-	arrondir(face, rayon or 12, 0)
-	UI.degrade(face, C.BLANC, rgb(214, 214, 222))
-	cadre(face, { Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -10, 0, 2), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.66, ZIndex = 0 }) -- le reflet du bord
+	arrondir(face, rayon, 0)
+	UI.degrade(face, C.BLANC, rgb(176, 174, 182))
+	cadre(face, { Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -10, 0, 2), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.86, ZIndex = 0 }) -- le reflet du bord
 	UI.reteindre(b, couleur, 0)
 	face.BackgroundColor3 = couleur
 	local function survol(oui)
@@ -1422,16 +1435,20 @@ local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creat
 local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
 UI.PEURS = {
 	complet = function(q) -- la planche : au bout, tout près, sur toi
-		return { { d = 0.16, noir = true }, { d = 0.95, z = 57, z2 = 54, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.6, z = 9, z2 = 8.2, pose = "approche", v = 0.2, lampe = 1 }, { d = 0.1, noir = true } }
+		return { { d = 0.16, noir = true }, { d = 0.95, z = 57, z2 = 54, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.6, z = 9, z2 = 8.2, pose = "approche", v = 0.2, fond = 1, lampe = 0.5 }, { d = 0.1, noir = true } }
 	end,
 	disparu = function(q) -- il était là. La lumière saute : plus personne
-		return { { d = 0.16, noir = true }, { d = 0.7, z = 56, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 1.2, 1.1 } }, { d = 0.85, vide = true, fond = 1, lampe = 0.6 }, { d = 0.12, noir = true } }
+		return { { d = 0.16, noir = true }, { d = 0.7, z = 56, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 1.2, 1.1 } }, { d = 0.85, vide = true, fond = 1, lampe = 0.3 }, { d = 0.12, noir = true } }
 	end,
 	marche = function(q) -- à chaque retour de la lumière, il a avancé
-		return { { d = 0.4, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 0.9, 1.2 } }, { d = 0.36, z = 26, pose = "debout", fond = 1, lampe = 0.5 }, { d = 0.24, noir = true, son = { OS, 1.2, 1 } }, { d = 0.4, z = 8.8, pose = "approche", v = 0.3, lampe = 1 }, { d = 0.12, noir = true } }
+		return { { d = 0.4, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.24, noir = true, son = { OS, 0.9, 1.2 } }, { d = 0.36, z = 26, pose = "debout", fond = 1, lampe = 0.5 }, { d = 0.24, noir = true, son = { OS, 1.2, 1 } }, { d = 0.4, z = 8.8, pose = "approche", v = 0.3, fond = 1, lampe = 0.5 }, { d = 0.12, noir = true } }
 	end,
 	charge = function(q) -- il ne se cache pas : il court, du fond du couloir jusqu'à toi
-		return { { d = 0.5, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.95, z = 56, z2 = 8, pose = "approche", court = true, fond = 1, lampe = 1, v = 0.1, v2 = 0.5, son = { OS, 1.4, 0.8 } } }
+		return { { d = 0.5, z = 57, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.95, z = 56, z2 = 8, pose = "approche", court = true, fond = 1, lampe = 0.5, v = 0.1, v2 = 0.5, son = { OS, 1.4, 0.8 } } }
+	end,
+	ombre = function(q) -- on ne voit que son ombre, immense, qui glisse sur le mur d'en face ; puis elle s'arrête, et se tourne vers toi
+		local mur = Vector3.new(4.6, 5, 17)
+		return { { d = 0.2, noir = true }, { d = 1.5, x = -9.6, x2 = -7.2, z = 9.6, z2 = 12.6, tour = -70, pose = "approche", fond = 1, vue = mur, champ = 62, son = SOUFFLE[q] }, { d = 0.6, x = -5.9, z = 14, tour = -24, pose = "approche", fond = 1, vue = mur, champ = 58, son = { OS, 1.3, 0.8 } }, { d = 0.26, noir = true } }
 	end,
 	nu = function() -- rien : la lampe s'éteint, et il est déjà en l'air
 		return { { d = 0.34, noir = true } }
@@ -1441,7 +1458,7 @@ local derniere, vus = nil, 0
 function UI.peur() -- UI.essai : en imposer une (outils/test_scenettes.mjs). On s'habitue : après deux captures, les plus courtes d'abord
 	local noms = {}
 	for nom in UI.PEURS do
-		if nom ~= derniere and not (vus < 1 and nom == "nu") and not (vus > 2 and (nom == "complet" or nom == "marche")) then
+		if nom ~= derniere and not (vus < 1 and nom == "nu") and not (vus > 2 and (nom == "complet" or nom == "marche" or nom == "ombre")) then
 			table.insert(noms, nom)
 		end
 	end
@@ -1507,9 +1524,9 @@ function UI.couloir(qui, plan) -- soixante studs, des portes fermées des deux c
 		return l, p
 	end
 	local feux = {}
-	feux.fond = lumiere("SpotLight", CFrame.lookAt(Vector3.new(0, 7, 77), Vector3.new(0, 4.4, 20)), { Color = c.fond, Brightness = 10, Range = 60, Angle = 62, Shadows = true, Face = Enum.NormalId.Front })
+	feux.fond = lumiere("SpotLight", CFrame.lookAt(Vector3.new(0, 7, 77), Vector3.new(0, 4.4, 20)), { Color = c.fond, Brightness = 15, Range = 60, Angle = 62, Shadows = true, Face = Enum.NormalId.Front })
 	feux.piece = lumiere("PointLight", CFrame.new(0, 7, 72), { Color = c.fond, Brightness = 3.8, Range = 16 })
-	feux.flanc = lumiere("SpotLight", CFrame.lookAt(Vector3.new(-13, 7, 12), Vector3.new(6, 3, 17)), { Color = c.fond, Brightness = 6.5, Range = 36, Angle = 66, Shadows = true, Face = Enum.NormalId.Front })
+	feux.flanc = lumiere("SpotLight", CFrame.lookAt(Vector3.new(-13, 7, 12), Vector3.new(6, 3, 17)), { Color = c.fond, Brightness = 10, Range = 36, Angle = 66, Shadows = true, Face = Enum.NormalId.Front })
 	return d, feux, lumiere
 end
 function UI.portes(double) -- la tête et ce qu'elle porte, visages compris : les morceaux assez grands pour se voir
@@ -1555,19 +1572,22 @@ function UI.surgir(parent, qui, sons, f, secouer)
 	end
 	UI.son(sons.os, 0.9)
 	secouer()
-	local vue = UI.affiche(parent, "elimine_" .. qui, 1)
-	local relief = UI.portrait(parent, qui == "cerf" and "chasseur" or qui, UDim2.fromScale(1, 1), UDim2.new(), 5) -- son vrai visage, au cas où l'illustration ne se charge pas
-	relief.ZIndex = 5
-	if vue then
-		local e = Instance.new("UIScale")
-		vue.ZIndex, e.Scale, e.Parent = 6, 1.15, vue
-		UI.animer(e, 0.9, { Scale = 2.1 }, Enum.EasingStyle.Quint)
-	end
-	task.wait(0.95)
-	relief:Destroy()
-	if vue then
-		vue:Destroy()
-	end
+	-- Une vignette 3D : ni caméra, ni lumière du jeu, ni image envoyée. Rien ne peut la cacher.
+	local fond = cadre(parent, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = rgb(5, 4, 7), ZIndex = 5 })
+	local relief = UI.portrait(fond, qui == "cerf" and "chasseur" or qui, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5), 5)
+	relief.AnchorPoint, relief.ZIndex, relief.Ambient, relief.LightColor = Vector2.new(0.5, 0.5), 6, rgb(48, 44, 58), rgb(214, 206, 196)
+	local t0, doux = os.clock(), not UI.secousses
+	repeat
+		local t = os.clock() - t0
+		local k = math.clamp(t / 1.1, 0, 1)
+		local force = doux and 0 or 0.012 + 0.03 * k
+		relief.Size = UDim2.fromScale(0.7 + 2 * k ^ 3, 0.7 + 2 * k ^ 3)
+		relief.Position = UDim2.fromScale(0.5 + (math.random() - 0.5) * force, 0.5 + 0.12 * k + (math.random() - 0.5) * force)
+		relief.Rotation = doux and 0 or (math.random() - 0.5) * 5 + 9 * k
+		relief.Visible = doux or t > 0.9 or math.noise(t * 23, 1.7) < 0.22 -- la lumière tient mal
+		task.wait()
+	until t > 1.25
+	fond:Destroy()
 end
 ---------------------------------------------------------------- Les mises à mort
 
@@ -1969,11 +1989,53 @@ function UI.fracas(depart, sens, portee)
 		UI.impact(r.Position, r.Normal, r.Instance.Color, 1)
 	end
 end
+-- Le plateau de tournage : le couloir, ses lumières, une caméra tenue, l'écran vidé. Presque tout reste dans l'ombre : on devine avant de voir.
+local function plateau(qui)
+	local camera, partie, c = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours"), UI.COULOIRS[qui]
+	local P = {}
+	local lumiere
+	P.decor, P.feux, lumiere = UI.couloir(qui, partie and partie:GetAttribute("Plan"))
+	P.lampe, P.porteur = lumiere("SpotLight", CFrame.identity, { Color = c.lampe, Brightness = 0, Range = 34, Angle = 82, Shadows = true, Face = Enum.NormalId.Front })
+	P.reflet, P.pres = lumiere("PointLight", CFrame.identity, { Color = c.fond:Lerp(Color3.new(1, 1, 1), 0.45), Brightness = 0, Range = 9 })
+	P.decor.Parent = workspace
+	P.flou, P.teinte = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect")
+	P.flou.Name, P.flou.Size, P.flou.Parent = "Peur", 0, Lighting
+	P.teinte.Name, P.teinte.Contrast, P.teinte.Saturation, P.teinte.TintColor, P.teinte.Parent = "Peur", 0.26, c.sat, c.teinte, Lighting
+	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
+	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(15, 14, 20), rgb(15, 14, 20), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend
+	for _, g in ecran:GetChildren() do -- ni temps, ni poche : rien entre lui et toi
+		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" and g.Name ~= "Noir" and g.Name ~= "Journal" then
+			cachees[g], g.Enabled = true, false
+		end
+	end
+	local typeAvant, champAvant, placeAvant = camera.CameraType, camera.FieldOfView, camera.CFrame
+	UI.happe = true -- les pattes du joueur disparaissent (Client)
+	camera.CameraType = Enum.CameraType.Scriptable
+	function P.tenue() -- quelqu'un d'autre a repris la caméra : autant le savoir tout de suite, le secours prend le relais
+		if (camera.CFrame.Position - SCENE.Position).Magnitude > 300 then
+			error("caméra reprise")
+		end
+	end
+	function P.rendre()
+		P.decor:Destroy()
+		P.flou:Destroy()
+		P.teinte:Destroy()
+		for nom, v in avant do
+			Lighting[nom] = v
+		end
+		for g in cachees do
+			g.Enabled = true
+		end
+		UI.happe = nil
+		camera.CameraType, camera.FieldOfView, camera.CFrame = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, placeAvant
+	end
+	return P
+end
 -- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart. Rend faux si la scène a raté.
 -- `proie`, `genre` : le corps du joueur et la mise à mort tirée par le serveur ; elle se joue dans le même couloir, après la morsure.
 function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	UI.scene = { images = 0 } -- ce qui s'est vraiment passé, pour la ligne de contrôle des admins (Client)
-	local camera, partie = workspace.CurrentCamera, game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
+	local camera = workspace.CurrentCamera
 	local double = source:Clone()
 	for _, p in double:GetDescendants() do
 		if p:IsA("BasePart") then
@@ -1982,7 +2044,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		end
 	end
 	local qui, sculpte = double:GetAttribute("Chasseur") or "cerf", double:GetAttribute("Sculpte")
-	local c, doux = UI.COULOIRS[qui], not UI.secousses
+	local doux = not UI.secousses
 	local arme = double:FindFirstChild("Hache", true)
 	if arme then
 		arme:Destroy() -- les mains nues : ce sont elles qui viennent vers toi
@@ -2035,24 +2097,8 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	end
 
 	-- La scène, et l'image : tout est rendu tel quel à la fin.
-	local decor, feux, lumiere = UI.couloir(qui, partie and partie:GetAttribute("Plan"))
-	local lampe, porteur = lumiere("SpotLight", CFrame.identity, { Color = c.lampe, Brightness = 0, Range = 34, Angle = 82, Shadows = true, Face = Enum.NormalId.Front })
-	local reflet, pres = lumiere("PointLight", CFrame.identity, { Color = c.fond:Lerp(Color3.new(1, 1, 1), 0.45), Brightness = 0, Range = 9 })
-	decor.Parent = workspace
-	local flou, teinte = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect")
-	flou.Name, flou.Size, flou.Parent = "Peur", 0, Lighting
-	teinte.Name, teinte.Contrast, teinte.Saturation, teinte.TintColor, teinte.Parent = "Peur", 0.22, c.sat, c.teinte, Lighting
-	local avant, cachees = { Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
-	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(34, 32, 40), rgb(34, 32, 40), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend la couleur du fond
-	for _, g in ecran:GetChildren() do -- ni plan, ni points, ni sac : rien entre lui et toi
-		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" then
-			cachees[g], g.Enabled = true, false
-		end
-	end
-	local typeAvant, champAvant, placeAvant = camera.CameraType, camera.FieldOfView, camera.CFrame
-	UI.happe = true -- les pattes et la lampe du joueur disparaissent (Client)
-	camera.CameraType = Enum.CameraType.Scriptable
-
+	local P = plateau(qui)
+	local decor, feux, lampe, porteur, reflet, pres, flou, teinte = P.decor, P.feux, P.lampe, P.porteur, P.reflet, P.pres, P.flou, P.teinte
 	local ok, erreur = pcall(function() -- quoi qu'il arrive, l'écran, la lumière et la caméra reviennent
 		local oeil, horloge, puissance = Vector3.new(0, 3.9, 0), 0, 0
 		local function montrer(cf, champ)
@@ -2065,10 +2111,11 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				UI.temoin(double, camera, decor, horloge)
 			end
 			task.wait()
+			P.tenue()
 		end
 		local function allumer(fond, main)
 			feux.fond.Enabled, feux.piece.Enabled, feux.flanc.Enabled = fond > 0, fond > 0, fond > 0 or main > 0
-			puissance = main * 3.4
+			puissance = main * 2.5
 			lampe.Brightness = puissance
 		end
 		local function jouer(pas, mouvement)
@@ -2122,17 +2169,22 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 					UI.visage(visages, (pas.v or 0) + ((pas.v2 or pas.v or 0) - (pas.v or 0)) * u)
 					local tique = u > 0.55 and u < 0.62 and 5 or 0 -- un seul à-coup de la tête
 					local machoire = 2 + (pas.v2 or pas.v or 0) * 26 * u
-					bouger(SCENE * CFrame.new(0, 0, z), pose, tique, machoire)
-					bouger(SCENE * CFrame.new(0, SCENE.Y - hauteur(), z), pose, tique, machoire) -- les pieds au sol, quelle que soit la pose
+					local ici = CFrame.new(pas.x and pas.x + ((pas.x2 or pas.x) - pas.x) * u or 0, 0, z) * T(0, pas.tour or 0)
+					bouger(SCENE * ici, pose, tique, machoire)
+					bouger(SCENE * (ici + Vector3.new(0, SCENE.Y - hauteur(), 0)), pose, tique, machoire) -- les pieds au sol, quelle que soit la pose
+					if pas.lampe and not doux then -- une ampoule qui lâche : la lumière tient mal
+						lampe.Brightness = puissance * (math.noise(horloge * 26, 5.1) > 0.12 and 0.25 or 1)
+					end
 				end
 				local but = Vector3.new(0, 4.6, 55)
 				if not pas.vide then
 					but = SCENE:PointToObjectSpace(regard())
 					but = Vector3.new(0, oeil.Y + (but.Y - oeil.Y) * 0.72, but.Z)
 				end
+				but = pas.vue or but
 				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06, 0) -- c'est toi qui trembles
 				flou.Size = pas.court and 2 + u * 6 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
-				montrer(CFrame.lookAt(oeil + souffle, but), (pas.lampe or 0) >= 1 and 56 or 24)
+				montrer(CFrame.lookAt(oeil + souffle, but), pas.champ or (pas.lampe or 0) >= 0.5 and 56 or 24)
 			end)
 		end
 		-- Le saut, puis la gueule. Le cri part avec lui.
@@ -2175,7 +2227,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 			local loin = 9.5 + (G[1][1] - 9.5) * k
 			local cf = tenir(loin, G[1][2], G[1][3], G[1][5], UI.POSES.saut, 0.25 + 0.35 * u, 8 + 16 * u, (1 - k) * 0.8)
 			flou.Size = doux and 3 or 2 + 5 * math.sin(u * math.pi)
-			reflet.Brightness = u * 0.7
+			reflet.Brightness = u * 0.45
 			pres.CFrame = SCENE * CFrame.new(oeil + Vector3.new(0, -1.1, 0.5))
 			filer(0.03 + 0.05 * u, loin)
 			montrer(cf * T(0, 0, doux and 0 or 6 * u * cote), 74 + (G[1][4] - 74) * k)
@@ -2258,20 +2310,134 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	if not ok then
 		UI.scene.erreur = tostring(erreur)
 	end
-	-- Noir. On rend la lumière, l'écran et la caméra.
-	rideau(true)
-	decor:Destroy()
+	rideau(true) -- noir. On rend la lumière, l'écran et la caméra
 	double:Destroy()
-	flou:Destroy()
-	teinte:Destroy()
-	for nom, v in avant do
-		Lighting[nom] = v
+	P.rendre()
+	return ok
+end
+-- Le début d'une partie : au fond du couloir, à contre-jour, quelqu'un. Trois craquements, il se tord ; la lumière saute ; ce n'est plus quelqu'un.
+local TORSIONS = {
+	{ Root = T(-8), Waist = T(-56), Neck = T(-28), LeftShoulder = T(34, 0, -46), RightShoulder = T(22, 0, 52), LeftElbow = T(116), RightElbow = T(108), LeftHip = T(28), LeftKnee = T(-52), RightHip = T(10), RightKnee = T(-34) },
+	{ Waist = T(36, 0, 10), Neck = T(48, 24, 0), LeftShoulder = T(-34, 0, -74), RightShoulder = T(-22, 0, 82), LeftElbow = T(96), RightElbow = T(-8, 0, 60), LeftHip = T(-12), RightHip = T(20), RightKnee = T(-46) },
+	{ Waist = T(-24, 40, 16), Neck = T(8, -78, 30), LeftShoulder = T(138, 0, -24), RightShoulder = T(-44, 0, 58), LeftElbow = T(128), RightElbow = T(84), LeftHip = T(34, 0, -16), LeftKnee = T(-70), RightHip = T(-6), RightKnee = T(-20) },
+}
+function UI.mue(rideau, homme, monstre, sons, f, secouer)
+	local qui, doux, camera = monstre:GetAttribute("Chasseur") or "cerf", not UI.secousses, workspace.CurrentCamera
+	local P = plateau(qui)
+	local function acteur(source)
+		local m, pieds, visages = source:Clone(), {}, {}
+		for _, p in m:GetDescendants() do
+			if p:IsA("BasePart") then
+				p.Anchored, p.LocalTransparencyModifier, p.CanCollide, p.CanTouch = true, 0, false, false
+				p.Transparency = p:GetAttribute("Avant") or p.Transparency
+				if p.Name == "LeftFoot" or p.Name == "RightFoot" then
+					table.insert(pieds, p)
+				elseif OUVERTS[p:GetAttribute("Membre") or ""] and p.Parent.Name == "Details" then
+					visages[p:GetAttribute("Membre")] = p
+				end
+			end
+		end
+		local bouger = UI.articuler(m)
+		return { m = m, visages = visages, poser = function(place, pose, leve, machoire) -- debout sur le sol, quelle que soit la pose
+			bouger(place, pose, leve, machoire)
+			local y = math.huge
+			for _, p in pieds do
+				local c = p.CFrame
+				y = math.min(y, p.Position.Y - (math.abs(c.RightVector.Y) * p.Size.X + math.abs(c.UpVector.Y) * p.Size.Y + math.abs(c.LookVector.Y) * p.Size.Z) / 2)
+			end
+			if y < math.huge then
+				bouger(place + Vector3.new(0, SCENE.Y - y, 0), pose, leve, machoire)
+			end
+		end }
 	end
-	for g in cachees do
-		g.Enabled = true
+	local ok, erreur = pcall(function()
+		local lui, bete = acteur(homme), acteur(monstre)
+		local arme = bete.m:FindFirstChild("Hache", true)
+		if arme then
+			arme:Destroy()
+		end
+		local montre
+		local function montrer(a)
+			if montre ~= a then
+				if montre then
+					montre.m.Parent = nil
+				end
+				montre = a
+				if a then
+					a.m.Parent = P.decor
+				end
+			end
+		end
+		for _, a in { bete, lui } do -- une image de chacun dans le noir : tout est prêt quand la lumière saute
+			montrer(a)
+			a.poser(SCENE * CFrame.new(0, 0, 12), {}, 0, 2)
+			camera.CFrame = SCENE * CFrame.lookAt(Vector3.new(0, 3.9, 0), Vector3.new(0, 4, 12))
+			task.wait()
+		end
+		local t0, craques, crie, choc = os.clock(), 0, false, -9
+		local avant, apres = UI.POSES.debout, UI.POSES.debout
+		rideau(false)
+		UI.son(9113985466, 0.9, 0.75)
+		local t = 0
+		repeat
+			t = os.clock() - t0
+			local noir = false
+			local saute = not doux and math.noise(t * 21, 9.3) > 0.3
+			if t < 1.9 then
+				if craques < 3 and t > ({ 0.65, 1.05, 1.42 })[craques + 1] then
+					craques += 1
+					avant, apres, choc = apres, TORSIONS[craques], t
+					UI.son(sons.os, 1.3, 1.1 - craques * 0.12)
+					UI.vibrer("GameplayCollision")
+				end
+				local k = math.clamp((t - choc) / 0.09, 0, 1) -- d'un coup sec, puis il tremble
+				local pose = meler(avant, apres, k)
+				pose.Waist = (pose.Waist or CFrame.identity) * T(math.noise(t * 23, 2) * 9 * math.min(craques, 1), math.noise(t * 19, 6) * 12 * math.min(craques, 1))
+				montrer(lui)
+				lui.poser(SCENE * CFrame.new(0, 0, 13), pose, 0, 2)
+			else
+				-- La lumière saute : lui, rien, la bête à terre, lui encore, la bête
+				local n = math.floor((t - 1.9) / 0.09)
+				noir = t < 2.35 and (doux or n % 2 == 1)
+				montrer((t >= 2.35 or n == 2) and bete or lui)
+				local k = math.clamp((t - 2.35) / 0.75, 0, 1)
+				k = k * k * (3 - 2 * k)
+				if montre == bete then -- elle se déplie, plus grande que la porte
+					local pose = meler(UI.POSES.tapi, UI.POSES.approche, k)
+					UI.visage(bete.visages, math.clamp((t - 2.75) / 0.25, 0, 1))
+					bete.poser(SCENE * CFrame.new(0, 0, 13 - 3 * k), pose, 0, 2 + 34 * math.clamp((t - 2.75) / 0.25, 0, 1))
+				end
+				if not crie and t > 2.75 then
+					crie = true
+					for _, q in f.cri[qui] do
+						UI.son(q[1], q[2], q[3], q[4])
+					end
+					secouer()
+					UI.vibrer("GameplayExplosion")
+				end
+			end
+			rideau(noir)
+			P.feux.fond.Enabled, P.feux.piece.Enabled, P.feux.flanc.Enabled = not saute, not saute, not saute
+			P.feux.flanc.Brightness = t > 2.35 and 9 or 13 -- elle le découpe de côté : une silhouette, jamais un visage
+			P.lampe.Brightness = t > 2.6 and 1.1 * math.min((t - 2.6) / 0.3, 1) or 0 -- avant, il n'est qu'une silhouette
+			local avance = math.clamp(t / 3.7, 0, 1)
+			local force = doux and 0 or crie and 2.4 or math.max(1 - (t - choc) / 0.25, 0) * 1.6
+			camera.CFrame = SCENE * CFrame.lookAt(Vector3.new(0, 3.7 - avance * 1.3, 0), Vector3.new(0, 4.2 + avance * 1.4, 13)) * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, crie and not doux and 4 or 0)
+			camera.FieldOfView = 46 - 6 * avance + (crie and 14 or 0)
+			P.porteur.CFrame = camera.CFrame * CFrame.new(1.6, -1.6, 0.3) * T(6, 6)
+			P.flou.Size = crie and not doux and math.max(8 - (t - 2.75) * 20, 0) or 0
+			if UI.temoinMue then
+				UI.temoinMue(montre and montre.m, camera, P.decor, t)
+			end
+			task.wait()
+			P.tenue()
+		until t > 3.7
+		rideau(true)
+	end)
+	P.rendre()
+	if not ok then
+		warn("Mue : " .. tostring(erreur))
 	end
-	UI.happe = nil
-	camera.CameraType, camera.FieldOfView, camera.CFrame = typeAvant ~= Enum.CameraType.Scriptable and typeAvant or Enum.CameraType.Custom, champAvant, placeAvant
 	return ok
 end
 local function A(x, y, z) -- des angles en degrés, comme dans Client

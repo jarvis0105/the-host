@@ -106,7 +106,7 @@ do
 	end
 	assert(gagne / n < 12, "trop de pièces : " .. gagne / n .. " par tour")
 	for q = 1, #L[1] do assert(math.abs(vus[q] / n - 1 / #L[1]) < 0.02, "part " .. q .. " : " .. vus[q] / n) end
-	assert(math.abs(gros / n - 1 / 21) < 0.012, "gros lot : " .. gros / n) -- sans la voix, une part de moins au milieu
+	assert(math.abs(gros / n - 1 / 20) < 0.012, "gros lot : " .. gros / n) -- sans la voix, une part de moins au milieu
 	print("roue :", gagne / n, "pièces par tour,", gros / n, "gros lot,", dons / n, "articles")
 	-- tout est déjà à lui : 60 pièces à la place
 	e.possede = setmetatable({}, { __index = function() return true end })

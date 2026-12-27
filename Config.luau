@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "96 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "97 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -39,7 +39,7 @@ local CONFIG = {
 	},
 	-- Trois architectures par lieu, tirées au sort à chaque partie, jamais la même deux fois de suite (Salon.luau, BATIR). `nom` : annoncé au départ.
 	Plans = {
-		sejour = { lieu = "manoir", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", nom = "la bibliothèque" }, ruine = { lieu = "manoir", nom = "l'aile effondrée" },
+		sejour = { lieu = "manoir", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", nom = "la bibliothèque" }, reception = { lieu = "manoir", nom = "la salle de réception" },
 		nef = { lieu = "chateau", nom = "la nef" }, cloitre = { lieu = "chateau", nom = "le cloître" }, colonnes = { lieu = "chateau", nom = "la salle aux colonnes" },
 		dedale = { lieu = "backrooms", nom = "les bureaux" }, bassins = { lieu = "backrooms", nom = "les piscines" }, hotel = { lieu = "backrooms", nom = "l'hôtel" },
 	},
@@ -50,14 +50,14 @@ local CONFIG = {
 	},
 	-- La lumière de chaque lieu, en partie (les ratons n'ont pas de lampe : elle doit suffire) : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(76, 74, 92), contraste = 0.14, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chateau = { ambiante = Color3.fromRGB(64, 72, 116), contraste = 0.17, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
-		backrooms = { ambiante = Color3.fromRGB(92, 88, 56), contraste = 0.18, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(34, 32, 16) } },
+		manoir = { ambiante = Color3.fromRGB(54, 54, 70), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
+		chateau = { ambiante = Color3.fromRGB(47, 53, 86), contraste = 0.22, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
+		backrooms = { ambiante = Color3.fromRGB(68, 65, 42), contraste = 0.23, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(34, 32, 16) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		ruine = { ambiante = Color3.fromRGB(70, 77, 106), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(236, 242, 255) },
-		cloitre = { ambiante = Color3.fromRGB(66, 77, 118), contraste = 0.17, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
-		bassins = { ambiante = Color3.fromRGB(118, 130, 124), contraste = 0.12, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(122, 136, 128) } },
-		hotel = { ambiante = Color3.fromRGB(84, 68, 54), contraste = 0.18, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(30, 21, 16) } },
+		reception = { ambiante = Color3.fromRGB(58, 52, 58), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
+		cloitre = { ambiante = Color3.fromRGB(50, 59, 92), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
+		bassins = { ambiante = Color3.fromRGB(84, 94, 90), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(122, 136, 128) } },
+		hotel = { ambiante = Color3.fromRGB(58, 47, 38), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(30, 21, 16) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -154,7 +154,7 @@ local CONFIG = {
 	},
 	Saut = 7.2, -- hauteur d'un saut, en studs (celle de Roblox)
 	-- Le plongeon : un second appui sur Saut en l'air. `vitesse` pendant `duree` : une quinzaine de studs ; `esquive` : secondes pendant lesquelles le chasseur ne peut pas le prendre ; `souffle` : ce que ça coûte.
-	Plongeon = { vitesse = 42, duree = 0.34, monte = 17, souffle = 25, esquive = 0.45, repit = 2.2, bruit = 34 },
+	Plongeon = { vitesse = 54, duree = 0.42, glisse = 0.26, sol = 0.38, monte = 19, souffle = 25, esquive = 0.55, repit = 2.6, bruit = 34 }, -- glisse, puis sol : le temps passé à plat ventre
 	-- S'agripper : en l'air face à un rebord, le raton se hisse. haut : au-dessus du sol, sans talent ; bras : au-dessus de ses pieds.
 	Grimpe = { haut = 8, bas = 5.5, bras = 3.4, repit = 0.6 }, -- sous `bas`, un saut normal suffit : pas de second élan
 	-- Les outils, un seul à la fois, offerts par le rang (articles « outil_… » du Catalogue).
@@ -408,25 +408,19 @@ local CONFIG = {
 		{
 			{ nom = "5 pièces", pieces = 5, dessin = "piece" },
 			{ nom = "Chaussettes", stock = "chaussettes", dessin = "chaussettes" },
+			{ nom = "Suivant", suivant = true },
 			{ nom = "10 pièces", pieces = 10, dessin = "piece" },
-			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
 			{ nom = "Boisson volée", stock = "energie", dessin = "energie" },
-			{ nom = "5 pièces", pieces = 5, dessin = "piece" },
-			{ nom = "Café noir", stock = "cafe", dessin = "cafe" },
-			{ nom = "10 pièces", pieces = 10, dessin = "piece" },
-			{ nom = "Un tour de plus", encore = true, dessin = "ressort" },
-			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
-			{ nom = "Chaussettes", stock = "chaussettes", dessin = "chaussettes" },
 			{ nom = "15 pièces", pieces = 15, dessin = "piece" },
+			{ nom = "Suivant", suivant = true },
+			{ nom = "Un tour de plus", encore = true, dessin = "ressort" },
 		},
 		{
-			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
-			{ nom = "20 pièces", pieces = 20, dessin = "piece" },
+			{ nom = "Suivant", suivant = true },
 			{ nom = "Flacon de sels", stock = "crochet", dessin = "crochet" },
-			{ nom = "Article commun", article = 1, dessin = "cadeau" },
-			{ nom = "Anneau suivant", suivant = true, dessin = "h_fleche" },
-			{ nom = "Salon vocal", vocal = true, dessin = "micro" },
 			{ nom = "30 pièces", pieces = 30, dessin = "piece" },
+			{ nom = "Article commun", article = 1, dessin = "cadeau" },
+			{ nom = "Salon vocal", vocal = true, dessin = "micro" },
 			{ nom = "Café noir", stock = "cafe", dessin = "cafe" },
 		},
 		{ { nom = "Gros lot", article = 3, dessin = "cadeau" } },
@@ -676,15 +670,15 @@ for _, nom in string.split("Mur Sol Plafond PlafondEtage Salon Niveau PapierPein
 	PANS[nom] = true
 end
 local MARCHES = { Marche = true, Joue = true, MarcheEscalier = true }
--- La roue, faite de pièces : la même au hall (Hub) et à l'écran (Menu). `axe` : son centre, face vers +Z ; R : le rayon des parts. Rend un modèle par anneau ; tourner l'un d'eux autour de Z amène ses parts en haut.
-CONFIG.RoueRayons = { 1, 0.64, 0.3 } -- le bord de chaque anneau
+-- La roue, faite de pièces : la même au hall (Hub) et à l'écran (Menu). `axe` : son centre, face vers +Z ; R : le rayon des parts. Rend un modèle par anneau, puis l'aiguille ; tourner un anneau autour de Z amène ses parts en haut.
+CONFIG.RoueRayons = { 1, 0.66, 0.35 } -- le bord de chaque anneau
 function CONFIG.monterRoue(axe, R)
 	local rgb, M, rendus = Color3.fromRGB, Enum.Material, {}
-	local LAITON, NOIR = rgb(190, 146, 66), rgb(20, 16, 24)
-	local TEINTES = { { rgb(168, 26, 34), rgb(112, 14, 24) }, { rgb(38, 128, 62), rgb(22, 84, 44) } }
-	for a, lots in CONFIG.Roue.anneaux do
-		local anneau, r, face = Instance.new("Model"), R * CONFIG.RoueRayons[a], axe * CFrame.new(0, 0, (a - 1) * R * 0.05)
-		anneau.Name = "Anneau" .. a
+	local LAITON, FER, OR = rgb(142, 108, 54), rgb(16, 14, 17), { rgb(190, 136, 46), rgb(204, 152, 60) }
+	local TEINTES = { { rgb(116, 18, 24), rgb(82, 12, 19) }, { rgb(36, 86, 50), rgb(23, 60, 36) } }
+	local function modele(nom, face)
+		local m = Instance.new("Model")
+		m.Name = nom
 		local function piece(classe, taille, cf, couleur, matiere, forme)
 			local p = Instance.new(classe)
 			p.Name, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "Hub", true, false, false, false, false
@@ -692,46 +686,64 @@ function CONFIG.monterRoue(axe, R)
 			if forme then
 				p.Shape = forme
 			end
-			p.Parent = anneau
+			p.Parent = m
 			return p
 		end
-		local function disque(rayon, epais, z, couleur, matiere)
+		local moyeu = piece("Part", Vector3.one * 0.1, face, LAITON) -- le repère : tout tourne autour de lui
+		moyeu.Transparency, m.PrimaryPart = 1, moyeu
+		return m, piece, function(rayon, epais, z, couleur, matiere)
 			return piece("Part", Vector3.new(epais * R, rayon * 2, rayon * 2), face * CFrame.new(0, 0, z * R) * CFrame.Angles(0, math.pi / 2, 0), couleur, matiere, Enum.PartType.Cylinder)
 		end
-		local moyeu = piece("Part", Vector3.one * 0.1, face, LAITON) -- le repère : l'anneau tourne autour de lui
-		moyeu.Transparency, anneau.PrimaryPart = 1, moyeu
-		if a == 1 then
-			disque(r * 1.2, 0.05, -0.07, LAITON, M.Metal)
-			disque(r * 1.16, 0.06, -0.055, rgb(74, 12, 20), M.Wood)
-		elseif lots[2] then
-			disque(r * 1.12, 0.03, -0.012, LAITON, M.Metal)
+	end
+	for a, lots in CONFIG.Roue.anneaux do
+		local r, face = R * CONFIG.RoueRayons[a], axe * CFrame.new(0, 0, (a - 1) * R * 0.05)
+		local anneau, piece, disque = modele("Anneau" .. a, face)
+		if a == 1 then -- le cercle de fer, son filet de laiton
+			disque(r * 1.12, 0.05, -0.06, LAITON, M.Metal)
+			disque(r * 1.1, 0.06, -0.055, FER, M.Metal)
+			for k = 1, 24 do
+				local t = math.rad(k * 15 + 7.5)
+				piece("Part", Vector3.one * R * 0.035, face * CFrame.new(math.sin(t) * r * 1.06, math.cos(t) * r * 1.06, -0.02 * R), LAITON, M.Metal, Enum.PartType.Ball)
+			end
+		else
+			disque(r * 1.05, 0.03, -0.012, FER, M.Metal)
 		end
-		local pas = 360 / #lots
-		local demi = r * math.tan(math.rad(pas / 2))
-		if not lots[2] then -- le centre : deux yeux et une ramure
-			disque(r * 1.1, 0.03, -0.012, LAITON, M.Metal)
-			disque(r, 0.04, 0.005, NOIR)
+		if not lots[2] then -- le centre : une braise, et la bête à contre-jour
+			disque(r, 0.04, 0.004, rgb(122, 66, 18))
+			disque(r * 0.86, 0.04, 0.007, rgb(176, 106, 28))
+			disque(r * 0.6, 0.04, 0.01, rgb(214, 150, 54))
+			piece("Part", Vector3.new(r * 0.46, r * 0.62, R * 0.02), face * CFrame.new(0, -r * 0.26, R * 0.034), FER, nil, Enum.PartType.Ball)
 			for _, s in { -1, 1 } do
-				piece("Part", Vector3.one * r * 0.15, face * CFrame.new(s * r * 0.2, -r * 0.16, R * 0.03), rgb(255, 44, 30), M.Neon, Enum.PartType.Ball)
-				for _, q in { { 0.26, 0.2, 0.5, -24 }, { 0.5, 0.5, 0.44, -48 }, { 0.3, 0.52, 0.34, 12 }, { 0.52, 0.68, 0.28, -6 } } do -- x, y, longueur, penchant : un bois
-					piece("Part", Vector3.new(r * 0.075, r * q[3], r * 0.06), face * CFrame.new(s * r * q[1], r * q[2], R * 0.03) * CFrame.Angles(0, 0, math.rad(s * q[4])), rgb(214, 196, 160))
+				piece("Part", Vector3.one * r * 0.1, face * CFrame.new(s * r * 0.13, -r * 0.14, R * 0.05), rgb(255, 44, 30), M.Neon, Enum.PartType.Ball)
+				for _, q in { { 0.2, 0.18, 0.52, -26 }, { 0.42, 0.5, 0.46, -44 }, { 0.24, 0.52, 0.36, 14 }, { 0.42, 0.7, 0.28, -4 } } do -- x, y, longueur, penchant : un bois
+					piece("Part", Vector3.new(r * 0.07, r * q[3], R * 0.012), face * CFrame.new(s * r * q[1], r * q[2], R * 0.036) * CFrame.Angles(0, 0, math.rad(s * q[4])), FER)
 				end
 			end
 		else
+			local pas, N = 360 / #lots, 4 -- quatre éventails par part : un vrai cercle, pas un octogone
+			local demi = r * math.tan(math.rad(pas / N / 2))
 			for k, lot in lots do
-				local tour = face * CFrame.Angles(0, 0, -math.rad((k - 1) * pas))
-				local bord = face * CFrame.Angles(0, 0, -math.rad((k - 0.5) * pas))
-				for _, s in { -1, 1 } do -- deux triangles droits font une part
-					piece("WedgePart", Vector3.new(R * 0.03, r, demi), tour * CFrame.new(s * demi / 2, r / 2, 0) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.pi, 0, 0), lot.suivant and rgb(214, 140, 16) or TEINTES[a][k % 2 + 1])
+				local teinte, claire = (lot.suivant and OR or TEINTES[a])[k % 2 + 1], nil
+				teinte, claire = lot.suivant and OR[1] or teinte, lot.suivant and OR[2] or teinte:Lerp(rgb(255, 255, 255), 0.05)
+				for n = 1, N do
+					local tour = face * CFrame.Angles(0, 0, -math.rad((k - 1.5) * pas + (n - 0.5) * pas / N))
+					for _, s in { -1, 1 } do
+						piece("WedgePart", Vector3.new(R * 0.03, r, demi), tour * CFrame.new(s * demi / 2, r / 2, 0) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.pi, 0, 0), (n == 2 or n == 3) and claire or teinte)
+					end
 				end
-				piece("Part", Vector3.new(R * 0.022, r, R * 0.02), bord * CFrame.new(0, r / 2 / math.cos(math.rad(pas / 2)), R * 0.012), LAITON, M.Metal)
-				if a == 1 then
-					piece("Part", Vector3.one * R * 0.07, bord * CFrame.new(0, r * 1.1, 0), rgb(255, 214, 140), M.Neon, Enum.PartType.Ball)
-				end
+				piece("Part", Vector3.new(R * 0.02, r, R * 0.02), face * CFrame.Angles(0, 0, -math.rad((k - 0.5) * pas)) * CFrame.new(0, r / 2, R * 0.012), FER, M.Metal)
 			end
 		end
 		rendus[a] = anneau
 	end
+	-- L'aiguille : une longue pointe d'acier, du bord jusqu'au centre. Elle montre les trois anneaux d'un coup.
+	local pointe, piece = modele("Aiguille", axe)
+	for _, s in { -1, 1 } do
+		piece("WedgePart", Vector3.new(R * 0.02, R * 0.78, R * 0.032), axe * CFrame.new(s * R * 0.016, R * 0.76, R * 0.17) * CFrame.Angles(0, math.rad(s * 90), 0) * CFrame.Angles(math.pi, 0, 0), s < 0 and rgb(226, 226, 230) or rgb(150, 150, 158), M.Metal)
+	end
+	piece("Part", Vector3.new(R * 0.2, R * 0.07, R * 0.1), axe * CFrame.new(0, R * 1.14, R * 0.13), FER, M.Metal)
+	piece("Part", Vector3.new(R * 0.14, R * 0.03, R * 0.11), axe * CFrame.new(0, R * 1.18, R * 0.13), LAITON, M.Metal)
+	rendus[4] = pointe
 	return rendus
 end
 function CONFIG.agrandir(racine)
@@ -1074,15 +1086,25 @@ do
 			local k = 1 - math.clamp((t - 0.5) / 0.6, 0, 1)
 			return { Waist = A(16 * k, 18 * k, 5 * k), Neck = A(26 * k, -28 * k, 16 * k), LeftShoulder = A(118 * k, 0, 14 * k), LeftElbow = A(108 * k) }
 		end },
-		plonge = { 0.86, function(t) -- à plat, les pattes devant ; puis une roulade
-			local vol, r = math.clamp(t / 0.12, 0, 1), math.clamp((t - 0.36) / 0.4, 0, 1)
-			local boule = math.sin(r * math.pi)
-			vol *= 1 - math.clamp((t - 0.36) / 0.1, 0, 1)
+		plonge = { 1.5, function(t) -- il se détend, vole à plat, tape du ventre, glisse, reste par terre ; puis un genou, et debout
+			local D = CONFIG.Plongeon
+			local function doux(a, b)
+				local k = math.clamp((t - a) / (b - a), 0, 1)
+				return k * k * (3 - 2 * k)
+			end
+			local touche, leve = D.duree - 0.06, D.duree + D.glisse + D.sol
+			local vol, sol, haut = doux(0, 0.16), doux(touche - 0.08, touche + 0.04), doux(leve, leve + 0.42)
+			local choc = math.max(1 - math.abs(t - touche - 0.05) / 0.12, 0)
+			local plat, genou = vol * (1 - haut), math.sin(math.clamp((t - leve) / 0.42, 0, 1) * math.pi) -- le genou passe dessous en se relevant
+			local pousse = doux(leve - 0.16, leve + 0.1) * (1 - haut) -- les mains reviennent sous les épaules
+			local souffle = math.sin(t * 15) * 1.5 * sol * (1 - haut)
 			return {
-				Root = CFrame.new(0, -0.5 * vol - 1.1 * boule, 0) * A(t < 0.36 and -80 * vol or -80 - 280 * r),
-				Waist = A(-8 * vol - 54 * boule), Neck = A(40 * vol - 34 * boule),
-				LeftShoulder = A(172 * vol + 70 * boule, 0, -6), RightShoulder = A(172 * vol + 70 * boule, 0, 6), LeftElbow = A(6 * vol + 80 * boule), RightElbow = A(6 * vol + 80 * boule),
-				LeftHip = A(-10 * vol + 96 * boule), RightHip = A(6 * vol + 96 * boule), LeftKnee = A(-18 * vol - 104 * boule), RightKnee = A(-6 * vol - 104 * boule), LeftAnkle = A(-30 * vol), RightAnkle = A(-30 * vol),
+				Root = CFrame.new(0, (-0.4 * (1 - sol) - 2.2 * sol + 0.16 * choc + 0.3 * pousse) * plat - 0.5 * genou * (1 - plat), 0) * A(-84 * plat - 4 * choc),
+				Waist = A((10 + souffle) * plat - 26 * pousse + 8 * choc, 0, 0), Neck = A(44 * plat - 10 * choc, 16 * sol * plat, 0),
+				LeftShoulder = A((168 - 26 * sol - 56 * pousse) * plat, 0, -10 - 22 * sol * plat), RightShoulder = A((174 - 14 * sol - 66 * pousse) * plat, 0, 10 + 16 * sol * plat),
+				LeftElbow = A((8 + 34 * sol + 58 * pousse) * plat), RightElbow = A((4 + 18 * sol + 76 * pousse) * plat),
+				LeftHip = A((-12 + 8 * sol) * plat + 86 * genou, 0, -8 * plat), RightHip = A((10 - 8 * sol) * plat + 18 * genou, 0, 10 * plat),
+				LeftKnee = A((-14 - 10 * choc) * plat - 96 * genou), RightKnee = A((-34 + 22 * sol) * plat - 62 * genou), LeftAnkle = A(-44 * plat), RightAnkle = A(-40 * plat),
 			}
 		end },
 	}
@@ -1251,7 +1273,12 @@ function CONFIG.icones(UI)
 		ticket = { rot = -14, { 50, 50, 92, 54, C.CREME, 0.12 }, { 4, 50, 18, 18, NUIT }, { 96, 50, 18, 18, NUIT }, { 50, 50, 34, 9, NUIT, 0.3 }, { 50, 50, 9, 34, NUIT, 0.3 } },
 		liasse = { rot = -16, { 54, 60, 82, 44, rgb(34, 116, 52), 0.1 }, { 50, 48, 84, 46, rgb(84, 204, 84), 0.1 }, { 50, 48, 24, 28, rgb(34, 116, 52) }, { 50, 48, 7, 18, OS, 0.3 }, { 50, 48, 16, 46, JAUNE, 0 } },
 		plus = { { 50, 50, 78, 24, OS, 0.3 }, { 50, 50, 24, 78, OS, 0.3 } },
-		cadeau = { { 50, 62, 74, 56, JAUNE, 0.1 }, { 50, 36, 86, 18, JAUNE, 0.2 }, { 50, 56, 14, 72, JAUNE, 0 }, { 37, 18, 28, 14, JAUNE, 0.5, 30 }, { 63, 18, 28, 14, JAUNE, 0.5, -30 } },
+		cadeau = { -- une boîte rouge sombre, son couvercle, son ombre ; un ruban doré et son nœud
+			{ 50, 68, 74, 56, rgb(116, 24, 32), 0.06 }, { 30, 68, 34, 56, rgb(150, 34, 42), 0.06 }, { 82, 68, 10, 56, rgb(84, 16, 24), 0.1 },
+			{ 50, 46, 74, 5, rgb(66, 12, 18), 0 }, { 50, 37, 88, 17, rgb(172, 44, 50), 0.14 }, { 50, 31, 82, 4, rgb(208, 84, 84), 0.4 },
+			{ 50, 68, 14, 56, rgb(204, 152, 58), 0 }, { 46, 68, 4, 56, rgb(240, 202, 118), 0 }, { 50, 37, 16, 17, rgb(224, 174, 78), 0 },
+			{ 33, 17, 32, 19, rgb(204, 152, 58), 0.5, 26 }, { 67, 17, 32, 19, rgb(204, 152, 58), 0.5, -26 }, { 33, 18, 16, 8, rgb(122, 80, 24), 0.5, 26 }, { 67, 18, 16, 8, rgb(122, 80, 24), 0.5, -26 }, { 50, 23, 15, 14, rgb(240, 202, 118), 0.4 },
+		},
 		podium = { { 22, 74, 20, 40, C.CREME, 0.12 }, { 50, 54, 20, 80, C.CREME, 0.12 }, { 78, 66, 20, 56, C.CREME, 0.12 } },
 		sac = { { 50, 30, 46, 46, OS }, { 50, 32, 24, 28, NUIT }, { 50, 64, 78, 60, rgb(150, 116, 74), 0.2 }, { 50, 41, 78, 13, OS, 0.3 } },
 		piece = { { 50, 50, 90, 90, MIEL }, { 50, 50, 70, 70, JAUNE }, { 50, 50, 14, 38, MIEL }, { 31, 32, 9, 20, OS, 0.5, 40 } },
@@ -1421,7 +1448,7 @@ Un seul piège à loup et tu es pris, voleurs payés x1,25|One bear trap and you
 Maison vidée|Empty house
 le grand séjour|the great hall
 la bibliothèque|the library
-l'aile effondrée|the collapsed wing
+la salle de réception|the banquet hall
 la nef|the nave
 le cloître|the cloister
 la salle aux colonnes|the hall of pillars
@@ -2402,17 +2429,20 @@ La roue|The wheel
 Tourner|Spin
 Un tour gratuit par jour. Rien ne s'achète ici.|One free spin a day. Nothing for sale here.
 Tourner ({n})|Spin ({n})
-Tour rapide : non|Fast spin: off
-Tour rapide : oui|Fast spin: on
+Tour rapide|Fast spin
+Qui sera le chasseur ?|Who will be the hunter?
+L'ordinateur|The computer
+Tu es le chasseur|You are the hunter
+L'ordinateur est le chasseur|The computer is the hunter
+{nom} est le chasseur|{nom} is the hunter
 Elle tourne…|Spinning…
 5 pièces|5 coins
 15 pièces|15 coins
 60 pièces|60 coins
-Anneau suivant|Next ring
+Suivant|Next
 Article commun|Common item
 Gros lot|Jackpot
-Au centre : le gros lot|In the center: the jackpot
-Un article épique que tu n'as pas encore, environ un tour sur {n}|An epic item you don't own yet, about one spin in {n}
+Au centre : un article épique que tu n'as pas encore, environ un tour sur {n}|In the center: an epic item you don't own yet, about one spin in {n}
 Dans un anneau, toutes les parts ont la même chance. L'or fait tourner l'anneau suivant|Inside a ring, every slice has the same odds. Gold spins the next ring
 Prochain tour dans {n} h {n}|Next spin in {n} h {n}
 10 pièces|10 coins

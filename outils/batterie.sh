@@ -18,6 +18,7 @@ STRICT=2 node --import ./strict.mjs test_client.mjs
 STRICT=2 node --import ./strict.mjs test_derive.mjs
 STRICT=2 node --import ./strict.mjs test_eco.mjs
 STRICT=2 node --import ./strict.mjs test_roue.mjs
+node test_plongeon.mjs
 CHASSEUR=1 SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_fete.mjs
 STRICT=2 node --import ./strict.mjs test_fete.mjs
 STRICT=2 node --import ./strict.mjs test_frayeur.mjs
@@ -65,7 +66,7 @@ GRAINES="1 2" PLAN=cloitre node test_plans.mjs chateau
 GRAINES="1 2" PLAN=colonnes node test_plans.mjs chateau
 GRAINES="1 2" PLAN=nef node test_plans.mjs chateau
 GRAINES="1 2" PLAN=bibliotheque node test_plans.mjs manoir
-GRAINES="1 2" PLAN=ruine node test_plans.mjs manoir
+GRAINES="1 2" PLAN=reception node test_plans.mjs manoir
 GRAINES="1 2" PLAN=sejour node test_plans.mjs manoir
 SCULPTURES=1 MEUBLES=1 PLAN=bassins node test_lieux.mjs backrooms
 SCULPTURES=1 MEUBLES=1 PLAN=dedale node test_lieux.mjs backrooms
@@ -74,7 +75,7 @@ SCULPTURES=1 MEUBLES=1 PLAN=cloitre node test_lieux.mjs chateau
 SCULPTURES=1 MEUBLES=1 PLAN=colonnes node test_lieux.mjs chateau
 SCULPTURES=1 MEUBLES=1 PLAN=nef node test_lieux.mjs chateau
 SCULPTURES=1 MEUBLES=1 PLAN=bibliotheque node test_lieux.mjs manoir
-SCULPTURES=1 MEUBLES=1 PLAN=ruine node test_lieux.mjs manoir
+SCULPTURES=1 MEUBLES=1 PLAN=reception node test_lieux.mjs manoir
 SCULPTURES=1 MEUBLES=1 PLAN=sejour node test_lieux.mjs manoir
 L
 grep ^ECHEC "/tmp/batterie/bilan${1:-0}.txt"; echo "$(grep -c ^ok "/tmp/batterie/bilan${1:-0}.txt") bons, $(grep -c ^ECHEC "/tmp/batterie/bilan${1:-0}.txt") en échec"
