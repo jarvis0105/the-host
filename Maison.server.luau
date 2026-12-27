@@ -516,7 +516,7 @@ local function porteBattante(dossier, base, leLongDeX, rng, angle)
 			battant.CanCollide = not estOuverte
 		end)
 		local cerf = manche and joueur == manche.proprio -- il pousse la porte d'un coup d'épaule : on sait que c'est lui
-		TweenService:Create(battant, TweenInfo.new(cerf and 0.22 or 0.35, cerf and Enum.EasingStyle.Back or Enum.EasingStyle.Quad), { CFrame = estOuverte and ouverte or fermee }):Play()
+		TweenService:Create(battant, TweenInfo.new(cerf and 0.22 or 0.35, cerf and Enum.EasingStyle.Back or Enum.EasingStyle.Quad), { CFrame = (estOuverte and ouverte or fermee) + (battant:GetAttribute("Decale") or Vector3.zero) }):Play()
 		if cerf and estOuverte and not joueur:GetAttribute("Embuscade") then
 			jouerSon("frappe", battant.Position, 1, 0.55, 90)
 		end
@@ -2084,6 +2084,7 @@ do
 	end
 end
 
+CONFIG.agrandir(decor) -- la rue et le jardin suivent la maison
 decor.Parent = workspace
 
 -- Musique d'ambiance en boucle, entendue partout.
@@ -2109,17 +2110,19 @@ end
 -- Sol : vrai terrain d'herbe (avec brins si Terrain.Decoration est activé) au lieu de la plaque plate.
 -- En tâche à part : le reste du script (arrivée des joueurs) ne doit pas attendre le terrain.
 local function creuserCave(terrain) -- à chaque lancement : la place enregistrée garde un sol plein
-	for _, x in { -54, 54 } do -- terre battue sous la serre et le garage : les brins d'herbe traverseraient le sol
-		terrain:FillBlock(CFrame.new(x, -4, -42), Vector3.new(20, 4, 28), Enum.Material.Ground)
+	for _, x in { -64.5, 64.5 } do -- terre battue sous la serre et le garage : les brins d'herbe traverseraient le sol
+		terrain:FillBlock(CFrame.new(x, -4, -66.5), Vector3.new(20, 4, 36), Enum.Material.Ground)
 	end
 	for _, d in { { -28, 36, -32, 24 }, { -8, 8, -74, -32 } } do
+		local p, q = CONFIG.large(Vector3.new(d[1], 0, d[3])), CONFIG.large(Vector3.new(d[2], 0, d[4]))
+		d = { p.X, q.X, p.Z, q.Z }
 		terrain:FillBlock(CFrame.new((d[1] + d[2]) / 2, -6, (d[3] + d[4]) / 2), Vector3.new(d[2] - d[1], 20, d[4] - d[3]), Enum.Material.Air)
 	end
 	for c = -1, 1 do -- un col taillé en V dans la colline, pour la route du convoi
-		terrain:FillBlock(CFrame.new(c * 33, 45, -245) * CFrame.Angles(0, 0, math.rad(-c * 40)), Vector3.new(34, 90, 160), Enum.Material.Air)
+		terrain:FillBlock(CFrame.new(c * 33, 45, -273) * CFrame.Angles(0, 0, math.rad(-c * 40)), Vector3.new(34, 90, 160), Enum.Material.Air)
 	end
 end
-local TERRAIN_VERSION = 7 -- à augmenter si on change le terrain : il sera refait au lancement
+local TERRAIN_VERSION = 8 -- à augmenter si on change le terrain : il sera refait au lancement
 task.spawn(function()
 	local terrain = workspace.Terrain
 	for nom, couleur in { Grass = rgb(52, 62, 42), LeafyGrass = rgb(58, 58, 40), Ground = rgb(74, 62, 50), Mud = rgb(44, 36, 30) } do
@@ -2132,31 +2135,32 @@ task.spawn(function()
 	terrain:Clear()
 	-- Rempli par carrés de 100 studs avec une pause entre chacun : d'un seul bloc, cela gèle le serveur.
 	for x = -200, 100, 100 do
-		for z = -210, 190, 100 do
+		for z = -310, 190, 100 do
 			terrain:FillBlock(CFrame.new(x + 50, -4, z + 50), Vector3.new(100, 4, 100), Enum.Material.Grass)
 			task.wait()
 		end
 	end
 	-- Terre battue (sans brins d'herbe) sous la maison, la place et l'allée, pour que rien ne traverse les sols.
-	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(C * T + 8, 4, R * T + 8), Enum.Material.Ground)
+	terrain:FillBlock(CFrame.new(0, -4, 0), Vector3.new(C * T + 29, 4, R * T + 8), Enum.Material.Ground)
+	terrain:FillBlock(CFrame.new(0, -4, -70), Vector3.new(C * T + 29, 4, 36), Enum.Material.Ground)
 	terrain:FillBlock(CFrame.new(0, -4, 70), Vector3.new(12, 4, 28), Enum.Material.Ground)
 	for x = -150, 150, 100 do
 		terrain:FillBlock(CFrame.new(x, -4, 88), Vector3.new(100, 4, 24), Enum.Material.Ground) -- sous la rue
 	end
-	terrain:FillBlock(CFrame.new(0, -4, -98), Vector3.new(90, 4, 34), Enum.Material.Mud) -- le parking du convoi
+	terrain:FillBlock(CFrame.new(0, -4, -126), Vector3.new(110, 4, 34), Enum.Material.Mud) -- le parking du convoi
 	terrain:FillBlock(CFrame.new(0, -4, HUB.Z + 21), Vector3.new(118, 4, 130), Enum.Material.Mud) -- sous le hall
-	terrain:FillBlock(CFrame.new(C * T / 2 + 7.8, -4, 62), Vector3.new(12, 4, 40), Enum.Material.Pavement) -- allée du garage
+	terrain:FillBlock(CFrame.new(C * T / 2 + 18.3, -4, 62), Vector3.new(12, 4, 40), Enum.Material.Pavement) -- allée du garage
 	-- Collines tout autour : on ne voit plus le bord du monde.
 	for k = 0, 17 do
 		local a = math.rad(k * 20)
-		terrain:FillBall(Vector3.new(math.cos(a) * 255, -38, 30 + math.sin(a) * 255), 64 + k % 3 * 8, Enum.Material.Grass)
+		terrain:FillBall(Vector3.new(math.cos(a) * 255, -38, 20 + math.sin(a) * 272), 64 + k % 3 * 8, Enum.Material.Grass)
 		task.wait()
 	end
 	-- Plaques de terre et de cailloux au hasard dans le jardin : le gazon d'un propriétaire négligent.
 	local rng = Random.new(7)
 	for _ = 1, 40 do
 		local x, z = rng:NextNumber(-110, 110), rng:NextNumber(-70, 66)
-		local dansMaison = math.abs(x) < C * T / 2 + 6 and math.abs(z) < R * T / 2 + 6
+		local dansMaison = math.abs(x) < C * T / 2 + 17 and z > -R * T / 2 - 34 and z < R * T / 2 + 6
 		if not dansMaison then
 			local matiere = rng:NextNumber() < 0.7 and Enum.Material.LeafyGrass or Enum.Material.Mud
 			local r = rng:NextNumber(4, 9)
@@ -2825,7 +2829,7 @@ local function ambiance(maison)
 			if os.clock() > prochainCraquement then
 				prochainCraquement = os.clock() + rng:NextNumber(10, 22)
 				local tirage = rng:NextNumber()
-				jouerSon(tirage < 0.5 and "craquement" or tirage < 0.85 and "grince" or "frisson", centre(rng:NextInteger(1, C * R)) + Vector3.new(0, 8, 0), 0.7)
+				jouerSon(tirage < 0.5 and "craquement" or tirage < 0.85 and "grince" or "frisson", CONFIG.large(centre(rng:NextInteger(1, C * R))) + Vector3.new(0, 8, 0), 0.7)
 			end
 			task.wait(rng:NextNumber(0.8, 2.5))
 		end
@@ -2835,14 +2839,14 @@ end
 -- Tableau électrique dans la pièce de départ du propriétaire : il peut plonger la maison dans le noir.
 local function tableauElectrique(maison, piece)
 	-- Contre un vrai mur, le plus proche où il y a la place : dans plusieurs architectures, la cloison d'à côté n'existe plus.
-	local ici, loin, filtre, invisibles = CFrame.new(centre(piece) + V(-13.1, 5, 11)), 99, RaycastParams.new(), {}
+	local ici, loin, filtre, invisibles = CFrame.new(CONFIG.large(centre(piece) + V(-13.1, 5, 11))), 99, RaycastParams.new(), {}
 	filtre.RespectCanCollide = true
 	for k = 0, 51 do
 		local sens = ({ Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis })[k % 4 + 1]
 		local r
 		repeat -- à travers les boîtes de collision des meubles, jusqu'à quelque chose qui se voit
 			filtre.FilterDescendantsInstances = invisibles
-			r = workspace:Raycast(centre(piece) + V(0, 5, 0) + V(sens.Z, 0, sens.X) * (12 - k // 4 * 2), sens * 45, filtre)
+			r = workspace:Raycast(CONFIG.large(centre(piece)) + V(0, 5, 0) + V(sens.Z, 0, sens.X) * (12 - k // 4 * 2), sens * 45, filtre)
 			local passe = r and r.Instance.Transparency > 0.5
 			if passe then
 				table.insert(invisibles, r.Instance)
@@ -3028,6 +3032,9 @@ do
 				etat[joueur].accueilli = true
 				joueur:SetAttribute("EnFile", true)
 			end
+			return
+		elseif quoi == "pret" then -- au hall : inutile d'attendre la fin du compte à rebours pour moi
+			joueur:SetAttribute("Pret", valeur == true and joueur:GetAttribute("EnFile") or nil)
 			return
 		elseif quoi == "frapper" then
 			frapper(joueur, valeur)
@@ -3276,47 +3283,47 @@ function surTrou(joueur, trou)
 	bruit(joueur, CONFIG.PorteeBruit.tiroir)
 end
 
--- La mise à mort : le chasseur s'arrête le temps de la faire, et ce qu'il reste du raton retombe après. Jamais de sang : la tête roule, le corps vole, ou il n'en reste rien.
-function DEHORS.achever(joueur, h, hp, corps, genre, debout)
-	local m, copie, ou, sens = manche, corps and corps:Clone(), corps and corps:GetPivot(), hp and hp.CFrame.LookVector or -h.CFrame.LookVector
+-- La mise à mort : le chasseur s'arrête le temps de la faire, et le corps reste où il est tombé.
+function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
+	local m, copie = manche, corps and corps:Clone()
 	local duree = genre and CONFIG.DureeMises[genre] or 0
 	if genre then
-		m.occupe = os.clock() + duree
+		m.occupe = os.clock() + duree + 0.35
 		DEHORS.figer()
-		task.delay(duree + 0.05, function()
+		task.delay(duree + 0.4, function()
 			if manche == m and not m.finie then
 				DEHORS.figer()
 			end
 		end)
 		Partie.pose(m.proprio, "mort_" .. genre)
 		if m.proprio ~= joueur then
-			effetClient:FireClient(m.proprio, "prise", corps, genre, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"))
+			effetClient:FireClient(m.proprio, "prise", corps, genre, joueur.DisplayName .. (debout and " : PRIS" or " : ÉLIMINÉ"), fin)
 		end
 	end
-	task.delay(duree, function()
+	local vol = fin and fin[5]
+	if vol and fin[6] then -- le mur, au moment où il le touche : chez tout le monde
+		task.delay(duree - 0.14 + vol, function()
+			if manche == m then
+				effetClient:FireAllClients("fracas", fin[6], fin[7], fin[8])
+				jouerSon("chute", fin[6], 1)
+			end
+		end)
+	end
+	task.delay(duree + (vol and vol + 0.34 or 0), function()
 		if manche ~= m or not copie then
 			return
 		end
-		local ici = hp and hp.Parent and hp.Position + hp.CFrame.LookVector * 3 or h.Position
-		if genre then
-			ou, sens = CFrame.lookAlong(ici + V(0, 1.5, 0), hp.CFrame.LookVector), hp.CFrame.LookVector
+		if not genre then -- un accident, sans chasseur : il s'effondre sur place
+			local r = workspace:Raycast(h.Position, V(0, -9, 0))
+			fin = { CFrame.new(h.Position.X, (r and r.Position.Y or h.Position.Y - 3) + 0.72, h.Position.Z) * CFrame.Angles(0, math.random() * 6, math.pi / 2), "cote" }
 		end
-		if genre ~= "devore" then
-			local mou = corpsMou(copie, ou, m.maison.dossier, genre == "lancer" and sens * 74 + V(0, 26, 0) or genre and V(0, 4, 0) or sens * 26 + V(0, 24, 0), debout and 6 or nil)
-			if genre == "tete" then -- la tête part de son côté
-				local cou = mou:FindFirstChild("Head") and mou.Head:FindFirstChildWhichIsA("BallSocketConstraint", true)
-				for _, l in mou:GetDescendants() do
-					cou = cou or l:IsA("BallSocketConstraint") and (l.Attachment1 and l.Attachment1.Parent == mou:FindFirstChild("Head") or l.Attachment0 and l.Attachment0.Parent == mou:FindFirstChild("Head")) and l or nil
-				end
-				if cou then
-					cou:Destroy()
-					mou.Head.AssemblyLinearVelocity = sens * 12 + V(0, 18, 0)
-				end
-			end
-			jouerSon("bonk", ici, 1)
-			task.delay(genre == "lancer" and 0.6 or 0.2, jouerSon, "chute", ici, 1)
+		local mort = Economie.coucher(copie, fin, m.maison.dossier)
+		eclabousser((fin[3] and fin[1].Position:Lerp(fin[3].Position, 0.4) or fin[1].Position) + V(0, 1, 0), m.maison.dossier, genre and 0.62 or 0.4)
+		if debout then
+			task.delay(9, function()
+				mort:Destroy()
+			end)
 		end
-		eclat(ici + V(0, 2, 0), { rgb(150, 146, 160), rgb(238, 232, 212) }, 26, { taille = 0.4, vitesse = 9 }) -- des touffes de poils et des miettes d'os
 	end)
 end
 local function attraper(joueur)
@@ -3334,6 +3341,7 @@ local function attraper(joueur)
 	local h, corps, hp = racine(joueur), corpsDe(joueur), manche.proprio and racine(manche.proprio)
 	local choix = CONFIG.Mises[select(2, Partie.chasseur())]
 	local genre = hp and corps and h and (h.Position - hp.Position).Magnitude < 16 and choix[math.random(#choix)] or nil
+	local fin = genre and Economie.chute(genre, hp)
 	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, debout, genre) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
 	local cause = trahi and os.clock() - trahi[2] < 20 and CONFIG.Causes[trahi[1]]
 	if cause and type(joueur) ~= "table" then -- ce que le serveur a vraiment constaté, en une ligne, une fois l'image revenue
@@ -3343,13 +3351,13 @@ local function attraper(joueur)
 		-- Chacun crie à sa façon, et toute la maison l'entend, d'autant plus étouffé qu'on est loin (UI.mort). Puis le chasseur s'amuse, ou s'excuse.
 		for _, j in tousLesJoueurs() do
 			if j ~= joueur then
-				effetClient:FireClient(j, "mort", h.Position, joueur:GetAttribute("Classe"), select(2, Partie.chasseur()), genre, manche.proprio and manche.proprio.Character or nil, corps)
+				effetClient:FireClient(j, "mort", h.Position, joueur:GetAttribute("Classe"), select(2, Partie.chasseur()), genre, manche.proprio and manche.proprio.Character or nil, corps, fin)
 				if manche.intrus[j] and manche.intrus[j] ~= "parti" then
 					alerte({ j }, joueur.DisplayName .. (debout and " s'est fait prendre" or " ne reviendra pas"), OCRE, 2.4)
 				end
 			end
 		end
-		DEHORS.achever(joueur, h, hp, corps, genre, debout)
+		DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 	end
 	joueur:SetAttribute("Danger", 1)
 	if debout then
@@ -3739,7 +3747,7 @@ local function jouerManche(joueurs, rng, maison)
 		end
 	end
 	pieceCerf = fond[rng:NextInteger(1, #fond)]
-	manche.apparitionProprio = CFrame.new(centre(pieceCerf) + V(0, 3, 0))
+	manche.apparitionProprio = CFrame.new(CONFIG.large(centre(pieceCerf)) + V(0, 3, 0))
 
 	for k, j in bande do
 		manche.intrus[j] = "actif"
@@ -3777,7 +3785,7 @@ local function jouerManche(joueurs, rng, maison)
 		for cote = -1, i == id(1, R) and -1 or colRang(i) ~= 2 and 1 or -2, 2 do -- jamais dans le couloir ; deux places par pièce, une de chaque côté
 			local p
 			for essai = 1, 12 do -- jamais dans une colonne ni sous un rayonnage
-				p = centre(i) + V(i == id(1, R) and rng:NextNumber(0, 5) or cote * rng:NextNumber(0.8, 6), 0, rng:NextNumber(-3 - essai / 3, 5 + essai / 3))
+				p = CONFIG.large(centre(i)) + V(i == id(1, R) and rng:NextNumber(0, 5) or cote * rng:NextNumber(0.8, 9), 0, rng:NextNumber(-5 - essai / 3, 7 + essai / 3))
 				if maison.libre(p + V(0, 2.4, 0), V(3, 2, 3)) then
 					break
 				end
@@ -3796,22 +3804,48 @@ local function jouerManche(joueurs, rng, maison)
 	rng:Shuffle(noms)
 	for i = 1, C * R do
 		local couloir = colRang(i) == 2
-		local p = centre(i) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
+		local p = CONFIG.large(centre(i)) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
 		creerProjectile(noms[i % #noms + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
 	end
 	local rondes = table.clone(lieux)
 	for i = 1, C * R do
-		table.insert(rondes, centre(i) + V(0, 3, 0))
+		table.insert(rondes, CONFIG.large(centre(i)) + V(0, 3, 0))
+	end
+	if type(proprio) == "table" or #complices > 0 then -- la carte des bots, tissée pendant l'avance des ratons
+		local m = manche
+		task.spawn(function()
+			local ok, nav = pcall(Partie.plans.tisser, maison, function() -- ce qui bouge n'est pas un mur
+				local t = {}
+				for _, etiquette in { "CerfBot", "Complice" } do
+					for _, x in game:GetService("CollectionService"):GetTagged(etiquette) do
+						table.insert(t, x)
+					end
+				end
+				for _, j in Players:GetPlayers() do
+					table.insert(t, j.Character)
+				end
+				return t
+			end)
+			if ok and manche == m then
+				m.nav = nav
+				nav.preparer(Partie.depart)
+			elseif not ok then
+				warn("Carte des bots : " .. tostring(nav))
+			end
+		end)
 	end
 	for _, j in complices do
 		task.spawn(Partie.piloterComplice, j, manche, rondes)
 	end
 	if type(proprio) == "table" then
 		for i = 1, C * R do -- sa ronde : toutes les pièces, le couloir, le jardin
-			table.insert(lieux, centre(i) + V(0, 3, 0))
+			table.insert(lieux, CONFIG.large(centre(i)) + V(0, 3, 0))
 		end
 		local x, z = C * T / 2, R * T / 2 -- et dehors : le jardin de derrière, le devant de la maison, la rue
 		maison.promenade = { V(-24, 3, -z - 18), V(26, 3, -z - 16), V(0, 3, -z - 21), V(-18, 3, z + 9), V(18, 3, z + 9), V(0, 3, z + 26) }
+		for k, p in maison.promenade do
+			maison.promenade[k] = CONFIG.large(p)
+		end
 		task.spawn(Partie.piloter, proprio, manche, lieux)
 	end
 
@@ -4290,7 +4324,7 @@ while true do
 		task.wait(0.4)
 		continue
 	end
-	-- Si trop de monde sort pendant le compte à rebours, on annule. Équipe au complet : on n'attend plus.
+	-- Si trop de monde sort pendant le compte à rebours, on annule. Tous prêts : on n'attend plus.
 	local t = tableau:GetAttribute("Presse") and 2 or CONFIG.Entracte[#joueurs == 1 and "seul" or "plusieurs"]
 	while t > 0 and #joueurs >= besoin do
 		if #joueurs == 1 and joueurs[1]:GetAttribute("Occupe") and not tableau:GetAttribute("Presse") then -- seul, il a le temps de lire
@@ -4298,7 +4332,7 @@ while true do
 			tableau:SetAttribute("Depart", nil)
 			task.wait(0.3)
 		else
-			t = #joueurs == CONFIG.JoueursMax and math.min(t, 8) or t
+			t = Salon.prets(joueurs) and math.min(t, CONFIG.Entracte.pret) or t
 			place.compte.Text = "DÉPART DANS " .. t
 			tableau:SetAttribute("Depart", t)
 			task.wait(1)
@@ -4310,6 +4344,9 @@ while true do
 	end
 	tableau:SetAttribute("Depart", nil)
 	tableau:SetAttribute("Presse", nil)
+	for _, j in joueurs do
+		j:SetAttribute("Pret", nil)
+	end
 	if #joueurs < besoin then
 		continue
 	end

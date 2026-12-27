@@ -17,23 +17,26 @@ const rnd0=M.G.t.Random.new;let tirage=0;M.G.t.Random.new=n=>rnd0(n===undefined?
 let g0=(graine*48271)%2147483647;const rand=()=>{g0=g0*16807%2147483647;return g0/2147483647};
 ////////////////////////////////////////////////// Le monde : pièces, rayons, boîtes
 let liste=[],indexA=-9;const boite=p=>{const c=p.pr.CFrame,s=p.pr.Size;if(p._c!==c||p._s!==s){const r=c.r,x=(Math.abs(r[0])*s.X+Math.abs(r[1])*s.Y+Math.abs(r[2])*s.Z)/2,y=(Math.abs(r[3])*s.X+Math.abs(r[4])*s.Y+Math.abs(r[5])*s.Z)/2,z=(Math.abs(r[6])*s.X+Math.abs(r[7])*s.Y+Math.abs(r[8])*s.Z)/2;p._b=[c.p.X-x,c.p.Y-y,c.p.Z-z,c.p.X+x,c.p.Y+y,c.p.Z+z];p._c=c;p._s=s}return p._b};
-const pieces=()=>{if(t-indexA>1.5){liste=[];const f=x=>{for(const e of x.ch){if(e.pr.Size&&e.pr.CFrame&&e.pr.CanCollide!==false)liste.push(e);f(e)}};f(M.workspace);indexA=t}return liste};
+const pieces=()=>{if(t-indexA>1.5){liste=[];const f=x=>{for(const e of x.ch){if(e.pr.Size&&e.pr.CFrame&&e.pr.CanCollide!==false)liste.push(e);f(e)}};f(M.workspace);indexA=t;seaux=new Map();for(const e of liste){const c=boite(e);if(c[3]-c[0]>60&&c[5]-c[2]>60){(seaux.get('grand')||seaux.set('grand',[]).get('grand')).push(e);continue}for(let i=c[0]-1.6>>3;i<=c[3]+1.6>>3;i++)for(let k=c[2]-1.6>>3;k<=c[5]+1.6>>3;k++){const q=i*1000+k,l=seaux.get(q);if(l)l.push(e);else seaux.set(q,[e])}}}return liste};let seaux=new Map(),passage=0;
+const autour=(a,b)=>{pieces();const x0=a[0]>>3,x1=b[0]>>3,z0=a[2]>>3,z1=b[2]>>3,g=seaux.get('grand')||[];if(x0===x1&&z0===z1){const l=seaux.get(x0*1000+z0)||[];return g.length?l.concat(g):l}if((x1-x0+1)*(z1-z0+1)>40)return liste;passage++;const o=g.slice();for(let i=x0;i<=x1;i++)for(let k=z0;k<=z1;k++)for(const e of seaux.get(i*1000+k)||[])if(e._v!==passage){e._v=passage;o.push(e)}return o};
 const sous=(p,l)=>{for(let q=p;q;q=q.par)if(l.includes(q))return true;return false};
 let rayons=0;
-M.Inst.prototype.Raycast=function(o,d,par){rayons++;const f=par?.FilterDescendantsInstances,ex=f?f.arr():[],a=[Math.min(o.X,o.X+d.X),Math.min(o.Y,o.Y+d.Y),Math.min(o.Z,o.Z+d.Z)],b=[Math.max(o.X,o.X+d.X),Math.max(o.Y,o.Y+d.Y),Math.max(o.Z,o.Z+d.Z)];let mieux=1.0001,qui;
- for(const p of pieces()){if(p.pr.CanCollide===false||p.mort)continue;const c=boite(p);if(c[0]>b[0]||c[3]<a[0]||c[1]>b[1]||c[4]<a[1]||c[2]>b[2]||c[5]<a[2])continue;
+const rayon=(o,d,par,R=0)=>{rayons++;const f=par?.FilterDescendantsInstances,ex=f?f.arr():[],a=[Math.min(o.X,o.X+d.X),Math.min(o.Y,o.Y+d.Y),Math.min(o.Z,o.Z+d.Z)],b=[Math.max(o.X,o.X+d.X),Math.max(o.Y,o.Y+d.Y),Math.max(o.Z,o.Z+d.Z)];let mieux=1.0001,qui;
+ for(const p of autour(a,b)){if(p.pr.CanCollide===false||p.mort)continue;const c=boite(p);if(c[0]>b[0]+R||c[3]<a[0]-R||c[1]>b[1]+R||c[4]<a[1]-R||c[2]>b[2]+R||c[5]<a[2]-R)continue;
   const r=p.pr.CFrame.r,q=p.pr.CFrame.p,s=p.pr.Size,ox=o.X-q.X,oy=o.Y-q.Y,oz=o.Z-q.Z;let u=0,v=mieux,ok=true;
-  for(let i=0;i<3&&ok;i++){const lo=r[i]*ox+r[i+3]*oy+r[i+6]*oz,ld=r[i]*d.X+r[i+3]*d.Y+r[i+6]*d.Z,h=(i===0?s.X:i===1?s.Y:s.Z)/2;if(Math.abs(ld)<1e-9){if(Math.abs(lo)>h)ok=false}else{let k=(-h-lo)/ld,l=(h-lo)/ld;if(k>l)[k,l]=[l,k];u=Math.max(u,k);v=Math.min(v,l);if(u>v)ok=false}}
+  for(let i=0;i<3&&ok;i++){const lo=r[i]*ox+r[i+3]*oy+r[i+6]*oz,ld=r[i]*d.X+r[i+3]*d.Y+r[i+6]*d.Z,h=(i===0?s.X:i===1?s.Y:s.Z)/2+R*.92;if(Math.abs(ld)<1e-9){if(Math.abs(lo)>h)ok=false}else{let k=(-h-lo)/ld,l=(h-lo)/ld;if(k>l)[k,l]=[l,k];u=Math.max(u,k);v=Math.min(v,l);if(u>v)ok=false}}
   if(ok&&u<mieux&&u>0&&!sous(p,ex)){mieux=u;qui=p}}
+ if(!R&&d.Y<0&&o.Y>0){const k=-o.Y/d.Y,x=o.X+d.X*k,z=o.Z+d.Z*k;if(k<=1&&k<mieux&&!(x>-35&&x<45.5&&z>-53&&z<17||x>-10.5&&x<10.5&&z>-102&&z<=-53))return{Instance:Object.assign(M.workspace.lit("Terrain"),{herbe:Object.assign(M.workspace.lit("Terrain").pr,{Transparency:0,Anchored:true,Size:new V(2000,4,2000)})}),Position:new V(x,0,z),Normal:new V(0,1,0),Distance:d.Magnitude*k}} // l'herbe, sauf au-dessus de la cave
  return qui&&mieux<=1?{Instance:qui,Position:o.add(d.mul(mieux)),Normal:new V(0,1,0),Distance:d.Magnitude*mieux,Material:qui.pr.Material}:undefined};
+M.Inst.prototype.Raycast=(o,d,par)=>rayon(o,d,par);M.Inst.prototype.Spherecast=(o,r,d,par)=>rayon(o,d,par,r);
 M.Inst.prototype.GetPartBoundsInBox=function(cf,s){const o=[],a=[cf.p.X-s.X/2,cf.p.Y-s.Y/2,cf.p.Z-s.Z/2],b=[cf.p.X+s.X/2,cf.p.Y+s.Y/2,cf.p.Z+s.Z/2];for(const p of this.desc()){if(!p.pr.CFrame||!p.pr.Size||p.pr.CanQuery===false)continue;const c=boite(p);if(c[0]<b[0]&&c[3]>a[0]&&c[1]<b[1]&&c[4]>a[1]&&c[2]<b[2]&&c[5]>a[2])o.push(p)}return M.tab(o)};
 ////////////////////////////////////////////////// Le sol où marcher : des étages de cases d'un stud
-const X0=-66,Z0=-112,W=133,D=212;let NAV={};
+const X0=-76,Z0=-140,W=153,D=240;let NAV={};
 function tisser(rayon,haut=4.4){const col=Array.from({length:W*D},()=>[]);
  for(const p of pieces()){if(p.mort||/^(Porte|HumanoidRootPart|Head|UpperTorso|Projectile|Vase|Casserole|Canard|Reveil|Citrouille)$/.test(p.pr.Name)||p.par?.pr.Name==="Porte"||p.pr.Anchored===false&&p.par?.c==="Model"&&p.par.ch.some(x=>x.c==="Humanoid"))continue;const c=boite(p);if(c[3]<X0||c[0]>X0+W||c[5]<Z0||c[2]>Z0+D||c[1]>34)continue;
   const r=p.pr.CFrame.r,q=p.pr.CFrame.p,s=p.pr.Size;
   for(let x=Math.max(0,Math.ceil(c[0]-X0));x<=Math.min(W-1,c[3]-X0);x++)for(let z=Math.max(0,Math.ceil(c[2]-Z0));z<=Math.min(D-1,c[5]-Z0);z++){let u=-1e9,v=1e9,ok=true;const ox=x+X0-q.X,oz=z+Z0-q.Z,oy=-q.Y;for(let i=0;i<3&&ok;i++){const lo=r[i]*ox+r[i+3]*oy+r[i+6]*oz,ld=r[i+3],h=(i===0?s.X:i===1?s.Y:s.Z)/2;if(Math.abs(ld)<1e-6){if(Math.abs(lo)>h)ok=false}else{let k=(-h-lo)/ld,l=(h-lo)/ld;if(k>l)[k,l]=[l,k];u=Math.max(u,k);v=Math.min(v,l);if(u>v)ok=false}}if(ok)col[z*W+x].push([u,v])}}
- for(let x=0;x<W;x++)for(let z=0;z<D;z++){const a=x+X0,b=z+Z0;if(!(a>-28&&a<36&&b>-32&&b<24||a>-8&&a<8&&b>-74&&b<=-32))col[z*W+x].push([-30,0])}
+ for(let x=0;x<W;x++)for(let z=0;z<D;z++){const a=x+X0,b=z+Z0;if(!(a>-35&&a<45.5&&b>-53&&b<17||a>-10.5&&a<10.5&&b>-102&&b<=-53))col[z*W+x].push([-30,0])}
  if(E.COL)for(const q of E.COL.split(' ')){const[a,b]=q.split(',').map(Number);console.log('colonne',q,JSON.stringify(col[(b-Z0)*W+a-X0].map(l=>l.map(v=>+v.toFixed(1)))))}
  const sol=[],de=Array.from({length:W*D},()=>[]);
  const dis=[];for(let a=-3;a<=3;a++)for(let b=-3;b<=3;b++)if(a*a+b*b<=rayon*rayon)dis.push([a,b]);
@@ -72,7 +75,7 @@ s+=`
 	pont.etat = function(j) return etat[j] end
 	pont.allure = function(j, a) changerAllure(j, a) end
 	pont.placard = function(j, p) surArmoire(j, p) end
-	pont.centre = function(i) return centre(i) end
+	pont.centre = function(i) return CONFIG.large(centre(i)) end
 	pont.sortir = function(j) sortirArmoire(j) end
 	pont.relever = function(j) relever(j) end
 	pont.plonger = function(j) Partie.plonger(j) end
@@ -144,17 +147,17 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
      // une cachette hors de sa vue, sinon le plus loin possible
      let mieux=null,note_=-1e9;const vue=this.voit(pb,60);
      if(!vue&&t>(e.get("prochaineCache")||0)&&rand()<this.p.cache)for(const a of maison.get("armoires").arr()){const q=a.pr.CFrame.p;if(a.GetAttribute("Occupee"))continue;const l=q.sub(p).Magnitude;if(l<30&&l<pb.sub(q).Magnitude&&Math.abs(q.Y-p.Y)<7&&(30-l)>note_){note_=30-l;mieux=a}}
-     if(mieux){this.vise=mieux;this.aller(mieux.pr.CFrame.p,pb)}else{this.vise=null;for(let k=0;k<14;k++){const s=NAV.raton.sol[Math.floor(rand()*NAV.raton.sol.length)],q=new V(s.x+X0,s.y+3,s.z+Z0);if(Math.abs(q.X)>42||q.Z<-56||q.Z>54)continue;const l=q.sub(p).Magnitude;if(l<18||l>75||Math.abs(q.Y-p.Y)>16)continue;const x=pb.sub(q).Magnitude-l*.7-(q.sub(p).Unit.Dot(pb.sub(p).Unit)>.3?60:0);if(x>note_){note_=x;this.fuiteVers=q;mieux=q}}if(mieux)this.aller(mieux,pb)}}
+     if(mieux){this.vise=mieux;this.aller(mieux.pr.CFrame.p,pb)}else{this.vise=null;for(let k=0;k<14;k++){const s=NAV.raton.sol[Math.floor(rand()*NAV.raton.sol.length)],q=new V(s.x+X0,s.y+3,s.z+Z0);if(Math.abs(q.X)>52||q.Z<-84||q.Z>54)continue;const l=q.sub(p).Magnitude;if(l<18||l>75||Math.abs(q.Y-p.Y)>16)continue;const x=pb.sub(q).Magnitude-l*.7-(q.sub(p).Unit.Dot(pb.sub(p).Unit)>.3?60:0);if(x>note_){note_=x;this.fuiteVers=q;mieux=q}}if(mieux)this.aller(mieux,pb)}}
     if(this.vise&&this.vise.pr.CFrame.p.sub(p).Magnitude<6.5&&!(this.voit(pb,60)&&d<40)){J.placard(this.j,this.vise);if(e.get("cache"))compte.caches++;this.sortA=t+6+rand()*5;this.vise=null;note(this.j.pr.Name,"se cache");return}
     return}
    this.humeur="chercher";this.chemin=null;this.but=null}
   // le campeur : aux camionnettes, et il n'en bouge que si le chasseur arrive
-  if(this.p.campe){const z=new V(8,1,-97);this.allure("marche");if(p.sub(z).Magnitude>4&&(!this.chemin||this.rang>=this.chemin.length)){this.but=null;this.aller(z,attend?null:pb)}return}
+  if(this.p.campe){const z=new V(8,1,-125);this.allure("marche");if(p.sub(z).Magnitude>4&&(!this.chemin||this.rang>=this.chemin.length)){this.but=null;this.aller(z,attend?null:pb)}return}
   // il court pour fouiller, ou il marche
   if(!(t<this.humeurA)){this.humeurA=t+3;this.court=rand()<this.p.course}
   this.allure(this.court&&e.get("endurance")>30&&!(d<30&&!attend)?"sprint":p.Z<-62&&e.get("endurance")>60?"sprint":"marche");
   // livrer : sac plein, ou de quoi mettre à l'abri avant la fin
-  if(places>=max||places>0&&reste<55&&reste>12||this.humeur==="livrer"&&places>0){if(this.humeur!=="livrer"){this.humeur="livrer";this.but=null;note(this.j.pr.Name,"va livrer "+places+" places")}const z=new V((this.i-1.5)*2,1,-94);if(!this.chemin||this.rang>=this.chemin.length||t>(this.refait||0)+4){this.refait=t;this.but=null;if(!this.aller(z,attend?null:pb))compte.perdu=(compte.perdu||0)+1}return}
+  if(places>=max||places>0&&reste<55&&reste>12||this.humeur==="livrer"&&places>0){if(this.humeur!=="livrer"){this.humeur="livrer";this.but=null;note(this.j.pr.Name,"va livrer "+places+" places")}const z=new V((this.i-1.5)*2,1,-122);if(!this.chemin||this.rang>=this.chemin.length||t>(this.refait||0)+4){this.refait=t;this.but=null;if(!this.aller(z,attend?null:pb))compte.perdu=(compte.perdu||0)+1}return}
   if(this.humeur==="livrer"){this.humeur="chercher";this.but=null;compte.livraisons.push(t)}
   // prendre ce qu'on voit : le meilleur rapport entre le prix et la distance
   if(this.cible&&(this.cible.mort||this.cible.par!==maison.get("dossier")||places+this.cible.GetAttribute("Places")>max)){this.cible=null;this.but=null;this.tient=0}
@@ -177,7 +180,7 @@ fil(()=>{M.charger("Maison",s,M.scr);for(let i=0;i<combien;i++){const j=J.naitre
 const murs=()=>{indexA=-9;const b=maison.get("dossier").desc().find(x=>x.pr.Name==="TableauElectrique"),c=b?.pr.CFrame,dos=[];if(c)for(const s of[-1,1]){const r=M.workspace.Raycast(c.p,new V(c.r[0]*s,c.r[3]*s,c.r[6]*s),{FilterDescendantsInstances:M.tab([b]),RespectCanCollide:true});if(r)dos.push(`${s<0?"dos":"face"} ${r.Instance.pr.Name} h${r.Instance.pr.Size.Y.toFixed(0)}`)}console.log("MURS",lieu,E.PLAN,graine,c?c.p.X.toFixed(1)+" "+c.p.Z.toFixed(1):"-",dos.join(", ")||"dans le vide");process.exit(0)};
 const DT=.05;let n=0,bloqueA=0;const t00=Date.now();let m0=null;
 while(!fini&&t<(debut.t||t)+520&&Date.now()-t00<(+(E.LIMITE||110))*1e3){t+=DT;n++;while(file.length&&file[0].t<=t)file.shift().f();const m=J.manche&&J.manche();
- if(m&&m.get("butins")&&maison){if(!m0){m0=m;debut.t=t;if(E.MURS)murs();const seen=[];for(let i=1;i<=12;i++){const c=J.centre(i);seen.push(new V(c.X,c.Y+3,c.Z))}for(const l of maison.get("ailleurs").arr())seen.push(l);lieuxVisite=seen.filter(q=>pres(NAV.raton,q,5)>=0);R=joueurs.map((j,i)=>new Raton(j,i));note("départ",`${m.get("butins").arr().length} objets, chasseur niveau ${niveau}, ${lieuxVisite.length} endroits`)}
+ if(m&&m.get("butins")&&maison){if(!m0){m0=m;debut.t=t;if(E.MURS)murs();const seen=[];for(let i=1;i<=12;i++){const c=J.centre(i);seen.push(new V(c.X,c.Y+3,c.Z))}for(const l of maison.get("ailleurs").arr())seen.push(l);lieuxVisite=seen.filter(q=>pres(NAV.raton,q,5)>=0);R=joueurs.map((j,i)=>new Raton(j,i));if(E.NAV){const N0=()=>m.get('nav');plan(9,()=>fil(()=>{const n=N0();if(!n){console.log('PAS DE CARTE');return}const f=n.get('chemin'),un=r=>Array.isArray(r)?r[0]:r&&r.a?r.a[0]:r,L=lieuxVisite.concat([new V(0,1,-122),new V(-18,3,63)]);let ko=0;const t9=Date.now();for(const a of L)for(const b of L)if(a!==b){const r=un(f(a,b)),q=trouver(NAV.bot,a,b);if(!r!==!q||r&&process.env.NAV==='2'){if(!r!==!q)ko++;console.log(r?'carte seule':q?'SIM SEULE':'ok',[a.X,a.Y,a.Z].map(Math.round)+' > '+[b.X,b.Y,b.Z].map(Math.round))}}if(E.OU){const L2=n.get('lieux').arr(),v=un(n.get('voisins')?.(0));for(const q of E.OU.split(' ')){const[a,b,c]=q.split(',').map(Number);for(const h of[1.75,3.7]){for(const [dx,dz] of [[2,0],[-2,0],[0,2],[0,-2]]){const r=rayon(new V(a,b+h,c),new V(dx,0,dz),{FilterDescendantsInstances:M.tab([])},1);console.log(q,h,dx,dz,r?r.Instance.pr.Name+' '+boite(r.Instance).map(x=>x.toFixed(1)):'libre')}}console.log('sols',L2.filter(l=>Math.abs(l.get('x')-a)<.1&&Math.abs(l.get('z')-c)<.1).map(l=>l.get('y').toFixed(2)).join(' '))}}console.log('CARTE',n.get('lieux').arr().length,'cases, désaccords',ko,'sur',L.length*(L.length-1),Date.now()-t9,'ms')}))}note("départ",`${m.get("butins").arr().length} objets, chasseur niveau ${niveau}, ${lieuxVisite.length} endroits`)}
   if(!m.get("finie")&&!m.get("victoire")){if(n%2===0)for(const r of R)fil(()=>r.tic(m));for(const r of R)r.bouge(DT);
    for(const c of m.get("complices")?.arr()||[]){const s=m.get("intrus").get(c),x=c.get("Character"),k=x.FindFirstChild("HumanoidRootPart"),u=x.FindFirstChildOfClass("Humanoid"),q=compte.bande??={};if(s!==(q[c.get("DisplayName")]||"actif")){q[c.get("DisplayName")]=s;note(c.get("DisplayName"),"-> "+s);(compte.pertes??=[]).push(+(t-debut.t).toFixed(0))}if(s==="actif"&&k&&k.pr.Anchored!==true)pas(k,u.pr.Vers||k.pr.CFrame.p,u.pr.WalkSpeed||0,DT);if(bavard&&n%200===0){const p=k.pr.CFrame.p;note(c.get("DisplayName"),`${s} en ${p.X.toFixed(0)},${p.Y.toFixed(0)},${p.Z.toFixed(0)} sac ${J.etat(c).get("sac").arr().length} allure ${u.pr.WalkSpeed}`)}}
    const b=m.get("proprio"),c=b?.get?.("Character"),h=c&&c.FindFirstChild("HumanoidRootPart"),hu=c&&c.FindFirstChildOfClass("Humanoid");

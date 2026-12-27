@@ -1128,6 +1128,7 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 	local GARDE = { Hub = true, Barriere = true, Cabane = true, ToitCabane = true, Poubelle = true, Dechet = true, Nain = true, Rue = true, Trottoir = true, Allee = true, Marquage = true, Barbecue = true, Braises = true }
 	for _, q in workspace.Decor:GetChildren() do
 		local p = q:IsA("Model") and q:GetPivot().Position or q:IsA("BasePart") and q.Position
+		p = p and require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).petit(p) -- la rue, elle, est déjà étirée
 		if p and not GARDE[q.Name] and math.abs(p.X) < 69 and p.Z > -84 and p.Z < 99 and (q:IsA("Model") or q.Name == "Haie" or q.Name == "Grille" or q.Name == "Massif" or q.Name == "Lierre" or q.Name == "Citrouille" or q.Name == "Voiture" or q.Name == "Pilier" or q.Name == "Boule" or q.Name == "BoiteAuxLettres" or q.Name == "Reverbere" or q.Name == "Piquet" or q.Name == "Rail" or q.Name == "Panneau" or q.Name == "Deco" and (p - Vector3.new(10.6, 4.8, 69.6)).Magnitude < 3) then
 			table.insert(retires, q)
 			q.Parent = nil
@@ -1401,7 +1402,7 @@ return function(o)
 	end
 
 	local function hauteurSol(p)
-		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or p.Z < -57 and 0 or 1
+		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or p.Z < -85 and 0 or 1
 	end
 	local function deposer(objet, p)
 		objet.CFrame = CFrame.new(p.X, hauteurSol(p) + 1, p.Z) * CFrame.Angles(0, math.random() * 6, 0)
@@ -1512,7 +1513,6 @@ return function(o)
 			objet.Parent = nil -- dans le sac
 			table.insert(e.sac, objet)
 			majSac(joueur)
-			P.dire(joueur, "hop", 0.4)
 			if def == DIADEME and m.proprio then -- le prendre se paie : le cerf sait où ça s'est passé
 				o.effetClient:FireClient(m.proprio, "leurre", h.Position)
 				o.alerte({ m.proprio }, "On vole le Diadème maudit !", ROUGE, 3)
@@ -1605,7 +1605,7 @@ return function(o)
 		rng:Shuffle(lieux)
 		local ici
 		for _, p in lieux do -- au rez-de-chaussée, là où il tient
-			if p.Y > -1 and p.Y < 6 and p.Z > -56 then
+			if p.Y > -1 and p.Y < 6 and p.Z > -84 and math.abs(p.X) < 52 then
 				ici = ici or p
 				if m.maison.libre(V(p.X, 1.8 + def[3].Y / 2, p.Z), def[3] - V(0, 0.8, 0)) then
 					ici = p
@@ -1890,6 +1890,25 @@ return function(o)
 				P.plans.dehors(maison, id, o)
 				P.plans.sonner(maison, id)
 			end
+			CONFIG.agrandir(maison.dossier)
+			for _, l in maison.lampes do
+				l.lumiere.Range = math.min(l.lumiere.Range * 1.18, 60)
+			end
+			local large = CONFIG.large
+			for _, L in { maison.lattes, maison.dehors, maison.ailleurs } do
+				for k, p in L do
+					L[k] = large(p)
+				end
+			end
+			for _, m in maison.murs do
+				m[1] = large(m[1])
+			end
+			for _, t in maison.trous do
+				t[2] += large(t[2].Position) - t[2].Position
+			end
+			for _, q in maison.eaux or {} do
+				q[2] = q[1].Position
+			end
 		end
 	end
 	local reperer
@@ -2082,15 +2101,24 @@ return function(o)
 
 	---------------------------------------------------------------- Les camionnettes : point de départ des ratons, dépôt du butin, et refuge
 
-	local LIMITE, ZONE = -85, CONFIG.Decharge -- le cerf ne passe pas la palissade
+	local LIMITE, ZONE = -113, CONFIG.Decharge -- le cerf ne passe pas la palissade
 	local ranger, garer
 	P.depart = ZONE
 	function P.decharge(maison)
 		rendre()
 		LIEUX.interieur(maison, o.bloc)
+		local avant = {}
+		for _, q in maison.dossier:GetChildren() do
+			avant[q] = true
+		end
 		ranger, garer = o.convoi({ rgb = rgb, bloc = o.bloc, lumiere = o.lumiere, panneau = o.panneau, dossier = maison.dossier, zone = ZONE, van = P.plans and P.plans.van, route = CONFIG.Route, chauffeur = function(k)
 			return o.creerCorps("intrus", "Brain")
 		end })
+		for _, q in maison.dossier:GetChildren() do -- le convoi est déjà à sa vraie place
+			if not avant[q] then
+				q:SetAttribute("Grand", true)
+			end
+		end
 	end
 
 	function P.charger(...)
@@ -2156,7 +2184,6 @@ return function(o)
 		end
 		o.effetClient:FireClient(joueur, "livre", total)
 		o.eclat(racine(joueur).Position, { VERT, rgb(255, 200, 90) }, 60, { lumineux = true })
-		P.dire(joueur, "gagne")
 		if m.proprio then
 			o.alerte({ m.proprio }, "Du butin vient de partir : $" .. total, ROUGE, 2.5)
 		end
@@ -2788,7 +2815,7 @@ return function(o)
 		end)
 	end
 	function P.dur(m) -- 0 au premier niveau du bot, 1 au dernier ; un joueur chasseur n'a pas de niveau
-		return type(m.proprio) == "table" and ((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) or 0
+		return type(m.proprio) == "table" and (((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1)) ^ 0.55 or 0
 	end
 	-- Éliminé, on hante : un placard claque loin des copains, et le chasseur y va.
 	function P.hanter(joueur)
@@ -2855,30 +2882,39 @@ return function(o)
 	function P.dire(joueur, quoi, chance)
 		local e, h, t = etat[joueur], racine(joueur), os.clock()
 		local cris = CONFIG.Cris[joueur:GetAttribute("Classe") or ""]
-		if e and h and cris and (cris[quoi] or 0) > 0 and t > (e.voixA or 0) and math.random() < (chance or 1) then
+		if e and h and cris and cris[quoi] and t > (e.voixA or 0) and math.random() < (chance or 1) then
 			e.voixA = t + 8
-			o.jouerSon(cris[quoi], h, 1.1, 0.97 + math.random() * 0.06, 60)
+			o.jouerSon(cris[quoi][1], h, cris[quoi][2], cris[quoi][3] * (0.96 + math.random() * 0.08), 60)
 		end
+	end
+	-- Notre carte d'abord (S.tisser) ; le calcul de Roblox seulement si elle manque.
+	function P.tracer(m, de, vers, essais, peur)
+		local points = m.nav and m.nav.chemin(de, vers, peur)
+		if points then
+			return points
+		end
+		for _, essai in essais do
+			local ok = pcall(essai.ComputeAsync, essai, de, vers)
+			if ok and essai.Status == Enum.PathStatus.Success then
+				return essai:GetWaypoints()
+			end
+		end
+		return nil
 	end
 	function P.piloterComplice(bot, m, lieux)
 		local C, h, humain, e = CONFIG.Complices, racine(bot), bot.Character:FindFirstChildOfClass("Humanoid"), etat[bot]
 		local chemins = { PathfindingService:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = false }), PathfindingService:CreatePath({ AgentRadius = 1.6, AgentHeight = 5, AgentCanJump = true }) }
 		franchir(m)
 		local points, rang, but, calculeA, bloqueA, bloqueP = {}, 1, nil, 0, os.clock(), h.Position
+		local peur = nil -- ce que son chemin contourne : le chasseur, s'il sait où il est
 		local function aller(p) -- vrai : il y est ; faux : pas de chemin
 			local t = os.clock()
 			if ((h.Position - p) * V(1, 0, 1)).Magnitude < 4.5 and math.abs(h.Position.Y - p.Y) < 5 then
 				return true
 			end
 			if not but or (p - but).Magnitude > 4 or t > calculeA + 6 then
-				but, calculeA, points = p, t, {}
-				for _, essai in chemins do
-					local ok = pcall(essai.ComputeAsync, essai, h.Position, p)
-					if ok and essai.Status == Enum.PathStatus.Success then
-						points, rang = essai:GetWaypoints(), 2
-						break
-					end
-				end
+				but, calculeA = p, t
+				points, rang = P.tracer(m, h.Position, p, chemins, peur) or {}, 2
 				if not points[1] then
 					but = nil
 					return false
@@ -2943,6 +2979,7 @@ return function(o)
 						local hj = type(j) ~= "table" and s == "actif" and racine(j)
 						n += hj and (hj.Position - b.Position).Magnitude < 16 and 400 or 0
 					end
+					n += peur and (peur[1] - b.Position).Magnitude < 34 and 300 or 0 -- pas à côté du chasseur
 					if n < note and n < 380 then
 						mieux, note = b, n
 					end
@@ -2969,6 +3006,7 @@ return function(o)
 				abri = nil
 			end
 			peurA = danger and t or peurA
+			peur = danger and { danger, 26, 1.4 } or t < peurA + 9 and peur or nil
 			if t < fige then
 				humain:MoveTo(h.Position)
 			elseif danger or abri and t < peurA + 2.5 then
@@ -3023,7 +3061,7 @@ return function(o)
 	function P.piloter(bot, m, lieux)
 		local R, palier = { patience = CONFIG.BotCerf.patience }, -1
 		local G = CONFIG.BotCerf.gardiens[select(2, chasseur())]
-		local niveau = ((bot:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1) -- 0 au premier niveau, 1 au dernier
+		local niveau = (((bot:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1)) ^ 0.55 -- 0 au premier niveau, 1 au dernier ; il progresse surtout dans les premiers
 		local RONDE, POURSUITE = CONFIG.BotCerf.ronde, CONFIG.BotCerf.poursuite
 		RONDE, POURSUITE = RONDE[1] + (RONDE[2] - RONDE[1]) * niveau, POURSUITE[1] + (POURSUITE[2] - POURSUITE[1]) * niveau
 		local cap, lourd = nil, 0 -- sa direction, et jusqu'à quand un virage le ralentit
@@ -3086,7 +3124,7 @@ return function(o)
 		end
 		franchir(m)
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
-		local ronde, cachette, capture, charge = nil, nil, nil, 0
+		local ronde, cachette, capture, charge, flairA = nil, nil, nil, 0, os.clock()
 		local guet = 1.4 -- combien de temps il reste à écouter
 		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
 		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
@@ -3155,7 +3193,7 @@ return function(o)
 		local bloqueA, bloqueP, suivi = os.clock(), h.Position, 0
 		local function aller(p) -- renvoie vrai quand il y est, faux s'il n'y a pas de chemin
 			local t = os.clock()
-			p = V(math.clamp(p.X, -62, 62), p.Y, math.max(p.Z, (m.limite or LIMITE) + 4))
+			p = V(math.clamp(p.X, -72, 72), p.Y, math.max(p.Z, (m.limite or LIMITE) + 4))
 			if t > suivi + 0.35 then -- il s'était arrêté exprès : il n'est pas coincé
 				bloqueA, bloqueP = t, h.Position
 			end
@@ -3165,19 +3203,12 @@ return function(o)
 			end
 			if not but or (p - but).Magnitude > 4 and t > calculeA + 0.4 or t > calculeA + 5 then
 				but, calculeA = p, t
-				local trouve
-				for _, essai in { chemin, bond } do
-					local ok = pcall(essai.ComputeAsync, essai, h.Position, p)
-					if ok and essai.Status == Enum.PathStatus.Success then
-						trouve = essai
-						break
-					end
-				end
+				local trouve = P.tracer(m, h.Position, p, { chemin, bond })
 				if not trouve then
 					points = {}
 					return false
 				end
-				points, rang = trouve:GetWaypoints(), 2
+				points, rang = trouve, 2
 				-- Pendant le calcul, il a avancé : on saute les points déjà derrière lui, sinon il fait demi-tour.
 				while points[rang + 1] and (points[rang + 1].Position - h.Position).Magnitude <= (points[rang + 1].Position - points[rang].Position).Magnitude do
 					rang += 1
@@ -3388,7 +3419,10 @@ return function(o)
 					o.jouerSon(chasseur().sons[1], h.Position, 1)
 				end
 				traque = poursuivait and { fin = math.max(vueA + R.memoire, t + 2.5), voisines(fuite) } or nil -- à toi de retenir ton souffle
-				if not fouiller(t, poursuivait and R.fouille or R.fouille / 2) and not poursuivait then
+				local entre = poursuivait and acharne and etat[acharne] and etat[acharne].cache
+				if typeof(entre) == "Instance" and entre:IsA("BasePart") and (entre.Position - h.Position).Magnitude < 20 and math.random() < 0.35 + R.fouille then
+					cachette = { entre, t + 7 } -- il l'a presque vu y entrer : il va droit dessus
+				elseif not fouiller(t, poursuivait and R.fouille or R.fouille / 2) and not poursuivait then
 					capacite(1, 0.5)
 				end
 				return
@@ -3438,11 +3472,28 @@ return function(o)
 				end
 				local tirage = math.random()
 				local jardin = m.maison.promenade
-				ronde = jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
+				-- Trop longtemps sans croiser personne : son instinct le ramène vers quelqu'un, à une pièce près. La partie ne retombe jamais.
+				if t > math.max(vueA, flairA) + R.instinct then
+					flairA = t
+					local proies = {}
+					for j, s in m.intrus do
+						if s == "actif" and racine(j) and racine(j).Position.Z > LIMITE + 6 then
+							table.insert(proies, racine(j).Position)
+						end
+					end
+					local ou = proies[math.random(math.max(#proies, 1))]
+					if ou then
+						table.sort(lieux, function(a, b)
+							return (a - ou).Magnitude < (b - ou).Magnitude
+						end)
+						ronde = lieux[math.random(math.min(3, #lieux))]
+					end
+				end
+				ronde = ronde or jardin and math.random() < CONFIG.BotCerf.dehors and jardin[math.random(#jardin)] or #restes > 0 and tirage < 0.65 and restes[math.random(#restes)] or lieux[math.random(#lieux)]
 			end
 			local arrive = aller(ronde)
 			if arrive ~= nil then
-				guet = 1.8 + math.random() * 2
+				guet = 1 + math.random() * 1.4
 				ronde, pause = nil, t + (arrive and guet or 0.2)
 				if arrive then
 					balaie = h.CFrame.Rotation -- il s'arrête, il écoute, sa tête fait le tour de la pièce
@@ -3751,7 +3802,7 @@ return function(o)
 			P.controler(m.proprio)
 		end
 		local hp = m.proprio and racine(m.proprio)
-		m.limite = t < (m.ouvertA or 0) and -140 or LIMITE
+		m.limite = t < (m.ouvertA or 0) and -168 or LIMITE
 		if hp and hp.Position.Z < m.limite and hp.Position.Y > -60 then -- les camionnettes sont aux ratons
 			m.proprio.Character:PivotTo(CFrame.new(math.clamp(hp.Position.X, -38, 38), hp.Position.Y, m.limite + 5) * hp.CFrame.Rotation)
 			o.alerte({ m.proprio }, "Ça pue trop par là. Garde ta maison !", nil, 1.6)

@@ -1,11 +1,11 @@
-// Joue chaque mise à mort (UI.MORTS) sur les vrais corps sculptés : chez la victime (après le jumpscare), chez un témoin, dans la maison. Le raton reste dans les mains, la tête quitte le corps, la colonne se voit, rien ne reste après.
+// Joue chaque mise à mort (UI.MORTS) sur les vrais corps sculptés : chez la victime (après le jumpscare), chez un témoin, dans la maison. Le raton reste dans les mains, la tête quitte le corps, rien ne reste après ; puis le corps posé par le serveur, et la vue du chasseur.
 // IMAGES=1 : écrit cinq instants par mise à mort (mort_<chasseur>_<genre>_<n>.json), à rendre avec peur.py.
 process.env.SCULPTURES="1";const fs=(await import("fs")).default,M=await import("./monde.mjs");const{assembler}=await import("./acteurs.mjs");
-let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));M.modeles();const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);await import("./gui.mjs");
+let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"))+"\neconomie(Economie)";let eco;M.G.t.economie=e=>{eco=e};M.modeles();const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);await import("./gui.mjs");
 let T=100;M.G.t.os.clock=()=>T;M.G.t.task.wait=d=>{T+=Math.max(d||.033,.033);return d};M.G.t.task.delay=()=>{};
 const fautes=new Set();let ici,vus={},rang=0;const Y0=1800,SEUL=process.env.SEUL;
 const cam=M.workspace.pr.CurrentCamera||new M.Inst("Camera");M.workspace.pr.CurrentCamera=cam;cam.pr.CameraType="avant";cam.pr.FieldOfView=70;cam.pr.CFrame=new M.CF(new M.V(5,6,7));
-const INSTANTS={tete:[.5,.8,1.02,1.35,2.2],lancer:[.3,.75,1.05,1.35,1.75],devore:[.45,.75,1,1.6,2.1]};
+const INSTANTS={tete:[.6,1.2,1.4,1.75,2.7],lancer:[.6,.82,1.2,1.38,2.1],devore:[.45,.6,1,1.6,2.5]};
 const fini=c=>[c.p.X,c.p.Y,c.p.Z,...c.r.flat?.()||[]].every(Number.isFinite);
 M.G.t.temoin=(double,c,decor,t,r)=>{const g=ici.split(" ")[1],R=r.t?r.t:r;const m=decor.ch.find(x=>x.FindFirstChild?.("Head")&&x!==double),tete=m.FindFirstChild("Head").pr.CFrame.p,buste=m.FindFirstChild("UpperTorso").pr.CFrame.p,main=double.FindFirstChild("LeftHand").pr.CFrame.p;const v=vus[ici]??={ecart:0,os:0,main:0,cache:0};
  for(const p of m.desc())if(p.pr.CFrame&&!fini(p.pr.CFrame))fautes.add(ici+" : position impossible");
@@ -18,7 +18,7 @@ M.G.t.temoin=(double,c,decor,t,r)=>{const g=ici.split(" ")[1],R=r.t?r.t:r;const 
   fs.writeFileSync(n+".json",JSON.stringify({fichiers:[n+"_decor.json"],taille:[640,360],oeil:[vue.X,vue.Y,vue.Z],vise:[vers.X,vers.Y,vers.Z],roulis:0,focale:36/(2*h*16/9),ambiante:.02,expo:.5,ciel:[[0,0,0],[0,0,0]],spots:feux,flou:0,image:{echo:0,sat:image.pr.Saturation,contraste:image.pr.Contrast,teinte:[image.pr.TintColor.R,image.pr.TintColor.G,image.pr.TintColor.B],flou:0}}))}};
 Object.assign(M.services.Lighting.pr,{FogStart:0,FogEnd:500,Brightness:1});const avant=new Set(M.workspace.ch),effets=M.services.Lighting.ch.length;
 M.G.t.debut=(q,g)=>{ici=q+" "+g;rang=0};M.G.t.warn=x=>{fautes.add(ici+" : "+x);console.log("RATE",ici,x)};M.G.t.seul=q=>!SEUL||SEUL.split(",").includes(q);
-M.G.t.fin=(ou)=>{const v=vus[ici],g=ici.split(" ")[1];if(ou==="film"){if(!v)fautes.add(ici+" : rien ne s'est joué");else{if(v.main>5.6)fautes.add(`${ici} : le raton n'est pas dans ses mains (${v.main.toFixed(1)})`);if(g==="tete"&&(v.ecart<3||v.os<24))fautes.add(`${ici} : tête ${v.ecart.toFixed(1)}, os ${v.os}`);if(g!=="tete"&&v.ecart>2.6)fautes.add(`${ici} : la tête se détache ${v.ecart.toFixed(1)}`);if(g==="devore"&&v.cache<.95)fautes.add(`${ici} : il en reste ${v.cache.toFixed(2)} ${v.reste}`)}}
+M.G.t.fin=(ou)=>{const v=vus[ici],g=ici.split(" ")[1];if(ou==="film"){if(!v)fautes.add(ici+" : rien ne s'est joué");else{if(v.main>4.6)fautes.add(`${ici} : le raton n'est pas dans ses mains (${v.main.toFixed(1)})`);if(g==="tete"&&(v.ecart<2.4||v.os!==15))fautes.add(`${ici} : tête ${v.ecart.toFixed(1)}, os ${v.os}`);if(g!=="tete"&&v.ecart>2.6)fautes.add(`${ici} : la tête se détache ${v.ecart.toFixed(1)}`);if(v.cache>0)fautes.add(`${ici} : il disparaît`)}}
  if(M.workspace.ch.some(x=>!avant.has(x)&&x.c!=="HapticEffect")||M.services.Lighting.ch.length!==effets||cam.pr.CameraType!=="avant")fautes.add(`${ici} : il reste quelque chose (${ou})`);console.log("ok",ici,ou,v?`main ${v.main.toFixed(1)}, tête ${v.ecart.toFixed(1)}, os ${v.os}, avalé ${v.cache.toFixed(2)}`:"")};
 M.charger("Morts",`local UI = require(game:GetService("ReplicatedStorage"):WaitForChild("Interface"))
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
@@ -49,4 +49,34 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 		end
 	end
 end`,M.scr);
+
+// Le corps qui reste, posé par le serveur ; puis la même mise à mort par les yeux du chasseur, dans la vraie pièce (EFFETS.prise, script Client).
+const ecrire=(n,racines,oeil,vise,focale,lampes)=>{const o=[];for(const q of racines)for(const p of[q,...q.desc()])if(p.pr.CFrame&&p.pr.Size&&(p.pr.Transparency??0)<.9&&(p.pr.LocalTransparencyModifier??0)<.9){const c=p.pr.CFrame;o.push({n:p.pr.Name,g:p.pr.Maille,s:[p.pr.Size.X,p.pr.Size.Y,p.pr.Size.Z],p:[c.p.X,c.p.Y,c.p.Z],r:c.r,c:[p.pr.Color.R,p.pr.Color.G,p.pr.Color.B],f:p.pr.Shape?.Name||"Block",m:p.pr.Material?.Name||"",tr:p.pr.Transparency??0,w:0})}
+ const mur=(s,p,c,m)=>o.push({n:"Mur",s,p,r:[1,0,0,0,1,0,0,0,1],c,f:"Block",m,tr:0,w:0});mur([60,1,60],[0,-.5,0],[.24,.17,.13],"WoodPlanks");mur([60,14,1],[0,7,-14.5],[.3,.32,.3],"Plaster");mur([1,14,60],[-12.5,7,0],[.3,.32,.3],"Plaster");
+ fs.writeFileSync(n+"_decor.json",JSON.stringify(o));fs.writeFileSync(n+".json",JSON.stringify({fichiers:[n+"_decor.json"],taille:[640,360],oeil,vise,roulis:0,focale,ambiante:.16,expo:.9,ciel:[[.02,.03,.06],[.01,.01,.02]],lampes,flou:0,image:{echo:0,sat:-.05,contraste:.14,teinte:[1,.97,.92],flou:0}}))};
+const leMur=new M.Inst("Part");leMur.pr.Size=new M.V(60,14,1);leMur.pr.Color=new M.Col(.3,.32,.3);
+M.Inst.prototype.Raycast=function(o,d){if(d.Y<0)return{Position:new M.V(o.X,0,o.Z),Normal:new M.V(0,1,0),Distance:o.Y,Instance:M.workspace.lit("Terrain")};if(d.Z<0){const k=(-14-o.Z)/d.Z;return{Position:new M.V(o.X+d.X*k,o.Y+d.Y*k,-14),Normal:new M.V(0,0,1),Distance:k*Math.hypot(d.X,d.Z),Instance:leMur}}return undefined};
+const G=M.RS.FindFirstChild("PortraitsPasChezMoi"),appeler=(f,...a)=>{const x=M.R.c(f,a,0);return Array.isArray(x)?x[0]:x?.a?x.a[0]:x};
+const g2=await import("./gui.mjs"),j=g2.joueur;let image;M.CF.prototype.ToOrientation??=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=()=>{};
+const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};
+const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,3,0));hr.pr.AssemblyLinearVelocity=new M.V();j.ecrit("Character",pe);
+try{M.charger("Client.client.luau")}catch(e){fautes.add("client : "+e.message.slice(0,200))}
+const ev=M.RS.ch.find(x=>x.pr.Name==="PasChezMoi")?.desc().find(x=>x.pr.Name==="Effet"),UI=M.G.t.require(M.RS.FindFirstChild("Interface"));
+j.SetAttribute("EnPartie",true);j.SetAttribute("Role","proprio");
+for(const qui of["cerf","bouffon","creature"])for(const genre of["tete","lancer","devore"]){M.R.zero();if(SEUL&&!SEUL.split(",").includes(genre)||qui==="bouffon"&&genre==="devore")continue;
+ const hp={pr:hr.pr,lit:k=>hr.lit(k)},fin=appeler(eco.get("chute"),genre,hr),proie=G.FindFirstChild("raton1"),dos=mk("Folder","Restes",M.workspace);
+ const mort=appeler(eco.get("coucher"),proie.Clone(),fin,dos);
+ // il touche le sol, il ne s'y enfonce pas, il ne flotte pas
+ const bas=Math.min(...mort.ch.filter(p=>p.pr.Size&&p.pr.CFrame&&p.pr.Name!=="HumanoidRootPart").map(p=>{const c=p.pr.CFrame,q=p.pr.Size;return c.p.Y-(Math.abs(c.r[3])*q.X+Math.abs(c.r[4])*q.Y+Math.abs(c.r[5])*q.Z)/2}));
+ const haut=Math.max(...mort.ch.filter(p=>/Torso/.test(p.pr.Name)).map(p=>p.pr.CFrame.p.Y));
+ if(bas<-.6||bas>.15||haut>(genre==="lancer"?3:1.9))fautes.add(`${qui} ${genre} : le corps ${bas.toFixed(2)}, buste à ${haut.toFixed(2)}`);
+ const P=fin.get(1).p;if(process.env.IMAGES&&qui==="cerf")ecrire("mort_reste_"+genre,[dos],[P.X+3.6,3.4,P.Z+6],[P.X+(genre==="tete"?1:0),.7,P.Z],30,[[[P.X-2,6,P.Z+3],420,[1,.8,.6],1]]);
+ dos.Destroy();pe.FindFirstChild("Deguisement")?.Destroy();const de=mk("Model","Deguisement",pe),co=G.FindFirstChild(qui==="cerf"?"chasseur":qui).Clone();co.pr.Name="Corps";co.ecrit("Parent",de);
+ cam.pr.CameraType="avant";cam.pr.CFrame=new M.CF(new M.V(0,5.4,0));cam.pr.FieldOfView=70;let k=0,vues=0,loin=0;
+ UI.set("temoinPrise",(c,monde,t,r)=>{const T_=r.t?r.t:r;vues++;const m=monde.ch.find(x=>x.pr.Name!==co.pr.Name&&x.FindFirstChild?.("UpperTorso"));if(t<1.2&&m){const b=m.FindFirstChild("UpperTorso").pr.CFrame.p.sub(c.pr.CFrame.p);loin=Math.max(loin,b.Magnitude)}
+  for(const p of monde.desc())if(p.pr.CFrame&&!fini(p.pr.CFrame))fautes.add(`${qui} ${genre} : position impossible, vue du chasseur`);
+  if(process.env.IMAGES&&t>=INSTANTS[genre][k]){const f=c.pr.CFrame,A=f.p.add(f.LookVector.mul(10)),h=Math.tan(c.pr.FieldOfView*Math.PI/360);ecrire(`mort_prise_${qui}_${genre}_${++k}`,[monde],[f.p.X,f.p.Y,f.p.Z],[A.X,A.Y,A.Z],36/(2*h*16/9),[[[.6,6.3,.2],160,[1,.84,.7],.6],[[4,9,-6],420,[1,.78,.52],1]])}});
+ try{ev.ev.OnClientEvent.tirer("prise",proie,genre,"Ana : PRIS",fin)}catch(e){fautes.add(`${qui} ${genre} vue du chasseur : ${e.message.slice(0,160)}`)}
+ if(!vues)fautes.add(`${qui} ${genre} : le chasseur ne voit rien`);if(loin>7.6)fautes.add(`${qui} ${genre} : trop loin de ses yeux (${loin.toFixed(1)})`);
+ if(M.workspace.FindFirstChild("Prise")||cam.pr.CameraType!=="avant")fautes.add(`${qui} ${genre} : la caméra ou les bras restent`);console.log("ok",qui,genre,"corps posé, vu par le chasseur :",vues,"images, à",loin.toFixed(1),"studs")}
 for(const x of fautes)console.log("RATE",x);console.log(fautes.size||!Object.keys(vus).length?"RATE":"TOUT BON : mises à mort");process.exit(fautes.size||!Object.keys(vus).length?1:0)
