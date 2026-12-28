@@ -2703,7 +2703,7 @@ local function signature(maison, o, X)
 	S.CHAUD = CHAUD
 	function S.lampadaire(x, z)
 		if S.mettre("lampe", x, z) then
-			S.lumiere(cf(x, z, 0, 5.5), 21, 1.8, CHAUD, V(0.5, 0.7, 0.5))
+			S.lumiere(cf(x, z, 0, 5.5), 26, 2.3, CHAUD, V(0.5, 0.7, 0.5))
 		end
 	end
 	function S.banquier(x, y, z, angle) -- posée sur une table

@@ -263,6 +263,11 @@ function LIEUX.patiner(maison)
 		end
 		if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon and p.Material ~= Enum.Material.Glass and p.Transparency < 1 then
 			p.Color = eteindre(p.Color)
+		elseif p:IsA("BasePart") and p.Material == Enum.Material.Neon then -- les vitraux et enseignes trop vifs ; les lampes chaudes ne changent pas
+			local h, s, v = p.Color:ToHSV()
+			if s > 0.6 and (h > 0.17 or h < 0.03) then
+				p.Color = Color3.fromHSV(h, s * 0.7, v * 0.3)
+			end
 		elseif p:IsA("Texture") then
 			p.Color3 = eteindre(p.Color3)
 		end
