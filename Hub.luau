@@ -2923,7 +2923,7 @@ function SIGNATURES.colonnes(S, maison)
 			end
 		end
 	end
-	-- Au centre, un trône entre quatre feux : on le voit de partout, on n'est caché de nulle part.
+	-- Dans la plus grande trouée, un trône entre quatre feux : on le voit de partout, on n'est caché de nulle part.
 	S.tapis(42, -65, 16, 16, C(140, 104, 48), C(64, 10, 16))
 	S.mettre("siege", 42, -69, 0)
 	for _, x in { -1, 1 } do
