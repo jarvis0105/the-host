@@ -2277,47 +2277,55 @@ do
 	end)
 end
 
----------------------------------------------------------------- Le guide de la première visite : trois blocs, une chose éclairée à la fois, une carte qui ne bouge pas (CONFIG.Guide)
+---------------------------------------------------------------- Le guide de la première visite, d'après la planche du créateur : six étapes, le hall dans l'ombre, une seule chose éclairée, une grosse flèche dorée (CONFIG.Guide)
 
 task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
-	local ETAPES = CONFIG.Guide
+	local ETAPES, camera = CONFIG.Guide, workspace.CurrentCamera
+	local BRONZE, OR, FEU = Color3.fromRGB(150, 118, 78), Color3.fromRGB(255, 206, 112), Color3.fromRGB(255, 140, 40)
 	local fond, dessus = UI.ecran("GuideVoile", 28), UI.ecran("Guide", 29) -- le voile est en pixels de l'écran, la carte suit l'échelle des menus
 	local echelle = UI.adapter(dessus, 0.62)
-	local k, lien, depuis, votait = 0, nil, 0, nil
-	local vuA, vuB -- le trou, qui glisse d'une cible à l'autre
-	-- Quatre pans sombres autour du trou : on ne peut cliquer que ce qui est éclairé.
-	local pans = {}
-	for n = 1, 4 do
-		pans[n] = cadre(fond, { Classe = "TextButton", Text = "", AutoButtonColor = false, Selectable = false, BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.2 })
+	local k, lien, depuis, votait, visite = 0, nil, 0, nil, false
+	local vuA, vuB, hauteur -- le trou et la carte glissent d'une étape à l'autre
+	local pans, halos = {}, {}
+	for n = 1, 4 do -- autour du trou : on ne peut cliquer que ce qui est éclairé
+		pans[n] = cadre(fond, { Classe = "TextButton", Text = "", AutoButtonColor = false, Selectable = false, BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.38 })
 	end
-	local halo = cadre(fond, { BackgroundTransparency = 1 })
-	arrondir(halo, 5, 3, P.AMBRE)
-	local onde = cadre(fond, { BackgroundTransparency = 1 }) -- un second contour, qui s'élargit et s'efface
-	arrondir(onde, 5, 2, P.AMBRE)
-	local fleche = icone(fond, "h_fleche", 54, UDim2.new(), nil, P.AMBRE)
-	fleche.AnchorPoint, fleche.ZIndex = Vector2.new(0.5, 0.5), 5
-	-- La carte : toujours à la même place, juste au-dessus du menu du bas. C'est la flèche qui va vers la cible.
-	local boite = carte(dessus, UDim2.fromOffset(640, 186), UDim2.new(0.5, 36, 1, -150), Vector2.new(0.5, 1))
-	boite.Active = true
-	local tete = cadre(boite, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -62, 0, 70), Size = UDim2.fromOffset(112, 112), BackgroundColor3 = P.SURVOL, ZIndex = 2 })
-	arrondir(tete, 56, 3, P.AMBRE)
-	UI.image(tete, "tete_survivant", UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
-	local bloc = UI.haut(gauche(texte(boite, "", UDim2.fromOffset(360, 16), UDim2.fromOffset(70, 14), 14, P.AMBRE, UI.CORPS)))
-	local titre = UI.graver(gauche(texte(boite, "", UDim2.fromOffset(450, 32), UDim2.fromOffset(70, 32), 29)), 1)
-	local dit = gauche(petit(boite, "", UDim2.fromOffset(548, 56), UDim2.fromOffset(70, 68), 21, P.TEXTE))
-	dit.TextYAlignment = Enum.TextYAlignment.Top
-	local clavier = cadre(boite, { Position = UDim2.new(0, 70, 1, -50), Size = UDim2.fromOffset(330, 32), BackgroundTransparency = 1 })
-	-- Une barre par étape ; un vide plus large sépare les blocs.
-	local barres, x = {}, 0
-	for n, e in ETAPES do
-		x += n > 1 and (ETAPES[n - 1].bloc ~= e.bloc and 16 or 4) or 0
-		local rail = cadre(boite, { Position = UDim2.new(0, x, 1, -5), Size = UDim2.fromOffset(0, 5), BackgroundColor3 = P.SURVOL })
-		barres[n] = { rail, cadre(rail, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = P.AMBRE }), x }
+	for n = 0, 4 do -- un liseré net, puis une lueur de braise qui se perd
+		local h = cadre(fond, { BackgroundTransparency = 1 })
+		arrondir(h, 5, n == 0 and 2 or 3, n == 0 and OR or FEU)
+		halos[n] = h
 	end
-	for n, q in barres do
-		local l = (640 - x) / #ETAPES
-		q[1].Position, q[1].Size = UDim2.new(0, q[3] + (n - 1) * l, 1, -5), UDim2.fromOffset(l, 5)
+	-- La flèche : des lignes empilées, de la pointe à la queue. Une ombre, un contour, puis l'or, plus clair en haut.
+	local fleche = cadre(fond, { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(58, 68), BackgroundTransparency = 1, ZIndex = 5 })
+	for c, q in { { FEU, 9, 0.86 }, { FEU, 5, 0.72 }, { Color3.fromRGB(74, 38, 12), 2.5, 0 }, { OR, 0, 0 } } do
+		for n = 0, 33 do
+			local y = n / 33
+			local large = y < 0.6 and y / 0.6 or 0.4 + (y - 0.6) * 0.35
+			cadre(fleche, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, y), Size = UDim2.new(large, q[2] * 2, 1 / 33, 1 + q[2] * (n == 0 and 2 or 1)), BackgroundColor3 = c == 4 and Color3.fromRGB(255, 236, 178):Lerp(Color3.fromRGB(226, 142, 44), y) or q[1], BackgroundTransparency = q[3], ZIndex = 4 + c })
+		end
 	end
+	local boite = carte(dessus, UDim2.fromOffset(620, 180), UDim2.new(0.5, 30, 1, -24), Vector2.new(0.5, 1))
+	boite.Active, boite.BackgroundColor3 = true, Color3.fromRGB(17, 15, 15)
+	boite.UIStroke.Color, boite.UIStroke.Thickness, boite.UIStroke.Transparency = BRONZE, 2, 0
+	local filet = cadre(boite, { Position = UDim2.fromOffset(6, 6), Size = UDim2.new(1, -12, 1, -12), BackgroundTransparency = 1 })
+	arrondir(filet, 4, 1, BRONZE)
+	filet.UIStroke.Transparency = 0.45
+	for x = 0, 1 do
+		for y = 0, 1 do -- un losange à chaque coin
+			cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(x, x == 0 and 6 or -6, y, y == 0 and 6 or -6), Size = UDim2.fromOffset(8, 8), Rotation = 45, BackgroundColor3 = BRONZE, ZIndex = 2 })
+		end
+	end
+	local rond_ = cadre(boite, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, -2, 0.46, 0), Size = UDim2.fromOffset(124, 124), BackgroundColor3 = BRONZE, ZIndex = 2 })
+	arrondir(rond_, 62, 2, P.NOIR)
+	local tete = cadre(rond_, { Classe = "CanvasGroup", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(114, 114), BackgroundColor3 = Color3.fromRGB(66, 14, 14), ClipsDescendants = true, ZIndex = 3 })
+	arrondir(tete, 57, 0)
+	UI.degrade(tete, C.BLANC, Color3.fromRGB(70, 60, 60))
+	UI.image(tete, "tete_cerf", UDim2.fromScale(1.62, 1.62), UDim2.fromScale(0.5, 0.56), Vector2.new(0.5, 0.5))
+	local titre = UI.graver(gauche(texte(boite, "", UDim2.fromOffset(420, 32), UDim2.fromOffset(84, 16), 28)), 1)
+	local dit = gauche(petit(boite, "", UDim2.fromOffset(510, 60), UDim2.fromOffset(84, 56), 21, P.TEXTE))
+	dit.TextYAlignment, dit.RichText = Enum.TextYAlignment.Top, true
+	local compte = texte(boite, "", UDim2.fromOffset(60, 18), UDim2.new(1, -112, 0, 20), 16, P.DOUX, UI.CORPS)
+	compte.TextXAlignment = Enum.TextXAlignment.Right
 	local aller
 	local function finir()
 		if not UI.guide then
@@ -2330,46 +2338,68 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 			lien:Disconnect()
 			lien = nil
 		end
+		if visite then
+			visite = false
+			camera.CameraType, camera.FieldOfView = Enum.CameraType.Custom, 70 + UI.champ
+			for _, p in joueur.Character and joueur.Character:GetDescendants() or {} do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 0
+				end
+			end
+		end
 		UI.chut("guide")
 		if ouverte then
 			fermer()
 		end
+		bandeau.Visible, cote.Visible, bas.Visible = true, true, true
+		majTactile()
 		if not reglages.tuto then
 			regler("tuto", true)
 		end
 		majHall()
 		majOccupe() -- le serveur l'attendait pour l'inscrire à la prochaine partie
 	end
-	local passer = cadre(boite, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 10), Size = UDim2.fromOffset(96, 30) }) -- un seul, discret
-	local passerMot = texte(passer, "Passer", UDim2.new(1, -28, 0, 20), UDim2.fromOffset(0, 5), 17, P.DOUX, UI.CORPS)
-	passerMot.TextXAlignment = Enum.TextXAlignment.Right
-	UI.touche(passer, "N", UDim2.new(1, -10, 0.5, 0))
-	passer.Activated:Connect(finir)
-	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
-		passer[signal]:Connect(function()
-			passerMot.TextColor3 = oui and P.TEXTE or P.DOUX
-		end)
-	end
-	-- Rouge : on avance. Bleu : on fait ce qui est demandé, comme en cliquant soi-même sur ce qui est éclairé.
-	local suite, suiteMot = bouton(boite, "Suivant", UI.V.ROUGE, UDim2.fromOffset(180, 44), UDim2.new(1, -198, 1, -60), function()
-		local e = ETAPES[k]
-		if e and e.ouvrir then
-			ouvrir(e.ouvrir)
+	for n, q in { { "Passer le guide", UDim2.fromOffset(150, 24), UDim2.new(0, 84, 1, -48), 18 }, { "×", UDim2.fromOffset(34, 34), UDim2.new(1, -46, 0, 8), 42 } } do -- deux façons de partir, comme sur la planche
+		local b = cadre(boite, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, Size = q[2], Position = q[3], ZIndex = 3 })
+		local mot_ = texte(b, q[1], UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, n == 1 and 2 or 4), q[4], P.DOUX, UI.CORPS)
+		mot_.TextXAlignment = n == 1 and Enum.TextXAlignment.Left or Enum.TextXAlignment.Center
+		b.Activated:Connect(finir)
+		for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
+			b[signal]:Connect(function()
+				mot_.TextColor3 = oui and P.TEXTE or P.DOUX
+			end)
 		end
+	end
+	local suite, suiteMot = bouton(boite, "Suivant", UI.V.ROUGE, UDim2.fromOffset(180, 42), UDim2.new(1, -200, 1, -58), function()
 		aller(k + 1)
 	end)
-	local function cible(nom)
-		return ({ vote = vote, bourse = argent, quetes = dock:FindFirstChild("Dock_quetes", true), tache = corps:FindFirstChild("Tache1") or fenetre })[nom or ""]
+	local function zone(e) -- ce qu'on éclaire : { coin, coin }, en pixels
+		if e.cible == "porte" then -- dans la salle : la porte de la maison et les deux statues, vues d'ici
+			local a, b = Vector2.new(math.huge, math.huge), Vector2.new(-math.huge, -math.huge)
+			for _, x in { -14, 14 } do
+				for _, q in { { 0, 131 }, { 14, 118 } } do
+					local p = camera:WorldToScreenPoint(Vector3.new(x, q[1], q[2]))
+					a, b = Vector2.new(math.min(a.X, p.X), math.min(a.Y, p.Y)), Vector2.new(math.max(b.X, p.X), math.max(b.Y, p.Y))
+				end
+			end
+			return a, b
+		end
+		local c = ({ vote = vote, bourse = argent, quetes = ouverte and (corps:FindFirstChild("Tache1") or fenetre) or dock:FindFirstChild("Dock_quetes", true) })[e.cible or ""]
+		if c and c.AbsoluteSize.X > 0 then
+			return c.AbsolutePosition - Vector2.new(8, 8), c.AbsolutePosition + c.AbsoluteSize + Vector2.new(8, 8)
+		end
 	end
+	local lue = false -- la page des tâches a été ouverte pendant l'étape
 	local function suivre(dt)
 		local e = ETAPES[k]
 		if not e then
 			return
 		end
-		if e.cible == "tache" and not ouverte or e.ouvrir and ouverte == e.ouvrir then -- il a ouvert ou refermé la page lui-même : on suit
+		lue = lue or ouverte == "quetes"
+		if e.cible == "quetes" and lue and not ouverte then -- il a regardé, puis refermé : on continue
 			aller(k + 1)
 			return
-		elseif e.cible == "vote" and joueur:GetAttribute("Lieu") ~= votait then -- il a voté : c'est vu, on continue
+		elseif e.cible == "vote" and not e.doux and joueur:GetAttribute("Lieu") ~= votait then -- il a voté : c'est vu
 			votait = joueur:GetAttribute("Lieu")
 			if votait then
 				task.delay(0.7, function()
@@ -2379,36 +2409,56 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 				end)
 			end
 		end
-		local v, c, t = workspace.CurrentCamera.ViewportSize, cible(e.cible), os.clock()
-		-- Au-dessus du menu, quel que soit l'écran.
-		local bas = dock.AbsolutePosition.Y
-		boite.Position = UDim2.new(0.5, 36, 0, (bas > 60 and bas or v.Y * 0.84) / echelle.Scale - (UserInputService.PreferredInput == Enum.PreferredInput.Touch and 8 or 58))
-		local a, b = Vector2.new(v.X / 2, v.Y / 2), Vector2.new(v.X / 2, v.Y / 2) -- pas de cible : tout est sombre
-		if c and c.AbsoluteSize.X > 0 then
-			a, b = c.AbsolutePosition - Vector2.new(8, 8), c.AbsolutePosition + c.AbsoluteSize + Vector2.new(8, 8)
+		-- Le hall vu d'en face, toujours le même cadre ; son propre corps ne passe pas devant.
+		if visite then
+			camera.CameraType, camera.FieldOfView = Enum.CameraType.Scriptable, 58.7
+			camera.CFrame = CFrame.lookAt(Vector3.new(0, 10, 168), Vector3.new(0, 2, 110))
+			for _, p in joueur.Character and joueur.Character:GetDescendants() or {} do
+				if p:IsA("BasePart") then
+					p.LocalTransparencyModifier = 1
+				end
+			end
 		end
-		local pas = vuA and 1 - math.exp(-(dt or 1) * 12) or 1
-		vuA, vuB = vuA and vuA:Lerp(a, pas) or a, vuB and vuB:Lerp(b, pas) or b
+		bandeau.Visible, cote.Visible, journal.Visible, vip.Visible = false, false, false, false
+		bas.Visible, argent.Visible = e.cible == "quetes", e.cible == "bourse"
+		local v, t, pas = camera.ViewportSize, os.clock(), 1 - math.exp(-(dt or 1) * 12)
+		-- La carte est en bas ; elle ne monte que pour laisser voir le menu.
+		local pied_ = (bas.Visible and not ouverte and dock.AbsolutePosition.Y or v.Y) / echelle.Scale - (bas.Visible and not ouverte and 84 or 24)
+		if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+			pied_ += bas.Visible and not ouverte and 30 or 14
+		end
+		hauteur = hauteur and hauteur + (pied_ - hauteur) * pas or pied_
+		boite.Position = UDim2.new(0.5, 30, 0, hauteur)
+		local a, b = zone(e)
+		fleche.Visible = a ~= nil
+		for n, h in halos do
+			h.Visible = a ~= nil and not (e.cible == "porte" and n == 0)
+		end
+		local m = Vector2.new(v.X / 2, v.Y / 2)
+		vuA, vuB = vuA and vuA:Lerp(a or m, pas) or a or m, vuB and vuB:Lerp(b or m, pas) or b or m
 		local L = 4000
 		for n, q in { { -L, -L, vuA.X, L }, { vuB.X, -L, L, L }, { vuA.X, -L, vuB.X, vuA.Y }, { vuA.X, vuB.Y, vuB.X, L } } do
 			pans[n].Position, pans[n].Size = UDim2.fromOffset(q[1], q[2]), UDim2.fromOffset(math.max(q[3] - q[1], 0), math.max(q[4] - q[2], 0))
 		end
-		halo.Visible, onde.Visible, fleche.Visible = c ~= nil, c ~= nil, c ~= nil
-		if not c then
+		if not a then
 			return
 		end
-		halo.Position, halo.Size = UDim2.fromOffset(vuA.X, vuA.Y), UDim2.fromOffset(vuB.X - vuA.X, vuB.Y - vuA.Y)
-		halo.UIStroke.Transparency = 0.25 * (0.5 + 0.5 * math.sin(t * 5))
-		local w = (t - depuis) * 0.9 % 1
-		onde.Position, onde.Size = halo.Position + UDim2.fromOffset(w * -16, w * -16), halo.Size + UDim2.fromOffset(w * 32, w * 32)
-		onde.UIStroke.Transparency = 0.2 + 0.8 * w
-		-- La flèche vient du côté de la carte et tape vers la cible.
-		local dessous = vuB.Y < boite.AbsolutePosition.Y + boite.AbsoluteSize.Y / 2
-		local ech = echelle.Scale
-		fleche.Size = UDim2.fromOffset(54 * ech, 54 * ech)
-		local tape = (34 + 9 * math.abs(math.sin(t * 4))) * ech
-		fleche.Position = UDim2.fromOffset((vuA.X + vuB.X) / 2, dessous and vuB.Y + tape or vuA.Y - tape)
-		fleche.Rotation = dessous and 0 or 180
+		local bat = 0.5 + 0.5 * math.sin((t - depuis) * 4)
+		for n, h in halos do
+			local r = n * 3
+			h.Position, h.Size = UDim2.fromOffset(vuA.X - r, vuA.Y - r), UDim2.fromOffset(vuB.X - vuA.X + r * 2, vuB.Y - vuA.Y + r * 2)
+			h.UIStroke.Transparency = (n == 0 and 0.2 * bat or 0.4 + n * 0.12 + 0.1 * bat) + (e.doux and (1 - n * 0.15) * 0.3 or 0)
+		end
+		-- La flèche tape vers la cible : d'en dessous, d'au-dessus si la cible est en bas, ou de biais (`biais`, en degrés).
+		local angle = math.rad(e.cible == "quetes" and not ouverte and 180 or e.biais or 0)
+		local sens = Vector2.new(math.sin(angle), -math.cos(angle))
+		local bout = Vector2.new((vuA.X + vuB.X) / 2, sens.Y > 0 and vuA.Y or vuB.Y)
+		if e.biais then
+			bout = Vector2.new(e.biais > 0 and vuA.X + 14 or vuB.X - (vuB.X - vuA.X) * 0.3, vuB.Y)
+		end
+		local recul = (46 + 9 * math.abs(math.sin(t * 4))) * echelle.Scale
+		fleche.Size = UDim2.fromOffset(46 * echelle.Scale, 56 * echelle.Scale)
+		fleche.Position, fleche.Rotation = UDim2.fromOffset(bout.X - sens.X * recul, bout.Y - sens.Y * recul), math.deg(angle)
 	end
 	function aller(n)
 		local e = ETAPES[n]
@@ -2417,32 +2467,22 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 			finir()
 			return
 		end
-		k, depuis = n, os.clock()
-		if ouverte and e.cible ~= "tache" then
+		k, depuis, lue = n, os.clock(), false
+		if ouverte then
 			fermer()
 		end
 		votait = joueur:GetAttribute("Lieu")
-		bloc.Text, titre.Text, dit.Text = e.bloc .. "  •  " .. n .. " / " .. #ETAPES, e.titre, e.texte
-		-- Les touches, dessinées comme de vraies touches ; au doigt ou à la manette, le nom du bouton.
-		clavier:ClearAllChildren()
+		titre.Text, compte.Text = e.titre, n .. "/" .. #ETAPES
 		local appareil = UserInputService.PreferredInput == Enum.PreferredInput.Touch and 3 or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and 2 or 1
-		local gauche_ = 0
-		for _, q in e.touches or {} do
-			local nom = CONFIG.Touches[q[1]][appareil]
-			local l = math.max(28, 12 + #nom * 7)
-			local f = cadre(clavier, { Name = "Capuchon", Position = UDim2.fromOffset(gauche_, 0), Size = UDim2.fromOffset(l, 28), BackgroundColor3 = P.TEXTE })
-			arrondir(f, 4, 2, P.NOIR)
-			cadre(f, { Position = UDim2.new(0, 2, 1, -4), Size = UDim2.new(1, -4, 0, 3), BackgroundColor3 = P.DOUX }) -- son épaisseur
-			texte(f, nom, UDim2.new(1, 0, 0, 18), UDim2.fromOffset(0, 3), 16, P.NOIR, UI.EPAIS)
-			local mot_ = gauche(texte(clavier, q[2], UDim2.fromOffset(90, 20), UDim2.fromOffset(gauche_ + l + 8, 4), 17, P.TEXTE, UI.CORPS))
-			gauche_ += l + 20 + #(UI.langue == "en" and UI.traduire(q[2]) or q[2]) * 7
-			mot_.TextWrapped = false
+		local mots, en = e.texte, UI.langue == "en"
+		if en then
+			mots = UI.traduire(mots)
 		end
+		dit.Text = mots:gsub("%[(%w+)%]", function(nom) -- une touche, en surbrillance dans la phrase
+			local lettre = CONFIG.Touches[nom][appareil]
+			return '<mark color="#ECE6DA" transparency="0"><font color="#17140F"> ' .. (en and UI.traduire(lettre) or lettre) .. " </font></mark>"
+		end)
 		suiteMot.Text = e.bouton or "Suivant"
-		UI.reteindre(suite, e.ouvrir and UI.V.BLEU or UI.V.ROUGE)
-		for m, q in barres do
-			animer(q[2], 0.3, { Size = UDim2.fromScale(m <= n and 1 or 0, 1) })
-		end
 		UI.son(88442833509532, 0.4)
 		task.delay(0.15, function()
 			if k == n and UI.guide then
@@ -2455,10 +2495,10 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 		suivre()
 	end
 	function UI.guider(debut)
-		if joueur:GetAttribute("EnPartie") then
+		if joueur:GetAttribute("EnPartie") or joueur:GetAttribute("Regarde") then
 			return
 		end
-		UI.guide, vuA, vuB = true, nil, nil
+		UI.guide, visite, vuA, vuB, hauteur = true, true, nil, nil, nil
 		fermer()
 		majOccupe()
 		fond.Enabled, dessus.Enabled = true, true

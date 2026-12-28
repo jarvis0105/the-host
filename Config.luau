@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "111 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "112 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -329,15 +329,14 @@ local CONFIG = {
 		{ id = "chut", texte = "Plus un bruit…", icone = "ombre", anim = 507770453 },
 	},
 	PrimePremiere = 100, -- pièces, à la fin de la toute première partie où l'on en a ramassé
-	-- Le guide de la première visite (Menu) : `cible`, ce qu'on éclaire ; `ouvrir`, `fermer`, `marcher`, ce qu'il attend ; `voix`, sa réplique dans Dits.
+	-- Le guide de la première visite (Menu) : `cible`, ce qu'on éclaire ; `biais`, l'angle de la flèche ; `doux`, une lueur plus faible ; `voix`, sa réplique dans Dits. Une touche s'écrit entre crochets.
 	Guide = {
-		{ voix = "t_bienvenue", bloc = "Préparation", titre = "Bienvenue", texte = "Une maison, un chasseur, et toute la nuit devant toi. Le tour du hall prend une minute.", bouton = "Commencer" },
-		{ voix = "t_vote", bloc = "Préparation", cible = "vote", titre = "Vote pour un lieu", texte = "Clique sur une photo. À la fin du compte à rebours, la partie part toute seule." },
-		{ voix = "t_quetes", bloc = "Préparation", cible = "quetes", titre = "Ouvre les tâches", texte = "Clique sur le bouton éclairé.", bouton = "Ouvrir", ouvrir = "quetes" },
-		{ voix = "t_taches", bloc = "Préparation", cible = "tache", titre = "Cinq tâches par jour", texte = "Finis-en une pendant tes parties, puis reviens ici prendre ses pièces." },
-		{ voix = "t_but", bloc = "Survie", titre = "Tiens jusqu'à 0:00", texte = "En marchant, on t'entend à peine ; en courant, de loin. S'il te touche, tu perds la moitié de ton butin. Tu ne te relèves qu'une fois.", touches = { { "courir", "Courir" }, { "saut", "Plonger" }, { "agir", "Se cacher" } } },
-		{ voix = "t_vision", bloc = "Survie", titre = "Ne reste pas en place", texte = "Toutes les 30 secondes, le chasseur voit où étaient tous les voleurs, même à travers les murs." },
-		{ voix = "t_bourse", bloc = "Récompenses", cible = "bourse", titre = "Tes pièces", texte = "Billets, montres, coffrets : ce que tu voles devient des pièces, et chaque seconde tenue aussi. Dépense-les à la boutique.", bouton = "Terminer" },
+		{ voix = "t_bienvenue", titre = "Bienvenue", texte = "Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.", bouton = "Commencer" },
+		{ voix = "t_vote", cible = "vote", titre = "Choisis le lieu", texte = "Clique sur une photo pour voter. Le lieu le plus demandé gagne." },
+		{ voix = "t_quetes", cible = "quetes", titre = "Les tâches", texte = "Ouvre cette page pour voir tes objectifs et gagner des récompenses." },
+		{ voix = "t_but", cible = "porte", titre = "Dans la maison", texte = "Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher est presque silencieux ; courir [courir] fait du bruit." },
+		{ voix = "t_bourse", cible = "bourse", biais = 40, titre = "Tes pièces", texte = "Gagne des pièces en tenant le plus longtemps possible, et en récoltant du butin." },
+		{ voix = "t_depart", cible = "vote", biais = -32, doux = true, titre = "Le départ", texte = "La partie démarre à la fin du compte à rebours. Bonne chance !", bouton = "Compris" },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, saut = { "Espace x2", "A x2", "Saut x2" }, agir = { "E", "X", "Toucher" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
@@ -551,8 +550,8 @@ CONFIG.Dits = {
 	copain2_en = { id = 74879611917704, debut = { { 0.15, 3.07 }, { 3.82, 1.74 } }, vision = { { 6.15, 2.1 }, { 8.85, 1.9 } }, vu = { { 11.36, 0.97 }, { 12.93, 0.9 }, { 14.43, 0.75 } }, seme = { { 15.78, 2.29 }, { 18.67, 3.05 } }, pres = { { 22.32, 3.2 }, { 26.12, 1.32 } }, pris = { { 28.04, 1.48 } }, releve = { { 30.12, 1.22 }, { 31.94, 0.96 } }, fin = { { 33.5, 2.56 } }, craque = { { 36.66, 3.09 } }, air = { { 40.35, 1.61 } }, usee = { { 42.57, 3.09 } }, butin = { { 46.26, 1.26 }, { 48.11, 0.76 } }, calme = { { 49.48, 1.48 }, { 51.55, 1.48 }, { 53.63, 1.07 } } },
 	copain2_fr = { id = 91785944044089, debut = { { 0.15, 2.1 }, { 2.85, 1.14 } }, vision = { { 4.6, 1.74 }, { 6.94, 1.94 } }, vu = { { 9.47, 0.85 }, { 10.92, 0.68 } }, seme = { { 12.2, 1.91 }, { 14.71, 2.79 } }, pres = { { 18.1, 1.88 }, { 20.58, 1.07 } }, pris = { { 22.25, 0.9 }, { 23.74, 2.98 } }, releve = { { 27.32, 1.78 } }, fin = { { 29.71, 1.17 } }, craque = { { 31.48, 2.78 } }, air = { { 34.86, 1.21 } }, usee = { { 36.67, 2.27 } }, calme = { { 39.54, 1.32 }, { 41.46, 2.77 }, { 44.83, 1.12 } } },
 	creature_en = { id = 115131827739107, vision = { { 0.15, 4.4 }, { 5.15, 2.9 }, { 8.65, 2.32 } }, vu = { { 11.57, 3.32 }, { 15.48, 3.14 }, { 19.22, 3.16 } }, perdu = { { 22.98, 1.97 }, { 25.55, 2.9 }, { 29.06, 3.88 } }, rode = { { 33.53, 2.79 }, { 36.92, 2.72 }, { 40.25, 2.2 }, { 43.05, 2.21 }, { 45.85, 2.54 }, { 48.99, 2.7 } }, fin = { { 52.29, 4.65 } } },
-	guide_en = { id = 107897134331206, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 4.42 } }, t_quetes = { { 11.04, 1.59 } }, t_taches = { { 13.23, 3.4 } }, t_but = { { 17.23, 3.89 } }, t_vision = { { 21.71, 4.52 } }, t_bourse = { { 26.83, 4.5 } }, commande = { { 31.93, 2.77 } }, longue = { { 35.3, 3.03 } }, panne = { { 38.94, 2.4 } }, oreilles = { { 41.94, 2.61 } }, videe = { { 45.15, 4.56 } }, presse = { { 50.31, 2.04 } } },
-	guide_fr = { id = 136640244061175, t_bienvenue = { { 0.15, 6.26 } }, t_vote = { { 7.01, 4.48 } }, t_quetes = { { 12.09, 1.47 } }, t_taches = { { 14.16, 3.62 } }, t_but = { { 18.38, 4.04 } }, t_vision = { { 23.02, 4.86 } }, t_bourse = { { 28.47, 4.38 } }, commande = { { 33.45, 2.61 } }, longue = { { 36.66, 3.37 } }, panne = { { 40.63, 2.13 } }, oreilles = { { 43.35, 2.14 } }, videe = { { 46.09, 3.91 } }, presse = { { 50.61, 2.2 } } },
+	guide_en = { id = 107897134331206, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 3.53 } }, t_quetes = { { 10.14, 3.28 } }, t_but = { { 14.02, 7.54 } }, t_bourse = { { 22.16, 4.3 } }, t_depart = { { 27.07, 3.33 } }, commande = { { 30.99, 2.77 } }, longue = { { 34.37, 3.03 } }, panne = { { 38, 2.4 } }, oreilles = { { 41, 2.61 } }, videe = { { 44.21, 4.56 } }, presse = { { 49.38, 2.04 } } },
+	guide_fr = { id = 136640244061175, t_bienvenue = { { 0.15, 6.26 } }, t_vote = { { 7.01, 3.68 } }, t_quetes = { { 11.29, 4.24 } }, t_but = { { 16.13, 7.44 } }, t_bourse = { { 24.17, 4.58 } }, t_depart = { { 29.34, 3.68 } }, commande = { { 33.62, 2.61 } }, longue = { { 36.84, 3.37 } }, panne = { { 40.8, 2.13 } }, oreilles = { { 43.53, 2.14 } }, videe = { { 46.27, 3.91 } }, presse = { { 50.78, 2.2 } } },
 }
 -- Le cri de chaque voleur, selon la voix tirée au sort à l'arrivée : { son, volume, vitesse } (ProSoundEffects). mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
 -- Il vole et livre en silence.
@@ -1477,6 +1476,10 @@ Le courant saute souvent, voleurs payés x1,25|The power keeps failing, thieves 
 Oreilles fines|Sharp ears
 On entend les voleurs de plus loin, voleurs payés x1,3|Thieves are heard from farther, they earn x1.3
 Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.|One house, one hunter, and the whole night ahead. Come on, let me show you the hall.
+Ouvre cette page pour voir tes objectifs et gagner des récompenses.|Open this page to see your goals and earn rewards.
+Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher est presque silencieux ; courir [courir] fait du bruit.|Last until 0:00. If he touches you, you're caught. Walking is almost silent; running [courir] makes noise.
+Gagne des pièces en tenant le plus longtemps possible, et en récoltant du butin.|Earn coins by holding out as long as you can, and by gathering loot.
+La partie démarre à la fin du compte à rebours. Bonne chance !|The round starts when the countdown ends. Good luck!
 Préparation|Getting ready
 Survie|Survival
 Récompenses|Rewards
