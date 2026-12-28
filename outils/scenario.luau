@@ -1,3 +1,6 @@
+CONFIG.Intro, CONFIG.Conseils = 0, true -- ni roulette ni transformation ici ; l'arrivée ancrée a son propre contrôle (test_depart.mjs)
+local poser_ = Partie.poser
+Partie.poser = function(j, cf) teleporter(j, cf) end
 
 Partie.plans.deriver = function() end -- ses boucles sans fin prendraient tout le temps du simulateur ; test_derive.mjs les joue
 local function perso(j, p)

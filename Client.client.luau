@@ -1525,10 +1525,13 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
 joueur:GetAttributeChangedSignal("Projectile"):Connect(majTactile) -- le bouton « lancer » n'existe que les pattes pleines
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majTactile)
 
--- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course, un autre l'arrête. À l'arrêt depuis un instant, la course retombe.
+-- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course, un autre l'arrête. Rien à garder enfoncé : à bout de souffle, il marche, puis repart tout seul.
 local tenue, envoyee
+local function courseLibre() -- au doigt, toujours, quel que soit le réglage gardé d'un ordinateur
+	return UI.bascule or UserInputService.PreferredInput == Enum.PreferredInput.Touch
+end
 local function majAllure()
-	local a = UI.bascule and tenue or not UI.bascule and courir:GetState() and "sprint" or "marche"
+	local a = courseLibre() and tenue or not courseLibre() and courir:GetState() and "sprint" or "marche"
 	envoyee = a
 	action:FireServer("allure", a)
 	local bouton = jeu:FindFirstChild("Courir") -- le bouton tactile reste allumé tant que ça dure
@@ -1537,15 +1540,18 @@ local function majAllure()
 	end
 end
 task.spawn(function()
-	local immobile = 0
+	local vide = false -- à bout de souffle : il marche, puis repart tout seul
 	while true do
 		task.wait(0.2)
-		local humain = tenue and joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
-		immobile = humain and humain.MoveDirection.Magnitude < 0.1 and immobile + 1 or 0
-		if tenue and (not enPartie() or tenue == "sprint" and (immobile >= 3 or (joueur:GetAttribute("Endurance") or 100) <= 0)) then
+		local souffle = joueur:GetAttribute("Endurance") or 100
+		if tenue and not enPartie() then
 			tenue = nil
 			majAllure()
+		elseif tenue and vide and souffle >= 40 then
+			vide = false
+			majAllure()
 		end
+		vide = tenue ~= nil and (vide or souffle <= 0)
 	end
 end)
 -- Caché : sauter ou courir fait sortir. Un court délai, sinon la touche encore enfoncée ressort aussitôt.
@@ -1630,7 +1636,7 @@ courir.Pressed:Connect(sortirCachette)
 courir.StateChanged:Connect(function()
 	if role() ~= "intrus" then
 		return
-	elseif UI.bascule then
+	elseif courseLibre() then
 		if not courir:GetState() then
 			return
 		end
@@ -2102,15 +2108,15 @@ function EFFETS.roulette(d, passe)
 		local f, g = cadre(fenetre, { AnchorPoint = Vector2.new(s, 0), Position = UDim2.fromScale(s, 0), Size = UDim2.fromScale(0.3, 1), BackgroundColor3 = Color3.new(), ZIndex = 4 }), Instance.new("UIGradient")
 		g.Transparency, g.Rotation, g.Parent = NumberSequence.new(0, 1), s * 180, f
 	end
-	local t0, duree, passe = os.clock(), n > 1 and 3.4 or 1.6, -1
+	local t0, duree, cran = os.clock(), n > 1 and 3.4 or 1.6, -1
 	local arret = (but_ - 0.5) * L - L / 2 + 5 + (L - 10) / 2
 	local depart = arret - (n > 1 and but_ - 2 or 5) * L
 	repeat
 		local u = math.min((os.clock() - t0) / duree, 1)
 		local x = depart + (arret - depart) * (1 - (1 - u) ^ 4)
 		bande.Position = UDim2.fromOffset(-x, 0)
-		if x // L ~= passe then
-			passe = x // L
+		if x // L ~= cran then
+			cran = x // L
 			son(SONS.clic, 0.25, 0.7 + 0.5 * (1 - u))
 		end
 		task.wait()
@@ -2131,7 +2137,7 @@ function EFFETS.roulette(d, passe)
 	task.wait(0.9)
 	toile:Destroy()
 end
-function EFFETS.role(nom, objectif, d)
+function EFFETS.role(_, _, d) -- la roulette, la transformation, puis la rue : ni carton, ni nom de lieu (demande du créateur)
 	voile.BackgroundTransparency, noirSeul.BackgroundTransparency = 1, 0
 	local passe = UI.passable()
 	local ok, erreur = pcall(function()
@@ -2155,18 +2161,8 @@ function EFFETS.role(nom, objectif, d)
 	passe.finir()
 	noirSeul:ClearAllChildren()
 	noirSeul.BackgroundTransparency = 0
-	local moi = role() == "proprio"
-	local lieu = UI.graver(texte(noirSeul, nom, UDim2.fromScale(0.8, 0.1), UDim2.fromScale(0.1, 0.42), 58, UI.P.TEXTE), 0)
-	local quoi = texte(noirSeul, objectif, UDim2.fromScale(0.7, 0.07), UDim2.fromScale(0.15, 0.53), 22, moi and UI.P.ROUGE or UI.P.DOUX, UI.CORPS)
-	quoi.TextWrapped = true
-	task.wait(1.3)
-	animer(noirSeul, 1.1, { BackgroundTransparency = 1 })
-	task.wait(0.8)
-	for _, t in { lieu, quoi } do
-		animer(t, 0.6, { TextTransparency = 1 })
-	end
-	task.wait(0.7)
-	noirSeul:ClearAllChildren()
+	action:FireServer("arrive")
+	animer(noirSeul, 0.9, { BackgroundTransparency = 1 })
 end
 -- Le cerf entend un craquement du côté du bruit, le même pour un vrai raton et pour un leurre.
 local prochaineOreille = 0

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "100.1 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "101 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -56,7 +56,7 @@ local CONFIG = {
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
 		reception = { ambiante = Color3.fromRGB(22, 19, 22), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
 		cloitre = { ambiante = Color3.fromRGB(18, 22, 34), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
-		bassins = { ambiante = Color3.fromRGB(17, 21, 20), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(46, 54, 50) } },
+		bassins = { ambiante = Color3.fromRGB(44, 52, 49), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(46, 54, 50) } },
 		hotel = { ambiante = Color3.fromRGB(22, 18, 14), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(16, 11, 8) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
@@ -95,7 +95,7 @@ local CONFIG = {
 	Lampes = {
 		manoir = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 },
 		chateau = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 }, backrooms = { vive = 2, une = 1, reste = 0.06, force = 0.58, portee = 0.85 },
-		bassins = { vive = 3, une = 1, reste = 0.04, force = 0.36, portee = 0.85 }, -- tout y est blanc : la moindre lampe y éclaire le double,
+		bassins = { vive = 2, une = 1, reste = 0.08, force = 0.7, portee = 0.95 }, -- carrelage blanc : le lieu le plus clair, demande du créateur (apercus/lumiere-100.jpg),
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
@@ -110,6 +110,7 @@ local CONFIG = {
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
 	DelaiProprio = 12, -- l'avance des ratons : il ne bouge pas avant
+	Intro = 8, -- secondes de roulette et de transformation : personne ne bouge, et rien n'est pris sur l'avance ni sur la durée
 	Cafe = 5, -- le café noir (boutique) le fait partir plus tôt
 	VitesseHub = 16,
 	VitesseIntrus = { marche = 14, sprint = 22 }, -- marcher : presque muet ; courir : il t'entend de loin
@@ -333,6 +334,7 @@ local CONFIG = {
 	TempsMort = 9, -- secondes pour se réanimer ; après, on continue en fantôme
 	-- L'aide des premières parties : chaque phrase sort une seule fois par compte, quand la situation arrive (P.conseiller, dans Partie).
 	-- Entre accolades, une touche : le HUD écrit celle du clavier, de la manette ou du téléphone.
+	Conseils = false, -- les phrases jaunes des premières parties : retirées (demande du créateur, 28 décembre 2026)
 	Aides = {
 		sac = "Pris, tu laisses tomber la moitié de tes pièces.",
 		proche = "Il est tout près. Courir s'entend, marcher presque pas.",
@@ -1894,7 +1896,6 @@ Boule|Bomb
 Lancer|Throw
 Trop lourd, tout craque|Too heavy, everything creaks
 Tu brilles, il te voit !|You glow, it sees you!
-La peur te donne des ailes|Fear gives you wings
 {a}, ${b}, {n} places|{a}, ${b}, {n} slots
 Dans les pattes : {a}, ${b}|In your paws: {a}, ${b}
 Avec un ami : +{n} % de pièces.|With a friend: +{n}% coins.

@@ -35,7 +35,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | Voleur | | Chasseur | |
 |---|---|---|---|
 | Marcher | Presque silencieux | Toucher | Prend tout de suite |
-| Maj | Courir : on t'entend de loin | E | Ouvrir, fouiller |
+| Maj (au doigt : un appui, sans garder) | Courir : on t'entend de loin | E | Ouvrir, fouiller |
 | Saut, puis Saut en l'air | Plonger : passer sous son bras (coûte du souffle) | 1 | Flair : traces fraîches, et les voleurs proches brillent |
 | Passer sur une pièce | La ramasser |
 | E | Se cacher, fouiller, ouvrir | 2 | Charge (gare aux murs) |
@@ -148,7 +148,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de plus à tenir, courant qui saute, chasseur à l'oreille fine, pièges mortels, maison vidée, chasseur pressé). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs a fait moins de trois parties. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
 
-**Aide des premières parties** : une phrase à droite de l'écran (sous le temps, sur téléphone) quand la situation arrive, avec la touche de l'appareil. Chacune sort une seule fois par compte. Textes : `Aides` et `Touches` ; déclencheurs : `P.conseiller` dans `Partie.luau`.
+**Aide des premières parties** : coupée (`Conseils = false` dans `Config.luau`), demande du créateur.
 
 **Roue** : au hall, B maintenu (croix bas à la manette, la note en haut à droite sur téléphone) ouvre les emotes possédées. B bref rejoue la dernière. Rien de cela en partie pour les voleurs.
 
@@ -181,8 +181,8 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 ## Règles
 - **Le but** : tenir jusqu'à 0:00. **La durée dépend du nombre de joueurs** : 2 min seul, puis 2 min 30, 3 min, 3 min 30 et 4 min à cinq (`Durees`). À 0:00, le jour se lève et chacun garde ce qu'il a en poche. Tout le monde pris avant : le chasseur gagne.
 - **Peu de joueurs** : à un ou deux voleurs, l'ordinateur ajoute des copains pour être trois (Gus, Nono, Zouzou…). Ils ramassent des pièces, fuient, crient, et se font prendre : ils occupent le chasseur. Seul, on peut aussi être le chasseur, contre trois d'entre eux. À deux vrais joueurs face à face, le voleur a une vie de plus (`ReleveSeul`). Réglages : `Complices` ; `bande = 0` les retire.
-- **Le tirage** ([images](apercus/peur-97.jpg)) : au début de la partie, les têtes des joueurs défilent avec leur vraie chance d'être le chasseur (`Partie.tirage`, `EFFETS.roulette`), puis l'élu se tord et devient la bête, au fond d'un couloir (`UI.mue`).
-- **Le départ** : les voleurs ont 12 s d'avance (`DelaiProprio`), affichées à l'écran ; puis il crie, et il chasse.
+- **Le tirage** ([images](apercus/peur-97.jpg)) : au début de la partie, les têtes des joueurs défilent avec leur vraie chance d'être le chasseur (`Partie.tirage`, `EFFETS.roulette`), puis l'élu se tord et devient la bête, au fond d'un couloir (`UI.mue`). Huit secondes (`Intro`), pendant lesquelles personne ne bouge.
+- **Le départ** : dans la rue, devant le portail ; les voleurs ont 12 s d'avance (`DelaiProprio`) ; puis il crie, et il chasse.
 - **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le voleur le plus proche, sauf s'il est caché (`Flaire`).
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.

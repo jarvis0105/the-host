@@ -1810,6 +1810,37 @@ return function(o)
 
 	local LIMITE = CONFIG.large(V(0, 0, -85)).Z -- la palissade du fond, fermée d'un bout à l'autre
 	P.depart = V(0, 0, 83) -- la rue, devant le portail
+	-- L'arrivée : ancré jusqu'à ce que son écran s'ouvre (« arrive »). Sinon l'appareil du joueur renvoyait parfois son ancienne place, et il restait côté hall, de l'autre côté de la route, derrière le mur invisible.
+	function P.poser(joueur, cf, attente)
+		local h, e = racine(joueur), etat[joueur]
+		if not h or not e or type(joueur) == "table" then
+			return
+		end
+		h.Anchored, h.AssemblyLinearVelocity = true, Vector3.zero
+		o.teleporter(joueur, cf)
+		joueur:SetAttribute("Depose", nil) -- le retour au hall d'avant ne doit pas le relâcher
+		local jeton = {}
+		e.pose = jeton
+		task.spawn(function()
+			pcall(function()
+				joueur:RequestStreamAroundAsync(cf.Position, 3)
+			end)
+		end)
+		task.delay(attente, function()
+			if e.pose == jeton then
+				P.arriver(joueur)
+			end
+		end)
+	end
+	function P.arriver(joueur)
+		local h, e = racine(joueur), etat[joueur]
+		if e and e.pose then
+			e.pose = nil
+			if h and not e.cache then
+				h.Anchored = false
+			end
+		end
+	end
 	function P.decharge(maison)
 		rendre()
 		LIEUX.interieur(maison, o.bloc)
@@ -2400,7 +2431,7 @@ return function(o)
 	-- Le départ : il laisse quelques secondes aux ratons, il crie, et la chasse commence.
 	function P.debuter(m)
 		local c = m.proprio
-		local delai = CONFIG.DelaiProprio - (typeof(c) == "Instance" and o.consommer(c, "cafe") and CONFIG.Cafe or 0) - (P.contrat.avance or 0)
+		local delai = CONFIG.DelaiProprio + CONFIG.Intro - (typeof(c) == "Instance" and o.consommer(c, "cafe") and CONFIG.Cafe or 0) - (P.contrat.avance or 0)
 		m.reveil, m.prochaineFrappe = os.clock() + delai, os.clock() + delai
 		c:SetAttribute("Reveil", workspace:GetServerTimeNow() + delai)
 		tableau:SetAttribute("Lache", workspace:GetServerTimeNow() + delai)
@@ -3206,6 +3237,11 @@ return function(o)
 			joueur.Character:PivotTo(joueur.Character:GetPivot() - (h.Position - e.sur.Position))
 			return false
 		end
+		local p = h.Position
+		if p.Z > 97 or p.Z < LIMITE - 14 or math.abs(p.X) > 160 or p.Y < -60 then -- hors de la carte : on ne laisse personne dehors
+			P.poser(joueur, CFrame.lookAlong(P.depart + V(0, 3.4, 0), -Vector3.zAxis), 1)
+			return false
+		end
 		e.credit, e.sur = permis - fait, h.CFrame
 		return true
 	end
@@ -3376,7 +3412,7 @@ return function(o)
 	end
 	function P.conseiller(j, m, s, d) -- d : distance au chasseur
 		local e, t = etat[j], os.clock()
-		if type(j) == "table" or not (e and e.chargeOk and e.aides) or t < m.debut + 6 then
+		if not CONFIG.Conseils or type(j) == "table" or not (e and e.chargeOk and e.aides) or t < m.debut + 6 then
 			return
 		elseif s == "chasseur" then
 			aider(j, "cadran", t > m.reveil + 10)

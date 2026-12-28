@@ -2257,7 +2257,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				end
 				local but = Vector3.new(0, 4.6, 55)
 				if not pas.vide then
-					but = SCENE:PointToObjectSpace(regard())
+					but = SCENE:PointToObjectSpace((regard()))
 					but = Vector3.new(0, oeil.Y + (but.Y - oeil.Y) * 0.72, but.Z)
 				end
 				but = pas.vue or but

@@ -2973,6 +2973,9 @@ do
 		plongeon = function(joueur)
 			Partie.plonger(joueur)
 		end,
+		arrive = function(joueur)
+			Partie.arriver(joueur)
+		end,
 		hanter = function(joueur)
 			Partie.hanter(joueur)
 		end,
@@ -3801,7 +3804,7 @@ local function jouerManche(joueurs, rng, maison)
 		pause = 0, -- laisse finir le dernier jumpscare avant le bilan
 	}
 	manche.lieu, manche.diff = Partie.lieu, Partie.diff
-	manche.fin = os.clock() + manche.diff.duree
+	manche.fin = os.clock() + manche.diff.duree + CONFIG.Intro
 	tableau:SetAttribute("Lieu", manche.lieu) -- avant le reste : les écrans y lisent qui chasse
 	tableau:SetAttribute("EnManche", true)
 	tableau:SetAttribute("Alarme", nil)
@@ -3819,6 +3822,7 @@ local function jouerManche(joueurs, rng, maison)
 	for k, j in bande do
 		manche.intrus[j] = "actif"
 		placer(j, CFrame.lookAlong(V((k - (#bande + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis))
+		Partie.poser(j, CFrame.lookAlong(V((k - (#bande + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis), CONFIG.Intro + 3)
 		etat[j].endurance, etat[j].prochainBruit, etat[j].bouge = 100, 0, false
 		etat[j].energie, etat[j].chaussettes = consommer(j, "energie"), consommer(j, "chaussettes")
 		habiller(j, "intrus")

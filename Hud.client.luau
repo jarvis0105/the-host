@@ -108,22 +108,16 @@ local function montrerObjectif() -- huit secondes ; elle reste pour un raton au 
 	bond(objectif, 1.06)
 end
 local etape -- le texte de la consigne
-local conseil, conseilFin = nil, 0 -- l'aide des premières parties, écrite à la place de la consigne
 local function tailleObjectif() -- une ligne si elle tient, sinon deux
 	local tactile = UserInputService.PreferredInput == Enum.PreferredInput.Touch
-	local long = conseil -- une aide
-	objectif.Size = long and UDim2.fromOffset(tactile and 430 or 300, tactile and 66 or 112) or UDim2.fromOffset(tactile and 480 or 300, (tactile and #etape.Text < 48 or #etape.Text < 28) and 40 or 62)
-	etape.TextColor3 = long and H.JAUNE or BLANC
+	objectif.Size = UDim2.fromOffset(tactile and 480 or 300, (tactile and #etape.Text < 48 or #etape.Text < 28) and 40 or 62)
 	etape.TextXAlignment = tactile and Enum.TextXAlignment.Center or Enum.TextXAlignment.Left
 end
 etape = mot(objectif, "", UDim2.fromOffset(212, 46), UDim2.fromOffset(12, 7), 20, BLANC)
 etape.TextYAlignment = Enum.TextYAlignment.Top
 etape.TextWrapped = true
 local function majEtape()
-	if joueur:GetAttribute("Consigne") then -- le serveur a quelque chose à dire : ça passe avant l'aide
-		conseil = nil
-	end
-	local t, alarme = conseil or joueur:GetAttribute("Consigne"), tableau:GetAttribute("Alarme")
+	local t, alarme = joueur:GetAttribute("Consigne"), tableau:GetAttribute("Alarme")
 	if not t and estCerf() then
 		t = alarme and "Ça se termine : tu les sens. Prends-les tous" or "Attrape-les tous avant 0:00"
 	end
@@ -158,7 +152,7 @@ function EFFETS.alerte(contenu, couleur, duree)
 	jeton += 1
 	local ici = jeton
 	alerteTexte.Text, alerte.Visible = contenu, true
-	teinter(alerteBande, couleur.R > 0.6 and couleur.G < 0.45 and H.ROUGE or couleur.R > 0.8 and couleur.B < 0.5 and H.JAUNE or couleur.G > couleur.R + 0.15 and Color3.fromRGB(126, 206, 134) or BLANC)
+	teinter(alerteBande, couleur.R > 0.6 and couleur.G < 0.45 and H.ROUGE or couleur.G > couleur.R + 0.15 and Color3.fromRGB(126, 206, 134) or BLANC)
 	fondre(alerteBande, 0.05, 0) -- un tween, pas une affectation : il annule l'effacement en cours
 	bond(alerte, 1.2)
 	task.wait(duree)
@@ -169,16 +163,6 @@ function EFFETS.alerte(contenu, couleur, duree)
 			alerte.Visible = false
 		end
 	end
-end
-
-function EFFETS.aide(id) -- {touche} devient celle de l'appareil en main
-	local prefere = UserInputService.PreferredInput
-	local n = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
-	conseil, conseilFin = CONFIG.Aides[id]:gsub("{(%w+)}", function(nom)
-		return CONFIG.Touches[nom][n]
-	end), os.clock() + 10
-	majEtape()
-	objectifFin = conseilFin
 end
 
 local AMBRE = H.JAUNE:Lerp(H.ROUGE, 0.3)
@@ -284,21 +268,30 @@ au("Projectile", majMain)
 local marche = groupe(raton, UDim2.fromOffset(300, 40), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1))
 local pasBande, pasTexte = bande(marche, "", 17, UDim2.new(0.5, 0, 0, -32), Vector2.new(0.5, 0))
 local souffle, souffleFond = jauge(marche, 240, 3, UDim2.fromOffset(150, 34), CENTRE, BLANC)
-au("Endurance", function()
-	local e = joueur:GetAttribute("Endurance") or 100
-	local plein = e >= 99.5
-	souffle.Size, souffle.BackgroundColor3 = UDim2.fromScale(e / 100, 1), e < 25 and H.ROUGE or BLANC
-	souffle.BackgroundTransparency = plein and 1 or 0.08
-	souffleFond.BackgroundColor3, souffleFond.BackgroundTransparency = BLANC, plein and 1 or 0.78
-end)
+souffle.AnchorPoint, souffle.Position, souffleFond.BackgroundColor3 = CENTRE, UDim2.fromScale(0.5, 0.5), BLANC -- elle se vide par les deux bouts
+do -- le serveur compte par paliers ; à l'écran, la ligne glisse, rougit et s'efface peu à peu
+	local niveau, vu, pleinA = 100, 0, -9
+	function H.souffler(dt)
+		local but_ = joueur:GetAttribute("Endurance") or 100
+		niveau += (but_ - niveau) * (1 - math.exp(-dt * 5))
+		if niveau < 99 then
+			pleinA = os.clock()
+		end
+		vu += ((os.clock() - pleinA < 0.5 and 1 or 0) - vu) * (1 - math.exp(-dt * 6))
+		local vide = math.clamp((45 - niveau) / 35, 0, 1) -- blanche, puis de plus en plus rouge
+		local bat = vide > 0.6 and UI.secousses and 0.18 * (0.5 + 0.5 * math.sin(os.clock() * 7)) or 0
+		souffle.Size, souffle.BackgroundColor3 = UDim2.fromScale(niveau / 100, 1), BLANC:Lerp(H.ROUGE, vide * vide * (3 - 2 * vide))
+		souffle.BackgroundTransparency, souffleFond.BackgroundTransparency = 1 - vu * (0.92 - bat), 1 - vu * 0.2
+	end
+	RunService.Heartbeat:Connect(H.souffler)
+end
 local function majPas()
-	local vu, fuite, blesse = joueur:GetAttribute("Revele"), joueur:GetAttribute("Fuite"), (joueur:GetAttribute("Vie") or CONFIG.Vies) < CONFIG.Vies and joueur:GetAttribute("Statut") == "actif"
-	pasTexte.Text = vu and "Tu brilles, il te voit !" or fuite and "La peur te donne des ailes" or blesse and "Blessé : au prochain piège, tu es pris" or "" -- courir s'entend, mais seulement s'il est à portée : ne jamais l'affirmer
-	teinter(pasBande, not vu and fuite and H.JAUNE or (vu or blesse) and H.ROUGE or BLANC)
+	local vu, blesse = joueur:GetAttribute("Revele"), (joueur:GetAttribute("Vie") or CONFIG.Vies) < CONFIG.Vies and joueur:GetAttribute("Statut") == "actif"
+	pasTexte.Text = vu and "Tu brilles, il te voit !" or blesse and "Blessé : au prochain piège, tu es pris" or "" -- courir s'entend, mais seulement s'il est à portée : ne jamais l'affirmer
+	teinter(pasBande, (vu or blesse) and H.ROUGE or BLANC)
 end
 au("Allure", majPas)
 au("Revele", majPas)
-au("Fuite", majPas)
 au("Vie", majPas)
 
 -- La poche : une pièce, et combien on en a. Elle gonfle à chaque ramassage.
@@ -967,10 +960,6 @@ RunService.Heartbeat:Connect(function()
 		for _, c in toutes do
 			fondre(c.nomBande, legende and 0.1 or 1.2, legende and 0 or 1)
 		end
-	end
-	if conseil and os.clock() > conseilFin then
-		conseil = nil
-		majEtape()
 	end
 	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin
 	if raton.Enabled and h then
