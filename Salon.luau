@@ -1328,7 +1328,7 @@ return function(o)
 		vierge(b, couleur, motif, maison, o)
 		maison.eaux = {} -- la nappe qui monte pendant la partie (S.deriver) ; au repos, sous le carrelage
 		for _, q in { { -41.3, -14.2, -55, 55 }, { -6.2, 41.3, -55, 55 }, { -14.2, -6.2, -55, -24 }, { -14.2, -6.2, -10.5, 55 } } do -- pas au-dessus de l'escalier de la cave
-			local nappe = b(V(q[2] - q[1], 0.1, q[4] - q[3]), V((q[1] + q[2]) / 2, 0.9, (q[3] + q[4]) / 2), C(126, 196, 184), M.Glass, false, false, nil, "Nappe")
+			local nappe = b(V(q[2] - q[1], 0.1, q[4] - q[3]), V((q[1] + q[2]) / 2, 0.9, (q[3] + q[4]) / 2), C(36, 68, 70), M.Glass, false, false, nil, "Nappe")
 			nappe.Transparency, nappe.Reflectance, nappe.CastShadow, nappe.CanQuery = 1, 0.14, false, false
 			table.insert(maison.eaux, { nappe, nappe.Position })
 		end
@@ -1753,7 +1753,7 @@ return function(o)
 	local CLES = { Cuisiniere = "cuisine", MachineLaver = "buanderie", Baignoire = "bain", Buffet = "repas", Lit = "chambre", CoffreFort = "bureau" } -- le meuble qui trahit la pièce
 	-- { matière, couleur, motif, sa couleur, taille du motif, transparence }. `plein` : du sol au plafond, sans lambris.
 	-- Un seul carrelage par maison, dans les pièces d'eau ; partout ailleurs, le sol et les murs du lieu.
-	local CARREAUX = { sol = { M.Marble, C(148, 138, 122), "damier", C(44, 42, 42), 7, 0.1 }, mur = { M.CeramicTiles, C(150, 144, 126) }, plein = true }
+	local CARREAUX = { sol = { M.Marble, C(82, 78, 72), "damier", C(48, 46, 45), 7, 0.3 }, mur = { M.CeramicTiles, C(150, 144, 126) }, plein = true }
 	local FINITIONS = { manoir = { cuisine = { sol = CARREAUX.sol }, bain = CARREAUX, buanderie = { sol = CARREAUX.sol } }, chateau = {} }
 	-- { place au sol (long, large), f, écart au milieu de la pièce quand un lustre y pend }. f(cf, bloc, objet, id, flamme) : cf au sol. `bloc` : un cube solide ; `objet` : ce qui prend sa place une fois les lots arrivés.
 	local BOIS, FER, TOILE = C(66, 44, 32), C(40, 38, 40), C(186, 178, 158)
@@ -2383,7 +2383,7 @@ return function(o)
 			{ "sarcophage", -18.5, 15.5, 4, 1, V(4.6, 3.4, 8) }, { "sarcophage", -10, 15.5, -5, 1, V(4.6, 3.4, 8) }, { "sarcophage", -1.6, 15.8, 3, 1, V(4.6, 3.4, 8) }, { "ossuaire", -17.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 8.4, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 9.4, 20.8, 180, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27, 20.8, 180, 0.95, V(6.4, 8, 1.8) }, { "sarcophage", 18.2, 13, 90, 1, V(4.6, 3.4, 8) },
 			{ "tombe_croix", 20, -26.4, -40, 0.9, V(2.4, 4.4, 1.4) }, { "pleureuse", 29.6, 10.4, -90, 0.95, V(3.4, 7, 3.4) },
 		}, bougies = { V(-14.2, 0, 19), V(-5.8, 0, 19), V(-22, 0, 1), V(12.6, 0, -4.4), V(18, 0, -26.6), V(-3.2, 0, -48), V(3.2, 0, -34) } },
-		backrooms = { mur = { C(206, 222, 216), M.CeramicTiles }, sol = { C(176, 206, 200), M.CeramicTiles }, vide = true, eau = true, objets = { -- les bassins
+		backrooms = { mur = { C(118, 130, 126), M.CeramicTiles }, sol = { C(84, 98, 96), M.CeramicTiles }, vide = true, eau = true, objets = { -- les bassins
 			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
 		} },
 		-- Les Backrooms ont un sous-sol par version ; sans entrée à leur nom, les bassins ci-dessus.
@@ -2874,9 +2874,9 @@ return function(o)
 	---------------------------------------------------------------- Les Backrooms, en vraies mesures : une salle de 126 studs sur 168, douze de haut (x -63 à 63, z -112 à 56 ; le sol est à 1, le plafond à 13)
 	-- Ce qui sert (portes, trous, cachettes, tiroirs, escalier de la cave) est déjà en place : on bâtit autour. Trois niveaux, un seul sujet chacun.
 	local NIVEAUX = {
-		dedale = { mur = { C(196, 184, 118), M.Plaster }, sol = { C(142, 132, 82), M.Carpet }, plafond = { C(54, 52, 32), M.SmoothPlastic }, bas = { C(122, 108, 62), M.Wood }, papier = { "131310841128645", C(168, 154, 88), 5, 0.72 }, tapis = { "17612497253", C(96, 84, 44), 40, 0.7 } },
-		bassins = { mur = { C(222, 228, 220), M.CeramicTiles }, sol = { C(214, 220, 212), M.CeramicTiles }, plafond = { C(196, 206, 198), M.CeramicTiles }, bas = { C(150, 186, 176), M.CeramicTiles } },
-		hotel = { mur = { C(204, 186, 146), M.Plaster }, sol = { C(150, 24, 30), M.Carpet }, plafond = { C(150, 134, 108), M.Plaster }, bas = { C(92, 58, 34), M.Wood }, papier = { "131310841128645", C(172, 146, 100), 7, 0.66 }, tapis = { "96947613328020", C(92, 10, 18), 7, 0.62 } },
+		dedale = { mur = { C(150, 142, 104), M.Plaster }, sol = { C(96, 90, 66), M.Carpet }, plafond = { C(42, 41, 32), M.SmoothPlastic }, bas = { C(78, 68, 46), M.Wood }, papier = { "131310841128645", C(120, 112, 74), 5, 0.62 }, tapis = { "17612497253", C(62, 56, 38), 40, 0.6 } },
+		bassins = { mur = { C(126, 137, 132), M.CeramicTiles }, sol = { C(112, 121, 116), M.CeramicTiles }, plafond = { C(84, 94, 91), M.CeramicTiles }, bas = { C(52, 74, 73), M.CeramicTiles } },
+		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(62, 20, 23), M.Carpet }, plafond = { C(92, 84, 70), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(34, 9, 12), 7, 0.5 } },
 	}
 	function S.niveau(maison, o)
 		local d, plan, rng = maison.dossier, maison.plan, Random.new()
@@ -2981,8 +2981,8 @@ return function(o)
 			imprimer(b(enX and V(l, h, 1.4) or V(1.4, h, l), V(x, 1 + h / 2, z), T.mur, true, "Cloison"))
 			b(enX and V(l + 0.24, 0.9, 1.7) or V(1.7, 0.9, l + 0.24), V(x, 1.45, z), T.bas, false)
 			if plan == "hotel" then -- un soubassement de bois sombre, et sa cimaise
-				b(enX and V(l + 0.1, 2.9, 1.52) or V(1.52, 2.9, l + 0.1), V(x, 3.2, z), { C(60, 33, 22), M.Wood }, false)
-				b(enX and V(l + 0.2, 0.24, 1.76) or V(1.76, 0.24, l + 0.2), V(x, 4.76, z), { C(96, 58, 34), M.Wood }, false)
+				b(enX and V(l + 0.1, 2.9, 1.52) or V(1.52, 2.9, l + 0.1), V(x, 3.2, z), { C(44, 27, 20), M.Wood }, false)
+				b(enX and V(l + 0.2, 0.24, 1.76) or V(1.76, 0.24, l + 0.2), V(x, 4.76, z), { C(66, 42, 27), M.Wood }, false)
 			end
 			if h < 12 then
 				b(enX and V(l + 0.3, 0.3, 1.9) or V(1.9, 0.3, l + 0.3), V(x, 1.1 + h, z), { C(112, 66, 34), M.Wood }, true)
@@ -3090,19 +3090,19 @@ return function(o)
 				end
 			end
 			for k = 0, 12 do -- la trame du faux plafond, à peine visible
-				b(V(125, 0.08, 0.16), V(0, 12.95, -112 + k * 14), { C(36, 35, 22), M.SmoothPlastic }, false)
+				b(V(125, 0.08, 0.16), V(0, 12.95, -112 + k * 14), { C(28, 28, 22), M.SmoothPlastic }, false)
 			end
 		elseif plan == "bassins" then
 			-- Les piscines : à l'est, un long bassin sous une enfilade d'arches ; à l'ouest, un bassin carré sous d'énormes tambours pendus au plafond. Une promenade entre les deux.
-			local BLANC, FOND, EAU, FER = T.mur, { C(92, 158, 148), M.CeramicTiles }, { C(134, 204, 190), M.Glass }, { C(28, 32, 32), M.Metal }
-			local LUEUR = C(214, 240, 228)
+			local BLANC, FOND, EAU, FER = T.mur, { C(30, 54, 55), M.CeramicTiles }, { C(34, 66, 68), M.Glass }, { C(28, 32, 32), M.Metal }
+			local LUEUR = C(188, 212, 204)
 			maison.bassins = {}
 			local function bassin(x1, x2, z1, z2)
 				table.insert(maison.bassins, { x1, x2, z1, z2 }) -- l'eau ralentit et efface les traces (Partie.luau)
 				local x, z, l, p = (x1 + x2) / 2, (z1 + z2) / 2, x2 - x1, z2 - z1
 				b(V(l, 0.08, p), V(x, 1.05, z), FOND, false).CastShadow = false
 				local eau = b(V(l, 0.1, p), V(x, 1.62, z), EAU, false, "Eau")
-				eau.Transparency, eau.Reflectance, eau.CastShadow = 0.38, 0.16, false
+				eau.Transparency, eau.Reflectance, eau.CastShadow = 0.26, 0.24, false
 				for _, s in { -1, 1 } do -- la margelle : on l'enjambe. Sa ligne d'eau, plus sombre
 					b(V(l + 4.8, 0.75, 2.4), V(x, 1.375, z + s * (p / 2 + 1.2)), BLANC, true)
 					b(V(2.4, 0.75, p), V(x + s * (l / 2 + 1.2), 1.375, z), BLANC, true)
@@ -3240,7 +3240,7 @@ return function(o)
 			end
 			for i = -3, 3 do -- le hall de l'ascenseur, en damier
 				for j = 0, 2 do
-					b(V(6, 0.06, 6), V(i * 6, 1.04, 39.5 + j * 6), { (i + j) % 2 == 0 and C(38, 30, 26) or C(176, 158, 124), M.Marble }, false).CastShadow = false
+					b(V(6, 0.06, 6), V(i * 6, 1.04, 39.5 + j * 6), { (i + j) % 2 == 0 and C(36, 31, 28) or C(72, 63, 52), M.Marble }, false).CastShadow = false
 				end
 			end
 			if libre(16.5, 54.8, 9, 0.6, 0) then

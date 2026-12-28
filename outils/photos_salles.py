@@ -2,7 +2,11 @@
 # D'abord : DEHORS=1 INFOS=1 MEUBLES=1 PLAN=nef node lieux.mjs chateau > plan_nef.txt. ESSAI=3 : trois photos seulement.
 import sys,json,os,math,random
 plan=sys.argv[1];LIEU={'sejour':'manoir','bibliotheque':'manoir','reception':'manoir','nef':'chateau','cloitre':'chateau','colonnes':'chateau'}.get(plan,'backrooms')
-json.dump({"taille":[640,400],"ambiante":.34 if LIEU!='backrooms' else .3,"lustres":1.4,"expo":1.15,"ciel":[[.05,.07,.16],[.015,.02,.05]],"fichiers":['dehors_%s.json'%plan],"oeil":[0,6,80],"vise":[0,6,40],"focale":16,"torche":[180,160,1]},open('scene_s_%s.json'%plan,'w'))
+import re
+AMB=re.search(r'\t%s = \{ ambiante = Color3.fromRGB\((\d+), (\d+), (\d+)\).*?brume = \{ (\d+), (\d+), Color3.fromRGB\((\d+), (\d+), (\d+)\)'%{'dedale':'backrooms'}.get(plan,plan),open('../Config.luau',encoding='utf-8').read()) # la pénombre et la brume du jeu (Ambiances)
+AMB=[int(x) for x in AMB.groups()];CLAIR=1 if os.environ.get('SIGNATURE') else 2.6 # les petites photos restent un peu plus claires : elles montrent le contenu
+PENO=max(.03,sum(AMB[:3])/765*1.5*CLAIR);BRUME=[AMB[3]*CLAIR,AMB[4]*CLAIR,[(x/255)**2.2*2.4 for x in AMB[5:]]]
+json.dump({"taille":[640,400],"brume":BRUME,"ambiante":PENO,"lustres":1.4,"expo":1.15,"ciel":[[.05,.07,.16],[.015,.02,.05]],"fichiers":['dehors_%s.json'%plan],"oeil":[0,6,80],"vise":[0,6,40],"focale":16,"torche":[180,160,1]},open('scene_s_%s.json'%plan,'w'))
 sys.argv=['x','scene_s_%s.json'%plan,'/tmp/s_%s.png'%plan,'1','10'];exec(open('affiche.py',encoding='utf-8').read().split("if __name__=='__main__':bpy.ops")[0])
 S.render.threads_mode='FIXED';S.render.threads=int(os.environ.get('FILS','1'));S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=90;S.render.use_persistent_data=True
 R3=K.to_3x3();dg=bpy.context.evaluated_depsgraph_get();torche=next((o for o in bpy.data.objects if o.type=='LIGHT' and o.data.type=='SPOT' and o.name.split('.')[0]=='t'),None);rnd=random.Random(3)
@@ -66,7 +70,7 @@ if R_:
     if A:sortie=sortie[:k]
     photo(sortie[k-1]['nom'],*DEHORS_,k);V=[v for v in V if A and v[5]<0]
 elif not A and not os.environ.get('NOMS') and not os.environ.get('SIGNATURE'):photo('La façade',(-14,7,102),(1,13,57))
-# SIGNATURE=1 : seulement la grande salle de cette architecture, à des places choisies (ecrans/signe_<plan>_<n>.jpg, signe_<plan>.json). PENOMBRE=.1 : la part de lumière égale partout.
+# SIGNATURE=1 : seulement la grande salle de cette architecture, à des places choisies (ecrans/signe_<plan>_<n>.jpg, signe_<plan>.json). La pénombre et la brume viennent de Config.luau.
 SIGNE=dict(sejour=[('Les deux salons et le foyer',(24,6.6,-52),(46,3.5,-22)),("Le foyer, vu de l'autre salon",(48.5,6.4,3),(41,3,-28)),('Le coin du télescope',(44,6,-52),(32,3.6,-66)),('La longue vue, du sud au nord',(24,6.4,11),(46,3,-66))],
  bibliotheque=[('La table de lecture',(44,6.4,-52),(30,3.4,-66)),('Une allée entre les rayons',(16,6,-43),(20,4.5,6)),("Par-dessus un rayon bas",(6,7,-12),(40,4,-20)),('Le coin du lecteur',(46,6,-54),(60,3,-68))],
  reception=[("L'allée d'honneur",(20,6.4,-24.5),(60,4,-24.5)),("L'accueil",(47,6,-27),(62,4,-23)),('La table du nord',(28,6.4,-30),(46,3,-46)),('La table du sud, le long du mur',(60,6.2,8),(36,3,-10))],
@@ -90,10 +94,7 @@ if os.environ.get('SIGNATURE'):
             if str(x.get('txt') or '').isdigit() and len(x['txt'])==3:
                 v_=(x['r'][2],0,x['r'][8]);l_=(v_[2],0,-v_[0]);e=(x['p'][0]+v_[0]*6+l_[0]*9,6,x['p'][2]+v_[2]*6+l_[2]*9);d_=mu.Vector((x['p'][0]-e[0],-.6,x['p'][2]-e[2])).normalized()
                 if tir(e,d_,30)[0]>8.5 and tir(e,(0,-1,0),9)[0]>4:SIGNE['hotel'][2]=('Les portes numérotées',e,(x['p'][0],5.2,x['p'][2]));break
-    for m in bpy.data.materials:
-        b=m.use_nodes and m.node_tree.nodes.get('Principled BSDF')
-        if b and abs(b.inputs['Emission Strength'].default_value-C['ambiante'])<1e-4:b.inputs['Emission Strength'].default_value=float(os.environ.get('PENOMBRE','.1'))
-    if torche:torche.data.energy=70
+    if torche:torche.data.energy=26
     S.cycles.samples=int(os.environ.get('GRAIN','24'));S.render.resolution_x,S.render.resolution_y=(960,600) if int(os.environ.get('GRAIN','24'))>9 else (560,350);R=[]
     for n,(nom,p,v) in enumerate(SIGNE[plan],1):
         if os.environ.get('N') and str(n) not in os.environ['N']:continue

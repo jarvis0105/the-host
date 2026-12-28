@@ -239,6 +239,35 @@ function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujou
 		end
 	end
 end
+-- Les teintes : tout ce qui n'est pas une image s'éteint. Rouges vers le bordeaux, jaunes, verts et bleus passés, bois plus sombres. Ni les néons, ni les vitres. Les images des meubles, elles, sont repeintes par outils/meubles/patine.py.
+function LIEUX.patiner(maison)
+	local seuil = maison.lieu == "backrooms" and 0.45 or 0.3 -- les Backrooms ont déjà leurs propres teintes (NIVEAUX, Salon.luau)
+	local function eteindre(c)
+		local h, s, v = c:ToHSV()
+		if seuil > 0.4 and v > 0.6 then -- portes et cadres restés jaune clair
+			return Color3.fromHSV(h, s * 0.7, v * 0.62)
+		elseif s < seuil or v < 0.1 then
+			return c
+		elseif h < 0.035 or h > 0.92 then
+			return Color3.fromHSV(0.985, s * 0.74, math.min(v * 0.66, 0.4))
+		elseif h < 0.125 then
+			return Color3.fromHSV(h, s * 0.8, v * 0.78)
+		elseif h < 0.2 then
+			return Color3.fromHSV(h, s * 0.62, v * 0.74)
+		end
+		return Color3.fromHSV(h, s * (h < 0.52 and 0.42 or 0.55), v * 0.68)
+	end
+	for n, p in maison.dossier:GetDescendants() do
+		if n % 4000 == 0 then
+			task.wait()
+		end
+		if p:IsA("BasePart") and p.Material ~= Enum.Material.Neon and p.Material ~= Enum.Material.Glass and p.Transparency < 1 then
+			p.Color = eteindre(p.Color)
+		elseif p:IsA("Texture") then
+			p.Color3 = eteindre(p.Color3)
+		end
+	end
+end
 ---------------------------------------------------------------- Meubles et façades propres à chaque lieu
 -- Chaque lieu remplace une partie des meubles du manoir par les siens, au même endroit et dans la même boîte de collision : ni le chemin du bot
 -- ni les cachettes ne bougent. LIEUX.MEUBLES[lieu][modèle] = fonction(b, r) ; b : bloc posé par son dessous, r : cylindre (axe « x », « z » ou debout).
@@ -1168,7 +1197,7 @@ local TAILLES = {
 	bureau = Vector3.new(7, 3.2, 3.5), hub_globe = Vector3.new(2.5, 4, 2.6), hub_telescope = Vector3.new(3, 5.5, 3.7), hub_gramophone = Vector3.new(2, 3, 2), table = Vector3.new(7.8, 3, 4.6), siege = Vector3.new(3.4, 8.6, 3.2),
 	candelabre = Vector3.new(3.2, 6.3, 1.4), gisant = Vector3.new(10, 4, 3.7), ratelier = Vector3.new(6.4, 8.7, 1.5), armure = Vector3.new(3.2, 6.9, 2.8), bibliotheque = Vector3.new(6.15, 9.3, 2.3), commode = Vector3.new(3.8, 3.4, 2.6),
 	lampe = Vector3.new(1.6, 6.6, 1.6), brasero = Vector3.new(2.6, 4.6, 2.6), banc_eglise = Vector3.new(9.6, 4.4, 2.4), comptoir = Vector3.new(11.6, 4.2, 3.2), poste_bureau = Vector3.new(7.4, 5.3, 3.8), chaise_bureau = Vector3.new(2.2, 4.5, 2.2),
-	plante = Vector3.new(1.7, 5, 1.7), livres_pile = Vector3.new(2.4, 1.9, 2), buffet = Vector3.new(6, 6.3, 2.4),
+	plante = Vector3.new(1.7, 5, 1.7), livres_pile = Vector3.new(2.4, 1.9, 2), lit = Vector3.new(6.7, 4, 9.9), chevet = Vector3.new(1.9, 3.1, 2), casier = Vector3.new(4.7, 9.6, 3.3), armoire = Vector3.new(5.5, 9.8, 3.8), coffre_fort = Vector3.new(3.2, 3.4, 3.2), sarcophage = Vector3.new(5.4, 3.6, 8.7), pleureuse = Vector3.new(3.4, 7.6, 3.4), buffet = Vector3.new(6, 6.3, 2.4),
 	hub_horloge = Vector3.new(2.7, 9, 1.8), ossuaire = Vector3.new(6.05, 9, 2), hub_banniere = Vector3.new(4.4, 9, 0.5), poteau = Vector3.new(2, 10.8, 2), classeur = Vector3.new(3.7, 3.4, 2.2), hub_malle = Vector3.new(5.5, 2.5, 2.5), bouee = Vector3.new(3.5, 3.6, 4.1),
 }
 local function placer(maison, o, poser, nom, cf, echelle)
@@ -1294,9 +1323,9 @@ function LIEUX.etages(maison, id, o, poser)
 end
 -- Les deux annexes des Backrooms : la serre et le garage du manoir n'ont rien à y faire. Des murs nus, et un seul sujet chacune.
 LIEUX.ANNEXES = { -- mur, sol, plafond ; ouest, est : { objet, x, z, angle } depuis le milieu de l'annexe
-	dedale = { { rgb = { 206, 188, 128 }, m = "Plaster" }, { rgb = { 150, 130, 78 }, m = "Carpet" }, { rgb = { 40, 37, 28 }, m = "Plaster" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
-	bassins = { { rgb = { 220, 230, 226 }, m = "CeramicTiles" }, { rgb = { 200, 216, 210 }, m = "CeramicTiles" }, { rgb = { 214, 224, 220 }, m = "Plaster" }, { { "bouee", 0, 0, 30 } }, { { "canape", 2, 8, 0 } } },
-	hotel = { { rgb = { 206, 180, 146 }, m = "Plaster" }, { rgb = { 116, 16, 20 }, m = "Carpet" }, { rgb = { 190, 174, 150 }, m = "Plaster" }, { { "canape", -6.6, 0, 90 }, { "table_basse", -1, 0, 90 } }, { { "hub_malle", 5, -6, -90 }, { "hub_malle", 5, 0, -90 }, { "hub_malle", 5, 6, -90 } } },
+	dedale = { { rgb = { 152, 142, 104 }, m = "Plaster" }, { rgb = { 98, 90, 66 }, m = "Carpet" }, { rgb = { 40, 37, 28 }, m = "Plaster" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
+	bassins = { { rgb = { 126, 137, 132 }, m = "CeramicTiles" }, { rgb = { 112, 121, 116 }, m = "CeramicTiles" }, { rgb = { 84, 94, 91 }, m = "Plaster" }, { { "bouee", 0, 0, 30 } }, { { "canape", 2, 8, 0 } } },
+	hotel = { { rgb = { 142, 128, 100 }, m = "Plaster" }, { rgb = { 62, 20, 23 }, m = "Carpet" }, { rgb = { 92, 84, 70 }, m = "Plaster" }, { { "canape", -6.6, 0, 90 }, { "table_basse", -1, 0, 90 } }, { { "hub_malle", 5, -6, -90 }, { "hub_malle", 5, 0, -90 }, { "hub_malle", 5, 6, -90 } } },
 }
 function LIEUX.annexes(maison, o, poser)
 	local V, M, d, A = Vector3.new, Enum.Material, maison.dossier, LIEUX.ANNEXES[maison.plan]
@@ -2054,7 +2083,7 @@ return function(o)
 		end
 	end
 	local reperer
-	P.alleger = LIEUX.alleger
+	P.alleger, P.patiner = LIEUX.alleger, LIEUX.patiner
 	P.contraster = LIEUX.contraster -- pour les images (outils/lieux.mjs)
 	function P.regler(joueurs, maison, rng, secours) -- secours : le lieu imposé quand celui des joueurs n'a pas pu se construire
 		reperer(joueurs)
@@ -2091,6 +2120,7 @@ return function(o)
 			local meteo = CONFIG.meteo(P.lieu, math.random())
 			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes
 			P.decorer(maison.lieu, maison, meteo)
+			LIEUX.patiner(maison)
 			P.alleger(maison.dossier)
 			LIEUX.contraster(maison, CONFIG.Lampes[maison.plan or ""] or CONFIG.Lampes[P.lieu])
 			tableau:SetAttribute("Meteo", meteo)

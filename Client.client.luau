@@ -3430,6 +3430,9 @@ task.spawn(function()
 			SoundService.AmbientReverb = echo(oeil, couvert, sol)
 		end
 		-- Le ciel
+		for _, p in etiquettes:GetTagged("Volute") do
+			p:FindFirstChildOfClass("ParticleEmitter").Enabled = details and ((p.Position - oeil) * V(1, 0, 1)).Magnitude < 75
+		end
 		averse.Enabled = details and not couvert and CIEL[meteo] ~= nil
 		gouttes.Enabled = details and not couvert and meteo == "pluie"
 		brume.Enabled = details and not couvert and meteo == "brume"

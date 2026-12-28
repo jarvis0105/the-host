@@ -50,7 +50,7 @@ local p = workspace:FindFirstChild("NeonTest") local forces, eteint, clair = {},
 for k = 1, 2000 do UI.faiblir({ p }, forces, k * 0.07) if p.PointLight.Brightness < 1 then eteint += 1 else clair += 1 end end
 UI.secousses = false UI.faiblir({ p }, forces, 3) local doux = p.PointLight.Brightness UI.secousses = true
 p:SetAttribute("Eteint", eteint / 2000) p:SetAttribute("Doux", doux)`,M.scr);M.G.t.math.noise=bruit0;
-{const e=neon.GetAttribute("Eteint");dit("Backrooms : brume, grain, un néon qui faiblit",L.pr.FogEnd===118&&!at.par&&img?.pr.Visible===true&&lieu?.pr.Enabled===true&&e>.1&&e<.6&&neon.GetAttribute("Doux")===2,"éteint",e)}
+{const e=neon.GetAttribute("Eteint");dit("Backrooms : brume, grain, un néon qui faiblit",L.pr.FogEnd===104&&!at.par&&img?.pr.Visible===true&&lieu?.pr.Enabled===true&&e>.1&&e<.6&&neon.GetAttribute("Doux")===2,"éteint",e)}
 dit("Backrooms : ni ciel ni lune",!em("Averse")&&echo()==="CarpettedHallway");
 j.SetAttribute("EnPartie",undefined);dit("retour au hub : tout est rendu",hub.par===decor&&rue.pr.Material===E.Material.Asphalt&&rue.pr.Color.eq(c0[0])&&haie.pr.Color.eq(c0[1])&&rue.pr.Reflectance===0&&!em("Averse")&&!em("Poussieres")&&rais()===0&&echo()==="NoReverb"&&L.pr.ExposureCompensation===0&&at.par===L&&L.pr.FogEnd===100000&&img.pr.Visible===false&&lieu.pr.Enabled===false&&at.pr.Density===.34&&at.pr.Haze===1.7);
 console.log(ko?"ECHEC":"TOUT BON : immersion");process.exit(ko);

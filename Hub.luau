@@ -2699,11 +2699,11 @@ local function signature(maison, o, X)
 		l.Range, l.Brightness, l.Color, l.Angle, l.Shadows, l.Face, l.Parent = math.min(portee, 60), force, teinte, angle, false, Enum.NormalId.Front, p
 		return p
 	end
-	local CHAUD = C(255, 184, 108)
+	local CHAUD = C(255, 170, 94)
 	S.CHAUD = CHAUD
 	function S.lampadaire(x, z)
 		if S.mettre("lampe", x, z) then
-			S.lumiere(cf(x, z, 0, 5.5), 19, 1.5, CHAUD, V(0.5, 0.7, 0.5))
+			S.lumiere(cf(x, z, 0, 5.5), 21, 1.8, CHAUD, V(0.5, 0.7, 0.5))
 		end
 	end
 	function S.banquier(x, y, z, angle) -- posée sur une table
@@ -2713,9 +2713,9 @@ local function signature(maison, o, X)
 	end
 	function S.brasero(x, z)
 		if S.mettre("brasero", x, z) then
-			local p = S.lumiere(cf(x, z, 0, 5), 24, 1.7, C(255, 136, 62), V(1.1, 0.3, 1.1))
+			local p = S.lumiere(cf(x, z, 0, 5), 25, 1.8, C(255, 148, 80), V(1.1, 0.3, 1.1))
 			local feu = Instance.new("Fire")
-			feu.Size, feu.Heat, feu.Parent = 3, 6, p
+			feu.Size, feu.Heat, feu.Parent = 2.4, 5, p
 		end
 	end
 	function S.tapis(x, z, l, p, bord, fond)
@@ -2778,12 +2778,79 @@ local function signature(maison, o, X)
 			p:Destroy()
 		end
 	end
+	-- La brume au ras du sol : de grandes volutes lentes, froides. Le client les coupe avec « Détails d'ambiance » (étiquette Volute). Elle ne dit rien du chasseur.
+	function S.brume(x, z, l, p, teinte)
+		local sol = S.bloc(V(l, 0.2, p), cf(x, z, 0, 0.6), teinte, M.SmoothPlastic, false, "Volute")
+		sol.Transparency, sol.CastShadow, sol.CanQuery, sol.CanTouch = 1, false, false, false
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Color, e.LightInfluence = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(teinte), 0.7
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.9), NumberSequenceKeypoint.new(0.7, 0.9), NumberSequenceKeypoint.new(1, 1) })
+		e.Size, e.Lifetime, e.Rate = NumberSequence.new(9, 14), NumberRange.new(10, 15), math.clamp(l * p / 700, 0.4, 1.4)
+		e.Speed, e.SpreadAngle, e.Rotation, e.RotSpeed = NumberRange.new(0.2, 0.5), Vector2.new(80, 80), NumberRange.new(0, 360), NumberRange.new(-4, 4)
+		e.Parent = sol
+		sol:AddTag("Volute")
+	end
+	-- Une cachette de plus là où il n'y en avait aucune à moins de 30 studs : une armoire (un casier aux Backrooms) contre le mur le plus proche.
+	local function combler(combien)
+		local nom, D = maison.lieu == "backrooms" and "casier" or "armoire", 30
+		local f, filtre, prises, places = X.TAILLES[nom], RaycastParams.new(), {}, {}
+		filtre.RespectCanCollide = true
+		local function seule(q) -- la distance de l'abri le plus proche, au même niveau
+			local pres = 999
+			for _, l in { maison.armoires, prises } do
+				for _, a in l do
+					if a.Position.Y > 0 and a.Position.Y < 12 then
+						pres = math.min(pres, ((a.Position - q) * V(1, 0, 1)).Magnitude)
+					end
+				end
+			end
+			return pres
+		end
+		for x = -57, 57, 3 do
+			for z = -105, 51, 3 do
+				local q = V(x, 6, z)
+				local loin = seule(q)
+				if loin > D then
+					table.insert(places, { q, loin })
+				end
+			end
+		end
+		table.sort(places, function(a, b)
+			return a[2] == b[2] and (a[1].X * 200 + a[1].Z < b[1].X * 200 + b[1].Z) or a[2] > b[2]
+		end)
+		for _, e in places do
+			if #prises >= combien then
+				break
+			elseif seule(e[1]) > D then
+				for k = 0, 3 do
+					local tour = CFrame.new(e[1]) * CFrame.Angles(0, k * math.pi / 2, 0)
+					local r = workspace:Raycast(e[1], tour.LookVector * 9, filtre)
+					local pied = r and math.abs(r.Normal:Dot(tour.LookVector)) > 0.95 and CFrame.new(r.Position + r.Normal * (f.Z / 2 + 0.5) - V(0, 5, 0)) * tour.Rotation
+					local bas = pied and workspace:Raycast((pied * CFrame.new(0, 5, 0)).Position, V(0, -8, 0), filtre)
+					if bas and math.abs(bas.Position.Y - Y) < 0.4 and math.abs(pied.X) < 61 and X.degage(pied, f, 1.4) and X.degage(pied * CFrame.new(0, 0, f.Z / 2 + 2.6), V(5, 5, 4.6), 0.8) and S.poser(nom, pied) then
+						local corps = S.bloc(V(3, 8.6, 4.5), pied * CFrame.new(0, 4.7, 0) * CFrame.Angles(0, math.pi / 2, 0), C(72, 50, 36), M.Wood, false, "Armoire")
+						corps.Transparency, corps.CastShadow = 1, false
+						corps:SetAttribute("Sortie", -pied.LookVector)
+						local invite = Instance.new("ProximityPrompt")
+						invite.ObjectText, invite.ActionText, invite.HoldDuration, invite.MaxActivationDistance, invite.RequiresLineOfSight, invite.Parent = "Armoire", "Ouvrir", 0.4, 7, false, corps
+						o.brancher(invite, function(joueur)
+							o.surArmoire(joueur, corps)
+						end)
+						table.insert(maison.armoires, corps)
+						table.insert(prises, corps)
+						break
+					end
+				end
+			end
+		end
+	end
 	local f = SIGNATURES[maison.plan or ""]
 	if f then
 		f(S, maison, o, Random.new())
 	end
+	combler(maison.lieu == "backrooms" and 4 or 3)
 	-- Un sol ciré accroche les lampes, juste assez pour qu'on voie où elles sont.
-	local cire = maison.plan == "colonnes" and 0.09 or maison.plan == "nef" and 0.05 or maison.plan == "cloitre" and 0 or maison.lieu ~= "backrooms" and 0.03 or 0
+	local cire = maison.plan == "colonnes" and 0.06 or maison.plan == "nef" and 0.07 or maison.plan == "cloitre" and 0 or maison.lieu ~= "backrooms" and 0.03 or 0
 	for _, p in cire > 0 and d:GetChildren() or {} do
 		if p:IsA("BasePart") and (p.Name == "Sol" or p.Name == "Sculpte" and p.Size.X > 15 and p.Size.Z > 15 and p.Size.Y < 0.4) and p.Position.Y > 0 and p.Position.Y < 2 then
 			p.Reflectance = cire
@@ -2804,9 +2871,9 @@ function SIGNATURES.sejour(S)
 		S.mettre("fauteuil", 51, z - s * 1, -90)
 		S.mettre("table_basse", 42, z)
 		S.lampadaire(50.4, z + s * 6.8)
-		S.projeter(CFrame.lookAt(V(42, 2.4, -28 + s * 2), V(42, 1, -28 + s * 20)), 34, 3.4, S.C(255, 128, 58), 110) -- la lueur du foyer, de chaque côté
+		S.projeter(CFrame.lookAt(V(42, 2.4, -28 + s * 2), V(42, 1, -28 + s * 20)), 36, 4.6, S.C(255, 136, 66), 110) -- la lueur du foyer, de chaque côté
 	end
-	S.lumiere(S.cf(42, -28, 0, 1.6), 26, 2, S.C(255, 126, 54), V(3, 0.4, 1))
+	S.lumiere(S.cf(42, -28, 0, 1.6), 28, 2.6, S.C(255, 134, 62), V(3, 0.4, 1))
 	for _, q in { { "hub_telescope", 33, -64, 200 }, { "hub_horloge", 58, -66, 0 }, { "hub_globe", 58, 8, 200 }, { "hub_gramophone", 27, 8, 140 } } do
 		S.mettre(q[1], q[2], q[3], q[4])
 		S.lampadaire(q[2] + (q[2] > 42 and -4.4 or 4.4), q[3])
@@ -2840,7 +2907,7 @@ end
 function SIGNATURES.reception(S)
 	local V, C = S.V, S.C
 	S.retirer(20, 63, -70, 14, { ChaiseBascule = true, Fauteuil = true, PosteOrdi = true, Bureau = true, Chevet = true, CoffreFort = true })
-	S.tapis(37, -24.5, 33, 7, C(140, 104, 48), C(74, 13, 20))
+	S.tapis(37, -24.5, 33, 7, C(92, 74, 44), C(48, 16, 20))
 	if S.mettre("comptoir", 57, -24.5, -90) then
 		S.banquier(57, 4.2, -28.6, -90)
 		S.banquier(57, 4.2, -20.4, -90)
@@ -2856,10 +2923,10 @@ function SIGNATURES.reception(S)
 	end
 	for _, x in { 34, 50 } do
 		S.poser("hub_lustre", S.cf(x, -24.5, 0, 8.4), V(0.64, 0.5, 0.64))
-		S.lumiere(S.cf(x, -24.5, 0, 10), 27, 1.7, S.CHAUD, V(0.8, 0.5, 0.8))
+		S.lumiere(S.cf(x, -24.5, 0, 10), 24, 1.15, S.CHAUD, V(0.8, 0.5, 0.8))
 	end
 	for _, z in { -42, -7 } do -- la lumière tombe sur les nappes, pas sur les murs
-		S.projeter(CFrame.lookAt(V(42, 12, z), V(42, 0, z + 0.1)), 18, 2.6, C(255, 206, 140), 95)
+		S.projeter(CFrame.lookAt(V(42, 12, z), V(42, 0, z + 0.1)), 18, 2, C(255, 190, 120), 95)
 	end
 	S.mettre("hub_gramophone", 27, 9, 140)
 	S.mettre("buffet", 32, -67.6, 0)
@@ -2890,6 +2957,9 @@ function SIGNATURES.nef(S)
 		local lame = S.bloc(V(2.6, 0.3, (haut - bas).Magnitude), CFrame.lookAt((haut + bas) / 2, bas), LUNE, S.M.Neon, false, "Rayon")
 		lame.Transparency, lame.CastShadow = 0.95, false
 	end
+	for _, z in { -94, -68, -42, -16, 8 } do
+		S.brume(0, z, 34, 24, C(150, 168, 198))
+	end
 end
 -- Le cloître : le jardin est bleu, la galerie est chaude et noire. On tourne autour, on ne traverse qu'à découvert.
 function SIGNATURES.cloitre(S)
@@ -2904,6 +2974,9 @@ function SIGNATURES.cloitre(S)
 		S.mettre("banc_eglise", 19.2, z, -90)
 	end
 	S.mettre("banc_eglise", -19.2, -78, 90)
+	for _, z in { -58, -34, -10, 10 } do
+		S.brume(0, z, 40, 24, S.C(140, 164, 204))
+	end
 end
 -- La salle aux colonnes : la lumière part du pied des colonnes, une sur deux. Elles servent de repères, puis d'abri.
 function SIGNATURES.colonnes(S, maison)
@@ -2917,14 +2990,21 @@ function SIGNATURES.colonnes(S, maison)
 				fais += 1
 				local vers = V(q.X > 0 and -1 or 1, 0, 0)
 				local pied = V(q.X, 1.15, q.Z) + vers * 2.4
-				S.projeter(CFrame.lookAt(pied, V(q.X, 13, q.Z) + vers * 0.6), 17, 3.6, C(255, 150, 78), 62)
+				S.projeter(CFrame.lookAt(pied, V(q.X, 13, q.Z) + vers * 0.6), 16, 2.4, C(255, 164, 100), 58)
 				local coupe = S.bloc(V(0.34, 0.1, 0.5), CFrame.new(pied - V(0, 0.08, 0)), C(226, 116, 44), S.M.Neon, false, "Neon")
 				coupe.CastShadow = false
 			end
 		end
 	end
+	for _, q in { { -42, -14 }, { 0, -88 }, { 0, -8 }, { 42, 4 } } do -- la moitié ouest n'était que des colonnes : des gisants, et la même brume
+		S.brume(q[1], q[2], 36, 26, C(128, 132, 146))
+	end
+	for _, q in { { -31.5, -52, 0 }, { -31.5, -10, 0 }, { 10.5, -73, 90 }, { 31.5, -10, 0 } } do
+		S.mettre("sarcophage", q[1], q[2], q[3])
+	end
+	S.mettre("pleureuse", -31.5, -60, 0)
 	-- Dans la plus grande trouée, un trône entre quatre feux : on le voit de partout, on n'est caché de nulle part.
-	S.tapis(42, -65, 16, 16, C(140, 104, 48), C(64, 10, 16))
+	S.tapis(42, -65, 16, 16, C(84, 68, 42), C(44, 15, 19))
 	S.mettre("siege", 42, -69, 0)
 	for _, x in { -1, 1 } do
 		for _, z in { -1, 1 } do
@@ -2961,6 +3041,10 @@ function SIGNATURES.dedale(S, _, o, rng)
 				ecran.CastShadow = false
 				o.lumiere(ecran, 9, 0.9, ecran.Color)
 			end
+			for _ = 1, rng:NextInteger(2, 4) do -- des feuilles tombées, à plat sur la moquette
+				local p = S.bloc(V(0.85, 0.02, 1.1), S.cf(x + rng:NextNumber(-8, 8), z + rng:NextNumber(-8, 8), rng:NextNumber(0, 360), 0.05), C(150, 146, 130), M.SmoothPlastic, false, "Feuillet")
+				p.CastShadow = false
+			end
 			if n % 3 == 1 then
 				S.mettre("plante", x + 5.4, z + rng:NextNumber(-2, 2), rng:NextNumber(0, 360))
 			end
@@ -2976,26 +3060,45 @@ end
 -- Les piscines : le bord se lit d'un coup d'œil. Une ligne sombre sur la margelle, la profondeur écrite, des échelles, et l'eau qui éclaire d'en bas.
 function SIGNATURES.bassins(S, maison, o)
 	local V, C, M = S.V, S.C, S.M
+	SIGNATURES.vestiaires(S)
 	for n, q in maison.bassins or {} do
 		local x, z, l, p = (q[1] + q[2]) / 2, (q[3] + q[4]) / 2, q[2] - q[1], q[4] - q[3]
 		for _, s in { -1, 1 } do
-			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 1.78, z + s * (p / 2 + 0.2)), C(26, 84, 98), M.CeramicTiles)
-			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 1.78, z), C(26, 84, 98), M.CeramicTiles)
+			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 1.78, z + s * (p / 2 + 0.2)), C(24, 46, 52), M.CeramicTiles)
+			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 1.78, z), C(24, 46, 52), M.CeramicTiles)
 		end
 		if n == 1 then -- le grand bassin s'enfonce vers le fond de la salle
-			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(28, 92, 104), M.CeramicTiles)
-			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(52, 122, 122), M.CeramicTiles)
+			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(16, 34, 38), M.CeramicTiles)
+			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(24, 46, 48), M.CeramicTiles)
 		end
 		for k = 0, n == 1 and 3 or 1 do -- les projecteurs sous l'eau
-			local s = S.bloc(V(0.14, 0.7, 1.1), CFrame.new(q[1] + 0.12, 1.36, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(190, 255, 240), M.Neon, false, "Neon")
+			local s = S.bloc(V(0.14, 0.7, 1.1), CFrame.new(q[1] + 0.12, 1.36, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(120, 172, 164), M.Neon, false, "Neon")
 			s.CastShadow = false
-			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 26, 1.25, C(120, 226, 214)), teinte = C(190, 255, 240), fixe = true })
+			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 20, 0.8, C(104, 168, 162)), teinte = C(120, 172, 164), fixe = true })
 		end
 		for k, e in n == 1 and { { q[1], z - 24, 90, "2,40 M" }, { q[1], z + 30, 90, "1,10 M" }, { q[2], z - 6, -90, "2,40 M" } } or { { q[2], z, -90, "0,60 M" } } do
 			S.poser("echelle_piscine", CFrame.new(e[1], 1.7, e[2]) * CFrame.Angles(0, math.rad(e[3]), 0))
-			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(20, 74, 90), e[4], 60).Parent
+			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(24, 46, 54), e[4], 60).Parent
 			plaque.Parent.CFrame = CFrame.new(e[1] + (e[3] > 0 and -1.5 or 1.5), 1.8, e[2] + 4) * CFrame.Angles(0, math.rad(e[3] > 0 and -90 or 90), 0) * CFrame.Angles(math.rad(-90), 0, 0)
 			plaque.Parent.CanCollide, plaque.Parent.CastShadow = false, false
+		end
+	end
+end
+-- Les douches et les vestiaires, dans la salle sèche, au nord-ouest : deux rangs de casiers dos à dos, des bancs entre eux.
+function SIGNATURES.vestiaires(S)
+	local V, C, M = S.V, S.C, S.M
+	for _, z in { -102, -86, -66, -46 } do
+		for k = -1, 1 do
+			S.mettre("casier", -40 + k * 4.9, z, 0)
+		end
+	end
+	for _, z in { -95, -78, -55 } do
+		if S.mettre("casier", -57.6, z, 90) then
+			S.mettre("casier", -57.6, z + 4.9, 90)
+		end
+		S.bloc(V(9, 0.3, 1.5), S.cf(-40, z, 0, 1.75), C(66, 48, 34), M.WoodPlanks, true, "Banc")
+		for _, s in { -1, 1 } do
+			S.bloc(V(0.3, 1.6, 1.2), S.cf(-40 + s * 3.8, z, 0, 0.8), C(44, 48, 48), M.Metal)
 		end
 	end
 end
@@ -3022,17 +3125,20 @@ function SIGNATURES.hotel(S, maison, o, rng)
 				n += 1
 				local genre = n % 4
 				local ex, ez = x + rng:NextNumber(-2, 2), z + rng:NextNumber(-2, 2)
-				if genre == 0 then
-					S.mettre("fauteuil", ex, ez, rng:NextNumber(0, 360))
-					S.lampadaire(ex + 3.6, ez - 1)
+				if genre == 0 or genre == 2 then -- le lit défait, et la lampe restée allumée
+					local cote = rng:NextInteger(0, 1) * 180
+					if S.mettre("lit", ex, ez, cote) then
+						local c = S.cf(ex, ez, cote) * CFrame.new(4.7, 0, -3.8)
+						if S.mettre("chevet", c.X, c.Z, cote) then
+							S.lumiere(c * CFrame.new(0, 3.3, 0), 15, 1.15, C(255, 178, 104), V(0.6, 0.7, 0.6))
+						end
+					elseif S.mettre("table", ex, ez) then
+						S.banquier(ex, 3, ez, 0)
+						S.mettre("chaise_bois", ex, ez + 3.6, 180)
+					end
 				elseif genre == 1 then
 					S.mettre("hub_malle", ex, ez, rng:NextNumber(0, 360))
 					S.mettre("chaise_bois", ex + 4.6, ez + 2, rng:NextNumber(0, 360))
-				elseif genre == 2 then
-					if S.mettre("table", ex, ez) then
-						S.banquier(ex, 3, ez, 0)
-					end
-					S.mettre("chaise_bois", ex, ez + 3.6, 180)
 				else
 					S.mettre("commode", ex, ez, 0)
 					S.mettre("chaise_bois", ex - 4.4, ez, 90)
