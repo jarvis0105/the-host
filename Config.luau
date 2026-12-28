@@ -554,7 +554,7 @@ CONFIG.Murs = {
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { froisse = 0, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
+CONFIG.Effets = { froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
 	tension = 9119560180, rupture = 9113542208, dechire = 9113835362, morsure = 9119559740, choc = 9113535051, sol = 9113470178, chute = 9113481839, contre = 9113518403, -- les mises à mort (ProSoundEffects)
 	 sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.

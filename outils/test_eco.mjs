@@ -146,11 +146,11 @@ do
 	e.faits, e.nuit, e.total.Value, e.rang, succes, primes = {}, {}, 0, nil, 0, 0
 	E.rang(j, true) assert(e.rang == 1 and j.Rang == Regles.Rangs[1].nom and primes == 0, "premier rang")
 	e.pieces.Value = 99999 E.article(j, "titre_rang3") assert(not e.possede.titre_rang3 and e.pieces.Value == 99999, "un titre de rang ne s'achète pas")
-	E.quete(j, "objet", 199) assert(succes == 0, "pas encore")
-	E.quete(j, "objet", 2) assert(succes == 50, "premier palier : " .. succes)
-	E.quete(j, "objet", 1) assert(succes == 50, "une seule fois")
-	E.quete(j, "objet", 5800) assert(succes == 600, "deux paliers d'un coup : " .. succes)
-	assert(E.infos(j).carriere.succes[1] == 6002 and e.nuit.objet == 6002, "compteurs")
+	E.quete(j, "trouvaille", 24) assert(succes == 0, "pas encore")
+	E.quete(j, "trouvaille", 2) assert(succes == 50, "premier palier : " .. succes)
+	E.quete(j, "trouvaille", 1) assert(succes == 50, "une seule fois")
+	E.quete(j, "trouvaille", 775) assert(succes == 600, "deux paliers d'un coup : " .. succes)
+	assert(E.infos(j).carriere.succes[1] == 802 and e.nuit.trouvaille == 802, "compteurs")
 	e.total.Value = 1100 E.quete(j, "butin", 100)
 	assert(e.rang == 3 and primes == 300 and e.possede.titre_rang3 and not e.possede.titre_rang5 and E.infos(j).carriere.promu, "deux rangs d'un coup : " .. primes)
 	E.article(j, "titre_rang3") assert(e.equipe.titre == "titre_rang3", "porté")
@@ -170,7 +170,7 @@ do
 	partie:SetAttribute("Lieu", "chateau") partie:SetAttribute("Diff", "cauchemar")
 	E.quete(j, "victoire", 1) E.quete(j, "victoire", 1)
 	assert(e.faits.lieu == 1 and e.faits.cauchemar == 2 and e.faits.victoire == 2, "lieux et cauchemar")
-	e.chargeOk = false E.quete(j, "objet", 5) assert(e.faits.objet == 6002 and e.nuit.objet == 6007, "rien dans la fiche avant qu'elle arrive") e.chargeOk = true
+	e.chargeOk = false E.quete(j, "trouvaille", 5) assert(e.faits.trouvaille == 802 and e.nuit.trouvaille == 807, "rien dans la fiche avant qu'elle arrive") e.chargeOk = true
 end
 print("TOUT BON : codes, achats, quêtes et carrière")
 `;

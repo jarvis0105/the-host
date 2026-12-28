@@ -13,7 +13,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  // raton
  M.hooks.joueurs=[j,...joueurs];joueurs.forEach(o=>{o.SetAttribute("Statut","actif");o.SetAttribute("Vie",4)});
  for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Argent",0);T("Libres",3);T("Alarme",undefined);T("EnManche",true);T("Lache",n()+6);T("Reste",200);pas();veut("HudRaton","Il part en chasse dans 6 s");T("Lache",n()-1);pas();
- veut("Hud","03:20");A("Poche",0);A("Poche",68);ev.tirer("piece",4);ev.tirer("piece",20);pas();veut("HudRaton","68");for(const x of["Mets ton butin","Premiers pas","Endurance","%","Camionnette"]){veut("Hud",x,false);veut("HudRaton",x,false)}
+ veut("Hud","03:20");A("Poche",0);A("Poche",68);ev.tirer("piece",9,"Billets");ev.tirer("piece",22,"Montre");pas();veut("HudRaton","68");for(const x of["Mets ton butin","Premiers pas","Endurance","%","Camionnette"]){veut("Hud",x,false);veut("HudRaton",x,false)}
  A("Endurance",40);pas();veut("HudRaton","40",false);A("Poche",34);pas();veut("HudRaton","34");T("Alarme",true);pas();veut("Hud","Reste en vie");T("Alarme",undefined);pas();
  // caché : l'air s'épuise
  A("Air",n()+14);A("Cache",true);pas();veut("HudRaton","Ton souffle");A("Cache",undefined);pas();veut("HudRaton","Ton souffle",false);

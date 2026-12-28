@@ -56,6 +56,10 @@ CONFIG.Complices.bande = 0 -- les copains de l'ordinateur ont leur partie à eux
 local debuter, avance = Partie.debuter, 0 -- `avance` : ce que les ratons ont vraiment, mesuré sur place
 function Partie.debuter(m) local t = os.clock() debuter(m) avance = m.reveil - t end
 local demander = game:GetService("ReplicatedStorage").PasChezMoi.Action.OnServerEvent -- ce que l'écran du joueur envoie
+local function prendre(j, q) -- il appuie sur E devant
+	local e = q.objet and q.objet:FindFirstChildOfClass("ProximityPrompt")
+	actions[e](j)
+end
 local function surPiece(j, k) -- le pose sur la k-ième pièce encore là, et rend sa valeur
 	local n = 0
 	for _, q in manche.butins do
@@ -120,13 +124,15 @@ brancherPas(function()
 			for k = 1, 12 do etat[D].surTemps -= 0.1 marcher(D, ici(D) + V(0, 0, k % 2 == 0 and 4.8 or -4.8)) assert(Partie.controler(D), "charge " .. k) end
 		end
 	elseif n == 70 then
-		-- une pièce se ramasse en passant dessus, pas de loin
+		-- un objet se prend avec E, pas en passant à côté
 		local avant = etat[A].poche
 		local _, q = surPiece(A, 5)
-		teleporter(A, CFrame.new(q.p + V(CONFIG.Pieces.rayon + 9, 30, 0))) Partie.tic()
-		assert(etat[A].poche == avant and q.objet, "ramassage à distance refusé")
-		local v = surPiece(A, 5) Partie.tic()
-		assert(etat[A].poche >= avant + v and not q.objet and A:GetAttribute("Poche") == etat[A].poche, "ramassée en passant : " .. etat[A].poche)
+		Partie.tic()
+		assert(etat[A].poche == avant and q.objet, "rien ne se ramasse tout seul")
+		etat[A].cache = true prendre(A, q) etat[A].cache = nil
+		assert(etat[A].poche == avant and q.objet, "ni depuis une cachette")
+		local v = surPiece(A, 5) prendre(A, q)
+		assert(etat[A].poche == avant + v and not table.find(manche.butins, q) and not q.objet and A:GetAttribute("Poche") == etat[A].poche, "ramassée en passant : " .. etat[A].poche)
 	elseif n == 75 then
 		-- proximité du cerf : B au loin, A à dix puis vingt studs, puis caché
 		local function sent(d, cache)
@@ -384,7 +390,7 @@ assert(not manche and etat[bot] == nil and bot.Character.Parent == nil, "le bot 
 assert(A:GetAttribute("EnPartie") ~= true, "retour au hub")
 print("2. cerf joue par l'ordinateur : bon")
 
----- 3. Les pièces : une poche, une fausse pièce, une réapparition, un piège, puis 0:00 et l'aube
+---- 3. Les objets : une poche, un piège, puis 0:00 et l'aube
 local r3, mz3 = maisonNeuve()
 n = 0
 local tenuA, vendu, envois3, retour3 = nil, 0, {}, nil
@@ -398,13 +404,14 @@ brancherPas(function()
 		manche.reveil = os.clock() + 9999
 		local grosses, niveaux = 0, {}
 		for _, q in manche.butins do
-			grosses += q.v == C.grosse and 1 or 0
+			grosses += q.v >= C.grosse and 1 or 0
+			assert(q.objet.Anchored ~= false and q.objet:FindFirstChildOfClass("PointLight") == nil and q.objet.Material ~= Enum.Material.Neon, "posé, sans lueur")
 			niveaux[q.p.Y > 13 and "étage" or q.p.Y < -1 and "cave" or "bas"] = true
 			assert(mz3.libre(q.p + V(0, 2.4, 0), V(1.6, 2, 1.6)), "une pièce dans un mur")
 		end
 		assert(grosses >= 4 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
-		local v, q = surPiece(A, 9) Partie.tic()
-		assert(e.poche >= v and envois3.piece and q.objet == nil, "ramassée")
+		local v, q = surPiece(A, 9) prendre(A, q)
+		assert(e.poche == v and envois3.piece and envois3.piece[2] == CONFIG.Trouvailles[q.genre].nom and q.objet == nil, "pris")
 		retour3 = { q, os.clock() }
 	elseif n == 3 then
 		e.poche, manche.argent = 100, 100
@@ -414,10 +421,10 @@ brancherPas(function()
 		assert(Partie.degats(A, 1), "un piège")
 		assert(e.poche == 100 - math.ceil(100 * C.piege) and manche.argent == e.poche and #manche.butins > avant, "un piège en fait tomber : " .. e.poche)
 		local parTerre = 0
-		for k = avant + 1, #manche.butins do parTerre += manche.butins[k].v assert(manche.butins[k].unique, "celles-là ne reviennent pas") end
+		for k = avant + 1, #manche.butins do parTerre += manche.butins[k].v end
 		assert(parTerre == 100 - e.poche, "rien ne se perd : " .. parTerre)
-	elseif retour3 and os.clock() > retour3[2] + C.retour + 3 and not tenuA then
-		assert(retour3[1].objet, "elle a réapparu ailleurs")
+	elseif retour3 and os.clock() > retour3[2] + 40 and not tenuA then
+		assert(not retour3[1].objet and math.abs(e.tenu - 40) < 6, "il ne revient pas ; tenu : " .. e.tenu)
 		vendu, tenuA = e.poche, os.clock()
 		e.entrave = 0
 		teleporter(A, CFrame.new(V(0, 3, 83))) -- dans la rue : rien à ramasser
@@ -690,8 +697,8 @@ do
 				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
 				if c.prix then
 					local triple = false
-					for _, q in manche.butins do triple = triple or q.v == CONFIG.Pieces.grosse * c.prix end
-					assert(triple, "grosses pièces au triple")
+					for _, q in manche.butins do triple = triple or q.v == CONFIG.Trouvailles.coffret.valeur * c.prix end
+					assert(triple, "montres et coffrets au triple")
 				end
 				-- de l'argent en poche, un coup : combien en reste-t-il ?
 				etat[A].invulnerable, etat[A].poche = 0, 40
@@ -817,17 +824,13 @@ do
 	essai({}, nil, function(h)
 		A:SetAttribute("Allure", "sprint")
 		proche(Partie.vitesse(A), 22, "vitesse de base")
-		assert(A:GetAttribute("Poche") == 0 and h.JumpHeight == CONFIG.Saut and A:GetAttribute("Projectile") == nil and A:GetAttribute("Griffes") == 0, "rien sans talent")
+		assert(A:GetAttribute("Poche") == 0 and A:GetAttribute("Portee") == 0 and h.JumpHeight == CONFIG.Saut and A:GetAttribute("Projectile") == nil and A:GetAttribute("Griffes") == 0, "rien sans talent")
 	end)
 	essai({ pattes = 3, dos = 3, ressort = 2, griffes = 1 }, "outil_haltere", function(h)
 		A:SetAttribute("Allure", "sprint")
 		proche(Partie.vitesse(A), 22 * 1.045, "pattes agiles")
 		assert(Partie.vitesse(A) < 22 * CONFIG.BotCerf.poursuite[2], "le bot rattrape encore le meilleur voleur : " .. Partie.vitesse(A))
-		for _, q in manche.butins do if q.objet then q.objet:Destroy() q.objet = nil end end -- l'aimant et les doigts crochus : plus loin, pas plus
-		local ici_, portee = ici(A), CONFIG.Pieces.rayon + 1.5 + CONFIG.Aimant
-		for _, x in { portee - 0.3, -portee - 0.3 } do table.insert(manche.butins, { p = ici_ + V(x, -2, 0), v = 7, unique = true, objet = Instance.new("Part") }) end
-		Partie.tic()
-		assert(etat[A].poche == 7, "aimant : " .. etat[A].poche)
+		proche(A:GetAttribute("Portee"), 1.5 + CONFIG.Aimant, "l'aimant et les doigts crochus : ses invites portent plus loin")
 		proche(h.JumpHeight, CONFIG.Saut * 1.16, "ressorts") proche(A:GetAttribute("Griffes"), 0.7, "griffes")
 	end)
 	proche(A.Character:FindFirstChildOfClass("Humanoid").JumpHeight, CONFIG.Saut, "le saut redevient normal")
@@ -928,9 +931,8 @@ do
 				for _, q in manche.butins do if q.faux then table.insert(faux, q) end end
 				assert(#faux == CONFIG.AppatsMax, "trois appâts au plus : " .. #faux)
 				local avant = etat[A].poche
-				for _, q in manche.butins do if q.objet and not q.faux and (q.p - faux[1].p).Magnitude < 9 then q.objet:Destroy() q.objet = nil end end
 				teleporter(D, CFrame.new(V(0, 4, 90)))
-				teleporter(A, CFrame.new(faux[1].p + V(0, 3, 0))) Partie.tic()
+				teleporter(A, CFrame.new(faux[1].p + V(0, 3, 0))) prendre(A, faux[1])
 				assert(A:GetAttribute("Revele") and etat[A].poche == avant and not table.find(manche.butins, faux[1]), "il a mordu")
 				vu = true
 				manche.finie, manche.perdue = true, true

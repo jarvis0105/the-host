@@ -15,9 +15,12 @@ dire(tourne(120)>.4,"il regarde le chasseur : "+cou().toFixed(2));
 const ray0=M.Inst.prototype.Raycast;M.Inst.prototype.Raycast=()=>({});tourne(150);dire(tourne()<.2,"un mur entre eux : il ne montre pas d'où ça vient");M.Inst.prototype.Raycast=ray0;tourne(60);
 cerf.SetAttribute("Embuscade",true);tourne(150);dire(tourne()<.2,"en embuscade, personne ne le trahit");cerf.SetAttribute("Embuscade",undefined);tourne(60);
 a.j.SetAttribute("Cache",true);tourne(150);dire(tourne()<.2,"caché, il ne se trahit pas");a.j.SetAttribute("Cache",undefined);loin(300);tourne(150);
-// Les pièces tournent, de près seulement, et leur cœur les suit.
-{const mk2=z=>{const o=mk("Part","Butin",M.workspace);o.AddTag("Butin");o.pr.CFrame=new CF(new V(0,3,z));o.pr.Size=new V(.2,1.5,1.5);const c=mk("Part","Coeur",o);c.pr.CFrame=o.pr.CFrame;return o},pres=mk2(-10),loinP=mk2(-200),r0=pres.pr.CFrame.r.join(),l0=loinP.pr.CFrame.r.join();cam.pr.CFrame=new CF(new V(0,5,0));g.joueur.SetAttribute("EnPartie",true);for(let i=0;i<6;i++)tic();
- dire(pres.pr.CFrame.r.join()!==r0&&pres.FindFirstChild("Coeur").pr.CFrame.r.join()===pres.pr.CFrame.r.join(),"une pièce proche tourne");dire(loinP.pr.CFrame.r.join()===l0,"une pièce lointaine attend");dire(Math.abs(pres.pr.CFrame.p.Z+10)<.01,"sans se déplacer")}
+// Un objet posé ne bouge pas ; son invite n'apparaît que tout près, pour un voleur debout, et jamais à travers un mur.
+{const mk2=z=>{const o=mk("Part","Butin",M.workspace);o.AddTag("Butin");o.pr.CFrame=new CF(new V(0,1,z));o.pr.Position=o.pr.CFrame.p;o.pr.Size=new V(1.4,.3,.7);const e=mk("ProximityPrompt","ProximityPrompt",o);e.pr.Enabled=true;e.pr.MaxActivationDistance=6;return o},pres=mk2(-5),loinP=mk2(-60),inv=o=>o.FindFirstChildOfClass("ProximityPrompt").pr,h=g.joueur.pr.Character.FindFirstChild("HumanoidRootPart");h.pr.CFrame=new CF(new V(0,3,0));h.pr.Position=h.pr.CFrame.p;
+ const J=(k,v)=>g.joueur.SetAttribute(k,v);J("EnPartie",true);J("Role","intrus");J("Statut","actif");J("Portee",2);const dix=()=>{for(let i=0;i<30;i++)tic()},r0=pres.pr.CFrame.r.join()+pres.pr.CFrame.p.Y;dix();
+ dire(inv(pres).Enabled===true&&inv(pres).MaxActivationDistance===8,"tout près, l'invite ; l'aimant l'allonge");dire(inv(loinP).Enabled===false,"de loin, rien");dire(pres.pr.CFrame.r.join()+pres.pr.CFrame.p.Y===r0,"il ne bouge pas");
+ const ray1=M.Inst.prototype.Raycast;M.Inst.prototype.Raycast=()=>({Distance:1.5});dix();dire(inv(pres).Enabled===false,"derrière un mur, rien");M.Inst.prototype.Raycast=ray1;
+ J("Role","proprio");dix();dire(inv(pres).Enabled===false,"le chasseur ne voit pas l'invite");J("Role","intrus");dix();dire(inv(pres).Enabled===true,"et elle revient")}
 {const T=M.G.t.task,delay0=T.delay;
  // Le chasseur frappe à côté : la vue sursaute ; touché ou loin de lui : rien de plus.
  T.delay=(d,f,...a)=>f(...a);const F=()=>cam.pr.FieldOfView;const ch=joueur2("Chasseur",3,5,"Chasseur");ch.c.SetAttribute("Role","proprio");ch.j.SetAttribute("Role","proprio");M.hooks.joueurs=[g.joueur,ch.j];for(let i=0;i<20;i++)tic();

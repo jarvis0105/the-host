@@ -1474,6 +1474,9 @@ return function(o)
 				break
 			end
 			local sol = hauteurSol(ici)
+			if sol > 13 and P.lieu == "backrooms" then -- rien au-dessus de leur plafond
+				continue
+			end
 			for _, axe in rng:NextNumber() < 0.5 and { V(1, 0, 0), V(0, 0, 1) } or { V(0, 0, 1), V(1, 0, 0) } do
 				local rang = {}
 				local function passe(k) -- un sol, et la place d'un corps
@@ -1523,13 +1526,14 @@ return function(o)
 				local vers = mieux and w + V(0, 0.6, 0) - (mieux + V(0, 4.4, 0))
 				local mur = vers and workspace:Raycast(mieux + V(0, 4.4, 0), vers, filtre)
 				if vers and not (mur and mur.Distance < vers.Magnitude - 2.4) then -- pas de l'autre côté d'une cloison
-					local _, angle = a.Parent.CFrame:ToOrientation()
-					table.insert(l, { p = mieux, cf = CFrame.new(w) * CFrame.Angles(0, angle + math.rad(rng:NextNumber(-24, 24)), 0), haut = true, porte = a.Parent })
+					local face = a.Parent.CFrame.LookVector
+					table.insert(l, { p = mieux, cf = CFrame.new(w) * CFrame.Angles(0, math.atan2(-face.X, -face.Z) + math.rad(rng:NextNumber(-24, 24)), 0), haut = true, porte = a.Parent })
 				end
 			end
 		end
-		for _, rang in m.places do
-			local p, mieux, loin = rang[rng:NextInteger(1, #rang)], nil, 11
+		for k = 0, #m.places * 2 - 1 do -- les deux bouts de chaque rang
+			local rang = m.places[k // 2 + 1]
+			local p, mieux, loin = rang[k % 2 == 0 and 1 or #rang], nil, 11
 			for _, d in { V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1) } do
 				local r = workspace:Raycast(p + V(0, 0.7, 0), d * 11, filtre)
 				if r and r.Distance < loin and r.Instance.Name ~= "Porte" then

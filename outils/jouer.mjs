@@ -95,6 +95,7 @@ s+=`
 		c.Parent = workspace j.Character = c
 		return j
 	end
+	pont.prendre = function(j, q) local e = q.objet and q.objet:FindFirstChildOfClass("ProximityPrompt") if e and actions[e] then actions[e](j) end end
 	pont.arriver = function(j) tirer(Players.PlayerAdded, j) end
 	pont.jouer = function(l, lieu, plan, niv, diff)
 		CONFIG.ChanceContrat = 0
@@ -134,7 +135,7 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
   const reste=m.get("fin")-t;
   this.n=(this.n||0)+1;const oeil=this.n%2===0;
   // ce qu'il voit : le butin à portée de lampe, le chasseur
-  if(oeil){for(const b of m.get("butins").arr()){const q=b.get("p");if(b.get("objet")&&!this.vus.has(b)&&q.sub(p).Magnitude<42&&this.voit(q.add(new V(0,1.5,0)),42))this.vus.set(b,q)}
+  if(oeil){for(const b of m.get("butins").arr()){const q=b.get("p");if(b.get("objet")&&!b.get("faux")&&!this.vus.has(b)&&q.sub(p).Magnitude<42&&this.voit(q.add(new V(0,1.5,0)),42))this.vus.set(b,q)}
    this.menace=!attend&&(d<this.p.fuite&&this.voit(pb,60)||d<15&&Math.abs(pb.Y-p.Y)<8)}
   for(const[b,q]of[...this.vus])if(!b.get('objet')||b.get('p')!==q)this.vus.delete(b);
   if(cache){ // il écoute derrière la porte
@@ -156,10 +157,10 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
   // il court pour fouiller, ou il marche
   if(!(t<this.humeurA)){this.humeurA=t+3;this.court=rand()<this.p.course}
   this.allure(this.court&&e.get("endurance")>30&&!(d<30&&!attend)?"sprint":p.Z<-112&&e.get("endurance")>60?"sprint":"marche");
-  // une pièce d'or en vue : la plus proche, les grosses attirent ; on passe dessus, c'est tout
+  // une pièce d'or en vue : la plus proche, les grosses attirent ; arrivé devant, il maintient E (une demi-seconde, le geste compris)
   if(this.cible&&!this.vus.has(this.cible)){if(!this.cible.get("objet"))compte.prises.push(t);this.cible=null;this.but=null}
   if(!this.cible){let mieux=null,l=-1;for(const[b,q]of this.vus){if(this.rate?.has(b))continue;const x=Math.sqrt(b.get("v"))/(6+q.sub(p).Magnitude+(Math.abs(q.Y-p.Y)>7?35:0));if(x>l){l=x;mieux=b}}if(mieux){this.cible=mieux;this.but=null;this.cibleA=t}}
-  if(this.cible){const q=this.cible.get("p");if(t>this.cibleA+12){(this.rate??=new Set()).add(this.cible);this.cible=null;return}if(!this.chemin||this.rang>=this.chemin.length)if(!this.aller(q)){(this.rate??=new Set()).add(this.cible);this.cible=null}return}
+  if(this.cible){const q=this.cible.get("p");if(this.vus.has(this.cible)&&q.sub(p).Magnitude<5){this.prend??=t+.55;if(t>this.prend){this.prend=null;J.prendre(this.j,this.cible)}return}this.prend=null;if(t>this.cibleA+12){(this.rate??=new Set()).add(this.cible);this.cible=null;return}if(!this.chemin||this.rang>=this.chemin.length)if(!this.aller(q)){(this.rate??=new Set()).add(this.cible);this.cible=null}return}
   // explorer : la pièce la plus proche pas encore visitée
   if(!this.chemin||this.rang>=this.chemin.length||!this.piece){if(this.piece)this.visites.add(this.piece);if(this.visites.size>=lieuxVisite.length)this.visites.clear();let mieux=null,l=1e9;for(const q of lieuxVisite){if(this.visites.has(q))continue;const x=q.sub(p).Magnitude*(.7+rand()*.6)+(Math.abs(q.Y-p.Y)>7?30:0);if(x<l){l=x;mieux=q}}this.piece=mieux;this.but=null;if(mieux&&!this.aller(mieux)){this.visites.add(mieux);if(E.OU)console.log("OU",[p.X,p.Y,p.Z].map(v=>v.toFixed(0)).join(","),"->",mieux.X.toFixed(0),mieux.Y.toFixed(0),mieux.Z.toFixed(0),"t",(t-debut.t).toFixed(0));compte.injoignable=(compte.injoignable||new Set()).add(mieux.X+","+mieux.Y+","+mieux.Z)}}}
  bouge(dt){const h=this.h,c=this.j.pr.Character,hu=c.FindFirstChildOfClass("Humanoid");if(h.pr.Anchored===true){h.pr.AssemblyLinearVelocity=new V;return}if(!this.chemin||this.rang>=this.chemin.length){h.pr.AssemblyLinearVelocity=new V;return}

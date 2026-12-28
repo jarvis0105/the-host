@@ -2,7 +2,7 @@
 
 *Ancien nom : Trash Bandits, abandonné parce qu'un autre jeu Roblox le porte déjà. Le dépôt, le fichier de la place et les magasins de sauvegarde gardent les anciens noms.*
 
-Jeu Roblox d'horreur-comédie en multijoueur : **un chasseur monstrueux contre une bande de voleurs**. Le but des voleurs tient en une phrase : **tenir jusqu'à 0:00 dans la maison, en ramassant le plus de pièces d'or possible**. Le chasseur, lui, doit les attraper tous avant. De un à cinq joueurs ; quand on est peu, l'ordinateur complète.
+Jeu Roblox d'horreur-comédie en multijoueur : **un chasseur monstrueux contre une bande de voleurs**. Le but des voleurs tient en une phrase : **tenir jusqu'à 0:00 dans la maison, en volant ce qu'on peut dans le décor**. Le chasseur, lui, doit les attraper tous avant. De un à cinq joueurs ; quand on est peu, l'ordinateur complète.
 
 **Pour reprendre le projet :** [CONTEXTE.md](CONTEXTE.md) (objectif, audit, décisions, reste à faire). Sources et licences : [CREDITS.md](CREDITS.md).
 
@@ -37,10 +37,10 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | Marcher | Presque silencieux | Toucher | Prend tout de suite |
 | Maj (au doigt : un appui, sans garder) | Courir : on t'entend de loin | E | Ouvrir, fouiller |
 | Saut, puis Saut en l'air | Plonger : passer sous son bras (coûte du souffle) | 1 | Flair : traces fraîches, et les voleurs proches brillent |
-| Passer sur une pièce | La ramasser |
+| E, de tout près | Prendre un objet (une demi-seconde) |
 | E | Se cacher, fouiller, ouvrir | 2 | Charge (gare aux murs) |
 | Clic | Lancer ce qu'on a ramassé | 3 | Piège à loup (3 au plus) |
-| | | 4 | Appât : une fausse pièce |
+| | | 4 | Appât : un faux objet |
 | | | 5 | Embuscade : silence total |
 
 | Au hall | |
@@ -140,7 +140,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Le break du cerf** : dans la rue, secouer sa voiture (E) lance son alarme trois secondes plus tard. Elle attire le chasseur dehors ; une fois par minute. Réglages : `Break`.
 
-**Plus de lampe torche** : les lieux sont un peu plus clairs, une faible lueur froide suit la vue, le butin proche se cerne d'or (38 studs) et les pièges de rouge (22 studs).
+**Plus de lampe torche** : les lieux sont un peu plus clairs, une faible lueur froide suit la vue, seuls les pièges se cernent de rouge (22 studs).
 
 **Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre sans bruit, courir la fait claquer ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
@@ -162,7 +162,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Talents et outils** (M → Quêtes → Talents), pour les voleurs. Ils aident vraiment en partie, donc **ils ne s'achètent pas**, ni en Robux ni en pièces (les pièces se vendent en Robux) : ils viennent avec les rangs.
 - *Talents* : un point par rang, six en tout pour douze niveaux, repris gratuitement. Vitesse (+1,5 % par niveau), saut (+8 %), hauteur des rebords (+20 cm), portée de ramassage (+14 cm). Réglages : `Talents`.
-- *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers la grosse pièce la plus proche), balle de baseball (rang 3, lancers plus forts), aimant (rang 4, ramasse de plus loin), doublure (rang 5, deux fois moins de pertes quand on est pris).
+- *Outils* : un seul à la fois. Œil au trésor (rang 2, une flèche vers la montre ou le coffret le plus proche), balle de baseball (rang 3, lancers plus forts), aimant (rang 4, ramasse de plus loin), doublure (rang 5, deux fois moins de pertes quand on est pris).
 
 **Boutique** : 154 articles, dont une soixantaine en réserve depuis la version 87 (skins, chapeaux et accessoires taillés pour les ratons laveurs) (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), douze rayons ([skins de voleur](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Sacs et véhicules* : hors vente depuis la version 92, plus rien ne les utilise en partie.
@@ -198,9 +198,10 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **0:00** : le chasseur s'arrête net, l'aube passe aux fenêtres, quatre secondes, puis la fête (`Aube`, `EFFETS.aube`).
 - **Touché par un objet lancé**, le chasseur se protège ([image](apercus/effroi-72.jpg)) : la Créature lève une jambe et se cache derrière ses mains (`Poses`).
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
-- **Tiroirs** : jamais vides : un plan qui montre la grosse pièce la plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
-- **Les pièces** : 125 à 170 par maison selon le nombre de voleurs (15 de plus en Facile, 15 de moins en Cauchemar, `Objets`), en traînées de cinq, à tous les étages. Une pièce vaut 3, une grosse 15 ; les grosses sont plutôt près de l'endroit d'où part le chasseur. Ramassée, une pièce réapparaît ailleurs 40 s plus tard. Pris, on laisse tomber la moitié de sa poche, dans un piège 15 % ; tout le monde peut la ramasser. La poche est payée à la fin. Qui survit les poches vides ne touche pas de prime. Réglages : `Pieces`.
-- **L'appât** du chasseur (touche 4) : une fausse pièce, un peu trop rouge. Qui la prend brille quatre secondes, et le chasseur sait où. Trois au plus (`AppatsMax`).
+- **Tiroirs** : jamais vides : un plan qui montre l'objet précieux le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
+- **Ce qu'on vole** ([images](apercus/trouvailles-104.jpg), version 104) : 24 à 36 objets par maison selon le nombre de voleurs (4 de plus en Facile, 4 de moins en Cauchemar, `Objets`) : cassette (6), billets (9), portefeuille (13), montre (22), coffret (40). Posés seuls, par terre contre un mur ou sur un meuble ; **immobiles, sans lueur, jamais en file**. L'invite E n'apparaît qu'à 6 studs et jamais à travers un mur, avec un petit reflet de temps en temps. Rien ne réapparaît. Montres et coffrets sont plutôt près de l'endroit d'où part le chasseur. Pris, on laisse tomber la moitié de son butin, en billets ; dans un piège, 15 %. Réglages : `Trouvailles`, `Pieces` ; code : `rangements`, `P.semer` (`Partie.luau`), le plat des meubles : `DESSUS` (`Salon.luau`) ; formes : `outils/meubles/trouvailles.py`, envoi « trouvailles », numéro dans `Trouvailles3D`.
+- **La paie** : à la fin, une demi-pièce par seconde tenue debout, 60 si on est encore debout à 0:00, 40 de plus sans avoir été pris, et ce qu'on a volé (`Gains`, `P.solder`). Qui n'a rien pris de la partie ne touche rien. Mesuré en simulation, seul au niveau 4 : environ 290 pièces, dont plus de la moitié vient de la survie.
+- **L'appât** du chasseur (touche 4) : un faux objet, au milieu du passage, sur une tache rouge sombre. Qui le prend brille quatre secondes, et le chasseur sait où. Trois au plus (`AppatsMax`).
 - **Toucher, c'est prendre.** Dès que le chasseur touche un voleur (4,6 studs, sans mur entre eux), c'est le jumpscare : ni coup, ni voleur à terre. Caché, on ne risque rien. Un joueur chasseur peut aussi donner un coup de hache, qui porte un peu plus loin. Un piège à loup blesse ; au deuxième, on est pris. Réglages : `CaptureDirecte` et `Contact` dans `Config.luau`.
 - **Le plongeon** : Saut une seconde fois en l'air. Une longue poussée à plat, une glissade sur le ventre, un instant par terre, puis on se relève. Un quart du souffle, et un instant où il ne peut pas te prendre. On ne peut pas l'enchaîner. Contrôle : `test_plongeon.mjs`. Réglages : `Plongeon`.
 - **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le chasseur entend un voleur qui passe dessus ; le voleur entend le chasseur, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
@@ -223,7 +224,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Démarches** ([images](apercus/marche-72.jpg)) : le pied reste planté là où il se pose, le bassin passe par-dessus, le corps penche dans les virages. À l'arrêt, chaque chasseur a trois manies ([images](apercus/manies-72.jpg)), coupées dès qu'il voit quelqu'un. Réglages : `CONFIG.Pas`, `CONFIG.guetter`.
 - **Regard** : quand le chasseur est à moins de 34 studs et en vue, un voleur tourne la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le voleur est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du voleur part par saccades. « Secousses et flashs : Doux » la supprime.
-- Si quelqu'un part, la moitié de ses pièces reste par terre et la partie continue. Si le chasseur part, les voleurs gagnent.
+- Si quelqu'un part, la moitié de son butin reste par terre et la partie continue. Si le chasseur part, les voleurs gagnent.
 
 ## Publier et configurer
 1. Fichier → Publier sur Roblox. Nombre maximum de joueurs : **5**.
