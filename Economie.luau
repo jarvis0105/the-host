@@ -124,7 +124,7 @@ return function(o)
 			e.quetes = res.quetes
 		end
 		if type(res.roue) == "table" then
-			e.roue = { jour = tonumber(res.roue.jour), plus = tonumber(res.roue.plus), cles = tonumber(res.roue.cles) }
+			e.roue = { a = tonumber(res.roue.a), plus = tonumber(res.roue.plus), cles = tonumber(res.roue.cles) }
 		end
 		if CONFIG.Classes[res.classe] then
 			e.classe = res.classe
@@ -325,7 +325,7 @@ return function(o)
 	-- La roue du hall. `ici` : il est bien devant. Rend la part où s'arrête chaque anneau, et le lot, si elle tourne ; ce qu'il gagne est écrit tout de suite, l'écran l'annonce quand elle s'arrête.
 	local occupee = 0
 	function E.tourner(joueur, ici, parle)
-		local e, R, jour = etat[joueur], CONFIG.Roue, os.time() // 86400
+		local e, R = etat[joueur], CONFIG.Roue
 		if not (e and e.chargeOk) then
 			return
 		elseif not ici then
@@ -337,14 +337,15 @@ return function(o)
 		end
 		e.roue = e.roue or {}
 		local r = e.roue
-		if r.jour == jour and (r.plus or 0) < 1 then
-			o.alerte({ joueur }, "Reviens demain pour un nouveau tour", nil, 2.5)
+		local libre = os.time() - (r.a or 0) >= R.repos -- `a` : quand il a fait son dernier tour gratuit
+		if not libre and (r.plus or 0) < 1 then
+			o.alerte({ joueur }, "Un tour par heure. Reviens un peu plus tard", nil, 2.5)
 			return
 		end
-		if r.jour == jour then
-			r.plus -= 1
+		if libre then
+			r.a = os.time()
 		else
-			r.jour = jour
+			r.plus -= 1
 		end
 		local voix, arrets, lot = parle(), {}, nil
 		for a, lots in R.anneaux do
@@ -713,7 +714,7 @@ return function(o)
 		for i, s in CONFIG.Succes do
 			carriere.succes[i] = somme(e.faits, s.raisons)
 		end
-		return { carriere = carriere, quetes = quetes, change = e.quetes.change == true, roue = { tours = (e.roue and e.roue.jour == os.time() // 86400 and 0 or 1) + (e.roue and e.roue.plus or 0), cles = e.roue and e.roue.cles or 0 }, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
+		return { carriere = carriere, quetes = quetes, change = e.quetes.change == true, roue = { reste = math.max(0, (e.roue and e.roue.a or 0) + CONFIG.Roue.repos - os.time()), tours = (e.roue and os.time() - (e.roue.a or 0) < CONFIG.Roue.repos and 0 or 1) + (e.roue and e.roue.plus or 0), cles = e.roue and e.roue.cles or 0 }, charge = e.chargeOk, possede = e.possede, equipe = e.equipe, stock = e.stock, packs = packs, passes = passes, serie = e.serie or 0, reglages = e.reglages, classement = E.classement }
 	end
 
 	---------------------------------------------------------------- Classement mondial (même magasin que l'onglet « Global » de Roblox)

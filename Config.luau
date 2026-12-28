@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "101.1 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "102 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -405,10 +405,11 @@ local CONFIG = {
 	SurnomDefaut = "Touriste",
 	Hub = Vector3.new(0, 0, 135), -- le hall : la grande salle est quinze studs plus au sud (Hub.luau)
 	-- Game Passes (Creator Hub > Monétisation > Passes) ; id 0 = pas encore créé, donc invendable.
-	-- La roue du hall (demande du créateur, 27 décembre 2026) : un tour gratuit par jour, seulement devant elle. Très peu de pièces, sinon elle gâche le jeu. Elle ne se paie jamais.
+	-- La roue du hall (demande du créateur, 27 décembre 2026) : un tour gratuit par heure, seulement devant elle. Très peu de pièces, sinon elle gâche le jeu. Elle ne se paie jamais.
 	-- vocal : une clé pour ouvrir un salon où tout le monde a la voix ; retirée du tirage pour un compte sans voix.
 	-- Trois anneaux, de l'extérieur au centre. Chaque part d'un anneau a la même chance : ce qu'on voit est vrai. « suivant » fait tourner l'anneau d'après ; `article` : un article qu'on n'a pas, de cette rareté au plus.
-	Roue = { portee = 18, duree = 4.2, anneaux = {
+	Roue = { portee = 18, duree = 4.2, repos = 3600, -- secondes entre deux tours gratuits (demande du créateur, 28 décembre 2026)
+		 anneaux = {
 		{
 			{ nom = "5 pièces", pieces = 5, dessin = "piece" },
 			{ nom = "Chaussettes", stock = "chaussettes", dessin = "chaussettes" },
@@ -2459,7 +2460,7 @@ Menu|Menu
 Salon vocal, si ton compte a la voix|Voice room, if your account has voice
 La roue|The wheel
 Tourner|Spin
-Un tour gratuit par jour. Rien ne s'achète ici.|One free spin a day. Nothing for sale here.
+Un tour gratuit par heure. Rien ne s'achète ici.|One free spin an hour. Nothing for sale here.
 Tourner ({n})|Spin ({n})
 Tour rapide|Fast spin
 Qui sera le chasseur ?|Who will be the hunter?
@@ -2484,7 +2485,7 @@ Salon vocal|Voice room
 Un tour de plus|One more spin
 La roue tourne déjà. Attends ton tour|The wheel is already spinning. Wait your turn
 Approche-toi de la roue|Get closer to the wheel
-Reviens demain pour un nouveau tour|Come back tomorrow for another spin
+Un tour par heure. Reviens un peu plus tard|One spin per hour. Come back a bit later
 Ouvrir le salon|Open the room
 Un salon privé où tout le monde a la voix. Il te reste {n} clé|A private room where everyone has voice. {n} key left
 Un salon privé où tout le monde a la voix. Il te reste {n} clés|A private room where everyone has voice. {n} keys left

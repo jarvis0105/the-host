@@ -2529,15 +2529,13 @@ end
 function UI.trembler(force)
 	secousse = math.max(secousse, force)
 end
-function EFFETS.attrape(proprio, debout, genre)
+function EFFETS.attrape(proprio)
 	UI.captureA = os.clock() -- le HUD le lit : la vraie scène est lancée, qu'il ne la couvre pas
 	voile.BackgroundTransparency = 1 -- le noir de la scène n'appartient qu'à elle : un fondu ou un flash en cours ne peut plus la recouvrir
 	noirSeul:ClearAllChildren()
-	noircir(true)
+	noircir(false) -- aucun noir avant lui : on passe de la partie au couloir d'un coup
 	local d = proprio and proprio:FindFirstChild("Deguisement")
 	d = d and d:FindFirstChild("Corps")
-	local moi = joueur.Character and joueur.Character:FindFirstChild("Deguisement")
-	moi = moi and moi:FindFirstChild("Corps")
 	local source = UI.entier(d) and d or corps and corps:FindFirstChild(UI.chasseur()) -- le sien s'il est là en entier, sinon son portrait
 	local function secouer()
 		secousse = 1
@@ -2546,7 +2544,7 @@ function EFFETS.attrape(proprio, debout, genre)
 		return source ~= nil and UI.jumpscare(function(noir)
 			noircir(noir)
 			voile.BackgroundTransparency = 1
-		end, source, SONS, CONFIG.Frayeurs, secouer, moi, genre)
+		end, source, SONS, CONFIG.Frayeurs, secouer) -- sa mise à mort n'est pas montrée à la victime : le saut, la gueule, un noir bref, l'écran de mort (demande du créateur)
 	end)
 	local s = fait and UI.scene or {}
 	warn(string.format("Capture : %s, corps %s, %d images, chasseur %s, caméra %s, erreur %s", fait and joue and "scène" or "secours", UI.entier(d) and "entier" or source and "portrait" or "absent", s.images or 0, tostring(s.corps), tostring(s.camera), tostring(not fait and joue or s.erreur or "aucune")))
@@ -2564,7 +2562,7 @@ function EFFETS.attrape(proprio, debout, genre)
 		UI.adieu()
 	end
 	UI.passee = nil
-	while os.clock() < UI.captureA + 4.2 do -- le serveur n'écoute pas avant
+	while os.clock() < UI.captureA + 3.7 do -- le serveur n'écoute pas avant
 		task.wait()
 	end
 	action:FireServer("vu") -- le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après. S'il lui reste une vie, l'écran « Tu es mort » (Hud) passe devant

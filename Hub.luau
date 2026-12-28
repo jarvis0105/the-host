@@ -290,7 +290,7 @@ local function place(o)
 		end
 	end
 
-	---------------------------------------------------------------- La roue, à droite en arrivant : trois anneaux (CONFIG.monterRoue), un tour gratuit par jour. Elle tourne pour tout le monde (script Menu)
+	---------------------------------------------------------------- La roue, à droite en arrivant : trois anneaux (CONFIG.monterRoue), un tour gratuit par heure. Elle tourne pour tout le monde (script Menu)
 
 	do
 		local pied = ici(19, 0.3, 2.5, -52)

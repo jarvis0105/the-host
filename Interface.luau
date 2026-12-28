@@ -211,11 +211,12 @@ end
 -- Après le jumpscare : le vide, puis la voix du chasseur dans le noir. Rien à lire, rien à choisir ; le serveur le relève tout seul, ou il devient spectateur.
 function UI.adieu()
 	local parole = (CONFIG.Paroles[UI.traqueur()] or CONFIG.Paroles.cerf).fin
-	task.wait(0.7)
-	if parole > 0 then
-		UI.son(parole, 2.6)
-	end
-	task.wait(CONFIG.Adieu - 0.7)
+	task.delay(0.8, function() -- après le silence, par-dessus l'écran de mort
+		if parole > 0 then
+			UI.son(parole, 2.6)
+		end
+	end)
+	task.wait(0.35) -- un noir bref, rien de plus
 end
 -- Quelqu'un vient d'y passer : son cri à lui, plein et net tout près, sourd et noyé d'écho à l'autre bout de la maison. Puis le chasseur en rit, ou s'en veut.
 function UI.mort(position, classe, qui)
@@ -1457,8 +1458,8 @@ local OS, GRELOT, RALE = 9119559518, 9113782484, 9113985466
 local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creature = { 9113983944, 5, 0.8 } }
 local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
 UI.PEURS = {
-	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps. 1, au bout du couloir ; 2, il court jusqu'à toi et reste là, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
-		return { { d = 0.2, noir = true }, { d = 1.05, z = 50, z2 = 48, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.9, z = 34, z2 = 7.2, pose = "approche", court = true, v = 0.15, v2 = 0.45, fond = 1, lampe = 1, son = { OS, 1.4, 0.8 } }, { d = 0.12, noir = true } }
+	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps, sans aucun noir ni avant ni entre eux. 1, au bout du couloir ; 2, il court jusqu'à toi et reste là, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
+		return { { d = 1.05, z = 50, z2 = 48, pose = LOIN[q], fond = 1, repete = true, son = SOUFFLE[q] }, { d = 1, z = 48, z2 = 7.2, pose = "approche", court = true, v = 0.15, v2 = 0.45, fond = 1, lampe = 1, son = { OS, 1.4, 0.8 } } }
 	end,
 	nu = function() -- pour les contrôles seulement : on passe tout de suite au saut
 		return { { d = 0.34, noir = true } }
@@ -2111,7 +2112,7 @@ local function plateau(qui)
 	end
 	return P
 end
--- rideau(vrai) : l'écran noir ; il l'est déjà quand on arrive, et le redevient quand on repart. Rend faux si la scène a raté.
+-- rideau(vrai) : l'écran noir, seulement quand on repart. Rend faux si la scène a raté.
 -- `proie`, `genre` : le corps du joueur et la mise à mort tirée par le serveur ; elle se joue dans le même couloir, après la morsure.
 function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	UI.scene = { images = 0 } -- ce qui s'est vraiment passé, pour la ligne de contrôle des admins (Client)
@@ -2212,19 +2213,6 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				mouvement(math.clamp(t / pas.d, 0, 1), t)
 			until os.clock() - t0 >= pas.d or pas.passe and pas.passe.fait
 		end
-		-- Une répétition dans le noir, tous visages allumés : la carte graphique les a déjà quand il apparaît.
-		rideau(true)
-		allumer(1, 1)
-		double.Parent = decor
-		for _, p in visages do
-			p.Transparency = 0
-		end
-		bouger(SCENE * CFrame.new(0, 3, 9), {}, 0, 2)
-		for _ = 1, 4 do
-			P.viser(SCENE * CFrame.lookAt(oeil, Vector3.new(0, 5, 9)), 56)
-			task.wait()
-		end
-		UI.visage(visages, 0)
 		local PAS = { LeftHip = 1, RightHip = -1, LeftShoulder = -0.8, RightShoulder = 0.8 }
 		for _, pas in UI.PEURS[UI.essai or "complet"](qui) do -- avant le cri
 			if doux and pas.noir then
@@ -2246,6 +2234,11 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 					end
 					local z = pas.z + ((pas.z2 or pas.z) - pas.z) * (pas.court and k ^ 1.4 or u)
 					UI.visage(visages, (pas.v or 0) + ((pas.v2 or pas.v or 0) - (pas.v or 0)) * u)
+					if pas.repete and t < 0.1 then -- si loin qu'on ne voit rien : tous ses visages allumés un instant, la carte graphique les a déjà quand il crie
+						for _, p in visages do
+							p.Transparency = 0
+						end
+					end
 					local tique = pas.court and k == 1 and not doux and math.sin(t * 70) * 2.5 or u > 0.55 and u < 0.62 and 5 or 0 -- un à-coup de la tête ; tout près, elle tremble
 					local machoire = 2 + (pas.v2 or pas.v or 0) * 26 * u
 					local ici = CFrame.new(pas.x and pas.x + ((pas.x2 or pas.x) - pas.x) * u or 0, 0, z) * T(0, pas.tour or 0)
@@ -2264,7 +2257,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				local pesant = pas.court and not doux and u < 0.68 and math.abs(math.sin(t * 19)) * 0.16 * u or 0 -- chacun de ses pas te secoue
 				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06 - pesant, 0) -- c'est toi qui trembles
 				flou.Size = pas.court and 0 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
-				montrer(CFrame.lookAt(oeil + souffle, but), pas.champ or (pas.lampe or 0) >= 0.5 and 56 or 24)
+				montrer(CFrame.lookAt(oeil + souffle, but), pas.champ or pas.court and 24 + 32 * math.min(u / 0.5, 1) or (pas.lampe or 0) >= 0.5 and 56 or 24)
 			end)
 		end
 		-- Le saut, puis la gueule. Le cri part avec lui.

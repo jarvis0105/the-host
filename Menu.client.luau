@@ -1137,7 +1137,7 @@ pages.roue = { "", function(p)
 	local D, R = 544, 226 -- le côté de la vue, le rayon des parts
 	local cx, cy = 560, 214
 	UI.graver(texte(p, "La roue", UDim2.fromOffset(500, 54), UDim2.fromOffset(cx - 250, cy - 346), 44), 2)
-	texte(p, "Un tour gratuit par jour. Rien ne s'achète ici.", UDim2.fromOffset(500, 22), UDim2.fromOffset(cx - 250, cy - 298), 16, P.DOUX, UI.CORPS)
+	texte(p, "Un tour gratuit par heure. Rien ne s'achète ici.", UDim2.fromOffset(500, 22), UDim2.fromOffset(cx - 250, cy - 298), 16, P.DOUX, UI.CORPS)
 	local roue = cadre(p, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1 })
 	local vus = { cadres = {} }
 	local recul = CFrame.new(0, 0, D / 2 / R / math.tan(math.rad(2)))
@@ -1185,7 +1185,7 @@ pages.roue = { "", function(p)
 		end
 		part *= #CONFIG.Roue.anneaux[a] / n
 	end
-	local reste, n = 86400 - os.time() % 86400, i.roue.tours
+	local reste, n = i.roue.reste or 0, i.roue.tours
 	if n > 0 then
 		local b, mot
 		b, mot = bouton(p, "Tourner (" .. n .. ")", UI.V.VERT, UDim2.fromOffset(260, 66), UDim2.fromOffset(cx - 130, cy + 262), function()
@@ -1204,7 +1204,7 @@ pages.roue = { "", function(p)
 		end)
 	else
 		local f = carte(p, UDim2.fromOffset(300, 56), UDim2.fromOffset(cx - 150, cy + 266), nil, 5)
-		texte(f, "Prochain tour dans " .. reste // 3600 .. " h " .. reste // 60 % 60, UDim2.fromOffset(280, 28), UDim2.fromOffset(10, 14), 22)
+		texte(f, "Prochain tour dans " .. math.max(1, math.ceil(reste / 60)) .. " min", UDim2.fromOffset(280, 28), UDim2.fromOffset(10, 14), 22)
 	end
 	local case = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", BackgroundTransparency = 1, Position = UDim2.fromOffset(cx - 520, cy + 272), Size = UDim2.fromOffset(200, 44) })
 	UI.graver(texte(case, "Tour rapide", UDim2.fromOffset(130, 30), UDim2.fromOffset(0, 7), 24), 1)

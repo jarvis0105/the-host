@@ -3304,7 +3304,7 @@ function DEHORS.trancher(joueur, debout)
 end
 local function reprendre(joueur)
 	local m, h = manche, racine(joueur)
-	m.intrus[joueur], etat[joueur].choixA, etat[joueur].tempsMort = "choix", os.clock() + 4, nil -- pas debout avant : un client pressé ne saute pas sa capture
+	m.intrus[joueur], etat[joueur].choixA, etat[joueur].tempsMort = "choix", os.clock() + 3.5, nil -- pas debout avant : un client pressé ne saute pas sa capture
 	m.pause, m.pauseDe = math.max(m.pause, os.clock() + CONFIG.DureeCapture + CONFIG.Adieu + 0.3), joueur
 	if h then
 		h.Anchored = true
@@ -3427,7 +3427,7 @@ local function attraper(joueur)
 	if debout then
 		reprendre(joueur)
 	else
-		etat[joueur].choixA = os.clock() + 4
+		etat[joueur].choixA = os.clock() + 3.5
 		eliminer(joueur, CONFIG.DureeCapture)
 	end
 	if manche.proprio then
