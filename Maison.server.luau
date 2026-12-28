@@ -91,7 +91,7 @@ local function creerTexte(parent, largeur, hauteur, texte, distanceMax)
 	label.Size = UDim2.fromScale(1, 1)
 	label.BackgroundTransparency = 1
 	label.TextScaled = true
-	label.Font = Enum.Font.PermanentMarker
+	label.Font = Enum.Font.SpecialElite
 	label.TextColor3 = Color3.new(1, 1, 1)
 	label.TextStrokeTransparency = 0
 	label.Text = texte
@@ -112,7 +112,7 @@ local function panneau(dossier, taille, position, couleur, texte, tailleTexte)
 	label.Size = UDim2.fromScale(0.92, 0.88)
 	label.Position = UDim2.fromScale(0.04, 0.06)
 	label.BackgroundTransparency = 1
-	label.Font = Enum.Font.PermanentMarker
+	label.Font = Enum.Font.SpecialElite
 	label.TextColor3 = COULEURS.blanc
 	label.TextStrokeTransparency = 0.6
 	label.TextWrapped = true
@@ -2048,7 +2048,7 @@ do
 		bloc(decor, Vector3.new(3.8, 0.8, 3.8), ici(sx * 9.6, 11.3, gz), rgb(190, 184, 176), M.Concrete, "Pilier")
 		lumiere(bloc(decor, Vector3.one * 1.6, ici(sx * 9.6, 12.5, gz), COULEURS.lampe, M.Neon, "Boule", Bo), 14, 1, COULEURS.lampe)
 	end
-	local enseigne = panneau(decor, Vector3.new(17, 4, 0.6), ici(0, 11, gz + 0.4), rgb(116, 40, 40), "THE HOST", 90)
+	local enseigne = panneau(decor, Vector3.new(17, 4, 0.6), ici(0, 11, gz + 0.4), rgb(116, 40, 40), "The Host", 90)
 	enseigne.TextColor3 = rgb(255, 236, 200)
 	enseigne.Parent.Parent.Orientation = Vector3.new(0, 0, -2)
 	-- La rue passe entre le jardin et la place : haies, trottoirs, chaussée, marquage et réverbères.

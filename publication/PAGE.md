@@ -1,6 +1,6 @@
 # Page Roblox
 
-Textes et images de la version 114, à recopier dans le Creator Hub. Images calculées avec les vrais modèles et les vrais lieux du jeu, mais **hors de Roblox** : dès qu'une partie a été jouée, ajouter de vraies captures.
+Textes et images de la version 115, à recopier dans le Creator Hub. Images calculées avec les vrais modèles et les vrais lieux du jeu, mais **hors de Roblox** : dès qu'une partie a été jouée, ajouter de vraies captures.
 
 ## Nom
 **The Host**, choisi par le créateur le 28 décembre 2026 : l'hôte, celui qui te reçoit. Il vaut pour les trois chasseurs.

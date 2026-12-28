@@ -111,7 +111,7 @@ local plaque = cadre(fenetre, { Position = UDim2.fromOffset(-20, -10), Size = UD
 arrondir(plaque, 14, 3, P.NOIR)
 UI.degrade(plaque, C.BLANC, Color3.fromRGB(150, 148, 158))
 local dessinPage = icone(fenetre, "", 28, UDim2.fromOffset(22, 31))
-local titrePage = UI.graver(gauche(texte(fenetre, "", UDim2.fromOffset(430, 38), UDim2.fromOffset(48, 12), 30)), 2)
+local titrePage = UI.hante(UI.graver(gauche(texte(fenetre, "", UDim2.fromOffset(430, 38), UDim2.fromOffset(48, 12), 30)), 2))
 local resteFenetre = texte(fenetre, "", UDim2.fromOffset(150, 22), UDim2.new(1, -220, 0, 22), 16, P.DOUX, UI.CORPS) -- fenêtre ouverte, on voit encore quand ça part
 resteFenetre.TextXAlignment = Enum.TextXAlignment.Right
 local corps = cadre(fenetre, { Position = UDim2.fromOffset(20, 70), Size = UDim2.new(1, -40, 1, -86), BackgroundTransparency = 1 })
@@ -494,7 +494,7 @@ local function vitrine(parent, taille, position, d)
 	animerCarte(f, vue)
 	d.dessiner(vue)
 	if couchee then
-		local nom = UI.graver(texte(f, d.nom, UDim2.new(1, -gaucheX - 12, 0, 34), UDim2.fromOffset(gaucheX, 36), 26), 2)
+		local nom = UI.hante(UI.graver(texte(f, d.nom, UDim2.new(1, -gaucheX - 12, 0, 34), UDim2.fromOffset(gaucheX, 36), 26), 2))
 		nom.ZIndex = 3
 	else
 		UI.graver(texte(f, d.nom, UDim2.new(1, -16, 0, petite and 27 or 32), UDim2.new(0, 8, 1, petite and -bas + 5 or -134), petite and 21 or 27), 2).ZIndex = 3
@@ -991,7 +991,7 @@ local function pageCarriere(p, moi)
 	local numero = cadre(f, { Position = UDim2.fromOffset(8, 6), Size = UDim2.fromOffset(88, 88), BackgroundColor3 = P.CARTE })
 	arrondir(numero, 44, 3, P.AMBRE)
 	texte(numero, tostring(moi.rang), UDim2.fromScale(1, 0.56), UDim2.fromScale(0, 0.22), 44, P.AMBRE)
-	gauche(texte(f, rang.nom, UDim2.fromOffset(400, 42), UDim2.fromOffset(126, 14), 38))
+	UI.hante(gauche(texte(f, rang.nom, UDim2.fromOffset(400, 42), UDim2.fromOffset(126, 14), 38)))
 	UI.jauge(f, UDim2.fromOffset(126, 64), UDim2.fromOffset(400, 8), suite and (moi.points - rang.points) / (suite.points - rang.points) or 1)
 	gauche(petit(f, suite and "Encore " .. suite.points - moi.points .. " de réputation" or "Dernier rang. Respect.", UDim2.fromOffset(290, 24), UDim2.fromOffset(546, 61), 20, P.DOUX))
 	if suite then
@@ -1146,7 +1146,7 @@ pages.roue = { "", function(p)
 	-- La roue, au milieu de l'écran, sans fenêtre : chaque anneau est une vue 3D et ses étiquettes, qu'on fait tourner d'un bloc
 	local D, R = 544, 226 -- le côté de la vue, le rayon des parts
 	local cx, cy = 560, 214
-	UI.graver(texte(p, "La roue", UDim2.fromOffset(500, 54), UDim2.fromOffset(cx - 250, cy - 346), 44), 2)
+	UI.hante(UI.graver(texte(p, "La roue", UDim2.fromOffset(500, 54), UDim2.fromOffset(cx - 250, cy - 346), 44), 2))
 	texte(p, "Un tour gratuit par heure. Rien ne s'achète ici.", UDim2.fromOffset(500, 22), UDim2.fromOffset(cx - 250, cy - 298), 16, P.DOUX, UI.CORPS)
 	local roue = cadre(p, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(cx, cy), Size = UDim2.fromOffset(D, D), BackgroundTransparency = 1 })
 	local vus = { cadres = {} }
@@ -1632,7 +1632,7 @@ pages.credits = { "Crédits", function(p)
 		{ "THE HOST", 46, P.AMBRE }, { "Idée et direction : Ryaan4980", 26, P.TEXTE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.TEXTE },
 		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.TEXTE }, { "Voix des chasseurs et des voleurs : synthèse vocale", 26, P.TEXTE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.TEXTE }, { "Aucun cerf n'a été réveillé pendant le développement.", 20, P.AMBRE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.AMBRE },
 	} do
-		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or nil)
+		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or UI.MACHINE)
 	end
 end, "raton" }
 
@@ -2062,7 +2062,7 @@ end
 
 local pause = cadre(hub, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12, Visible = false })
 local centre = cadre(pause, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1000, 560), BackgroundTransparency = 1 })
-local logo = UI.texte(centre, "The Host", UDim2.fromOffset(560, 60), UDim2.fromOffset(60, 100), 46, P.TEXTE)
+local logo = UI.texte(centre, "THE HOST", UDim2.fromOffset(560, 80), UDim2.fromOffset(60, 80), 60, P.TEXTE, UI.MACHINE)
 gauche(logo)
 local liste = carte(centre, UDim2.fromOffset(300, 400), UDim2.fromOffset(660, 104), nil, 16)
 local gens = cadre(liste, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58), BackgroundTransparency = 1 })
@@ -2344,7 +2344,7 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 	arrondir(tete, 57, 0)
 	UI.degrade(tete, C.BLANC, Color3.fromRGB(70, 60, 60))
 	UI.image(tete, "tete_cerf", UDim2.fromScale(1.62, 1.62), UDim2.fromScale(0.5, 0.56), Vector2.new(0.5, 0.5))
-	local titre = UI.graver(gauche(texte(boite, "", UDim2.fromOffset(420, 32), UDim2.fromOffset(84, 16), 28)), 1)
+	local titre = UI.hante(UI.graver(gauche(texte(boite, "", UDim2.fromOffset(420, 32), UDim2.fromOffset(84, 16), 28)), 1))
 	local dit = gauche(petit(boite, "", UDim2.fromOffset(510, 60), UDim2.fromOffset(84, 56), 21, P.TEXTE))
 	dit.TextYAlignment, dit.RichText = Enum.TextYAlignment.Top, true
 	local compte = texte(boite, "", UDim2.fromOffset(60, 18), UDim2.new(1, -112, 0, 20), 16, P.DOUX, UI.CORPS)

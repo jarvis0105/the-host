@@ -128,6 +128,8 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **HUD** : en haut au milieu, le temps, et un point rouge par survivant debout ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). **Aucune phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
 
+**Polices** ([images](apercus/polices-115.jpg), version 115) : gothique pour les grands titres (`UI.hante`), machine à écrire pour le nom du jeu, les panneaux et les bulles (`UI.MACHINE`), Oswald pour tout ce qui se clique, se compte ou se lit vite.
+
 **Menus** ([images](apercus/ecrans-93.jpg)), d'après les planches du créateur : fenêtre anthracite, onglets (touches 1 à 7), cartes de la couleur sourde de leur rareté, boutons presque plats, touches écrites dans des carrés blancs. Au hall : fiche en haut à gauche, vote en haut au milieu, bourse en haut à droite, réglages à droite, menu en bas. Composants : `UI.relief`, `UI.bouton`, `UI.touche`, `UI.image`, `UI.eclairer` (`Interface.luau`), `vitrine` et `onglets` (`Menu.client.luau`). Images : `python3 outils/icones.py`, dans `modeles/menus`, envoyées avec « menus », numéros dans `Images`.
 
 **Caisses** : trois caisses payées en pièces (150, 400, 750), qui donnent un article qu'on n'a pas encore. Les chances affichées sont celles du tirage (`Caisses` et `C.chances`, `Catalogue.luau`). L'onglet n'existe pas dans les pays où Roblox interdit le hasard payant.

@@ -741,7 +741,7 @@ do
 		local reste = tableau:GetAttribute("Reste") or 0
 		local heure = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 50), UDim2.fromOffset(0, 20), 44), 2)
 		UI.graver(UI.texte(droite, debouts.Text, UDim2.fromOffset(520, 22), UDim2.fromOffset(0, 72), 18), 1.5).TextColor3 = P.ROUGE
-		local titre = UI.haut(UI.graver(UI.texte(droite, "Tu es mort", UDim2.fromOffset(520, 116), UDim2.fromOffset(0, 142), 104), 4))
+		local titre = UI.hante(UI.graver(UI.texte(droite, "Tu es mort", UDim2.fromOffset(520, 116), UDim2.fromOffset(0, 142), 104), 4))
 		titre.TextColor3 = P.ROUGE
 		bond(titre, 1.25)
 		local perdu = joueur:GetAttribute("Perdu") or 0

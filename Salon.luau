@@ -4000,7 +4000,7 @@ return function(o)
 			g.Name, g.Size, g.StudsOffsetWorldSpace, g.MaxDistance, g.LightInfluence, g.Enabled = "Bulle", UDim2.fromOffset(290, 120), Vector3.new(0, hauteur, 0), 40, 0, false
 			t.AnchorPoint, t.Position, t.Size, t.AutomaticSize = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 1), UDim2.new(), Enum.AutomaticSize.XY
 			t.BackgroundColor3, t.BackgroundTransparency, t.TextColor3, t.TextSize = Color3.fromRGB(16, 19, 26), 0.15, Color3.fromRGB(239, 230, 210), 19
-			t.FontFace, t.TextWrapped, t.Text = Font.fromEnum(Enum.Font.DenkOne), true, ""
+			t.FontFace, t.TextWrapped, t.Text = Font.fromEnum(Enum.Font.SpecialElite), true, ""
 			local marge, limite, coin = Instance.new("UIPadding"), Instance.new("UISizeConstraint"), Instance.new("UICorner")
 			marge.PaddingLeft, marge.PaddingRight, marge.PaddingTop, marge.PaddingBottom, marge.Parent = UDim.new(0, 12), UDim.new(0, 12), UDim.new(0, 8), UDim.new(0, 8), t
 			limite.MaxSize, limite.Parent = Vector2.new(280, 120), t

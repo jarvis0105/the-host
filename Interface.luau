@@ -25,6 +25,17 @@ UI.HUD = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiB
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium)
 UI.EPAIS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- sur les boutons
+-- Une gothique usée pour les grands titres seulement : jamais sur un bouton, un chiffre ou un petit texte, et jamais en capitales, illisibles dans cette police.
+UI.MACHINE = Font.fromEnum(Enum.Font.SpecialElite) -- le nom du jeu : le H de la gothique se lit mal
+local GOTHIQUE = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Bold)
+function UI.hante(t) -- ses lettres sont plus petites que celles d'Oswald : un quart de plus
+	t.FontFace = GOTHIQUE
+	local l = t:FindFirstChildOfClass("UITextSizeConstraint")
+	if l then
+		l.MaxTextSize = math.min(l.MaxTextSize * 1.25, 100)
+	end
+	return t
+end
 -- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
 UI.V = { VERT = rgb(44, 112, 74), JAUNE = rgb(176, 124, 44), BLEU = rgb(58, 84, 124), ROUGE = rgb(140, 36, 36) } -- des teintes éteintes : un jeu d'horreur, pas un jouet
 for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
@@ -273,7 +284,7 @@ function UI.victoire(d, rang)
 	local e = Instance.new("UIScale")
 	e.Scale, e.Parent = 1.5, haut
 	UI.animer(e, 0.35, { Scale = d.fete and 0.8 or 1 }, Enum.EasingStyle.Back)
-	UI.haut(UI.graver(UI.texte(haut, d.voleurs and "Les voleurs ont tenu" or "Le chasseur a gagné", UDim2.fromOffset(1100, 96), UDim2.new(), 84), 4)).TextColor3 = d.voleurs and P.AMBRE or rgb(255, 44, 44)
+	UI.hante(UI.graver(UI.texte(haut, d.voleurs and "Les voleurs ont tenu" or "Le chasseur a gagné", UDim2.fromOffset(1100, 96), UDim2.new(), 84), 4)).TextColor3 = d.voleurs and P.AMBRE or rgb(255, 44, 44)
 	UI.graver(UI.texte(haut, d.titre, UDim2.fromOffset(1100, 34), UDim2.fromOffset(0, d.voleurs and 106 or 142), 28), 2)
 	if not d.voleurs then
 		UI.graver(UI.texte(haut, d.chasseur, UDim2.fromOffset(1100, 28), UDim2.fromOffset(0, 106), 24), 2).TextColor3 = P.AMBRE
