@@ -1460,7 +1460,7 @@ UI.COULOIRS = {
 	cerf = { mur = { rgb(74, 62, 56), "WoodPlanks" }, sol = { rgb(50, 38, 32), "WoodPlanks" }, bas = { rgb(44, 32, 27), "Wood" }, fond = rgb(150, 184, 236), lampe = rgb(206, 220, 255), sat = -0.3, teinte = rgb(226, 236, 255) },
 	bouffon = { mur = { rgb(98, 90, 92), "Cobblestone" }, sol = { rgb(56, 52, 58), "Slate" }, bas = { rgb(60, 54, 58), "Slate" }, fond = rgb(226, 62, 46), lampe = rgb(255, 214, 196), sat = -0.14, teinte = rgb(255, 228, 222) },
 	creature = { mur = { rgb(142, 142, 138), "Concrete" }, sol = { rgb(74, 74, 72), "Concrete" }, bas = { rgb(96, 96, 92), "Concrete" }, fond = rgb(226, 232, 226), lampe = rgb(240, 244, 236), sat = -0.45, teinte = rgb(240, 246, 244) },
-	dedale = { mur = { rgb(150, 134, 86), "SmoothPlastic" }, sol = { rgb(92, 78, 52), "Carpet" }, bas = { rgb(112, 98, 64), "Wood" } },
+	dedale = { mur = { rgb(150, 145, 118), "Concrete" }, sol = { rgb(56, 58, 52), "CeramicTiles" }, bas = { rgb(38, 52, 44), "Metal" } },
 	hotel = { mur = { rgb(168, 150, 114), "Plaster" }, sol = { rgb(96, 16, 20), "Carpet" }, bas = { rgb(84, 52, 32), "Wood" } },
 	bassins = { mur = { rgb(176, 194, 188), "CeramicTiles" }, sol = { rgb(120, 156, 150), "CeramicTiles" }, bas = { rgb(84, 140, 136), "CeramicTiles" } },
 }

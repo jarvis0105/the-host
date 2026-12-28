@@ -1353,7 +1353,7 @@ function LIEUX.etages(maison, id, o, poser)
 end
 -- Les deux annexes des Backrooms : la serre et le garage du manoir n'ont rien à y faire. Des murs nus, et un seul sujet chacune.
 LIEUX.ANNEXES = { -- mur, sol, plafond ; ouest, est : { objet, x, z, angle } depuis le milieu de l'annexe
-	dedale = { { rgb = { 152, 142, 104 }, m = "Plaster" }, { rgb = { 98, 90, 66 }, m = "Carpet" }, { rgb = { 40, 37, 28 }, m = "Plaster" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
+	dedale = { { rgb = { 150, 145, 118 }, m = "Concrete" }, { rgb = { 56, 58, 52 }, m = "CeramicTiles" }, { rgb = { 24, 25, 22 }, m = "Metal" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
 	bassins = { { rgb = { 126, 137, 132 }, m = "CeramicTiles" }, { rgb = { 112, 121, 116 }, m = "CeramicTiles" }, { rgb = { 84, 94, 91 }, m = "Plaster" }, { { "bouee", 0, 0, 30 } }, { { "canape", 2, 8, 0 } } },
 	hotel = { { rgb = { 142, 128, 100 }, m = "Plaster" }, { rgb = { 62, 20, 23 }, m = "Carpet" }, { rgb = { 92, 84, 70 }, m = "Plaster" }, { { "canape", -6.6, 0, 90 }, { "table_basse", -1, 0, 90 } }, { { "hub_malle", 5, -6, -90 }, { "hub_malle", 5, 0, -90 }, { "hub_malle", 5, 6, -90 } } },
 }

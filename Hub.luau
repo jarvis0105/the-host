@@ -2945,7 +2945,7 @@ function SIGNATURES.colonnes(S, maison)
 		end
 	end
 end
--- Les bureaux : des postes dos à dos, tous un peu différents, et une lettre pendue à chaque carrefour.
+-- Les bureaux : quelques postes dos à dos, bien alignés, et une lettre pendue à chaque carrefour.
 function SIGNATURES.dedale(S, _, o, rng)
 	local V, C, M = S.V, S.C, S.M
 	local cases = {}
@@ -2959,13 +2959,13 @@ function SIGNATURES.dedale(S, _, o, rng)
 	rng:Shuffle(cases)
 	local n = 0
 	for _, q in cases do
-		local x, z = q[1] + rng:NextNumber(-1, 1), q[2]
-		if n < 9 and S.mettre("poste_bureau", x, z + 2.1, 0) then
+		local x, z = q[1], q[2]
+		if n < 7 and S.mettre("poste_bureau", x, z + 2.1, 0) then
 			n += 1
 			local deux = n % 3 ~= 0 and S.mettre("poste_bureau", x, z - 2.1, 180)
 			for _, s in deux and { 1, -1 } or { 1 } do
 				if rng:NextNumber() < 0.8 then
-					S.mettre("chaise_bureau", x + rng:NextNumber(-1.6, 1.6), z + s * rng:NextNumber(5.6, 7), (s > 0 and 180 or 0) + rng:NextNumber(-70, 70))
+					S.mettre("chaise_bureau", x + rng:NextNumber(-1, 1), z + s * 5.8, (s > 0 and 180 or 0) + rng:NextNumber(-25, 25))
 				end
 			end
 			if n % 2 == 0 then -- un écran resté allumé
@@ -2974,13 +2974,14 @@ function SIGNATURES.dedale(S, _, o, rng)
 				ecran.CastShadow = false
 				o.lumiere(ecran, 9, 0.9, ecran.Color)
 			end
-			for _ = 1, 1 do -- des feuilles tombées, à plat sur la moquette
-				local p = S.bloc(V(0.85, 0.02, 1.1), S.cf(x + rng:NextNumber(-8, 8), z + rng:NextNumber(-8, 8), rng:NextNumber(0, 360), 0.05), C(150, 146, 130), M.SmoothPlastic, false, "Feuillet")
-				p.CastShadow = false
-			end
 			if n % 3 == 1 then
-				S.mettre("plante", x + 5.4, z + rng:NextNumber(-2, 2), rng:NextNumber(0, 360))
+				S.mettre("plante", x + 5.4, z, rng:NextNumber(0, 360))
 			end
+		end
+	end
+	for _, p in S.d:GetChildren() do -- les lattes qui grincent et l'escalier de la cave : de la tôle, comme le reste
+		if (p.Name == "Latte" or p.Name == "Marche") and p:IsA("BasePart") and p.Position.Y > -14 and p.Position.Y < 3 then
+			p.Color, p.Material = C(62, 65, 60), M.DiamondPlate
 		end
 	end
 	S.couper({ { 0, -105 }, { -56, 14 }, { 56, -63 } })

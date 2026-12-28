@@ -2345,7 +2345,7 @@ return function(o)
 			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
 		} },
 		-- Les Backrooms ont un sous-sol par version ; sans entrée à leur nom, les bassins ci-dessus.
-		dedale = { mur = { C(146, 138, 102), M.Plaster }, sol = { C(94, 88, 64), M.Carpet }, plafond = { C(38, 35, 27), M.Plaster }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
+		dedale = { mur = { C(146, 141, 114), M.Concrete }, sol = { C(56, 58, 52), M.CeramicTiles }, plafond = { C(24, 25, 22), M.Metal }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
 			{ "classeur", -19, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -19, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 13.6, 0, 1, V(3.6, 3.4, 2) },
 			{ "classeur", 13, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 13, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 13.6, 0, 1, V(3.6, 3.4, 2) },
 		} },
@@ -2867,7 +2867,8 @@ return function(o)
 	---------------------------------------------------------------- Les Backrooms, en vraies mesures : une salle de 126 studs sur 168, douze de haut (x -63 à 63, z -112 à 56 ; le sol est à 1, le plafond à 13)
 	-- Ce qui sert (portes, trous, cachettes, tiroirs, escalier de la cave) est déjà en place : on bâtit autour. Trois niveaux, un seul sujet chacun.
 	local NIVEAUX = {
-		dedale = { mur = { C(150, 142, 104), M.Plaster }, sol = { C(96, 90, 66), M.Carpet }, plafond = { C(42, 41, 32), M.SmoothPlastic }, bas = { C(78, 68, 46), M.Wood }, papier = { "131310841128645", C(120, 112, 74), 5, 0.62 }, tapis = { "17612497253", C(62, 56, 38), 40, 0.6 } },
+		-- Trois teintes et des matières de Roblox seulement : crème passée, vert presque noir, acier, et un filet ocre. Aucune image à télécharger.
+		dedale = { mur = { C(150, 145, 118), M.Concrete }, sol = { C(56, 58, 52), M.CeramicTiles, 0.07 }, plafond = { C(20, 21, 19), M.Metal }, bas = { C(38, 40, 37), M.Metal }, lambris = { C(38, 52, 44), M.CeramicTiles, 0.05 }, cadre = { C(38, 40, 37), M.Metal }, porte = { C(46, 60, 51), M.Metal }, filet = { C(146, 96, 34), M.Metal } },
 		bassins = { mur = { C(126, 137, 132), M.CeramicTiles }, sol = { C(112, 121, 116), M.CeramicTiles }, plafond = { C(84, 94, 91), M.CeramicTiles }, bas = { C(52, 74, 73), M.CeramicTiles } },
 		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(80, 32, 33), M.Carpet }, plafond = { C(98, 88, 72), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(46, 17, 18), 7, 0.6 } },
 	}
@@ -2901,7 +2902,7 @@ return function(o)
 				x.Name, x.Texture, x.Face, x.Color3, x.StudsPerTileU, x.StudsPerTileV, x.Transparency, x.Parent = "papier", "rbxassetid://" .. g[1], f, g[2], g[3], g[3], g[4], p
 			end
 		end
-		local HABITS = { Mur = "mur", PapierPeint = "mur", Cloison = "mur", Salon = "mur", Pilier = "mur", Sol = "sol", Plafond = "plafond", Plinthe = "bas" }
+		local HABITS = { Mur = "mur", PapierPeint = "mur", Cloison = "mur", Salon = "mur", Pilier = "mur", Sol = "sol", Plafond = "plafond", Plinthe = "bas", Cadre = "cadre", Relief = "porte", Porte = "porte" }
 		for _, p in d:GetDescendants() do
 			local q = p:IsA("BasePart") and p.Position
 			if not q or math.abs(q.X) > 64.6 or q.Z < -114 or q.Z > 57.6 or q.Y < 0.4 or q.Y > 14.5 or p.Transparency >= 1 and not p:FindFirstChildWhichIsA("ProximityPrompt") then
@@ -2913,7 +2914,7 @@ return function(o)
 			end
 			local habit = T[p.Name == "Niveau" and q.Y > 12 and "plafond" or HABITS[p.Name] or p.Name == "Agencement" and p.Size.Y < 2 and "bas" or ""]
 			if habit then
-				p.Color, p.Material = habit[1], habit[2]
+				p.Color, p.Material, p.Reflectance = habit[1], habit[2], habit[3] or 0
 				if p.Name == "Salon" and p.Size.Y > 11 and math.max(p.Size.X, p.Size.Z) < 2.5 then
 					p.Size = V(2.4, p.Size.Y, 2.4)
 				end
@@ -2960,7 +2961,7 @@ return function(o)
 		local function b(taille, position, habit, solide, nom, angle, forme)
 			local p = o.bloc(d, taille, Vector3.zero, habit[1], habit[2], nom or "Agencement", forme)
 			p.CFrame = CFrame.new(position) * (angle or CFrame.identity)
-			p.CanCollide, p.CastShadow = solide == true, taille.X * taille.Y * taille.Z > 14
+			p.CanCollide, p.CastShadow, p.Reflectance = solide == true, taille.X * taille.Y * taille.Z > 14, habit[3] or 0
 			return p
 		end
 		local function eclairer(p, portee, force, teinte, use) -- `use` : un tube en fin de vie
@@ -2969,9 +2970,29 @@ return function(o)
 				p:AddTag("NeonFatigue")
 			end
 		end
+		local function vetir(x, z, l, enX, e) -- le module des bureaux : carreau sombre en bas, lisse d'acier, un montant tous les six studs environ
+			local function q(long, haut, saillie, y, habit)
+				return b(enX and V(long, haut, e + saillie) or V(e + saillie, haut, long), V(x, y, z), habit, false)
+			end
+			q(l, 3.4, 0.2, 2.7, T.lambris)
+			q(l + 0.1, 0.5, 0.4, 1.25, T.bas)
+			q(l + 0.1, 0.24, 0.36, 4.5, T.filet)
+			local n = math.max(1, math.round(l / 6))
+			for k = 0, n do
+				local m, d = q(0.22, 8, 0.24, 8.6, T.bas), (k / n - 0.5) * (l - 0.22)
+				m.Position += enX and V(d, 0, 0) or V(0, 0, d)
+			end
+		end
 		local function mur(x, z, l, enX, h) -- un pan plein, ou un muret si `h` ; sa plinthe avec
 			h = h or 12
-			imprimer(b(enX and V(l, h, 1.4) or V(1.4, h, l), V(x, 1 + h / 2, z), T.mur, true, "Cloison"))
+			imprimer(b(enX and V(l, h, 1.4) or V(1.4, h, l), V(x, 1 + h / 2, z), h < 12 and T.lambris or T.mur, true, "Cloison"))
+			if plan == "dedale" then
+				if h == 12 then
+					vetir(x, z, l, enX, 1.4)
+				end
+				b(enX and V(l + 0.2, 0.5, 1.8) or V(1.8, 0.5, l + 0.2), V(x, h == 12 and 12.7 or 1 + h, z), T.bas, h < 12) -- le rail du haut
+				return
+			end
 			b(enX and V(l + 0.24, 0.9, 1.7) or V(1.7, 0.9, l + 0.24), V(x, 1.45, z), T.bas, false)
 			if plan == "hotel" then -- un soubassement de bois sombre, et sa cimaise
 				b(enX and V(l + 0.1, 2.9, 1.52) or V(1.52, 2.9, l + 0.1), V(x, 3.2, z), { C(44, 27, 20), M.Wood }, false)
@@ -3063,27 +3084,45 @@ return function(o)
 					local bout = occupe[math.round(x) * 1000 + math.round(z)]
 					if libre(x, z, 3.4, 3.4) and (bout or (i + j) % 2 == 0) then
 						b(V(3.4, 12, 3.4), V(x, 7, z), T.mur, true, "Pilier")
-						b(V(3.7, 0.9, 3.7), V(x, 1.45, z), T.bas, false)
+						b(V(3.6, 3.4, 3.6), V(x, 2.7, z), T.lambris, false)
+						for _, q in { { 0.5, 1.25, 3.9 }, { 0.7, 12.6, 4.2 } } do
+							b(V(q[3], q[1], q[3]), V(x, q[2], z), T.bas, false)
+						end
+						b(V(3.8, 0.24, 3.8), V(x, 4.5, z), T.filet, false)
 					end
 				end
 			end
-			local TUBE = C(255, 250, 222)
-			for i = 0, 8 do
-				for j = 0, 11 do
-					local x, z = -56 + i * 14, -105 + j * 14
-					local mort = (i + j) % 3 ~= 0 or rng:NextNumber() < 0.07 -- une dalle sans lampe est une dalle morte
-					local dalle = b(V(6.4, 0.16, 3.2), V(x, 12.94, z), { mort and C(70, 68, 52) or TUBE, mort and M.SmoothPlastic or M.Neon }, false, "Neon")
-					dalle.CastShadow = false
-					if not mort then
-						local ton = rng:NextInteger(1, 5) -- jamais deux tubes du même âge : froids, jaunis, à bout
-						local teinte = ton == 1 and C(214, 230, 255) or ton == 2 and C(255, 206, 140) or C(255, 240, 184)
-						dalle.Color = dalle.Color:Lerp(teinte, 0.5)
-						eclairer(dalle, ton == 2 and 28 or 34, ton == 1 and 1.35 or ton == 2 and 0.85 or 1.15, teinte, rng:NextNumber() < 0.16)
+			for _, p in d:GetChildren() do -- les murs du tour, habillés comme les autres
+				local q = p:IsA("BasePart") and p.Size.Y > 11 and p.Position
+				if q and q.Y < 13 and q.Y > 0 and (p.Name == "PapierPeint" or p.Name == "Mur" and math.abs(q.X) < 60 and math.abs(q.Z + 28) < 80) then
+					vetir(q.X, q.Z, math.max(p.Size.X, p.Size.Z), p.Size.X > p.Size.Z, math.min(p.Size.X, p.Size.Z))
+				end
+			end
+			-- Un plafonnier par case, tous pareils, bien alignés ; un sur deux vit. Entre deux : du vrai noir.
+			local TUBE, pair = C(236, 244, 226), rng:NextInteger(0, 1)
+			for i = 1, NX do
+				for j = 1, NZ do
+					local x, z = -73.5 + i * PAS, -122.5 + j * PAS
+					local vit = (i + j) % 2 == pair and (i == 3 or i == 4 or rng:NextNumber() < 0.85)
+					b(V(3, 0.7, 10), V(x, 12.6, z), T.bas, false)
+					local t = b(V(2.3, 0.12, 9.2), V(x, 12.22, z), { vit and TUBE or C(58, 60, 54), vit and M.Neon or M.Glass }, false, "Neon")
+					if vit then
+						local l = Instance.new("SpotLight")
+						l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 124, 40, 4.7, TUBE, false
+						l:AddTag("Ombre")
+						l.Parent = t
+						table.insert(maison.lampes, { part = t, lumiere = l, teinte = TUBE, fixe = true })
+						if rng:NextNumber() < 0.1 then
+							t:AddTag("NeonFatigue")
+						end
 					end
 				end
 			end
-			for k = 0, 12 do -- la trame du faux plafond, à peine visible
-				b(V(125, 0.08, 0.16), V(0, 12.95, -112 + k * 14), { C(28, 28, 22), M.SmoothPlastic }, false)
+			for k = 1, NX - 1 do -- la grille du plafond, d'un pilier à l'autre
+				b(V(0.9, 0.6, 166), V(-63 + k * PAS, 12.75, -28), T.bas, false)
+			end
+			for k = 1, NZ - 1 do
+				b(V(125, 0.6, 0.9), V(0, 12.7, -112 + k * PAS), T.bas, false)
 			end
 		elseif plan == "bassins" then
 			-- Les piscines : à l'est, un long bassin sous une enfilade d'arches ; à l'ouest, un bassin carré sous d'énormes tambours pendus au plafond. Une promenade entre les deux.
