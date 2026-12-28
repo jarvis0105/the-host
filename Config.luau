@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "113 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "113.1 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -46,9 +46,9 @@ local CONFIG = {
 	},
 	-- Trois architectures par lieu, tirées au sort à chaque partie, jamais la même deux fois de suite (Salon.luau, BATIR). `nom` : annoncé au départ.
 	Plans = {
-		sejour = { lieu = "manoir", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", nom = "la bibliothèque" }, reception = { lieu = "manoir", nom = "la salle de réception" },
-		nef = { lieu = "chateau", nom = "la nef" }, cloitre = { lieu = "chateau", nom = "le cloître" }, colonnes = { lieu = "chateau", nom = "la salle aux colonnes" },
-		dedale = { lieu = "backrooms", nom = "les bureaux" }, bassins = { lieu = "backrooms", nom = "les piscines" }, hotel = { lieu = "backrooms", nom = "l'hôtel" },
+		sejour = { lieu = "manoir", court = "Séjour", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", court = "Bibliothèque", nom = "la bibliothèque" }, reception = { lieu = "manoir", court = "Réception", nom = "la salle de réception" },
+		nef = { lieu = "chateau", court = "Nef", nom = "la nef" }, cloitre = { lieu = "chateau", court = "Cloître", nom = "le cloître" }, colonnes = { lieu = "chateau", court = "Colonnes", nom = "la salle aux colonnes" },
+		dedale = { lieu = "backrooms", court = "Bureaux", nom = "les bureaux" }, bassins = { lieu = "backrooms", court = "Piscines", nom = "les piscines" }, hotel = { lieu = "backrooms", court = "Hôtel", nom = "l'hôtel" },
 	},
 	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle.
 	Meteos = {
@@ -1501,6 +1501,18 @@ Tutoriel|Tutorial
 Espace x2|Space x2
 Saut x2|Jump x2
 Toucher|Tap
+Séjour|Lounge
+Bibliothèque|Library
+Réception|Reception
+Nef|Nave
+Cloître|Cloister
+Colonnes|Columns
+Bureaux|Offices
+Piscines|Pools
+Hôtel|Hotel
+Choisis d'abord un lieu pour choisir sa version|Pick a place first to choose its version
+Prochaine partie : {x}|Next round: {x}
+Version au hasard|Random version
 Montre-moi|Show me
 aucune réponse|no answer
 Choisis le lieu|Pick the place

@@ -913,7 +913,9 @@ return function(o)
 			end
 		end
 		table.sort(noms)
-		local choix = S.voulu and table.find(noms, S.voulu) and S.voulu or noms[math.random(#noms)]
+		local impose = S.impose -- le choix d'un admin (panneau) : pour une seule partie, et seulement si c'est bien son lieu qui sort
+		S.impose = nil
+		local choix = impose and CONFIG.Plans[impose].lieu == id and impose or S.voulu and table.find(noms, S.voulu) and S.voulu or noms[math.random(#noms)]
 		dernier[id] = choix
 		return choix
 	end

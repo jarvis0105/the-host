@@ -472,6 +472,23 @@ for id in CONFIG.Lieux do
 	print("4. lieu " .. id .. " : bon")
 end
 A.Name, A.DisplayName = "Ana", "antoninbretaud" -- le nom affiché se choisit : il ne donne rien
+do -- la version du prochain lieu : une seule partie, et jamais pour un autre joueur
+	local nom = A.Name
+	A.Name = "antoninbretaud"
+	for _ = 1, 4 do
+		Partie.admin(A, { "version", "bassins" })
+		assert(A:GetAttribute("Version") == "bassins" and A:GetAttribute("Lieu") == "backrooms", "le lieu suit")
+		local rv, mv = maisonNeuve()
+		Partie.regler({ A }, mv, rv)
+		assert(mv.plan == "bassins" and Partie.plans.impose == nil and not A:GetAttribute("Version"), "les piscines, quatre fois de suite : " .. tostring(mv.plan))
+		mv.dossier:Destroy()
+	end
+	Partie.admin(A, { "version", "nef" }) Partie.admin(A, { "version", "n'importe quoi" })
+	assert(Partie.plans.impose == nil and not A:GetAttribute("Version"), "rendu au hasard")
+	A.Name = nom
+	Partie.admin(B, { "version", "nef" }) assert(Partie.plans.impose == nil, "pas pour un joueur")
+	A:SetAttribute("Lieu", nil)
+end
 etat[A].dieu = nil Partie.admin(A, { "dieu" })
 assert(not etat[A].dieu, "un joueur normal ne commande rien")
 

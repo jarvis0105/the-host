@@ -1477,14 +1477,37 @@ pages.admin = { "Admin", function(p)
 	})
 	gauche(texte(p, "Prochain lieu : ton choix l'emporte", UDim2.fromOffset(412, 24), UDim2.fromOffset(424, 202), 22, P.AMBRE))
 	UI.choix(p, ordonner(CONFIG.Lieux), joueur:GetAttribute("Lieu") or "hasard", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 232), function(v)
+		if joueur:GetAttribute("Version") then -- la version choisie était celle de l'ancien lieu
+			action:FireServer("admin", { "version", "hasard" })
+			task.wait(0.2) -- le serveur ne prend qu'un ordre toutes les 0,15 s
+		end
 		action:FireServer("vote", { "Lieu", joueur:GetAttribute("Lieu") ~= v and v }) -- un second clic rend le hasard
 		task.delay(0.35, rafraichir, "admin")
 	end)
-	UI.choix(p, ordonner(CONFIG.Difficultes), joueur:GetAttribute("Difficulte") or "normal", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 280), function(v)
+	-- La version du lieu : bureaux, piscines ou hôtel, par exemple. Pour une seule partie.
+	local versions = {}
+	for id, q in CONFIG.Plans do
+		if q.lieu == joueur:GetAttribute("Lieu") then
+			table.insert(versions, { id, q.court })
+		end
+	end
+	table.sort(versions, function(a, b)
+		return a[1] < b[1]
+	end)
+	if #versions > 0 then
+		table.insert(versions, 1, { "hasard", "Au hasard" })
+		UI.choix(p, versions, joueur:GetAttribute("Version") or "hasard", UDim2.fromOffset(412, 38), UDim2.fromOffset(424, 278), function(v)
+			action:FireServer("admin", { "version", v })
+			task.delay(0.35, rafraichir, "admin")
+		end)
+	else
+		gauche(texte(p, "Choisis d'abord un lieu pour choisir sa version", UDim2.fromOffset(412, 20), UDim2.fromOffset(426, 286), 16, P.DOUX, UI.CORPS))
+	end
+	UI.choix(p, ordonner(CONFIG.Difficultes), joueur:GetAttribute("Difficulte") or "normal", UDim2.fromOffset(412, 42), UDim2.fromOffset(424, 322), function(v)
 		action:FireServer("vote", { "Difficulte", v })
 		task.delay(0.35, rafraichir, "admin")
 	end)
-	grille("Toi, en partie", 424, 338, 412, 2, {
+	grille("Toi, en partie", 424, 372, 412, 2, {
 		{ "dieu", "Invincible", nil, joueur:GetAttribute("Dieu") }, { "butin", "Aller au butin", jeSuis }, { "chasseur", "Aller au chasseur", jeSuis },
 	})
 end, "h_rouage" }

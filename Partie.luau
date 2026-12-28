@@ -2072,6 +2072,9 @@ return function(o)
 	P.contraster = LIEUX.contraster -- pour les images (outils/lieux.mjs)
 	function P.regler(joueurs, maison, rng, secours) -- secours : le lieu imposé quand celui des joueurs n'a pas pu se construire
 		reperer(joueurs)
+		for _, j in game:GetService("Players"):GetPlayers() do -- le choix d'un admin ne vaut qu'une fois
+			j:SetAttribute("Version", nil)
+		end
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
 		diff = choisie and diff or "normal"
 		local id, c = nil, {}
@@ -2233,6 +2236,16 @@ return function(o)
 			return true
 		end
 	end
+	function ADMIN.version(joueur, _, _, plan) -- l'architecture de la prochaine partie, avec le lieu qui va avec ; n'importe quoi d'autre rend le hasard
+		local p = type(plan) == "string" and CONFIG.Plans[plan]
+		P.plans.impose = p and plan or nil
+		joueur:SetAttribute("Version", p and plan or nil)
+		if p then
+			joueur:SetAttribute("Lieu", p.lieu)
+			return "Prochaine partie : " .. p.court
+		end
+		return "Version au hasard"
+	end
 	function ADMIN.vers(joueur, m, cible)
 		return rejoindre(joueur, cible, m) and "Près de " .. cible.DisplayName
 	end
@@ -2246,7 +2259,7 @@ return function(o)
 		local ordre = P.estAdmin(joueur) and type(d) == "table" and type(d[1]) == "string" and ADMIN[d[1]]
 		if ordre then
 			local cible = type(d[2]) == "number" and game:GetService("Players"):GetPlayerByUserId(d[2]) or joueur
-			o.alerte({ joueur }, ordre(joueur, o.manche(), cible) or "Impossible maintenant", rgb(255, 190, 60), 2)
+			o.alerte({ joueur }, ordre(joueur, o.manche(), cible, d[2]) or "Impossible maintenant", rgb(255, 190, 60), 2)
 		end
 	end
 	-- « /admin » dans le chat ouvre le panneau, au hall, en partie ou en spectateur. Le message ne part chez personne ; pour un autre joueur, il ne se passe rien.
