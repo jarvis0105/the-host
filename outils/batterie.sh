@@ -24,9 +24,8 @@ node test_plongeon.mjs
 node test_relief.mjs
 node test_relief_client.mjs
 node test_roulette.mjs
+node test_mue.mjs
 node test_depart.mjs
-CHASSEUR=1 SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_fete.mjs
-STRICT=2 node --import ./strict.mjs test_fete.mjs
 STRICT=2 node --import ./strict.mjs test_frayeur.mjs
 SCULPTURES=1 QUI=bouffon STRICT=2 node --import ./strict.mjs test_gestes.mjs
 SCULPTURES=1 QUI=cerf STRICT=2 node --import ./strict.mjs test_gestes.mjs

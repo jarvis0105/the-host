@@ -1953,7 +1953,7 @@ return function(o)
 	end
 	local SERVENT = { Armure = true, Lit = true, Baignoire = true, Canape = true, Cheminee = true, GrandeCheminee = true, Lustre = true, GrandLustre = true, Applique = true, LampePied = true, Table = true, Bureau = true, PlanTravail = true, CoffreFort = true, Chevet = true }
 	local PLUSIEURS = { Bibliotheque = 2, Fauteuil = 2 } -- d'une même sorte, dans une pièce ; sinon, un seul
-	local GRANDS = { manoir = 1, chateau = 1, backrooms = 0 } -- meubles en plus de ceux qui servent, par pièce
+	local GRANDS = { manoir = 0, chateau = 0, backrooms = 0 } -- meubles en plus de ceux qui servent, par pièce
 	local NU = { Lit = true, Baignoire = true, Commode = true } -- les Backrooms sont presque vierges : de quoi se cacher, de quoi fouiller, et rien d'autre
 	function S.vider(maison, id)
 		local d, eclaire, boites, tables, salles = maison.dossier, {}, {}, {}, {}
@@ -3480,7 +3480,9 @@ return function(o)
 					end
 				end
 			end
-			if mieux < 2 then
+			if clos > 2 then -- une pièce fermée reste vide au milieu : ni colonnes, ni poutres, juste son tapis et son sujet (demande du créateur : « trop chaotique »)
+				mieux = 0
+			elseif mieux < 2 then
 				return
 			end
 			local bois, pierre = TRI.manoir.bois, C(96, 92, 100)
@@ -3493,7 +3495,7 @@ return function(o)
 			for _, i in { -1, 1 } do
 				for _, j in { -1, 1 } do
 					local p = centre + V(i * rx, 0, j * rz)
-					if place(i * rx, j * rz) then
+					if mieux > 0 and place(i * rx, j * rz) then
 						if tourne then
 							tourner(p)
 						else
@@ -3510,7 +3512,9 @@ return function(o)
 						table.insert(genes, { p - V(1.3, 0, 1.3), p + V(1.3, 12, 1.3), true })
 					end
 				end
-				if id == "manoir" then
+				if mieux == 0 then
+					continue
+				elseif id == "manoir" then
 					part(V(41, 1, 1.2), centre + V(0, 11.6, i * rz)).CanCollide = false
 					part(V(1, 0.8, 41), centre + V(i * rx, 11.7, 0)).CanCollide = false
 				else
@@ -3712,7 +3716,7 @@ return function(o)
 							end
 							total += nb
 							n += 1
-							if n == 4 then
+							if n == (y > 13 and 1 or genre and 2 or 1) then -- un ou deux murs meublés, les autres nus
 								break
 							end
 						end

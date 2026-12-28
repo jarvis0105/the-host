@@ -2359,121 +2359,6 @@ end
 
 ---------------------------------------------------------------- Scènes de fin : la tanière des ratons et le salon du chasseur, loin sous la carte
 
--- `piste` : où dansent les ratons, `cage` : où pleure le cerf, par rapport au centre de la tanière.
-local function fetes(o)
-	local rgb, bloc, lumiere, panneau, M, V = o.rgb, o.bloc, o.lumiere, o.panneau, Enum.Material, Vector3.new
-	local Cy, Bo, DEBOUT = Enum.PartType.Cylinder, Enum.PartType.Ball, CFrame.Angles(0, 0, math.rad(90))
-	local FETES = { ratons = V(0, -300, 0), chasseur = V(0, -300, 160), piste = { V(-5.4, 0.15, 1.4), V(5.4, 0.15, 1.4), V(-9.4, 0.15, 0), V(9.4, 0.15, 0) }, cage = V(0, 0.4, -6.5) }
-	local d = Instance.new("Folder")
-	d.Name = "ScenesDeFin"
-	local function decorFete(o, sol, matSol, paroi, matParoi)
-		for _, def in {
-			{ V(60, 1, 44), V(0, -0.5, 0), sol, matSol }, { V(60, 1, 44), V(0, 24.5, 0), paroi, matParoi },
-			{ V(1, 25, 44), V(-30, 12, 0), paroi, matParoi }, { V(1, 25, 44), V(30, 12, 0), paroi, matParoi },
-			{ V(60, 25, 1), V(0, 12, -22), paroi, matParoi }, { V(60, 25, 1), V(0, 12, 22), paroi, matParoi },
-		} do
-			bloc(d, def[1], o + def[2], def[3], def[4], "Salle")
-		end
-	end
-	-- Une cage fermée. c : milieu du sol ; l, p, h : largeur, profondeur, hauteur.
-	local function cage(c, l, p, h)
-		local fer = rgb(92, 90, 98)
-		for _, y in { 0.2, h } do
-			bloc(d, V(l, 0.4, p), c + V(0, y, 0), fer, M.DiamondPlate, "Cage")
-		end
-		local function barreau(x, z)
-			bloc(d, V(h - 0.4, 0.3, 0.3), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(c + V(x, h / 2 + 0.1, z)) * DEBOUT
-		end
-		local nx, nz = math.round(l / 1.5), math.round(p / 1.5)
-		for _, s in { -1, 1 } do
-			for e = 0, nx do
-				barreau((e / nx - 0.5) * (l - 0.4), s * (p / 2 - 0.2))
-			end
-			for e = 1, nz - 1 do
-				barreau(s * (l / 2 - 0.2), (e / nz - 0.5) * (p - 0.4))
-			end
-		end
-	end
-	local function meuble(nom, cf)
-		local modele = o.modeles:FindFirstChild(nom)
-		if modele then
-			local c = modele:Clone()
-			c:PivotTo(cf)
-			c.Parent = d
-		end
-	end
-	local rng = Random.new(5)
-
-	-- Tanière : tout ce que la bande a emporté, empilé n'importe comment.
-	local ici = FETES.ratons
-	decorFete(ici, rgb(74, 56, 44), M.Ground, rgb(58, 46, 42), M.Rock)
-	for _ = 1, 46 do
-		local a, dist = rng:NextNumber(0, 6.28), rng:NextNumber(0, 1)
-		local p = V(math.cos(a) * dist * 13, (1 - dist) * 4.4 + 0.2, -17 + math.sin(a) * dist * 4)
-		bloc(d, V(0.25, 1.8, 1.8), Vector3.zero, rgb(128, 94, 34), M.Foil, "Piece", Cy).CFrame = CFrame.new(ici + p) * CFrame.Angles(rng:NextNumber(0, 3), rng:NextNumber(0, 3), rng:NextNumber(0, 3))
-	end
-	for k, c in { 13, 9, 5 } do
-		bloc(d, V(c * 2, 1.6, c * 0.62), ici + V(0, k * 1.4 - 0.9, -17), rgb(104, 76, 28), M.Foil, "Tas")
-	end
-	meuble("Frigo", CFrame.new(ici + V(-9, 2, -16.5)) * CFrame.Angles(0, 0.3, math.rad(14)))
-	meuble("Canape", CFrame.new(ici + V(8, 2.6, -17)) * CFrame.Angles(0, -0.2, math.rad(-12)))
-	meuble("Horloge", CFrame.new(ici + V(-3.4, 4, -17.6)) * CFrame.Angles(0, 0, math.rad(-18)))
-	meuble("Baignoire", CFrame.new(ici + V(-20, 0, -12)) * CFrame.Angles(0, 0.7, 0))
-	meuble("LampePied", CFrame.new(ici + V(2.6, 4.4, -17)) * CFrame.Angles(0, 0, math.rad(9)))
-	for k = 0, 18 do -- guirlande
-		local ampoule = bloc(d, V(0.7, 0.7, 0.7), ici + V(-27 + k * 3, 15.5 - math.abs(math.sin(k * 0.55)) * 2.4, -13), o.toiles[k % #o.toiles + 1], M.Neon, "Guirlande", Bo)
-		if k % 6 == 3 then
-			lumiere(ampoule, 22, 0.7, rgb(255, 170, 96))
-		end
-	end
-	panneau(d, V(24, 4, 0.4), ici + V(0, 19, -20.8), rgb(120, 84, 56), "IL NE RESTE RIEN.", 110)
-
-	-- Le cerf a droit à sa propre cage, au milieu de la fête, sous une ampoule froide.
-	cage(ici + V(0, 0, FETES.cage.Z), 9, 7.6, 11)
-	local function projecteur(ou, vers, angle, force, couleur)
-		local p = bloc(d, V(1, 1, 1.4), Vector3.zero, rgb(26, 24, 25), M.Metal, "Projecteur")
-		p.CFrame = CFrame.lookAt(ici + ou, ici + vers)
-		local l = Instance.new("SpotLight")
-		l.Face, l.Range, l.Angle, l.Brightness, l.Color, l.Parent = Enum.NormalId.Front, 34, angle, force, couleur, p
-	end
-	projecteur(V(3, 17, 8), V(0, 5, -6.5), 38, 3.2, rgb(150, 190, 255))
-	projecteur(V(-15, 15, 14), V(-6, 1, 0), 60, 2.6, rgb(255, 170, 80))
-	projecteur(V(15, 15, 14), V(6, 1, 0), 60, 2.6, rgb(255, 120, 60))
-	for k = 0, 7 do -- la piste : des planches jetées sur la terre
-		bloc(d, V(3, 0.14, 7.4), ici + V(-10.6 + k * 3.03, 0.07 + k % 2 * 0.02, 1.4), k % 2 == 0 and rgb(112, 80, 56) or rgb(94, 68, 50), M.WoodPlanks, "Piste")
-	end
-	for _, s in { -1, 1 } do -- la sono : deux machines à laver, le hublot en guise de haut-parleur
-		for k = 0, 1 do
-			local c = ici + V(s * 14.6, 1.9 + k * 3.5, -3 - k * 0.3)
-			bloc(d, V(3.4, 3.4, 3), c, k == 0 and rgb(176, 172, 164) or rgb(120, 146, 150), M.Metal, "Sono")
-			for q, t in { { 2.6, rgb(92, 90, 98) }, { 2.1, rgb(26, 24, 25) }, { 0.8, rgb(150, 146, 152) } } do
-				bloc(d, V(0.2, t[1], t[1]), Vector3.zero, t[2], M.Metal, "Hublot", Cy).CFrame = CFrame.new(c + V(0, -0.2, 1.5 + q * 0.06)) * CFrame.Angles(0, math.rad(90), 0)
-			end
-		end
-	end
-
-	-- Salon du chasseur : cheminée, tapis, et une belle soirée tranquille.
-	ici = FETES.chasseur
-	decorFete(ici, rgb(120, 80, 54), M.WoodPlanks, rgb(92, 34, 38), M.WoodPlanks)
-	bloc(d, V(26, 0.2, 14), ici + V(-3, 0.1, -9), rgb(60, 78, 58), M.Carpet, "Tapis")
-	bloc(d, V(24, 0.2, 12), ici + V(-3, 0.14, -9), rgb(82, 104, 76), M.Carpet, "Tapis")
-	meuble("Cheminee", CFrame.new(ici + V(0, 0, -19)) * CFrame.identity)
-	meuble("Fauteuil", CFrame.new(ici + V(-8, 0, -13)) * CFrame.Angles(0, 0.4, 0))
-	meuble("Bibliotheque", CFrame.new(ici + V(-14, 0, -20.3)))
-	meuble("Bibliotheque", CFrame.new(ici + V(-20.5, 0, -20.3)))
-	meuble("LampePied", CFrame.new(ici + V(8, 0, -18)))
-	for k, x in { -9, 9 } do
-		meuble("Trophee", CFrame.new(ici + V(x, 9, -20.2)) * CFrame.Angles(0, math.pi, 0))
-	end
-	lumiere(bloc(d, V(2, 1, 0.5), ici + V(0, 1.6, -17), rgb(255, 130, 50), M.Neon, "Braises"), 30, 2.4, rgb(255, 150, 80))
-	lumiere(bloc(d, V(4, 0.4, 4), ici + V(-4, 23.8, -4), rgb(255, 230, 190), M.Neon, "Plafonnier"), 34, 1.2, rgb(255, 214, 160))
-	panneau(d, V(20, 3.6, 0.4), ici + V(0, 15, -20.8), rgb(84, 56, 40), "ENFIN LA PAIX.", 100)
-	cage(ici + V(20, 0, -9), 13, 8, 8.4)
-	lumiere(bloc(d, V(0.6, 0.6, 0.6), ici + V(20, 9.4, -4), rgb(255, 90, 70), M.Neon, "Alarme", Bo), 13, 1.6, rgb(255, 90, 70))
-	d.Parent = workspace
-	return FETES
-end
-
 
 ---------------------------------------------------------------- Les voleurs : un seul corps pour tous, le survivant (outils/sculpture/survivant.py)
 
@@ -2935,7 +2820,7 @@ function SIGNATURES.bibliotheque(S)
 	S.lampadaire(59.6, -66.4)
 	S.mettre("fauteuil", 58, 10, 200)
 	S.lampadaire(54, 11.6)
-	for _, q in { { 27, -57, 10 }, { 47, -60, 80 }, { 60.4, -58, 200 }, { -2, -36, 40 }, { 24, 10.4, 120 }, { 50, 9, 300 }, { 60.6, -18, 30 } } do
+	for _, q in { { 27, -57, 10 }, { 60.6, -18, 30 } } do
 		S.mettre("livres_pile", q[1], q[2], q[3])
 	end
 	S.lampadaire(-2.6, 10)
@@ -3089,7 +2974,7 @@ function SIGNATURES.dedale(S, _, o, rng)
 				ecran.CastShadow = false
 				o.lumiere(ecran, 9, 0.9, ecran.Color)
 			end
-			for _ = 1, rng:NextInteger(2, 4) do -- des feuilles tombées, à plat sur la moquette
+			for _ = 1, 1 do -- des feuilles tombées, à plat sur la moquette
 				local p = S.bloc(V(0.85, 0.02, 1.1), S.cf(x + rng:NextNumber(-8, 8), z + rng:NextNumber(-8, 8), rng:NextNumber(0, 360), 0.05), C(150, 146, 130), M.SmoothPlastic, false, "Feuillet")
 				p.CastShadow = false
 			end
@@ -3208,4 +3093,4 @@ function SIGNATURES.hotel(S, maison, o, rng)
 	end
 end
 
-return { signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, fetes = fetes, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }
+return { signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }

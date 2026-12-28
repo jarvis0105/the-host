@@ -235,7 +235,7 @@ local function majArrivee()
 	local reste = math.ceil((tableau:GetAttribute("Lache") or 0) - workspace:GetServerTimeNow())
 	if reste ~= arriveeVue then
 		arriveeVue = reste
-		arrivee.Visible = reste > 0 and tableau:GetAttribute("EnManche") == true
+		arrivee.Visible = reste > 0 and reste <= CONFIG.DelaiProprio and tableau:GetAttribute("EnManche") == true
 		if arrivee.Visible then
 			arriveeMot.Text = "Il part en chasse dans " .. reste .. " s"
 			arriveeMot.TextColor3 = reste <= 3 and H.ROUGE or BLANC

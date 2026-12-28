@@ -1,6 +1,6 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 28 décembre 2026 (version 108). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 28 décembre 2026 (version 109). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -128,6 +128,7 @@
 116. Cahier des charges du créateur sur les neuf architectures (doublons, rendu, beauté, gameplay), le 28 décembre 2026 (version 106, en ligne le 28 décembre 2026 avec la 108, fiches : [manoir](apercus/fiche-manoir.jpg), [château](apercus/fiche-chateau.jpg), [Backrooms](apercus/fiche-backrooms.jpg)). *Une fonction par grande salle* : `signature` et `SIGNATURES` (fin de `Hub.luau`), lot `signature` (bancs, comptoir, autel, postes, lampes, livres). *Lumière* : le plafond se tait (`Lampes`), des lampes posées éclairent (`fixe`), brume légère par architecture (`Ambiances`). *Gameplay* : rayons bas à la bibliothèque, allée ou bords à la réception, abris entre les colonnes ; dans l'eau des piscines, tout le monde ralentit et les voleurs ne laissent plus de traces (`Eau`). **Remplace « Backrooms presque vierges » (étapes 86 et 87) pour les bureaux et l'hôtel, à sa demande.** *Pas fait* : caustiques sur l'eau (il faut une image animée, les nôtres ne s'affichaient pas, étape 103), glissade, culs-de-sac à l'hôtel (toucher, c'est prendre : un cul-de-sac tue à coup sûr).
 117. Trois planches du créateur et ses critiques des fiches (rouges saturés, damier, piscines turquoise, bureaux jaunes, lumière uniforme), le 28 décembre 2026 (version 107, en ligne le 28 décembre 2026 avec la 108, mêmes fiches refaites). *Teintes* : six lots repeints par `outils/meubles/patine.py` (bordeaux, bois sombres, canapés éteints, papier bleu devenu tabac, damier du château devenu pierre humide, crasse au bas des murs et des meubles) et renvoyés ; le reste passe par `LIEUX.patiner` (`Partie.luau`) ; Backrooms : `NIVEAUX` (`Salon.luau`). **Remplace le papier bleu, les boiseries crème et les piscines claires (étapes 96, 104 et 111).** *Lumière* : ambiante et plafonniers baissés, brume plus proche, volutes au ras du sol à la nef, au cloître et aux colonnes (`S.brume`, étiquette `Volute`, coupées avec « Détails d'ambiance »). *Zones mortes* : de 11 à 27 % du rez-de-chaussée était à plus de 32 studs d'un abri, il en reste 1 à 10 % ; `combler` (`Hub.luau`) ajoute trois ou quatre armoires ou casiers contre un mur. Vestiaires aux piscines, vrais lits à l'hôtel, tombeaux aux colonnes, feuilles aux bureaux. *Pas repris de ses images* : les couloirs voûtés, le bureau aux archives, la mezzanine et le piano, qui demandent de nouveaux modèles. Les Backrooms restent trois architectures, une par partie : on ne passe jamais des bureaux aux piscines.
 118. Quatre passes demandées par le créateur (textures, matériaux et eau, éclairage, tension), « beaucoup trop de casiers, puis mets en ligne », le 28 décembre 2026 (version 108.1, en ligne le 28 décembre 2026). *Casiers* : 14 à 32 par partie aux Backrooms, 2 ou 3 maintenant ; placards persiennes aux bureaux, rideaux de douche aux piscines, armoires à l'hôtel (`S.cachette`, `Salon.luau`) ; casiers à bouteilles et bibliothèques réduits aussi. **Ne pas remettre de rangées de casiers.** *Atlas* : bords remplis, motifs adoucis, objets vus de près en 512 ou 1024 (`patine.py`). *Relief* : murs, sols et portes sculptés ont une `SurfaceAppearance`, mise de côté par le serveur (`Reliefs`) et posée par le client seulement si elle se charge ; **réservée aux deux administrateurs (`Relief = "admins"`) tant que personne ne l'a vue marcher**, parce que Roblox a eu une panne ; `true` l'ouvre à tous. *Eau* : deux couches d'ondulations qui glissent (`S.onder`, étiquette `Onde`), brume au ras de l'eau ; **pas de reflet des arches, Roblox ne sait pas le faire sur une pièce**. *Lumière* : contre-jours derrière meubles et rayons (`S.contrejour`), quartiers inégaux aux Backrooms, dalle qui se coupe net au bout d'un couloir (`S.couper`), lumière sous une porte de l'hôtel sur quatre. *Sons* : clapotis dans l'eau, parquet qui craque sous ses propres pas, écho aux piscines. *Voies* : mesurées par `exposition.py` ; dessertes à la réception, cachettes ajoutées à la bibliothèque et à l'hôtel.
+119. « Ouvre le relief à tout le monde et remets les textures, les maps sont assez chaotiques, enlève l'animation de victoire, tous les joueurs au spawn de la map, puis la roulette (on peut se déplacer), et là le joueur se transforme », le 28 décembre 2026 (version 109). *Relief* : vu marcher par lui en ligne ; il s'applique maintenant à tous les modèles, chasseurs compris, chaque matière vérifiée à part (fin de `Client.client.luau`). *Départ* : tout le monde arrive en ligne dans la rue, le futur chasseur compris, en survivant et à une place au hasard ; la roulette défile en haut de l'écran, on marche pendant ce temps (`EFFETS.role`) ; six secondes plus tard l'élu se tord **là où il est**, devant les autres (`DEHORS.muer`, `EFFETS.mue`, gestes `mue` et `eveil`) ; lui se voit de l'extérieur 3,5 s. L'ordinateur arrive aussi en survivant. **Remplace la roulette sur fond noir, le couloir de la mue (`UI.mue`, qui ne sert plus) et le départ du chasseur au fond de la maison.** *Victoire* : la fête sous la carte, ses décors et son film sont retirés, **ne pas les remettre** ; reste l'image de fin, qu'un clic passe. *Pièces* : dans une pièce fermée, plus de colonnes ni de poutres, un ou deux murs meublés au lieu de quatre, à l'étage un seul mur et aucun appui. **Remplace les quatre colonnes par pièce de l'étape 89.** *Équilibre* : les cachettes des étapes 117 et 118 avaient rendu le jeu trop facile (joueur moyen : 20 parties tenues sur 23) ; `poursuite` et `DelaiProprio` resserrés, 19 sur 28 ensuite.
 
 ## Audit
 
@@ -145,7 +146,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **La version 108** : le relief sur le compte d'un administrateur (murs gris ? alors `Relief = false`) ; le journal dit « Relief : n matières sur m ». Les ondulations de l'eau, les coupures de néon.
+1. **La version 109** : le départ dans la rue (peut-on marcher tout de suite ?), la transformation vue par l'élu et par les autres, le relief sur les chasseurs, le retour au hall après l'aube.
    **La version 107** : trop sombre sur téléphone ? les volutes de brume (fluidité, texture), les nouvelles armoires contre les murs.
    **La version 106** : la lumière des neuf grandes salles (trop sombre ?), la fluidité avec les projecteurs, l'eau qui ralentit.
    **La version 105** : les étages meublés et les nouveaux sous-sols, fluidité comprise.
@@ -190,7 +191,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - **Marcher ou courir, rien d'autre** ; pas de sommeil, pas de quota, pas de cage, pas de lampe, pas de plan ni de liste de joueurs (26 décembre 2026).
 - Écrans de mort, de fantôme et de fin : ceux de l'étape 99 ; pas de bouton pour jouer.
 - **Mises à mort : brutales et sérieuses, sans rien de comique ; un peu de sang presque noir, jamais de chair, de plaie ni de membre détaché** ; deux silhouettes séparées, un seul bras qui tient (27 décembre 2026).
-- **Lieux : grands, rangés, un seul décor chacun.** Rien de travers, rien qui bouge ; au milieu, seulement quatre colonnes en carré et le sujet de la pièce (étape 89).
+- **Lieux : grands, rangés, un seul décor chacun.** Rien de travers, rien qui bouge ; au milieu, seulement le sujet de la pièce, et un ou deux murs meublés (étape 119).
 - La phrase d'après capture se dit, elle ne s'écrit pas.
 - **Voleurs sans défense : confirmé par le créateur le 25 décembre 2026.** Le plongeon esquive, il ne blesse pas. Si c'est trop dur, régler le bot, sans leur rendre d'arme.
 - Quatre ratons au plus : le butin, le convoi et l'équilibre sont prévus pour ce nombre.
@@ -253,12 +254,11 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `python3 outils/interface.py` | Refaire les matières des menus, à envoyer avec « interface » |
 | `LANGUE=fr-fr node ecrans.mjs jouer` | Un écran tel qu'en jeu, étiquettes en capitales comprises |
 | `node test_langue.mjs` | L'anglais : échoue si un texte n'a pas sa ligne ; `LANGUE=en-us node ecrans.mjs jouer` : un écran en anglais |
-| `node test_roulette.mjs`, `test_depart.mjs` | La roulette et la transformation jouées en entier ; l'arrivée dans la rue |
+| `node test_roulette.mjs`, `test_mue.mjs`, `test_depart.mjs` | La roulette et la transformation côté joueur, puis côté serveur ; l'arrivée dans la rue |
 | `python3 exposition.py nef` | Voie rapide et voie lente d'une grande salle : jusqu'où on y est vu, où est l'abri |
 | `node test_relief_client.mjs` | Le relief posé seulement s'il se charge |
 | `node test_relief.mjs` | La couleur des modèles ne dépend plus du relief |
 | `node test_sang.mjs` | Aucune goutte de sang en l'air |
-| `CHASSEUR=1 SCULPTURES=1 node test_fete.mjs` | La fête, quand c'est le chasseur qui gagne |
 | `node test_derive.mjs` | La marée des bassins, les couloirs droits des bureaux |
 | `NAV=1 PLAN=nef GRAINES=1 bash jouer.sh chateau` | La carte des bots comparée à celle du simulateur : « SIM SEULE » veut dire un endroit que les bots n'atteignent pas |
 | `PLAN=reception node lieux.mjs manoir` | Une architecture précise ; `PLAN` marche aussi devant `test_plans.mjs` et `test_lieux.mjs` |
@@ -300,7 +300,6 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `node test_immersion.mjs` | Météo, écho, sols, lustres, rue visible, tout rendu en sortant |
 | `node immersion_maison.mjs chateau` | Les mêmes mesures dans une vraie maison : fenêtres, lampes, écho pièce par pièce |
 | `node test_orage.mjs` | L'éclair, le tonnerre, et la lumière rendue après |
-| `node test_fete.mjs` | Joue la fête de fin sur les vrais corps |
 | `node maison_run.mjs` | Construit la maison et le hub, et écrit les fichiers pour Blender |
 | `bash planche.sh accueil raton cerf-tel` | Images des écrans dans `outils/ecrans/` |
 | `bash rendre.sh ecrans/x.png decor.json 0,8,166 0,14,104 19 eevee vite terre` | Vue 3D du hub (après `maison_run.mjs`) |

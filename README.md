@@ -50,7 +50,6 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | L | Regarder la partie en cours, ou revenir au hall |
 | B | Emotes |
 | R | Je suis prêt (ferme la fenêtre ouverte) |
-| F | Passer : transformation, fête |
 | M | Menu ; en partie, la pause (la partie continue) |
 
 **Voleurs sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. **Un seul voleur pour tous** (version 80) : même vitesse, même bruit ; la combinaison change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
@@ -81,7 +80,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *En jeu* : corps bâti par `survivants` (fin de `Hub.luau`), matière et poignets posés par `C.combiner` (`Catalogue.luau`). Roblox n'autorise pas encore à poser des cartes PBR par numéro en partie : le jeu recopie la matière d'un petit modèle importé (dossier `Matieres`). Si l'import n'a gardé que la couleur, le jeu s'en sert.
 - *Boutique* : Vert mousse, Bordeaux, Bleu nuit à bandes, Ocre, Blanc sale, Cuir sombre ; le noir est offert. Les copains de l'ordinateur ont trois teintes jamais vendues.
 
-**Relief des modèles** (`ReliefPBR = false`, `Relief` dans `Config.luau`) : depuis une panne de Roblox, seule l'image de couleur sert. Les murs, sols et portes ont en plus un relief que le joueur ne reçoit que si Roblox arrive à le charger ; pour l'instant, seulement sur les comptes administrateurs (`"admins"`). `true` : pour tous.
+**Relief des modèles** (`Relief = true` dans `Config.luau`) : l'image de couleur sert toujours ; le relief et la brillance s'ajoutent chez chaque joueur, matière par matière, seulement si Roblox arrive à les charger. « Détails d'ambiance : Non » les coupe.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
@@ -94,7 +93,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 **Trois architectures par lieu** (plans : [séjour](apercus/plans-sejour.jpg), [bibliothèque](apercus/plans-bibliotheque.jpg), [réception](apercus/plans-reception.jpg), [nef](apercus/plans-nef.jpg), [cloître](apercus/plans-cloitre.jpg), [colonnes](apercus/plans-colonnes.jpg), [bureaux](apercus/plans-dedale.jpg), [bassins](apercus/plans-bassins.jpg), [hôtel](apercus/plans-hotel.jpg) ; [images](apercus/lieux-75.jpg)), tirées au sort à chaque partie, jamais deux fois la même de suite, annoncées au départ. Manoir : le grand séjour, la bibliothèque (cinq rangs de livres en quinconce), la salle de réception (deux grandes tables dressées). Château : la nef, le cloître à ciel ouvert, la salle aux colonnes. Backrooms ([images](apercus/backrooms-96.jpg)) : les bureaux (plafond noir percé de dalles, piliers, murets), les piscines (arches carrelées, grand bassin, tambours suspendus), l'hôtel (moquette rouge, chambres, ascenseur) ; bâtis par `S.niveau` (`Salon.luau`). Le code est dans `Salon.luau` (`PLANS` : les murs qui tombent ; `BATIR` : ce qu'on monte), les noms et la lumière dans `Plans` et `Ambiances` (`Config.luau`). Peu de meubles partout : `S.vider`. `PLAN=reception node test_plans.mjs manoir` vérifie que tout se rejoint.
 
 **Des lieux agrandis et rangés** (version 81) : des pièces de 42 studs au lieu de 28, soit 125 % de sol en plus (version 92). Tout se bâtit encore sur l'ancien plan ; `CONFIG.agrandir` (`Config.luau`) étire la maison à la fin, dans une bande entre les murs et le milieu des pièces, sans toucher aux portes ni aux meubles. `CONFIG.large` et `CONFIG.petit` passent d'un plan à l'autre : **toute position écrite en dur dans le jeu en marche doit passer par `large`**. Un seul carrelage et un seul papier par maison, meubles d'équerre.
-- *Des pièces composées* ([images](apercus/lieux-83.jpg), version 83) : quatre colonnes en carré, poutres ou arcs, grand tapis, et de grands meubles alignés mur par mur selon la pièce : rayons de livres, plans de travail, cheminée, bannières, râteliers. On tourne autour des colonnes quand on est poursuivi. `S.garnir`, `MURALES` et `PAR_MAISON` (le plafond, pour les téléphones) dans `Salon.luau`.
+- *Des pièces simples* (version 109) : une pièce fermée a son sujet au milieu, son tapis, et un ou deux murs meublés selon ce qu'elle est (rayons de livres, plans de travail, cheminée, bannières). Quatre colonnes seulement dans les espaces ouverts. `S.garnir`, `MURALES` et `PAR_MAISON` (le plafond, pour les téléphones) dans `Salon.luau`.
 - *Les bassins* débordent : l'eau monte 16 s aux genoux, et les pas portent presque moitié moins loin (`Derives`, `S.deriver`). C'est le seul dérèglement gardé : murs qui bougent, porte de trop et erreurs de construction sont retirés, ne pas les remettre.
 
 **Le manoir a trois visages** ([images](apercus/manoir-96.jpg), version 96) : papier tabac et boiseries sombres au grand séjour ; tapis de nuit à rosaces à la bibliothèque ; enduit fumé à la salle de réception. Qui remplace quoi : `TENUES` (`Salon.luau`). Le lot vient de `outils/meubles/manoir.py` ; même envoi, avec « manoir », numéro dans `Manoir3D`.
@@ -138,7 +137,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Caisses** : trois caisses payées en pièces (150, 400, 750), qui donnent un article qu'on n'a pas encore. Les chances affichées sont celles du tirage (`Caisses` et `C.chances`, `Catalogue.luau`). L'onglet n'existe pas dans les pays où Roblox interdit le hasard payant.
 
-**Fin de partie** : qui a gagné, et la récompense, petite, au bas de l'image (`UI.victoire`). **Ni nombre de survivants, ni nombre de voleurs pris, ni vignettes barrées : demande du créateur, ne pas les remettre.** Sur le film quand il y a une fête, sinon en plein écran six secondes ; un clic le passe. Le cadeau du jour garde la petite carte (`UI.resultat`).
+**Fin de partie** : qui a gagné, et la récompense, petite, au bas d'une image fixe (`UI.victoire`), six secondes ; un clic la passe. **Ni film, ni danse, ni nombre de survivants ou de voleurs pris : demandes du créateur, ne pas les remettre.** Le cadeau du jour garde la petite carte (`UI.resultat`).
 
 **La roue du hall** ([image](apercus/ecrans-97.jpg)) : à droite en arrivant. Un tour gratuit par heure (`Roue.repos`), seulement devant elle, et elle tourne pour tout le monde. Trois anneaux : une part dorée fait tourner l'anneau suivant, le centre donne un article épique qu'on n'a pas (un tour sur 24). Toutes les parts d'un anneau ont la même chance, donc ce qu'on voit est vrai. Environ 5 pièces par tour, exprès. Lots : `Roue` (`Config.luau`) ; formes : `CONFIG.monterRoue`, la même au hall et à l'écran. Contrôle : `test_roue.mjs`. *Salon vocal* : une clé qui ouvre un salon privé où n'entrent que les comptes qui ont la voix ; elle n'est pas tirée pour un compte sans voix. *Tenue Sarcelle* : offerte aux membres du groupe Roblox ; **écrire le numéro du groupe dans `Groupe` (`Config.luau`)**, à 0 elle n'est montrée nulle part.
 
@@ -165,7 +164,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre sans bruit, courir la fait claquer ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
-**Langue** : français ou anglais, d'après le compte Roblox, à changer dans Paramètres. Les scripts s'écrivent en français ; le dictionnaire est `CONFIG.Mots`, à la fin de `Config.luau`. La fête de fin se saute avec la touche de saut, si tout le monde le fait.
+**Langue** : français ou anglais, d'après le compte Roblox, à changer dans Paramètres. Les scripts s'écrivent en français ; le dictionnaire est `CONFIG.Mots`, à la fin de `Config.luau`.
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
@@ -188,7 +187,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 **Boutique** : 154 articles, dont une soixantaine en réserve depuis la version 87 (skins, chapeaux et accessoires taillés pour les ratons laveurs) (`reserve = true` dans `Catalogue.luau` : invisibles et impossibles à acheter, sauf pour qui les a déjà ; retirer le mot les met en vente), douze rayons ([skins de voleur](apercus/skins-58.jpg), [anciens skins et chapeaux](apercus/garde-robe.jpg), [véhicules](apercus/vehicules.jpg), [écrans](apercus/boutique-talents.jpg)). Tout est décrit dans `Catalogue.luau`.
 - *Sacs et véhicules* : hors vente depuis la version 92, plus rien ne les utilise en partie.
 - *Compagnons* : ils suivent partout, mais disparaissent dès que leur voleur se cache.
-- *Effets* (les traînées ont été retirées en version 75, leur prix rendu en pièces) : au hall, et à la fête de fin pour les vainqueurs. Jamais en partie, ils trahiraient les voleurs.
+- *Effets* (les traînées ont été retirées en version 75, leur prix rendu en pièces) : au hall. Jamais en partie, ils trahiraient les voleurs.
 - *Titres* : au-dessus des têtes au hall, et à côté du nom des vainqueurs dans le film de fin.
 
 **Surnoms** : l'écran de fin dit ce que chacun a fait (« Aimant à ennuis », « Gros bras »…). Liste : `Surnoms`.
@@ -204,8 +203,8 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 ## Règles
 - **Le but** : tenir jusqu'à 0:00. **La durée dépend du nombre de joueurs** : 2 min seul, puis 2 min 30, 3 min, 3 min 30 et 4 min à cinq (`Durees`). À 0:00, le jour se lève et chacun garde ce qu'il a en poche. Tout le monde pris avant : le chasseur gagne.
 - **Peu de joueurs** : à un ou deux voleurs, l'ordinateur ajoute des copains pour être trois (Gus, Nono, Zouzou…). Ils ramassent des pièces, fuient, crient, et se font prendre : ils occupent le chasseur. Seul, on peut aussi être le chasseur, contre trois d'entre eux. À deux vrais joueurs face à face, le voleur a une vie de plus (`ReleveSeul`). Réglages : `Complices` ; `bande = 0` les retire.
-- **Le tirage** ([images](apercus/peur-97.jpg)) : au début de la partie, les têtes des joueurs défilent avec leur vraie chance d'être le chasseur (`Partie.tirage`, `EFFETS.roulette`), puis l'élu se tord et devient la bête, au fond d'un couloir (`UI.mue`). Huit secondes (`Intro`), pendant lesquelles personne ne bouge.
-- **Le départ** : dans la rue, devant le portail ; les voleurs ont 12 s d'avance (`DelaiProprio`) ; puis il crie, et il chasse.
+- **Le tirage** : tout le monde arrive ensemble dans la rue, libre de bouger. En haut de l'écran, les têtes défilent avec leur vraie chance d'être le chasseur (`Partie.tirage`, `EFFETS.roulette`) ; six secondes plus tard, l'élu se tord et devient la bête là où il se trouve, devant les autres (`DEHORS.muer`). L'ordinateur arrive lui aussi déguisé en survivant. `Intro` : 8 s, prises ni sur l'avance ni sur la durée.
+- **Le départ** : une fois transformé, il reste planté 10 s (`DelaiProprio`), puis il crie, et il chasse.
 - **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le voleur le plus proche, sauf s'il est caché (`Flaire`).
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
@@ -216,7 +215,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Fantôme** : on regarde ceux qui tiennent encore (F pour changer), la liste des joueurs est à gauche, et E fait claquer un placard toutes les 15 s pour attirer le chasseur (`Hanter`).
 - De 1 à 5 joueurs : quatre voleurs au plus, et un chasseur.
 - **Le bot suit le niveau des joueurs.** De 1 à 10, d'après la moyenne des rangs, et un de plus par copain : **il ne court pas, il vient** : lent d'abord, il allonge le pas tant qu'il te voit (`lancee`), et ne rattrape un voleur qui sprinte sac vide que dans les derniers niveaux ; un sac plein ou un souffle à bout suffisent à se faire prendre. À mesure que son niveau monte, il entend et voit plus loin, cherche plus longtemps et ruse davantage, et les voleurs gagnent 4 % de pièces de plus par niveau. Il voit devant lui, rien dans le dos ni à travers les murs. **Il s'acharne sur un seul voleur** (`tenace`) : les autres en profitent. Une ronde sur cinq passe dehors. Mesuré au niveau 4 sur 28 parties simulées (version 94) : un joueur moyen tient 61 % du temps, un bon joueur 82 %. Tout est dans `BotCerf` et `niveauBot` (`Config.luau`).
-- **0:00** : le chasseur s'arrête net, l'aube passe aux fenêtres, quatre secondes, puis la fête (`Aube`, `EFFETS.aube`).
+- **0:00** : le chasseur s'arrête net, l'aube passe aux fenêtres, quatre secondes, puis retour au hall (`Aube`, `EFFETS.aube`).
 - **Touché par un objet lancé**, le chasseur se protège ([image](apercus/effroi-72.jpg)) : la Créature lève une jambe et se cache derrière ses mains (`Poses`).
 - **À lancer** : vase, casserole, canard, citrouille, et un réveil qui sonne quelques secondes là où il tombe : le meilleur leurre.
 - **Tiroirs** : jamais vides : un plan qui montre l'objet précieux le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.

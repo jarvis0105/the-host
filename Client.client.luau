@@ -334,6 +334,23 @@ local function plier(p, a, bassin)
 end
 -- { durée, angles à l'instant t, décalage de l'arme à la première personne }. Bras et cuisse : + = vers l'avant ; buste et tête : - = vers l'avant.
 local POSES = {
+	mue = { 2.4, function(t) -- trois craquements, il se casse en deux, puis tout tremble (DEHORS.muer)
+		local k = t < 0.35 and 0 or t < 0.75 and 1 or t < 1.2 and 2 or 3
+		local x, y = math.sin(t * 61) * 5 * math.min(k, 1), math.sin(t * 47) * 7 * math.min(k, 1)
+		if k == 0 then
+			return { Waist = A(-10 * t / 0.35), Neck = A(-14 * t / 0.35) }
+		elseif k == 1 then
+			return plier({ Waist = A(-56 + x, y), Neck = A(-28), LeftShoulder = A(34, 0, -46), RightShoulder = A(22, 0, 52), LeftElbow = A(116), RightElbow = A(108) }, 30)
+		elseif k == 2 then
+			return { Waist = A(36 + x, y, 10), Neck = A(48, 24), LeftShoulder = A(-34, 0, -74), RightShoulder = A(-22, 0, 82), LeftElbow = A(96), RightElbow = A(-8, 0, 60) }
+		end
+		return plier({ Waist = A(-34 + x, 30 + y, 16), Neck = A(8, -62, 26), LeftShoulder = A(128, 0, -24), RightShoulder = A(-44, 0, 58), LeftElbow = A(128), RightElbow = A(84) }, 44)
+	end },
+	eveil = { 1.7, function(t) -- la bête se déplie, plus grande que celui qu'elle était
+		local k = math.clamp(t / 0.8, 0, 1)
+		k = 1 - k * k * (3 - 2 * k)
+		return plier({ Waist = A(-62 * k + (1 - k) * 8), Neck = A(-20 * k + (1 - k) * (24 + math.sin(t * 34) * 4)), LeftShoulder = A(40 * k - 18, 0, -20 - 34 * (1 - k)), RightShoulder = A(40 * k - 18, 0, 20 + 34 * (1 - k)), LeftElbow = A(70 * k + 26), RightElbow = A(70 * k + 26) }, 52 * k)
+	end },
 	flair = { 1.3, function(t) -- le museau en l'air, une main en coupe derrière l'oreille, il balaie la pièce
 		return { Waist = A(-14, math.sin(t * 5) * 16), Neck = A(20 + math.sin(t * 30) * 5, math.sin(t * 5) * 30), LeftShoulder = A(35, 0, -75), LeftElbow = A(125) }
 	end, CFrame.new(0.4, -1, 0.3) },
@@ -1970,82 +1987,7 @@ function EFFETS.faufile()
 	flash(Color3.new(), 0, 0.45)
 	secousse = 0.5
 end
--- Un film : menus cachés, bandes noires de cinéma. Rend de quoi tourner un plan (positions par rapport à `o`), de quoi savoir s'il dure encore, et les bandes.
-local film = 0
-local function ouvrirFilm(o)
-	film += 1
-	local ceFilm, bandes = film, {}
-	joueur:SetAttribute("Film", true)
-	barreVue.Visible = false
-	camera.CameraType = Enum.CameraType.Scriptable
-	for k, y in { 0, 1 } do
-		bandes[k] = cadre(scene, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.new(), ZIndex = 3 })
-		animer(bandes[k], 0.7, { Size = UDim2.fromScale(1, 0.11) })
-	end
-	voile.BackgroundColor3, voile.BackgroundTransparency = Color3.new(), 0
-	animer(voile, 0.8, { BackgroundTransparency = 1 })
-	return function(t, de, vers, de2, vers2, sens)
-		if film ~= ceFilm then
-			return
-		end
-		camera.CFrame = CFrame.lookAt(o + de, o + vers)
-		animer(camera, t, { CFrame = CFrame.lookAt(o + de2, o + vers2) }, Enum.EasingStyle.Sine, sens)
-		task.wait(t)
-	end, function()
-		return film == ceFilm
-	end, bandes
-end
--- Le film de fin. `cerf` : son corps, quand les ratons gagnent ; on part de ses larmes, on recule, et on découvre la fête. Sinon, le salon du chasseur.
-function EFFETS.fete(o, duree, cerf)
-	if not o then
-		film += 1
-		joueur:SetAttribute("Film", nil)
-		camera.CameraType = Enum.CameraType.Custom
-		return
-	end
-	local plan, encore, bandes = ouvrirFilm(o)
-	local v = Vector3.new
-	UI.deFace(encore)
-	UI.passer(encore, action)
-	UI.air(cerf and "raton" or "chasseur", function() -- les gagnants la gardent tant que leur résultat est affiché
-		return joueur:GetAttribute("Film") == true or sens.gagne == true and os.clock() < (UI.resultatA or 0) + 7
-	end)
-	if cerf then
-		UI.larmes(piece, o + v(0, 0.45, -6.5), cerf, encore)
-		UI.pluie(piece, o, encore)
-		if cerf:HasTag("Statue") then -- le cerf bot : ce n'est qu'un corps, il lui faut son geste
-			JEUX[cerf] = POSES.pleure[2]
-		end
-		local t = duree / 12
-		local tete = cerf:FindFirstChild("Head", true)
-		local h = tete and math.clamp(tete.Position.Y - o.Y, 5, 8) or 6.5 -- chaque chasseur a sa taille
-		plan(1.7 * t, v(1.4, h + 0.3, -1.8), v(0, h - 0.2, -6.4), v(0.8, h, -2.4), v(0, h - 0.2, -6.4)) -- il hurle, les barreaux dans les poings
-		plan(3.1 * t, v(0.8, 4.6, -1.6), v(0, 4, -6.4), v(0.75, 5.8, 13.5), v(0, 5, -3), Enum.EasingDirection.InOut) -- ses genoux lâchent ; on recule entre deux barreaux : tout le monde danse
-		plan(2.3 * t, v(-10, 2.4, 8), v(-5, 3.8, 1), v(9, 3.2, 8), v(4.6, 4, 1)) -- travelling au ras de la piste
-		plan(1.8 * t, v(4.4, 6.2, -9.4), v(-1.6, 3.6, 2), v(3, 6.8, -9.9), v(-0.6, 3.8, 2)) -- par-dessus son épaule : ce qu'il voit, lui
-	else
-		local t = duree / 9
-		plan(2.6 * t, v(-12, 1.6, 8), v(0, 6, -12), v(-2.4, 3.8, -3.4), v(0, 6.2, -9.6)) -- au ras du sol, puis droit sur sa gueule ouverte
-		plan(2.4 * t, v(-11, 4, -1), v(-8, 4.4, -9), v(10, 4.4, -1), v(8, 4.4, -9)) -- travelling sur les visages
-		plan(1.6 * t, v(17, 3.4, 5), v(19, 4.6, -9), v(18.4, 4.6, 0), v(19, 4.8, -9)) -- les perdants derrière les barreaux
-	end
-	if cerf then
-		plan(duree / 12 * 1.9, v(-2, 9.5, 18), v(0, 5, -3), v(0, 6.6, 14), v(0, 5, -3))
-	else
-		plan(duree / 9 * 1.4, v(3, 9, 15), v(2, 5, -9), v(2, 6.5, 9), v(2, 6, -9))
-	end
-	if encore() then -- clic : photo souvenir, image figée en sépia
-		son(SONS.clic, 1)
-		flash(BLANC, 0, 0.5)
-		animer(filtre, 0.2, { TintColor = rgb(255, 226, 180), Contrast = 0.15, Saturation = -0.45 })
-		task.wait(duree / 12)
-	end
-	animer(filtre, 0.5, { TintColor = BLANC, Contrast = 0, Saturation = 0 })
-	for _, b in bandes do
-		b:Destroy()
-	end
-end
--- 0:00 : le jour se lève. La cloche, une clarté chaude qui gagne tout, puis le noir où s'ouvre la fête.
+-- 0:00 : le jour se lève. La cloche, une clarté chaude qui gagne tout, puis le noir, le temps de rentrer au hall.
 function EFFETS.aube()
 	if not (enPartie() or joueur:GetAttribute("Regarde")) then
 		return
@@ -2059,8 +2001,14 @@ function EFFETS.aube()
 	animer(voile, CONFIG.Aube - 1.2, { BackgroundTransparency = 0.12 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	task.wait(CONFIG.Aube - 1)
 	animer(voile, 0.8, { BackgroundColor3 = Color3.new(), BackgroundTransparency = 0 })
-	task.wait(7)
-	if voile.BackgroundTransparency < 0.05 and not joueur:GetAttribute("Film") then -- la fête n'est pas venue : on rend la main
+	for _ = 1, 14 do
+		if not enPartie() then
+			break
+		end
+		task.wait(0.5)
+	end
+	task.wait(0.4)
+	if voile.BackgroundTransparency < 0.05 then
 		animer(voile, 0.6, { BackgroundTransparency = 1 })
 	end
 end
@@ -2073,18 +2021,20 @@ function EFFETS.fondu(duree)
 		animer(voile, 0.9, { BackgroundTransparency = 1 })
 	end
 end
--- Le début d'une partie : qui sera le chasseur ? Les têtes défilent, avec la vraie chance de chacun ; l'une s'arrête ; et ce n'est plus quelqu'un (UI.mue). Puis le lieu, en deux lignes.
+-- Le début d'une partie : tout le monde est dans la rue, libre de bouger. En haut de l'écran, les têtes défilent, avec la vraie chance de chacun ; l'une s'arrête, et celui-là se transforme sur place (EFFETS.mue, DEHORS.muer).
 -- `d` : { gens = { { compte, nom, chance } … }, choisi } (Partie.tirage) ; le compte 0 est l'ordinateur.
 local noirSeul = cadre(ecranGui("Noir", 21, true), { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(), BackgroundTransparency = 1 }) -- le noir des scènes : à lui seul, aucun autre effet n'y touche
 local function noircir(oui)
 	noirSeul.BackgroundTransparency = oui and 0 or 1
 end
-function EFFETS.roulette(d, passe)
+function EFFETS.roulette(d)
 	local P, L, H = UI.P, 150, 196
-	local toile = cadre(noirSeul, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
+	local toile = cadre(noirSeul, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.13), Size = UDim2.fromOffset(760, 260), BackgroundTransparency = 1 })
 	UI.adapter(toile)
-	UI.graver(texte(toile, "Qui sera le chasseur ?", UDim2.fromOffset(800, 44), UDim2.new(0.5, -400, 0.5, -190), 34, P.TEXTE), 0)
-	local fenetre = cadre(toile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(960, H + 8), BackgroundTransparency = 1, ClipsDescendants = true })
+	toile.UIScale.Scale *= 0.78 -- le milieu de l'écran reste libre : on marche pendant ce temps
+	UI.graver(texte(toile, "Qui sera le chasseur ?", UDim2.fromOffset(760, 36), UDim2.new(), 28, P.TEXTE), 1.2)
+	local fenetre = cadre(toile, { Position = UDim2.fromOffset(0, 52), Size = UDim2.fromOffset(760, H + 8), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.45, ClipsDescendants = true })
+	UI.arrondir(fenetre, 5)
 	local bande, cartes, n = cadre(fenetre, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }), {}, #d.gens
 	local but_ = 24 // n * n + d.choisi -- la carte où elle s'arrête
 	for k = 1, but_ + 4 do
@@ -2101,12 +2051,8 @@ function EFFETS.roulette(d, passe)
 		texte(c, g[3] .. " %", UDim2.new(1, 0, 0, 32), UDim2.fromOffset(0, 152), 28, P.TEXTE)
 		cartes[k] = c
 	end
-	for _, s in { -1, 1 } do -- le repère : un trait au-dessus, un autre dessous, rien sur les visages
-		cadre(toile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, s * (H / 2 + 16)), Size = UDim2.fromOffset(3, 18), BackgroundColor3 = P.ROUGE })
-	end
-	for _, s in { 0, 1 } do -- les bords se perdent dans le noir
-		local f, g = cadre(fenetre, { AnchorPoint = Vector2.new(s, 0), Position = UDim2.fromScale(s, 0), Size = UDim2.fromScale(0.3, 1), BackgroundColor3 = Color3.new(), ZIndex = 4 }), Instance.new("UIGradient")
-		g.Transparency, g.Rotation, g.Parent = NumberSequence.new(0, 1), s * 180, f
+	for _, y in { 48, 52 + H + 12 } do -- le repère : un trait au-dessus, un autre dessous, rien sur les visages
+		cadre(toile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(380, y), Size = UDim2.fromOffset(3, 16), BackgroundColor3 = P.ROUGE })
 	end
 	local t0, duree, cran = os.clock(), n > 1 and 3.4 or 1.6, -1
 	local arret = (but_ - 0.5) * L - L / 2 + 5 + (L - 10) / 2
@@ -2120,11 +2066,7 @@ function EFFETS.roulette(d, passe)
 			son(SONS.clic, 0.25, 0.7 + 0.5 * (1 - u))
 		end
 		task.wait()
-	until u >= 1 or not enPartie() or passe.fait
-	if passe.fait then
-		toile:Destroy()
-		return
-	end
+	until u >= 1 or not enPartie()
 	son(SONS.stinger, 0.7, 0.8)
 	local elu = cartes[but_]
 	elu.ZIndex, elu.UIStroke.Color, elu.UIStroke.Thickness = 3, P.ROUGE, 3
@@ -2137,32 +2079,66 @@ function EFFETS.roulette(d, passe)
 	task.wait(0.9)
 	toile:Destroy()
 end
-function EFFETS.role(_, _, d) -- la roulette, la transformation, puis la rue : ni carton, ni nom de lieu (demande du créateur)
-	voile.BackgroundTransparency, noirSeul.BackgroundTransparency = 1, 0
-	local passe = UI.passable()
+function EFFETS.role(_, _, d)
+	noirSeul.BackgroundTransparency = 1
+	task.wait(0.4)
+	action:FireServer("arrive") -- tout de suite : on se promène pendant la roulette
+	voile.BackgroundColor3 = Color3.new()
+	animer(voile, 0.9, { BackgroundTransparency = 1 })
 	local ok, erreur = pcall(function()
 		if d and enPartie() then
-			EFFETS.roulette(d, passe)
-			local g = d.gens[d.choisi]
-			local homme, bete = corps and corps:FindFirstChild("raton1"), corps and corps:FindFirstChild(UI.chasseur())
-			if homme and bete and enPartie() and not passe.fait then
-				local dit = UI.graver(texte(noirSeul.Parent, g[1] == joueur.UserId and "Tu es le chasseur" or g[2] .. " est le chasseur", UDim2.fromScale(0.8, 0.06), UDim2.fromScale(0.1, 0.86), 34, UI.P.TEXTE), 1)
-				dit.ZIndex = 3
-				UI.mue(noircir, homme, bete, SONS, CONFIG.Frayeurs, function()
-					secousse = 1
-				end, passe)
-				dit:Destroy()
-			end
+			task.wait(0.7)
+			EFFETS.roulette(d)
+			local q = d.gens[d.choisi]
+			local dit = UI.graver(texte(noirSeul.Parent, q[1] == joueur.UserId and "Tu es le chasseur" or q[2] .. " est le chasseur", UDim2.fromScale(0.8, 0.06), UDim2.fromScale(0.1, 0.16), 34, UI.P.TEXTE), 1)
+			task.wait(3)
+			animer(dit, 0.5, { TextTransparency = 1 })
+			task.wait(0.5)
+			dit:Destroy()
 		end
 	end)
 	if not ok then
 		warn("Roulette : " .. tostring(erreur))
 	end
-	passe.finir()
 	noirSeul:ClearAllChildren()
-	noirSeul.BackgroundTransparency = 0
-	action:FireServer("arrive")
-	animer(noirSeul, 0.9, { BackgroundTransparency = 1 })
+end
+-- La transformation, vue de chacun. L'élu se voit de l'extérieur, trois secondes et demie ; les autres gardent leurs yeux et leurs jambes.
+function EFFETS.mue(perso)
+	local h = perso and perso:FindFirstChild("HumanoidRootPart")
+	if not h then
+		return
+	end
+	local moi, t0 = perso == joueur.Character, os.clock()
+	if not moi then
+		task.wait(2)
+		if h.Parent then
+			secousse = math.max(secousse, math.clamp(1.1 - (h.Position - camera.CFrame.Position).Magnitude / 60, 0, 1))
+		end
+		return
+	end
+	joueur:SetAttribute("Film", true)
+	camera.CameraType = Enum.CameraType.Scriptable
+	local face = h.CFrame.LookVector * Vector3.new(1, 0, 1)
+	face = face.Magnitude > 0.1 and face.Unit or -Vector3.zAxis
+	local filtre_ = RaycastParams.new()
+	filtre_.FilterDescendantsInstances = { perso }
+	local ok, erreur = pcall(function()
+		repeat
+			local t = os.clock() - t0
+			local but = h.Position + Vector3.new(0, 0.6 + math.clamp(t - 2, 0, 1) * 1.6, 0)
+			local vers = (CFrame.Angles(0, math.rad(24 - t * 7), 0) * face + Vector3.new(0, 0.1, 0)) * (11.5 - math.min(t, 2) + math.clamp(t - 2, 0, 1) * 2.5)
+			local mur = workspace:Raycast(but, vers, filtre_)
+			local oeil = mur and mur.Position - vers.Unit * 0.6 or but + vers
+			local force = UI.secousses and math.clamp(1 - math.abs(t - 2.2) / 0.7, 0, 1) * 0.22 or 0
+			camera.CFrame = CFrame.lookAt(oeil, but) * CFrame.new(math.noise(t * 17, 1) * force, math.noise(t * 17, 5) * force, 0)
+			task.wait()
+		until t > 3.5 or not h.Parent or not enPartie()
+	end)
+	camera.CameraType = Enum.CameraType.Custom
+	joueur:SetAttribute("Film", nil)
+	if not ok then
+		warn("Transformation : " .. tostring(erreur))
+	end
 end
 -- Le cerf entend un craquement du côté du bruit, le même pour un vrai raton et pour un leurre.
 local prochaineOreille = 0
@@ -3641,9 +3617,20 @@ do
 			return
 		end
 		local boite = ReplicatedStorage:WaitForChild("Reliefs", 90)
-		task.wait(6)
-		local bons, n = {}, 0
-		for _, r in boite and boite:GetChildren() or {} do
+		if not boite then
+			return
+		end
+		local bons, ratees = {}, 0
+		local function poser(p)
+			local r = bons[p:GetAttribute("Relief") or ""]
+			if r and p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") then
+				r:Clone().Parent = p
+			end
+		end
+		etiquettes:GetInstanceAddedSignal("Relief"):Connect(function(p)
+			task.defer(poser, p)
+		end)
+		local function essayer(r) -- chaque matière est vérifiée à part : une seule qui manque ne prive pas des autres
 			local bien, mal = 0, 0
 			local ok = pcall(function()
 				game:GetService("ContentProvider"):PreloadAsync({ r }, function(_, etat)
@@ -3654,28 +3641,28 @@ do
 					end
 				end)
 			end)
-			if ok and bien > 0 and mal == 0 then
-				bons[r.Name], n = r, n + 1
+			if not (ok and bien > 0 and mal == 0) then
+				ratees += 1
+				return
+			end
+			bons[r.Name] = r
+			for _, p in etiquettes:GetTagged("Relief") do
+				if p:GetAttribute("Relief") == r.Name then
+					poser(p)
+				end
 			end
 		end
-		if boite then
-			warn("Relief : " .. n .. " matières sur " .. #boite:GetChildren())
-		end
-		local function poser(p)
-			local r = bons[p:GetAttribute("Relief") or ""]
-			if r and p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") then
-				r:Clone().Parent = p
+		for k, r in boite:GetChildren() do
+			task.spawn(essayer, r)
+			if k % 8 == 0 then
+				task.wait(0.4)
 			end
 		end
-		for k, p in etiquettes:GetTagged("Relief") do
-			poser(p)
-			if k % 60 == 0 then
-				task.wait()
-			end
+		boite.ChildAdded:Connect(essayer)
+		task.wait(30)
+		if ratees > 0 then
+			warn("Relief : " .. ratees .. " matières sur " .. #boite:GetChildren() .. " ne se chargent pas")
 		end
-		etiquettes:GetInstanceAddedSignal("Relief"):Connect(function(p)
-			task.defer(poser, p)
-		end)
 	end)
 end
 

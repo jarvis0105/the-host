@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "108.1 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "109 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -112,7 +112,7 @@ local CONFIG = {
 		bassins = { vive = 2, une = 1, reste = 0.05, force = 0.62, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 0.9, portee = 0.95 },
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
-	Relief = "admins", -- relief et brillance (SurfaceAppearance) des sols, des murs et des portes sculptés : "admins", true (tout le monde) ou false. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
+	Relief = true, -- relief et brillance (SurfaceAppearance) de tous les modèles envoyés, chasseurs compris : true (tout le monde), "admins" ou false. Vu marcher par le créateur le 28 décembre 2026. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
 	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite ; les voleurs n'y laissent pas de traces
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
@@ -125,7 +125,7 @@ local CONFIG = {
 	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
-	DelaiProprio = 12, -- l'avance des ratons : il ne bouge pas avant
+	DelaiProprio = 10, -- l'avance des ratons : il ne bouge pas avant
 	Intro = 8, -- secondes de roulette et de transformation : personne ne bouge, et rien n'est pris sur l'avance ni sur la durée
 	Cafe = 5, -- le café noir (boutique) le fait partir plus tôt
 	VitesseHub = 16,
@@ -203,7 +203,7 @@ local CONFIG = {
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
 		ronde = { 0.95, 1.5 }, -- de la marche : on peut l'observer et se faufiler
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.72, 1.2 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		poursuite = { 0.82, 1.24 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
 		ouie = { 0.72, 2.5 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
 		lancee = 4.5, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
@@ -465,19 +465,16 @@ local CONFIG = {
 }
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
-CONFIG.RELIEFS = {}
-for _, nom in { "enduit", "linteau", "sol", "porte", "papier_bleu", "papier_bleu_linteau", "enduit_creme", "enduit_creme_linteau", "mur_gris", "mur_gris_linteau", "mur_blond", "mur_blond_linteau", "mur_damas", "mur_damas_linteau", "sol_damier", "sol_dalles", "sol_noir" } do
-	CONFIG.RELIEFS[nom] = true
-end
-function CONFIG.aplatir(p) -- un modèle à relief devient un modèle à simple image de couleur (ReliefPBR). Lire `ColorMap` est interdit aux scripts, pas `ColorMapContent`
+function CONFIG.aplatir(p, cle) -- un modèle à relief devient un modèle à simple image de couleur (ReliefPBR). Lire `ColorMap` est interdit aux scripts, pas `ColorMapContent`
 	local relief = not CONFIG.ReliefPBR and p:FindFirstChildOfClass("SurfaceAppearance")
-	if relief and CONFIG.Relief and CONFIG.RELIEFS[p.Name] then -- mis de côté pour le client (EFFETS.relief), qui le pose seulement s'il se charge
+	if relief and CONFIG.Relief and p.Name:sub(1, 3) ~= "Rep" then -- mis de côté pour le client (EFFETS.relief), qui le pose seulement s'il se charge
 		local RS = game:GetService("ReplicatedStorage")
 		local boite = RS:FindFirstChild("Reliefs") or Instance.new("Folder")
 		boite.Name, boite.Parent = "Reliefs", RS
-		local r = boite:FindFirstChild(p.Name) or relief:Clone()
-		r.Name, r.Parent = p.Name, boite
-		p:SetAttribute("Relief", p.Name)
+		cle = (cle or "") .. p.Name
+		local r = boite:FindFirstChild(cle) or relief:Clone()
+		r.Name, r.Parent = cle, boite
+		p:SetAttribute("Relief", cle)
 		p:AddTag("Relief")
 	end
 	local ok, image = pcall(function()

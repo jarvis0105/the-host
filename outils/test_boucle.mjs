@@ -52,7 +52,7 @@ brancherPas(function()
 		enCours = false
 	end
 	exiger(depuis() < 200, "bloqué à l'étape " .. etape)
-	for _, j in { A, B } do -- loin du sol (la fête est 300 studs plus bas), on le tient ; revenu au hall, on le lâche
+	for _, j in { A, B } do -- loin du sol (300 studs plus bas, l'ancienne fête), on le tient ; revenu au hall, on le lâche
 		local h = j.Character and j.Character:FindFirstChild("HumanoidRootPart")
 		if h and h.Position.Y < -50 then
 			sous = true
@@ -101,7 +101,7 @@ brancherPas(function()
 	elseif etape == 9 then
 		if manche then etat[B].bouge = false manche.fin = math.min(manche.fin, os.clock()) else -- il n'a pas bougé de la partie : on ne le relance pas
 			exiger(B:GetAttribute("EnFile") == nil, "absent, et relancé quand même")
-			if depuis() > 40 then exiger(parties == 3, "absent, et relancé quand même") exiger(sous and lache, "la fête ou le retour au hall ne se sont pas joués") print("TOUT BON : boucle des parties, " .. parties .. " parties") error("FIN") end
+			if depuis() > 40 then exiger(parties == 3, "absent, et relancé quand même") exiger(lache and not sous, "le retour au hall ne s'est pas joué, ou la fête est revenue") print("TOUT BON : boucle des parties, " .. parties .. " parties") error("FIN") end
 		end
 	end
 end)

@@ -27,7 +27,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  for(const[k,v]of[["Marteau",true],["Projectile",true],["Marteau",undefined],["Projectile",undefined],["Recharge1",n()+5]]){A(k,v);pas()}
  // fin, place, puis cerf
  A("EnPartie",false);A("Vie",1);A("Statut","actif");pas();veut("HudRaton","Blessé");for(const k of["Vie","Poche","Statut","Recharge1","Classe"])A(k,undefined);pas();T("Argent",0);
- joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+13);A("EnPartie",true);pas();veut("HudCerf","Tu les laisses entrer");veut("HudCerf","Flair :");veut("Hud","Attrape-les tous avant 0:00");veut("Hud","3 survivants debout");
+ joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+10);A("EnPartie",true);pas();veut("HudCerf","Tu les laisses entrer");veut("HudCerf","Flair :");veut("Hud","Attrape-les tous avant 0:00");veut("Hud","3 survivants debout");
  A("Reveil",n()-20);pas();veut("HudCerf","Tu les laisses entrer",false);veut("HudCerf","Flair :",false);
  for(const p of[1,2,3,0]){A("Proximite",p);pas();for(const m of["COUCOU","Un raton est proche"])veut("HudCerf",m,false)}A("Bruit",1);ev.tirer("leurre",new M.V(0,4,-60));pas();t+=5;pas();
  joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","choix");pas();joueurs[1].SetAttribute("Statut","actif");joueurs[2].SetAttribute("Statut","attrape");pas();for(const o of joueurs)veut("HudCerf",o.pr.DisplayName,false);

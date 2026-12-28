@@ -2019,7 +2019,7 @@ function C.charger(numeros, patience)
 				local l = {}
 				for _, p in ok and modele:GetDescendants() or {} do
 					if p:IsA("MeshPart") then
-						CONFIG.aplatir(p)
+						CONFIG.aplatir(p, nom .. "_")
 						l[p.Name] = p
 					end
 				end

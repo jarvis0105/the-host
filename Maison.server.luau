@@ -3416,6 +3416,9 @@ end
 
 -- Vitesse du propriétaire selon le moment : au départ ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
+	if manche.mue then
+		return
+	end
 	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0) or Partie.statue(manche.proprio)
 	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1))
 end
@@ -3652,102 +3655,38 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 })
 
 -- Scènes de fin, loin sous la carte (module Hub) : la tanière des ratons, avec le cerf en cage, et le salon du chasseur.
-local FETES = DEHORS.fetes({ rgb = rgb, bloc = bloc, lumiere = lumiere, panneau = panneau, modeles = MODELES, toiles = TOILES })
-local function feter(gagnants, perdants, proprio, contreBot)
-	if #gagnants == 0 then
+-- La transformation : l'élu se tord là où il est, devant tout le monde, puis ce n'est plus quelqu'un. Il reste planté le temps de l'avance (DelaiProprio).
+function DEHORS.muer(m)
+	local j = m.proprio
+	local h = manche == m and not m.finie and j and racine(j)
+	m.mue = nil
+	if not h then
 		return
 	end
-	local chasseurGagne = gagnants[1] == proprio
-	local o, presents = chasseurGagne and FETES.chasseur or FETES.ratons, {}
-	local figurants, cerf, danseurs = {}, nil, 0
-	local function installer(j, position, danse, pose)
-		if not (j.Parent and racine(j)) then
-			return
-		end
-		habiller(j, j == proprio and "proprio" or "intrus")
-		DEHORS.deposer(j, CFrame.lookAlong(o + position, Vector3.zAxis))
-		vitesse(j, 0)
-		j:SetAttribute("Cache", nil) -- la manche peut finir pendant qu'il est caché
-		table.insert(presents, j)
-		j:SetAttribute("Danse", danse)
-		if table.find(gagnants, j) and corpsDe(j) and etat[j] then -- les vainqueurs fêtent ça avec leur effet
-			Catalogue.annoncer(j, corpsDe(j), etat[j].equipe, true)
-		end
-		if pose then
-			Partie.pose(j, pose)
+	sortirArmoire(j)
+	vitesseProprio()
+	Partie.pose(j, "mue")
+	for _, q in tousLesJoueurs() do
+		if q:GetAttribute("EnPartie") or q:GetAttribute("Regarde") then
+			effetClient:FireClient(q, "mue", j.Character)
 		end
 	end
-	local function figurant(role, classe, position, danse) -- un corps sans joueur : le cerf bot, et la bande qui complète la danse
-		local corps = creerCorps(role, classe, nil, role == "proprio")
-		if corps then
-			corps.HumanoidRootPart.Anchored = true
-			corps:SetAttribute("Danse", danse)
-			corps:AddTag("Statue")
-			corps:PivotTo(CFrame.lookAlong(o + position + V(0, corps:GetAttribute("Bas"), 0), Vector3.zAxis))
-			corps.Parent = workspace
-			table.insert(figurants, corps)
-		end
-		return corps
+	for _, t in { 0.35, 0.4, 0.45 } do -- trois craquements
+		task.wait(t)
+		jouerSon("os", h.Position, 1.5, 0.8, 120)
+		eclat(h.Position, { rgb(20, 16, 18), rgb(44, 10, 14) }, 12, { vitesse = 5, taille = 0.4, duree = 0.8 })
 	end
-	if chasseurGagne then
-		installer(proprio, V(0, 3.6, -9.6), nil, "victoire")
-		for k, j in perdants do
-			installer(j, V(15.6 + (k - 1) * 2.6, 3.6, -8 - k % 2 * 2), nil, "boude")
-		end
-	else
-		for k, j in gagnants do
-			installer(j, FETES.piste[k] + V(0, 3.6, 0), k)
-			danseurs = k
-		end
-		for k = danseurs + 1, 4 do
-			figurant("intrus", CLASSES[(k - 1) % #CLASSES + 1], FETES.piste[k], k)
-		end
-		for k, j in perdants do
-			if j == proprio then
-				installer(j, FETES.cage + V(0, 4, 0), nil, "pleure")
-				cerf = j.Character
-			else -- pris pendant la partie : il regarde les autres danser
-				installer(j, V(13.4 + k * 1.5, 3.6, 1.6 - k * 1.9), nil, "boude")
-			end
-		end
-		cerf = cerf or contreBot and figurant("proprio", nil, FETES.cage) or nil
-		local arme = cerf and cerf:FindFirstChild("Hache", true)
-		if arme then
-			arme:Destroy() -- confisquée
-		end
+	task.wait(0.8)
+	if manche ~= m or m.finie or not j.Parent then
+		return
 	end
-	for _, j in presents do
-		effetClient:FireClient(j, "fete", o, CONFIG.DureeFete, cerf)
-	end
-	for _, j in presents do
-		j:SetAttribute("Passe", nil)
-	end
-	for _ = 1, CONFIG.DureeFete do
-		local restent = false -- tout le monde a sauté la scène ?
-		for _, j in presents do
-			restent = restent or j.Parent and not j:GetAttribute("Passe")
-		end
-		if not restent then
-			break
-		end
-		if not chasseurGagne then
-			eclat(o + V(math.random(-12, 12), 17, 2), { COULEURS.or_, OCRE }, 14, { vitesse = 5, taille = 0.25, duree = 3 })
-		end
-		task.wait(1)
-	end
-	for _, f in figurants do
-		f:Destroy()
-	end
-	for _, j in presents do
-		if j.Parent then
-			j:SetAttribute("Danse", nil)
-			j:SetAttribute("Pose", nil)
-			deshabiller(j)
-			DEHORS.deposer(j, LOBBY, true)
-			vitesse(j, CONFIG.VitesseHub)
-			effetClient:FireClient(j, "fete", nil)
-		end
-	end
+	eclat(h.Position + V(0, 1.5, 0), { rgb(14, 12, 14), rgb(30, 26, 28) }, 46, { vitesse = 9, taille = 1.6, duree = 1.4 })
+	habiller(j, "proprio")
+	Partie.preparerJoueur(j, false)
+	vitesseProprio()
+	Partie.pose(j, "eveil")
+	local cri = Partie.cri()
+	jouerSon(cri[1], h.Position, 2, cri[2], 400)
 end
 
 local numeroManche = 0
@@ -3784,6 +3723,7 @@ local function jouerManche(joueurs, rng, maison)
 	}
 	manche.lieu, manche.diff = Partie.lieu, Partie.diff
 	manche.fin = os.clock() + manche.diff.duree + CONFIG.Intro
+	manche.mue = proprio and CONFIG.Intro > 3 and os.clock() + CONFIG.Intro or nil -- jusque-là, personne ne sait qui c'est
 	tableau:SetAttribute("Lieu", manche.lieu) -- avant le reste : les écrans y lisent qui chasse
 	tableau:SetAttribute("EnManche", true)
 	tableau:SetAttribute("Alarme", nil)
@@ -3798,10 +3738,15 @@ local function jouerManche(joueurs, rng, maison)
 	pieceCerf = fond[rng:NextInteger(1, #fond)]
 	manche.apparitionProprio = CFrame.new(CONFIG.large(centre(pieceCerf)) + V(0, 3, 0))
 
+	local rangs, nb = {}, #bande + (manche.mue and 1 or 0) -- tous en ligne dans la rue, le futur chasseur parmi les autres, à une place tirée au sort
+	for k = 1, nb do
+		rangs[k] = CFrame.lookAlong(V((k - (nb + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis)
+	end
+	rng:Shuffle(rangs)
 	for k, j in bande do
 		manche.intrus[j] = "actif"
-		placer(j, CFrame.lookAlong(V((k - (#bande + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis))
-		Partie.poser(j, CFrame.lookAlong(V((k - (#bande + 1) / 2) * 4, 3.4, 83), -Vector3.zAxis), CONFIG.Intro + 3)
+		placer(j, rangs[k])
+		Partie.poser(j, rangs[k], 4)
 		etat[j].endurance, etat[j].prochainBruit, etat[j].bouge = 100, 0, false
 		etat[j].energie, etat[j].chaussettes = consommer(j, "energie"), consommer(j, "chaussettes")
 		habiller(j, "intrus")
@@ -3814,10 +3759,16 @@ local function jouerManche(joueurs, rng, maison)
 		etape(j, 2, "Premiere manche lancee")
 	end
 	if proprio then
-		placer(proprio, manche.apparitionProprio)
-		vitesse(proprio, 0)
-		habiller(proprio, "proprio")
-		Partie.preparerJoueur(proprio, false)
+		placer(proprio, manche.mue and rangs[nb] or manche.apparitionProprio)
+		habiller(proprio, manche.mue and "intrus" or "proprio")
+		Partie.preparerJoueur(proprio, manche.mue ~= nil)
+		if manche.mue then -- encore un voleur comme les autres, pour quelques secondes
+			Partie.poser(proprio, rangs[nb], 4)
+			changerAllure(proprio, "marche")
+			task.delay(CONFIG.Intro - 2, DEHORS.muer, manche)
+		else
+			vitesse(proprio, 0)
+		end
 		tableauElectrique(maison, pieceCerf)
 		direRole(proprio, "")
 		etape(proprio, 2, "Premiere manche lancee")
@@ -3908,7 +3859,7 @@ local function jouerManche(joueurs, rng, maison)
 	local dernierPas = {} -- [racine] = quand elle pourra de nouveau faire grincer une latte
 	local prochainRale = os.clock() + CONFIG.DelaiProprio
 	while true do
-		local pp = proprio and racine(proprio)
+		local pp = proprio and not manche.mue and racine(proprio)
 		Partie.tic()
 		local cerfMuet = proprio and proprio:GetAttribute("Embuscade")
 		if pp and not cerfMuet and os.clock() > prochainRale then
@@ -4068,20 +4019,16 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	for _, j in participants do
 		if j.Parent then
-			DEHORS.deposer(j, LOBBY, #gagnants == 0) -- à la fête, on ne le lâche qu'au retour
+			DEHORS.deposer(j, LOBBY, true)
 			vitesse(j, CONFIG.VitesseHub)
-			if #gagnants == 0 then
-				deshabiller(j) -- pas de fête : on se change tout de suite
-			end
+			deshabiller(j)
 		end
 	end
-	for j, bilan in bilans do -- avant la fête : il se lit par-dessus
+	for j, bilan in bilans do
 		if j.Parent then
-			bilan.fete = #gagnants > 0
 			effetClient:FireClient(j, "resultat", bilan)
 		end
 	end
-	feter(gagnants, perdants, proprio, type(proprio) == "table")
 end
 
 ---------------------------------------------------------------- Joueurs
@@ -4124,9 +4071,9 @@ local function surPersonnage(joueur, perso)
 	perso:WaitForChild("HumanoidRootPart")
 	task.wait() -- laisse Roblox finir de placer le personnage avant de le déplacer
 	if manche and manche.proprio == joueur then
-		placer(joueur, manche.apparitionProprio)
+		placer(joueur, manche.mue and CFrame.new(Partie.depart + V(0, 3.4, 0)) or manche.apparitionProprio)
 		vitesseProprio()
-		habiller(joueur, "proprio")
+		habiller(joueur, manche.mue and "intrus" or "proprio")
 	elseif manche and not manche.finie and (manche.intrus[joueur] == "choix" or manche.intrus[joueur] == "actif") then
 		-- Personnage réinitialisé : il repart loin du chasseur, ou il attend sous la carte de choisir. Pas au hub.
 		placer(joueur, CFrame.new(Partie.loin(manche) + V(0, 3, 0)))
@@ -4275,8 +4222,6 @@ if RunService:IsStudio() then
 			return true
 		elseif action == "dernier" then -- nom = { joueur, personnage montré en rouge }
 			dernierSurvivant(nom[1], nom[2])
-		elseif action == "fete" then -- nom = { gagnants, perdants, chasseur }
-			feter(nom[1], nom[2], nom[3])
 		elseif action == "donner" then -- nom = { joueur, article }
 			etat[nom[1]].stock[nom[2]] = 1
 		elseif action == "ecrouler" then -- nom = joueur : son corps devient mou là où il est

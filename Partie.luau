@@ -1234,7 +1234,7 @@ local function degage(cf, f, bas) -- rien de solide dans ce volume, à partir de
 	end
 	return true
 end
--- L'étage : les mêmes pièces composées qu'en bas (quatre appuis, un tapis), un seul sujet au milieu, deux murs garnis. { objet, x, z, angle } depuis le milieu ; murs : { objet, combien }.
+-- L'étage : les mêmes pièces composées qu'en bas (un tapis), un seul sujet au milieu, un mur garni. { objet, x, z, angle } depuis le milieu ; murs : { objet, combien }.
 LIEUX.ETAGES = {
 	manoir = {
 		{ -26, -91, { { "canape", -6.5, 0, 90 }, { "canape", 6.5, 0, -90 }, { "table_basse", 0, 0, 90 } }, {} }, -- le petit salon, devant la cheminée
@@ -1280,17 +1280,6 @@ function LIEUX.etages(maison, id, o, poser)
 		if n % 2 == 0 then
 			task.wait()
 		end
-		for _, i in { -1, 1 } do
-			for _, j in { -1, 1 } do
-				for _, e in { 12.5, 11, 14 } do -- un pas de côté si un meuble est déjà là
-					local pied = centre * CFrame.new(i * e, 0, j * 12.5)
-					if degage(pied, V(4, 9, 4)) then
-						placer(maison, o, poser, "poteau", pied, V(1, 0.9, 1))
-						break
-					end
-				end
-			end
-		end
 		if id == "manoir" then
 			poser("tapis", centre * CFrame.new(0, 0.05, 0), V(1.8, 0.6, 2.7), d)
 		else
@@ -1308,7 +1297,10 @@ function LIEUX.etages(maison, id, o, poser)
 		end
 		local filtre = RaycastParams.new()
 		filtre.RespectCanCollide = true
-		for _, q in salle[4] do
+		for n, q in salle[4] do
+			if n > 1 then -- un seul mur garni par chambre
+				break
+			end
 			local f, mieux = TAILLES[q[1]], nil
 			for k = 0, 3 do -- le mur qui en accepte le plus, à la file
 				local mur = centre * CFrame.Angles(0, k * math.pi / 2, 0) -- l'avant (+Z) vers le milieu
