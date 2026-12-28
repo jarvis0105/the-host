@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "108.1 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "108.2 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -112,7 +112,7 @@ local CONFIG = {
 		bassins = { vive = 2, une = 1, reste = 0.05, force = 0.62, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 0.9, portee = 0.95 },
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
-	Relief = "admins", -- relief et brillance (SurfaceAppearance) des sols, des murs et des portes sculptés : "admins", true (tout le monde) ou false. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
+	Relief = true, -- relief et brillance (SurfaceAppearance) des sols, des murs et des portes sculptés : "admins", true (tout le monde) ou false. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
 	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite ; les voleurs n'y laissent pas de traces
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
