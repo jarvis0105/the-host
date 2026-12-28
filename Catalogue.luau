@@ -1582,7 +1582,7 @@ C.Articles = {
 	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, dessin = "etoile", effet = "Avec la Garde-robe" },
-	-- Compagnons : ils suivent leur raton, même en partie, et disparaissent dès qu'il se cache.
+	-- Compagnons : ils suivent leur voleur au hall, jamais en partie.
 	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
 	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
 	{ id = "compagnon_herisson", onglet = "compagnons", nom = "Pelote à épingles", prix = 700, slot = "compagnon", animal = herisson, effet = "Tout reste accroché à ses piquants" },

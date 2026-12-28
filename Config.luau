@@ -1,20 +1,20 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "112 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "113 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
 	-- À un ou deux ratons, l'ordinateur complète la bande jusqu'à `bande`. Ces copains prennent le petit butin (`modeste` : combien le prix les retient), au plus `places` à la fois, et soufflent `pause` secondes environ entre deux vols.
 	-- vue : d'où ils voient le chasseur ; sent : d'où ils le devinent ; fige : une fois sur combien leurs pattes ne répondent plus en le voyant. bande = 0 : plus de copains.
 	Complices = { bande = 3, places = 2, pause = 2.6, modeste = 1.2, vue = 40, sent = 12, fige = 0.3, noms = { "Gus", "Nono", "Zouzou", "Biscotte", "Fripouille", "Moustache" } },
-	Objets = { 24, 28, 32, 36 }, -- objets à prendre dans la maison, selon le nombre de voleurs. Ils ne reviennent pas
+	Objets = { 14, 17, 20, 22 }, -- objets à prendre dans la maison, selon le nombre de voleurs. Ils ne reviennent pas
 	-- valeur : en pièces ; part : combien sur l'ensemble. Du plus banal au plus rare.
 	Trouvailles = {
-		cassette = { nom = "Cassette", valeur = 6, part = 0.24 },
-		billets = { nom = "Billets", valeur = 9, part = 0.32 },
-		portefeuille = { nom = "Portefeuille", valeur = 13, part = 0.2 },
-		montre = { nom = "Montre", valeur = 22, part = 0.14 },
-		coffret = { nom = "Coffret", valeur = 40, part = 0.1 },
+		cassette = { nom = "Cassette", valeur = 9, part = 0.24 },
+		billets = { nom = "Billets", valeur = 13, part = 0.32 },
+		portefeuille = { nom = "Portefeuille", valeur = 19, part = 0.2 },
+		montre = { nom = "Montre", valeur = 32, part = 0.14 },
+		coffret = { nom = "Coffret", valeur = 58, part = 0.1 },
 	},
 	-- grosse : à partir de cette valeur, un objet est « précieux » (plan des tiroirs, Œil au trésor, ronde du chasseur) ; portee : distance de l'invite E ; geste : secondes à maintenir ; reflet : distance où il luit un instant ;
 	-- perte, piege : la part de sa poche qu'on laisse tomber quand on est pris, ou dans un piège.
@@ -173,7 +173,7 @@ local CONFIG = {
 	},
 	Saut = 7.2, -- hauteur d'un saut, en studs (celle de Roblox)
 	-- Le plongeon : un second appui sur Saut en l'air. `vitesse` pendant `duree` : une quinzaine de studs ; `esquive` : secondes pendant lesquelles le chasseur ne peut pas le prendre ; `souffle` : ce que ça coûte.
-	Plongeon = { vitesse = 54, duree = 0.42, glisse = 0.26, sol = 0.38, monte = 19, souffle = 25, esquive = 0.55, repit = 2.6, bruit = 34 }, -- glisse, puis sol : le temps passé à plat ventre
+	Plongeon = { vitesse = 54, duree = 0.42, glisse = 0.26, sol = 0.38, monte = 19, souffle = 25, mini = 6, esquive = 0.55, repit = 1.7, bruit = 34 }, -- glisse, puis sol : le temps passé à plat ventre
 	-- S'agripper : en l'air face à un rebord, le raton se hisse. haut : au-dessus du sol, sans talent ; bras : au-dessus de ses pieds.
 	Grimpe = { haut = 8, bas = 5.5, bras = 3.4, repit = 0.6 }, -- sous `bas`, un saut normal suffit : pas de second élan
 	-- Les outils, un seul à la fois, offerts par le rang (articles « outil_… » du Catalogue).
@@ -292,7 +292,7 @@ local CONFIG = {
 	CadeauQuotidien = { base = 40, parJour = 20, joursMax = 7 },
 	-- Trois quêtes par jour, les mêmes pour tout le monde. `raisons` : ce que le serveur compte (Economie.quete) ; il paie tout seul quand c'est fini.
 	Quetes = { -- cinq par jour, à encaisser soi-même
-		{ id = "objets", texte = "Vole 12 objets", raisons = { "trouvaille" }, but = 12, pieces = 40, icone = "h_piece" },
+		{ id = "objets", texte = "Vole 8 objets", raisons = { "trouvaille" }, but = 8, pieces = 40, icone = "h_piece" },
 		{ id = "intact", texte = "Tiens jusqu'au bout sans te faire prendre", raisons = { "intact" }, but = 1, pieces = 50, icone = "h_coche" },
 		{ id = "parties", texte = "Joue 3 parties", raisons = { "manche" }, but = 3, pieces = 30, icone = "jouer" },
 		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 25, icone = "main" },

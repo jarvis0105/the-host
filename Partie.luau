@@ -2526,13 +2526,13 @@ return function(o)
 	function P.plonger(joueur)
 		local m, e, t, D = o.manche(), etat[joueur], os.clock(), CONFIG.Plongeon
 		local dedans = m ~= nil and m.intrus[joueur] == "actif" and not m.finie
-		if t < (e.plongeA or 0) or dedans and (e.cache or e.endurance < D.souffle) or not dedans and joueur:GetAttribute("EnPartie") then
+		if t < (e.plongeA or 0) or dedans and (e.cache or e.endurance < D.mini) or not dedans and joueur:GetAttribute("EnPartie") then
 			return
 		end
 		e.plongeA = t + D.repit - 0.3 -- le réseau
 		P.pose(joueur, "plonge")
 		if dedans then
-			e.endurance -= D.souffle
+			e.endurance = math.max(e.endurance - D.souffle, 0)
 			e.invulnerable = math.max(e.invulnerable or 0, t + D.esquive)
 			o.bruit(joueur, D.bruit)
 		end

@@ -15,6 +15,7 @@ STRICT=2 node --import ./strict.mjs test_boucle.mjs
 STRICT=2 node --import ./strict.mjs test_choix.mjs
 STRICT=2 node --import ./strict.mjs test_guide.mjs
 LIGNE=1 node test_dits.mjs
+node test_double_saut.mjs
 STRICT=2 node --import ./strict.mjs test_superpose.mjs
 DOIGT=1 STRICT=2 node --import ./strict.mjs test_superpose.mjs
 RATONS=1 STRICT=2 node --import ./strict.mjs test_client.mjs

@@ -750,7 +750,7 @@ do
 	local GABARIT = 1.25 -- dessinés tout petits, montrés un peu plus grands
 	function DANSES.apprivoiser(corps, c, t, dt)
 		local j = c.joueur
-		local nom = not c.cerf and j and j:GetAttribute("Compagnon") or nil
+		local nom = not c.cerf and j and not j:GetAttribute("EnPartie") and j:GetAttribute("Compagnon") or nil -- au hall seulement, jamais en partie (demande du créateur)
 		if nom and (j:GetAttribute("Cache") or j:GetAttribute("Ombre") or j:GetAttribute("Film") or not c.racine or (c.racine.Position - camera.CFrame.Position).Magnitude > 90) then
 			nom = nil -- jamais là quand son raton se cache
 		end
@@ -1612,27 +1612,57 @@ do
 			saute = t
 		end
 	end)
-	local appel, plongeA = 0, 0
-	UserInputService.JumpRequest:Connect(function()
-		local perso, t = joueur.Character, os.clock()
+	-- Le plongeon part sur un vrai appui, pas sur JumpRequest seul : Roblox le répète tant que Saut est tenu, et un double appui rapide s'y perdait.
+	-- Un appui trop tôt (il vient de décoller) n'est pas perdu : il est gardé un quart de seconde et part dès que possible.
+	local plongeA, demande, appel = 0, -1, 0
+	local function peut() -- { corps, humain, sens }, s'il est en l'air et libre de ses gestes
+		local perso = joueur.Character
 		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
-		local neuf = t - appel > 0.12 -- un nouvel appui : tant qu'on garde Saut enfoncé, Roblox rappelle sans arrêt
-		appel = t
 		if not (h and humain) or h.Anchored or role() == "proprio" and enPartie() or enPartie() and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache")) or humain.FloorMaterial ~= Enum.Material.Air then
 			return
 		end
 		filtre.FilterDescendantsInstances = { perso }
 		local sens = (humain.MoveDirection.Magnitude > 0.1 and humain.MoveDirection or h.CFrame.LookVector) * Vector3.new(1, 0, 1)
-		local pied = humain.RigType == Enum.HumanoidRigType.R15 and humain.HipHeight + h.Size.Y / 2 or 3
-		if sens.Magnitude < 0.1 then
+		return sens.Magnitude > 0.1 and h, humain, sens
+	end
+	local function plonger()
+		local t = os.clock()
+		if t > demande or t < plongeA or t - auSol < 0.1 or joueur:GetAttribute("Film") or enPartie() and (joueur:GetAttribute("Endurance") or 100) < CONFIG.Plongeon.mini then
 			return
 		end
-		local monte = enPartie() and t > pret and h.AssemblyLinearVelocity.Y <= 14 and DANSES.rebord(h, pied, sens.Unit, joueur:GetAttribute("Griffes") or 0) -- un saut normal d'abord
-		if not monte and neuf and t > plongeA and t - auSol > 0.14 and not joueur:GetAttribute("Film") and (not enPartie() or (joueur:GetAttribute("Endurance") or 100) >= CONFIG.Plongeon.souffle) then -- second appui, en l'air : il plonge
-			plongeA = t + CONFIG.Plongeon.repit
+		local h, _, sens = peut()
+		if h then
+			demande, plongeA = -1, t + CONFIG.Plongeon.repit
 			UI.plonger(h, sens.Unit)
 			action:FireServer("plongeon")
-		elseif monte then
+		end
+	end
+	local function appuyer()
+		if peut() then -- déjà en l'air : c'est le second saut
+			demande = os.clock() + 0.25
+			plonger()
+		end
+	end
+	UserInputService.InputBegan:Connect(function(q)
+		if (q.KeyCode == Enum.KeyCode.Space or q.KeyCode == Enum.KeyCode.ButtonA) and not UserInputService:GetFocusedTextBox() then
+			appuyer()
+		end
+	end)
+	RunService.Heartbeat:Connect(plonger)
+	UserInputService.JumpRequest:Connect(function() -- tenu : il se hisse sur un rebord ; et, au doigt, c'est le seul signe d'un appui
+		local t = os.clock()
+		local neuf = t - appel > 0.07
+		appel = t
+		if neuf and UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+			appuyer()
+		end
+		local h, humain, sens = peut()
+		if not h or t < plongeA - CONFIG.Plongeon.repit + 1 then -- en plein plongeon
+			return
+		end
+		local pied = humain.RigType == Enum.HumanoidRigType.R15 and humain.HipHeight + h.Size.Y / 2 or 3
+		local monte = enPartie() and t > pret and h.AssemblyLinearVelocity.Y <= 14 and DANSES.rebord(h, pied, sens.Unit, joueur:GetAttribute("Griffes") or 0) -- un saut normal d'abord
+		if monte then
 			pret = t + CONFIG.Grimpe.repit
 			h.AssemblyLinearVelocity = sens.Unit * 8 + Vector3.new(0, math.sqrt(2 * workspace.Gravity * (monte + 0.8)), 0)
 			son(SONS.craquement, 0.3)

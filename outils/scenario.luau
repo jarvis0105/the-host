@@ -391,7 +391,7 @@ brancherPas(function()
 			niveaux[q.p.Y > 13 and "étage" or q.p.Y < -1 and "cave" or "bas"] = true
 			assert(mz3.libre(q.p + V(0, 2.4, 0), V(1.6, 2, 1.6)), "une pièce dans un mur")
 		end
-		assert(grosses >= 4 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
+		assert(grosses >= 3 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
 		local v, q = surPiece(A, 9) prendre(A, q)
 		assert(e.poche == v and envois3.piece and envois3.piece[2] == CONFIG.Trouvailles[q.genre].nom and q.objet == nil, "pris")
 		retour3 = { q, os.clock() }
@@ -1140,8 +1140,8 @@ do
 			teleporter(manche.proprio, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -3)))
 			Partie.tic()
 			assert(manche.intrus[A] == "actif", "il lui passe entre les pattes")
-			etat[A].endurance, etat[A].plongeA = CONFIG.Plongeon.souffle - 1, 0
-			Partie.plonger(A) assert(etat[A].endurance == CONFIG.Plongeon.souffle - 1, "à bout de souffle : non")
+			etat[A].endurance, etat[A].plongeA = CONFIG.Plongeon.mini - 1, 0
+			Partie.plonger(A) assert(etat[A].endurance == CONFIG.Plongeon.mini - 1, "à bout de souffle : non")
 			etat[A].invulnerable = 0
 		elseif n == 9 then
 			assert(manche.intrus[A] == "choix", "touche : pris, " .. tostring(manche.intrus[A]))

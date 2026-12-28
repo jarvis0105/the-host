@@ -2830,7 +2830,7 @@ return function(o)
 	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
 	local FORMES = { bibliotheque = V(6.15, 2.3, 9.4), plan_travail = V(7, 3.4, 5), lavabo = V(5.2, 2.8, 4), casier_vin = V(6.8, 2.1, 7), buffet = V(7.4, 2.6, 6.3), fauteuil = V(4.6, 3.7, 4.8), gueridon = V(3.4, 2.3, 3.4), cheminee = V(8.6, 3.7, 12), candelabre = V(4, 1.5, 6.3), hub_horloge = V(3.6, 1.9, 9),
 		ossuaire = V(6.05, 2, 9), gisant = V(11.5, 3.8, 4), ratelier = V(7, 1.6, 8.7), armure = V(4.6, 2.9, 6.9), siege = V(4.6, 3.3, 8.6), hub_banniere = V(5.4, 0.6, 11.4), tonneau = V(3.4, 3, 3.7) }
-	local PAR_MAISON = { armure = 8, fauteuil = 12, bibliotheque = 10, casier_vin = 3, buffet = 4, cheminee = 3, ossuaire = 14, hub_horloge = 6, siege = 10 } -- les plus lourds à afficher : un téléphone doit suivre
+	local PAR_MAISON = { armure = 5, fauteuil = 6, bibliotheque = 7, casier_vin = 2, buffet = 2, cheminee = 3, ossuaire = 7, hub_horloge = 2, siege = 5 } -- les plus lourds à afficher : un téléphone doit suivre
 	local MURALES = {
 		manoir = {
 			bureau = { { "suite", "bibliotheque", 7 }, { "suite", "bibliotheque", 7 }, { "trio", "fauteuil", "gueridon" } },
@@ -3675,7 +3675,7 @@ return function(o)
 						if (poses[quoi] or 0) + (suite and nb or 1) > (maison.plan == "bibliotheque" and quoi == "bibliotheque" and 24 or PAR_MAISON[quoi] or 99) or not suite and (poses[motif[2]] or 0) + 2 > (PAR_MAISON[motif[2]] or 99) then
 							nb = 0
 						end
-						if nb > 0 and (nb > 1 or not suite or motif[3] == 1 or f.X > 6) and total < 64 then
+						if nb > 0 and (nb > 1 or not suite or motif[3] == 1 or f.X > 6) and total < 34 then
 							local m = murs[mieux[1]]
 							local pied = centre + m[4] * mieux[3] + m[3] * (mieux[4] - 0.5)
 							local cf = CFrame.lookAlong(pied, m[3]) -- l'avant de l'objet (+Z) vers la pièce
@@ -3685,7 +3685,7 @@ return function(o)
 							end
 							total += nb
 							n += 1
-							if n == (y > 13 and 1 or genre and 2 or 1) then -- un ou deux murs meublés, les autres nus
+							if n == 1 then -- un seul mur meublé, les autres nus
 								break
 							end
 						end
