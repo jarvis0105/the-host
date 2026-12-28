@@ -3,16 +3,15 @@
 Textes et images de la version 113.2, à recopier dans le Creator Hub. Images calculées avec les vrais modèles et les vrais lieux du jeu, mais **hors de Roblox** : dès qu'une partie a été jouée, ajouter de vraies captures.
 
 ## Nom
-**À choisir par le créateur.** « Don't Wake the Deer » ne dit plus vrai (il ne dort plus), et ressemble à une dizaine de « Don't Wake… » déjà sur Roblox. Recherche faite sur Roblox le 28 décembre 2026 : aucun jeu au nom identique dans les premiers résultats pour les quatre noms ci-dessous. À revérifier juste avant de renommer.
+**À choisir par le créateur.** « Don't Wake the Deer » ne dit plus vrai (il ne dort plus), et ressemble à une dizaine de « Don't Wake… » déjà sur Roblox. Le créateur veut un seul mot, à la façon de « The Goof ». Recherche faite sur Roblox le 28 décembre 2026, premiers résultats seulement : à revérifier juste avant de renommer.
 
 | Nom | Pour | Contre |
 |---|---|---|
-| **The Deer Is Home** (conseillé) | Dit toute la situation : on est chez lui. Court, un peu drôle, inquiétant | Ne dit pas « à plusieurs » |
-| The Deer Sees You | Annonce la vision toutes les 30 s | Plus banal |
-| Something With Antlers | Intrigue | Long, « antlers » est un mot difficile pour un enfant |
-| Don't Wake the Deer | Déjà en place | Faux, et noyé parmi les autres |
+| **The Stag** (conseillé) | Le grand cerf mâle. Une syllabe, se crie et se retient ; aucun jeu de ce nom trouvé | Met en avant un seul des trois chasseurs |
+| The Host | L'hôte, celui qui reçoit : vaut pour les trois chasseurs ; aucun jeu trouvé | Déjà un film et un roman connus |
+| The Antler | « Le bois » du cerf, bizarre et reconnaissable ; aucun jeu trouvé | Mot moins connu des jeunes joueurs |
 
-Titre à écrire : `The Deer Is Home [HORROR]`
+Titre à écrire : `The Stag [HORROR]`. Écartés : « The Grin », « The Landlord » (déjà pris).
 
 ## Description en anglais (langue principale)
 ```
@@ -84,7 +83,7 @@ Tiens jusqu'à 0:00… ou sois celui qui chasse. Tu choisis quel camp ?
 | Fichier | Où le mettre (Creator Hub, page du jeu) |
 |---|---|
 | `icone.png` (1024 × 1024, sans texte, donc valable quel que soit le nom) | Icône |
-| `miniature-1-the-deer-is-home.jpg` ou `miniature-1-dont-wake-the-deer.jpg` | Première miniature |
+| `miniature-1-the-stag.jpg`, `miniature-1-the-deer-is-home.jpg` ou `miniature-1-dont-wake-the-deer.jpg` | Première miniature |
 | `miniature-2.jpg`, `-3`, `-4` (`-fr` : en français) | Les suivantes, dans cet ordre |
 | `logo-….png` (fond transparent) | Vidéos, TikTok, Discord, groupe Roblox |
 | `video.mp4` | **Ne pas la mettre** : ancien nom, anciennes règles |
