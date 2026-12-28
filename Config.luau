@@ -202,9 +202,9 @@ local CONFIG = {
 		niveau = { max = 10, parRang = 1.5, parRaton = 1, gain = 0.04 }, -- parRaton : un niveau de plus par copain, sinon il est débordé. gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
 		ronde = { 0.95, 1.5 }, -- de la marche : on peut l'observer et se faufiler
-		vise = 1.15, -- de la marche : il va là où sa vision lui a montré quelqu'un
+		vise = 1.5, -- de la marche : il va là où sa vision lui a montré quelqu'un
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.82, 1.24 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		poursuite = { 0.85, 1.26 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
 		ouie = { 0.72, 2.5 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
 		lancee = 4.5, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
@@ -270,7 +270,7 @@ local CONFIG = {
 	PiegeDuree = 2.5,
 	-- Tous les ratons ont le même corps et les mêmes règles ; seule leur voix change (Cris, plus bas).
 	Classes = { Carry = true, Sneak = true, Brain = true, Chaos = true },
-	Entracte = { seul = 30, plusieurs = 45, pret = 3 }, -- secondes au hall entre deux parties : la boutique, les tâches, le vote. Tout le monde a cliqué « Je suis prêt » : on part dans `pret` secondes. Seul, il attend aussi qu'on ait fermé sa fenêtre
+	Entracte = { seul = 30, plusieurs = 45 }, -- secondes au hall entre deux parties : la boutique, les tâches, le vote. Toujours jusqu'au bout. Seul, il attend aussi qu'on ait fermé sa fenêtre
 	PiecesTiroir = 15,
 	DureeCapture = 7, -- le jumpscare, puis la mise à mort
 	-- Comment chaque chasseur en finit (UI.MORTS, Interface.luau) ; les plus fréquentes sont écrites deux fois. gorge : étranglé à bout de bras ; lancer : plaqué au sol ; ombre : traîné dans le noir, il ne reste rien. DureeMises : secondes pendant lesquelles le chasseur ne bouge pas ; les mêmes que `monde` dans UI.MORTS.
@@ -341,7 +341,7 @@ local CONFIG = {
 		{ voix = "t_but", titre = "Dans la maison", texte = "Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher ne s'entend presque pas ; courir ({courir}), si." },
 		{ voix = "t_vision", titre = "Il te voit", texte = "Toutes les 30 secondes, il voit où vous étiez tous. Ne reste jamais en place." },
 		{ voix = "t_roue", marcher = true, titre = "La roue", texte = "Suis la lumière. Un tour gratuit par heure.", bouton = "Plus tard" },
-		{ voix = "t_pret", cible = "pret", titre = "À toi", texte = "Quand tu te sens prêt, c'est ce bouton. Bonne nuit.", bouton = "Compris" },
+		{ voix = "t_pret", cible = "vote", titre = "Le départ", texte = "La partie part toute seule, à la fin du compte à rebours. Bonne nuit.", bouton = "Compris" },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
@@ -546,14 +546,17 @@ CONFIG.Paroles = {
 }
 -- Les dialogues : une bande par personnage et par langue (modeles/effets/dit_*.ogg, table écrite par outils/voix.py) ; { début, durée } de chaque réplique. À 0, silence.
 CONFIG.Dits = {
-	cerf_fr = { id = 0, vision = { { 0.15, 16.12 }, { 16.87, 2.98 }, { 20.45, 1.1 } }, vu = { { 22.15, 1.69 }, { 24.44, 3.41 }, { 28.45, 1.27 } }, perdu = { { 30.33, 1.88 }, { 32.81, 5.13 }, { 38.54, 12.69 } }, rode = { { 51.83, 4.45 }, { 56.88, 2.13 }, { 59.61, 1.84 }, { 62.05, 2.21 }, { 64.85, 3.21 }, { 68.66, 2.04 } }, fin = { { 71.3, 5.39 } } },
-	cerf_en = { id = 0, vision = { { 0.15, 10.1 }, { 10.85, 4.01 }, { 15.46, 2.55 } }, vu = { { 18.61, 1.32 }, { 20.53, 1.77 }, { 22.9, 9.21 } }, perdu = { { 32.71, 1.84 }, { 35.15, 1.64 }, { 37.39, 10.57 } }, rode = { { 48.56, 7.1 }, { 56.26, 4.74 }, { 61.6, 2.22 }, { 64.41, 3.39 }, { 68.41, 2.13 }, { 71.14, 2.28 } }, fin = { { 74.02, 3.07 } } },
-	bouffon_fr = { id = 0, vision = { { 0.15, 12.02 }, { 12.77, 4.7 }, { 18.07, 1.45 } }, vu = { { 20.12, 1.21 }, { 21.94, 2.24 }, { 24.78, 1.32 } }, perdu = { { 26.69, 2.24 }, { 29.53, 4.08 }, { 34.21, 11.73 } }, rode = { { 46.54, 3.35 }, { 50.49, 4.93 }, { 56.02, 2.56 }, { 59.18, 2.44 }, { 62.21, 3.87 }, { 66.69, 3.12 } }, fin = { { 70.4, 1.78 } } },
-	bouffon_en = { id = 0, vision = { { 0.15, 11.83 }, { 12.58, 5.37 }, { 18.55, 3.13 } }, vu = { { 22.28, 2.7 }, { 25.58, 1.23 }, { 27.41, 1.06 } }, perdu = { { 29.06, 3.12 }, { 32.79, 2.78 }, { 36.16, 4.09 } }, rode = { { 40.86, 2.31 }, { 43.77, 2.88 }, { 47.25, 5.15 }, { 53, 3.24 }, { 56.83, 4.36 }, { 61.8, 4.36 } }, fin = { { 66.76, 2.41 } } },
-	creature_en = { id = 0, vision = { { 0.15, 1.85 }, { 2.6, 2.19 }, { 5.39, 2.9 } }, vu = { { 8.89, 3.49 }, { 12.98, 3.32 }, { 16.9, 7.72 } }, perdu = { { 25.22, 1.97 }, { 27.8, 2.9 }, { 31.3, 3.88 } }, rode = { { 35.77, 2.79 }, { 39.17, 2.72 }, { 42.49, 2.2 }, { 45.29, 2.21 }, { 48.1, 2.54 }, { 51.24, 2.7 } }, fin = { { 54.53, 4.65 } } },
-	copain1_fr = { id = 0, debut = { { 0.15, 9.98 }, { 10.73, 1.7 } }, vision = { { 13.03, 1.38 }, { 15.01, 3.83 } }, vu = { { 19.44, 2.35 }, { 22.39, 0.62 }, { 23.61, 0.79 } }, seme = { { 25, 1.24 }, { 26.84, 13 } }, pres = { { 40.44, 2.2 }, { 43.24, 1.96 } }, pris = { { 45.81, 0.7 }, { 47.1, 0.73 } }, releve = { { 48.43, 0.71 }, { 49.74, 0.62 } }, fin = { { 50.96, 4.58 } }, craque = { { 56.14, 10.65 } }, air = { { 67.4, 3.07 } }, usee = { { 71.07, 3.72 } }, butin = { { 75.39, 1.2 }, { 77.19, 0.85 } }, calme = { { 78.63, 1.27 }, { 80.5, 1.47 }, { 82.57, 0.98 }, { 84.16, 2.1 } } },
-	copain1_en = { id = 0, debut = { { 0.15, 3.21 }, { 3.96, 6.4 } }, vision = { { 10.96, 7.04 }, { 18.6, 1.01 } }, vu = { { 20.21, 1.28 }, { 22.09, 1.14 }, { 23.83, 1.83 } }, seme = { { 26.26, 3.92 }, { 30.79, 11.74 } }, pres = { { 43.13, 1.04 }, { 44.77, 0.98 } }, pris = { { 46.35, 2.13 }, { 49.08, 1.31 } }, releve = { { 50.99, 1.18 }, { 52.78, 1.49 } }, fin = { { 54.87, 0.84 } }, craque = { { 56.31, 5.51 } }, air = { { 62.41, 0.59 } }, usee = { { 63.6, 1.9 } }, butin = { { 66.1, 1.36 }, { 68.06, 0.88 } }, calme = { { 69.54, 1.65 }, { 71.8, 1.69 }, { 74.08, 1.29 }, { 75.97, 1.94 } } },
-	copain2_fr = { id = 0, debut = { { 0.15, 10.01 }, { 10.76, 2.1 } }, vision = { { 13.47, 1.14 }, { 15.21, 1.74 } }, vu = { { 17.55, 1.94 }, { 20.08, 2.64 }, { 23.33, 0.68 } }, seme = { { 24.61, 1.91 }, { 27.12, 9.53 } }, pres = { { 37.24, 2.79 }, { 40.63, 1.88 } }, pris = { { 43.11, 2.8 }, { 46.5, 0.87 } }, releve = { { 47.98, 1.74 }, { 50.31, 3.09 } }, fin = { { 54, 2.12 } }, craque = { { 56.72, 10.17 } }, air = { { 67.49, 5.92 } }, usee = { { 74.01, 1.39 } }, butin = { { 76, 1.6 }, { 78.21, 0.81 } }, calme = { { 79.62, 1.32 }, { 81.54, 1.36 }, { 83.5, 0.95 }, { 85.05, 14.67 } } },
+	bouffon_en = { id = 0, vision = { { 0.15, 2.22 }, { 2.97, 2.99 }, { 6.55, 3.13 } }, vu = { { 10.28, 2.7 }, { 13.58, 1.23 }, { 15.41, 1.06 } }, perdu = { { 17.07, 3.12 }, { 20.79, 2.78 }, { 24.16, 4.09 } }, rode = { { 28.86, 2.31 }, { 31.77, 2.88 }, { 35.25, 3.36 }, { 39.21, 3.24 }, { 43.05, 4.36 }, { 48.01, 4.36 } }, fin = { { 52.97, 2.41 } } },
+	bouffon_fr = { id = 0, vision = { { 0.15, 2.1 }, { 2.85, 2.4 }, { 5.84, 2.93 } }, vu = { { 9.37, 2.24 }, { 12.21, 1.32 }, { 14.13, 1.23 } }, perdu = { { 15.96, 1.53 }, { 18.09, 3.35 } }, rode = { { 22.03, 1.54 }, { 24.17, 1.82 }, { 26.59, 2.44 }, { 29.63, 3.87 }, { 34.1, 3.12 } }, fin = { { 37.82, 1.78 } } },
+	cerf_en = { id = 0, vision = { { 0.15, 2.55 }, { 3.3, 3.62 }, { 7.52, 2.25 } }, vu = { { 10.37, 1.74 }, { 12.71, 3.06 }, { 16.36, 1.74 } }, perdu = { { 18.71, 1.84 }, { 21.15, 1.64 }, { 23.39, 3.03 } }, rode = { { 27.02, 2.56 }, { 30.18, 2.34 }, { 33.12, 2.22 }, { 35.94, 3.39 }, { 39.93, 2.13 }, { 42.66, 2.28 } }, fin = { { 45.55, 3.07 } } },
+	cerf_fr = { id = 0, vision = { { 0.15, 3.38 }, { 4.13, 3.14 } }, vu = { { 7.87, 1.53 }, { 10, 2.08 } }, perdu = { { 12.67, 2.13 }, { 15.41, 2.14 } } },
+	copain1_en = { id = 0, debut = { { 0.15, 2.63 } }, vision = { { 3.38, 4.4 }, { 8.38, 2.38 } }, vu = { { 11.35, 1.14 }, { 13.09, 1.83 }, { 15.52, 0.96 } }, seme = { { 17.08, 2.32 }, { 20, 3.76 } }, pres = { { 24.36, 1.5 }, { 26.46, 1.04 } }, pris = { { 28.1, 0.98 }, { 29.69, 2.13 } }, releve = { { 32.42, 1.31 }, { 34.33, 1.18 } }, fin = { { 36.11, 1.49 } }, craque = { { 38.2, 3.31 } }, air = { { 42.12, 2.02 } }, usee = { { 44.74, 2.98 } }, butin = { { 48.32, 1.36 }, { 50.28, 0.88 } }, calme = { { 51.76, 1.65 }, { 54.01, 1.69 }, { 56.3, 1.29 }, { 58.19, 1.94 } } },
+	copain1_fr = { id = 0, debut = { { 0.15, 1.7 }, { 2.45, 1.38 } }, vision = { { 4.43, 1.72 } }, vu = { { 6.75, 0.62 } }, seme = { { 7.98, 3.3 } }, pres = { { 11.88, 2.44 }, { 14.92, 0.92 } }, releve = { { 16.44, 1.59 } }, fin = { { 18.63, 2.99 } }, usee = { { 22.22, 2.06 } }, butin = { { 24.88, 1.2 }, { 26.68, 0.85 } }, calme = { { 28.13, 1.27 }, { 30, 1.47 }, { 32.07, 2.1 } } },
+	copain2_en = { id = 0, debut = { { 0.15, 3.07 }, { 3.82, 1.74 } }, vision = { { 6.15, 2.1 }, { 8.85, 1.9 } }, vu = { { 11.36, 0.97 }, { 12.93, 0.9 }, { 14.43, 0.75 } }, seme = { { 15.78, 2.29 }, { 18.67, 3.05 } }, pres = { { 22.32, 3.2 }, { 26.12, 1.32 } }, pris = { { 28.04, 1.48 } }, releve = { { 30.12, 1.22 }, { 31.94, 0.96 } }, fin = { { 33.5, 2.56 } }, craque = { { 36.66, 3.09 } }, air = { { 40.35, 1.61 } }, usee = { { 42.57, 3.09 } }, butin = { { 46.26, 1.26 }, { 48.11, 0.76 } }, calme = { { 49.48, 1.48 }, { 51.55, 1.48 }, { 53.63, 1.07 } } },
+	copain2_fr = { id = 0, debut = { { 0.15, 2.1 }, { 2.85, 1.14 } }, vision = { { 4.6, 1.74 }, { 6.94, 1.94 } }, vu = { { 9.47, 0.85 }, { 10.92, 0.68 } }, seme = { { 12.2, 1.91 }, { 14.71, 2.79 } }, pres = { { 18.1, 1.88 }, { 20.58, 1.07 } }, pris = { { 22.25, 0.9 }, { 23.74, 2.98 } }, releve = { { 27.32, 1.78 } }, fin = { { 29.71, 1.17 } }, craque = { { 31.48, 2.78 } }, air = { { 34.86, 1.21 } }, usee = { { 36.67, 2.27 } }, calme = { { 39.54, 1.32 }, { 41.46, 2.77 }, { 44.83, 1.12 } } },
+	creature_en = { id = 0, vision = { { 0.15, 4.4 }, { 5.15, 2.9 }, { 8.65, 2.32 } }, vu = { { 11.57, 3.32 }, { 15.48, 3.14 }, { 19.22, 3.16 } }, perdu = { { 22.98, 1.97 }, { 25.55, 2.9 }, { 29.06, 3.88 } }, rode = { { 33.53, 2.79 }, { 36.92, 2.72 }, { 40.25, 2.2 }, { 43.05, 2.21 }, { 45.85, 2.54 }, { 48.99, 2.7 } }, fin = { { 52.29, 4.65 } } },
+	guide_en = { id = 0, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 3.48 } }, t_bourse = { { 10.1, 4.29 } }, t_quetes = { { 14.99, 1.59 } }, t_taches = { { 17.18, 3.92 } }, t_boutique = { { 21.7, 3.2 } }, t_croix = { { 25.51, 2.69 } }, t_role = { { 28.79, 3.2 } }, t_but = { { 32.59, 4.43 } }, t_vision = { { 37.62, 4.52 } }, t_roue = { { 42.74, 2.89 } }, t_pret = { { 46.23, 4.1 } }, commande = { { 50.93, 2.77 } }, longue = { { 54.3, 3.03 } }, panne = { { 57.94, 2.4 } }, oreilles = { { 60.94, 2.61 } }, videe = { { 64.15, 4.56 } }, presse = { { 69.31, 2.04 } } },
+	guide_fr = { id = 0, t_bienvenue = { { 0.15, 6.26 } }, t_vote = { { 7.01, 3.03 } }, t_bourse = { { 10.64, 4.18 } }, t_quetes = { { 15.42, 1.41 } }, t_taches = { { 17.43, 3.75 } }, t_boutique = { { 21.78, 2.97 } }, t_croix = { { 25.35, 2.34 } }, t_role = { { 28.29, 3.72 } }, t_but = { { 32.62, 3.98 } }, t_vision = { { 37.2, 4.86 } }, t_roue = { { 42.65, 3.01 } }, t_pret = { { 46.27, 3.98 } }, commande = { { 50.85, 2.61 } }, longue = { { 54.06, 3.37 } }, panne = { { 58.03, 2.13 } }, oreilles = { { 60.75, 2.14 } }, videe = { { 63.49, 3.91 } }, presse = { { 68, 2.2 } } },
 }
 -- Le cri de chaque voleur, selon la voix tirée au sort à l'arrivée : { son, volume, vitesse } (ProSoundEffects). mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
 -- Il vole et livre en silence.
@@ -1496,7 +1499,8 @@ Toutes les 30 secondes, il voit où vous étiez tous. Ne reste jamais en place.|
 Suis la lumière. Un tour gratuit par heure.|Follow the light. One free spin every hour.
 Plus tard|Later
 À toi|Your turn
-Quand tu te sens prêt, c'est ce bouton. Bonne nuit.|When you feel ready, it's this button. Good night.
+Le départ|Departure
+La partie part toute seule, à la fin du compte à rebours. Bonne nuit.|The round starts by itself when the countdown ends. Good night.
 Passer le guide|Skip the guide
 Le toucher suffit à le prendre|Touching a thief is enough to catch them
 Toutes les 30 s, tu vois où ils étaient|Every 30 s, you see where they were

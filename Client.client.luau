@@ -2776,6 +2776,18 @@ local function basculer()
 	majTactile()
 end
 sens.basculer = basculer
+do -- on patauge, on ne nage pas : un plongeon dans un bassin déclencherait la nage de Roblox
+	local function patauger(perso)
+		local humain = perso:WaitForChild("Humanoid", 20)
+		if humain then
+			humain:SetStateEnabled(Enum.HumanoidStateType.Swimming, false)
+		end
+	end
+	joueur.CharacterAdded:Connect(patauger)
+	if joueur.Character then
+		task.spawn(patauger, joueur.Character)
+	end
+end
 joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
 joueur:GetAttributeChangedSignal("Role"):Connect(function()
 	majTactile()

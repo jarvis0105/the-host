@@ -1,8 +1,8 @@
 # Les dialogues du jeu : une bande par personnage et par langue (modeles/effets/dit_<qui>_<langue>.ogg), et la table des
 # répliques à coller dans Config.luau (CONFIG.Dits). Une seule bande par personnage : Roblox limite le nombre de sons envoyés par mois.
-# MODELE_VOIX=<modèle de synthèse> python3 outils/voix.py [cerf_fr guide_en …]
+# MODELE_VOIX=<modèle de synthèse> WHISPER=<dossier> KOKORO=<dossier> python3 outils/voix.py [cerf_fr guide_en …]
 # Les prises sont gardées dans CACHE (défaut : /tmp/voix) : seule une réplique changée est refaite.
-import base64, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.request, wave
+import base64, difflib, hashlib, json, os, pathlib, re, subprocess, sys, time, urllib.request, wave
 import numpy as np
 ICI = pathlib.Path(__file__).resolve().parent.parent
 CACHE = pathlib.Path(os.environ.get("CACHE", "/tmp/voix")); CACHE.mkdir(parents=True, exist_ok=True)
@@ -41,7 +41,7 @@ GUIDE = {
     "t_but": [("Une fois dans la maison, tiens jusqu'à zéro. S'il te touche, tu es pris.", "Once you're in the house, last until zero. If he touches you, you're caught.")],
     "t_vision": [("Toutes les trente secondes, il voit où vous étiez. Alors ne reste jamais en place.", "Every thirty seconds, he sees where you were. So never stay in one place.")],
     "t_roue": [("Marche jusqu'à la roue. Un tour gratuit par heure.", "Walk to the wheel. One free spin every hour.")],
-    "t_pret": [("Quand tu te sens prêt, c'est ce bouton. Bonne nuit.", "When you feel ready, it's this button. Good night.")],
+    "t_pret": [("La partie part toute seule, à la fin du compte à rebours. Bonne nuit.", "The round starts by itself when the countdown ends. Good night.")],
     "commande": [("Cette nuit, montres et coffrets valent triple.", "Tonight, watches and boxes are worth triple.")],
     "longue": [("Cette nuit est plus longue. Une minute de plus à tenir.", "Tonight is longer. One more minute to survive.")],
     "panne": [("Cette nuit, le courant saute souvent.", "Tonight, the power keeps cutting out.")],
@@ -70,7 +70,7 @@ QUI = {  # voix, consigne de jeu, traitement, répliques
         "fin": [("", "It's almost over. It's never over.")]}),
     "copain1": ("Leda", "in a hushed, urgent, scared voice, out of breath, like a young woman hiding from a monster", "copain", COPAIN),
     "copain2": ("Fenrir", "in a hushed, urgent, scared voice, out of breath, like a young man hiding from a monster", "copain", COPAIN),
-    "guide": ("Iapetus", "in a calm, warm, low night radio host voice, at a natural pace", "guide", GUIDE),
+    "guide": ("libre", {"fr": "ff_siwis", "en": "bf_emma"}, "guide", GUIDE),
 }
 MODELES = os.environ.get("MODELE_VOIX", "").split(",")
 def demander(voix, consigne):
@@ -79,50 +79,108 @@ def demander(voix, consigne):
         for m in MODELES:
             try:
                 r = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{m}:generateContent", json.dumps(corps).encode(), {"content-type": "application/json", "x-goog-api-key": "x"})
-                q = json.load(urllib.request.urlopen(r, timeout=150))["candidates"][0]["content"]["parts"][0]["inlineData"]
+                q = json.load(urllib.request.urlopen(r, timeout=75))["candidates"][0]["content"]["parts"][0]["inlineData"]
                 return base64.b64decode(q["data"]), int((re.search(r"rate=(\d+)", q["mimeType"]) or [0, 24000])[1])
             except Exception as e:
                 print(m, e, getattr(e, "read", lambda: b"")()[120:420], file=sys.stderr, flush=True)
         time.sleep(22)
     raise SystemExit("plus de voix aujourd'hui")
-def decouper(f, n):  # n répliques, séparées par les n - 1 plus longs silences
+def morceaux(f):  # la prise, coupée à chaque silence
     with wave.open(str(f)) as w: r, x = w.getframerate(), np.frombuffer(w.readframes(w.getnframes()), np.int16) / 32768
     pas = r // 50
     e = np.array([np.sqrt((x[i:i + pas] ** 2).mean()) for i in range(0, len(x) - pas, pas)])
-    muet, trous, debut = e < np.percentile(e, 90) * .02, [], None
-    for i, m in enumerate([*muet, False]):
-        if m and debut is None: debut = i
-        if not m and debut is not None:
-            if debut > 5 and i < len(e) - 5 and i - debut > 22: trous.append((debut / 50, i / 50))
-            debut = None
-    trous = sorted(sorted(trous, key=lambda t: t[0] - t[1])[:n - 1])
-    if len(trous) < n - 1: return None
-    bords = [0] + [v for t in trous for v in (t[0] + .12, t[1] - .08)] + [len(x) / r]
-    return [(bords[2 * k], bords[2 * k + 1]) for k in range(n)]
-def prises(voix, jeu, langue, textes):  # une seule demande pour huit répliques : la synthèse est comptée à la demande
-    sorties = []
-    for i in range(0, len(textes), 8):
-        lot = textes[i:i + 8]
-        cle = CACHE / ("b" + hashlib.sha1("|".join((voix, jeu, langue, *lot)).encode()).hexdigest()[:16])
-        for essai in range(5):
-            if not cle.with_suffix(".wav").exists():
-                octets, taux = demander(voix, f"Say {'in French, ' if langue == 'fr' else ''}{jeu}, leaving a very long silence between the lines:\n\n" + "\n\n\n".join(lot))
-                if octets[:4] == b"RIFF": cle.with_suffix(".wav").write_bytes(octets)
-                else:
-                    with wave.open(str(cle.with_suffix(".wav")), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(taux); w.writeframes(octets)
-            q = decouper(cle.with_suffix(".wav"), len(lot))
-            if q: break
-            print("mal découpé", lot[0], file=sys.stderr, flush=True); cle.with_suffix(".wav").rename(cle.with_suffix(f".rate{essai}"))
-        for k, (a, b) in enumerate(q):
-            f = cle.with_name(f"{cle.name}_{k}.wav")
-            subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", cle.with_suffix(".wav"), "-ss", str(a), "-to", str(b), f], check=True); sorties.append(f)
+    fort, L, i = e > np.percentile(e, 90) * .035, [], 0
+    while i < len(e):
+        if not fort[i]: i += 1; continue
+        j = i
+        while j < len(e) and fort[j:j + 16].any(): j += 1
+        if j - i > 6: L.append((max(i / 50 - .05, 0), min(j / 50 + .05, len(x) / r)))
+        i = j + 1
+    return L
+oreilles = {}
+def ecouter(f, L, langue):  # ce qu'on entend dans chaque morceau : Whisper, sur place (dossier WHISPER, paquet sherpa-onnx)
+    if langue not in oreilles:
+        import sherpa_onnx
+        d = os.environ["WHISPER"] + "/small-"
+        oreilles[langue] = sherpa_onnx.OfflineRecognizer.from_whisper(encoder=d + "encoder.int8.onnx", decoder=d + "decoder.int8.onnx", tokens=d + "tokens.txt", language=langue, num_threads=4)
+    dits = []
+    for a, b in L:
+        x = np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", f, "-ss", str(a), "-to", str(b), "-af", "apad=pad_dur=0.6", "-ar", "16000", "-ac", "1", "-f", "f32le", "-"], capture_output=True, check=True).stdout, np.float32)
+        o = oreilles[langue].create_stream(); o.accept_waveform(16000, x); oreilles[langue].decode_stream(o); dits.append(o.result.text)
+    return dits
+def nu(t): return re.sub(r"[^a-z0-9àâçéèêëîïôûùüœ]+", " ", str(t).lower()).strip()
+def decouper(f, voulu, langue):  # chaque réplique : les morceaux qui se suivent et lui ressemblent le plus. La consigne, parfois lue à voix haute, ne ressemble à rien. None pour celles qui manquent
+    L, memoire = morceaux(f), f.with_suffix(".json")
+    if not memoire.exists(): memoire.write_text(json.dumps(ecouter(f, L, langue)))
+    dit, m, n = [nu(t) for t in json.loads(memoire.read_text())], len(L), len(voulu)
+    def note(k, i, j):
+        if L[j - 1][1] - L[i][0] > 1.8 + .13 * len(voulu[k]): return 0  # trop long : la consigne est collée devant
+        return difflib.SequenceMatcher(None, nu(voulu[k]).replace(" ", ""), "".join(dit[i:j]).replace(" ", "")).ratio()
+    mieux = [[(0, None)] * (m + 1) for _ in range(n + 1)]
+    for k in range(1, n + 1):
+        for j in range(m + 1):
+            c = [(mieux[k - 1][j][0], (j, 0))]
+            if j: c.append((mieux[k][j - 1][0], (-1, 0)))
+            for i in range(max(0, j - 5), j):
+                q = note(k - 1, i, j)
+                if q > .55: c.append((mieux[k - 1][i][0] + q, (i, j)))
+            mieux[k][j] = max(c, key=lambda z: z[0])
+    sortie, k, j = [None] * n, n, m
+    while k:
+        i, fin = mieux[k][j][1]
+        if i < 0: j -= 1; continue
+        if fin: sortie[k - 1] = (L[i][0], L[fin - 1][1])
+        j, k = i, k - 1
+    return sortie
+def libre(voix, langue, textes):  # Kokoro (licence Apache), sur place et sans quota : dossier KOKORO avec k.onnx et voices.bin, `pip install kokoro-onnx`
+    from kokoro_onnx import Kokoro
+    k, sorties = Kokoro(os.environ["KOKORO"] + "/k.onnx", os.environ["KOKORO"] + "/voices.bin"), {}
+    for t in textes:
+        x, taux = k.create(t, voice=voix[langue], speed=.96, lang="fr-fr" if langue == "fr" else "en-gb")
+        f = CACHE / ("k" + hashlib.sha1((voix[langue] + t).encode()).hexdigest()[:16] + ".wav")
+        with wave.open(str(f), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(taux); w.writeframes((np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes())
+        sorties[t] = f
     return sorties
+def prises(voix, jeu, langue, textes):  # huit répliques par demande : la synthèse est comptée à la demande. Ce qui a été mal dit est redemandé
+    faites = {}
+    if voix == "libre": return libre(jeu, langue, textes)
+    for tour in range(1 if os.environ.get("PARTIEL") else 8):  # PARTIEL=1 : avec ce qu'on a déjà, sans rien redemander
+        reste = [t for t in dict.fromkeys(textes) if t not in faites]
+        pas = 8 if tour == 0 else 3  # la première fois par huit ; ce qui manque, par trois
+        for i in range(0, len(reste), pas):
+            lot = reste[i:i + pas]
+            cle = CACHE / ("b" + hashlib.sha1("|".join((voix, jeu, langue, *lot)).encode()).hexdigest()[:16])
+            brut = cle.with_suffix(".wav")
+            if not brut.exists() and (os.environ.get("PARTIEL") or tour == 0 and os.environ.get("PETIT")): continue
+            if not brut.exists():
+                octets, taux = demander(voix, f"Say {jeu}{', with a long pause between the lines' if len(lot) > 1 else ''}:\n\n" + "\n\n\n".join(lot))
+                if octets[:4] == b"RIFF": brut.write_bytes(octets)
+                else:
+                    with wave.open(str(brut), "wb") as w: w.setnchannels(1); w.setsampwidth(2); w.setframerate(taux); w.writeframes(octets)
+            trouve = decouper(brut, lot, langue)
+            la = [k for k, q in enumerate(trouve) if q]
+            if la:  # seconde écoute, réplique par réplique
+                vu = brut.with_suffix(".vu")
+                if not vu.exists(): vu.write_text(json.dumps(ecouter(brut, [trouve[k] for k in la], langue)))
+                for k, t in zip(la, json.loads(vu.read_text())):
+                    if difflib.SequenceMatcher(None, nu(lot[k]).replace(" ", ""), nu(t).replace(" ", "")).ratio() < .62: trouve[k] = None
+            for n, (t, q) in enumerate(zip(lot, trouve)):
+                if q:
+                    f = cle.with_name(f"{cle.name}_{n}.wav")
+                    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", brut, "-ss", str(q[0]), "-to", str(q[1]), f], check=True); faites[t] = f
+                else: print("à refaire :", t, file=sys.stderr, flush=True)
+            if not any(trouve) and not os.environ.get("PARTIEL"): [brut.with_suffix(x).unlink(missing_ok=True) for x in (".wav", ".json", ".vu")]
+    return faites
 def duree(f): return float(subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)]))
 def bande(nom):
     qui, langue = nom.rsplit("_", 1)
     voix, jeu, effet, texte = QUI[qui]
     liste = [(k, t[langue == "en"]) for k, ts in texte.items() for t in ts]
-    sons = prises(voix, jeu, langue, [t for _, t in liste])
+    faites = prises(voix, jeu, langue, [t for _, t in liste])
+    vides = [k for k in texte if not any(t[langue == "en"] in faites for t in texte[k])]
+    print(nom, len(faites), "sur", len(liste), "; situations sans voix :", vides, file=sys.stderr, flush=True)
+    liste = [q for q in liste if q[1] in faites]
+    sons = [faites[t] for _, t in liste]
     a, places, morceaux, d = 0.15, {}, [], CACHE / nom; d.mkdir(exist_ok=True)
     for i, ((k, _), f) in enumerate(zip(liste, sons)):
         s = d / f"{i}.wav"  # silences coupés aux deux bouts, une queue pour l'écho, même force partout

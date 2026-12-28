@@ -66,8 +66,8 @@ brancherPas(function()
 		A:SetAttribute("Occupe", true)
 		exiger(not manche and not d, "parti sans lui")
 		if depuis() > 12 then tirer(dire, A, "occupe", false) exiger(A:GetAttribute("EnFile") == true and not A:GetAttribute("Occupe"), "sa fenêtre fermée, il est de la partie") suite("il lit, on l'attend") end
-	elseif etape == 2 and d == 20 then -- il clique « Je suis prêt » : on n'attend plus
-		exiger(departs[CONFIG.Entracte.seul] and not departs[CONFIG.Entracte.seul + 1], "le compte à rebours part de " .. CONFIG.Entracte.seul) departs = {} tirer(dire, A, "pret", true) exiger(A:GetAttribute("Pret") == true, "prêt")
+	elseif etape == 2 and d == 20 then -- « prêt » n'existe plus : rien ne raccourcit l'attente
+		exiger(departs[CONFIG.Entracte.seul] and not departs[CONFIG.Entracte.seul + 1], "le compte à rebours part de " .. CONFIG.Entracte.seul) departs = {} tirer(dire, A, "pret", true) exiger(not A:GetAttribute("Pret"), "plus de raccourci")
 	elseif etape == 2 then -- le compte à rebours, qui s'arrête quand il rouvre une fenêtre
 		if d == 3 and not A:GetAttribute("Occupe") then A:SetAttribute("Occupe", true) quand = os.clock() end
 		if A:GetAttribute("Occupe") then
@@ -76,7 +76,7 @@ brancherPas(function()
 		end
 	elseif etape == 3 and parties == 1 and manche then
 		exiger(A:GetAttribute("EnPartie") == true and #noms == 1, "seul en partie")
-		exiger(departs[1] and departs[3] and not departs[12] and not A:GetAttribute("Pret"), "prêt, il a attendu quand même")
+		exiger(departs[1] and departs[3] and departs[12], "le compte à rebours a sauté des secondes")
 		if not manche.fin0 and manche.butins then manche.fin0 = true manche.fin = os.clock() + 1 B:SetAttribute("Lieu", "chateau") suite("première partie") end
 	elseif etape == 4 and not manche then -- Bob arrive pendant la fin de la première
 		joueurs(A, B) tirer(dire, B, "occupe", false)

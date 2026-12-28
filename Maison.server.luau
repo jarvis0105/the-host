@@ -3042,13 +3042,6 @@ do
 				joueur:SetAttribute("EnFile", true)
 			end
 			return
-		elseif quoi == "pret" then -- au hall : inutile d'attendre la fin du compte à rebours pour moi
-			if valeur == true and libre(joueur) then
-				etat[joueur].accueilli = true
-				joueur:SetAttribute("EnFile", true)
-			end
-			joueur:SetAttribute("Pret", valeur == true or nil)
-			return
 		elseif quoi == "frapper" then
 			frapper(joueur, valeur)
 			return
@@ -4299,14 +4292,13 @@ while true do
 		task.wait(0.4)
 		continue
 	end
-	-- Si trop de monde sort pendant le compte à rebours, on annule. Tous prêts : on n'attend plus.
+	-- Si trop de monde sort pendant le compte à rebours, on annule. Il va toujours au bout : pas de bouton « prêt » (demande du créateur). « Presse » : un admin a lancé la partie.
 	local t = tableau:GetAttribute("Presse") and 2 or CONFIG.Entracte[#joueurs == 1 and "seul" or "plusieurs"]
 	while t > 0 and #joueurs >= besoin do
 		if #joueurs == 1 and joueurs[1]:GetAttribute("Occupe") and not tableau:GetAttribute("Presse") then -- seul, il a le temps de lire
 			tableau:SetAttribute("Depart", nil)
 			task.wait(0.3)
 		else
-			t = Salon.prets(joueurs) and math.min(t, CONFIG.Entracte.pret) or t
 			tableau:SetAttribute("Depart", t)
 			task.wait(1)
 			t -= 1
@@ -4317,9 +4309,6 @@ while true do
 	end
 	tableau:SetAttribute("Depart", nil)
 	tableau:SetAttribute("Presse", nil)
-	for _, j in joueurs do
-		j:SetAttribute("Pret", nil)
-	end
 	if #joueurs < besoin then
 		continue
 	end

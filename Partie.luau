@@ -2583,7 +2583,7 @@ return function(o)
 		local humain = Instance.new("Humanoid")
 		humain.RigType, humain.HipHeight, humain.RequiresNeck = Enum.HumanoidRigType.R15, 2, false -- ni jambes ni cou : le corps qu'on voit est posé dessus
 		humain.DisplayDistanceType, humain.Parent = Enum.HumanoidDisplayDistanceType.None, modele
-		for _, chute in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll } do
+		for _, chute in { Enum.HumanoidStateType.FallingDown, Enum.HumanoidStateType.Ragdoll, Enum.HumanoidStateType.Swimming } do
 			humain:SetStateEnabled(chute, false)
 		end
 		modele.PrimaryPart, modele.Parent = h, workspace

@@ -38,14 +38,6 @@ return function(o)
 		o.tableau:SetAttribute("File", #file)
 		return file
 	end
-	function S.prets(joueurs)
-		for _, j in joueurs do
-			if not j:GetAttribute("Pret") then
-				return false
-			end
-		end
-		return #joueurs > 0
-	end
 	function S.besoin()
 		local assez = EN_STUDIO or o.tableau:GetAttribute("Presse") or premierA and os.clock() - premierA > CONFIG.BotCerf.attenteSeul -- personne d'autre : le cerf sera un bot
 		return assez and 1 or CONFIG.JoueursMin

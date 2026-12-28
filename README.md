@@ -47,7 +47,6 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | P | Mon personnage : rôle (voleur ou chasseur), difficulté, salon privé |
 | L | Regarder la partie en cours, ou revenir au hall |
 | B | Emotes |
-| R | Je suis prêt (ferme la fenêtre ouverte) |
 | M | Menu ; en partie, la pause (la partie continue) |
 
 **Voleurs sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. **Un seul voleur pour tous** (version 80) : même vitesse, même bruit ; la combinaison change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
@@ -148,7 +147,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Hall** ([images](apercus/hall-78.jpg), [écran](apercus/hall-81.jpg)) : une seule grande salle de manoir. En face, la porte rouge entre deux escaliers, la galerie et son vitrail, et une statue par chasseur : E à ses pieds vote pour son lieu. À l'ouest la boutique ; à l'est la garde-robe, les tâches et le classement ; au sud la cheminée, le cadeau et le salon privé. Environ 1 200 pièces, contre 6 220 pour l'ancienne décharge. Tout est dans `place` (`Hub.luau`), les matières dans `P.vieillir` (`Partie.luau`). Ne pas y remettre de bibelots.
 
-**Les parties s'enchaînent** ([écrans](apercus/ecrans-78.jpg)) : dès qu'on arrive au hall, on joue la prochaine. Vote et compte à rebours (30 s seul, 45 s à plusieurs, `Entracte`) ; si tout le monde clique « Je suis prêt » (R), on part tout de suite, partie, résultat, et on recommence. « Pause » laisse passer son tour ; seul, le départ attend qu'on ait fermé sa fenêtre. Un nouveau venu lit d'abord une page.
+**Les parties s'enchaînent** ([écrans](apercus/ecrans-78.jpg)) : dès qu'on arrive au hall, on joue la prochaine. Vote et compte à rebours (30 s seul, 45 s à plusieurs, `Entracte`), toujours jusqu'au bout : **ni bouton « Je suis prêt », ni raccourci, ne pas les remettre** ; partie, résultat, et on recommence. « Pause » laisse passer son tour ; seul, le départ attend qu'on ait fermé sa fenêtre. Un nouveau venu lit d'abord une page.
 
 **Chance d'être le chasseur** : affichée en pour cent, et c'est la vraie (`P.choisirCerf`). Elle monte tant qu'on ne l'a pas été, retombe à zéro juste après, triple si on le demande, tombe au quart si on n'en veut pas. « Être le prochain » (400 pièces) l'assure. L'ordinateur garde 30 % des parties à plusieurs si personne ne veut le rôle.
 
@@ -172,7 +171,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Première partie** : à la fin de la toute première partie d'un compte, 100 pièces de plus (`PrimePremiere`).
 
-**Guide de la première visite** ([images](apercus/guide-110.jpg), version 110) : onze étapes. L'écran s'assombrit, une seule chose reste éclairée, une carte et une voix l'expliquent ; « Suivant », ou faire soi-même ce qui est demandé ; « Passer le guide » (N) à tout moment. Il finit à pied, jusqu'à la roue, puis sur « Je suis prêt ». Le départ l'attend. À revoir dans Paramètres → Comment jouer. Étapes : `Guide` (`Config.luau`) ; code : fin de `Menu.client.luau` ; contrôle : `test_guide.mjs`.
+**Guide de la première visite** ([images](apercus/guide-110.jpg), version 110) : onze étapes. L'écran s'assombrit, une seule chose reste éclairée, une carte et une voix l'expliquent ; « Suivant », ou faire soi-même ce qui est demandé ; « Passer le guide » (N) à tout moment. Il finit à pied, jusqu'à la roue, puis sur le compte à rebours. Le départ l'attend. À revoir dans Paramètres → Comment jouer. Étapes : `Guide` (`Config.luau`) ; code : fin de `Menu.client.luau` ; contrôle : `test_guide.mjs`.
 
 **Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes au hall, sauf si on porte un titre. Réglages : `Rangs`, `Reputation`, `Succes`.
 

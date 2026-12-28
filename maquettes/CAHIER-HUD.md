@@ -1,5 +1,7 @@
 # Cahier des charges des deux HUD
 
+> Version 110 : plus aucune phrase en partie, pour personne. Le temps, un point par survivant, la poche, une ligne en bas. Le reste s'entend. Ce qui suit et qui parle d'alertes, de noms ou de capacités est ancien.
+
 Code : `Hud.client.luau` (les écrans), `Interface.luau` (police, couleurs, dessins), `Client.client.luau` (boutons au doigt).
 Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni événement, ni attribut côté serveur.
 
@@ -19,9 +21,9 @@ Le HUD ne fait que lire ce que le serveur publie. Il n'ajoute ni règle, ni év�
 | Haut centre | Temps (rouge à la fin) ; dessous, ratons encore debout et valeur déjà sortie, en négatif | `Reste`, `Libres`, `Argent` |
 | Haut gauche | Le nom du chasseur ; dessous, trois barres : un raton est près | `Proximite` |
 | Haut droite | La consigne, huit secondes | `Consigne` |
-| Bas centre | Cinq capacités, aux noms, icônes et couleur du chasseur (`Chasseurs`, `Config.luau`) ; leurs explications pendant les douze secondes d'avance seulement | `Recharge1..5`, `Pieges`, `Embuscade`, `EmbuscadeFin` |
+| Bas centre | Une ligne rouge qui se remplit en 30 secondes : pleine, il voit où étaient les voleurs. Plus aucune capacité (version 110) | `Vision` |
 | Dans la maison | Lueur ambre d'un raton au sac plein ou qui porte le gros lot ; rien s'il est caché | `Sac`, `SacMax`, `Porte`, `Statut`, `Cache` |
-| Départ | « Tu les laisses entrer », petit compte à rebours | `Reveil` |
+| Départ | Deux paupières qui s'ouvrent, sans texte | `Reveil` |
 
 ## Ratons : les mêmes traits, sans dessin
 | Zone | Contenu | Lit |

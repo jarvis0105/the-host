@@ -1652,18 +1652,6 @@ local function entete(parent, mot, y) -- un petit titre entre deux filets
 	droite.Position, droite.Size = UDim2.new(0.5, 50, 0, y + 7), UDim2.new(0.5, -64, 0, 1)
 	return UI.haut(texte(parent, mot, UDim2.fromOffset(90, 14), UDim2.new(0.5, -45, 0, y), 13, P.DOUX, UI.CORPS))
 end
-local function jeSuisPret()
-	if tableau:GetAttribute("EnManche") then
-		return
-	end
-	UI.son(9120299506, 0.35)
-	if UI.guide then -- le dernier pas du guide, ou un impatient
-		UI.guiderFin()
-		action:FireServer("pret", true)
-		return
-	end
-	action:FireServer("pret", joueur:GetAttribute("Pret") ~= true) -- le serveur remet aussi dans la file ; compte à rebours ou pas, c'est noté
-end
 local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24), UDim2.fromOffset(712, 86), 1.55, UDim2.new(0.5, 0, 1, -8))
 local dock = panneau(bas, UDim2.fromScale(1, 1), UDim2.new())
 entete(dock, "Menu", 10)
@@ -1682,9 +1670,7 @@ for k, d in { { "Boutique", "G", "boutique", "chariot" }, { "Inventaire", "I", "
 		arrondir(neuf, 3, 0)
 	end
 end
--- Le seul bouton en ambre : partir. Pendant une partie, la même place sert à la regarder.
-local pret, pretMot = pastille(dock, "Je suis prêt", nil, "R", UDim2.fromOffset(168, 40), UDim2.fromOffset(530, 34), jeSuisPret, UI.V.VERT)
-UI.haut(pretMot)
+-- Pendant une partie, de quoi la regarder. Sinon, rien à presser : la partie part toute seule.
 local regarder, regarderMot = pastille(dock, "Regarder", "oeil", "L", UDim2.fromOffset(168, 40), UDim2.fromOffset(530, 34), function()
 	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
 end, UI.V.VERT)
@@ -1855,16 +1841,9 @@ local function majHall()
 	end
 	battu = depart
 	voteMot.Text = enCours and "Partie en cours" or not joue and "En pause : tu ne pars pas" or depart and "Vote pour le prochain lieu" or "On attend du monde"
-	local prets, tous = 0, 0
-	for _, j in Players:GetPlayers() do
-		tous += j:GetAttribute("EnFile") and 1 or 0
-		prets += j:GetAttribute("EnFile") and j:GetAttribute("Pret") and 1 or 0
-	end
-	regarder.Visible, pret.Visible = enCours, not enCours and (depart ~= nil or not joue or UI.guide == true)
-	pretMot.Text = not joue and "Reprendre" or (joueur:GetAttribute("Pret") and "Prêt" or "Je suis prêt") .. (tous > 1 and "  " .. prets .. "/" .. tous or "")
-	UI.reteindre(pret, joueur:GetAttribute("Pret") and joue and UI.V.GRIS or UI.V.VERT)
+	regarder.Visible = enCours
 	for _, l in { bas, dock } do -- rien à lancer : le menu se resserre sur ses trois pages
-		l.Size = UDim2.fromOffset((pret.Visible or regarder.Visible) and 712 or 536, 86)
+		l.Size = UDim2.fromOffset(regarder.Visible and 712 or 536, 86)
 	end
 	resteFenetre.Text = not enCours and joue and depart and "Départ dans " .. string.format("0:%02d", depart) or ""
 	for _, x in afkTraits do
@@ -1881,14 +1860,9 @@ for _, a in { "EnFile", "Chance", "Preference" } do
 	joueur:GetAttributeChangedSignal(a):Connect(majHall)
 end
 local function suivreHall(j)
-	for _, a in { "Lieu", "EnFile", "Pret" } do
+	for _, a in { "Lieu", "EnFile" } do
 		j:GetAttributeChangedSignal(a):Connect(majHall)
 	end
-	j:GetAttributeChangedSignal("Pret"):Connect(function()
-		if j:GetAttribute("Pret") and j ~= joueur then
-			noter(j.DisplayName .. " est prêt")
-		end
-	end)
 end
 for _, j in Players:GetPlayers() do
 	suivreHall(j)
@@ -2136,14 +2110,6 @@ for n, code in { K.One, K.Two, K.Three, K.Four, K.Five, K.Six, K.Seven } do
 		end
 	end, code)
 end
-touche("Pret", function()
-	if accueil.Visible then
-		if ouverte then -- une fenêtre ouverte retenait le départ, et la touche ne faisait rien
-			fermer()
-		end
-		jeSuisPret()
-	end
-end, K.R)
 touche("Regarder", function()
 	local oui = joueur:GetAttribute("Regarde") == true
 	if oui or accueil.Visible and tableau:GetAttribute("EnManche") then
@@ -2365,7 +2331,7 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 	end)
 	suiteMot = suiteMot or suite:FindFirstChildWhichIsA("TextLabel", true)
 	local function cible(nom)
-		return ({ vote = vote, bourse = argent, quetes = dock:FindFirstChild("Dock_quetes", true), page = fenetre, croix = fermeture, role = bandeau, pret = pret.Visible and pret or regarder })[nom or ""]
+		return ({ vote = vote, bourse = argent, quetes = dock:FindFirstChild("Dock_quetes", true), page = fenetre, croix = fermeture, role = bandeau })[nom or ""]
 	end
 	local function roue() -- où elle est, pour y mener
 		local decor = workspace:FindFirstChild("Decor")
@@ -2471,7 +2437,6 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 		aller(depuis or 1)
 	end
 	fond.Enabled, dessus.Enabled = false, false
-	UI.guiderFin = finir
 	touche("GuidePasser", finir, K.N)
 	joueur:GetAttributeChangedSignal("EnPartie"):Connect(finir)
 end)
