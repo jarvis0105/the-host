@@ -2752,7 +2752,7 @@ local function majMusique()
 end
 joueur:GetAttributeChangedSignal("Poursuite"):Connect(majMusique)
 
--- Les ombres. Seules les lampes proches en projettent, c'est ce qui coûte le plus cher : leur nombre suit ce que l'appareil tient, de deux à huit ; aucune sur téléphone.
+-- Les ombres. Seules les lampes proches en projettent, c'est ce qui coûte le plus cher : leur nombre suit ce que l'appareil tient, de trois à dix ; trois au plus sur téléphone, et aucune s'il rame. Celles qu'on a devant soi passent d'abord : ce sont leurs ombres qu'on voit.
 do
 	local allumees, image = {}, 1 / 60
 	EFFETS.ombres = 4
@@ -2761,17 +2761,18 @@ do
 	end)
 	task.spawn(function()
 		while true do
-			local ici, proches, doigt = camera.CFrame.Position, {}, UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			local ici, vers, proches, doigt = camera.CFrame.Position, camera.CFrame.LookVector, {}, UserInputService.PreferredInput == Enum.PreferredInput.Touch
 			for _, l in game:GetService("CollectionService"):GetTagged("Ombre") do
 				if l.Parent then
-					table.insert(proches, { l, (l.Parent.Position - ici).Magnitude })
+					local d = l.Parent.Position - ici
+					table.insert(proches, { l, d.Magnitude, d.Magnitude - 0.5 * d:Dot(vers) })
 				end
 			end
 			table.sort(proches, function(a, b)
-				return a[2] < b[2]
+				return a[3] < b[3]
 			end)
-			EFFETS.ombres = math.clamp(EFFETS.ombres + (image > 1 / 42 and -1 or image < 1 / 56 and 0.25 or 0), 2, UI.details and 8 or 3)
-			local n, vues = doigt and 0 or enPartie() and EFFETS.ombres // 1 or 0, {}
+			EFFETS.ombres = math.clamp(EFFETS.ombres + (image > 1 / 42 and -1 or image < 1 / (doigt and 50 or 56) and 0.25 or 0), doigt and 0 or 3, doigt and 3 or UI.details and 10 or 4)
+			local n, vues = enPartie() and EFFETS.ombres // 1 or 0, {}
 			for k, p in proches do
 				p[1].Shadows = k <= n and p[2] < 80
 				if k <= 6 and p[2] < 60 then

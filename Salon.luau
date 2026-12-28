@@ -3098,12 +3098,12 @@ return function(o)
 					vetir(q.X, q.Z, math.max(p.Size.X, p.Size.Z), p.Size.X > p.Size.Z, math.min(p.Size.X, p.Size.Z))
 				end
 			end
-			-- Un plafonnier par case, tous pareils, bien alignés ; un sur deux vit. Entre deux : du vrai noir.
-			local TUBE, pair = C(236, 244, 226), rng:NextInteger(0, 1)
+			-- Un plafonnier par case, tous pareils, bien alignés ; trois sur quatre vivent : on voit la pièce, et chaque meuble a son ombre.
+			local TUBE, pair = C(236, 244, 226), rng:NextInteger(0, 3)
 			for i = 1, NX do
 				for j = 1, NZ do
 					local x, z = -73.5 + i * PAS, -122.5 + j * PAS
-					local vit = (i + j) % 2 == pair and (i == 3 or i == 4 or rng:NextNumber() < 0.85)
+					local vit = (i + 2 * j + pair) % 4 ~= 0
 					b(V(3, 0.7, 10), V(x, 12.6, z), T.bas, false)
 					local t = b(V(2.3, 0.12, 9.2), V(x, 12.22, z), { vit and TUBE or C(58, 60, 54), vit and M.Neon or M.Glass }, false, "Neon")
 					if vit then

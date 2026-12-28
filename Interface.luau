@@ -74,7 +74,7 @@ local function ambianceDe(lieu) -- l'architecture tirée au sort a parfois sa pr
 	local plan = p and p:GetAttribute("Plan") or ""
 	return CONFIG.Plans[plan] and CONFIG.Plans[plan].lieu == lieu and CONFIG.Ambiances[plan] or CONFIG.Ambiances[lieu or ""] or CONFIG.Ambiances.manoir
 end
-UI.clarte = 0 -- Paramètres, Luminosité : 0 sombre, 1, 2
+UI.clarte = 0 -- Paramètres, Luminosité : de -1 (sombre) à 2
 function UI.penombre(lieu, noir) -- on lit toute la pièce : le raton n'a pas de lampe ; courant coupé, on devine encore les murs
 	return (noir and NOIR or ambianceDe(lieu).ambiante):Lerp(rgb(170, 170, 180), UI.clarte * 0.12 + (UI.fauve and CONFIG.Vision.nuit or 0))
 end

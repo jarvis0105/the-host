@@ -95,7 +95,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Le château a trois visages** ([images](apercus/chateau-98.jpg), version 98) : la nef en pierre grise et dalles humides ; le cloître en calcaire passé ; la salle aux colonnes en damas bordeaux et sol noir. Même table `TENUES`, pierres et arcs posés par `S.empierrer`. Lot `outils/meubles/chateau.py`, envoi « chateau », numéro dans `Chateau3D`.
 
-**Lumières et ombres** ([images](apercus/lumiere-100.jpg), version 100) : jeu sombre, avec de vraies zones noires (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Sombre d'office, Normale ou Claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De deux à huit lampes proches projettent des ombres, selon ce que l'ordinateur tient, aucune sur téléphone ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs (`EFFETS.ombres`, `Client.client.luau`).
+**Lumières et ombres** ([images](apercus/lumiere-118.jpg), version 118) : on voit toute la pièce ; ce sont les ombres qui font le réalisme, pas le noir (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Normale d'office, Sombre, Claire ou Très claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De trois à dix lampes projettent des ombres, celles qu'on a devant soi d'abord ; trois au plus sur téléphone, aucune s'il rame ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs (`EFFETS.ombres`, `Client.client.luau`).
 
 **Des cônes de lumière** ([images](apercus/lumieres-116.jpg), version 116) : au château et aux Backrooms, les plafonniers éclairent vers le bas, avec du noir entre deux (`CONES`, `LIEUX.percer`, `Partie.luau`).
 
@@ -120,7 +120,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 | Piscines | Surveiller ses pas : l'eau ralentit (16 %), clapote, et se voit de loin |
 | Hôtel | Fouiller : portes numérotées, comptoir, chambres à deux issues |
 
-- *Lumière* : au plafond, une lampe sur deux est morte (`Lampes`) ; ce qui éclaire est posé quelque part (`S.lumiere`, `S.projeter`, jamais éteint par le tri). Brume et pénombre par architecture : `Ambiances`.
+- *Lumière* : au plafond, une lampe sur trois est morte (une sur deux aux piscines et à l'hôtel) (`Lampes`) ; ce qui éclaire est posé quelque part (`S.lumiere`, `S.projeter`, jamais éteint par le tri). Brume et pénombre par architecture : `Ambiances`.
 - *Mobilier* : `outils/meubles/signature.py`, envoi « signature », numéro dans `Signature3D`. À 0, les anciennes salles.
 - *Étages, annexes, sous-sols* : `LIEUX.ETAGES`, `LIEUX.ANNEXES` (`Partie.luau`), `CAVES` (`Salon.luau`).
 

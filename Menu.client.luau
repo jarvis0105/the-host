@@ -1350,7 +1350,7 @@ local function appliquer()
 	UI.parler(joueur:GetAttribute("Langue") or reglages.langue)
 	UI.musique.Volume, UI.effets.Volume, UI.secousses, UI.details = reglages.musique, reglages.effets, reglages.secousses, reglages.details
 	UI.bascule, UI.champ = reglages.bascule, math.clamp(reglages.champ, -8, 12)
-	UI.eclaircir(math.clamp(reglages.clarte, 0, 2))
+	UI.eclaircir(math.clamp(reglages.clarte, -1, 2))
 	if UI.taille ~= reglages.taille then
 		UI.agrandir(math.clamp(reglages.taille, 1, 1.25))
 	end
@@ -1379,7 +1379,7 @@ pages.reglages = { "Paramètres", function(p)
 			{ "Musique", VOLUMES, "musique" }, { "Bruitages", VOLUMES, "effets" },
 			{ "Courir", { { false, "Maintenir" }, { true, "Basculer" } }, "bascule" },
 			{ "Champ de vision", { { -8, "Étroit" }, { 0, "Normal" }, { 10, "Large" } }, "champ" },
-			{ "Luminosité", { { 0, "Sombre" }, { 1, "Normale" }, { 2, "Claire" } }, "clarte" },
+			{ "Luminosité", { { -1, "Sombre" }, { 0, "Normale" }, { 1, "Claire" }, { 2, "Très claire" } }, "clarte" },
 			{ "Taille de l'affichage", { { 1, "Normal" }, { 1.2, "Grande" } }, "taille" },
 			{ "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, "secousses" },
 			{ "Détails d'ambiance", OUI, "details" }, -- « Non » : pour un appareil qui rame
