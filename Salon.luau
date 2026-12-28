@@ -2372,15 +2372,24 @@ return function(o)
 	}
 	local CAVES = {
 		manoir = { mur = { C(104, 82, 66), M.Cobblestone }, sol = { C(66, 50, 40), M.Pebble }, objets = { -- la cave à vin
-			{ "casier_vin", -17.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 8.4, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 27.6, -4.7, 0, 1, V(6.4, 7, 1.8) },
+			{ "casier_vin", -17.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 8.4, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 27.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 9.4, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "casier_vin", 16.2, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "casier_vin", 23, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "tonneau", 29, 19.4, 40, 1, V(2.8, 3.6, 2.8) },
 			{ "tonneau", -21.6, -3, 20, 1.05, nil }, { "tonneau", 0.8, 18.8, 70, 1.05, nil }, { "tonneau", -2.8, 19.6, 0, 1, nil }, { "tonneau", 1, 14.8, 140, 0.95, V(2.8, 3.6, 2.8) }, { "tonneau", 20, -26.4, 30, 1, V(2.8, 3.6, 2.8) }, { "tonneau", 20.4, -22.8, 200, 0.9, V(2.6, 3.4, 2.6) }, { "tas_buches", -11, 19, 0, 0.8, V(5.2, 3, 4) },
 		} },
 		chateau = { mur = { C(74, 74, 84), M.Slate }, sol = { C(56, 55, 62), M.Cobblestone }, vide = true, objets = { -- la crypte
-			{ "sarcophage", -18.5, 15.5, 4, 1, V(4.6, 3.4, 8) }, { "sarcophage", -10, 15.5, -5, 1, V(4.6, 3.4, 8) }, { "sarcophage", -1.6, 15.8, 3, 1, V(4.6, 3.4, 8) }, { "ossuaire", -17.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 8.4, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) },
+			{ "sarcophage", -18.5, 15.5, 4, 1, V(4.6, 3.4, 8) }, { "sarcophage", -10, 15.5, -5, 1, V(4.6, 3.4, 8) }, { "sarcophage", -1.6, 15.8, 3, 1, V(4.6, 3.4, 8) }, { "ossuaire", -17.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 8.4, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 9.4, 20.8, 180, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27, 20.8, 180, 0.95, V(6.4, 8, 1.8) }, { "sarcophage", 18.2, 13, 90, 1, V(4.6, 3.4, 8) },
 			{ "tombe_croix", 20, -26.4, -40, 0.9, V(2.4, 4.4, 1.4) }, { "pleureuse", 29.6, 10.4, -90, 0.95, V(3.4, 7, 3.4) },
 		}, bougies = { V(-14.2, 0, 19), V(-5.8, 0, 19), V(-22, 0, 1), V(12.6, 0, -4.4), V(18, 0, -26.6), V(-3.2, 0, -48), V(3.2, 0, -34) } },
 		backrooms = { mur = { C(206, 222, 216), M.CeramicTiles }, sol = { C(176, 206, 200), M.CeramicTiles }, vide = true, eau = true, objets = { -- les bassins
 			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
+		} },
+		-- Les Backrooms ont un sous-sol par version ; sans entrée à leur nom, les bassins ci-dessus.
+		dedale = { mur = { C(190, 172, 112), M.Plaster }, sol = { C(128, 110, 66), M.Carpet }, plafond = { C(38, 35, 27), M.Plaster }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
+			{ "classeur", -19, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -19, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 13.6, 0, 1, V(3.6, 3.4, 2) },
+			{ "classeur", 13, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 13, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 13.6, 0, 1, V(3.6, 3.4, 2) },
+		} },
+		hotel = { mur = { C(150, 112, 84), M.Plaster }, sol = { C(104, 16, 20), M.Carpet }, plafond = { C(168, 150, 124), M.Plaster }, vide = true, objets = { -- la consigne : des bagages que personne n'est venu reprendre, et de quoi attendre
+			{ "hub_malle", -18, 19.6, 180, 1, V(5.4, 2.4, 2.4) }, { "hub_malle", -11.6, 19.6, 180, 1, V(5.4, 2.4, 2.4) }, { "hub_malle", -5.2, 19.6, 180, 1, V(5.4, 2.4, 2.4) }, { "hub_malle", -21, 13, 90, 1, V(2.4, 2.4, 5.4) },
+			{ "canape", 18, 19.4, 180, 1, V(9.6, 4, 3.6) }, { "canape", 18, 7, 0, 1, V(9.6, 4, 3.6) }, { "fontaine", 29.6, 14, -90, 1, V(2, 6.8, 1.8) },
 		} },
 	}
 	local JOUETS = { Nain = true, Citrouille = true, Epouvantail = true, Chou = true, Dechet = true, Poubelle = true, FilALinge = true, Drap = true, Corde = true, Flaque = true, Potager = true, Boule = true, Cone = true, ArbreMort = true, Pneu = true }
@@ -2531,7 +2540,7 @@ return function(o)
 		end
 
 		-- Le sous-sol
-		local c, sous = CAVES[id], o.CAVE
+		local c, sous = CAVES[maison.plan] or CAVES[id], o.CAVE
 		local OTES = { Chaudiere = true, Gueule = true, Grille = true, Tuyau = true, Etai = true, Tonneau = true }
 		for _, m in c.vide and d:GetChildren() or {} do -- ni cuisine dans la crypte, ni sous l'eau
 			if m:IsA("Model") and m.Name:sub(1, 11) == "PlanTravail" and m:GetPivot().Position.Y < -1 then
@@ -2561,6 +2570,9 @@ return function(o)
 			local flamme = boite(V(0.3, 0.6, 0.3), b + V(0, sous + 3.95, -0.4), C(255, 190, 110), M.Neon)
 			poserPiece("colonnette", CFrame.new(b + V(0, sous, 0)), V(1, 1, 1), d)
 			lampe(flamme, 17, 1.2, C(255, 160, 90))
+		end
+		for _, q in c.plafond and { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } or {} do
+			boite(V(q[1], 0.12, q[2]), V(q[3], -0.62 - q[1] * 0.0004, q[4]), c.plafond[1], c.plafond[2])
 		end
 		if c.eau then -- on y patauge jusqu'aux genoux ; l'eau éclaire les murs
 			for _, r in { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } do
@@ -2604,7 +2616,7 @@ return function(o)
 			end
 		end
 		for _, p in id ~= "manoir" and d:GetChildren() or {} do
-			local nom = id == "backrooms" and p:IsA("BasePart") and math.abs(p.Position.X) < 42.6 and math.abs(p.Position.Z) < 56.6 and "casier" or "armoire"
+			local nom = id == "backrooms" and "casier" or "armoire"
 			if p.Name == "Armoire" and p.Size.Y > 8 and p.Transparency < 1 and (PROPS[nom] or PIECES3D[nom]) then
 				rhabiller(p, nom, d)
 			end

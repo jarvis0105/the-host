@@ -65,9 +65,12 @@ if R_:
     sortie=json.load(open('photos_%s.json'%plan));k=[q['n'] for q in sortie if q['nom'] in('Le parking','Le cimetière','Le jardin')][0]
     if A:sortie=sortie[:k]
     photo(sortie[k-1]['nom'],*DEHORS_,k);V=[v for v in V if A and v[5]<0]
-elif not A:photo('La façade',(-14,7,102),(1,13,57))
+elif not A and not os.environ.get('NOMS'):photo('La façade',(-14,7,102),(1,13,57))
+MOTS=[m for m in os.environ.get('NOMS','').split(',') if m] # NOMS="Étage,Annexe" : seulement ces salles, à leur numéro
+if MOTS:sortie=json.load(open('photos_%s.json'%plan))
 for nom,x,z,rx,rz,sol in V[:int(os.environ.get('ESSAI','99'))]:
+    if MOTS and not any(nom.startswith(m) for m in MOTS):continue
     if nom in('Le parking','Le cimetière','Le jardin'):photo(nom,*DEHORS_);continue
     m=choisir(x,z,rx,rz,sol)
     if not m:print('sans place',plan,nom,flush=True);continue
-    p,a=m[1],m[2];photo(nom,p,(p[0]+math.cos(a)*20,p[1]-1.6,p[2]+math.sin(a)*20))
+    p,a=m[1],m[2];photo(nom,p,(p[0]+math.cos(a)*20,p[1]-1.6,p[2]+math.sin(a)*20),next((q['n'] for q in sortie if MOTS and abs(q['p'][0]-x)<rx+1 and abs(q['p'][2]-z)<rz+1 and abs(q['p'][1]-sol-5.4)<1),None))

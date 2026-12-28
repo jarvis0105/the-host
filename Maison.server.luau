@@ -1418,7 +1418,7 @@ local function etage(maison, rng)
 	meubleEnBlocs(maison, { { V(3, 2.6, 2.2), V(0, 1.6, 0), rgb(150, 116, 84), M.Fabric, Bo }, { V(2, 2, 2), V(0, 3.4, 0), rgb(150, 116, 84), M.Fabric, Bo }, { V(0.3, 0.3, 0.3), V(-0.4, 3.6, -0.9), rgb(255, 60, 40), M.Neon, Bo }, { V(0.4, 0.4, 0.4), V(0.4, 3.6, -0.85), COULEURS.noir, nil, Bo } }, CFrame.new(m + V(11, 0, -10)) * CFrame.Angles(0, math.rad(-140), 0)) -- peluche borgne
 end
 
--- Cave : la chaufferie au pied de l'escalier, la salle des cages, et un tunnel qui remonte par la trappe du jardin.
+-- Cave : la chaufferie au pied de l'escalier, une seconde salle, et un tunnel qui remonte par la trappe du jardin.
 local function cave(maison, rng, mz)
 	local dossier, y, ht = maison.dossier, CAVE, -CAVE
 	local pierre = rgb(88, 82, 88)
@@ -1487,28 +1487,6 @@ local function cave(maison, rng, mz)
 		end
 	end
 	meubler(maison, { { "PlanTravail", V(-22, y, 6), 90 }, { "PlanTravail", V(30.2, y, 8), -90 } })
-	panneau(dossier, V(6, 3, 0.3), V(-6, y + 6, 21.3), rgb(150, 120, 80), "RATONS : 0\nMOI : 0\nDEMAIN, ÇA CHANGE", 50).Parent.Parent.Orientation = V(0, 180, 3)
-
-	-- Quatre cages vides, en décor : on ne met plus les ratons en cage.
-	for k = 1, 4 do
-		local base = V(1.5 + k * 6.4, y, 18.4)
-		local fer = rgb(92, 90, 98)
-		bloc(dossier, V(5.4, 0.3, 5.4), base + V(0, 0.15, 0), fer, M.DiamondPlate, "Cage")
-		bloc(dossier, V(5.4, 0.3, 5.4), base + V(0, 7.6, 0), fer, M.DiamondPlate, "Cage")
-		for _, s in { -1, 1 } do
-			for _, d in { { V(5.4, 7.4, 0.3), V(0, 3.8, s * 2.6) }, { V(0.3, 7.4, 5.4), V(s * 2.6, 3.8, 0) } } do
-				local paroi = bloc(dossier, d[1], base + d[2], fer, nil, "Cage")
-				paroi.Transparency, paroi.CastShadow = 1, false
-			end
-			for e = -2, 2 do
-				for _, pos in { V(e * 1.25, 3.8, s * 2.6), V(s * 2.6, 3.8, e * 1.25) } do
-					bloc(dossier, V(7.3, 0.28, 0.28), Vector3.zero, fer, M.Metal, "Barreau", Cy).CFrame = CFrame.new(base + pos) * DEBOUT
-				end
-			end
-		end
-		bloc(dossier, V(0.9, 1.1, 0.5), base + V(0, 3.6, -2.9), COULEURS.or_, M.Metal, "CadenasCage")
-	end
-	panneau(dossier, V(9, 2, 0.3), V(17.5, -1.4, 21.2), rgb(150, 44, 40), "PENSION POUR RATONS", 60).Parent.Parent.Orientation = V(0, 180, -2)
 end
 
 -- Le couloir : 112 studs d'enfilade, lambris sombres, poutres et portraits qui te suivent. Des renfoncements derrière, pour se cacher.

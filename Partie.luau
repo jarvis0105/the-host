@@ -1159,6 +1159,193 @@ function LIEUX.parvis(maison, id, o, poser)
 		pose("rosace", CFrame.new(0, 42.6, 45.5), V(1.1, 1.1, 1))
 	end
 end
+-- Pose un objet sculpté et la boîte où l'on se cogne. f : largeur, hauteur, profondeur.
+local TAILLES = {
+	canape = Vector3.new(9.6, 4, 3.8), table_basse = Vector3.new(5, 2.8, 2.8), fauteuil = Vector3.new(4, 4.8, 3.6), gueridon = Vector3.new(2.2, 3.4, 2.2), table_reunion = Vector3.new(6, 3.4, 9), chaise_bois = Vector3.new(2, 4.5, 2),
+	bureau = Vector3.new(7, 3.2, 3.5), hub_globe = Vector3.new(2.5, 4, 2.6), hub_telescope = Vector3.new(3, 5.5, 3.7), hub_gramophone = Vector3.new(2, 3, 2), table = Vector3.new(7.8, 3, 4.6), siege = Vector3.new(3.4, 8.6, 3.2),
+	candelabre = Vector3.new(3.2, 6.3, 1.4), gisant = Vector3.new(10, 4, 3.7), ratelier = Vector3.new(6.4, 8.7, 1.5), armure = Vector3.new(3.2, 6.9, 2.8), bibliotheque = Vector3.new(6.15, 9.3, 2.3), commode = Vector3.new(3.8, 3.4, 2.6),
+	hub_horloge = Vector3.new(2.7, 9, 1.8), ossuaire = Vector3.new(6.05, 9, 2), hub_banniere = Vector3.new(4.4, 9, 0.5), poteau = Vector3.new(2, 10.8, 2), classeur = Vector3.new(3.7, 3.4, 2.2), hub_malle = Vector3.new(5.5, 2.5, 2.5), bouee = Vector3.new(3.5, 3.6, 4.1),
+}
+local function placer(maison, o, poser, nom, cf, echelle)
+	local f = TAILLES[nom]
+	local p = poser(nom, cf, echelle, maison.dossier)
+	if not p then
+		return
+	end
+	p.CastShadow = f.Y > 3
+	if nom ~= "chaise_bois" and nom ~= "hub_banniere" then -- on bouscule les chaises
+		local b = o.bloc(maison.dossier, f, Vector3.zero, Color3.fromRGB(60, 50, 44), Enum.Material.Wood, "Boite")
+		b.CFrame, b.Transparency, b.CastShadow = cf * CFrame.new(0, f.Y / 2, 0), 1, false
+	end
+	return p
+end
+local function degage(cf, f, bas) -- rien de solide dans ce volume, à partir de la cheville (`bas` : au-dessus de la plinthe, pour ce qui s'adosse)
+	bas = bas or 0.5
+	local a, b = cf.RightVector, cf.LookVector -- la boîte, redressée sur les axes de la maison
+	local t = Vector3.new(math.abs(a.X) * f.X + math.abs(b.X) * f.Z, f.Y - bas, math.abs(a.Z) * f.X + math.abs(b.Z) * f.Z)
+	for _, p in workspace:GetPartBoundsInBox(CFrame.new(cf.Position + Vector3.new(0, bas + t.Y / 2, 0)), t) do
+		if p.CanCollide or p.Name == "Porte" or p:FindFirstChildWhichIsA("ProximityPrompt") then
+			return false
+		end
+	end
+	return true
+end
+-- L'étage : les mêmes pièces composées qu'en bas (quatre appuis, un tapis), un seul sujet au milieu, deux murs garnis. { objet, x, z, angle } depuis le milieu ; murs : { objet, combien }.
+LIEUX.ETAGES = {
+	manoir = {
+		{ -26, -91, { { "canape", -6.5, 0, 90 }, { "canape", 6.5, 0, -90 }, { "table_basse", 0, 0, 90 } }, {} }, -- le petit salon, devant la cheminée
+		{ 26, -91, { { "fauteuil", -4.6, 0, 90 }, { "fauteuil", 4.6, 0, -90 }, { "gueridon", 0, 0, 0 } }, { { "commode", 2 }, { "hub_horloge", 1 } } },
+		{ 26, -49, { { "table", 0, 0, 90 }, { "chaise_bois", -3.8, -2.2, 90 }, { "chaise_bois", -3.8, 2.2, 90 }, { "chaise_bois", 3.8, -2.2, -90 }, { "chaise_bois", 3.8, 2.2, -90 } }, { { "bibliotheque", 3 }, { "commode", 2 } } },
+		{ -26, -7, { { "bureau", 0, 1, 0 }, { "fauteuil", 0, -3.8, 0 }, { "hub_globe", 6, -1.6, 0 }, { "hub_telescope", -6.4, -1.6, 0 } }, { { "bibliotheque", 3 } } },
+		{ 26, -7, { { "hub_gramophone", 0, -5, 0 }, { "chaise_bois", -4, 4, 180 }, { "chaise_bois", 0, 4, 180 }, { "chaise_bois", 4, 4, 180 } }, { { "bibliotheque", 2 }, { "hub_horloge", 1 } } }, -- trois chaises, et un gramophone qui les regarde
+	},
+	chateau = {
+		{ -26, -91, { { "siege", -4.6, 1, 180 }, { "siege", 4.6, 1, 180 }, { "candelabre", 0, 1, 180 } }, { { "hub_banniere", 4 } } },
+		{ 26, -91, { { "gisant", 0, 0, 0 }, { "candelabre", -7.6, 4, 0 }, { "candelabre", 7.6, 4, 0 }, { "candelabre", -7.6, -4, 180 }, { "candelabre", 7.6, -4, 180 } }, { { "hub_banniere", 4 } } },
+		{ 26, -49, { { "table", 0, 0, 90 }, { "chaise_bois", -3.8, -2.2, 90 }, { "chaise_bois", -3.8, 2.2, 90 }, { "chaise_bois", 3.8, -2.2, -90 }, { "chaise_bois", 3.8, 2.2, -90 } }, { { "ossuaire", 3 }, { "hub_banniere", 4 } } },
+		{ -26, -7, { { "ratelier", -5, 0, -90 }, { "ratelier", 5, 0, 90 } }, { { "armure", 2 }, { "hub_banniere", 4 } } },
+		{ 26, -7, { { "siege", 0, -5, 0 }, { "candelabre", -4.4, -5, 0 }, { "candelabre", 4.4, -5, 0 } }, { { "ossuaire", 3 }, { "hub_banniere", 3 } } },
+	},
+}
+function LIEUX.etages(maison, id, o, poser)
+	local V, C, M, d, Y = Vector3.new, Color3.fromRGB, Enum.Material, maison.dossier, 14.2
+	-- Les bibelots de l'ancien étage : cheval à bascule, train, cartons, peau de bête, médaillons. Avec la boîte qui arrêtait les joueurs.
+	local OTES = { ChevalBascule = true, CubesTrain = true, TapisPeau = true, PlanTravail = true, Meuble = true, Medaillon = true }
+	local boites = {}
+	for _, p in d:GetChildren() do
+		if p.Name == "Boite" and p.Position.Y > 13 then
+			table.insert(boites, p)
+		end
+	end
+	for _, m in d:GetChildren() do
+		local pos = OTES[m.Name:gsub("_" .. id .. "$", "")] and (m:IsA("Model") and (m:GetAttribute("Repere") or m:GetPivot()).Position or m:IsA("BasePart") and m.Position)
+		if pos and pos.Y > 13.9 and pos.Y < 24 and pos.Z < 14 and math.abs(pos.X) < 48 and not m:FindFirstChildWhichIsA("ProximityPrompt", true) then
+			for _, b in m:IsA("Model") and boites or {} do
+				if ((b.Position - pos) * V(1, 0, 1)).Magnitude < 0.6 then
+					b:Destroy()
+				end
+			end
+			m:Destroy()
+		end
+	end
+	if not poser("chaise_bois", CFrame.new(0, -400, 0), nil, nil) or id == "chateau" and maison.plan ~= "colonnes" then
+		return -- lots absents, ou tribunes ouvertes sur la nef : elles ont déjà leurs arcs
+	end
+	for n, salle in LIEUX.ETAGES[id] do
+		local centre = CFrame.new(salle[1], Y, salle[2])
+		if n % 2 == 0 then
+			task.wait()
+		end
+		for _, i in { -1, 1 } do
+			for _, j in { -1, 1 } do
+				for _, e in { 12.5, 11, 14 } do -- un pas de côté si un meuble est déjà là
+					local pied = centre * CFrame.new(i * e, 0, j * 12.5)
+					if degage(pied, V(4, 9, 4)) then
+						placer(maison, o, poser, "poteau", pied, V(1, 0.9, 1))
+						break
+					end
+				end
+			end
+		end
+		if id == "manoir" then
+			poser("tapis", centre * CFrame.new(0, 0.05, 0), V(1.8, 0.6, 2.7), d)
+		else
+			for k, teinte in { C(132, 98, 44), C(62, 12, 18), C(132, 98, 44), C(84, 16, 22) } do
+				local marge = ({ 0, 0.6, 2.2, 2.5 })[k]
+				local t = o.bloc(d, V(21.6 - marge * 2, 0.06 + k * 0.02, 21.6 - marge * 2), (centre * CFrame.new(0, 0.05, 0)).Position, teinte, M.Carpet, "TapisDeSalle")
+				t.CanCollide, t.CastShadow = false, false
+			end
+		end
+		for _, q in salle[3] do
+			local cf = centre * CFrame.new(q[2], 0.08, q[3]) * CFrame.Angles(0, math.rad(q[4]), 0)
+			if degage(cf, TAILLES[q[1]]) then
+				placer(maison, o, poser, q[1], cf)
+			end
+		end
+		local filtre = RaycastParams.new()
+		filtre.RespectCanCollide = true
+		for _, q in salle[4] do
+			local f, mieux = TAILLES[q[1]], nil
+			for k = 0, 3 do -- le mur qui en accepte le plus, à la file
+				local mur = centre * CFrame.Angles(0, k * math.pi / 2, 0) -- l'avant (+Z) vers le milieu
+				local file = {}
+				for u = -18, 18, 0.75 do
+					local r = workspace:Raycast((mur * CFrame.new(u, 6, -8)).Position, -mur.LookVector * -16, filtre)
+					local cf = r and mur * CFrame.new(u, 0, -8 - r.Distance + f.Z / 2 + 0.45)
+					local dernier = file[#file]
+					if cf and r.Distance > 6 and #file < q[2] and (not dernier or u - dernier[2] >= f.X + (q[1] == "hub_banniere" and 2.2 or 0.05)) and degage(cf, V(f.X + 1.6 * (dernier and 0 or 1), f.Y, f.Z), 1.4) and degage(cf * CFrame.new(0, 0, f.Z / 2 + 1.8), V(f.X, 5, 3), 1.4) then
+						table.insert(file, { cf, u })
+					end
+				end
+				if #file > 0 and (not mieux or #file > #mieux) then
+					mieux = file
+				end
+			end
+			for _, x in mieux or {} do
+				placer(maison, o, poser, q[1], x[1] * CFrame.new(0, q[1] == "hub_banniere" and 1.2 or 0, 0))
+			end
+		end
+	end
+end
+-- Les deux annexes des Backrooms : la serre et le garage du manoir n'ont rien à y faire. Des murs nus, et un seul sujet chacune.
+LIEUX.ANNEXES = { -- mur, sol, plafond ; ouest, est : { objet, x, z, angle } depuis le milieu de l'annexe
+	dedale = { { rgb = { 206, 188, 128 }, m = "Plaster" }, { rgb = { 150, 130, 78 }, m = "Carpet" }, { rgb = { 40, 37, 28 }, m = "Plaster" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
+	bassins = { { rgb = { 220, 230, 226 }, m = "CeramicTiles" }, { rgb = { 200, 216, 210 }, m = "CeramicTiles" }, { rgb = { 214, 224, 220 }, m = "Plaster" }, { { "bouee", 0, 0, 30 } }, { { "canape", 2, 8, 0 } } },
+	hotel = { { rgb = { 206, 180, 146 }, m = "Plaster" }, { rgb = { 116, 16, 20 }, m = "Carpet" }, { rgb = { 190, 174, 150 }, m = "Plaster" }, { { "canape", -6.6, 0, 90 }, { "table_basse", -1, 0, 90 } }, { { "hub_malle", 5, -6, -90 }, { "hub_malle", 5, 0, -90 }, { "hub_malle", 5, 6, -90 } } },
+}
+function LIEUX.annexes(maison, o, poser)
+	local V, M, d, A = Vector3.new, Enum.Material, maison.dossier, LIEUX.ANNEXES[maison.plan]
+	if not A then
+		return
+	end
+	local lampe = {}
+	for _, l in maison.lampes do
+		lampe[l.part] = l
+	end
+	local function peindre(p, h)
+		p.Color, p.Material, p.Transparency, p.Reflectance = Color3.fromRGB(table.unpack(h.rgb)), M[h.m], 0, 0
+		for _, t in p:GetChildren() do
+			if t:IsA("Texture") then
+				t:Destroy()
+			end
+		end
+	end
+	local HABITS = { MurSerre = 1, MurGarage = 1, SolSerre = 2, SolGarage = 2, PlafondGarage = 3 }
+	for _, p in d:GetChildren() do
+		local q = p:IsA("BasePart") and p.Position or p:IsA("Model") and p:GetPivot().Position
+		local montant = p:IsA("BasePart") and p.Material == M.Metal and math.abs(p.Size.Y - 10.6) < 0.1 -- la serre avait des poteaux verts jusque contre la maison
+		if not q or math.abs(q.X) < (montant and 60 or 64.4) or math.abs(q.X) > 85 or q.Z > -69.5 or q.Z < -113.4 or q.Y < 0 or q.Y > 22 or p.Name == "Niveau" or p.Name == "Butin" or p.Name == "Armoire" then
+			continue
+		end
+		local garde = false
+		for _, a in maison.armoires do
+			garde = garde or p.Name == "Sculpte" and ((a.Position - q) * V(1, 0, 1)).Magnitude < 2.4
+		end
+		if HABITS[p.Name] and p:IsA("BasePart") then
+			if p.Name == "MurSerre" then -- le muret sous les vitres devient un mur
+				p.Size = V(p.Size.X, 12, p.Size.Z)
+				p.Position = V(q.X, 7, q.Z)
+			end
+			peindre(p, A[HABITS[p.Name]])
+		elseif lampe[p] then -- un tube au plafond
+			p.Size, p.Color, p.Material = V(3, 0.25, 6), Color3.fromRGB(255, 246, 214), M.Neon
+			p.CFrame = CFrame.new(q.X, 12, q.Z)
+			lampe[p].teinte, lampe[p].lumiere.Color = p.Color, p.Color
+		elseif not garde then
+			p:Destroy()
+		end
+	end
+	for k, s in { -1, 1 } do
+		local milieu = CFrame.new(s * 74, 1, -91)
+		peindre(o.bloc(d, V(21, 0.4, 41), (milieu * CFrame.new(0, 11.6, 0)).Position, Color3.new(), M.Plaster, "Niveau"), A[3])
+		for _, q in A[3 + k] do
+			local cf = milieu * CFrame.new(q[2], 0, q[3]) * CFrame.Angles(0, math.rad(q[4]), 0)
+			if degage(cf, TAILLES[q[1]]) then
+				placer(maison, o, poser, q[1], cf)
+			end
+		end
+	end
+end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local PAPIER, MOQUETTE, DALLE, NEON = C(194, 172, 112), C(102, 86, 58), C(152, 144, 118), C(255, 242, 202)
@@ -1844,7 +2031,10 @@ return function(o)
 			end
 			if P.plans then
 				P.plans.garnir(maison, id, o)
-				if id ~= "backrooms" then
+				if id == "backrooms" then
+					LIEUX.annexes(maison, o, P.plans.poser)
+				else
+					LIEUX.etages(maison, id, o, P.plans.poser)
 					LIEUX.parvis(maison, id, o, P.plans.poser)
 				end
 			end

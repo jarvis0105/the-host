@@ -1,6 +1,6 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 28 décembre 2026 (version 104). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 28 décembre 2026 (version 105). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -124,6 +124,7 @@
 112. « Enlève le court écran noir avant chaque jumpscare, pas besoin de voir la mort de plusieurs points de vue, la roulette c'est une fois par heure », le 28 décembre 2026 (versions 102 et 103, **en brouillon**). Il a donc enfin vu le jumpscare en jeu. *Jumpscare* : aucun noir ni avant ni entre les temps, une seule course continue du fond du couloir (3,3 s). *Victime* : elle ne voit plus sa mise à mort de l'extérieur ; après la gueule, une demi-seconde de noir puis l'écran de mort, et la voix par-dessus (`EFFETS.attrape`, `UI.adieu`). Le chasseur et les copains voient toujours la leur. **Ne remettre ni ces noirs, ni ce film.** *Roue du hall* : un tour gratuit par heure (`Roue.repos`), compté depuis le dernier tour. *Mort seul ou en dernier* (version 103) : « Aller au lobby » au lieu de « Continuer en fantôme », et le mode spectateur ne s'ouvre plus (`UI.dernier`) ; les copains de l'ordinateur ne comptent pas.
 113. « Note le jeu, dis-moi les modifications, et j'aimerais changer l'extérieur du château et du manoir », le 28 décembre 2026 (version 103, **en brouillon**, [images](apercus/facades-103.jpg)). *Façades* : douze pièces sculptées et deux murs (`outils/meubles/facades.py`, lot `Facades3D`), posés après l'agrandissement par `LIEUX.parvis` (`Partie.luau`). Manoir : brique sombre, chaînages de pierre, portique à fronton orné d'un crâne de cerf, grille de fer, chemin de terre. Château : murs en moellons, portail d'ogive, contreforts, créneaux, vitraux éteints, braseros, pavés. Une fenêtre sur cinq est allumée. **Retirés, ne pas les remettre : enseigne rouge, buis taillés, fleurs, bannières, vitraux fluo, rue de lotissement.** La voiture du cerf reste (elle sert de leurre), même au château. Le jardin de derrière et les côtés gardent leurs formes. *Note* : 10,5 sur 20 (2,5, 3, 2, 1,5, 1,5).
 114. « Des pièces dorées qui flottent en file cassent la tension », le 28 décembre 2026 (version 104, **en brouillon**, [images](apercus/trouvailles-104.jpg)). **Remplace les pièces d'or de l'étape 98 : ne pas les remettre.** 24 à 36 objets sculptés (billets, cassette, portefeuille, montre, coffret), posés au sol ou sur un meuble, pris avec E de tout près ; aucun ne réapparaît. L'argent vient d'abord de la fin : temps tenu, survie, sans avoir été pris (`Gains.Seconde`, `P.solder`). L'appât est un faux objet sur une tache rouge. Paie simulée proche d'avant (environ 290 pièces). La quête et le succès de ramassage comptent les objets et repartent de zéro (`trouvaille`). `tests/test_manche.luau` (Studio) date d'anciennes règles : ne pas s'y fier.
+115. « Prends une photo de chaque salle », puis « corriger ces défauts », le 28 décembre 2026 (version 105, **en brouillon**, photos : `apercus/salles-<plan>.jpg`). Corrigé : pancartes de ratons et cages du sous-sol retirées (casiers à vin au manoir, crypte au château) ; étages composés comme le bas, quatre colonnes, un tapis, un seul sujet (`LIEUX.ETAGES`, `LIEUX.etages`, `Partie.luau`), bibelots retirés (cheval à bascule, train, cartons, peau, médaillons), **ne pas les remettre** ; annexes des Backrooms sans pick-up ni serre (`LIEUX.ANNEXES`) ; un sous-sol par version : archives, bassins, consigne (`CAVES`, `Salon.luau`).
 
 ## Audit
 
@@ -141,7 +142,8 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **La version 104** : trouve-t-on les objets dans la pénombre, sans aide ? L'invite sur un meuble qui a aussi un tiroir ; le bruit de papier.
+1. **La version 105** : les étages meublés et les nouveaux sous-sols, fluidité comprise.
+   **La version 104** : trouve-t-on les objets dans la pénombre, sans aide ? L'invite sur un meuble qui a aussi un tiroir ; le bruit de papier.
    **La version 101** : roulette, transformation, jumpscare et mise à mort côté victime, jamais vus dans Roblox ; le départ dans la rue ; la course au doigt.
    **La version 100** : les couleurs des modèles (plus d'avertissement ?), le jumpscare, la pénombre sur téléphone.
    **La version 98** : le jumpscare en entier, la mise à mort vue par le chasseur (mains sur la proie, flou), les touches, la luminosité (trop sombre sur téléphone ?), le nombre d'images par seconde avec huit lampes à ombres, l'ombre du chasseur, les visages.
@@ -207,7 +209,6 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - Le seul avantage du VIP est « Pièces gagnées x2, pour toujours ».
 
 ## Reste à faire
-0. **Vu sur les [photos de chaque salle](apercus/salles-sejour.jpg)** (`apercus/salles-<plan>.jpg`, 28 décembre 2026), pas encore corrigé : pancarte « PENSION POUR RATONS » et cages au sous-sol des trois lieux ; étages presque vides ; serre et pick-up identiques partout, même aux Backrooms ; sous-sol des Backrooms identique dans les trois versions.
 1. **Choisir le nom** (il ne dit plus vrai depuis l'étape 84), vérifier qu'il est libre sur Roblox, puis refaire l'icône, les miniatures et le titre.
 2. **Jouer dix minutes dans Roblox**, dans l'ordre de la liste ci-dessus. Corriger ça avant toute nouveauté.
 3. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.

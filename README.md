@@ -107,6 +107,8 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Façades et rue** ([images](apercus/facades-103.jpg), version 103) : le manoir en brique sombre, portique à fronton et grille de fer sur un chemin de terre ; le château en moellons, portail d'ogive, contreforts et braseros sur des pavés. Posées par `LIEUX.parvis` (`Partie.luau`) ; lot `outils/meubles/facades.py`, envoi « facades », numéro dans `Facades3D`. À 0, les anciennes façades.
 
+**Étages, annexes et sous-sols** (version 105, photos de chaque salle : [séjour](apercus/salles-sejour.jpg), [colonnes](apercus/salles-colonnes.jpg), [bureaux](apercus/salles-dedale.jpg) ; les autres : `apercus/salles-<plan>.jpg`) : les pièces de l'étage ont quatre colonnes, un tapis et un seul sujet (`LIEUX.ETAGES`, `Partie.luau`). Les Backrooms ont leurs deux annexes (`LIEUX.ANNEXES`) et un sous-sol par version (`CAVES`, `Salon.luau`).
+
 **Cours et sous-sols** ([images](apercus/lieux-71.jpg)) : seize objets dans `modeles/dehors/dehors.glb`, faits par `outils/meubles/dehors.py`, placés par `COUR` et `CAVES` dans `Salon.luau`. Même envoi, avec « dehors », numéro dans `Dehors3D`.
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
