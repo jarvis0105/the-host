@@ -155,7 +155,10 @@ do
 			local n = j and j.UserId or joueur.UserId
 			qui = "copain" .. (n % 2 + 1)
 		end
-		return qui, CONFIG.Dits[qui .. (qui ~= "creature" and UI.langue ~= "en" and "_fr" or "_en")]
+		if qui == "guide" and UI.langue ~= "en" then
+			return qui, nil -- il explique des règles : une voix anglaise sous un texte français n'aiderait pas
+		end
+		return qui, CONFIG.Dits[qui .. "_en"] -- pas de voix françaises (demande du créateur)
 	end
 	function UI.dire(qui, cle, ou, j)
 		local nom, b = bandeDe(qui, j)
@@ -232,7 +235,7 @@ do
 	task.spawn(function() -- prêtes avant qu'on en ait besoin
 		local liste = {}
 		for nom, b in CONFIG.Dits do
-			if b.id > 0 and (nom:sub(-3) == (UI.langue == "en" and "_en" or "_fr") or nom == "creature_en") then
+			if b.id > 0 and (nom ~= "guide_en" or UI.langue == "en") then
 				local s = Instance.new("Sound")
 				s.SoundId = "rbxassetid://" .. b.id
 				table.insert(liste, s)

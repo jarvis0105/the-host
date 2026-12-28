@@ -652,7 +652,9 @@ function UI.hanter(f)
 				table.insert(liste, boucle(q))
 			end
 			for _, id in CONFIG.Paroles[chasseur] or {} do -- et la voix qu'il aura quand il l'aura pris
-				table.insert(liste, boucle({ id, 1 }))
+				if id > 0 then
+					table.insert(liste, boucle({ id, 1 }))
+				end
 			end
 			game:GetService("ContentProvider"):PreloadAsync(liste)
 			for _, s in liste do

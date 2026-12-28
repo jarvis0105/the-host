@@ -49,4 +49,4 @@ if(role==="guide"){const{poser}=await import("./boites.mjs");poser(M.workspace.p
 if(role==="roue"){if(a("partie")||a("tel"))at({EnPartie:true,Role:"intrus"});M.charger("roue",`require(game:GetService("ReplicatedStorage"):WaitForChild("Interface")).roue(true)`)}
 if(quoi==="pause"){const m=M.RS.ch.find(e=>e.pr.Name==="TrashBanditsMenu")?.ch.find(e=>e.pr.Name==="Menu");m.ev.Pressed.tirer()}
 for(let n=0;n<5;n++)for(const f of tard.splice(0))f();for(const x of g.ecran.desc())if(x.c==="UIScale"&&x.pr.Scale===.8)x.pr.Scale=1;
-g.page(g.ecran.ch,"ecrans/"+quoi+".html",manche_||quoi==="pause"?"piece.png":"place1.png");console.log(quoi,[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "))
+g.page(g.ecran.ch,"ecrans/"+quoi+".html",manche_||quoi==="pause"?"piece.png":role==="guide"&&(await import("fs")).existsSync("ecrans/vue_guide.png")?"vue_guide.png":"place1.png");console.log(quoi,[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "))

@@ -187,6 +187,6 @@ def bande(nom):
     subprocess.run(["ffmpeg", "-y", "-v", "error", *entrees, "-filter_complex", filtre + "".join(f"[x{i}]" for i in range(len(morceaux))) + f"amix=inputs={len(morceaux)}:normalize=0", "-ac", "1", "-c:a", "libvorbis", "-q:a", "4", ICI / f"modeles/effets/dit_{nom}.ogg"], check=True)
     return "\t%s = { id = 0, %s }," % (nom, ", ".join("%s = { %s }" % (k, ", ".join("{ %g, %g }" % p for p in v)) for k, v in places.items())), a
 if __name__ == "__main__":
-    noms = sys.argv[1:] or [f"{q}_{l}" for q in QUI for l in ("fr", "en") if (q, l) != ("creature", "fr")]
+    noms = sys.argv[1:] or [f"{q}_{l}" for q in QUI for l in ("en",)]  # les voix françaises ne servent plus
     for n in noms:
         ligne, a = bande(n); print(ligne, flush=True); print(n, round(a), "s", file=sys.stderr, flush=True)

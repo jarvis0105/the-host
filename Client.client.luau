@@ -3622,48 +3622,82 @@ do
 		if not boite then
 			return
 		end
-		local bons, ratees = {}, 0
+		-- Beaucoup de pièces partagent la même image : une seule demande par image, et seulement pour ce qui est vraiment dans le monde. Quatre à la fois, trois essais.
+		local etats, attendent, file, ratees, demandes = {}, {}, {}, {}, 0
+		local function image(r)
+			local ok, uri = pcall(function()
+				return r.ColorMapContent.Uri
+			end)
+			return ok and uri and uri ~= "" and uri or r.Name
+		end
 		local function poser(p)
-			local r = bons[p:GetAttribute("Relief") or ""]
-			if r and p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") then
-				r:Clone().Parent = p
+			local r = p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") and boite:FindFirstChild(p:GetAttribute("Relief") or "")
+			if not r then
+				return
 			end
+			local cle = image(r)
+			if etats[cle] == true then
+				r:Clone().Parent = p
+			elseif etats[cle] == nil then
+				attendent[cle] = attendent[cle] or {}
+				if #attendent[cle] == 0 then
+					table.insert(file, { cle, r })
+					demandes += 1
+				end
+				table.insert(attendent[cle], p)
+			end
+		end
+		local function essayer(cle, r)
+			local dits = {}
+			for essai = 1, 3 do
+				table.clear(dits)
+				local ok = pcall(function()
+					game:GetService("ContentProvider"):PreloadAsync({ r }, function(_, etat)
+						table.insert(dits, etat == Enum.AssetFetchStatus.Success and "ok" or typeof(etat) == "EnumItem" and etat.Name or "?")
+					end)
+				end)
+				local mal = not ok
+				for _, d in dits do
+					mal = mal or d ~= "ok"
+				end
+				if not mal and #dits > 0 then
+					etats[cle] = true
+					for _, p in attendent[cle] do
+						poser(p)
+					end
+					attendent[cle] = nil
+					return
+				end
+				task.wait(essai * 4)
+			end
+			etats[cle] = false -- la simple image de couleur reste : rien ne manque à l'écran, sauf le relief
+			table.insert(ratees, (dits[1] and table.concat(dits, ",") or "aucune réponse") .. " " .. r.Name)
 		end
 		etiquettes:GetInstanceAddedSignal("Relief"):Connect(function(p)
 			task.defer(poser, p)
 		end)
-		local function essayer(r) -- chaque matière est vérifiée à part : une seule qui manque ne prive pas des autres
-			local bien, mal = 0, 0
-			local ok = pcall(function()
-				game:GetService("ContentProvider"):PreloadAsync({ r }, function(_, etat)
-					if etat == Enum.AssetFetchStatus.Success then
-						bien += 1
+		for _, p in etiquettes:GetTagged("Relief") do
+			poser(p)
+		end
+		for _ = 1, 4 do
+			task.spawn(function()
+				while true do
+					local q = table.remove(file, 1)
+					if q then
+						essayer(q[1], q[2])
 					else
-						mal += 1
+						task.wait(0.5)
 					end
-				end)
-			end)
-			if not (ok and bien > 0 and mal == 0) then
-				ratees += 1
-				return
-			end
-			bons[r.Name] = r
-			for _, p in etiquettes:GetTagged("Relief") do
-				if p:GetAttribute("Relief") == r.Name then
-					poser(p)
 				end
-			end
+			end)
 		end
-		for k, r in boite:GetChildren() do
-			task.spawn(essayer, r)
-			if k % 8 == 0 then
-				task.wait(0.4)
+		local dit = 0
+		while true do -- pour les admins : combien, et surtout pourquoi
+			task.wait(45)
+			if #ratees > dit then
+				dit = #ratees
+				warn("Relief absent : " .. dit .. " images sur " .. demandes .. " (la couleur, elle, est là). Exemple : " .. ratees[dit])
 			end
-		end
-		boite.ChildAdded:Connect(essayer)
-		task.wait(30)
-		if ratees > 0 then
-			warn("Relief : " .. ratees .. " matières sur " .. #boite:GetChildren() .. " ne se chargent pas")
 		end
 	end)
 end
