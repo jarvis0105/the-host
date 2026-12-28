@@ -1,73 +1,92 @@
 # Page Roblox
 
-Images et vidéo calculées avec les vrais modèles du jeu, mais **hors de Roblox**. Dès qu'une partie a été jouée, les compléter par de vraies captures.
+Textes et images de la version 113.2, à recopier dans le Creator Hub. Images calculées avec les vrais modèles et les vrais lieux du jeu, mais **hors de Roblox** : dès qu'une partie a été jouée, ajouter de vraies captures.
 
-**Titre :** Don't Wake the Deer [HORREUR]. *Depuis la version 78, le cerf ne dort plus : le nom ne dit plus vrai. À changer, avec l'icône et les miniatures, dès que le créateur a choisi.*
+## Nom
+**À choisir par le créateur.** « Don't Wake the Deer » ne dit plus vrai (il ne dort plus), et ressemble à une dizaine de « Don't Wake… » déjà sur Roblox. Recherche faite sur Roblox le 28 décembre 2026 : aucun jeu au nom identique dans les premiers résultats pour les quatre noms ci-dessous. À revérifier juste avant de renommer.
 
-`video.mp4` porte encore l'ancien nom : ne pas la mettre.
+| Nom | Pour | Contre |
+|---|---|---|
+| **The Deer Is Home** (conseillé) | Dit toute la situation : on est chez lui. Court, un peu drôle, inquiétant | Ne dit pas « à plusieurs » |
+| The Deer Sees You | Annonce la vision toutes les 30 s | Plus banal |
+| Something With Antlers | Intrigue | Long, « antlers » est un mot difficile pour un enfant |
+| Don't Wake the Deer | Déjà en place | Faux, et noyé parmi les autres |
 
-**Phrase d'accroche :** Quelques minutes. Volez tout. Sortez vivants.
+Titre à écrire : `The Deer Is Home [HORROR]`
 
-**Description** (version 88) :
-
+## Description en anglais (langue principale)
 ```
-Quelques minutes. Une maison pleine de trésors. Et quelque chose qui marche derrière toi.
+He lives here. You broke in.
 
-1 chasseur contre 1 à 4 voleurs.
+1 hunter vs up to 4 thieves. Survive until 0:00, steal what you can, and don't let him touch you.
 
-VOLEURS
-- Tiens jusqu'à 0:00, vole tout ce qui brille en or
-- Charge la camionnette : ce qui est dedans est à toi
-- Courir s'entend. Cache-toi, ou plonge sous son bras
-- Pris ? Tu te relèves une fois. Ensuite, tu regardes
-
-CHASSEUR
-- Écoute les pas, suis les traces
-- Charge, pose des pièges, tends une embuscade
-- Attrape-les tous avant 0:00
-
-3 lieux, 3 chasseurs : le Cerf, le Bouffon, la Créature.
-Peu de monde ? L'ordinateur complète l'équipe.
-
-Premier jeu, encore en test : dis-nous ce qui cloche !
-```
-
-**Description en anglais** (à mettre en premier : le public de Roblox est surtout anglophone ; miniatures `-en`) :
-
-```
-A few minutes. A house full of treasure. And something walking behind you.
-
-1 hunter vs 1 to 4 burglars.
-
-BURGLARS
-- Survive until 0:00, steal everything that glows gold
-- Load the van: what's inside is yours
+THIEVES
+- Hold out until 0:00: staying alive pays the most
+- Grab cash, watches and jewel boxes hidden around the house
 - Running is loud. Hide, or dive under his arm
-- Caught? You get back up once. After that, you watch
+- Every 30 seconds, he sees where you are. Move.
+- One touch and he has you. You can come back once
 
 HUNTER
-- Listen for footsteps, follow the tracks
-- Charge, set traps, ambush
+- One of you turns into the monster, in front of everyone
+- Every 30 seconds, see where the thieves are, through the walls
 - Catch them all before 0:00
 
-3 places, 3 hunters: the Deer, the Jester, the Creature.
-Not many players? The computer fills the team.
+3 hunters: the Deer, the Jester, the Creature
+3 places, 9 layouts: a manor, a haunted castle, the Backrooms
+You keep your own avatar's head
 
-First game, still in testing: tell us what's wrong!
+Solo or few players? The computer fills the team.
+1 to 5 players. PC and phone. English and French.
+
+My first game, still in testing: tell me what's wrong!
 ```
 
-**Texte promotionnel** (à partager) :
-
+## Description en français (Localisation → Français)
 ```
-4 voleurs. 1 manoir. 1 cerf qui n'a plus rien d'un cerf.
-Volez tout, chargez la camionnette et restez en vie… ou soyez le cerf.
-Horreur et fous rires sur Roblox. Tu joues quel camp ?
+Il est chez lui. Pas toi.
+
+1 chasseur contre 4 voleurs au plus. Tiens jusqu'à 0:00, vole ce que tu peux, et ne le laisse pas te toucher.
+
+VOLEURS
+- Tiens jusqu'à 0:00 : rester en vie rapporte le plus
+- Prends billets, montres et coffrets cachés dans la maison
+- Courir s'entend. Cache-toi, ou plonge sous son bras
+- Toutes les 30 secondes, il voit où tu es. Bouge.
+- S'il te touche, il t'a. Tu peux revenir une fois
+
+CHASSEUR
+- L'un de vous devient le monstre, devant tous les autres
+- Toutes les 30 secondes, vois où sont les voleurs, à travers les murs
+- Attrape-les tous avant 0:00
+
+3 chasseurs : le Cerf, le Bouffon, la Créature
+3 lieux, 9 architectures : un manoir, un château hanté, les Backrooms
+Tu gardes la tête de ton avatar
+
+Seul ou peu nombreux ? L'ordinateur complète l'équipe.
+De 1 à 5 joueurs. PC et téléphone. En français et en anglais.
+
+Mon premier jeu, encore en test : dis-moi ce qui cloche !
 ```
 
+## Texte à partager
+```
+4 thieves. 1 house. And the owner has antlers.
+Survive until 0:00… or be the one who hunts. Which side are you on?
+```
+```
+4 voleurs. 1 maison. Et le propriétaire a des bois.
+Tiens jusqu'à 0:00… ou sois celui qui chasse. Tu choisis quel camp ?
+```
+
+## Images
 | Fichier | Où le mettre (Creator Hub, page du jeu) |
 |---|---|
-| `icone.png` | Icône |
-| `miniature-1.jpg`, `-2`, `-3` | Miniatures, dans cet ordre |
-| `video.mp4` | Vidéo (ancien nom, à refaire) |
+| `icone.png` (1024 × 1024, sans texte, donc valable quel que soit le nom) | Icône |
+| `miniature-1-the-deer-is-home.jpg` ou `miniature-1-dont-wake-the-deer.jpg` | Première miniature |
+| `miniature-2.jpg`, `-3`, `-4` (`-fr` : en français) | Les suivantes, dans cet ordre |
+| `logo-….png` (fond transparent) | Vidéos, TikTok, Discord, groupe Roblox |
+| `video.mp4` | **Ne pas la mettre** : ancien nom, anciennes règles |
 
-Refaire les images (dans `outils/`) : `SCULPTURES=1 node fins.mjs`, `bash fins.sh 1 40 icone`, `bash fins.sh 1.5 30 mini1 mini2`, puis `node publication.mjs`.
+Refaire les images (dans `outils/`) : `MEUBLES=1 PLAN=reception node lieux.mjs manoir` (de même `bassins` aux `backrooms`, `nef` au `chateau`), `SCULPTURES=1 node page.mjs`, `bash fins.sh 1 40 icone logo page1 page2 page3 page4`, puis `node publication.mjs`. Un autre nom : `NOMS` dans `publication.mjs`.

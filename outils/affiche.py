@@ -56,5 +56,6 @@ W=bpy.data.worlds.new('w');S.world=W;W.use_nodes=True;N=W.node_tree.nodes;Lk=W.n
 g=N.new('ShaderNodeTexCoord');x=N.new('ShaderNodeSeparateXYZ');r=N.new('ShaderNodeValToRGB');Lk(g.outputs['Generated'],x.inputs[0]);Lk(x.outputs[2],r.inputs[0]);Lk(r.outputs[0],bg.inputs[0]);r.color_ramp.elements[0].color=(*bas,1);r.color_ramp.elements[1].color=(*haut,1);r.color_ramp.elements[1].position=.55;bg.inputs[1].default_value=C.get('fond',1)
 S.view_settings.view_transform='AgX';S.view_settings.look='AgX - Medium High Contrast';S.view_settings.exposure=C.get('expo',.6)
 S.render.engine='CYCLES';S.cycles.samples=ech2;S.cycles.use_denoising=True;S.cycles.max_bounces=4;S.cycles.sample_clamp_indirect=3
+S.render.film_transparent=bool(C.get('vide')) # vide : sans fond, pour le poser sur autre chose
 S.render.filepath=out
 if __name__=='__main__':bpy.ops.render.render(write_still=True)
