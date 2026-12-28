@@ -2999,8 +2999,11 @@ function SIGNATURES.colonnes(S, maison)
 	for _, q in { { -42, -14 }, { 0, -88 }, { 0, -8 }, { 42, 4 } } do -- la moitié ouest n'était que des colonnes : des gisants, et la même brume
 		S.brume(q[1], q[2], 36, 26, C(128, 132, 146))
 	end
-	for _, q in { { -31.5, -52, 0 }, { -31.5, -10, 0 }, { 10.5, -73, 90 }, { 31.5, -10, 0 } } do
-		S.mettre("sarcophage", q[1], q[2], q[3])
+	local tombes = 0
+	for _, q in { { -42, -46 }, { -42, -16 }, { -12, -88 }, { 10.5, -73 }, { -42, 4 }, { -42, -80 }, { 42, -14 }, { -16, -20 } } do -- la première place libre l'emporte, quatre en tout
+		if tombes < 4 and (S.mettre("sarcophage", q[1], q[2], 0) or S.mettre("sarcophage", q[1], q[2], 90)) then
+			tombes += 1
+		end
 	end
 	S.mettre("pleureuse", -31.5, -60, 0)
 	-- Dans la plus grande trouée, un trône entre quatre feux : on le voit de partout, on n'est caché de nulle part.

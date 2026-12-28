@@ -1,6 +1,6 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 28 décembre 2026 (version 106). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 28 décembre 2026 (version 107). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -126,6 +126,7 @@
 114. « Des pièces dorées qui flottent en file cassent la tension », le 28 décembre 2026 (version 104, **en brouillon**, [images](apercus/trouvailles-104.jpg)). **Remplace les pièces d'or de l'étape 98 : ne pas les remettre.** 24 à 36 objets sculptés (billets, cassette, portefeuille, montre, coffret), posés au sol ou sur un meuble, pris avec E de tout près ; aucun ne réapparaît. L'argent vient d'abord de la fin : temps tenu, survie, sans avoir été pris (`Gains.Seconde`, `P.solder`). L'appât est un faux objet sur une tache rouge. Paie simulée proche d'avant (environ 290 pièces). La quête et le succès de ramassage comptent les objets et repartent de zéro (`trouvaille`). `tests/test_manche.luau` (Studio) date d'anciennes règles : ne pas s'y fier.
 115. « Prends une photo de chaque salle », puis « corriger ces défauts », le 28 décembre 2026 (version 105, **en brouillon**, photos : fiches de l'étape 116). Corrigé : pancartes de ratons et cages du sous-sol retirées (casiers à vin au manoir, crypte au château) ; étages composés comme le bas, quatre colonnes, un tapis, un seul sujet (`LIEUX.ETAGES`, `LIEUX.etages`, `Partie.luau`), bibelots retirés (cheval à bascule, train, cartons, peau, médaillons), **ne pas les remettre** ; annexes des Backrooms sans pick-up ni serre (`LIEUX.ANNEXES`) ; un sous-sol par version : archives, bassins, consigne (`CAVES`, `Salon.luau`).
 116. Cahier des charges du créateur sur les neuf architectures (doublons, rendu, beauté, gameplay), le 28 décembre 2026 (version 106, **en brouillon**, fiches : [manoir](apercus/fiche-manoir.jpg), [château](apercus/fiche-chateau.jpg), [Backrooms](apercus/fiche-backrooms.jpg)). *Une fonction par grande salle* : `signature` et `SIGNATURES` (fin de `Hub.luau`), lot `signature` (bancs, comptoir, autel, postes, lampes, livres). *Lumière* : le plafond se tait (`Lampes`), des lampes posées éclairent (`fixe`), brume légère par architecture (`Ambiances`). *Gameplay* : rayons bas à la bibliothèque, allée ou bords à la réception, abris entre les colonnes ; dans l'eau des piscines, tout le monde ralentit et les voleurs ne laissent plus de traces (`Eau`). **Remplace « Backrooms presque vierges » (étapes 86 et 87) pour les bureaux et l'hôtel, à sa demande.** *Pas fait* : caustiques sur l'eau (il faut une image animée, les nôtres ne s'affichaient pas, étape 103), glissade, culs-de-sac à l'hôtel (toucher, c'est prendre : un cul-de-sac tue à coup sûr).
+117. Trois planches du créateur et ses critiques des fiches (rouges saturés, damier, piscines turquoise, bureaux jaunes, lumière uniforme), le 28 décembre 2026 (version 107, **en brouillon**, mêmes fiches refaites). *Teintes* : cinq lots repeints par `outils/meubles/patine.py` (bordeaux, bois sombres, canapés éteints, papier bleu devenu tabac, damier du château devenu pierre humide, crasse au bas des murs et des meubles) et renvoyés ; le reste passe par `LIEUX.patiner` (`Partie.luau`) ; Backrooms : `NIVEAUX` (`Salon.luau`). **Remplace le papier bleu, les boiseries crème et les piscines claires (étapes 96, 104 et 111).** *Lumière* : ambiante et plafonniers baissés, brume plus proche, volutes au ras du sol à la nef, au cloître et aux colonnes (`S.brume`, étiquette `Volute`, coupées avec « Détails d'ambiance »). *Zones mortes* : de 11 à 27 % du rez-de-chaussée était à plus de 32 studs d'un abri, il en reste 1 à 10 % ; `combler` (`Hub.luau`) ajoute trois ou quatre armoires ou casiers contre un mur. Vestiaires aux piscines, vrais lits à l'hôtel, tombeaux aux colonnes, feuilles aux bureaux. *Pas repris de ses images* : les couloirs voûtés, le bureau aux archives, la mezzanine et le piano, qui demandent de nouveaux modèles. Les Backrooms restent trois architectures, une par partie : on ne passe jamais des bureaux aux piscines.
 
 ## Audit
 
@@ -143,7 +144,8 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **La version 106** : la lumière des neuf grandes salles (trop sombre ?), la fluidité avec les projecteurs, l'eau qui ralentit.
+1. **La version 107** : trop sombre sur téléphone ? les volutes de brume (fluidité, texture), les nouvelles armoires contre les murs.
+   **La version 106** : la lumière des neuf grandes salles (trop sombre ?), la fluidité avec les projecteurs, l'eau qui ralentit.
    **La version 105** : les étages meublés et les nouveaux sous-sols, fluidité comprise.
    **La version 104** : trouve-t-on les objets dans la pénombre, sans aide ? L'invite sur un meuble qui a aussi un tiroir ; le bruit de papier.
    **La version 101** : roulette, transformation, jumpscare et mise à mort côté victime, jamais vus dans Roblox ; le départ dans la rue ; la course au doigt.
@@ -238,6 +240,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `node test_meubles.mjs` | Le décor sculpté du manoir, avec et sans le lot (`MEUBLES=1` devant n'importe quel test : comme si le lot était en ligne) |
 | `python3 outils/meubles/manoir.py poteau lot` | Refaire une pièce du manoir, puis son lot (`surfaces` : papiers et tapis) |
 | `python3 outils/meubles/facades.py fronton lot` | Refaire une pièce des façades, puis le lot « facades » ; `DEHORS=1 PLAN=nef MEUBLES=1 node lieux.mjs chateau` : la maison et la rue ensemble |
+| `python3 outils/meubles/patine.py manoir` | **À relancer après chaque « lot »** de meubles, manoir, chateau, decor ou signature, avant de l'envoyer : sans elle, les couleurs vives reviennent |
 | `python outils/meubles/decor.py siege lot` | Refaire un objet du lot « decor », puis le lot (`armure.py` : la statue) |
 | `python outils/meubles/atelier.py canape lot` | Refaire un meuble, puis le lot à envoyer (`surfaces.py` : parquet, enduit) |
 | `node test_pnj.mjs` | Les PNJ, le cerf du portail, le pickup, l'alarme du break |
@@ -256,6 +259,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `NAV=1 PLAN=nef GRAINES=1 bash jouer.sh chateau` | La carte des bots comparée à celle du simulateur : « SIM SEULE » veut dire un endroit que les bots n'atteignent pas |
 | `PLAN=reception node lieux.mjs manoir` | Une architecture précise ; `PLAN` marche aussi devant `test_plans.mjs` et `test_lieux.mjs` |
 | `python3 outils/planche/planche.py mesures.json sortie.jpg` | La planche de conception ; ses scènes : `outils/planche.mjs` |
+| `RAYONS=1 MEUBLES=1 PLAN=nef node test_plans.mjs chateau` | La même chose, avec les armoires ajoutées par `combler` |
 | `node test_plans.mjs chateau` | Chaque pièce, cachette et trou d'un lieu se rejoignent (manoir et château : un tirage à la fois, `GRAINES=2`) |
 | `node lieux.mjs chateau` puis `python plan2d.py ecrans/p.png chateau` | Un lieu vu de dessus, les deux niveaux : juger l'encombrement |
 | `INFOS=1 MEUBLES=1 PLAN=nef node lieux.mjs chateau > plan_nef.txt` puis `python3 plan_net.py nef` | Le plan lisible d'une architecture : murs, portes, cachettes, escaliers, noms des pièces |

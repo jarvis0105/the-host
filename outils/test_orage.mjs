@@ -5,7 +5,7 @@ mk("Part","P",mk("Model","Marteau",M.RS));const mn=mk("Folder","mains",mk("Folde
 const pe=mk("Model","Moi",M.workspace),hr=mk("Part","HumanoidRootPart",pe);hr.pr.CFrame=new M.CF(new M.V(0,4,0));hr.pr.AssemblyLinearVelocity=new M.V();g.joueur.ecrit("Character",pe);
 M.workspace.pr.CurrentCamera.pr.FieldOfView=70;M.Inst.prototype.BindToRenderStep=()=>{};
 const vitre=mk("Part","Vitre",mk("Folder","Maison",M.workspace)),nuit=new Col(24/255,32/255,58/255);vitre.pr.Color=nuit;
-const L=M.game.GetService("Lighting"),hub=new Col(.17,.16,.19),penombre=[20/255,20/255];L.pr.Brightness=1;L.pr.Ambient=hub;
+const L=M.game.GetService("Lighting"),hub=new Col(.17,.16,.19),penombre=[14/255,14/255];L.pr.Brightness=1;L.pr.Ambient=hub;
 const hubDecor=M.workspace.FindFirstChild("Decor").FindFirstChild("Hub"); // le premier client chargé le cache quand le second entre en partie
 let T=55e4,ambiances=[],vitres=0,sons=[];const E=M.Inst.prototype.ecrit;
 M.Inst.prototype.ecrit=function(k,v){if(this===L&&k==="Ambient")ambiances.push(v);if(this===vitre&&k==="Color")vitres++;return E.call(this,k,v)};

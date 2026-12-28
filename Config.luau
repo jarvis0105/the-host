@@ -474,17 +474,17 @@ function CONFIG.aplatir(p) -- un modèle à relief devient un modèle à simple 
 		relief:Destroy()
 	end
 end
-CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
+CONFIG.Meubles3D = 83903114663793 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Facades3D = 139212538136808 -- l'extérieur du manoir et du château : fenêtres, portique, portail, grille (modeles/facades/facades.glb, « facades » dans « Envoyer les modèles 3D »). À 0, les anciennes façades
-CONFIG.Chateau3D = 85686060887434 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
-CONFIG.Manoir3D = 132691033364026 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
+CONFIG.Chateau3D = 127868566249958 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
+CONFIG.Manoir3D = 80168495426619 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
-CONFIG.Signature3D = 71411481185084 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
+CONFIG.Signature3D = 121954979019382 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
-CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
+CONFIG.Decor3D = 94310816363976 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },

@@ -4,9 +4,9 @@ import json,sys,glob,os
 from PIL import Image,ImageDraw,ImageFont
 P=4;E=P*2 # pixels par stud, dessinés deux fois plus grand
 NOMS={'sejour':('Le manoir','Le grand séjour'),'bibliotheque':('Le manoir','La bibliothèque'),'reception':('Le manoir',"La salle de réception"),'nef':('Le château hanté','La nef'),'cloitre':('Le château hanté','Le cloître'),'colonnes':('Le château hanté','La salle aux colonnes'),'dedale':('Les Backrooms','Les bureaux'),'bassins':('Les Backrooms','Les piscines'),'hotel':('Les Backrooms',"L'hôtel")}
-SOL={'Le manoir':(66,54,47),'Le château hanté':(48,54,74),'Les Backrooms':(74,67,40)}
+SOL={'Le manoir':(38,39,42),'Le château hanté':(34,39,46),'Les Backrooms':(38,40,38)} # presque la même ardoise partout : seuls les murs et les repères comptent
 F=lambda n,b=0:ImageFont.truetype(sorted(glob.glob('/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf'%('-Bold' if b else '')))[0],n)
-FOND=(14,16,20);MUR=(232,232,228);AMBRE=(224,170,82);VERT=(110,205,130);BLEU=(96,160,225)
+FOND=(20,23,28);MUR=(196,200,204);AMBRE=(201,154,82);VERT=(132,168,140);BLEU=(116,146,172)
 X0,X1,Z0,Z1=-90,90,-132,72
 def boite(x):
     p,s,r=x['p'],x['s'],x['r'];h=sum(abs(r[3+i])*s[i] for i in range(3))/2
@@ -16,6 +16,8 @@ def poly(x):
     return [((p[0]+a*A[0][0]+b*A[1][0]-X0)*E,(p[2]+a*A[0][1]+b*A[1][1]-Z0)*E) for a,b in((-.5,-.5),(.5,-.5),(.5,.5),(-.5,.5))]
 def niveau(l,infos,sol,lieu,plan,titre):
     im=Image.new('RGB',((X1-X0)*E,(Z1-Z0)*E),FOND);d=ImageDraw.Draw(im);q=[]
+    for k in range(0,X1-X0,7):d.line((k*E,0,k*E,im.height),fill=(27,31,37),width=1)
+    for k in range(0,Z1-Z0,7):d.line((0,k*E,im.width,k*E),fill=(27,31,37),width=1)
     haut=sol+11;coupe=sol+4.6;etage=sol>10;cave=sol<0
     for x in l:
         if (x.get('tr') or 0)>.9: continue
@@ -31,34 +33,34 @@ def niveau(l,infos,sol,lieu,plan,titre):
         c=tuple(int(min(1,v)*255) for v in x['c']);o=poly(x)
         if g=='sol':
             eau=x['n'] in('Eau','Bassin','Maree') or c[2]>c[0]*1.3 and c[2]>110 and lieu=='Les Backrooms'
-            d.polygon(o,fill=(44,112,128) if eau else tuple((base[i]*3+int(c[i]*.45))//4 for i in range(3)))
+            d.polygon(o,fill=(36,66,74) if eau else base)
         elif g=='mur': d.polygon(o,fill=MUR,outline=MUR)
-        elif g=='esc': d.polygon(o,fill=(122,62,52),outline=(190,120,100))
+        elif g=='esc': d.polygon(o,fill=(58,60,66),outline=(120,124,130))
         else:
-            k=tuple(int(base[i]*.55+c[i]*.5) for i in range(3));d.polygon(o,fill=k,outline=tuple(min(255,v+38) for v in k) if x['s'][0]*x['s'][2]>1 else None)
+            k=tuple(v+(20 if x['s'][0]*x['s'][2]>1 else 8) for v in base);d.polygon(o,fill=k,outline=tuple(v+22 for v in k) if x['s'][0]*x['s'][2]>4 else None)
     pt=lambda x,z:((x-X0)*E,(z-Z0)*E);ici=lambda y:sol-1<y<haut+1
     for quoi,x,y,z in infos:
         if not ici(y): continue
         a,b=pt(x,z)
-        if quoi=='porte': d.ellipse((a-7,b-7,a+7,b+7),fill=AMBRE)
-        elif quoi=='trou': d.rectangle((a-8,b-8,a+8,b+8),fill=BLEU,outline=(10,10,12),width=2)
+        if quoi=='porte': d.rectangle((a-6,b-6,a+6,b+6),fill=(120,124,130))
+        elif quoi=='trou': d.rectangle((a-7,b-7,a+7,b+7),fill=BLEU)
     for quoi,x,y,z in infos:
         if quoi=='cachette' and ici(y):
-            a,b=pt(x,z);d.ellipse((a-13,b-13,a+13,b+13),fill=VERT,outline=(10,20,12),width=3)
+            a,b=pt(x,z);d.rectangle((a-11,b-11,a+11,b+11),outline=VERT,width=4)
     for quoi,x,y,z in infos:
         if quoi=='piece' and ici(y):
-            a,b=pt(x,z);d.ellipse((a-5,b-5,a+5,b+5),fill=(255,206,84))
+            a,b=pt(x,z);d.ellipse((a-4,b-4,a+4,b+4),fill=AMBRE)
     # les photos de photos_salles.py : leur numéro, et de quel côté regarde l'appareil
     import math
     ph=json.load(open(os.environ['PHOTOS'])) if os.environ.get('PHOTOS') else []
     for q in ph:
         x,y,z=q['p']
         if not(sol-1<y-4<haut-2): continue
-        a,b=pt(x,max(-124,min(z,64)));d.polygon([(a,b)]+[(a+math.cos(q['a']+t)*62,b+math.sin(q['a']+t)*62) for t in(-.5,-.25,0,.25,.5)],fill=(214,66,58))
+        a,b=pt(x,max(-124,min(z,64)));d.polygon([(a,b)]+[(a+math.cos(q['a']+t)*62,b+math.sin(q['a']+t)*62) for t in(-.5,-.25,0,.25,.5)],outline=AMBRE,width=3)
     for q in ph:
         x,y,z=q['p']
         if not(sol-1<y-4<haut-2): continue
-        a,b=pt(x,max(-124,min(z,64)));d.ellipse((a-24,b-24,a+24,b+24),fill=(214,66,58),outline=(255,255,255),width=4);d.text((a,b),str(q['n']),font=F(28,1),fill=(255,255,255),anchor='mm')
+        a,b=pt(x,max(-124,min(z,64)));d.ellipse((a-21,b-21,a+21,b+21),fill=AMBRE);d.text((a,b),str(q['n']),font=F(26,1),fill=FOND,anchor='mm')
     if ph:
         im=im.crop((int((-54-X0)*E),0,int((54-X0)*E),im.height)) if cave else im;ImageDraw.Draw(im).text((24,20),titre,font=F(40,1),fill=AMBRE)
         return im.resize((im.width//2,im.height//2),Image.LANCZOS)
@@ -97,6 +99,6 @@ for plan in sys.argv[1:]:
     x=20
     for i in v: im.paste(i,(x,100));x+=i.width+20
     x=34;y=im.height-36
-    for c,t in((MUR,'mur'),(AMBRE,'porte'),(VERT,'cachette'),(BLEU,'trou dans un mur'),((255,206,84),'objets à voler (un tirage)'),((122,62,52),'escalier'),*(((44,112,128),'eau'),)*(plan=='bassins')):
+    for c,t in((MUR,'mur'),((120,124,130),'porte'),(VERT,'cachette'),(BLEU,'trou dans un mur'),(AMBRE,'objets à voler (un tirage)'),((58,60,66),'escalier'),*(((36,66,74),'eau'),)*(plan=='bassins')):
         d.rounded_rectangle((x,y-11,x+22,y+11),4,fill=c);d.text((x+32,y),t,font=F(22),fill=(210,210,206),anchor='lm');x+=70+d.textlength(t,font=F(22))
     im.save('plan_photos_%s.png'%plan) if os.environ.get('PHOTOS') else im.save('../apercus/plans-%s.jpg'%plan,quality=88)

@@ -97,13 +97,17 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *Des pièces composées* ([images](apercus/lieux-83.jpg), version 83) : quatre colonnes en carré, poutres ou arcs, grand tapis, et de grands meubles alignés mur par mur selon la pièce : rayons de livres, plans de travail, cheminée, bannières, râteliers. On tourne autour des colonnes quand on est poursuivi. `S.garnir`, `MURALES` et `PAR_MAISON` (le plafond, pour les téléphones) dans `Salon.luau`.
 - *Les bassins* débordent : l'eau monte 16 s aux genoux, et les pas portent presque moitié moins loin (`Derives`, `S.deriver`). C'est le seul dérèglement gardé : murs qui bougent, porte de trop et erreurs de construction sont retirés, ne pas les remettre.
 
-**Le manoir a trois visages** ([images](apercus/manoir-96.jpg), version 96) : papier bleu, boiseries sombres et plafond à caissons au grand séjour ; boiseries crème et tapis bleu à rosaces à la bibliothèque ; enduit crème à la salle de réception. Qui remplace quoi : `TENUES` (`Salon.luau`). Le lot vient de `outils/meubles/manoir.py` ; même envoi, avec « manoir », numéro dans `Manoir3D`.
+**Le manoir a trois visages** ([images](apercus/manoir-96.jpg), version 96) : papier tabac et boiseries sombres au grand séjour ; tapis de nuit à rosaces à la bibliothèque ; enduit fumé à la salle de réception. Qui remplace quoi : `TENUES` (`Salon.luau`). Le lot vient de `outils/meubles/manoir.py` ; même envoi, avec « manoir », numéro dans `Manoir3D`.
 
-**Le château a trois visages** ([images](apercus/chateau-98.jpg), version 98) : la nef en pierre grise, damier et tapis rouge ; le cloître en calcaire blond et tapis bleu ; la salle aux colonnes en damas rouge et sol noir. Même table `TENUES`, pierres et arcs posés par `S.empierrer`. Lot `outils/meubles/chateau.py`, envoi « chateau », numéro dans `Chateau3D`.
+**Le château a trois visages** ([images](apercus/chateau-98.jpg), version 98) : la nef en pierre grise et dalles humides ; le cloître en calcaire passé ; la salle aux colonnes en damas bordeaux et sol noir. Même table `TENUES`, pierres et arcs posés par `S.empierrer`. Lot `outils/meubles/chateau.py`, envoi « chateau », numéro dans `Chateau3D`.
 
 **Lumières et ombres** ([images](apercus/lumiere-100.jpg), version 100) : jeu sombre, avec de vraies zones noires (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Sombre d'office, Normale ou Claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De deux à huit lampes proches projettent des ombres, selon ce que l'ordinateur tient, aucune sur téléphone ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs, jamais en Embuscade (`EFFETS.ombres`, `Client.client.luau`).
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir : papier rayé ou enduit, boiseries, poteaux tournés. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : peu de choses, mais chacune dit où l'on est (postes de travail, bassins, chambres). Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
+
+**Teintes** (version 107) : bordeaux, ambre, bois sombre, pierre humide ; rien de vif. Les lots « meubles », « manoir », « chateau », « decor » et « signature » passent par `outils/meubles/patine.py` avant l'envoi ; ce qui n'est pas une image est éteint au départ de la partie par `LIEUX.patiner` (`Partie.luau`), les Backrooms par `NIVEAUX` (`Salon.luau`).
+
+**Jamais loin d'un abri** : après la construction, `combler` (`Hub.luau`) ajoute trois armoires (quatre casiers aux Backrooms) là où il n'y avait aucune cachette à moins de 30 studs.
 
 **Façades et rue** ([images](apercus/facades-103.jpg), version 103) : le manoir en brique sombre, portique à fronton et grille de fer sur un chemin de terre ; le château en moellons, portail d'ogive, contreforts et braseros sur des pavés. Posées par `LIEUX.parvis` (`Partie.luau`) ; lot `outils/meubles/facades.py`, envoi « facades », numéro dans `Facades3D`. À 0, les anciennes façades.
 
@@ -115,7 +119,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 | Réception | Choisir : l'allée d'honneur, rapide et éclairée, ou les bords, derrière les tables |
 | Nef | Se risquer : une allée nue jusqu'à l'autel, des bancs qui cachent à moitié |
 | Cloître | Tourner : une galerie sombre autour d'un jardin éclairé par la lune |
-| Colonnes | S'abriter : colonnes éclairées par le pied, un trône entre quatre feux |
+| Colonnes | S'abriter : colonnes éclairées par le pied, un trône entre quatre feux, des tombeaux |
 | Bureaux | Chercher : postes dos à dos, néons de teintes différentes, une lettre aux carrefours |
 | Piscines | Surveiller ses pas : l'eau ralentit (16 %) mais efface les traces |
 | Hôtel | Fouiller : portes numérotées, comptoir, chambres à deux issues |
