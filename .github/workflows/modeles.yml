@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       noms:
-        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « dehors », « manoir », « chateau », « facades », « trouvailles », « cadres », « tableaux », « ecrans », « effets », « interface », « menus », « piece », ou un seul tableau (tableau_cerf…)"
+        description: "noms séparés par des espaces (cerf, creature, cerf_noel…), « tous », « meubles », « props », « decor », « dehors », « manoir », « chateau », « facades », « trouvailles », « signature », « cadres », « tableaux », « ecrans », « effets », « interface », « menus », « piece », ou un seul tableau (tableau_cerf…)"
         default: tous
 permissions:
   contents: read
@@ -42,6 +42,7 @@ jobs:
             [ "$n" = dehors ] && { fichier=modeles/dehors/dehors.glb; dit="Cours et sous-sols"; }
             [ "$n" = chateau ] && { fichier=modeles/chateau/chateau.glb; dit="Habillage du chateau"; }
             [ "$n" = facades ] && { fichier=modeles/facades/facades.glb; dit="Facades des lieux"; }
+            [ "$n" = signature ] && { fichier=modeles/signature/signature.glb; dit="Mobilier des grandes salles"; }
             [ "$n" = trouvailles ] && { fichier=modeles/trouvailles/trouvailles.glb; dit="Objets a ramasser"; }
             [ "$n" = manoir ] && { fichier=modeles/manoir/manoir.glb; dit="Habillage du manoir"; }
             [ "$n" = cadres ] && { fichier=modeles/cadres/cadres.glb; dit="Cadres des tableaux"; }
