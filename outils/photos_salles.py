@@ -7,7 +7,7 @@ AMB=re.search(r'\t%s = \{ ambiante = Color3.fromRGB\((\d+), (\d+), (\d+)\).*?bru
 AMB=[int(x) for x in AMB.groups()];CLAIR=1 if os.environ.get('SIGNATURE') else 2.6 # les petites photos restent un peu plus claires : elles montrent le contenu
 PENO=max(.03,sum(AMB[:3])/765*1.5*CLAIR);BRUME=[AMB[3]*CLAIR,AMB[4]*CLAIR,[(x/255)**2.2*2.4 for x in AMB[5:]]]
 json.dump({"taille":[640,400],"brume":BRUME,"ambiante":PENO,"lustres":1.4,"expo":1.15,"ciel":[[.05,.07,.16],[.015,.02,.05]],"fichiers":['dehors_%s.json'%plan],"oeil":[0,6,80],"vise":[0,6,40],"focale":16,"torche":[180,160,1]},open('scene_s_%s.json'%plan,'w'))
-sys.argv=['x','scene_s_%s.json'%plan,'/tmp/s_%s.png'%plan,'1','10'];exec(open('affiche.py',encoding='utf-8').read().split("if __name__=='__main__':bpy.ops")[0])
+sys.argv=['x','scene_s_%s.json'%plan,'/tmp/s_%s.png'%plan,'1',os.environ.get('GRAIN','10')];exec(open('affiche.py',encoding='utf-8').read().split("if __name__=='__main__':bpy.ops")[0])
 S.render.threads_mode='FIXED';S.render.threads=int(os.environ.get('FILS','1'));S.render.image_settings.file_format='JPEG';S.render.image_settings.quality=90;S.render.use_persistent_data=True
 R3=K.to_3x3();dg=bpy.context.evaluated_depsgraph_get();torche=next((o for o in bpy.data.objects if o.type=='LIGHT' and o.data.type=='SPOT' and o.name.split('.')[0]=='t'),None);rnd=random.Random(3)
 infos=[(' '.join(m[:-3]),*map(float,m[-3:])) for m in (t.split(' @ ')[1].split() for t in open('plan_%s.txt'%plan) if ' @ ' in t)]
