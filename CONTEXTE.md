@@ -255,6 +255,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `node test_plans.mjs chateau` | Chaque pièce, cachette et trou d'un lieu se rejoignent (manoir et château : un tirage à la fois, `GRAINES=2`) |
 | `node lieux.mjs chateau` puis `python plan2d.py ecrans/p.png chateau` | Un lieu vu de dessus, les deux niveaux : juger l'encombrement |
 | `INFOS=1 MEUBLES=1 PLAN=nef node lieux.mjs chateau > plan_nef.txt` puis `python3 plan_net.py nef` | Le plan lisible d'une architecture : murs, portes, cachettes, escaliers, noms des pièces |
+| `DEHORS=1 INFOS=1 MEUBLES=1 PLAN=nef node lieux.mjs chateau > plan_nef.txt`, `python3 photos_salles.py nef` puis `python3 planche_lieu.py nef` | Une photo de chaque salle d'une architecture, à côté de son plan numéroté (environ dix minutes) |
 | `node test_regard.mjs` | La tête des chasseurs, leur souffle, la silhouette à la fenêtre |
 | `node larmes.mjs` | Les larmes sur les trois chasseurs et un raton, à photographier avec `LARMES=… scene_js.py` |
 | `IMAGES=1 node test_plongeon.mjs` | Le plongeon : à plat ventre sur le sol, puis debout |

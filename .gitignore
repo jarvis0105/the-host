@@ -2,6 +2,8 @@
 *.rbxl.tmp
 # fabriqués par les outils
 outils/*.json
+outils/plan_*.txt
+outils/plan_photos_*.png
 outils/ecrans/*
 !outils/ecrans/piece.png
 !outils/ecrans/place1.png

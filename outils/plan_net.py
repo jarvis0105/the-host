@@ -1,6 +1,6 @@
 # plan_net.py plan… : un plan d'architecte lisible de chaque architecture (murs blancs, portes, cachettes, escaliers, noms des pièces), une image par plan dans ../apercus/plans-<plan>.jpg.
 # D'abord : INFOS=1 MEUBLES=1 PLAN=nef node lieux.mjs chateau > plan_nef.txt
-import json,sys,glob
+import json,sys,glob,os
 from PIL import Image,ImageDraw,ImageFont
 P=4;E=P*2 # pixels par stud, dessinés deux fois plus grand
 NOMS={'sejour':('Le manoir','Le grand séjour'),'bibliotheque':('Le manoir','La bibliothèque'),'reception':('Le manoir',"La salle de réception"),'nef':('Le château hanté','La nef'),'cloitre':('Le château hanté','Le cloître'),'colonnes':('Le château hanté','La salle aux colonnes'),'dedale':('Les Backrooms','Les bureaux'),'bassins':('Les Backrooms','Les piscines'),'hotel':('Les Backrooms',"L'hôtel")}
@@ -48,6 +48,20 @@ def niveau(l,infos,sol,lieu,plan,titre):
     for quoi,x,y,z in infos:
         if quoi=='piece' and ici(y):
             a,b=pt(x,z);d.ellipse((a-5,b-5,a+5,b+5),fill=(255,206,84))
+    # les photos de photos_salles.py : leur numéro, et de quel côté regarde l'appareil
+    import math
+    ph=json.load(open('photos_%s.json'%plan)) if os.environ.get('PHOTOS') else []
+    for q in ph:
+        x,y,z=q['p']
+        if not(sol-1<y-4<haut-2): continue
+        a,b=pt(x,min(z,64));d.polygon([(a,b)]+[(a+math.cos(q['a']+t)*62,b+math.sin(q['a']+t)*62) for t in(-.5,-.25,0,.25,.5)],fill=(214,66,58))
+    for q in ph:
+        x,y,z=q['p']
+        if not(sol-1<y-4<haut-2): continue
+        a,b=pt(x,min(z,64));d.ellipse((a-24,b-24,a+24,b+24),fill=(214,66,58),outline=(255,255,255),width=4);d.text((a,b),str(q['n']),font=F(28,1),fill=(255,255,255),anchor='mm')
+    if ph:
+        im=im.crop((int((-54-X0)*E),0,int((54-X0)*E),im.height)) if cave else im;ImageDraw.Draw(im).text((24,20),titre,font=F(40,1),fill=AMBRE)
+        return im.resize((im.width//2,im.height//2),Image.LANCZOS)
     # les noms
     def mot(t,x,z,n=26):
         t=str(t)
@@ -83,6 +97,6 @@ for plan in sys.argv[1:]:
     x=20
     for i in v: im.paste(i,(x,100));x+=i.width+20
     x=34;y=im.height-36
-    for c,t in((MUR,'mur'),(AMBRE,'porte'),(VERT,'cachette'),(BLEU,'trou dans un mur'),((255,206,84),'pièces (un tirage)'),((122,62,52),'escalier'),*(((44,112,128),'eau'),)*(plan=='bassins')):
+    for c,t in((MUR,'mur'),(AMBRE,'porte'),(VERT,'cachette'),(BLEU,'trou dans un mur'),((255,206,84),'objets à voler (un tirage)'),((122,62,52),'escalier'),*(((44,112,128),'eau'),)*(plan=='bassins')):
         d.rounded_rectangle((x,y-11,x+22,y+11),4,fill=c);d.text((x+32,y),t,font=F(22),fill=(210,210,206),anchor='lm');x+=70+d.textlength(t,font=F(22))
-    im.save('../apercus/plans-%s.jpg'%plan,quality=88)
+    im.save('plan_photos_%s.png'%plan) if os.environ.get('PHOTOS') else im.save('../apercus/plans-%s.jpg'%plan,quality=88)
