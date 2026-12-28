@@ -97,59 +97,78 @@ end
 -- En haut au milieu : le temps, et un point par survivant. En bas au milieu : le souffle, une ligne. En haut à droite : la poche.
 local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MARGE - 18), Vector2.new(0.5, 0))
 local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0))
--- Le temps, sur un vieux réveil à segments : quatre chiffres blanc cassé cernés de noir, jamais rouges (demandes du créateur), dessinés, donc aucune police ni image à charger. L'étiquette reste dessous, invisible : elle porte l'heure et la couleur.
+-- Le temps, en gros pixels de borne d'arcade : blanc, cerné de noir, l'ombre portée noire, jamais rouge (demandes du créateur). Dessiné, donc aucune police ni image à charger.
+-- L'étiquette reste dessous, invisible : elle porte l'heure et la couleur.
 temps.TextTransparency, temps.UIStroke.Transparency = 1, 1
 do
-	local L, HT, E = 24, 44, 5 -- largeur, hauteur, épaisseur d'un chiffre
-	local ecranTemps = cadre(haut, { Name = "Reveil", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(150, HT), BackgroundTransparency = 1 })
-	local boitier = cadre(ecranTemps, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 22, 1, 14), BackgroundColor3 = Color3.fromRGB(9, 9, 10), BackgroundTransparency = 0.38 })
-	arrondir(boitier, 3, 0)
-	local filet = Instance.new("UIStroke") -- le cadre du réveil : un trait clair, usé
-	filet.Thickness, filet.Color, filet.Transparency, filet.Parent = 1.6, Color3.fromRGB(214, 206, 188), 0.25, boitier
-	-- a haut, b haut droite, c bas droite, d bas, e bas gauche, f haut gauche, g milieu
-	local FORMES = { { E, 0, 1 }, { L - E, 0, 0 }, { L - E, HT / 2, 0 }, { E, HT - E, 1 }, { 0, HT / 2, 0 }, { 0, 0, 0 }, { E, HT / 2 - E / 2, 1 } }
-	local CHIFFRES = { ["0"] = "abcdef", ["1"] = "bc", ["2"] = "abged", ["3"] = "abgcd", ["4"] = "fgbc", ["5"] = "afgcd", ["6"] = "afgedc", ["7"] = "abc", ["8"] = "abcdefg", ["9"] = "abcdfg" }
-	local function segment(parent, x, y, l, h)
-		local s = cadre(parent, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h) })
-		arrondir(s, 2, 0)
-		local halo = Instance.new("UIStroke") -- un contour noir : lisible sur un néon comme dans le noir
-		halo.Thickness, halo.Color, halo.Parent = 1.6, Color3.new(), s
-		return { s, halo }
+	local L, HT = 6, 6 -- un pixel
+	local CHIFFRES = { -- sept rangées de six ; par rangée, les pixels allumés
+		["0"] = { ".####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####." }, ["1"] = { "..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "######" },
+		["2"] = { ".####.", "##..##", "....##", "..###.", ".##...", "##....", "######" }, ["3"] = { ".####.", "##..##", "....##", "..###.", "....##", "##..##", ".####." },
+		["4"] = { "...##.", "..###.", ".####.", "##.##.", "######", "...##.", "...##." }, ["5"] = { "######", "##....", "#####.", "....##", "....##", "##..##", ".####." },
+		["6"] = { ".####.", "##....", "##....", "#####.", "##..##", "##..##", ".####." }, ["7"] = { "######", "....##", "...##.", "..##..", ".##...", ".##...", ".##..." },
+		["8"] = { ".####.", "##..##", "##..##", ".####.", "##..##", "##..##", ".####." }, ["9"] = { ".####.", "##..##", "##..##", ".#####", "....##", "....##", ".####." },
+	}
+	local ecranTemps = cadre(haut, { Name = "Reveil", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(190, 7 * HT), BackgroundTransparency = 1 })
+	local function rang(parent) -- une suite de pixels, et son noir dessous
+		local noir = cadre(parent, { BackgroundColor3 = Color3.new(), ZIndex = 1, Visible = false })
+		local blanc = cadre(parent, { BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Visible = false })
+		UI.degrade(blanc, Color3.new(1, 1, 1), Color3.fromRGB(196, 196, 200)) -- les lignes d'un vieil écran
+		return { noir, blanc }
+	end
+	local function etaler(r, x, y, n)
+		r[1].Visible, r[2].Visible = n > 0, n > 0
+		if n > 0 then
+			r[2].Position, r[2].Size = UDim2.fromOffset(x * L, y * HT), UDim2.fromOffset(n * L, HT)
+			r[1].Position, r[1].Size = UDim2.fromOffset(x * L - 3, y * HT - 3), UDim2.fromOffset(n * L + 9, HT + 9) -- le contour, et l'ombre en bas à droite
+		end
 	end
 	local cases, points = {}, {}
-	for k, x in { 0, 32, 78, 110 } do
-		cases[k] = {}
-		local c = cadre(ecranTemps, { Position = UDim2.fromOffset(x + 8, 0), Size = UDim2.fromOffset(L, HT), BackgroundTransparency = 1 })
-		for i, f in FORMES do
-			cases[k][i] = segment(c, f[1], f[2] + (f[3] == 0 and 2 or 0), f[3] == 1 and L - 2 * E or E, f[3] == 1 and E or HT / 2 - 4)
+	for k, x in { 0, 44, 110, 154 } do
+		local c = cadre(ecranTemps, { Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(6 * L, 7 * HT), BackgroundTransparency = 1 })
+		cases[k] = { vu = nil }
+		for y = 1, 7 do
+			cases[k][y] = { rang(c), rang(c) }
 		end
 	end
-	for k, y in { 12, 28 } do
-		points[k] = segment(ecranTemps, 72, y, E, E)
-	end
-	local function peindre(s, allume, couleur, force)
-		s[1].BackgroundColor3, s[1].BackgroundTransparency = couleur, allume and 1 - force or 0.93
-		s[2].Transparency = allume and 0.15 or 1
-	end
-	local CASSE, VIF, perdu = Color3.fromRGB(226, 220, 204), Color3.fromRGB(255, 252, 242), 0
-	function H.reveil(folie) -- `folie` : combien de temps il déraille (une surprise commence)
-		perdu = math.max(perdu, os.clock() + (folie or 0))
-		local presse = temps.TextColor3 ~= BLANC
-		local t, seconde = os.clock(), tonumber(temps.Text:sub(-1)) or 0
-		local couleur, force = presse and VIF or CASSE, presse and 1 or 0.92
-		if UI.secousses and math.random() < 0.012 then
-			force *= 0.55 -- le tube fatigue
-		end
-		local k = 0
-		for c in temps.Text:gmatch("%d") do
-			k += 1
-			c = t < perdu and UI.secousses and tostring(math.random(0, 9)) or c
-			for i, s in cases[k] or {} do
-				peindre(s, (CHIFFRES[c] or ""):find(string.char(96 + i), 1, true) ~= nil, couleur, force)
+	for k, y in { 1, 4 } do
+		points[k] = { rang(ecranTemps), rang(ecranTemps) }
+		for n = 1, 2 do
+			etaler(points[k][n], 0, y + n - 1, 2)
+			for _, r in points[k][n] do
+				r.Position += UDim2.fromOffset(89, 0)
 			end
 		end
-		for _, s in points do
-			peindre(s, not presse or seconde % 2 == 0, couleur, force)
+	end
+	local function ecrire(case, c)
+		if case.vu == c then
+			return
+		end
+		case.vu = c
+		for y, ligne in CHIFFRES[c] do
+			local n, depart = 0, 1
+			for _ = 1, 2 do
+				local a, b = ligne:find("#+", depart)
+				n += 1
+				etaler(case[y][n], (a or 1) - 1, y - 1, a and b - a + 1 or 0)
+				depart = (b or #ligne) + 1
+			end
+		end
+	end
+	local perdu = 0
+	function H.reveil(folie) -- `folie` : combien de temps il déraille (une surprise commence)
+		perdu = math.max(perdu, os.clock() + (folie or 0))
+		local presse, seconde, k = temps.TextColor3 ~= BLANC, tonumber(temps.Text:sub(-1)) or 0, 0
+		for c in temps.Text:gmatch("%d") do
+			k += 1
+			if cases[k] then
+				ecrire(cases[k], os.clock() < perdu and UI.secousses and tostring(math.random(0, 9)) or c)
+			end
+		end
+		for _, p in points do -- à la fin, les deux points battent
+			for _, r in p do
+				r[1].Visible, r[2].Visible = not presse or seconde % 2 == 0, not presse or seconde % 2 == 0
+			end
 		end
 	end
 	task.spawn(function()

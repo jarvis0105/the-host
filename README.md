@@ -128,7 +128,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([image](apercus/minuteur-mue-116.jpg)) : en haut au milieu, un vieux réveil à segments blanc cassé, jamais rouge, et « 3 survivants » en rouge (la seule phrase permise en partie) ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). **Aucune autre phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
+**HUD** ([image](apercus/minuteur-mue-116.jpg)) : en haut au milieu, le temps en gros pixels d'arcade blancs cernés de noir, jamais rouges, et « 3 survivants » en rouge (la seule phrase permise en partie) ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). **Aucune autre phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
 
 **Polices** ([images](apercus/polices-115.jpg), version 115) : gothique pour les grands titres (`UI.hante`), machine à écrire pour le nom du jeu, les panneaux et les bulles (`UI.MACHINE`), Oswald pour tout ce qui se clique, se compte ou se lit vite.
 
