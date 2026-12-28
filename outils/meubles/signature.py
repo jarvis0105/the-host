@@ -58,7 +58,7 @@ def autel(M): # la fin de la nef : trois marches, une table de pierre, une nappe
         for k in range(3):tour([(.2,0),(.2,.5+k*.28),(.05,.55+k*.28)],M['cire'],(s*(2.2+k*.5),1.0+k*.2,4.82),8)
 def placard(M): # la cachette des bureaux : un placard mural à deux portes persiennes, peint comme les murs, l'une mal fermée
     p,s,n=matiere('peint','bois',lin(84,79,60),lin(116,109,86),.6),matiere('peint_s','bois',lin(52,48,36),lin(78,72,54),.65),M['trou'];bloc(4.6,2.7,.4,s,(0,.1,0),arete=.03);bloc(4.7,2.8,8.5,n,(0,.12,.4),arete=0);bloc(4.9,3.0,.3,p,(0,.05,8.8),arete=.05)
-    bloc(4.8,.14,8.5,p,(0,1.5,.35),arete=.03);[bloc(.16,.08,8.2,s,(x,1.58,.45),arete=.02) for x in(-1.2,0,1.2)] # le dos : certains se voient de derrière
+    bloc(4.8,.3,8.5,p,(0,1.62,.35),arete=.03);[bloc(.16,.08,8.2,s,(x,1.8,.45),arete=.02) for x in(-1.2,0,1.2)] # le dos : certains se voient de derrière
     for k in(-1,1):bloc(.28,2.9,8.6,p,(k*2.32,.05,.3),arete=.04);bloc(.08,2.92,8.4,s,(k*2.47,.05,.4),arete=.02)
     for k in(-1,1):
         o0=len(A.O);[bloc(.22,.16,8.1,p,(k*(1.07+q*.93),-1.42,.55),arete=.03) for q in(-1,1)];[bloc(2.0,.16,h,p,(k*1.07,-1.42,z),arete=.03) for z,h in((.55,.5),(4.4,.3),(8.25,.4))]
