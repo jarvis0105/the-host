@@ -56,10 +56,29 @@ def autel(M): # la fin de la nef : trois marches, une table de pierre, une nappe
         for x,q,h in((.9,1.3,1.0),(1.6,2.0,.9)):tube([(s*x,1.55,z+q),(s*(x+.5),1.1,z+q+h)],[.09,.03],o,5)
     for s in(-1,1):
         for k in range(3):tour([(.2,0),(.2,.5+k*.28),(.05,.55+k*.28)],M['cire'],(s*(2.2+k*.5),1.0+k*.2,4.82),8)
-D_.D=D=dict(banc_eglise=512,comptoir=512,lampe_banquier=256,livres_pile=256,poste_bureau=512,chaise_bureau=256,plante=256,autel=512)
-BUT=dict(banc_eglise=520,comptoir=1100,lampe_banquier=420,livres_pile=620,poste_bureau=1200,chaise_bureau=640,plante=620,autel=1900)
+def placard(M): # la cachette des bureaux : un placard mural à deux portes persiennes, peint comme les murs, l'une mal fermée
+    p,s,n=matiere('peint','bois',lin(84,79,60),lin(116,109,86),.6),matiere('peint_s','bois',lin(52,48,36),lin(78,72,54),.65),M['trou'];bloc(4.6,2.7,.4,s,(0,.1,0),arete=.03);bloc(4.7,2.8,8.5,n,(0,.12,.4),arete=0);bloc(4.9,3.0,.3,p,(0,.05,8.8),arete=.05)
+    for k in(-1,1):bloc(.28,2.9,8.6,p,(k*2.32,.05,.3),arete=.04);bloc(.08,2.92,8.4,s,(k*2.47,.05,.4),arete=.02)
+    for k in(-1,1):
+        o0=len(A.O);[bloc(.22,.16,8.1,p,(k*(1.07+q*.93),-1.42,.55),arete=.03) for q in(-1,1)];[bloc(2.0,.16,h,p,(k*1.07,-1.42,z),arete=.03) for z,h in((.55,.5),(4.4,.3),(8.25,.4))]
+        for z0,nb in((1.12,13),(4.8,14)):
+            for j in range(nb):bloc(1.72,.05,.3,p,(k*1.07,-1.36,z0+j*.245),(32,0,0),0)
+        tour([(.03,0),(.1,.05),(.1,.12),(0,.16)],M['acier'],(k*.26,-1.5,4.5),8,(90,0,0))
+def onde(): # l'eau des bassins : une image qui se répète, posée par le jeu en deux couches qui glissent (Client). Une plaque de 8 sur 8 la transporte.
+    n=512;y,x=np.mgrid[0:n,0:n]*2*np.pi/n;g=np.random.default_rng(11);h=np.zeros((n,n))
+    for k in range(46):
+        a,b=g.integers(-9,10,2);f=np.hypot(a,b)
+        if f>1:h+=np.sin(a*x+b*y+g.uniform(0,6.3)+.8*np.sin(b*x-a*y))/f**.9
+    h/=h.std();c=np.exp(-np.abs(h)*5.5)*.8+np.exp(-np.abs(h-.9)*8)*.3;c=c[...,None];im=np.clip(np.array([12,26,28])*(1+.25*h[...,None])+c*np.array([128,172,168]),0,255).astype('uint8')
+    from PIL import Image;f='/tmp/onde.png';Image.fromarray(im).save(f);bpy.ops.wm.read_factory_settings(use_empty=True);bpy.ops.mesh.primitive_cube_add(size=1);o=bpy.context.object;o.scale=(8,8,.1);bpy.ops.object.transform_apply(scale=True)
+    for l in o.data.loops:v=o.data.vertices[l.vertex_index].co;o.data.uv_layers[0].data[l.index].uv=(v.x/8+.5,v.y/8+.5)
+    m=bpy.data.materials.new('Onde');m.use_nodes=True;t=m.node_tree;i=t.nodes.new('ShaderNodeTexImage');i.image=bpy.data.images.load(f);t.links.new(i.outputs[0],t.nodes['Principled BSDF'].inputs['Base Color']);o.data.materials.append(m);o.name=o.data.name='onde'
+    bpy.ops.export_scene.gltf(filepath=os.path.join(SORTIE,'detail','onde.glb'),export_format='GLB',export_yup=True,export_image_format='JPEG',export_jpeg_quality=92,export_animations=False);print('ONDE')
+D_.D=D=dict(banc_eglise=1024,comptoir=1024,lampe_banquier=512,livres_pile=512,poste_bureau=1024,chaise_bureau=512,plante=512,autel=1024,placard=1024,onde=512) # rien sous 512 : tout cela passe devant la caméra
+BUT=dict(banc_eglise=520,comptoir=1100,lampe_banquier=420,livres_pile=620,poste_bureau=1200,chaise_bureau=640,plante=620,autel=1900,placard=900)
 if __name__=='__main__':
     for n in sys.argv[1:]:
         if n=='lot':
             s=open(os.path.join(ICI,'decor.py'),encoding='utf-8').read();s=s[s.index('def lot():'):s.index("if __name__")].replace('dict(ossuaire=3600,lit_baldaquin=4500,van_corps=5000,plan_travail=3000,buffet=2600,gisant=2600,armure=5200)','BUT').replace('decor.json','signature.json').replace('decor.glb','signature.glb').replace("'D_'+n","'S_'+n");exec(s);lot()
-        else:A.TOUS[n]=lambda M:globals()[n](mats_(plus(M)));A.PETITS=(n,);A.cuire(n)
+        elif n=='onde':onde()
+        else:A.TOUS[n]=lambda M:globals()[n](mats_(plus(M)));A.PETITS=(n,) if D[n]<1024 else ();A.cuire(n)

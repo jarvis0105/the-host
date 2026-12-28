@@ -28,7 +28,7 @@ def poteau(M): # douze de haut : socle à panneaux, fût cannelé, bague, chapit
 def balustrade_bois(M): # une travée de 5,1 : le dessous à 0, la main courante à 3,1
     s,c=M['sombre'],M['sombre2'];bloc(5.1,.5,.24,s,(0,0,0),arete=.05,axe=0);bloc(5.1,.62,.26,c,(0,0,2.84),arete=.1,seg=2,axe=0);bloc(5.1,.4,.12,s,(0,0,2.72),arete=.02,axe=0)
     for k in range(8):tour([(.15,0),(.15,.3),(.07,.38),(.16,.8),(.17,1.0),(.07,1.5),(.09,1.65),(.06,1.72),(.12,1.85),(.12,2.5)],c,(-2.23+k*.637,0,.23),8)
-D_.D=D=dict(lambris_sombre=512,lambris_creme=512,canape_vert=1024,applique_abat=256,poteau=512,balustrade_bois=512)
+D_.D=D=dict(lambris_sombre=512,lambris_creme=512,canape_vert=1024,applique_abat=512,poteau=512,balustrade_bois=512)
 BUT=dict(applique_abat=900,poteau=1500,balustrade_bois=900,canape_vert=5000)
 PLAQUES=dict(papier_bleu=('papier_bleu',9.333,9.4,6),papier_bleu_linteau=('papier_bleu',8.2,3.4,6),enduit_creme=('enduit_creme',9.333,9.4,11),enduit_creme_linteau=('enduit_creme',8.2,3.4,11),tapis_rosace=('tapis_rosace',12,8,0))
 def surfaces():

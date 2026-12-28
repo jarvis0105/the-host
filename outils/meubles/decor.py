@@ -436,7 +436,7 @@ def couvert(M): # ce qu'on pose sur la grande table : le chemin, huit assiettes,
     tour([(.62,0),(.66,.05),(.3,.14),(.28,.2),(.8,.42),(.84,.46),(.76,.46),(.2,.26)],e,(0,0,.03),14)
     for q in range(7):sphere(.2,v if q%2 else M['rouille'],(math.cos(q*.9)*.4*(q>0),math.sin(q*.9)*.4*(q>0),.52+(.18 if q==0 else 0)),seg=7)
     for x,s in((-1.35,1),(1.5,-1)):tour([(.2,0),(.22,.05),(.22,.7),(.08,.95),(.08,1.25),(.1,1.27)],v,(x,s*.35,.03),9)
-D=dict(draps=512,paravent=512,rideau_bain=512,batterie=512,ratelier=1024,couvert=1024,casier=512,plan_travail=1024,chaise_bois=512,table=512,ilot=1024,bureau=1024,buffet=1024,lavabo=512,coffre_fort=512,poele=512,poste_ordi=1024,rampe_escalier=512,applique_bois=256,chevet=512,gueridon=512,ossuaire=1024,siege=1024,torche=256,lit_baldaquin=1024,gisant=1024,armure=1024,chevet_pierre=512,colonnette=512,candelabre=256,balustrade=512,arc=512,classeur=512,table_reunion=512,fontaine=512,van_corps=1024,van_peint=1024,van_battant=512)
+D=dict(draps=512,paravent=512,rideau_bain=512,batterie=512,ratelier=1024,couvert=1024,casier=512,plan_travail=1024,chaise_bois=1024,table=1024,ilot=1024,bureau=1024,buffet=1024,lavabo=512,coffre_fort=512,poele=512,poste_ordi=1024,rampe_escalier=512,applique_bois=512,chevet=512,gueridon=512,ossuaire=1024,siege=1024,torche=512,lit_baldaquin=1024,gisant=1024,armure=1024,chevet_pierre=512,colonnette=512,candelabre=512,balustrade=512,arc=512,classeur=512,table_reunion=512,fontaine=512,van_corps=1024,van_peint=1024,van_battant=512)
 def cuire(n):
     A.TOUS[n]=lambda M:globals()[n](plus(M));A.PETITS=(n,) if D[n]<1024 else ();A.cuire(n)
 def lot():
