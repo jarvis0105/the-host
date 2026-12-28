@@ -105,6 +105,8 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir : papier rayé ou enduit, boiseries, poteaux tournés. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : presque vierges (version 80), des murs, des néons, des cachettes, des tiroirs et le butin. Ne pas les remeubler. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
+**Façades et rue** ([images](apercus/facades-103.jpg), version 103) : le manoir en brique sombre, portique à fronton et grille de fer sur un chemin de terre ; le château en moellons, portail d'ogive, contreforts et braseros sur des pavés. Posées par `LIEUX.parvis` (`Partie.luau`) ; lot `outils/meubles/facades.py`, envoi « facades », numéro dans `Facades3D`. À 0, les anciennes façades.
+
 **Cours et sous-sols** ([images](apercus/lieux-71.jpg)) : seize objets dans `modeles/dehors/dehors.glb`, faits par `outils/meubles/dehors.py`, placés par `COUR` et `CAVES` dans `Salon.luau`. Même envoi, avec « dehors », numéro dans `Dehors3D`.
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
