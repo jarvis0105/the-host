@@ -159,6 +159,9 @@ do
 	end
 	function UI.dire(qui, cle, ou, j)
 		local nom, b = bandeDe(qui, j)
+		if qui == "copain" and b and not b[cle] then -- cette voix-là ne sait pas le dire : c'est l'autre qu'on entend
+			nom, b = bandeDe(qui, { UserId = (j or joueur).UserId + 1 })
+		end
 		local liste, t = b and b[cle], os.clock()
 		if not liste or b.id == 0 or t < (muet[nom] or 0) or UI.captureA and t - UI.captureA < 4 then
 			return 0

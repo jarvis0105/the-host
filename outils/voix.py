@@ -144,7 +144,7 @@ def libre(voix, langue, textes):  # Kokoro (licence Apache), sur place et sans q
 def prises(voix, jeu, langue, textes):  # huit répliques par demande : la synthèse est comptée à la demande. Ce qui a été mal dit est redemandé
     faites = {}
     if voix == "libre": return libre(jeu, langue, textes)
-    for tour in range(1 if os.environ.get("PARTIEL") else 8):  # PARTIEL=1 : avec ce qu'on a déjà, sans rien redemander
+    for tour in range(8):  # PARTIEL=1 : avec ce qu'on a déjà, sans rien redemander
         reste = [t for t in dict.fromkeys(textes) if t not in faites]
         pas = 8 if tour == 0 else 3  # la première fois par huit ; ce qui manque, par trois
         for i in range(0, len(reste), pas):
