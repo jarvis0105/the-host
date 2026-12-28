@@ -54,11 +54,11 @@ def niveau(l,infos,sol,lieu,plan,titre):
     for q in ph:
         x,y,z=q['p']
         if not(sol-1<y-4<haut-2): continue
-        a,b=pt(x,min(z,64));d.polygon([(a,b)]+[(a+math.cos(q['a']+t)*62,b+math.sin(q['a']+t)*62) for t in(-.5,-.25,0,.25,.5)],fill=(214,66,58))
+        a,b=pt(x,max(-124,min(z,64)));d.polygon([(a,b)]+[(a+math.cos(q['a']+t)*62,b+math.sin(q['a']+t)*62) for t in(-.5,-.25,0,.25,.5)],fill=(214,66,58))
     for q in ph:
         x,y,z=q['p']
         if not(sol-1<y-4<haut-2): continue
-        a,b=pt(x,min(z,64));d.ellipse((a-24,b-24,a+24,b+24),fill=(214,66,58),outline=(255,255,255),width=4);d.text((a,b),str(q['n']),font=F(28,1),fill=(255,255,255),anchor='mm')
+        a,b=pt(x,max(-124,min(z,64)));d.ellipse((a-24,b-24,a+24,b+24),fill=(214,66,58),outline=(255,255,255),width=4);d.text((a,b),str(q['n']),font=F(28,1),fill=(255,255,255),anchor='mm')
     if ph:
         im=im.crop((int((-54-X0)*E),0,int((54-X0)*E),im.height)) if cave else im;ImageDraw.Draw(im).text((24,20),titre,font=F(40,1),fill=AMBRE)
         return im.resize((im.width//2,im.height//2),Image.LANCZOS)

@@ -207,6 +207,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 - Le seul avantage du VIP est « Pièces gagnées x2, pour toujours ».
 
 ## Reste à faire
+0. **Vu sur les [photos de chaque salle](apercus/salles-sejour.jpg)** (`apercus/salles-<plan>.jpg`, 28 décembre 2026), pas encore corrigé : pancarte « PENSION POUR RATONS » et cages au sous-sol des trois lieux ; étages presque vides ; serre et pick-up identiques partout, même aux Backrooms ; sous-sol des Backrooms identique dans les trois versions.
 1. **Choisir le nom** (il ne dit plus vrai depuis l'étape 84), vérifier qu'il est libre sur Roblox, puis refaire l'icône, les miniatures et le titre.
 2. **Jouer dix minutes dans Roblox**, dans l'ordre de la liste ci-dessus. Corriger ça avant toute nouveauté.
 3. **Jouer à 3 ou 4 vraies personnes**, puis équilibrer avec `Config.luau`.

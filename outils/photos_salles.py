@@ -24,7 +24,7 @@ def choisir(x,z,rx,rz,sol,h=5.4):
     mieux=None
     for _ in range(90):
         p=(x+rnd.uniform(-rx,rx),sol+h,z+rnd.uniform(-rz,rz));b=tir(p,(0,-1,0),20)
-        if abs(b[0]-h)>.9 or min(tir(p,(math.cos(a),0,math.sin(a)),30)[0] for a in[k*math.pi/4 for k in range(8)])<1.6:continue
+        if not(-3.4 if sol<0 and LIEU=='backrooms' else -.9)<b[0]-h<.9 or min(tir(p,(math.cos(a),0,math.sin(a)),30)[0] for a in[k*math.pi/4 for k in range(8)])<1.6:continue
         for k in range(12):
             a=k*math.pi/6;n=set();s=0;bas=0;pres=0
             for i in range(-4,5):
@@ -40,7 +40,7 @@ CENTRE={'nef':'La nef','cloitre':'Le cloître','colonnes':'Les colonnes'}.get(pl
 V=[]
 for j,z in enumerate((35,-7,-49,-91)):
     for i,x in enumerate((-42,0,42)):
-        g=genre(x,z,20,1)
+        g=genre(x,z,20,1);g={'Buanderie':"Salle d'armes"}.get(g,g) if LIEU=='chateau' else g
         if LIEU=='backrooms':nom={'dedale':'Bureaux','bassins':'Bassins','hotel':'Hôtel'}[plan]+', '+OE[i]+' '+RG[3-j]
         elif i==1:nom="L'entrée" if j==0 else CENTRE+(' '+RG[3-j] if j<3 else ', fond')
         elif plan=='bibliotheque' and i==2 and not g:nom='Rayonnages'
@@ -51,14 +51,23 @@ A=LIEU=='backrooms'
 V+=[('Annexe ouest' if A else 'La serre',-75,-91,8,17,1),('Annexe est' if A else 'Le garage',75,-91,8,17,1),('Le parking' if A else 'Le cimetière' if LIEU=='chateau' else 'Le jardin',0,-119,46,6,0)]
 if not A:
     V+=[('Étage : galerie',-20,24,38,8,14.2),('Étage : couloir',0,-49,3,55,14.2)]+[('Étage : '+(genre(x,z,20,14) or 'pièce').lower(),x,z,17,17,14.2) for x,z in((-26,-7),(26,-7),(26,-49),(-26,-91),(26,-91))]
-V+=[('Sous-sol, ouest',-17,-14,17,17,-11),('Sous-sol, est',25,-14,17,17,-11),('Sous-sol, réserve',20,-52,12,14,-11),('Sous-sol, tunnel',0,-95,2.5,30,-11)]
+V+=[('Sous-sol, ouest',-17,-14,17,17,-11),('Sous-sol, est',25,-14,17,17,-11),*([] if A else [('Sous-sol, réserve',20,-52,12,14,-11)]),('Sous-sol, tunnel',0,-95,2.5,30,-11)]
 sortie=[]
-def photo(nom,p,vise):
-    n=len(sortie)+1;A_=R3@mu.Vector(p);B_=R3@mu.Vector(vise);cam.location=A_;cam.rotation_euler=(B_-A_).to_track_quat('-Z','Y').to_euler()
+bpy.ops.mesh.primitive_plane_add(size=1600,location=(0,0,-.05));terrain=bpy.context.object;terrain.data.materials.append(mat((.11,.12,.1),False,'Grass')) # le terrain de Roblox, absent de l'export
+def photo(nom,p,vise,n=None):
+    n=n or len(sortie)+1;A_=R3@mu.Vector(p);B_=R3@mu.Vector(vise);cam.location=A_;cam.rotation_euler=(B_-A_).to_track_quat('-Z','Y').to_euler()
+    terrain.hide_render=LIEU=='backrooms' or nom not in('La façade','Le jardin','Le cimetière')
     if torche:torche.location=A_;torche.rotation_euler=cam.rotation_euler
-    S.render.filepath=os.path.join(D,'ecrans','salles_%s_%d.jpg'%(plan,n));bpy.ops.render.render(write_still=True);sortie.append(dict(n=n,nom=nom,p=p,a=math.atan2(vise[2]-p[2],vise[0]-p[0])));json.dump(sortie,open('photos_%s.json'%plan,'w'));print('PHOTO',plan,n,nom,flush=True)
-if not A:photo('La façade',(-14,7,102),(1,13,57))
+    S.render.filepath=os.path.join(D,'ecrans','salles_%s_%d.jpg'%(plan,n));bpy.ops.render.render(write_still=True);q=dict(n=n,nom=nom,p=p,a=math.atan2(vise[2]-p[2],vise[0]-p[0]));sortie[n-1:n]=[q];json.dump(sortie,open('photos_%s.json'%plan,'w'));print('PHOTO',plan,n,nom,flush=True)
+DEHORS_=((12,8,-133),(-14,7,-108)) # la cour : un point fixe
+R_=os.environ.get('REPRISE') # REPRISE=1 : la cour et le sous-sol des Backrooms seulement
+if R_:
+    sortie=json.load(open('photos_%s.json'%plan));k=[q['n'] for q in sortie if q['nom'] in('Le parking','Le cimetière','Le jardin')][0]
+    if A:sortie=sortie[:k]
+    photo(sortie[k-1]['nom'],*DEHORS_,k);V=[v for v in V if A and v[5]<0]
+elif not A:photo('La façade',(-14,7,102),(1,13,57))
 for nom,x,z,rx,rz,sol in V[:int(os.environ.get('ESSAI','99'))]:
+    if nom in('Le parking','Le cimetière','Le jardin'):photo(nom,*DEHORS_);continue
     m=choisir(x,z,rx,rz,sol)
     if not m:print('sans place',plan,nom,flush=True);continue
     p,a=m[1],m[2];photo(nom,p,(p[0]+math.cos(a)*20,p[1]-1.6,p[2]+math.sin(a)*20))
