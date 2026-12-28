@@ -1829,7 +1829,7 @@ task.spawn(function()
 			elseif not table.find(l, cible) then -- il est pris : au suivant
 				regarder(l[1])
 			end
-		elseif enCours and not dejaVu and not enPartie() and joueur:GetAttribute("Statut") == "attrape" and l[1] and not joueur:GetAttribute("Film") then
+		elseif enCours and not dejaVu and not enPartie() and joueur:GetAttribute("Statut") == "attrape" and l[1] and not UI.dernier() and not joueur:GetAttribute("Film") then
 			dejaVu = true
 			joueur:SetAttribute("Regarde", true)
 		end

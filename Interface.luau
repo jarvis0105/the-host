@@ -511,6 +511,15 @@ function UI.passer(encore, action)
 		end
 	end)
 end
+function UI.dernier() -- plus aucun autre vrai voleur en jeu : la partie finit avec moi, il n'y a personne à regarder
+	for _, j in Players:GetPlayers() do
+		local s = j:GetAttribute("Statut")
+		if j ~= Players.LocalPlayer and j:GetAttribute("Role") == "intrus" and (s == "actif" or s == "choix" or s == "aterre") then
+			return false
+		end
+	end
+	return true
+end
 -- Éliminé mais utile : un bouton pour faire claquer un placard, au-dessus de la barre « Regarder la partie ».
 function UI.fantome(barre, action, suivant)
 	local joueur, tableau = Players.LocalPlayer, game:GetService("ReplicatedStorage"):WaitForChild("PartieEnCours")

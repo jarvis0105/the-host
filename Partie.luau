@@ -848,6 +848,11 @@ function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 			local q = decor(taille.X, taille.Y, taille.Z, 0, 0, 0, teinte, matiere)
 			q.CFrame = cf * CFrame.new(x, y, z) * A(0, 0, tourne and math.pi / 4 or 0)
 		end
+		if LIEUX.facades then -- une vraie fenêtre viendra se poser là (LIEUX.parvis)
+			local q = decor(l, h, 0.3, 0, 0, 0, couleur, M.Glass, nil, "Ogive")
+			q.CFrame = cf * CFrame.new(0, h / 2, 0.3)
+			return
+		end
 		local pointe = l * 0.707
 		p(V(l + 1, h + 0.8, 0.5), 0, h / 2, 0.1, SOMBRE, M.Slate)
 		p(V(pointe + 0.8, pointe + 0.8, 0.5), 0, h + 0.1, 0.1, SOMBRE, M.Slate, true)
@@ -889,7 +894,7 @@ function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 			ogive(CFrame.new(x, 16.4, Z), 2.2, 4, vitrail())
 			ogive(CFrame.new(x, 16.4, -Z) * A(0, math.pi, 0), 2.2, 4, vitrail())
 		end
-		for k = 0, 3 do
+		for k = 0, LIEUX.facades and -1 or 3 do
 			bloc(1.8, 19, 2.2, s * (16 + k * 8), 0, Z + 1, pierre(0.4), M.Cobblestone)
 			bloc(1.8, 2.4, 1.4, s * (16 + k * 8), 18.4, Z + 0.7, SOMBRE, M.Slate, A(-0.5, 0, 0))
 		end
@@ -922,12 +927,14 @@ function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 		local q = rond(d, ep, 0, 0, 0, couleur, matiere)
 		q.CFrame, q.CanCollide = CFrame.new(0, 43.4, z) * A(0, math.pi / 2, 0), false
 	end
+	if not LIEUX.facades then
 	disque(11.4, 0.8, 45.2, SOMBRE, M.Slate) -- la rosace
 	disque(9.8, 0.6, 45.5, C(150, 30, 46), M.Neon)
 	disque(5.4, 0.6, 45.6, C(48, 66, 150), M.Neon)
 	disque(2, 0.7, 45.7, C(214, 158, 58), M.Neon)
 	for k = 0, 3 do
 		decor(0.3, 9.8, 0.3, 0, 38.5, 45.95, FER, M.Metal, A(0, 0, k * math.pi / 4))
+	end
 	end
 	-- Le châtelet : deux tours, une herse relevée, un passage voûté jusqu'à la porte.
 	for _, s in { -1, 1 } do
@@ -983,6 +990,174 @@ function LIEUX.remparts(o, PIERRE, SOMBRE, VITRAUX, rng)
 		end
 	end
 	return B
+end
+-- Ce qu'on voit en arrivant : la façade, la grille, la rue. Bâti après l'agrandissement, donc aux vraies mesures ; `poser(nom, pied, échelle, parent)`, l'avant vers +Z.
+-- Rien de fantaisiste ici (demande du créateur, 28 décembre 2026) : ni enseigne, ni buis taillés, ni fleurs, ni bannières, ni vitraux fluo.
+function LIEUX.parvis(maison, id, o, poser)
+	if not LIEUX.facades then
+		return
+	end
+	local C, V, M, A = Color3.fromRGB, Vector3.new, Enum.Material, CFrame.Angles
+	local d, manoir, rng = maison.dossier, id == "manoir", Random.new(5)
+	local function pose(nom, cf, e)
+		local p = poser(nom, cf, e or V(1, 1, 1), d)
+		if p then
+			p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, p.Size.Magnitude > 9
+		end
+		return p
+	end
+	local function bloc(l, h, p, x, y, z, couleur, matiere) -- y : le bas
+		local q = o.bloc(d, V(l, h, p), V(x, y + h / 2, z), couleur, matiere, "Parvis")
+		q.CastShadow = false
+		return q
+	end
+	local function borne(l, h, p, x, y, z) -- invisible : on ne traverse pas une grille
+		bloc(l, h, p, x, y, z, C(60, 60, 60), M.Concrete).Transparency = 1
+	end
+	local function pan(nom, x1, x2, y1, y2, z) -- un pan de mur face à la rue, en carreaux de douze
+		local nx, ny = math.max(1, math.round((x2 - x1) / 12)), math.max(1, math.round((y2 - y1) / 12))
+		local l, h = (x2 - x1) / nx, (y2 - y1) / ny
+		for i = 1, nx do
+			for j = 1, ny do
+				pose(nom, CFrame.new(x1 + (i - 0.5) * l, y1 + (j - 1) * h, z), V(l / 12, h / 12, 1)).CastShadow = false
+			end
+		end
+	end
+	-- 1. Le jardin de lotissement s'en va ; il revient avec la maison suivante.
+	local PARTENT = { Haie = true, Massif = true, Lierre = true, Citrouille = true, Pilier = true, Boule = true, Grille = true, Marquage = true, BoiteAuxLettres = true, Reverbere = true, Panneau = true, Allee = true, Trottoir = true, Nain = true, WedgePart = true }
+	for _, q in workspace.Decor:GetChildren() do
+		if q:IsA("BasePart") and q.Position.Z > 56 and q.Position.Z < 107 and (PARTENT[q.Name] or q.Name == "Rue" and q.Size.X < 100 or q.Name == "Deco") then
+			table.insert(retires, q)
+			q.Parent = nil
+		end
+	end
+	-- 2. La rue : un chemin de terre au manoir, des pavés au château.
+	local SOL, TERRE = manoir and C(58, 47, 38) or C(66, 65, 72), manoir and M.Ground or M.Cobblestone
+	bloc(442, 0.3, 22, 0, 0.32, 88, SOL, TERRE)
+	bloc(9.5, 0.24, 7.4, 0, 0.06, 73.6, SOL:Lerp(C(120, 112, 102), 0.25), manoir and M.Pebble or M.Cobblestone)
+	if manoir then
+		for _, s in { -1, 1 } do -- deux ornières
+			bloc(442, 0.06, 2.2, 0, 0.6, 88 + s * 3.2, SOL:Lerp(Color3.new(), 0.35), M.Mud).CanCollide = false
+		end
+	end
+	-- 3. La clôture, de part et d'autre du portail ; la voiture garde sa place à l'est.
+	for _, q in { { -87, -12.8 }, { 12.8, 63 }, { 78, 86 } } do
+		local n = math.round((q[2] - q[1]) / 8)
+		local l = (q[2] - q[1]) / n
+		for k = 1, n do
+			local x = q[1] + (k - 0.5) * l
+			if manoir then
+				pose("grille_fer", CFrame.new(x, 0, 74.6), V(l / 8, 1, 1))
+			else
+				pose("creneau", CFrame.new(x, 1.6, 74.6), V(l / 8, 1, 1))
+				pose("creneau", CFrame.new(x, 1.6, 74.6) * A(0, math.pi, 0), V(l / 8, 1, 1))
+				bloc(l, 2, 1.4, x, 0, 74.6, C(84, 84, 92), M.Cobblestone)
+			end
+		end
+		borne(q[2] - q[1], 9, 1.6, (q[1] + q[2]) / 2, 0, 74.6)
+	end
+	for _, s in { -1, 1 } do
+		pose("pilier_portail", CFrame.new(s * 10.7, 0, 74.6))
+		borne(4, 12, 4, s * 10.7, 0, 74.6)
+		pose("vantail", CFrame.new(s * 8.3, 0.1, 74.2) * A(0, math.rad(90 - s * -14), 0))
+	end
+	-- 4. Les fenêtres : presque toutes éteintes. Une seule sur cinq garde une lueur.
+	local function fenetre(nom, cf, l, h, lueur)
+		local e = nom == "fen_haute" and V(l / 3.5, h / 6.8, 1) or V((l + 0.8) / 3.8, (h + 2.4) / 8.6, 1)
+		pose(nom, cf * CFrame.new(0, nom == "fen_haute" and -0.75 * e.Y or -0.6 * e.Y, 0), e)
+		if lueur then
+			local v = bloc(l * 0.98, h * 0.98, 0.06, 0, 0, 0, C(148, 88, 38), M.Neon)
+			v.CFrame, v.CanCollide = cf * CFrame.new(0, h / 2, -0.02), false
+		end
+	end
+	local baies = {}
+	for _, p in d:GetChildren() do
+		if p:IsA("BasePart") and (p.Name == "Croisee" and p.Material == M.Neon or p.Name == "Ogive") then
+			table.insert(baies, { p.CFrame, p.Size })
+		end
+	end
+	for _, p in d:GetChildren() do
+		local q = p:IsA("BasePart") and p.Position
+		if q and (p.Name == "Croisee" or p.Name == "Ogive" or p.Name == "OeilDeBoeuf" or q.Z > 57.2 and q.Z < 76 and (p.Name == "BowWindow" or p.Name == "VitreBow" or p.Name == "Croisillon" or p.Name == "ToitBow" or p.Name == "Volet" or p.Name == "Vitre" or p.Name == "Deco" and p.Material == M.WoodPlanks or p.Name == "Feuille" or p.Name == "Fleurs" or p.Name == "Pot"
+			or p.Name == "Chaise" or manoir and (p.Name == "ToitPorche" or p.Name == "Poteau" or p.Name == "Rambarde" or p.Name == "Barreau") or p.Name == "Manoir" and math.abs(q.X) < 3 and q.Y > 38)
+			or p.Name == "Rempart" and p.Material == M.Fabric or p.Name == "Rempart" and p.Material == M.Metal and q.Z > 67.4 and q.Y > 13 and q.Y < 15 or not manoir and p.Name == "Rempart" and q.Z > 57 and q.Z < 59.5 and q.Y > 25 and q.Y < 31.5 and math.abs(q.X) < 62) then
+			p:Destroy()
+		end
+	end
+	for k, b in baies do
+		local pied = b[1] * CFrame.new(0, -b[2].Y / 2, -0.1)
+		if pied.Z > 56 and pied.Z < 57.5 then
+			pied += V(0, 0, 57.42 - pied.Z) -- devant les carreaux du mur
+		end
+		if not (manoir and pied.Position.Z > 62 and pied.Position.Y < 24 and math.abs(pied.Position.X) < 15) then -- là, le fronton
+			fenetre(manoir and "fen_haute" or "fen_ogive", pied, b[2].X, b[2].Y, k % 5 == 2)
+		end
+	end
+	if manoir then -- 5. Le manoir : de la brique sombre, des chaînages de pierre, un portique
+		local BRIQUE, PIERRE, ARDOISE = C(74, 47, 41), C(104, 96, 86), C(40, 40, 46)
+		for _, p in d:GetChildren() do
+			local q = p:IsA("BasePart") and p.Position
+			if q and p.Name ~= "Sculpte" and (math.abs(q.X) > 63.2 or q.Z > 56.6 or q.Z < -112.6 or q.Y > 24.9) and q.Y > 0 and q.Z < 76 then
+				if (p.Name == "Mur" or p.Name == "Manoir" or p.Name == "Tour" or p.Name == "Toit") and p.Material == M.WoodPlanks then
+					p.Color, p.Material = BRIQUE, M.Brick
+				elseif (p.Name == "Manoir" or p.Name == "Tour" or p.Name == "Rive") and p.Material == M.Wood then
+					p.Color, p.Material = PIERRE, M.Limestone
+				elseif p.Name == "Toit" or p.Material == M.Slate and q.Y > 24 then
+					p.Color, p.Material = ARDOISE, M.Slate
+				elseif p.Name == "Porche" or p.Name == "Marche" then
+					p.Color, p.Material = PIERRE:Lerp(C(60, 58, 56), 0.3), M.Slate
+				end
+			end
+		end
+		for _, s in { -1, 1 } do
+			local a, b = s > 0 and 4.2 or -62.6, s > 0 and 62.6 or -4.2
+			pan("brique", a, b, 0, 13.4, 57.3)
+			pan("brique", s > 0 and 22 or -62.6, s > 0 and 62.6 or -22, 14, 25, 57.3)
+			pan("brique", s * 69 - 5.4, s * 69 + 5.4, 14.2, 25, 64.06)
+			pan("brique", s * 69 - 5.4, s * 69 + 5.4, 25.8, 39.4, 64.06)
+			pan("brique", s * 69 - 5.4, s * 69 + 5.4, 5, 13.4, 64.06)
+			for _, x in { 30, 42, 54 } do
+				fenetre("fen_haute", CFrame.new(s * x, 3.2, 57.42), 3.5, 6.8, s * x == 42)
+			end
+			for _, x in { 8, 20 } do
+				pose("colonne_portique", CFrame.new(s * x, 1, 65), V(1, 0.98, 1))
+				borne(2, 12, 2, s * x, 1, 65)
+			end
+		end
+		pan("brique", -4.2, 4.2, 9.6, 13.4, 57.3)
+		pan("brique", -21, 21, 14.1, 24.7, 62.86)
+		pan("brique", -21, 21, 25.8, 35.3, 62.86)
+		bloc(43, 0.9, 9, 0, 13.7, 61.6, PIERRE, M.Limestone)
+		pose("fronton", CFrame.new(0, 14.4, 65.2), V(0.92, 0.94, 1))
+		pose("rosace", CFrame.new(0, 41.4, 64.4), V(0.56, 0.56, 1))
+	else -- 6. Le château : un portail d'ogive sous le donjon, des contreforts, des braseros
+		for _, s in { -1, 1 } do
+			pan("moellon", s > 0 and 25 or -62.4, s > 0 and 62.4 or -25, 0, 25.2, 57.24)
+			for _, x in { 23.6, 36, 48, 60.6 } do
+				pose("contrefort", CFrame.new(s * x, 0, 57.3), V(1, 1.02, 0.8))
+			end
+			borne(3.4, 14, 3.2, s * 6.6, 0, 68.4)
+			local feu = CFrame.new(s * 7.4, 0.3, 77.4)
+			pose("brasero", feu)
+			borne(2.4, 4, 2.4, s * 7.4, 0, 77.4)
+			local flamme = bloc(0.7, 0.8, 0.7, s * 7.4, 4.8, 77.4, C(255, 140, 50), M.Neon)
+			local feu_ = Instance.new("Fire")
+			feu_.Size, feu_.Heat, feu_.Color, feu_.SecondaryColor, feu_.Parent = 4, 7, C(255, 136, 52), C(120, 30, 16), flamme
+			flamme.CFrame, flamme.CanCollide, flamme.Name = flamme.CFrame * A(0, 0.7, 0), false, "Flamme"
+			table.insert(maison.lampes, { part = flamme, lumiere = o.lumiere(flamme, 30, 1.6, C(255, 140, 64)) })
+		end
+		pan("moellon", -21.8, 21.8, 26.6, 54.2, 45.06)
+		for _, p in d:GetChildren() do
+			if p.Name == "Porche" or p.Name == "Marche" and p.Position.Z > 57 then
+				p.Color, p.Material = C(84, 84, 92), M.Slate
+			end
+		end
+		for k = 0, 15 do
+			pose("creneau", CFrame.new(-60 + k * 8, 25.8, 57.6))
+		end
+		pose("portail_ogive", CFrame.new(0, 0, 68.6))
+		pose("rosace", CFrame.new(0, 42.6, 45.5), V(1.1, 1.1, 1))
+	end
 end
 function LIEUX.backrooms(maison, piece, est, o, rng) -- le même papier peint partout, une moquette humide, des néons ; plus une seule fenêtre
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
@@ -1552,6 +1727,7 @@ return function(o)
 		return a and { a.son[1], a.son[3] } or chasseur().cri
 	end
 	function P.decorer(id, maison, meteo) -- sans maison, seulement le sol
+		LIEUX.facades = P.plans and P.plans.sculpte("fen_ogive") ~= nil
 		if maison and P.plans then
 			P.plans.agencer(maison, id, o)
 		end
@@ -1608,6 +1784,9 @@ return function(o)
 			end
 			if P.plans then
 				P.plans.garnir(maison, id, o)
+				if id ~= "backrooms" then
+					LIEUX.parvis(maison, id, o, P.plans.poser)
+				end
 			end
 		end
 	end

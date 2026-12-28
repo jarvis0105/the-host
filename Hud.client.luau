@@ -812,7 +812,7 @@ do
 		UI.touche(b, "R", UDim2.new(1, -40, 0.5, -3), nil, 32)
 		local n = joueur:GetAttribute("Reserve") or 1
 		local compte = UI.graver(UI.texte(droite, "", UDim2.fromOffset(520, 26), UDim2.fromOffset(0, 438), 22), 1.6)
-		local x = UI.bouton(droite, "Continuer en fantôme", UI.V.GRIS, UDim2.fromOffset(300, 54), UDim2.fromOffset(110, 490), function()
+		local x, suite_ = UI.bouton(droite, UI.dernier() and "Aller au lobby" or "Continuer en fantôme", UI.V.GRIS, UDim2.fromOffset(300, 54), UDim2.fromOffset(110, 490), function()
 			repondre("fantome")
 		end)
 		UI.touche(x, "X", UDim2.new(1, -26, 0.5, -2), nil, 24)
@@ -834,6 +834,10 @@ do
 				heure.Text = string.format("%d:%02d", reste // 60, reste % 60)
 				barre.Size = UDim2.fromScale(math.clamp(t / CONFIG.TempsMort, 0, 1), 1)
 				compte.Text = "Encore " .. math.ceil(t) .. " s, " .. n .. (n > 1 and " réanimations en réserve" or " réanimation en réserve")
+				local voulu = UI.dernier() and "Aller au lobby" or "Continuer en fantôme" -- il change si le dernier copain tombe entre-temps
+				if UI.lu(suite_) ~= voulu then
+					suite_.Text = voulu
+				end
 				compte.TextColor3 = t <= 3 and P.ROUGE or P.TEXTE
 				task.wait(0.05)
 			end

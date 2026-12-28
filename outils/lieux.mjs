@@ -13,3 +13,4 @@ for _, p in mz.dossier:GetDescendants() do if p.Name == "Porte" and p:IsA("BaseP
 `:""}`;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);
 const o=M.exporter(M.workspace.FindFirstChild("Maison"),"lieu_"+(process.env.PLAN||id)+".json");console.log(id,o.length,o.filter(x=>x.l).length);
+if(process.env.DEHORS){const q=M.exporter(M.workspace.FindFirstChild("Decor"),"decor_x.json").filter(x=>x.p[2]<107&&x.p[2]>40);fs.rmSync("decor_x.json");fs.writeFileSync("dehors_"+(process.env.PLAN||id)+".json",JSON.stringify([...o,...q]))} // DEHORS=1 : la maison et la rue ensemble

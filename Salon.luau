@@ -2194,6 +2194,7 @@ return function(o)
 		p.Parent = parent
 		return p
 	end
+	S.poser = poserPiece -- pour les façades (Partie.luau, LIEUX.parvis)
 	local BOUGIES = {} -- la mèche de chaque bougie du lustre, relevée sur le modèle
 	for _, q in string.split("-2.58,1.66,2.61 2.53,1.67,-2.57 2.56,1.72,2.55 -0.9,1.72,3.46 3.52,1.81,-0.93 -2.59,1.88,-2.56 0.95,1.93,3.5 -0.95,1.98,-3.53 -3.55,2.11,0.98 3.52,2.15,0.99 0.97,2.16,-3.56 -3.5,2.16,-0.95 -1.02,3.64,-1.83 -2.08,3.84,0 1.06,3.86,-1.86 2.1,4.09,-0.01 -1.13,4.1,1.83 1.03,4.11,1.77", " ") do
 		local c = string.split(q, ",")
@@ -2613,6 +2614,7 @@ return function(o)
 		lire(CONFIG.Manoir3D, PROPS, "Manoir")
 		lire(CONFIG.Chateau3D, PROPS, "Château")
 		lire(CONFIG.Piece3D, PROPS, "Pièces")
+		lire(CONFIG.Facades3D, PROPS, "Façades")
 		propsPrets = true
 		for _, f in enAttente do
 			f()
