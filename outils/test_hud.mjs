@@ -12,7 +12,7 @@ const T=(k,v)=>g.tableau.SetAttribute(k,v),A=(k,v)=>j.SetAttribute(k,v),n=()=>M.
 for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.PreferredInput[mode]??E.PreferredInput.t?.[mode];
  // raton
  M.hooks.joueurs=[j,...joueurs];joueurs.forEach(o=>{o.SetAttribute("Statut","actif");o.SetAttribute("Vie",4)});
- for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Argent",0);T("Libres",3);T("Alarme",undefined);T("EnManche",true);T("Lache",n()+6);T("Reste",200);pas();for(const x of["chasse","Partie en cours"]){veut("HudRaton",x,false);veut("Hud",x,false)}veut("Hud","•••");T("Lache",n()-1);pas();
+ for(const[k,v]of[["Role","intrus"],["Statut","actif"],["Classe","Carry"],["Vie",4],["EnPartie",true]])A(k,v);T("Argent",0);T("Libres",3);T("Alarme",undefined);T("EnManche",true);T("Lache",n()+6);T("Reste",200);pas();for(const x of["chasse","Partie en cours"]){veut("HudRaton",x,false);veut("Hud",x,false)}veut("Hud","3 survivants");T("Lache",n()-1);pas();
  veut("Hud","03:20");A("Poche",0);A("Poche",68);ev.tirer("piece",9,"Billets");ev.tirer("piece",22,"Montre");pas();veut("HudRaton","68");for(const x of["Mets ton butin","Premiers pas","Endurance","%","Camionnette"]){veut("Hud",x,false);veut("HudRaton",x,false)}
  A("Endurance",40);pas();veut("HudRaton","40",false);A("Poche",34);pas();veut("HudRaton","34");T("Alarme",true);pas();veut("Hud","Reste en vie",false);T("Alarme",undefined);pas();
  // caché : l'air s'épuise
@@ -27,7 +27,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  for(const[k,v]of[["Marteau",true],["Projectile",true],["Marteau",undefined],["Projectile",undefined],["Recharge1",n()+5]]){A(k,v);pas()}
  // fin, place, puis cerf
  A("EnPartie",false);A("Vie",1);A("Statut","actif");pas();for(const k of["Vie","Poche","Statut","Recharge1","Classe"])A(k,undefined);pas();T("Argent",0);
- joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+10);A("EnPartie",true);pas();for(const x of["Tu les laisses","Flair","Piège","Charge","Le cerf"])veut("HudCerf",x,false);veut("Hud","Attrape",false);veut("Hud","•••");
+ joueurs.forEach(o=>o.SetAttribute("Statut","actif"));A("Role","proprio");A("Reveil",n()+10);A("EnPartie",true);pas();for(const x of["Tu les laisses","Flair","Piège","Charge","Le cerf"])veut("HudCerf",x,false);veut("Hud","Attrape",false);veut("Hud","3 survivants");
  A("Reveil",n()-20);pas();
  for(const p of[1,2,3,0]){A("Proximite",p);pas();for(const m of["COUCOU","Un raton est proche"])veut("HudCerf",m,false)}A("Bruit",1);ev.tirer("leurre",new M.V(0,4,-60));pas();t+=5;pas();
  joueurs[0].SetAttribute("Statut","aterre");joueurs[0].SetAttribute("DeboutA",n()+9);joueurs[1].SetAttribute("Statut","choix");pas();joueurs[1].SetAttribute("Statut","actif");joueurs[2].SetAttribute("Statut","attrape");pas();for(const o of joueurs)veut("HudCerf",o.pr.DisplayName,false);
