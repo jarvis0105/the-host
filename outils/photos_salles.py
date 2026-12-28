@@ -72,7 +72,7 @@ if R_:
 elif not A and not os.environ.get('NOMS') and not os.environ.get('SIGNATURE'):photo('La façade',(-14,7,102),(1,13,57))
 # SIGNATURE=1 : seulement la grande salle de cette architecture, à des places choisies (ecrans/signe_<plan>_<n>.jpg, signe_<plan>.json). La pénombre et la brume viennent de Config.luau.
 SIGNE=dict(sejour=[('Les deux salons et le foyer',(24,6.6,-52),(46,3.5,-22)),("Le foyer, vu de l'autre salon",(48.5,6.4,3),(41,3,-28)),('Le coin du télescope',(44,6,-52),(32,3.6,-66)),('La longue vue, du sud au nord',(24,6.4,11),(46,3,-66))],
- bibliotheque=[('La table de lecture',(44,6.4,-52),(30,3.4,-66)),('Une allée entre les rayons',(16,6,-43),(20,4.5,6)),("Par-dessus un rayon bas",(6,7,-12),(40,4,-20)),('Le coin du lecteur',(46,6,-54),(60,3,-68))],
+ bibliotheque=[('La table de lecture',(44,6.4,-52),(30,3.4,-66)),('Une allée entre les rayons',(16,6,-43),(20,4.5,6)),("Par-dessus un rayon bas",(12,7,-24),(44,4,-14)),('Le coin du lecteur',(46,6,-54),(60,3,-68))],
  reception=[("L'allée d'honneur",(20,6.4,-24.5),(60,4,-24.5)),("L'accueil",(47,6,-27),(62,4,-23)),('La table du nord',(28,6.4,-30),(46,3,-46)),('La table du sud, le long du mur',(60,6.2,8),(36,3,-10))],
  nef=[("L'allée centrale",(0,7,2),(0,6,-106)),("L'autel",(4,6.4,-80),(0,5,-106)),('Entre les bancs',(-17,5.6,-72),(8,4,-84)),('Depuis la tribune',(-18,20,-20),(4,3,-80))],
  cloitre=[('Le jardin sous la lune',(8,6,8),(-3,5,-50)),('La galerie',(17.5,6,6),(16,5,-60)),('Le coin de la galerie',(8,6,-58),(20,4,-70)),("Depuis l'étage",(18,20,8),(-4,3,-40))],

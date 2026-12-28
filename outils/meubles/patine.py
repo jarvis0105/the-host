@@ -68,7 +68,9 @@ def main(nom):
             if 'material' in p: prims.setdefault(p['material'],[]).append(p)
     neuves={}
     for k,m in enumerate(j['materials']):
-        court=m['name'].split('_',1)[1];i=j['images'][j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
+        court=m['name'].split('_',1)[1]
+        if nom=='props' and court not in('banniere','marche'): continue # le reste de ce lot sert au hall
+        i=j['images'][j['textures'][m['pbrMetallicRoughness']['baseColorTexture']['index']]['source']]
         a=np.asarray(Image.open(io.BytesIO(lot.vue(i['bufferView']))).convert('RGB')).astype('f')/255;n=a.shape[0];a=PROPRE.get(court,commun)(a)
         if court not in SECS and court.replace('_linteau','') not in SECS and a.shape[0]==a.shape[1]:
             for p in prims.get(k,[]):
@@ -76,4 +78,4 @@ def main(nom):
                 g=((1-H/bas).clip(0,1)**.8*(.35+.9*t)).clip(0,.8)[...,None];a=a*(1-g)+np.array([.105,.09,.075])*g # humidité et poussière qui remontent du sol
         im=Image.fromarray((a.clip(0,1)*255).astype('uint8'));o=io.BytesIO();im.save(o,'JPEG',quality=90);neuves[i['bufferView']]=o.getvalue()
     ex['patine']=1;lot.ecrire(f,neuves);print('REPEINT',nom,len(neuves),'images',os.path.getsize(f)//1024,'Ko')
-for x in sys.argv[1:] or['meubles','manoir','chateau','decor','signature']: main(x)
+for x in sys.argv[1:] or['meubles','manoir','chateau','decor','signature','props']: main(x)

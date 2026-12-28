@@ -4,10 +4,11 @@ import json,sys,os,subprocess
 from PIL import Image,ImageDraw
 sys.argv,lieux=['x'],sys.argv[1:]
 exec(open('plan_net.py',encoding='utf-8').read().split("for plan in sys.argv[1:]:")[0])
+ANNEXES=['Annexe ouest','Annexe est','Sous-sol, ouest','Sous-sol, est']
 FICHES=dict( # lieu : titre, architecture qui montre les zones communes, photos communes, { architecture : (rôle, photos propres en plus) }
  manoir=('Le manoir','sejour',lambda n:n not in(6,7,9,10,13),dict(sejour=('Croiser, observer. Une cheminée ouverte des deux côtés, deux salons qui la regardent : on voit loin, on est vu de loin.',[]),bibliotheque=("Se cacher, contourner. Des allées étroites, des rayons de trois hauteurs : les bas laissent voir par-dessus, dans les deux sens.",[]),reception=("Choisir son passage. L'allée d'honneur est rapide et éclairée ; le long des murs, on contourne les tables.",[]))),
  chateau=('Le château hanté','nef',lambda n:n not in(6,9,12,18,19,20,21,22,23),dict(nef=("Prendre un risque. Tout mène à l'autel ; l'allée est nue, les bancs ne cachent qu'à moitié.",[18,21]),cloitre=('Tourner. La galerie est chaude et noire, le jardin bleu et découvert : une boucle, des angles morts.',[18,22]),colonnes=("S'abriter, se repérer. La lumière part du pied des colonnes, une sur deux ; à l'est, un trône entre quatre feux ; à l'ouest, des tombeaux.",[19,22]))),
- backrooms=('Les Backrooms','dedale',lambda n:n==15,dict(dedale=("Chercher, changer de direction. Vue coupée partout ; des lettres pendent aux carrefours.",[13,14,16,17]),bassins=("Surveiller ses pas. L'eau ralentit tout le monde, mais efface les traces des voleurs.",[13,14,16,17]),hotel=('Fouiller. Des couloirs, des portes numérotées, des chambres à deux issues.',[13,14,16,17]))))
+ backrooms=('Les Backrooms','dedale',lambda n:n==[q['n'] for q in json.load(open('photos_dedale.json')) if q['nom']=='Le parking'][0],dict(dedale=("Chercher, changer de direction. Vue coupée partout ; des lettres pendent aux carrefours.",ANNEXES),bassins=("Surveiller ses pas. L'eau ralentit tout le monde, mais efface les traces des voleurs.",ANNEXES),hotel=('Fouiller. Des couloirs, des portes numérotées, des chambres à deux issues.',ANNEXES))))
 def plan_(arch,ph,coupe):
     json.dump(ph,open('/tmp/ph_%s.json'%arch,'w'));subprocess.run(['python3','plan_net.py',arch],env=dict(os.environ,PHOTOS='/tmp/ph_%s.json'%arch),check=True);m=Image.open('plan_photos_%s.png'%arch).convert('RGB');return [m.crop((a,100,b,m.height-70)) for a,b in coupe]
 def carte(im,d,f,x,y,w,n,nom,t=26):
@@ -38,8 +39,8 @@ for lieu in lieux:
             h=carte(im,d,'ecrans/signe_%s_%d.jpg'%(arch,i+1),950+i%2*(w+14),yb,w,q['n'],q['nom'],28)
             if i%2:yb+=h
         if plus:
-            tous={q['n']:q for q in json.load(open('photos_%s.json'%arch))};w2=(L_-960-(len(plus)-1)*14)//max(len(plus),4)
-            for i,n in enumerate(plus):h=carte(im,d,'ecrans/salles_%s_%d.jpg'%(arch,n),950+i*(w2+14),yb,w2,'·',tous[n]['nom'],22)
+            tous={q[k]:q for q in json.load(open('photos_%s.json'%arch)) for k in('n','nom')};w2=(L_-960-(len(plus)-1)*14)//max(len(plus),4)
+            for i,n in enumerate(plus):h=carte(im,d,'ecrans/salles_%s_%d.jpg'%(arch,tous[n]['n']),950+i*(w2+14),yb,w2,'·',tous[n]['nom'],22)
             yb+=h
         y=max(y+r.height,yb)+24
     im=im.crop((0,0,L_,y));im.save('../apercus/fiche-%s.jpg'%lieu,quality=86);print(lieu,im.size)

@@ -62,8 +62,8 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(13, 16, 24), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(238, 242, 255), brume = { 28, 190, Color3.fromRGB(13, 17, 25) } },
 		backrooms = { ambiante = Color3.fromRGB(17, 17, 13), contraste = 0.23, saturation = -0.2, teinte = Color3.fromRGB(250, 250, 232), brume = { 16, 104, Color3.fromRGB(12, 12, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(25, 23, 25), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 244, 228), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
-		bibliotheque = { ambiante = Color3.fromRGB(24, 23, 25), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 230), brume = { 30, 160, Color3.fromRGB(9, 9, 10) } },
+		sejour = { ambiante = Color3.fromRGB(28, 26, 27), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 244, 228), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
+		bibliotheque = { ambiante = Color3.fromRGB(30, 28, 29), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 230), brume = { 30, 160, Color3.fromRGB(9, 9, 10) } },
 		reception = { ambiante = Color3.fromRGB(17, 16, 18), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 243, 226), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
 		nef = { ambiante = Color3.fromRGB(12, 16, 25), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(236, 242, 255), brume = { 22, 165, Color3.fromRGB(19, 24, 35) } },
 		colonnes = { ambiante = Color3.fromRGB(21, 20, 23), contraste = 0.25, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 22, 140, Color3.fromRGB(10, 10, 13) } },
@@ -106,7 +106,7 @@ local CONFIG = {
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt (avec `vive`, au contraire, une seule sur `vive` tient encore) et ne garde que `reste` de sa force ; les autres restent courtes. Sans ombre portée, une lampe traverse les murs : des portées trop longues s'additionnent d'une pièce à l'autre et éclairent tout (version 99.3).
 	Lampes = {
 		-- Dans les grandes salles, le plafond se tait : ce sont les lampes posées par `signature` (Hub.luau) qui éclairent.
-		manoir = { une = 2, reste = 0.08, force = 0.85, portee = 0.9 }, sejour = { une = 2, reste = 0.08, force = 0.74, portee = 0.86 }, reception = { une = 2, reste = 0.08, force = 0.72, portee = 0.86 }, bibliotheque = { une = 2, reste = 0.08, force = 0.88, portee = 0.92 },
+		manoir = { une = 2, reste = 0.08, force = 0.85, portee = 0.9 }, sejour = { une = 2, reste = 0.08, force = 0.74, portee = 0.86 }, reception = { une = 2, reste = 0.08, force = 0.72, portee = 0.86 }, bibliotheque = { une = 3, reste = 0.1, force = 1, portee = 1 },
 		nef = { une = 2, reste = 0.06, force = 0.55, portee = 0.82 }, colonnes = { une = 2, reste = 0.06, force = 0.7, portee = 0.86 }, cloitre = { une = 2, reste = 0.06, force = 0.58, portee = 0.8 },
 		chateau = { une = 2, reste = 0.08, force = 0.7, portee = 0.84 }, backrooms = { vive = 2, une = 1, reste = 0.05, force = 0.55, portee = 0.82 },
 		bassins = { vive = 2, une = 1, reste = 0.05, force = 0.62, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 0.9, portee = 0.95 },
