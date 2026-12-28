@@ -826,6 +826,14 @@ do
 		proche(Partie.vitesse(A), 22, "vitesse de base")
 		assert(A:GetAttribute("Poche") == 0 and A:GetAttribute("Portee") == 0 and h.JumpHeight == CONFIG.Saut and A:GetAttribute("Projectile") == nil and A:GetAttribute("Griffes") == 0, "rien sans talent")
 	end)
+	essai({}, nil, function() -- dans un bassin : plus lent, et sans traces
+		A:SetAttribute("Allure", "sprint")
+		manche.maison.bassins = { { -999, 999, -999, 999 } }
+		teleporter(A, CFrame.new(V(0, 3, 83))) Partie.tic()
+		proche(Partie.vitesse(A), 22 * CONFIG.Eau.vitesse, "dans l'eau")
+		manche.maison.bassins = nil Partie.tic()
+		proche(Partie.vitesse(A), 22, "au sec")
+	end)
 	essai({ pattes = 3, dos = 3, ressort = 2, griffes = 1 }, "outil_haltere", function(h)
 		A:SetAttribute("Allure", "sprint")
 		proche(Partie.vitesse(A), 22 * 1.045, "pattes agiles")

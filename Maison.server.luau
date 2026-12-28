@@ -3417,7 +3417,7 @@ end
 -- Vitesse du propriétaire selon le moment : au départ ou sonné, il ne bouge pas ; pendant l'alarme, il s'énerve.
 local function vitesseProprio()
 	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0) or Partie.statue(manche.proprio)
-	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and Partie.elan or CONFIG.VitesseProprio + (manche.alarme and 2 or 0))
+	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1))
 end
 DEHORS.figer = vitesseProprio
 
@@ -3639,6 +3639,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 	eclat = eclat, eclabousser = eclabousser, jouerSon = jouerSon, brancher = brancher, effetClient = effetClient, alerte = alerte, bruit = bruit, gagner = gagner, quete = function(...)
 		Economie.quete(...)
 	end,
+	signature = DEHORS.signature,
 	sculpte = function(nom)
 		return Salon.sculpte(nom)
 	end,

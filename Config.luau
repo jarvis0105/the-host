@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "105 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "106 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -62,8 +62,12 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(18, 20, 32), contraste = 0.22, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
 		backrooms = { ambiante = Color3.fromRGB(25, 24, 16), contraste = 0.23, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(17, 16, 8) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		reception = { ambiante = Color3.fromRGB(22, 19, 22), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
-		cloitre = { ambiante = Color3.fromRGB(18, 22, 34), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
+		sejour = { ambiante = Color3.fromRGB(18, 16, 20), contraste = 0.23, saturation = 0, teinte = Color3.fromRGB(255, 242, 224), brume = { 60, 300, Color3.fromRGB(12, 10, 10) } },
+		bibliotheque = { ambiante = Color3.fromRGB(17, 17, 20), contraste = 0.23, saturation = -0.02, teinte = Color3.fromRGB(255, 244, 226), brume = { 46, 240, Color3.fromRGB(11, 11, 12) } },
+		reception = { ambiante = Color3.fromRGB(19, 16, 19), contraste = 0.23, saturation = 0, teinte = Color3.fromRGB(255, 240, 220), brume = { 60, 300, Color3.fromRGB(12, 9, 9) } },
+		nef = { ambiante = Color3.fromRGB(16, 18, 30), contraste = 0.24, saturation = 0, teinte = Color3.fromRGB(242, 242, 255), brume = { 50, 260, Color3.fromRGB(14, 16, 24) } },
+		colonnes = { ambiante = Color3.fromRGB(18, 13, 15), contraste = 0.25, saturation = 0.02, teinte = Color3.fromRGB(255, 238, 226), brume = { 44, 220, Color3.fromRGB(13, 7, 8) } },
+		cloitre = { ambiante = Color3.fromRGB(16, 21, 36), contraste = 0.23, saturation = -0.04, teinte = Color3.fromRGB(230, 238, 255), brume = { 50, 260, Color3.fromRGB(14, 20, 32) } },
 		bassins = { ambiante = Color3.fromRGB(44, 52, 49), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(46, 54, 50) } },
 		hotel = { ambiante = Color3.fromRGB(22, 18, 14), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(16, 11, 8) } },
 	},
@@ -101,11 +105,14 @@ local CONFIG = {
 	},
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt (avec `vive`, au contraire, une seule sur `vive` tient encore) et ne garde que `reste` de sa force ; les autres restent courtes. Sans ombre portée, une lampe traverse les murs : des portées trop longues s'additionnent d'une pièce à l'autre et éclairent tout (version 99.3).
 	Lampes = {
-		manoir = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 },
+		-- Dans les grandes salles, le plafond se tait : ce sont les lampes posées par `signature` (Hub.luau) qui éclairent.
+		manoir = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 }, sejour = { une = 2, reste = 0.1, force = 0.72, portee = 0.86 }, reception = { une = 2, reste = 0.1, force = 0.72, portee = 0.86 }, bibliotheque = { une = 3, reste = 0.12, force = 0.85, portee = 0.95 },
+		nef = { une = 2, reste = 0.1, force = 0.74, portee = 0.9 }, colonnes = { une = 2, reste = 0.1, force = 0.7, portee = 0.86 }, cloitre = { une = 2, reste = 0.1, force = 0.72, portee = 0.86 },
 		chateau = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 }, backrooms = { vive = 2, une = 1, reste = 0.06, force = 0.58, portee = 0.85 },
 		bassins = { vive = 2, une = 1, reste = 0.08, force = 0.7, portee = 0.95 }, -- carrelage blanc : le lieu le plus clair, demande du créateur (apercus/lumiere-100.jpg),
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
+	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite ; les voleurs n'y laissent pas de traces
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
 	Berceuse = {
@@ -475,6 +482,7 @@ CONFIG.Manoir3D = 132691033364026 -- papiers, boiseries, tapis à rosaces, potea
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
+CONFIG.Signature3D = 71411481185084 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
 CONFIG.Decor3D = 118179114759690 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.

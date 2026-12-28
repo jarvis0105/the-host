@@ -103,11 +103,26 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Lumières et ombres** ([images](apercus/lumiere-100.jpg), version 100) : jeu sombre, avec de vraies zones noires (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Sombre d'office, Normale ou Claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De deux à huit lampes proches projettent des ombres, selon ce que l'ordinateur tient, aucune sur téléphone ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs, jamais en Embuscade (`EFFETS.ombres`, `Client.client.luau`).
 
-**Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir : papier rayé ou enduit, boiseries, poteaux tournés. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : presque vierges (version 80), des murs, des néons, des cachettes, des tiroirs et le butin. Ne pas les remeubler. Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
+**Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir : papier rayé ou enduit, boiseries, poteaux tournés. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : peu de choses, mais chacune dit où l'on est (postes de travail, bassins, chambres). Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
 **Façades et rue** ([images](apercus/facades-103.jpg), version 103) : le manoir en brique sombre, portique à fronton et grille de fer sur un chemin de terre ; le château en moellons, portail d'ogive, contreforts et braseros sur des pavés. Posées par `LIEUX.parvis` (`Partie.luau`) ; lot `outils/meubles/facades.py`, envoi « facades », numéro dans `Facades3D`. À 0, les anciennes façades.
 
-**Étages, annexes et sous-sols** (version 105, photos de chaque salle : [séjour](apercus/salles-sejour.jpg), [colonnes](apercus/salles-colonnes.jpg), [bureaux](apercus/salles-dedale.jpg) ; les autres : `apercus/salles-<plan>.jpg`) : les pièces de l'étage ont quatre colonnes, un tapis et un seul sujet (`LIEUX.ETAGES`, `Partie.luau`). Les Backrooms ont leurs deux annexes (`LIEUX.ANNEXES`) et un sous-sol par version (`CAVES`, `Salon.luau`).
+**Une fiche par lieu** ([manoir](apercus/fiche-manoir.jpg), [château](apercus/fiche-chateau.jpg), [Backrooms](apercus/fiche-backrooms.jpg), version 106) : les zones communes une seule fois, puis la grande salle de chaque architecture et ce qu'elle fait faire au joueur. Tout est dans `SIGNATURES` (`Hub.luau`), posé en dernier.
+| Architecture | Ce qu'on y fait |
+|---|---|
+| Grand séjour | Observer : cheminée ouverte des deux côtés, deux salons, de longues lignes de vue |
+| Bibliothèque | Se cacher : allées étroites, rayons de trois hauteurs, coins de lecture |
+| Réception | Choisir : l'allée d'honneur, rapide et éclairée, ou les bords, derrière les tables |
+| Nef | Se risquer : une allée nue jusqu'à l'autel, des bancs qui cachent à moitié |
+| Cloître | Tourner : une galerie sombre autour d'un jardin éclairé par la lune |
+| Colonnes | S'abriter : colonnes éclairées par le pied, un trône entre quatre feux |
+| Bureaux | Chercher : postes dos à dos, néons de teintes différentes, une lettre aux carrefours |
+| Piscines | Surveiller ses pas : l'eau ralentit (16 %) mais efface les traces |
+| Hôtel | Fouiller : portes numérotées, comptoir, chambres à deux issues |
+
+- *Lumière* : au plafond, une lampe sur deux est morte (`Lampes`) ; ce qui éclaire est posé quelque part (`S.lumiere`, `S.projeter`, jamais éteint par le tri). Brume et pénombre par architecture : `Ambiances`.
+- *Mobilier* : `outils/meubles/signature.py`, envoi « signature », numéro dans `Signature3D`. À 0, les anciennes salles.
+- *Étages, annexes, sous-sols* : `LIEUX.ETAGES`, `LIEUX.ANNEXES` (`Partie.luau`), `CAVES` (`Salon.luau`).
 
 **Cours et sous-sols** ([images](apercus/lieux-71.jpg)) : seize objets dans `modeles/dehors/dehors.glb`, faits par `outils/meubles/dehors.py`, placés par `COUR` et `CAVES` dans `Salon.luau`. Même envoi, avec « dehors », numéro dans `Dehors3D`.
 

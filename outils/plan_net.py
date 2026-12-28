@@ -50,7 +50,7 @@ def niveau(l,infos,sol,lieu,plan,titre):
             a,b=pt(x,z);d.ellipse((a-5,b-5,a+5,b+5),fill=(255,206,84))
     # les photos de photos_salles.py : leur numéro, et de quel côté regarde l'appareil
     import math
-    ph=json.load(open('photos_%s.json'%plan)) if os.environ.get('PHOTOS') else []
+    ph=json.load(open(os.environ['PHOTOS'])) if os.environ.get('PHOTOS') else []
     for q in ph:
         x,y,z=q['p']
         if not(sol-1<y-4<haut-2): continue

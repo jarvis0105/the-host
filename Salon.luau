@@ -1103,12 +1103,16 @@ return function(o)
 		for k = -2, 2 do
 			for n, x in rangs[k % 2 + 1] do
 				local z, dos = k * 10, n % 2 == 0 and 1 or -1 -- une sur deux tourne le dos
-				local pieces = { b(V(6.1, 10.4, 2), V(x, 6.2, z), BOIS, M.Wood, true) }
-				for e = 0, 3 do
+				local bas = (n + k) % 4 == 0 -- un rayon sur quatre s'arrête à hauteur d'épaule : on voit par-dessus, on s'y fait voir
+				local h = bas and 5.2 or n % 3 == 0 and 9.4 or 10.4
+				local pieces = { b(V(6.1, h, 2), V(x, 1 + h / 2, z), BOIS, M.Wood, true) }
+				for e = 0, bas and 1 or 3 do
 					table.insert(pieces, b(V(5.4, 1.5, 0.3), V(x, 2.6 + e * 2.4, z + dos * 1), FEU_ETE[(n + e) % 5 + 1], M.Fabric))
 				end
-				sculpter("bibliotheque", CFrame.new(x, 1, z - dos * 1.05) * CFrame.Angles(0, dos > 0 and 0 or math.pi, 0), V(1, 1.12, 1), pieces)
-				b(V(6.1, 0.3, 2.3), V(x, 11.5, z), NOIR, M.Wood)
+				sculpter("bibliotheque", CFrame.new(x, 1, z - dos * 1.05) * CFrame.Angles(0, dos > 0 and 0 or math.pi, 0), V(1, h / 9.29, 1), pieces)
+				if h > 10 then
+					b(V(6.1, 0.3, 2.3), V(x, 11.5, z), NOIR, M.Wood)
+				end
 			end
 		end
 		for _, e in { { 6.1, -10, 1 }, { 30.6, 10, -1 }, { 13.1, 20, -1 } } do -- les échelles qui glissent le long des rangs
@@ -2634,6 +2638,7 @@ return function(o)
 		lire(CONFIG.Manoir3D, PROPS, "Manoir")
 		lire(CONFIG.Chateau3D, PROPS, "Château")
 		lire(CONFIG.Trouvailles3D, PROPS, "Trouvailles")
+		lire(CONFIG.Signature3D, PROPS, "Grandes salles")
 		lire(CONFIG.Facades3D, PROPS, "Façades")
 		propsPrets = true
 		for _, f in enAttente do
@@ -2975,6 +2980,10 @@ return function(o)
 			h = h or 12
 			imprimer(b(enX and V(l, h, 1.4) or V(1.4, h, l), V(x, 1 + h / 2, z), T.mur, true, "Cloison"))
 			b(enX and V(l + 0.24, 0.9, 1.7) or V(1.7, 0.9, l + 0.24), V(x, 1.45, z), T.bas, false)
+			if plan == "hotel" then -- un soubassement de bois sombre, et sa cimaise
+				b(enX and V(l + 0.1, 2.9, 1.52) or V(1.52, 2.9, l + 0.1), V(x, 3.2, z), { C(60, 33, 22), M.Wood }, false)
+				b(enX and V(l + 0.2, 0.24, 1.76) or V(1.76, 0.24, l + 0.2), V(x, 4.76, z), { C(96, 58, 34), M.Wood }, false)
+			end
 			if h < 12 then
 				b(enX and V(l + 0.3, 0.3, 1.9) or V(1.9, 0.3, l + 0.3), V(x, 1.1 + h, z), { C(112, 66, 34), M.Wood }, true)
 			end
@@ -3073,7 +3082,10 @@ return function(o)
 					local dalle = b(V(6.4, 0.16, 3.2), V(x, 12.94, z), { mort and C(70, 68, 52) or TUBE, mort and M.SmoothPlastic or M.Neon }, false, "Neon")
 					dalle.CastShadow = false
 					if not mort then
-						eclairer(dalle, 34, 1.15, C(255, 240, 184), rng:NextNumber() < 0.12)
+						local ton = rng:NextInteger(1, 5) -- jamais deux tubes du même âge : froids, jaunis, à bout
+						local teinte = ton == 1 and C(214, 230, 255) or ton == 2 and C(255, 206, 140) or C(255, 240, 184)
+						dalle.Color = dalle.Color:Lerp(teinte, 0.5)
+						eclairer(dalle, ton == 2 and 28 or 34, ton == 1 and 1.35 or ton == 2 and 0.85 or 1.15, teinte, rng:NextNumber() < 0.16)
 					end
 				end
 			end
@@ -3084,7 +3096,9 @@ return function(o)
 			-- Les piscines : à l'est, un long bassin sous une enfilade d'arches ; à l'ouest, un bassin carré sous d'énormes tambours pendus au plafond. Une promenade entre les deux.
 			local BLANC, FOND, EAU, FER = T.mur, { C(92, 158, 148), M.CeramicTiles }, { C(134, 204, 190), M.Glass }, { C(28, 32, 32), M.Metal }
 			local LUEUR = C(214, 240, 228)
+			maison.bassins = {}
 			local function bassin(x1, x2, z1, z2)
+				table.insert(maison.bassins, { x1, x2, z1, z2 }) -- l'eau ralentit et efface les traces (Partie.luau)
 				local x, z, l, p = (x1 + x2) / 2, (z1 + z2) / 2, x2 - x1, z2 - z1
 				b(V(l, 0.08, p), V(x, 1.05, z), FOND, false).CastShadow = false
 				local eau = b(V(l, 0.1, p), V(x, 1.62, z), EAU, false, "Eau")
@@ -3165,12 +3179,16 @@ return function(o)
 			local CHAUD = C(255, 206, 142)
 			local XS, ZS = { { -57, -27 }, { -15, 15 }, { 27, 57 } }, { { -104, -78 }, { -66, -40 }, { -28, -2 }, { 10, 34 } }
 			local numero = 100
+			maison.portes = {}
 			local function facade(x, z, l, enX, sens) -- une fausse porte de chambre, son cadre, son numéro
 				numero += 1
 				local vers = enX and V(0, 0, sens) or V(sens, 0, 0)
 				local c = V(x, 0, z) + vers * 0.78
 				b(enX and V(4.6, 8.6, 0.24) or V(0.24, 8.6, 4.6), c + V(0, 5.3, 0), BOIS, false)
 				b(enX and V(3.8, 7.8, 0.36) or V(0.36, 7.8, 3.8), c + V(0, 4.9, 0), { C(104, 60, 36), M.Wood }, false)
+				local plaque = o.panneau(d, V(1.5, 0.8, 0.08), Vector3.zero, C(52, 34, 22), tostring(numero), 60).Parent.Parent
+				plaque.CFrame = CFrame.lookAlong(c + V(0, 8, 0) + vers * 0.24, -vers)
+				table.insert(maison.portes, { c + vers * 0.02, vers, enX })
 				b(V(0.4, 0.4, 0.4), c + vers * 0.3 + (enX and V(1.4, 4.6, 0) or V(0, 4.6, 1.4)), { C(196, 156, 84), M.Metal }, false, nil, nil, Enum.PartType.Ball)
 			end
 			for i, X in XS do

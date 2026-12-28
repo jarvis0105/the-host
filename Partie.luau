@@ -219,6 +219,9 @@ end
 function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujours les mêmes lampes pour tout le monde, et rien ne change en cours de partie : ce n'est jamais un signal
 	local vues, k = {}, 0
 	for _, l in maison.lampes do
+		if l.fixe then -- une lampe voulue là, à cette force (signature, Hub.luau)
+			continue
+		end
 		local meurt = vues[l.lumiere] -- plusieurs dalles partagent parfois la même lumière
 		if meurt == nil then
 			k += 1
@@ -1164,6 +1167,8 @@ local TAILLES = {
 	canape = Vector3.new(9.6, 4, 3.8), table_basse = Vector3.new(5, 2.8, 2.8), fauteuil = Vector3.new(4, 4.8, 3.6), gueridon = Vector3.new(2.2, 3.4, 2.2), table_reunion = Vector3.new(6, 3.4, 9), chaise_bois = Vector3.new(2, 4.5, 2),
 	bureau = Vector3.new(7, 3.2, 3.5), hub_globe = Vector3.new(2.5, 4, 2.6), hub_telescope = Vector3.new(3, 5.5, 3.7), hub_gramophone = Vector3.new(2, 3, 2), table = Vector3.new(7.8, 3, 4.6), siege = Vector3.new(3.4, 8.6, 3.2),
 	candelabre = Vector3.new(3.2, 6.3, 1.4), gisant = Vector3.new(10, 4, 3.7), ratelier = Vector3.new(6.4, 8.7, 1.5), armure = Vector3.new(3.2, 6.9, 2.8), bibliotheque = Vector3.new(6.15, 9.3, 2.3), commode = Vector3.new(3.8, 3.4, 2.6),
+	lampe = Vector3.new(1.6, 6.6, 1.6), brasero = Vector3.new(2.6, 4.6, 2.6), banc_eglise = Vector3.new(9.6, 4.4, 2.4), comptoir = Vector3.new(11.6, 4.2, 3.2), poste_bureau = Vector3.new(7.4, 5.3, 3.8), chaise_bureau = Vector3.new(2.2, 4.5, 2.2),
+	plante = Vector3.new(1.7, 5, 1.7), livres_pile = Vector3.new(2.4, 1.9, 2), buffet = Vector3.new(6, 6.3, 2.4),
 	hub_horloge = Vector3.new(2.7, 9, 1.8), ossuaire = Vector3.new(6.05, 9, 2), hub_banniere = Vector3.new(4.4, 9, 0.5), poteau = Vector3.new(2, 10.8, 2), classeur = Vector3.new(3.7, 3.4, 2.2), hub_malle = Vector3.new(5.5, 2.5, 2.5), bouee = Vector3.new(3.5, 3.6, 4.1),
 }
 local function placer(maison, o, poser, nom, cf, echelle)
@@ -1173,7 +1178,7 @@ local function placer(maison, o, poser, nom, cf, echelle)
 		return
 	end
 	p.CastShadow = f.Y > 3
-	if nom ~= "chaise_bois" and nom ~= "hub_banniere" then -- on bouscule les chaises
+	if nom ~= "chaise_bois" and nom ~= "chaise_bureau" and nom ~= "hub_banniere" then -- on bouscule les chaises
 		local b = o.bloc(maison.dossier, f, Vector3.zero, Color3.fromRGB(60, 50, 44), Enum.Material.Wood, "Boite")
 		b.CFrame, b.Transparency, b.CastShadow = cf * CFrame.new(0, f.Y / 2, 0), 1, false
 	end
@@ -2037,6 +2042,14 @@ return function(o)
 					LIEUX.etages(maison, id, o, P.plans.poser)
 					LIEUX.parvis(maison, id, o, P.plans.poser)
 				end
+				if P.plans.sculpte("banc_eglise") then
+					o.signature(maison, o, {
+						poser = P.plans.poser, degage = degage, TAILLES = TAILLES,
+						placer = function(nom, cf, echelle)
+							return placer(maison, o, P.plans.poser, nom, cf, echelle)
+						end,
+					})
+				end
 			end
 		end
 	end
@@ -2325,6 +2338,14 @@ return function(o)
 		return ((etat[joueur].talents or {})[t.id] or 0) * t.pas
 	end
 	P.talent = talent
+	function P.dansEau(p, m) -- les pieds dans un bassin des piscines
+		for _, q in p.Y > 0 and p.Y < 5.2 and m.maison.bassins or {} do
+			if p.X > q[1] and p.X < q[2] and p.Z > q[3] and p.Z < q[4] then
+				return true
+			end
+		end
+		return false
+	end
 	function P.vitesse(joueur)
 		local e, t = etat[joueur], os.clock()
 		if t < (e.entrave or 0) then
@@ -2333,6 +2354,9 @@ return function(o)
 		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"] * (1 + talent(joueur, 1))
 		if t < (e.force or 0) then
 			return v * 1.15
+		end
+		if e.eau then
+			v *= CONFIG.Eau.vitesse
 		end
 		return v * (t < (e.elan or 0) and 1.2 or t < (e.fuite or 0) and CONFIG.Frisson.vitesse or 1)
 	end
@@ -3957,6 +3981,11 @@ return function(o)
 			end
 		end
 		pousser(m)
+		local nage = hp ~= nil and P.dansEau(hp.Position, m)
+		if nage ~= (m.nage or false) then
+			m.nage = nage
+			o.vitesseProprio()
+		end
 		local dt = math.min(t - (m.ticA or t), 1)
 		m.ticA = t
 		local libres, plusProche = 0, math.huge
@@ -3976,6 +4005,7 @@ return function(o)
 			if s == "actif" and h and e then
 				e.derniereposition = h.Position
 				e.tenu += dt
+				e.eau = P.dansEau(h.Position, m)
 				local Q = CONFIG.Planque
 				if Q and t > m.reveil then -- camper : la maison craque sous lui, et le dit au chasseur
 					if not e.coin or ((h.Position - e.coin) * V(1, 0, 1)).Magnitude > Q.rayon or math.abs(h.Position.Y - e.coin.Y) > 8 then
@@ -4025,7 +4055,7 @@ return function(o)
 					end
 				end
 				P.conseiller(j, m, s, hp and (h.Position - hp.Position).Magnitude or math.huge)
-				if tracer and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") == "sprint" then -- marcher ne laisse pas de traces
+				if tracer and not e.eau and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") == "sprint" then -- marcher ne laisse pas de traces
 					table.insert(m.traces, { V(h.Position.X, hauteurSol(h.Position) + 0.08, h.Position.Z), t })
 				end
 				for k = #m.pieges, 1, -1 do
