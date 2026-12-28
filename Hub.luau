@@ -2883,9 +2883,9 @@ function SIGNATURES.nef(S)
 	for k, z in { -86, -52, -18 } do -- la lune, par les fenêtres hautes : trois lames froides en travers de l'allée
 		local s = k % 2 == 0 and 1 or -1
 		local haut, bas = V(s * 17, 23, z - 6), V(-s * 1.5, 1, z + 3)
-		S.projeter(CFrame.lookAt(haut, bas), 46, 4.2, LUNE, 34)
+		S.projeter(CFrame.lookAt(haut, bas), 52, 9, LUNE, 30)
 		local lame = S.bloc(V(2.6, 0.3, (haut - bas).Magnitude), CFrame.lookAt((haut + bas) / 2, bas), LUNE, S.M.Neon, false, "Rayon")
-		lame.Transparency, lame.CastShadow = 0.95, false
+		lame.Transparency, lame.CastShadow = 0.91, false
 	end
 	for _, z in { -94, -68, -42, -16, 8 } do
 		S.brume(0, z, 34, 24, C(150, 168, 198))
@@ -2920,7 +2920,7 @@ function SIGNATURES.colonnes(S, maison)
 				fais += 1
 				local vers = V(q.X > 0 and -1 or 1, 0, 0)
 				local pied = V(q.X, 1.15, q.Z) + vers * 2.4
-				S.projeter(CFrame.lookAt(pied, V(q.X, 13, q.Z) + vers * 0.6), 16, 2.4, C(255, 164, 100), 58)
+				S.projeter(CFrame.lookAt(pied, V(q.X, 13, q.Z) + vers * 0.6), 24, 6.5, C(255, 158, 92), 62)
 				local coupe = S.bloc(V(0.34, 0.1, 0.5), CFrame.new(pied - V(0, 0.08, 0)), C(226, 116, 44), S.M.Neon, false, "Neon")
 				coupe.CastShadow = false
 			end
@@ -3011,7 +3011,7 @@ function SIGNATURES.bassins(S, maison, o)
 		for k = 0, n == 1 and 3 or 1 do -- les projecteurs sous l'eau
 			local s = S.bloc(V(0.14, 0.5, 2.2), CFrame.new(q[1] + 1.38, 1.4, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(120, 172, 164), M.Neon, false, "Neon")
 			s.CastShadow = false
-			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 26, 1.5, C(118, 178, 168)), teinte = C(120, 172, 164), fixe = true })
+			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 34, 3.2, C(104, 186, 172)), teinte = C(120, 172, 164), fixe = true })
 		end
 		for k, e in n == 1 and { { q[1], z - 24, 90, "1,20 M" }, { q[1], z + 30, 90, "1,20 M" }, { q[2], z - 6, -90, "1,20 M" } } or { { q[2], z, -90, "1,20 M" } } do
 			S.poser("echelle_piscine", CFrame.new(e[1], 2.35, e[2]) * CFrame.Angles(0, math.rad(e[3]), 0))
@@ -3046,7 +3046,7 @@ function SIGNATURES.hotel(S, maison, o, rng)
 		if k % 2 == 0 then
 			local ou = CFrame.lookAlong(q[1] + le * 4 + V(0, 6.6, 0), -q[2])
 			S.poser("applique_bois", ou)
-			local p = S.lumiere(ou * CFrame.new(0, 0, 0.9), 18, 1.6, C(255, 176, 96), V(0.34, 0.5, 0.34))
+			local p = S.lumiere(ou * CFrame.new(0, 0, 0.9), 20, 2.6, C(255, 168, 88), V(0.34, 0.5, 0.34))
 			p.Name = "Applique"
 		end
 	end

@@ -75,7 +75,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *En jeu* : corps bâti par `survivants` (fin de `Hub.luau`), matière et poignets posés par `C.combiner` (`Catalogue.luau`). Roblox n'autorise pas encore à poser des cartes PBR par numéro en partie : le jeu recopie la matière d'un petit modèle importé (dossier `Matieres`). Si l'import n'a gardé que la couleur, le jeu s'en sert.
 - *Boutique* : Vert mousse, Bordeaux, Bleu nuit à bandes, Ocre, Blanc sale, Cuir sombre ; le noir est offert. Les copains de l'ordinateur ont trois teintes jamais vendues.
 
-**Relief des modèles** (`Relief = true` dans `Config.luau`) : l'image de couleur sert toujours ; le relief et la brillance s'ajoutent chez chaque joueur, matière par matière, seulement si Roblox arrive à les charger (une demande par image, quand une pièce apparaît, trois essais ; un admin lit la raison dans son journal). « Détails d'ambiance : Non » les coupe.
+**Relief des modèles** (`Relief = true` dans `Config.luau`) : l'image de couleur sert toujours ; le relief et la brillance s'ajoutent chez chaque joueur, matière par matière, seulement si Roblox arrive à les charger ; si trop d'images manquent, tout le relief est retiré d'un coup, pour rester uniforme (une demande par image, quand une pièce apparaît, trois essais ; un admin lit la raison dans son journal). « Détails d'ambiance : Non » les coupe.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
@@ -96,6 +96,8 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 **Le château a trois visages** ([images](apercus/chateau-98.jpg), version 98) : la nef en pierre grise et dalles humides ; le cloître en calcaire passé ; la salle aux colonnes en damas bordeaux et sol noir. Même table `TENUES`, pierres et arcs posés par `S.empierrer`. Lot `outils/meubles/chateau.py`, envoi « chateau », numéro dans `Chateau3D`.
 
 **Lumières et ombres** ([images](apercus/lumiere-100.jpg), version 100) : jeu sombre, avec de vraies zones noires (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Sombre d'office, Normale ou Claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De deux à huit lampes proches projettent des ombres, selon ce que l'ordinateur tient, aucune sur téléphone ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs (`EFFETS.ombres`, `Client.client.luau`).
+
+**Des cônes de lumière** ([images](apercus/lumieres-116.jpg), version 116) : au château et aux Backrooms, les plafonniers éclairent vers le bas, avec du noir entre deux (`CONES`, `LIEUX.percer`, `Partie.luau`).
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir : papier rayé ou enduit, boiseries, poteaux tournés. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : peu de choses, mais chacune dit où l'on est (postes de travail, bassins, chambres). Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
@@ -126,7 +128,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** : en haut au milieu, le temps, et un point rouge par survivant debout ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). **Aucune phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
+**HUD** ([image](apercus/minuteur-mue-116.jpg)) : en haut au milieu, un vieux réveil à segments blanc cassé, jamais rouge, et « 3 survivants » en rouge (la seule phrase permise en partie) ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). **Aucune autre phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
 
 **Polices** ([images](apercus/polices-115.jpg), version 115) : gothique pour les grands titres (`UI.hante`), machine à écrire pour le nom du jeu, les panneaux et les bulles (`UI.MACHINE`), Oswald pour tout ce qui se clique, se compte ou se lit vite.
 
@@ -201,6 +203,10 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Le but** : tenir jusqu'à 0:00. **La durée dépend du nombre de joueurs** : 2 min seul, puis 2 min 30, 3 min, 3 min 30 et 4 min à cinq (`Durees`). À 0:00, le jour se lève et chacun garde ce qu'il a en poche. Tout le monde pris avant : le chasseur gagne.
 - **Peu de joueurs** : à un ou deux voleurs, l'ordinateur ajoute des copains pour être trois (Gus, Nono, Zouzou…). Ils ramassent des pièces, fuient, crient, et se font prendre : ils occupent le chasseur. Seul, on peut aussi être le chasseur, contre trois d'entre eux. À deux vrais joueurs face à face, le voleur a une vie de plus (`ReleveSeul`). Réglages : `Complices` ; `bande = 0` les retire.
 - **Le tirage** : tout le monde arrive ensemble dans la rue, libre de bouger. En haut de l'écran, les têtes défilent avec leur vraie chance d'être le chasseur (`Partie.tirage`, `EFFETS.roulette`) ; six secondes plus tard, l'élu se tord et devient la bête là où il se trouve, devant les autres (`DEHORS.muer`). L'ordinateur arrive lui aussi déguisé en survivant. `Intro` : 8 s, prises ni sur l'avance ni sur la durée.
+- **La transformation** (version 116, cinq secondes) : il tousse, six craquements de plus en plus rapprochés le tordent, sa combinaison craque, la lumière baisse ; un silence, puis la bête se déplie en hurlant. Instants : `Mue` ; gestes `mue` et `eveil`, `EFFETS.mue` (`Client.client.luau`), `DEHORS.muer` (`Maison.server.luau`).
+- **Les surprises** (version 116) : une par partie, deux à partir de 200 s, au milieu, annoncées par un bruit. *Téléphone* : il sonne, le chasseur l'entend aussi ; décrocher rapporte 45. *Noir* : le courant saute 13 s. *Brume* : on ne voit plus à 38 studs, lui non plus. *Fureur* : tout le monde accélère 11 s. Réglages : `Surprises` ; code : `P.surprise` (`Partie.luau`), image dans `Hud.client.luau`.
+- **Les flacons** (version 116) : trois par maison, bus sur place avec E. Vitesse (+25 %, 7 s), vision (le chasseur à travers les murs, 9 s), silence (14 s sans bruit), souffle (12 s de course gratuite). Ils aident en partie, donc ils se trouvent et **ne se vendent jamais**. Réglages : `Flacons`.
+- **Une caisse offerte** toutes les cinq parties finies (`Fidelite`) : cinq cases sur l'image de fin, rien qui expire.
 - **Le départ** : une fois transformé, il reste planté 10 s (`DelaiProprio`), puis il crie, et il chasse.
 - **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et entend de plus loin (`Etau`).
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.

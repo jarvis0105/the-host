@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "115 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "116 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -19,6 +19,25 @@ local CONFIG = {
 	-- grosse : à partir de cette valeur, un objet est « précieux » (plan des tiroirs, Œil au trésor, ronde du chasseur) ; portee : distance de l'invite E ; geste : secondes à maintenir ; reflet : distance où il luit un instant ;
 	-- perte, piege : la part de sa poche qu'on laisse tomber quand on est pris, ou dans un piège.
 	Pieces = { grosse = 20, portee = 6, geste = 0.35, reflet = 13, perte = 0.5, piege = 0.15 },
+	-- Les surprises : une par partie (deux à partir de `deux` secondes de jeu), jamais la même deux parties de suite, annoncées par un bruit deux secondes avant, sans un mot. { durée, réglages }.
+	-- telephone : il sonne loin du chasseur, qui vient ; décrocher rapporte `prix`. noir : le courant saute. brume : on ne voit plus à `loin` studs, le bot non plus. fureur : tout le monde accélère.
+	Surprises = {
+		quand = { 0.3, 0.62 }, deux = 200,
+		telephone = { duree = 22, prix = 45, geste = 0.8, son = 9117303963, decroche = 9117145620 },
+		noir = { duree = 13, vue = 0.55, son = 9117873165 },
+		brume = { duree = 17, loin = 38, vue = 0.4, son = 9113324097 },
+		fureur = { duree = 11, voleurs = 1.12, chasseur = 1.1, son = 9112795583 },
+	},
+	-- Les flacons : `nombre` par maison, bus sur place avec E. Trouvés, jamais vendus. couleur : le liquide, puis la ligne et la teinte de l'écran.
+	Flacons = {
+		nombre = 3,
+		{ id = "vitesse", nom = "Flacon de vitesse", duree = 7, vitesse = 1.25, couleur = Color3.fromRGB(214, 142, 44) },
+		{ id = "vision", nom = "Flacon de vision", duree = 9, couleur = Color3.fromRGB(150, 40, 44) }, -- le chasseur, à travers les murs
+		{ id = "silence", nom = "Flacon de silence", duree = 14, couleur = Color3.fromRGB(62, 96, 140) }, -- on ne l'entend plus
+		{ id = "souffle", nom = "Flacon de souffle", duree = 12, couleur = Color3.fromRGB(96, 142, 92) }, -- courir ne coûte rien
+	},
+	Mue = { 0.95, 1.45, 1.85, 2.15, 2.4, 2.6, nait = 3.1 }, -- la transformation : ses six craquements, puis l'instant où, dans le noir, ce n'est plus lui (DEHORS.muer, EFFETS.mue, geste « mue »)
+	Fidelite = 5, -- une caisse offerte toutes les cinq parties finies
 	Aube = 4, -- secondes entre 0:00 et la fête : le jour se lève
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton) ; objets : butin en plus ou en moins ; gains : pièces des ratons.
 	Difficultes = {
@@ -65,7 +84,7 @@ local CONFIG = {
 		bibliotheque = { ambiante = Color3.fromRGB(36, 33, 34), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 230), brume = { 30, 160, Color3.fromRGB(9, 9, 10) } },
 		reception = { ambiante = Color3.fromRGB(17, 16, 18), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 243, 226), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
 		nef = { ambiante = Color3.fromRGB(12, 16, 25), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(236, 242, 255), brume = { 22, 165, Color3.fromRGB(19, 24, 35) } },
-		colonnes = { ambiante = Color3.fromRGB(21, 20, 23), contraste = 0.25, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 22, 140, Color3.fromRGB(10, 10, 13) } },
+		colonnes = { ambiante = Color3.fromRGB(27, 25, 31), contraste = 0.25, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 22, 140, Color3.fromRGB(10, 10, 13) } },
 		cloitre = { ambiante = Color3.fromRGB(13, 18, 29), contraste = 0.23, saturation = -0.14, teinte = Color3.fromRGB(230, 238, 255), brume = { 22, 170, Color3.fromRGB(18, 25, 38) } },
 		bassins = { ambiante = Color3.fromRGB(23, 28, 28), contraste = 0.22, saturation = -0.2, teinte = Color3.fromRGB(240, 250, 250), brume = { 14, 104, Color3.fromRGB(13, 20, 20) } },
 		hotel = { ambiante = Color3.fromRGB(41, 36, 31), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
@@ -2051,7 +2070,18 @@ Comment jouer|How to play
 COMMENT JOUER|HOW TO PLAY
 Chat vocal|Voice chat
 CHAT VOCAL|VOICE CHAT
-Crédits|Credits
+Caisse offerte !|Free crate!
+Caisse offerte dans {n} parties|Free crate in {n} games
+Caisse offerte dans 1 partie|Free crate in 1 game
+1 survivant|1 survivor left
+{n} survivants|{n} survivors left
+Flacon de vitesse|Vial of speed
+Flacon de vision|Vial of sight
+Flacon de silence|Vial of silence
+Flacon de souffle|Vial of breath
+Boire|Drink
+Décrocher|Answer
+Téléphone|Telephone
 Compris|Got it
 Jouer|Play
 Suivant|Next

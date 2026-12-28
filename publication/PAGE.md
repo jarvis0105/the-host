@@ -14,11 +14,12 @@ He loves having guests. They never leave.
 1 hunter vs up to 4 thieves. Survive until 0:00, steal what you can, and don't let him touch you.
 
 THIEVES
-- Hold out until 0:00: staying alive pays the most
-- Grab cash, watches and jewel boxes hidden around the house
+- Hold out until 0:00: survival pays the most
+- Grab cash, watches and jewel boxes
 - Running is loud. Hide, or dive under his arm
 - Every 30 seconds, he sees where you are. Move.
 - One touch and he has you. You can come back once
+- Find vials: speed, sight, silence, breath
 
 HUNTER
 - One of you turns into the monster, in front of everyone
@@ -29,10 +30,14 @@ HUNTER
 3 places, 9 layouts: a manor, a haunted castle, the Backrooms
 You keep your own avatar's head
 
-Solo or few players? The computer fills the team.
-1 to 5 players. PC and phone. English and French.
+Every night, something goes wrong: blackout, fog, a phone that rings...
 
-My first game, still in testing: tell me what's wrong!
+Solo or few players? The computer fills the team.
+1 to 5 players.
+
+My first game, still in testing!
+
+The Creature: after SCP-096 by Dr Dan, SCP Foundation, CC BY-SA 3.0
 ```
 
 ## Description en français (Localisation → Français)
@@ -43,10 +48,11 @@ Il adore recevoir. Personne ne repart.
 
 VOLEURS
 - Tiens jusqu'à 0:00 : rester en vie rapporte le plus
-- Prends billets, montres et coffrets cachés dans la maison
+- Prends billets, montres et coffrets
 - Courir s'entend. Cache-toi, ou plonge sous son bras
 - Toutes les 30 secondes, il voit où tu es. Bouge.
 - S'il te touche, il t'a. Tu peux revenir une fois
+- Trouve les flacons : vitesse, vision, silence, souffle
 
 CHASSEUR
 - L'un de vous devient le monstre, devant tous les autres
@@ -55,13 +61,18 @@ CHASSEUR
 
 3 chasseurs : le Cerf, le Bouffon, la Créature
 3 lieux, 9 architectures : un manoir, un château hanté, les Backrooms
-Tu gardes la tête de ton avatar
+
+Chaque nuit, un imprévu : panne, brume, téléphone qui sonne...
 
 Seul ou peu nombreux ? L'ordinateur complète l'équipe.
-De 1 à 5 joueurs. PC et téléphone. En français et en anglais.
+De 1 à 5 joueurs.
 
-Mon premier jeu, encore en test : dis-moi ce qui cloche !
+Mon premier jeu, encore en test !
+
+La Créature : d'après SCP-096 de Dr Dan, SCP Foundation, CC BY-SA 3.0
 ```
+
+La dernière ligne des deux descriptions est obligatoire : c'est la licence de la Créature, depuis que la page Crédits du jeu est retirée (demande du créateur).
 
 ## Texte à partager
 ```

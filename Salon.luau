@@ -2082,9 +2082,16 @@ return function(o)
 		if id == 0 then
 			return
 		end
-		local ok, modele = pcall(function()
-			return game:GetService("InsertService"):LoadAsset(id)
-		end)
+		local ok, modele
+		for essai = 1, 3 do
+			ok, modele = pcall(function()
+				return game:GetService("InsertService"):LoadAsset(id)
+			end)
+			if ok then
+				break
+			end
+			task.wait(essai)
+		end
 		local l = {}
 		for _, p in ok and modele:GetDescendants() or {} do
 			if p:IsA("MeshPart") then

@@ -97,8 +97,70 @@ end
 -- En haut au milieu : le temps, et un point par survivant. En bas au milieu : le souffle, une ligne. En haut à droite : la poche.
 local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MARGE - 18), Vector2.new(0.5, 0))
 local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0))
-temps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium) -- haute et étroite, comme un vrai compte à rebours
-local _, debouts = bande(haut, "", 34, UDim2.new(0.5, 0, 0, 46), Vector2.new(0.5, 0), UI.P.ROUGE) -- un point par survivant encore debout : rien à lire
+-- Le temps, sur un vieux réveil à segments : quatre chiffres blanc cassé cernés de noir, jamais rouges (demandes du créateur), dessinés, donc aucune police ni image à charger. L'étiquette reste dessous, invisible : elle porte l'heure et la couleur.
+temps.TextTransparency, temps.UIStroke.Transparency = 1, 1
+do
+	local L, HT, E = 24, 44, 5 -- largeur, hauteur, épaisseur d'un chiffre
+	local ecranTemps = cadre(haut, { Name = "Reveil", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(150, HT), BackgroundTransparency = 1 })
+	local boitier = cadre(ecranTemps, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 22, 1, 14), BackgroundColor3 = Color3.fromRGB(9, 9, 10), BackgroundTransparency = 0.38 })
+	arrondir(boitier, 3, 0)
+	local filet = Instance.new("UIStroke") -- le cadre du réveil : un trait clair, usé
+	filet.Thickness, filet.Color, filet.Transparency, filet.Parent = 1.6, Color3.fromRGB(214, 206, 188), 0.25, boitier
+	-- a haut, b haut droite, c bas droite, d bas, e bas gauche, f haut gauche, g milieu
+	local FORMES = { { E, 0, 1 }, { L - E, 0, 0 }, { L - E, HT / 2, 0 }, { E, HT - E, 1 }, { 0, HT / 2, 0 }, { 0, 0, 0 }, { E, HT / 2 - E / 2, 1 } }
+	local CHIFFRES = { ["0"] = "abcdef", ["1"] = "bc", ["2"] = "abged", ["3"] = "abgcd", ["4"] = "fgbc", ["5"] = "afgcd", ["6"] = "afgedc", ["7"] = "abc", ["8"] = "abcdefg", ["9"] = "abcdfg" }
+	local function segment(parent, x, y, l, h)
+		local s = cadre(parent, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(l, h) })
+		arrondir(s, 2, 0)
+		local halo = Instance.new("UIStroke") -- un contour noir : lisible sur un néon comme dans le noir
+		halo.Thickness, halo.Color, halo.Parent = 1.6, Color3.new(), s
+		return { s, halo }
+	end
+	local cases, points = {}, {}
+	for k, x in { 0, 32, 78, 110 } do
+		cases[k] = {}
+		local c = cadre(ecranTemps, { Position = UDim2.fromOffset(x + 8, 0), Size = UDim2.fromOffset(L, HT), BackgroundTransparency = 1 })
+		for i, f in FORMES do
+			cases[k][i] = segment(c, f[1], f[2] + (f[3] == 0 and 2 or 0), f[3] == 1 and L - 2 * E or E, f[3] == 1 and E or HT / 2 - 4)
+		end
+	end
+	for k, y in { 12, 28 } do
+		points[k] = segment(ecranTemps, 72, y, E, E)
+	end
+	local function peindre(s, allume, couleur, force)
+		s[1].BackgroundColor3, s[1].BackgroundTransparency = couleur, allume and 1 - force or 0.93
+		s[2].Transparency = allume and 0.15 or 1
+	end
+	local CASSE, VIF, perdu = Color3.fromRGB(226, 220, 204), Color3.fromRGB(255, 252, 242), 0
+	function H.reveil(folie) -- `folie` : combien de temps il déraille (une surprise commence)
+		perdu = math.max(perdu, os.clock() + (folie or 0))
+		local presse = temps.TextColor3 ~= BLANC
+		local t, seconde = os.clock(), tonumber(temps.Text:sub(-1)) or 0
+		local couleur, force = presse and VIF or CASSE, presse and 1 or 0.92
+		if UI.secousses and math.random() < 0.012 then
+			force *= 0.55 -- le tube fatigue
+		end
+		local k = 0
+		for c in temps.Text:gmatch("%d") do
+			k += 1
+			c = t < perdu and UI.secousses and tostring(math.random(0, 9)) or c
+			for i, s in cases[k] or {} do
+				peindre(s, (CHIFFRES[c] or ""):find(string.char(96 + i), 1, true) ~= nil, couleur, force)
+			end
+		end
+		for _, s in points do
+			peindre(s, not presse or seconde % 2 == 0, couleur, force)
+		end
+	end
+	task.spawn(function()
+		while task.wait(0.08) do
+			if joueur:GetAttribute("EnPartie") then
+				H.reveil()
+			end
+		end
+	end)
+end
+local _, debouts = bande(haut, "", 25, UDim2.new(0.5, 0, 0, 64), Vector2.new(0.5, 0), UI.rgb(224, 48, 40)) -- « 3 survivants » : la seule phrase en partie, à la demande du créateur (28 décembre 2026)
 local objectif, objectifFin = groupe(commun, UDim2.fromOffset(260, 60), UDim2.new(), Vector2.new(1, 0)), 0
 objectif.Visible = false
 UI.voile(objectif, { AnchorPoint = CENTRE, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 90, 1, 2), ZIndex = 0 }, 0, { { 0, 1 }, { 0.5, 0.74 }, { 1, 1 } }) -- un fondu, pas une plaque : lisible même devant un néon
@@ -126,7 +188,7 @@ local function majEtape()
 end
 local function majButins()
 	local libres = tableau:GetAttribute("Libres") or 0
-	debouts.Text = string.rep("•", libres)
+	debouts.Text = libres == 1 and "1 survivant" or libres .. " survivants"
 	majEtape()
 end
 for _, a in { "Libres", "Alarme" } do
@@ -385,11 +447,92 @@ do -- le serveur compte par paliers ; à l'écran, la ligne glisse, rougit et s'
 	end
 	RunService.Heartbeat:Connect(H.souffler)
 end
+-- Un flacon bu : une ligne de sa couleur au-dessus du souffle, qui se vide avec l'effet, et l'image qui en garde la teinte.
+do
+	local boire = groupe(raton, UDim2.fromOffset(300, 20), UDim2.new(0.5, 0, 1, -30), Vector2.new(0.5, 1))
+	local plein, creux = jauge(boire, 160, 4, UDim2.fromOffset(150, 10), CENTRE, BLANC)
+	plein.AnchorPoint, plein.Position, creux.BackgroundTransparency, boire.Visible = CENTRE, UDim2.fromScale(0.5, 0.5), 0.8, false
+	local image, tour = nil, 0
+	local function arreter()
+		tour += 1
+		boire.Visible = false
+		if image then
+			local i = image
+			image = nil
+			animer(i, 0.8, { TintColor = Color3.new(1, 1, 1), Saturation = 0 })
+			task.delay(0.9, i.Destroy, i)
+		end
+	end
+	function EFFETS.flacon(id)
+		for _, f in CONFIG.Flacons do
+			if type(f) == "table" and f.id == id then
+				arreter()
+				local moi = tour
+				image = Instance.new("ColorCorrectionEffect")
+				image.Name, image.Parent = "Flacon", game:GetService("Lighting")
+				animer(image, 0.4, { TintColor = BLANC:Lerp(f.couleur, 0.24), Saturation = id == "vision" and -0.5 or 0.1 })
+				boire.Visible, plein.BackgroundColor3, plein.Size = true, f.couleur:Lerp(BLANC, 0.3), UDim2.fromScale(1, 1)
+				animer(plein, f.duree, { Size = UDim2.fromScale(0, 1) }, Enum.EasingStyle.Linear)
+				bond(boire, 1.3)
+				if id == "vitesse" then
+					UI.son(9113732197, 0.35, 1.8)
+				elseif id == "silence" then
+					UI.son(9112795571, 0.25, 0.7)
+				end
+				task.wait(f.duree)
+				if tour == moi then
+					arreter()
+				end
+			end
+		end
+	end
+	au("EnPartie", arreter)
+end
+-- Les surprises (Partie, SURPRISES) : elles se voient et s'entendent, elles ne s'écrivent pas.
+do
+	local Lighting, dose, avant, rage = game:GetService("Lighting"), 0, nil, nil
+	RunService.Heartbeat:Connect(function(dt)
+		local quoi = joueur:GetAttribute("EnPartie") and tableau:GetAttribute("Surprise")
+		local but_ = quoi == "brume" and 1 or 0
+		if but_ == 1 and not avant then
+			avant = { Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor }
+		end
+		if avant then -- elle monte en trois secondes, et repart comme elle est venue
+			dose = math.clamp(dose + (but_ * 2 - 1) * dt / 3, 0, 1)
+			local k, S = dose * dose * (3 - 2 * dose), CONFIG.Surprises.brume
+			Lighting.FogStart = avant[1] + (0 - avant[1]) * k
+			Lighting.FogEnd = avant[2] + (S.loin - avant[2]) * k
+			Lighting.FogColor = avant[3]:Lerp(Color3.fromRGB(58, 62, 68), k * 0.7)
+			if dose == 0 or not joueur:GetAttribute("EnPartie") then
+				if dose == 0 then
+					Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = avant[1], avant[2], avant[3]
+				end
+				avant, dose = nil, 0
+			end
+		end
+		if quoi == "fureur" then
+			if not rage then
+				rage = Instance.new("ColorCorrectionEffect")
+				rage.Name, rage.Parent = "Fureur", Lighting
+			end
+			local bat = UI.secousses and (0.5 + 0.5 * math.sin(os.clock() * 8.4)) ^ 3 or 0.5 -- un cœur, pas un gyrophare
+			rage.TintColor, rage.Contrast = BLANC:Lerp(Color3.fromRGB(255, 92, 80), 0.3 + 0.35 * bat), 0.08 + 0.1 * bat
+		elseif rage then
+			rage:Destroy()
+			rage = nil
+		end
+	end)
+	tableau:GetAttributeChangedSignal("Surprise"):Connect(function()
+		if tableau:GetAttribute("Surprise") and joueur:GetAttribute("EnPartie") then
+			H.reveil(1.1)
+			bond(haut, 1.2)
+		end
+	end)
+end
 -- La poche : ce que vaut ce qu'on a pris.
 local sac = groupe(raton, UDim2.fromOffset(200, 44), UDim2.new(1, -MARGE, 0, MARGE - 6), Vector2.new(1, 0))
 local dessinPoche = icone(sac, "piece", 32, UDim2.new(1, -18, 0.5, 0))
 local pocheBande, poche = bande(sac, "0", 30, UDim2.new(1, -42, 0.5, 0), Vector2.new(1, 0.5), H.JAUNE)
-poche.FontFace = temps.FontFace
 local pocheVue = 0
 au("Poche", function()
 	local n = joueur:GetAttribute("Poche") or 0
@@ -695,8 +838,12 @@ local function compter()
 	local reste = tableau:GetAttribute("Reste") or CONFIG.Durees[1]
 	temps.Text = string.format("%02d:%02d", reste // 60, reste % 60)
 	teinter(tempsBande, (tableau:GetAttribute("Alarme") or reste <= 30) and H.ROUGE or BLANC)
+	H.reveil()
 	if reste == 30 or reste <= 10 then
-		bond(tempsBande, 1.12)
+		bond(haut, 1.1)
+		if reste > 0 and joueur:GetAttribute("EnPartie") then
+			UI.son(9113804436, 0.16 + (10 - math.min(reste, 10)) * 0.02, reste % 2 == 0 and 2.6 or 2.3) -- tic, tac
+		end
 	end
 end
 tableau:GetAttributeChangedSignal("Reste"):Connect(compter)

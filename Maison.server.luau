@@ -3064,7 +3064,7 @@ end
 
 -- Le propriétaire voit une silhouette rouge à travers les murs, là où un intrus fait du bruit.
 function bruit(joueur, portee)
-	if not (manche and manche.proprio and manche.intrus[joueur] == "actif") then
+	if not (manche and manche.proprio and manche.intrus[joueur] == "actif") or Partie.effet(joueur, "silence") then
 		return
 	end
 	local h, pp = racine(joueur), racine(manche.proprio)
@@ -3099,7 +3099,7 @@ end
 local function majCourse(joueur, e, h)
 	local v = h.AssemblyLinearVelocity
 	local sprinte = joueur:GetAttribute("Allure") == "sprint" and Vector2.new(v.X, v.Z).Magnitude > 10
-	e.endurance = math.clamp(e.endurance + (sprinte and (e.energie and -1.8 or -2.5) or 1.2), 0, 100)
+	e.endurance = math.clamp(e.endurance + (sprinte and not Partie.effet(joueur, "souffle") and (e.energie and -1.8 or -2.5) or 1.2), 0, 100)
 	joueur:SetAttribute("Endurance", math.floor(e.endurance / 5) * 5)
 	e.bouge = e.bouge or v.Magnitude > 4
 	if e.endurance == 0 then
@@ -3395,7 +3395,8 @@ local function vitesseProprio()
 		return
 	end
 	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0)
-	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1))
+	local rage = Partie.sous(manche, "fureur")
+	vitesse(manche.proprio, (fige or manche.gele) and 0 or (rage and rage.chasseur or 1) * (type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1)))
 end
 DEHORS.figer = vitesseProprio
 
@@ -3613,6 +3614,12 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 
 -- Scènes de fin, loin sous la carte (module Hub) : la tanière des ratons, avec le cerf en cage, et le salon du chasseur.
 -- La transformation : l'élu se tord là où il est, devant tout le monde, puis ce n'est plus quelqu'un. Il reste planté le temps de l'avance (DelaiProprio).
+function DEHORS.enfler(j, k)
+	local corps = corpsDe(j)
+	if corps and corps:IsA("Model") then
+		corps:ScaleTo(k)
+	end
+end
 function DEHORS.muer(m)
 	local j = m.proprio
 	local h = manche == m and not m.finie and j and racine(j)
@@ -3628,20 +3635,28 @@ function DEHORS.muer(m)
 			effetClient:FireClient(q, "mue", j.Character)
 		end
 	end
-	for _, t in { 0.35, 0.4, 0.45 } do -- trois craquements
-		task.wait(t)
-		jouerSon("os", h.Position, 1.5, 0.8, 120)
-		eclat(h.Position, { rgb(20, 16, 18), rgb(44, 10, 14) }, 12, { vitesse = 5, taille = 0.4, duree = 0.8 })
+	local t0 = os.clock()
+	for k, a in ipairs(CONFIG.Mue) do -- à chaque craquement, il a grandi
+		task.wait(math.max(a - (os.clock() - t0), 0))
+		if manche ~= m or m.finie or not j.Parent then
+			return
+		end
+		jouerSon("os", h.Position, 1.7, 0.95 - k * 0.06, 140)
+		eclat(h.Position, { rgb(20, 16, 18), rgb(44, 10, 14) }, 8 + k * 3, { vitesse = 5 + k, taille = 0.4, duree = 0.8 })
+		DEHORS.enfler(j, 1 + k * 0.03)
 	end
-	task.wait(0.8)
+	task.wait(math.max(CONFIG.Mue.nait - (os.clock() - t0), 0))
 	if manche ~= m or m.finie or not j.Parent then
 		return
 	end
-	eclat(h.Position + V(0, 1.5, 0), { rgb(14, 12, 14), rgb(30, 26, 28) }, 46, { vitesse = 9, taille = 1.6, duree = 1.4 })
-	habiller(j, "proprio")
+	habiller(j, "proprio") -- dans le noir, roulé en boule
 	Partie.preparerJoueur(j, false)
 	vitesseProprio()
 	Partie.pose(j, "eveil")
+	task.wait(0.55)
+	if manche ~= m or m.finie or not j.Parent then
+		return
+	end
 	local cri = Partie.cri()
 	jouerSon(cri[1], h.Position, 2, cri[2], 400)
 end
@@ -3922,6 +3937,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	for _, j in participants do
 		Economie.quete(j, "manche", 1)
+		Economie.fidele(j)
 	end
 	surnoms = Partie.surnoms(participants)
 	for _, j in participants do

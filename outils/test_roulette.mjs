@@ -18,5 +18,7 @@ for(const n of[1,3])for(const choisi of[1,Math.min(2,n)]){const a=t;envois.lengt
  const reste=(g.joueur.FindFirstChild("PlayerGui")||g.joueur.pr.PlayerGui).desc().find(x=>x.pr.Name==="Noir").desc().length,mal=avert.length||quand<0||quand>1||t-a>10.5||reste>1;if(mal)process.exitCode=1;console.log(mal?"ECART":"ok",n+" en lice, élu "+choisi,"durée",(t-a).toFixed(1),"libre à",quand.toFixed(1),"s, reste",reste,avert.splice(0).join(" | "))}
 // La transformation : l'élu se voit de l'extérieur, de face, et retrouve ses yeux ; les autres gardent leur caméra.
 const RSt=RS;RSt.pr.RenderStepped??={};{let vues=0;const E2=M.Inst.prototype.ecrit;M.Inst.prototype.ecrit=function(k,v){if(this===cam&&k==="CFrame")vues++;return E2.call(this,k,v)};
-for(const moi of[true,false]){vues=0;ev.ev.OnClientEvent.tirer("mue",moi?pe:bot);const mal=avert.length||(moi?vues<40:vues>0)||g.joueur.GetAttribute("Film");if(mal)process.exitCode=1;console.log(mal?"ECART":"ok","transformation",moi?"de soi":"d'un autre","images",vues,avert.splice(0).join(" | "))}}
+const tk_=M.G.t.task.t||M.G.t.task,sp_=tk_.spawn;
+for(const moi of[true,false]){vues=0;if(moi)tk_.spawn=()=>{};else tk_.spawn=sp_; // ici un fil lancé à côté tourne d'une traite et mangerait le temps du film : les effets se jouent avec l'autre
+ev.ev.OnClientEvent.tirer("mue",moi?pe:bot);const mal=avert.length||(moi?vues<40:vues>0)||g.joueur.GetAttribute("Film");if(mal)process.exitCode=1;console.log(mal?"ECART":"ok","transformation",moi?"de soi":"d'un autre","images",vues,avert.splice(0).join(" | "))}}
 process.exit(process.exitCode)

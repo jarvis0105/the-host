@@ -1,6 +1,6 @@
 # The Host (anciens noms : Don't Wake the Deer, Trash Bandits) : contexte de reprise
 
-État au 28 décembre 2026 (version 115). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 28 décembre 2026 (version 116). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -135,6 +135,7 @@
 123. « Beaucoup trop d'objets, enlève les pets en jeu, le double saut ne marche pas tout le temps, comment aller aux bassins ? », le 28 décembre 2026 (version 113.2, en ligne le 28 décembre 2026 avec la 112). *Objets* : 14 à 22 à voler au lieu de 24 à 36, qui valent moitié plus ; un seul mur meublé par pièce, plafonds de `PAR_MAISON` presque divisés par deux ; **ne pas en remettre**. *Compagnons* : au hall seulement. *Double saut* : un double appui rapide était perdu (`JumpRequest` se répète tant qu'on tient Saut) et il fallait 25 % de souffle ; vrai appui, appui gardé, 6 % suffisent (`test_double_saut.mjs`). *Bassins* : une des trois architectures des Backrooms, tirée au sort ; on n'y va pas à pied depuis les bureaux. Un admin choisit la version du prochain lieu dans son panneau, pour une partie (`ADMIN.version`, `S.impose`) ; les joueurs gardent le tirage.
 124. « Envoi des miniatures, logos, descriptions, nom pour le jeu », le 28 décembre 2026 (version 114, **en brouillon** : seul le nom change dans le jeu). Page Roblox refaite d'après les règles de la 113.2 : icône, logo, quatre miniatures (anglais et français), descriptions, dans [publication](publication/PAGE.md) ; scènes dans `outils/page.mjs`. **Nom choisi par lui : « The Host »** (l'hôte, qui vaut pour les trois chasseurs) ; les noms internes (sauvegarde, dépôt, fichier) ne changent pas.
 125. « Améliore certaines polices, plus creepy, mieux pour un jeu », le 28 décembre 2026 (version 115, **en brouillon**, [images](apercus/polices-115.jpg)). Les grands titres en gothique (`UI.hante`, Grenze Gotisch, fournie par Roblox) : mort, fin, roulette, roue, guide, fenêtres, articles à la une. Panneaux et bulles en machine à écrire (`UI.MACHINE`), à la place du feutre et de Denk One. **Boutons, chiffres et petits textes restent en Oswald ; jamais de gothique en capitales, illisible.** Logo et miniatures : New Rocker rongé (`publication.mjs`).
+126. « Supprime les crédits, une police pour le minuteur, une boucle, des surprises, des flacons vitesse et vision, lumières des Backrooms et du château, textures buggées, la transformation est nulle, remets le texte rouge des survivants », le 28 décembre 2026 (version 116, **en brouillon**, [lumières](apercus/lumieres-116.jpg), [minuteur et transformation](apercus/minuteur-mue-116.jpg)). *Minuteur* : vieux réveil à segments dessinés, blanc cassé, contour noir, **jamais rouge**. *« 3 survivants »* en rouge dessous : **seule phrase permise en partie**. *Surprises* (`Surprises`, `P.surprise`) : téléphone, noir, brume, fureur, une par partie, deux à partir de 200 s. *Flacons* (`Flacons`, `P.flacons`) : trois par maison, trouvés, **jamais vendus**. *Boucle* : une caisse offerte toutes les cinq parties (`Fidelite`, `E.fidele`). *Lumières* : au château et aux Backrooms, les plafonniers sont des cônes (`LIEUX.percer`). *Textures* : relief tout ou rien, trois essais par modèle ; **provisoire, tant que Roblox les charge mal**. *Transformation* : six craquements (`CONFIG.Mue`), le noir, puis la bête se déplie. *Crédits* : page retirée ; **la licence de la Créature oblige à garder sa ligne dans la description Roblox**. Équilibre : 17 parties tenues sur 28, comme avant.
 
 ## Audit
 
@@ -152,7 +153,8 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **Les versions 110 à 113** : l'eau (hauteur sous la margelle, bords, clarté), les voix (volume, répétition, modération), la vision (silhouettes, rythme), les yeux du chasseur, le guide au téléphone.
+1. **La version 116** : les cônes de lumière (trop sombre sur téléphone ?), la transformation, chaque surprise, les flacons, la caisse offerte, le volume du tic-tac.
+   **Les versions 110 à 113** : l'eau (hauteur sous la margelle, bords, clarté), les voix (volume, répétition, modération), la vision (silhouettes, rythme), les yeux du chasseur, le guide au téléphone.
    **La version 109** : le départ dans la rue (peut-on marcher tout de suite ?), la transformation vue par l'élu et par les autres, le relief sur les chasseurs, le retour au hall après l'aube.
    **La version 107** : trop sombre sur téléphone ? les volutes de brume (fluidité, texture), les nouvelles armoires contre les murs.
    **La version 106** : la lumière des neuf grandes salles (trop sombre ?), la fluidité avec les projecteurs, l'eau qui ralentit.
@@ -195,7 +197,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 **Jeu**
 - Le cerf est d'abord un vrai joueur. L'ordinateur le joue quand un raton est seul, et dans 30 % des parties à plusieurs si personne ne demande le rôle (décision du 22 décembre 2026, qui remplace « jamais une IA »). **Il n'a plus de pouvoirs, seulement sa vision (étape 120).**
 - **On vole de petits objets crédibles, posés dans le décor ; la paie vient surtout du temps tenu (étape 114).** Ni pièces d'or, ni rien qui flotte, tourne, brille ou se suit en file ; ni sac, ni camion.
-- **Aucune phrase à l'écran en partie : ça s'entend (étape 120).**
+- **Aucune phrase à l'écran en partie, sauf « 3 survivants » (étape 126) : le reste s'entend (étape 120).**
 - **Marcher ou courir, rien d'autre** ; pas de sommeil, pas de quota, pas de cage, pas de lampe, pas de plan ni de liste de joueurs (26 décembre 2026).
 - Écrans de mort, de fantôme et de fin : ceux de l'étape 99 ; pas de bouton pour jouer.
 - **Mises à mort : brutales et sérieuses, sans rien de comique ; un peu de sang presque noir, jamais de chair, de plaie ni de membre détaché** ; deux silhouettes séparées, un seul bras qui tient (27 décembre 2026).
@@ -281,6 +283,8 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `node test_regard.mjs` | La tête des chasseurs, leur souffle, la silhouette à la fenêtre |
 | `node larmes.mjs` | Les larmes sur les trois chasseurs et un raton, à photographier avec `LARMES=… scene_js.py` |
 | `IMAGES=1 node test_plongeon.mjs` | Le plongeon : à plat ventre sur le sol, puis debout |
+| `node test_surprises.mjs`, `SURPRISE=telephone PLAN=nef bash jouer.sh chateau` | Les surprises et les flacons côté joueur ; une partie simulée avec la surprise voulue |
+| `QUI=bouffon node test_mue_corps.mjs` (`IMAGES=1`, puis `bash fins.sh .9 10 muep`) | Les poses de la transformation, et leur image |
 | `node test_touches.mjs` | Course tenue ou à bascule, touche B brève ou maintenue |
 | `node test_boucle.mjs` | La vraie boucle du serveur : attente, vote, compte à rebours, parties enchaînées, arrivées et départs |
 | `node test_superpose.mjs` | Hall et partie jamais affichés ensemble, serveur lent compris (`DOIGT=1` : au doigt ; `DIRE=1` : tout ce qui se voit) |

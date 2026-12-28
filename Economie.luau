@@ -158,6 +158,7 @@ return function(o)
 		end
 		e.faits, e.aides = type(res.faits) == "table" and res.faits or {}, type(res.aides) == "table" and res.aides or {}
 		joueur:SetAttribute("Nuits", e.faits.suite or 0)
+		joueur:SetAttribute("Fidele", e.faits.fidele or 0)
 		joueur:SetAttribute("NuitsRecord", e.faits.nuits or 0)
 		joueur:SetAttribute("Record", e.faits.record or 0)
 		e.chargeOk = true
@@ -524,6 +525,43 @@ return function(o)
 	end
 
 	-- Les nuits de suite : une victoire en ajoute une, une défaite (ou un départ) fait retomber à la moitié. Le record reste.
+	-- Une caisse offerte toutes les cinq parties finies : gagnée en jouant, jamais vendue. Rien à perdre, rien qui expire.
+	function E.fidele(joueur)
+		local e = etat[joueur]
+		if not (e and e.chargeOk) then
+			return
+		end
+		local f = e.faits
+		f.fidele = (f.fidele or 0) + 1
+		if f.fidele >= CONFIG.Fidelite then
+			f.fidele = 0
+			local chances, lots = Catalogue.chances(Catalogue.Caisses[1], e.possede)
+			local tirage, lot = hasard:NextNumber() * 100, nil
+			for r, part in chances do
+				if part > 0 then
+					lot = (not lot or tirage > 0) and lots[r] or lot
+					tirage -= part
+				end
+			end
+			if lot then
+				local a = lot[hasard:NextInteger(1, #lot)]
+				e.possede[a.id] = true
+				e.offerte = a.id
+				task.delay(12, E.offrir, joueur) -- l'image de fin est passée
+			else -- il a déjà tout
+				e.pieces.Value += 150
+			end
+		end
+		joueur:SetAttribute("Fidele", f.fidele)
+	end
+	function E.offrir(joueur)
+		local e = etat[joueur]
+		if e and e.offerte and joueur.Parent and not joueur:GetAttribute("EnPartie") then
+			o.effetClient:FireClient(joueur, "caisse", 1, e.offerte)
+			e.offerte = nil
+		end
+	end
+
 	function E.nuits(joueur, gagne)
 		local e = etat[joueur]
 		if not (e and e.chargeOk) then

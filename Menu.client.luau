@@ -147,7 +147,7 @@ local function vider()
 end
 local rayonOuvert = { boutique = "une", inventaire = "tenues" } -- l'onglet de chaque page
 local neuve, derniere = true, nil -- la page qui s'ouvre est-elle une autre ? sinon, pas d'entrée animée
-local EN_PARTIE = { admin = true, reglages = true, vocal = true, credits = true }
+local EN_PARTIE = { admin = true, reglages = true, vocal = true }
 local function ouvrir(nom)
 	local p = pages[nom]
 	if not p or joueur:GetAttribute("EnPartie") and not EN_PARTIE[nom] then
@@ -952,6 +952,26 @@ pages.inventaire = { "Inventaire", function(p)
 	end
 end, "h_sacados", 1120 }
 
+-- Sous le gain, à la fin d'une partie : cinq cases, une par partie finie ; la cinquième offre une caisse (E.fidele). Rien à acheter, rien qui expire.
+function UI.fidele()
+	local gui, n = joueur.PlayerGui:FindFirstChild("Resultat"), joueur:GetAttribute("Fidele")
+	if not gui or not n then
+		return
+	end
+	local total = CONFIG.Fidelite
+	n = n == 0 and total or n
+	local f = cadre(gui, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 36, 1, -30), Size = UDim2.fromOffset(250, 66), BackgroundTransparency = 1, ZIndex = 4 })
+	gauche(texte(f, n == total and "Caisse offerte !" or "Caisse offerte dans " .. total - n .. (total - n > 1 and " parties" or " partie"), UDim2.fromOffset(250, 22), UDim2.fromOffset(0, 6), 18, n == total and P.AMBRE or P.TEXTE)).ZIndex = 4
+	for k = 1, total do
+		local c = cadre(f, { Position = UDim2.fromOffset((k - 1) * 40, 42), Size = UDim2.fromOffset(34, 9), BackgroundColor3 = k <= n and P.AMBRE or P.TEXTE, BackgroundTransparency = k <= n and 0 or 0.82, ZIndex = 4 })
+		arrondir(c, 2, 0)
+		if k == n then -- celle qu'on vient de gagner se remplit sous les yeux
+			c.Size = UDim2.fromOffset(0, 9)
+			UI.animer(c, 0.5, { Size = UDim2.fromOffset(34, 9) }, Enum.EasingStyle.Quint)
+			UI.son(93529351909119, 0.4, 0.8 + k * 0.12)
+		end
+	end
+end
 -- Une caisse s'ouvre : elle tremble de plus en plus, un éclair, l'article.
 effet.OnClientEvent:Connect(function(nom, k, id)
 	if nom ~= "caisse" then
@@ -1381,7 +1401,7 @@ pages.reglages = { "Paramètres", function(p)
 		end
 		petit(p, "Manette : stick gauche enfoncé pour courir, R2 pour lancer ou frapper, X pour agir.", UDim2.fromOffset(830, 28), UDim2.fromOffset(4, 370), 20, P.DOUX)
 	end
-	for k, d in { { "Tutoriel", "tuto" }, { "Chat vocal", "vocal" }, { "Crédits", "credits" }, { "Admin", "admin" }, { "Codes", "codes" } } do
+	for k, d in { { "Tutoriel", "tuto" }, { "Chat vocal", "vocal" }, { "Admin", "admin" }, { "Codes", "codes" } } do
 		if (d[2] ~= "codes" or joueur:GetAttribute("Codes") and not joueur:GetAttribute("EnPartie")) and (d[2] ~= "admin" or joueur:GetAttribute("Admin")) then
 			bouton(p, d[1], C.CUIR, UDim2.fromOffset(160, 46), UDim2.fromOffset(2 + (k - 1) * 169, 456), function()
 				if d[2] == "tuto" then -- seulement au hall : il en montre l'écran
@@ -1627,15 +1647,6 @@ pages.classement = { "Top voleurs", function(p)
 		cadre(f, { Position = UDim2.new(0, 0, 1, 5), Size = UDim2.new(1, 0, 0, 1), BackgroundColor3 = P.TEXTE, BackgroundTransparency = 0.7 })
 	end
 end, "podium" }
-pages.credits = { "Crédits", function(p)
-	for k, d in {
-		{ "THE HOST", 46, P.AMBRE }, { "Idée et direction : Ryaan4980", 26, P.TEXTE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.TEXTE },
-		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.TEXTE }, { "Voix des chasseurs et des voleurs : synthèse vocale", 26, P.TEXTE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.TEXTE }, { "Aucun cerf n'a été réveillé pendant le développement.", 20, P.AMBRE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.AMBRE },
-	} do
-		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or UI.MACHINE)
-	end
-end, "raton" }
-
 ---------------------------------------------------------------- Colonne de boutons, file, ouverture au clavier et à la manette
 
 function basculerPage(page)

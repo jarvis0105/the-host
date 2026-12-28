@@ -87,7 +87,7 @@ for p in P:
     if ee and p.get('l'):
         d=bpy.data.lights.new('l','SPOT' if len(p['l'])>3 else 'POINT');d.energy=p['l'][0]**2*p['l'][1]*(9 if 'dedans' in a else 6);d.color=[v**2.2 for v in p['l'][2]];d.use_shadow=False;d.shadow_soft_size=.4;
         if len(p['l'])>3:d.spot_size=math.radians(p['l'][3]);d.spot_blend=.6 # un projecteur : sa direction est celle de la pièce
-        d.use_custom_distance=True;d.cutoff_distance=p['l'][0]*1.3;o=bpy.data.objects.new('l',d);S.collection.objects.link(o);o.matrix_world=K@M@mu.Matrix.Translation((0,0,0))
+        d.use_custom_distance=True;d.cutoff_distance=p['l'][0]*1.3;o=bpy.data.objects.new('l',d);S.collection.objects.link(o);o.matrix_world=K@M@(mu.Vector({'Bottom':(0,-1,0),'Top':(0,1,0),'Left':(-1,0,0),'Right':(1,0,0),'Back':(0,0,1)}.get((p['l']+[0]*5)[4],(0,0,-1))).to_track_quat('-Z','Y').to_matrix().to_4x4())
 if 'terre' in a: # le terrain du hub
     for cc,z,y,m in (((.36,.31,.27),(118,.2,100),-.1,'Mud'),((.24,.29,.23),(400,.2,300),-.25,'Grass')):
         me=cube.copy();me.materials.clear();me.transform(mu.Matrix.Diagonal((*z,1)));me.materials.append(mat(cc,False,m));o=bpy.data.objects.new('sol',me);S.collection.objects.link(o);o.matrix_world=K@mu.Matrix.Translation((0,y,141))

@@ -241,6 +241,34 @@ function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujou
 			l.part.Color = l.teinte
 		end
 	end
+	LIEUX.percer(maison)
+end
+-- Au plafond, une ampoule nue éclaire tout pareil, et traverse les murs. Ici elle devient un cône vers le bas : une flaque de lumière au sol, du noir entre deux, une ombre sous chaque meuble.
+local CONES = { bassins = { 108, 5, 1.4 }, hotel = { 112, 5.6, 1.4 }, dedale = { 100, 5.6, 1.4 }, nef = { 96, 6.4, 1.6 }, cloitre = { 96, 4.4, 1.5 }, colonnes = { 104, 7.5, 1.6 } } -- ouverture, force, portée
+function LIEUX.percer(maison)
+	local c, faites = CONES[maison.plan or ""], {}
+	for _, l in c and maison.lampes or {} do
+		local n, p = l.lumiere, l.lumiere.Parent
+		if faites[n] then
+			l.lumiere = faites[n]
+		elseif not l.fixe and p and p:IsA("BasePart") and n:IsA("PointLight") and p.Position.Y > 8 then -- les appliques et les lampes posées restent des lueurs
+			local face, bas = nil, -2
+			local axes = { { Enum.NormalId.Right, p.CFrame.RightVector.Y }, { Enum.NormalId.Top, p.CFrame.UpVector.Y }, { Enum.NormalId.Front, p.CFrame.LookVector.Y } }
+			local envers = { Enum.NormalId.Left, Enum.NormalId.Bottom, Enum.NormalId.Back }
+			for k, a in axes do -- la face qui regarde le sol
+				if math.abs(a[2]) > bas then
+					face, bas = a[2] < 0 and a[1] or envers[k], math.abs(a[2])
+				end
+			end
+			local s = Instance.new("SpotLight")
+			s.Color, s.Enabled, s.Shadows, s.Face, s.Angle = n.Color, n.Enabled ~= false, false, face, c[1]
+			s.Brightness, s.Range = n.Brightness * c[2], math.min(n.Range * c[3], 60)
+			s:AddTag("Ombre") -- le client allume les ombres des plus proches
+			n:Destroy()
+			s.Parent = p
+			faites[n], l.lumiere = s, s
+		end
+	end
 end
 -- Les teintes : tout ce qui n'est pas une image s'éteint. Rouges vers le bordeaux, jaunes, verts et bleus passés, bois plus sombres. Ni les néons, ni les vitres. Les images des meubles, elles, sont repeintes par outils/meubles/patine.py.
 function LIEUX.patiner(maison)
@@ -1866,9 +1894,244 @@ return function(o)
 			local f = CONFIG.Trouvailles[genres[k]]
 			poserTrouvaille(m, genres[k], q.p, q.cf + V(0, q.leve or 0, 0), f.valeur * (f.valeur >= CONFIG.Pieces.grosse and m.contrat.prix or 1))
 		end
+		P.flacons(m, possibles, rng)
 		if P.plans and P.plans.nocturne then
 			P.plans.nocturne(m, lieux, P, o)
 		end
+	end
+
+	---------------------------------------------------------------- Les flacons, et les surprises de la partie
+
+	local function invite(objet, action, nom, geste, faire)
+		local e = Instance.new("ProximityPrompt")
+		e.ActionText, e.ObjectText, e.HoldDuration, e.MaxActivationDistance, e.RequiresLineOfSight, e.Parent = action, nom, geste, CONFIG.Pieces.portee, false, objet
+		o.brancher(e, faire)
+	end
+	local function piece(m, forme, taille, cf, couleur, matiere, voile)
+		return o.creerPart({ Name = "Surprise", Shape = forme, Size = taille, CFrame = cf, Color = couleur, Material = matiere, Transparency = voile or 0, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
+	end
+	-- Une place libre, sur un meuble de préférence, loin de tout ce que `eviter` contient.
+	local function place(l, eviter, ecart)
+		for passage = 1, 2 do
+			for _, q in l do
+				local bon = not q.pris and (q.haut or passage == 2)
+				for _, p in bon and eviter or {} do
+					bon = bon and (p - q.cf.Position).Magnitude > ecart
+				end
+				if bon then
+					q.pris = true
+					return q
+				end
+			end
+		end
+		return nil
+	end
+	function P.flacons(m, possibles, rng)
+		m.restes = possibles
+		local sortes, poses = table.clone(CONFIG.Flacons), {}
+		sortes.nombre = nil
+		rng:Shuffle(sortes)
+		for k = 1, CONFIG.Flacons.nombre do
+			local f, q = sortes[(k - 1) % #sortes + 1], place(possibles, poses, 34)
+			if not q then
+				break
+			end
+			table.insert(poses, q.cf.Position)
+			local ici = q.cf + V(0, q.leve or 0, 0)
+			local verre = piece(m, Cy, V(0.9, 0.62, 0.62), ici * CFrame.new(0, 0.45, 0) * DEBOUT, rgb(176, 190, 186), M.Glass, 0.55)
+			local reste = {
+				piece(m, Cy, V(0.62, 0.5, 0.5), ici * CFrame.new(0, 0.35, 0) * DEBOUT, f.couleur, M.SmoothPlastic, 0.05),
+				piece(m, Cy, V(0.36, 0.3, 0.3), ici * CFrame.new(0, 1.05, 0) * DEBOUT, rgb(176, 190, 186), M.Glass, 0.45),
+				piece(m, Cy, V(0.26, 0.34, 0.34), ici * CFrame.new(0, 1.3, 0) * DEBOUT, rgb(92, 62, 38), M.Wood),
+				piece(m, Bo, V(0.72, 0.36, 0.72), ici * CFrame.new(0, 0.2, 0), rgb(44, 42, 40), M.Metal),
+			}
+			verre.Name = "Flacon"
+			invite(verre, "Boire", f.nom, 0.3, function(joueur)
+				local e = etat[joueur]
+				if not e or m.finie or m.intrus[joueur] ~= "actif" or e.cache or not verre.Parent then
+					return
+				end
+				o.jouerSon(9114172114, verre.Position, 0.8)
+				verre:Destroy()
+				for _, x in reste do
+					x:Destroy()
+				end
+				e.flacon = { f, os.clock() + f.duree }
+				if f.id == "souffle" then
+					e.endurance = 100
+				end
+				o.effetClient:FireClient(joueur, "flacon", f.id)
+			end)
+		end
+	end
+	function P.effet(joueur, id) -- ce qu'il a bu agit-il encore ?
+		local q = etat[joueur] and etat[joueur].flacon
+		return q and q[1].id == id and os.clock() < q[2] and q[1] or nil
+	end
+
+	local SURPRISES = {}
+	function SURPRISES.telephone(m, r)
+		local eux, hp = {}, m.proprio and racine(m.proprio)
+		for j, s in m.intrus do
+			local h = s == "actif" and racine(j)
+			if h then
+				table.insert(eux, h.Position)
+			end
+		end
+		if hp then
+			table.insert(eux, hp.Position)
+		end
+		local q = place(m.restes or {}, eux, 46) or place(m.restes or {}, eux, 24)
+		if not q then
+			return nil
+		end
+		local ici, NOIRCI, LAITON = q.cf + V(0, q.leve or 0, 0), rgb(20, 19, 20), rgb(142, 108, 58)
+		local socle = piece(m, nil, V(1.5, 0.34, 1.3), ici * CFrame.new(0, 0.17, 0), NOIRCI, M.SmoothPlastic)
+		local l = {
+			piece(m, nil, V(1.1, 0.5, 0.8), ici * CFrame.new(0, 0.5, 0.12), NOIRCI, M.SmoothPlastic),
+			piece(m, Cy, V(0.12, 0.72, 0.72), ici * CFrame.new(0, 0.5, -0.36) * CFrame.Angles(math.rad(-38), 0, 0) * CFrame.Angles(0, math.rad(90), 0), LAITON, M.Metal),
+			piece(m, Cy, V(0.14, 0.34, 0.34), ici * CFrame.new(0, 0.53, -0.4) * CFrame.Angles(math.rad(-38), 0, 0) * CFrame.Angles(0, math.rad(90), 0), rgb(214, 204, 184), M.SmoothPlastic),
+		}
+		local combine = {}
+		for _, x in { { Cy, V(1.5, 0.26, 0.26), V(0, 0.98, 0.12) }, { Bo, V(0.5, 0.42, 0.5), V(-0.78, 0.9, 0.12) }, { Bo, V(0.5, 0.42, 0.5), V(0.78, 0.9, 0.12) } } do
+			table.insert(combine, piece(m, x[1], x[2], ici * CFrame.new(x[3]), NOIRCI, M.SmoothPlastic))
+		end
+		socle.Name = "Telephone"
+		local fini = false
+		local function raccrocher()
+			fini = true
+			for _, x in combine do
+				x:Destroy()
+			end
+			for _, x in socle:GetChildren() do
+				if x:IsA("ProximityPrompt") then
+					o.actions[x] = nil
+				end
+				x:Destroy()
+			end
+		end
+		invite(socle, "Décrocher", "Téléphone", r.geste, function(joueur)
+			local e = etat[joueur]
+			if fini or not e or m.finie or m.intrus[joueur] ~= "actif" or e.cache then
+				return
+			end
+			raccrocher()
+			o.jouerSon(r.decroche, socle.Position, 1)
+			e.poche += r.prix
+			e.ramasse += 1
+			m.argent += r.prix
+			joueur:SetAttribute("Poche", e.poche)
+			tableau:SetAttribute("Argent", m.argent)
+			o.effetClient:FireClient(joueur, "piece", r.prix)
+		end)
+		task.spawn(function() -- il sonne, et le chasseur l'entend aussi
+			local fin = os.clock() + r.duree
+			while not fini and os.clock() < fin and o.manche() == m and not m.finie and socle.Parent do
+				o.jouerSon(r.son, socle.Position + V(0, 0.5, 0), 1.6, 1, 240)
+				if m.proprio and os.clock() > m.reveil then
+					o.effetClient:FireClient(m.proprio, "leurre", socle.Position)
+				end
+				for _ = 1, 12 do -- le combiné tremble
+					for k, x in combine do
+						if x.Parent then
+							x.CFrame *= CFrame.new(0, (k % 2 == 0 and 0.03 or -0.03), 0) * CFrame.Angles(0, 0, math.rad(math.random(-2, 2)))
+						end
+					end
+					task.wait(0.09)
+				end
+				task.wait(3.4)
+			end
+			if not fini then
+				raccrocher()
+			end
+		end)
+		return true
+	end
+	function SURPRISES.noir(m, r)
+		if m.maison.courantCoupe or m.contrat.coupures then
+			return nil
+		end
+		o.couperCourant(m.maison, true)
+		return function()
+			if m.maison.courantCoupe then
+				o.couperCourant(m.maison, false)
+				o.jouerSon(9116276946, nil, 0.5)
+			end
+		end
+	end
+	function SURPRISES.brume()
+		return function() end
+	end
+	function SURPRISES.fureur(m)
+		if not m.proprio or os.clock() < m.reveil then
+			return nil
+		end
+		o.vitesseProprio()
+		return o.vitesseProprio
+	end
+	local derniere -- jamais deux fois de suite la même
+	function P.surprise(m, t, forcee) -- dix fois par seconde
+		local S = CONFIG.Surprises
+		if not S or not m.debut then
+			return
+		end
+		if not m.surprises then
+			local a, b = m.reveil, m.fin or t + m.diff.duree
+			m.surprises = { a + (b - a) * (S.quand[1] + math.random() * (S.quand[2] - S.quand[1])) }
+			if m.diff.duree >= S.deux then
+				m.surprises[2] = m.surprises[1] + (b - a) * 0.3
+			end
+		end
+		local en = m.surprise
+		if en and t > en.fin then
+			m.surprise = nil
+			tableau:SetAttribute("Surprise", nil)
+			if type(en.rendre) == "function" then
+				en.rendre()
+			end
+		elseif not en and (forcee or m.surprises[1] and t > m.surprises[1]) and not m.finie then
+			if not forcee then
+				table.remove(m.surprises, 1)
+			end
+			local noms = {}
+			for nom in SURPRISES do
+				if nom ~= derniere then
+					table.insert(noms, nom)
+				end
+			end
+			table.sort(noms)
+			local nom = forcee or noms[math.random(1, #noms)]
+			local r = S[nom]
+			m.surprise = { nom = nom, fin = t + r.duree + 2 }
+			if nom ~= "telephone" then
+				o.jouerSon(r.son, nil, 0.9)
+			end
+			task.delay(nom == "telephone" and 0 or 2, function() -- le bruit d'abord : on a le temps de lever la tête
+				local moi = m.surprise
+				if o.manche() ~= m or m.finie or not moi or moi.nom ~= nom then
+					return
+				end
+				local rendre = SURPRISES[nom](m, r)
+				if not rendre then -- pas possible ici : une autre, tout de suite
+					m.surprise, derniere = nil, nom
+					table.insert(m.surprises, 1, os.clock())
+					return
+				end
+				derniere, moi.rendre, moi.actif = nom, rendre, true
+				tableau:SetAttribute("Surprise", nom)
+				if nom == "fureur" then -- la vitesse du chasseur se lit dans m.surprise
+					o.vitesseProprio()
+				end
+			end)
+		end
+	end
+	function P.sous(m, nom) -- la surprise en cours, si c'est celle-là
+		local s = m and m.surprise
+		return s and s.actif and s.nom == nom and CONFIG.Surprises[nom] or nil
+	end
+	function P.trouble(m) -- ce qu'il reste de la vue du bot (et des copains) dans le noir ou la brume
+		local r = P.sous(m, "noir") or P.sous(m, "brume")
+		return r and r.vue or 1
 	end
 
 	-- La matière du hall : papier gaufré, parquet, tapis à treillis, planches au plafond. Des images posées sur les grandes faces, aucune pièce de plus.
@@ -2385,6 +2648,8 @@ return function(o)
 		if e.eau then
 			v *= CONFIG.Eau.vitesse
 		end
+		local bu, rage = P.effet(joueur, "vitesse"), P.sous(o.manche(), "fureur")
+		v *= (bu and bu.vitesse or 1) * (rage and rage.voleurs or 1)
 		return v * (t < (e.elan or 0) and 1.2 or t < (e.fuite or 0) and CONFIG.Frisson.vitesse or 1)
 	end
 
@@ -2793,7 +3058,7 @@ return function(o)
 				return nil
 			end
 			local d = hp.Position - h.Position
-			if d.Magnitude < C.sent or d.Magnitude < C.vue and workspace:Raycast(h.Position + V(0, 1.4, 0), d, (function()
+			if d.Magnitude < C.sent or d.Magnitude < C.vue * P.trouble(m) and workspace:Raycast(h.Position + V(0, 1.4, 0), d, (function()
 				local filtre = CONFIG.rayon()
 				filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, m.proprio.Character }, true
 				return filtre
@@ -3024,7 +3289,7 @@ return function(o)
 				if s == "actif" and hj and e and not e.cache and not j:GetAttribute("Ombre") then
 					local d = hj.Position - h.Position
 					local cout = d.Magnitude * (j == proie and CONFIG.BotCerf.tenace or 1) -- il s'acharne : à plusieurs, il ne saute pas de l'un à l'autre
-					if d.Magnitude < R.vue and cout < mieux and (d.Magnitude < 5 or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
+					if d.Magnitude < R.vue * P.trouble(m) and cout < mieux and (d.Magnitude < 5 or d.Unit:Dot(h.CFrame.LookVector) > (j == proie and d.Magnitude < 14 and os.clock() < vueA + 0.6 and 0.1 or bord)) and degage(hj.Position, j.Character) then
 						meilleur, distance, mieux = j, d.Magnitude, cout
 					end
 				end
@@ -3557,7 +3822,7 @@ return function(o)
 		e.tenu = 0
 		joueur:SetAttribute("Portee", raton and talent(joueur, 4) + (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Aimant or 0) or nil) -- lu par le client, qui règle ses invites
 		e.poche, e.ramasse, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = 0, 0, {}, 0, 0, 0, 0, nil, nil
-		e.vie, e.poursuite, e.nuit, e.fuite, e.avant, e.ici = CONFIG.Vies, 0, {}, 0, nil, nil
+		e.vie, e.poursuite, e.nuit, e.fuite, e.avant, e.ici, e.flacon = CONFIG.Vies, 0, {}, 0, nil, nil, nil
 		e.releves, e.sels, e.pris, e.prochaineCache, e.voixA = CONFIG.Releves, nil, nil, nil, 0
 		joueur:SetAttribute("Fuite", nil)
 		joueur:SetAttribute("Frisson", nil)
@@ -3753,6 +4018,7 @@ return function(o)
 			end
 		end
 		contrat(m, t)
+		P.surprise(m, t)
 		if m.proprio then
 			P.conseiller(m.proprio, m, "chasseur", 0)
 		end
@@ -3768,8 +4034,9 @@ return function(o)
 		reveler(joueur)
 		local e = etat[joueur]
 		if e then
-			e.poche = 0
+			e.poche, e.flacon = 0, nil
 		end
+		tableau:SetAttribute("Surprise", nil)
 		if type(joueur) ~= "table" then
 			sauter(joueur, 1)
 		end

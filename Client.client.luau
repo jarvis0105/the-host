@@ -334,22 +334,54 @@ local function plier(p, a, bassin)
 end
 -- { durée, angles à l'instant t, décalage de l'arme à la première personne }. Bras et cuisse : + = vers l'avant ; buste et tête : - = vers l'avant.
 local POSES = {
-	mue = { 2.4, function(t) -- trois craquements, il se casse en deux, puis tout tremble (DEHORS.muer)
-		local k = t < 0.35 and 0 or t < 0.75 and 1 or t < 1.2 and 2 or 3
-		local x, y = math.sin(t * 61) * 5 * math.min(k, 1), math.sin(t * 47) * 7 * math.min(k, 1)
-		if k == 0 then
-			return { Waist = A(-10 * t / 0.35), Neck = A(-14 * t / 0.35) }
-		elseif k == 1 then
-			return plier({ Waist = A(-56 + x, y), Neck = A(-28), LeftShoulder = A(34, 0, -46), RightShoulder = A(22, 0, 52), LeftElbow = A(116), RightElbow = A(108) }, 30)
-		elseif k == 2 then
-			return { Waist = A(36 + x, y, 10), Neck = A(48, 24), LeftShoulder = A(-34, 0, -74), RightShoulder = A(-22, 0, 82), LeftElbow = A(96), RightElbow = A(-8, 0, 60) }
+	mue = { 3.4, function(t) -- il tousse, puis six craquements de plus en plus rapprochés : à chacun le corps casse net dans une autre position, et ne revient pas (DEHORS.muer)
+		local k = 0
+		for n, a in ipairs(CONFIG.Mue) do
+			k = t >= a and n or k
 		end
-		return plier({ Waist = A(-34 + x, 30 + y, 16), Neck = A(8, -62, 26), LeftShoulder = A(128, 0, -24), RightShoulder = A(-44, 0, 58), LeftElbow = A(128), RightElbow = A(84) }, 44)
+		local function etape(n)
+			if n == 0 then -- plié sur son ventre, une main à la gorge
+				local q = math.clamp(t / 0.5, 0, 1)
+				local toux = math.max(math.sin(t * 13), 0) * 9 * q
+				return { Waist = A(-34 * q - toux), Neck = A(-18 * q - toux), LeftShoulder = A(42 * q, 0, 22 * q), LeftElbow = A(104 * q), RightShoulder = A(96 * q, 0, 16 * q), RightElbow = A(128 * q) }
+			elseif n == 1 then
+				return plier({ Waist = A(38, 8, 12), Neck = A(52, 20), LeftShoulder = A(-46, 0, -70), RightShoulder = A(-30, 0, 78), LeftElbow = A(94), RightElbow = A(12) }, 14)
+			elseif n == 2 then
+				return plier({ Waist = A(-58, 24, -10), Neck = CFrame.new(0, 0.05, 0) * A(-10, -58, 18), LeftShoulder = A(20, 0, -62), RightShoulder = A(150, 0, 30), LeftElbow = A(120), RightElbow = A(70) }, 34)
+			elseif n == 3 then
+				return plier({ Waist = A(20, -34, 22), Neck = CFrame.new(0, 0.08, 0) * A(20, 64, -26), LeftShoulder = CFrame.new(0, -0.14, 0) * A(118, 0, -40), RightShoulder = A(-62, 0, 40), LeftElbow = A(-14, 0, -30), RightElbow = A(130) }, 26)
+			elseif n == 4 then
+				return plier({ Waist = A(-70, -16, 14), Neck = CFrame.new(0, 0.1, 0) * A(44, -30, 30), LeftShoulder = CFrame.new(0, -0.2, 0) * A(70, 0, -84), RightShoulder = CFrame.new(0, -0.2, 0) * A(60, 0, 88), LeftElbow = A(30), RightElbow = A(26) }, 50)
+			elseif n == 5 then
+				return { Waist = A(48, 18, -14), Neck = CFrame.new(0, 0.1, 0) * A(58, 34, -12), LeftShoulder = CFrame.new(0, -0.26, 0) * A(-20, 0, -104), RightShoulder = CFrame.new(0, -0.26, 0) * A(-34, 0, 96), LeftElbow = A(50), RightElbow = A(44) }
+			end
+			return plier({ Waist = A(-88), Neck = A(-34), LeftShoulder = CFrame.new(0, -0.2, 0) * A(74, 0, 26), RightShoulder = CFrame.new(0, -0.2, 0) * A(74, 0, -26), LeftElbow = A(122), RightElbow = A(122) }, 74) -- à genoux, plus rien ne bouge
+		end
+		local p = etape(k)
+		if k > 0 then -- il y va en trois images, un peu trop loin, puis tremble
+			local depuis = t - CONFIG.Mue[k]
+			local u, avant = math.clamp(depuis / 0.07, 0, 1) * (1 + 0.14 * math.max(1 - depuis / 0.2, 0)), etape(k - 1)
+			for nom, cf in p do
+				p[nom] = (avant[nom] or CFrame.identity):Lerp(cf, u)
+			end
+			local n = k == 6 and 1.2 or 3.4
+			for q, nom in { "Waist", "Neck", "LeftShoulder", "RightShoulder" } do
+				p[nom] *= A(math.noise(t * 23, q) * n * 2, math.noise(t * 19, q + 9) * n * 2, 0)
+			end
+		end
+		return p
 	end },
-	eveil = { 1.7, function(t) -- la bête se déplie, plus grande que celui qu'elle était
-		local k = math.clamp(t / 0.8, 0, 1)
-		k = 1 - k * k * (3 - 2 * k)
-		return plier({ Waist = A(-62 * k + (1 - k) * 8), Neck = A(-20 * k + (1 - k) * (24 + math.sin(t * 34) * 4)), LeftShoulder = A(40 * k - 18, 0, -20 - 34 * (1 - k)), RightShoulder = A(40 * k - 18, 0, 20 + 34 * (1 - k)), LeftElbow = A(70 * k + 26), RightElbow = A(70 * k + 26) }, 52 * k)
+	eveil = { 2.7, function(t) -- la bête est là, roulée en boule dans le noir ; elle se déplie d'un coup, hurle, bras ouverts, puis se tasse
+		local u = math.clamp((t - 0.55) / 0.22, 0, 1)
+		u = 1 - (1 - u) ^ 3
+		local bas, fin = 1 - u, math.clamp((t - 2) / 0.6, 0, 1)
+		local cri = u * (1 - fin * fin * (3 - 2 * fin))
+		local v = cri * (UI.secousses and 1 or 0.3)
+		return plier({
+			Waist = A(-84 * bas + 26 * cri - 12 * fin + math.sin(t * 41) * 2 * v), Neck = A(-30 * bas + 34 * cri + math.sin(t * 53) * 5 * v, math.sin(t * 37) * 6 * v),
+			LeftShoulder = A(112 * bas - 26 * cri, 0, 24 * bas - 78 * cri), RightShoulder = A(112 * bas - 26 * cri, 0, -24 * bas + 78 * cri),
+			LeftElbow = A(124 * bas + 38 * cri), RightElbow = A(124 * bas + 38 * cri),
+		}, 58 * bas + 12 * cri)
 	end },
 	flair = { 1.3, function(t) -- le museau en l'air, une main en coupe derrière l'oreille, il balaie la pièce
 		return { Waist = A(-14, math.sin(t * 5) * 16), Neck = A(20 + math.sin(t * 30) * 5, math.sin(t * 5) * 30), LeftShoulder = A(35, 0, -75), LeftElbow = A(125) }
@@ -1059,7 +1091,7 @@ local function image(dt)
 	camera.FieldOfView -= UI.happe and 0 or battement * 0.9
 	local champ = not dedans and 70 or sprinte and 88 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 78 or 77
 	champ += dedans and UI.champ or 0
-	camera.FieldOfView += UI.happe and 0 or (champ - camera.FieldOfView) * math.min(dt * 7, 1)
+	camera.FieldOfView += UI.happe and 0 or (champ + (os.clock() < (UI.elan or 0) and 11 or 0) - camera.FieldOfView) * math.min(dt * 7, 1)
 
 	-- On voit ses propres jambes en baissant les yeux (Roblox cache tout le corps en première personne).
 	if dedans and perso and not cache then
@@ -2100,12 +2132,56 @@ function EFFETS.mue(perso)
 	if not h then
 		return
 	end
-	local moi, t0 = perso == joueur.Character, os.clock()
-	if not moi then
-		task.wait(2)
-		if h.Parent then
-			secousse = math.max(secousse, math.clamp(1.1 - (h.Position - camera.CFrame.Position).Magnitude / 60, 0, 1))
+	local moi, t0, Lighting = perso == joueur.Character, os.clock(), game:GetService("Lighting")
+	local NAIT = CONFIG.Mue.nait -- le corps change dans le noir ; un demi-souffle plus tard, il hurle
+	local pres = math.clamp(1.15 - (h.Position - camera.CFrame.Position).Magnitude / 80, 0.15, 1)
+	-- Pour tout le monde : la lumière qui flanche à chaque craquement, le silence, puis le souffle.
+	local image = Instance.new("ColorCorrectionEffect")
+	image.Name, image.Parent = "Mue", Lighting
+	Debris:AddItem(image, 7)
+	local monte = son(9112824558, 0.1, 0.8)
+	if monte then
+		animer(monte, NAIT, { Volume = 0.9 * pres, PlaybackSpeed = 1.7 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+	end
+	task.spawn(function()
+		for k, a in ipairs(CONFIG.Mue) do
+			task.wait(math.max(a - (os.clock() - t0), 0))
+			if not h.Parent then
+				return
+			end
+			secousse = math.max(secousse, (0.25 + k * 0.09) * pres)
+			image.Brightness, image.TintColor = UI.secousses and -0.1 - 0.03 * k or -0.06, Color3.new(1, 1, 1):Lerp(ROUGE, 0.12 + 0.05 * k)
+			animer(image, 0.28, { Brightness = -0.02 * k })
+			UI.poussiere(workspace, h.Position + Vector3.new(0, 0.6, 0), 3 + k, 1.1 + k * 0.25, NUIT, 1.3)
+			local lambeaux = UI.eclater(workspace, h.Position + Vector3.new(0, 1, 0), 4 + k * 2, { taille = { 0.14, 0.46 }, couleurs = { rgb(34, 31, 30), rgb(74, 58, 44), rgb(40, 10, 13) }, matiere = "Fabric", souffle = 8 + k * 2, sol = h.Position.Y - 3, vie = 2.2, plat = true })
+			task.spawn(function() -- sa combinaison craque
+				local ne = os.clock()
+				while lambeaux(os.clock() - ne) do
+					task.wait()
+				end
+			end)
 		end
+		task.wait(math.max(NAIT - 0.25 - (os.clock() - t0), 0))
+		if monte then
+			monte:Stop() -- plus rien : c'est là qu'on a peur
+		end
+		animer(image, 0.2, { Brightness = -0.3, Saturation = -0.7, TintColor = Color3.fromRGB(150, 160, 190) })
+		task.wait(math.max(NAIT + 0.55 - (os.clock() - t0), 0))
+		if not h.Parent then
+			return
+		end
+		image.Brightness, image.Saturation, image.TintColor, image.Contrast = UI.secousses and 0.12 or 0, 0.2, Color3.new(1, 1, 1):Lerp(ROUGE, 0.75), 0.4
+		animer(image, 1.8, { Brightness = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1), Contrast = 0 })
+		secousse = math.max(secousse, 1.5 * pres)
+		son(SONS.choc, 0.9 * pres, 0.55)
+		local sol = h.Position - Vector3.new(0, 2.6, 0)
+		for k = 0, 9 do -- une couronne de poussière part de ses pieds
+			local d = CFrame.Angles(0, k * math.pi / 5, 0).LookVector
+			UI.poussiere(workspace, sol + d * 4, 3, 2.6, rgb(58, 52, 48), 1.8)
+		end
+		UI.poussiere(workspace, h.Position + Vector3.new(0, 2, 0), 12, 3.6, NUIT, 1.6)
+	end)
+	if not moi then
 		return
 	end
 	joueur:SetAttribute("Film", true)
@@ -2115,16 +2191,32 @@ function EFFETS.mue(perso)
 	local filtre_ = CONFIG.rayon()
 	filtre_.FilterDescendantsInstances = { perso }
 	local ok, erreur = pcall(function()
+		-- Trois plans : son visage, qui se rapproche ; à ses pieds, pendant qu'il casse ; puis tout en bas, quand la bête se déplie au-dessus.
 		repeat
 			local t = os.clock() - t0
-			local but = h.Position + Vector3.new(0, 0.6 + math.clamp(t - 2, 0, 1) * 1.6, 0)
-			local vers = (CFrame.Angles(0, math.rad(24 - t * 7), 0) * face + Vector3.new(0, 0.1, 0)) * (11.5 - math.min(t, 2) + math.clamp(t - 2, 0, 1) * 2.5)
+			local angle, loin, haut, vise, champ
+			if t < CONFIG.Mue[2] then
+				angle, loin, haut, vise, champ = 16 - t * 5, 6.4 - t * 1.1, 1.5, 1.6, 52
+			elseif t < NAIT then
+				local u = (t - CONFIG.Mue[2]) / (NAIT - CONFIG.Mue[2])
+				angle, loin, haut, vise, champ = -34 + u * 12, 9 - u * 2.2, -0.9 + u * 0.8, 0.6 - u * 0.7, 58 - u * 8
+			else
+				local u = math.clamp((t - NAIT - 0.55) / 0.5, 0, 1)
+				angle, loin, haut, vise, champ = 8, 7.6 + u * 4.4, -1.6, 0.2 + u * 3.6, 50 + u * 26
+			end
+			local but = h.Position + Vector3.new(0, vise, 0)
+			local vers = CFrame.Angles(0, math.rad(angle), 0) * face * loin + Vector3.new(0, haut - vise, 0)
 			local mur = workspace:Raycast(but, vers, filtre_)
 			local oeil = mur and mur.Position - vers.Unit * 0.6 or but + vers
-			local force = UI.secousses and math.clamp(1 - math.abs(t - 2.2) / 0.7, 0, 1) * 0.22 or 0
-			camera.CFrame = CFrame.lookAt(oeil, but) * CFrame.new(math.noise(t * 17, 1) * force, math.noise(t * 17, 5) * force, 0)
+			local force = 0
+			for _, a in { CONFIG.Mue[1], CONFIG.Mue[2], CONFIG.Mue[3], CONFIG.Mue[4], CONFIG.Mue[5], CONFIG.Mue[6], NAIT + 0.55 } do
+				force = math.max(force, t >= a and math.exp((a - t) * (a > NAIT and 2.2 or 7)) * (a > NAIT and 0.6 or 0.3) or 0)
+			end
+			force *= UI.secousses and 1 or 0.1
+			camera.FieldOfView = champ
+			camera.CFrame = CFrame.lookAt(oeil, but) * CFrame.new(math.noise(t * 17, 1) * force, math.noise(t * 17, 5) * force, 0) * CFrame.Angles(0, 0, math.noise(t * 13, 8) * force * 0.2)
 			task.wait()
-		until t > 3.5 or not h.Parent or not enPartie()
+		until t > NAIT + 2.4 or not h.Parent or not enPartie()
 	end)
 	camera.CameraType = Enum.CameraType.Custom
 	joueur:SetAttribute("Film", nil)
@@ -2233,6 +2325,22 @@ local function adversaire() -- la racine de l'ennemi le plus proche
 		end
 	end
 	return proche
+end
+function EFFETS.flacon(id) -- la ligne et la teinte sont dans Hud
+	for _, f in CONFIG.Flacons do
+		if type(f) == "table" and f.id == id then
+			flash(f.couleur, 0.6, 0.7)
+			if id == "vitesse" then
+				UI.elan = os.clock() + f.duree -- la vue s'élargit
+			elseif id == "vision" then
+				local h, cible = Instance.new("Highlight"), adversaire()
+				h.DepthMode, h.FillColor, h.OutlineColor, h.FillTransparency, h.OutlineTransparency = Enum.HighlightDepthMode.AlwaysOnTop, ROUGE, ROUGE, 0.55, 0.15
+				h.Adornee, h.Parent = cible and cible.Parent, workspace
+				animer(h, f.duree, { FillTransparency = 1, OutlineTransparency = 0.8 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+				Debris:AddItem(h, f.duree)
+			end
+		end
+	end
 end
 function EFFETS.frappe(touche)
 	secousse = touche and 0.8 or 0.25
@@ -2591,6 +2699,7 @@ function EFFETS.quotidien(serie, montant)
 end
 -- La partie est finie : ce qu'elle a rapporté, et ce qu'il manque pour le rang suivant. Le reste de l'écran est à la fête, ou au hall.
 function EFFETS.resultat(d)
+	task.delay(1.2, UI.fidele)
 	sens.gagne = d.gagne
 	if not d.gagne then
 		UI.son(1841714843, 0.3)
@@ -3654,7 +3763,8 @@ do
 			return
 		end
 		-- Beaucoup de pièces partagent la même image : une seule demande par image, et seulement pour ce qui est vraiment dans le monde. Quatre à la fois, trois essais.
-		local etats, attendent, file, ratees, demandes = {}, {}, {}, {}, 0
+		-- Tout ou rien : si une image sur cinq manque, on retire tout le relief déjà posé. Un mur brillant à côté d'un mur mat se voyait bien plus que l'absence de relief.
+		local etats, attendent, file, ratees, demandes, coupe = {}, {}, {}, {}, 0, false
 		local function image(r)
 			local ok, uri = pcall(function()
 				return r.ColorMapContent.Uri
@@ -3662,13 +3772,14 @@ do
 			return ok and uri and uri ~= "" and uri or r.Name
 		end
 		local function poser(p)
-			local r = p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") and boite:FindFirstChild(p:GetAttribute("Relief") or "")
+			local r = not coupe and p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") and boite:FindFirstChild(p:GetAttribute("Relief") or "")
 			if not r then
 				return
 			end
 			local cle = image(r)
 			if etats[cle] == true then
-				r:Clone().Parent = p
+				local pose = r:Clone()
+				pose.Name, pose.Parent = "ReliefPose", p
 			elseif etats[cle] == nil then
 				attendent[cle] = attendent[cle] or {}
 				if #attendent[cle] == 0 then
@@ -3703,6 +3814,16 @@ do
 			end
 			etats[cle] = false -- la simple image de couleur reste : rien ne manque à l'écran, sauf le relief
 			table.insert(ratees, (dits[1] and table.concat(dits, ",") or "aucune réponse") .. " " .. r.Name)
+			if not coupe and #ratees >= 3 and #ratees >= demandes * 0.2 then
+				coupe = true
+				table.clear(file)
+				for _, p in etiquettes:GetTagged("Relief") do
+					local x = p:FindFirstChild("ReliefPose")
+					if x then
+						x:Destroy()
+					end
+				end
+			end
 		end
 		etiquettes:GetInstanceAddedSignal("Relief"):Connect(function(p)
 			task.defer(poser, p)
@@ -3727,7 +3848,7 @@ do
 			task.wait(45)
 			if #ratees > dit then
 				dit = #ratees
-				warn("Relief absent : " .. dit .. " images sur " .. demandes .. " (la couleur, elle, est là). Exemple : " .. ratees[dit])
+				warn((coupe and "Relief coupé partout, pour rester uniforme : " or "Relief absent : ") .. dit .. " images sur " .. demandes .. " (la couleur, elle, est là). Exemple : " .. ratees[dit])
 			end
 		end
 	end)

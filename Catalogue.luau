@@ -2013,9 +2013,16 @@ function C.charger(numeros, patience)
 		if numero > 0 then
 			reste += 1
 			task.spawn(function()
-				local ok, modele = pcall(function()
-					return game:GetService("InsertService"):LoadAsset(numero)
-				end)
+				local ok, modele
+				for essai = 1, 3 do -- Roblox refuse parfois une demande sans raison : la suivante passe
+					ok, modele = pcall(function()
+						return game:GetService("InsertService"):LoadAsset(numero)
+					end)
+					if ok then
+						break
+					end
+					task.wait(essai * 1.5)
+				end
 				local l = {}
 				for _, p in ok and modele:GetDescendants() or {} do
 					if p:IsA("MeshPart") then
