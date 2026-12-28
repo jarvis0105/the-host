@@ -7,6 +7,7 @@ M.Inst.prototype.Raycast=function(o,d,f){let r;for(const q of blocs){const p=q.p
 const src=fs.readFileSync(M.D+"Economie.luau","utf8"),i=src.indexOf("	function E.sang("),j=src.indexOf("\n	return E\nend",i);
 const G=[];M.G.sangPose=(l,h,cf,c)=>{G.push({l,h,p:cf.p,r:cf.r})};
 const sang=M.charger("Sang2",`local E, o = {}, { rgb = Color3.fromRGB }
+local CONFIG = { rayon = RaycastParams.new }
 ${src.slice(i,j)}
 return E.sang`)[0];
 const essai=(x,y,z,a)=>{G.length=0;sang(new V(x,y,z),a,M.G.sangPose);return G},sous=(x,z)=>Math.max(-99,...blocs.filter(q=>q.pr.Transparency<.9&&q.pr.Name!=="Morceau"&&Math.abs(x-q.pr.Position.X)<=q.pr.Size.X/2&&Math.abs(z-q.pr.Position.Z)<=q.pr.Size.Z/2).map(q=>q.haut));

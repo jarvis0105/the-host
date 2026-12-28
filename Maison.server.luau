@@ -2312,14 +2312,13 @@ local function preparerTiroirs(maison, rng)
 				e.vie, e.endurance = e.vie + 1, 100
 				joueur:SetAttribute("Vie", e.vie)
 				Economie.quete(joueur, "tiroir", 1)
-				alerte({ joueur }, "Un reste de pizza : une blessure en moins", OCRE, 2)
+				effetClient:FireClient(joueur, "dire", "butin")
 			elseif proche then
 				effetClient:FireClient(joueur, "reperage", { proche })
 				Economie.quete(joueur, "tiroir", 1)
-				alerte({ joueur }, "Un plan ! L'objet précieux le plus proche se voit à travers les murs", OCRE, 2.5)
+				effetClient:FireClient(joueur, "dire", "butin")
 			else
 				gagner(joueur, CONFIG.PiecesTiroir, "tiroir")
-				alerte({ joueur }, "+" .. CONFIG.PiecesTiroir .. " pièces au fond du tiroir", OCRE, 1.5)
 			end
 		end)
 	end
@@ -2364,7 +2363,7 @@ local function creerProjectile(nom, cf, maison)
 		if not (manche and manche.intrus[joueur] == "actif") or etat[joueur].cache then
 			return
 		elseif joueur:GetAttribute("Projectile") then
-			alerte({ joueur }, "Lance d'abord ce que tu tiens (clic)", nil, 1.5)
+			effetClient:FireClient(joueur, "refus")
 			return
 		end
 		joueur:SetAttribute("Projectile", nom)
@@ -2822,7 +2821,7 @@ end
 -- Tableau électrique dans la pièce de départ du propriétaire : il peut plonger la maison dans le noir.
 local function tableauElectrique(maison, piece)
 	-- Contre un vrai mur, le plus proche où il y a la place : dans plusieurs architectures, la cloison d'à côté n'existe plus.
-	local ici, loin, filtre, invisibles = CFrame.new(CONFIG.large(centre(piece) + V(-13.1, 5, 11))), 99, RaycastParams.new(), {}
+	local ici, loin, filtre, invisibles = CFrame.new(CONFIG.large(centre(piece) + V(-13.1, 5, 11))), 99, CONFIG.rayon(), {}
 	filtre.RespectCanCollide = true
 	for k = 0, 51 do
 		local sens = ({ Vector3.xAxis, -Vector3.xAxis, Vector3.zAxis, -Vector3.zAxis })[k % 4 + 1]
@@ -2852,18 +2851,17 @@ local function tableauElectrique(maison, piece)
 	local recharge = 0
 	brancher(prompt, function(joueur)
 		if not manche or joueur ~= manche.proprio then
-			alerte({ joueur }, "Pas touche, c'est le tableau du chasseur !", nil, 1.5)
+			effetClient:FireClient(joueur, "refus")
 			return
 		end
 		if maison.courantCoupe or os.clock() < recharge then
-			alerte({ joueur }, "Le tableau recharge… (" .. math.max(0, math.ceil(recharge - os.clock())) .. " s)", nil, 1.2)
+			effetClient:FireClient(joueur, "refus")
 			return
 		end
 		recharge = os.clock() + CONFIG.RechargeCourant
 		couperCourant(maison, true)
 		jouerSon("coupure", nil, 0.7)
 		eclat(boite.Position, { COULEURS.blanc, rgb(255, 170, 60) }, 40, { lumineux = true, taille = 0.25, vitesse = 18 })
-		alerte(tousLesJoueurs(), "Le courant est coupé…", COULEURS.proprio, 2)
 		task.delay(CONFIG.DureeCoupure, function()
 			if maison.dossier.Parent then
 				couperCourant(maison, false)
@@ -3054,11 +3052,6 @@ do
 		elseif quoi == "frapper" then
 			frapper(joueur, valeur)
 			return
-		elseif quoi == "capacite" then
-			if type(valeur) == "number" then
-				Partie.pouvoir(joueur, valeur)
-			end
-			return
 		end
 		-- Anti-spam : une action toutes les 0,15 s par joueur.
 		if os.clock() - (derniere[joueur] or 0) < 0.15 then
@@ -3092,7 +3085,6 @@ function bruit(joueur, portee)
 	end
 	portee *= CONFIG.Flou and 1 + CONFIG.Flou.bruit[1] + math.random() * (CONFIG.Flou.bruit[2] - CONFIG.Flou.bruit[1]) or 1
 	portee *= type(manche.proprio) == "table" and Partie.serre(manche) and CONFIG.Etau.ouie or 1
-	portee *= manche.maison.haute and CONFIG.Derives.couvre or 1 -- l'eau monte : elle couvre les pas
 	if h and pp and (h.Position - pp.Position).Magnitude <= portee then
 		etat[joueur].trahi = quoi and { quoi, os.clock() } or etat[joueur].trahi
 		effetClient:FireClient(manche.proprio, "bruit", joueur.Character) -- le raton, lui, n'en sait rien : l'écran ne doit pas affirmer qu'il est repéré
@@ -3141,7 +3133,7 @@ local function aPortee(cf, cible, ignores, portee)
 	if d.Magnitude > (portee or CONFIG.PorteeFrappe) or (d.Magnitude > 3 and d.Unit:Dot(cf.LookVector) < 0.35) then
 		return false
 	end
-	local filtre = RaycastParams.new()
+	local filtre = CONFIG.rayon()
 	filtre.FilterDescendantsInstances = ignores
 	filtre.RespectCanCollide = true
 	return workspace:Raycast(cf.Position, d, filtre) == nil
@@ -3248,12 +3240,7 @@ local function relever(joueur)
 	teleporter(joueur, CFrame.lookAlong(Partie.loin(m) + V(0, 3, 0), Vector3.zAxis))
 	joueur:SetAttribute("Statut", "actif")
 	effetClient:FireClient(joueur, "releve")
-	if not peutSeRelever(joueur) then
-		task.delay(3.4, alerte, { joueur }, "Dernière vie", SANG, 2.2)
-	end
-	local autres = tousLesJoueurs()
-	table.remove(autres, table.find(autres, joueur))
-	alerte(autres, joueur.DisplayName .. " s'est relevé !", MOUSSE, 2.5)
+	effetClient:FireClient(joueur, "dire", "releve", 3)
 end
 -- L'écran « Tu es mort » (Hud) : se réanimer, ou continuer en fantôme. Sans réponse à temps, c'est le fantôme.
 function DEHORS.choisir(joueur)
@@ -3300,14 +3287,14 @@ function surTrou(joueur, trou)
 		return
 	end
 	if joueur == manche.proprio then
-		alerte({ joueur }, "Trop gros pour passer !", nil, 1.5)
+		effetClient:FireClient(joueur, "refus")
 		return
 	end
 	local h, e = racine(joueur), etat[joueur]
 	if manche.intrus[joueur] ~= "actif" or not h or e.cache then
 		return
 	elseif os.clock() < (e.prochainTrou or 0) then
-		alerte({ joueur }, "Reprends ton souffle… (" .. math.ceil(e.prochainTrou - os.clock()) .. " s)", nil, 1.2)
+		effetClient:FireClient(joueur, "refus")
 		return
 	end
 	e.prochainTrou = os.clock() + 8 -- pas de va-et-vient infini devant le chasseur
@@ -3344,7 +3331,7 @@ function DEHORS.achever(joueur, h, hp, corps, genre, debout, fin)
 			return
 		end
 		if not genre then -- un accident, sans chasseur : il s'effondre sur place
-			local r = workspace:Raycast(h.Position, V(0, -9, 0))
+			local r = workspace:Raycast(h.Position, V(0, -9, 0), CONFIG.rayon())
 			fin = { CFrame.new(h.Position.X, (r and r.Position.Y or h.Position.Y - 3) + 0.72, h.Position.Z) * CFrame.Angles(0, math.random() * 6, math.pi / 2), "cote" }
 		end
 		eclabousser(fin[1].Position + V(0, 1, 0), m.maison.dossier, 0.36)
@@ -3385,17 +3372,13 @@ local function attraper(joueur)
 		fin[3] = h.CFrame -- où il est vraiment : les témoins le voient partir de là
 	end
 	effetClient:FireClient(joueur, "attrape", manche.proprio and manche.proprio.Character or nil, debout, genre) -- d'abord : rien de ce qui suit ne doit pouvoir l'empêcher
-	local cause = trahi and os.clock() - trahi[2] < 20 and CONFIG.Causes[trahi[1]]
-	if cause and type(joueur) ~= "table" then -- ce que le serveur a vraiment constaté, en une ligne, une fois l'image revenue
-		task.delay(CONFIG.DureeCapture + CONFIG.Adieu + 0.6, alerte, { joueur }, cause, SANG, 2.6)
-	end
 	if h then
 		-- Chacun crie à sa façon, et toute la maison l'entend, d'autant plus étouffé qu'on est loin (UI.mort). Puis le chasseur s'amuse, ou s'excuse.
 		for _, j in tousLesJoueurs() do
 			if j ~= joueur then
 				effetClient:FireClient(j, "mort", h.Position, joueur:GetAttribute("Classe"), select(2, Partie.chasseur()), genre, manche.proprio and manche.proprio.Character or nil, corps, fin)
 				if manche.intrus[j] and manche.intrus[j] ~= "parti" then
-					alerte({ j }, joueur.DisplayName .. (debout and " s'est fait prendre" or " ne reviendra pas"), OCRE, 2.4)
+					effetClient:FireClient(j, "dire", "pris", 5)
 				end
 			end
 		end
@@ -3410,7 +3393,6 @@ local function attraper(joueur)
 	end
 	if manche.proprio then
 		gagner(manche.proprio, CONFIG.Gains.Attrape, "attrape")
-		alerte({ manche.proprio }, "Voleur attrapé ! +" .. CONFIG.Gains.Attrape .. " pièces", COULEURS.proprio, 2)
 	end
 end
 
@@ -3419,7 +3401,7 @@ local function vitesseProprio()
 	if manche.mue then
 		return
 	end
-	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0) or Partie.statue(manche.proprio)
+	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0)
 	vitesse(manche.proprio, (fige or manche.gele) and 0 or type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1))
 end
 DEHORS.figer = vitesseProprio
@@ -3454,25 +3436,12 @@ local function sonner(proprio, h, regle)
 	end)
 end
 
--- Il ne reste qu'un intrus : la maison rougeoie et il voit le propriétaire à travers les murs.
-local function dernierSurvivant(joueur, persoProprio)
-	manche.dernier = joueur
-	if not manche.alarme then
-		manche.maison.teinteLampe = rgb(255, 110, 74)
-		couperCourant(manche.maison, manche.maison.courantCoupe)
-	end
-	effetClient:FireClient(joueur, "dernier", persoProprio, manche.maison.dossier)
-	local autres = tousLesJoueurs()
-	table.remove(autres, table.find(autres, joueur))
-	alerte(autres, "Il ne reste que " .. joueur.DisplayName .. " !", SANG, 3)
-end
-
 -- L'objet part droit devant : il sonne le chasseur, ou fait du bruit là où il tombe (de quoi l'envoyer ailleurs).
 local function lancer(joueur, h, direction)
 	local nom, m, regle = joueur:GetAttribute("Projectile"), manche, joueur:GetAttribute("Outil") == "outil_balle" and CONFIG.LancerFort or CONFIG.Lancer
 	joueur:SetAttribute("Projectile", nil)
 	local depart = h.Position + V(0, 1.6, 0)
-	local filtre = RaycastParams.new()
+	local filtre = CONFIG.rayon()
 	filtre.FilterDescendantsInstances = { joueur.Character }
 	filtre.RespectCanCollide = true
 	local mur = workspace:Raycast(depart, direction * 3, filtre)
@@ -3499,7 +3468,6 @@ local function lancer(joueur, h, direction)
 			sonner(m.proprio, hp, regle)
 			gagner(joueur, CONFIG.Gains.Objet, "lancer")
 			effetClient:FireClient(joueur, "frappe", true)
-			alerte({ joueur }, def.touche or "En pleine tête !", MOUSSE, 1.6)
 		elseif m.proprio then
 			for k = 0, def.sonne and 3 or 0 do -- le réveil sonne encore un moment : le meilleur des leurres
 				task.delay(k * 1.2, function()
@@ -3543,17 +3511,15 @@ function frapper(joueur, direction)
 	manche.prochaineFrappe = os.clock() + CONFIG.RechargeFrappe
 	joueur:SetAttribute("Geste", os.clock())
 	jouerSon("frappe", h.Position, 0.8)
-	local n, revelerCerf = Partie.puissanceCoup(joueur)
 	local m = manche
 	task.delay(CONFIG.ElanFrappe, function()
-		revelerCerf()
 		if manche ~= m or m.finie or not h.Parent or os.clock() < m.sonne then
 			return -- sonné pendant l'élan : le coup ne part pas
 		end
 		local touche = false
 		for j, s in m.intrus do
 			local hj = racine(j)
-			if s == "actif" and hj and not etat[j].cache and aPortee(h.CFrame, hj.Position, { joueur.Character, j.Character }) and Partie.degats(j, n, h.Position) then
+			if s == "actif" and hj and not etat[j].cache and aPortee(h.CFrame, hj.Position, { joueur.Character, j.Character }) and Partie.degats(j, 2, h.Position) then
 				touche = true
 			elseif s == "actif" and not etat[j].cache then
 				Partie.esquiver(j, h.Position)
@@ -3581,7 +3547,7 @@ function surArmoire(joueur, placard)
 			end
 		end
 		if not trouve then
-			alerte({ joueur }, "Vide…", nil, 1.2)
+			effetClient:FireClient(joueur, "refus")
 		end
 		return
 	end
@@ -3592,9 +3558,9 @@ function surArmoire(joueur, placard)
 	if e.cache == placard then
 		sortirArmoire(joueur)
 	elseif not e.cache and os.clock() < (e.prochaineCache or 0) then
-		alerte({ joueur }, "Reprends ton souffle… (" .. math.ceil(e.prochaineCache - os.clock()) .. " s)", nil, 1.2)
+		effetClient:FireClient(joueur, "refus")
 	elseif not e.cache and os.clock() < (placard:GetAttribute("Usee") or 0) then
-		alerte({ joueur }, "Il connaît cette cachette. Trouves-en une autre", nil, 1.8)
+		effetClient:FireClient(joueur, "dire", "usee")
 	elseif not e.cache and not placard:GetAttribute("Occupee") then
 		local h = racine(joueur)
 		if h then
@@ -3609,12 +3575,11 @@ function surArmoire(joueur, placard)
 			joueur:SetAttribute("Fente", dedans ~= nil or nil)
 			joueur:SetAttribute("Cache", true)
 			changerAllure(joueur, "marche")
-			alerte({ joueur }, "Caché ! Saute, Maj ou E pour sortir", COULEURS.intrus, 1.8)
 		end
 	end
 end
 
--- Le dernier tiers : lampes rouges, sirène, le chasseur s'énerve et sent à peu près où sont les ratons (CONFIG.Flaire).
+-- Le dernier tiers : lampes rouges, sirène, le chasseur s'énerve et entend de plus loin (CONFIG.Etau).
 local function alarmer(maison)
 	manche.alarme = true
 	tableau:SetAttribute("Alarme", true)
@@ -3630,7 +3595,6 @@ local function alarmer(maison)
 	if manche.proprio then
 		vitesseProprio()
 	end
-	alerte(tousLesJoueurs(), "Ça se termine ! Il te sent. Tiens bon !", SANG, 4)
 end
 
 Partie = require(script.Parent:WaitForChild("Partie"))({
@@ -3895,7 +3859,7 @@ local function jouerManche(joueurs, rng, maison)
 				sortirArmoire(j)
 				jouerSon("tiroir", ici, 0.8)
 				bruit(j, CONFIG.PorteeBruit.tiroir)
-				alerte({ j }, "Plus d'air ! Tu as dû sortir", SANG, 2)
+				effetClient:FireClient(j, "dire", "air")
 			end
 			if e and h and s == "actif" then
 				majCourse(j, e, h)
@@ -3908,11 +3872,7 @@ local function jouerManche(joueurs, rng, maison)
 		for j, s in manche.intrus do
 			libres += (s == "actif" or s == "aterre") and 1 or 0
 			vrais += (s == "actif" or s == "aterre") and (type(j) ~= "table" or #joueurs == 0) and 1 or 0 -- sans vrai raton debout, c'est fini : les copains ne jouent pas seuls
-			actif = s == "actif" and j or actif
 			attend = attend or s == "choix" -- pris, mais il peut encore se relever
-		end
-		if libres == 1 and actif and type(actif) ~= "table" and proprio and #manche.ordre >= 2 and not manche.dernier and not attend then
-			dernierSurvivant(actif, proprio.Character)
 		end
 		local reste = math.max(0, math.ceil(manche.fin - os.clock()))
 		tableau:SetAttribute("Reste", reste)
@@ -4220,8 +4180,6 @@ if RunService:IsStudio() then
 		elseif action == "attraper" then
 			attraper(Players:FindFirstChild(nom))
 			return true
-		elseif action == "dernier" then -- nom = { joueur, personnage montré en rouge }
-			dernierSurvivant(nom[1], nom[2])
 		elseif action == "donner" then -- nom = { joueur, article }
 			etat[nom[1]].stock[nom[2]] = 1
 		elseif action == "ecrouler" then -- nom = joueur : son corps devient mou là où il est
@@ -4231,7 +4189,7 @@ if RunService:IsStudio() then
 			nom[1]:SetAttribute("Projectile", nom[2])
 			frapper(nom[1], nom[3])
 		elseif action == "pouvoir" then -- nom = { joueur, numéro }
-			Partie.pouvoir(nom[1], nom[2])
+			Partie.voir(manche, os.clock())
 		elseif action == "essai" then -- la manche continue même sans raton libre
 			manche.essai = true
 		elseif action == "cerf" then -- nom = joueur ou nil : seul en Studio, il passe d'un camp à l'autre

@@ -13,6 +13,7 @@ QUI=creature SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_griffes.mjs
 QUI=bouffon SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_griffes.mjs
 STRICT=2 node --import ./strict.mjs test_boucle.mjs
 STRICT=2 node --import ./strict.mjs test_choix.mjs
+STRICT=2 node --import ./strict.mjs test_guide.mjs
 STRICT=2 node --import ./strict.mjs test_superpose.mjs
 DOIGT=1 STRICT=2 node --import ./strict.mjs test_superpose.mjs
 RATONS=1 STRICT=2 node --import ./strict.mjs test_client.mjs
@@ -48,7 +49,7 @@ STRICT=1 PARTIES="5 6 7" node test_manche.mjs
 STRICT=1 PARTIES="8" node test_manche.mjs
 STRICT=1 PARTIES="10" node test_manche.mjs
 STRICT=1 PARTIES="9" CONTRATS="commande longue panne oreilles" node test_manche.mjs
-STRICT=1 PARTIES="9" CONTRATS="perces videe presse" node test_manche.mjs
+STRICT=1 PARTIES="9" CONTRATS="videe presse" node test_manche.mjs
 SCULPTURES=1 QUI=bouffon STRICT=2 node --import ./strict.mjs test_manies.mjs
 SCULPTURES=1 QUI=cerf STRICT=2 node --import ./strict.mjs test_manies.mjs
 SCULPTURES=1 QUI=creature STRICT=2 node --import ./strict.mjs test_manies.mjs

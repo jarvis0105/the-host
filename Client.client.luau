@@ -1275,7 +1275,7 @@ do
 		end
 	end)
 	-- Un pied touche le sol. Le cerf : un pas lourd, étouffé s'il y a un mur entre nous, et le plancher tremble quand il est tout près. Le raton qui court : un peu de poussière.
-	local filtrePas = RaycastParams.new()
+	local filtrePas = CONFIG.rayon()
 	filtrePas.RespectCanCollide = true
 	local function poserPied(corps, c, v)
 		local j = c.joueur
@@ -1508,16 +1508,6 @@ local K = Enum.KeyCode
 local courir = creerAction("Courir", { K.LeftShift, K.ButtonL3 }, "courir", 1, 183, "intrus")
 local frapper = creerAction("Frapper", { K.MouseLeftButton, K.ButtonR2 }, "poing", 1, 135, nil)
 local danser = creerAction("Danser", { K.B, K.DPadDown }, "danse", 2, 85, nil)
--- Capacités : cinq pour le cerf (1 à 5), aucune pour le raton. Le HUD lit les mêmes touches.
-local PLACES_CERF = { { 2, 189 }, { 1, 183 }, { 2, 163 }, { 2, 137 }, { 2, 111 } } -- la charge près du pouce
-for n, d in CONFIG.CapacitesCerf do
-	local a = creerAction("Cerf" .. n, { d.touche, d.bouton }, d.id, PLACES_CERF[n][1], PLACES_CERF[n][2], "proprio")
-	a.Pressed:Connect(function()
-		if role() == "proprio" and enPartie() then
-			action:FireServer("capacite", n)
-		end
-	end)
-end
 local vuePrecedente = creerAction("VuePrecedente", { K.Q, K.DPadLeft })
 local vueSuivante = creerAction("VueSuivante", { K.E, K.DPadRight })
 
@@ -1584,7 +1574,7 @@ end
 UserInputService.JumpRequest:Connect(sortirCachette)
 -- S'agripper : en l'air face à un rebord (meuble, camionnette, côté d'un escalier), un second élan juste assez fort pour passer dessus. Garder Saut appuyé suffit.
 do
-	local filtre, pret = RaycastParams.new(), 0
+	local filtre, pret = CONFIG.rayon(), 0
 	filtre.RespectCanCollide = true
 	function DANSES.rebord(h, pied, sens, griffes) -- la hauteur à gravir, ou rien
 		local bas = h.Position.Y - pied
@@ -1953,35 +1943,6 @@ function EFFETS.sonne(duree)
 	animer(flou, duree, { Size = 0 })
 	Debris:AddItem(flou, duree + 0.1)
 end
--- Dernier survivant : le propriétaire et les objets restent visibles à travers les murs.
-function EFFETS.dernier(proprio, maison)
-	secousse = 0.8
-	son(SONS.choc, 0.8)
-	local function surligner(cible, couleur)
-		local h = Instance.new("Highlight")
-		h.Name = "Dernier"
-		h.FillColor, h.FillTransparency = couleur, 0.35
-		h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
-		h.Adornee = cible
-		h.Parent = scene
-	end
-	if proprio then
-		surligner(proprio, ROUGE)
-	end
-	voile.BackgroundColor3 = ROUILLE
-	voile.BackgroundTransparency = 0.25
-	intro.Text, grand.Text, but.Text = "Il ne reste que toi…", "DERNIER SURVIVANT", "Tu le vois à travers les murs. Bonne chance."
-	for _, t in { intro, grand, but } do
-		t.TextTransparency = 0
-		t.UIStroke.Transparency = 0
-	end
-	task.wait(1.4)
-	animer(voile, 0.8, { BackgroundTransparency = 1 })
-	for _, t in { intro, grand, but } do
-		animer(t, 1, { TextTransparency = 1 })
-		animer(t.UIStroke, 1, { Transparency = 1 })
-	end
-end
 -- Passage dans un trou de raton : un clin d'œil noir, la caméra racle le mur.
 function EFFETS.faufile()
 	flash(Color3.new(), 0, 0.45)
@@ -2120,7 +2081,7 @@ function EFFETS.mue(perso)
 	camera.CameraType = Enum.CameraType.Scriptable
 	local face = h.CFrame.LookVector * Vector3.new(1, 0, 1)
 	face = face.Magnitude > 0.1 and face.Unit or -Vector3.zAxis
-	local filtre_ = RaycastParams.new()
+	local filtre_ = CONFIG.rayon()
 	filtre_.FilterDescendantsInstances = { perso }
 	local ok, erreur = pcall(function()
 		repeat
@@ -2199,13 +2160,30 @@ end
 function EFFETS.aterre(mou)
 	UI.suivre(joueur, mou)
 end
-function EFFETS.charge(perso, duree) -- le cerf fonce : le sol tremble autour de lui
-	local h = perso and perso:FindFirstChild("HumanoidRootPart")
-	if h and enPartie() then
-		secousse = math.max(secousse, 1 - (h.Position - camera.CFrame.Position).Magnitude / 60)
-		if perso == joueur.Character then
-			finCharge = os.clock() + (duree or 1.2)
+-- Toutes les trente secondes. Le chasseur : une silhouette là où était chacun, à travers les murs, qui se défait en quelques secondes ; elle ne bouge pas, le voleur si.
+-- Le voleur : son cœur, un voile bref. Les voix sont dans Hud.
+function EFFETS.vision(points)
+	son(SONS.choc, 0.35, 0.6)
+	if not points then
+		flash(NUIT, 0.55, 0.9)
+		secousse = math.max(secousse, 0.3)
+		return
+	end
+	flash(ROUGE, 0.75, 0.8)
+	for _, p in points do
+		local m = Instance.new("Model")
+		for _, d in { { 1.5, 2.1, 0.8, 0, 3.1, 0 }, { 0.62, 2.1, 0.7, -0.4, 1.05, 0 }, { 0.62, 2.1, 0.7, 0.4, 1.05, 0 }, { 0.5, 2, 0.6, -1.05, 3.1, 0 }, { 0.5, 2, 0.6, 1.05, 3.1, 0 }, { 1.05, 1.15, 1.05, 0, 4.8, 0 } } do
+			local q = Instance.new("Part")
+			q.Size, q.CFrame = Vector3.new(d[1], d[2], d[3]), CFrame.new(p) * CFrame.new(d[4], d[5], d[6])
+			q.Anchored, q.CanCollide, q.CanQuery, q.CanTouch, q.CastShadow, q.Material, q.Color, q.Transparency = true, false, false, false, false, Enum.Material.SmoothPlastic, NUIT, 0.6
+			q.Parent = m
+			animer(q, CONFIG.Vision.duree, { Transparency = 1 })
 		end
+		local h = Instance.new("Highlight")
+		h.DepthMode, h.FillColor, h.OutlineColor, h.FillTransparency, h.OutlineTransparency = Enum.HighlightDepthMode.AlwaysOnTop, ROUGE, Color3.new(1, 1, 1), 0.35, 0.3
+		h.Parent, m.Parent = m, workspace
+		animer(h, CONFIG.Vision.duree, { FillTransparency = 1, OutlineTransparency = 1 }, Enum.EasingStyle.Quad)
+		Debris:AddItem(m, CONFIG.Vision.duree + 0.1)
 	end
 end
 local function adversaire() -- la racine de l'ennemi le plus proche
@@ -2695,7 +2673,7 @@ do
 		s.Enabled = s.Brightness > 0.05 and qui ~= nil and qui ~= false
 		if s.Enabled then
 			local c = qui.CFrame
-			local r = workspace:Raycast(c.Position, -c.LookVector * 5)
+			local r = workspace:Raycast(c.Position, -c.LookVector * 5, CONFIG.rayon())
 			dos.CFrame = CFrame.lookAt(c.Position - c.LookVector * math.max((r and r.Distance or 5.5) - 0.5, 1.6) + Vector3.new(0, -0.6, 0), c.Position + c.LookVector * 10 + Vector3.new(0, 0.6, 0))
 			s.Color = (UI.COULOIRS[UI.traqueur()] or UI.COULOIRS.cerf).fond:Lerp(Color3.new(1, 0.86, 0.7), 0.4)
 		end
@@ -2715,7 +2693,7 @@ task.spawn(function()
 		local maison = enPartie() and role() == "intrus" and workspace:FindFirstChild("Maison")
 		if maison then
 			local oeil, regard = camera.CFrame.Position, camera.CFrame.LookVector
-			local filtre = RaycastParams.new()
+			local filtre = CONFIG.rayon()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character }, true
 			local etiquettes = game:GetService("CollectionService")
 			local cibles = etiquettes:GetTagged("Piege") -- ce qui se ramasse, lui, reste discret
@@ -2749,6 +2727,7 @@ profondeur.FocusDistance, profondeur.InFocusRadius, profondeur.FarIntensity, pro
 local exterieur = { [workspace:WaitForChild("Decor"):WaitForChild("Hub")] = workspace.Decor }
 local soleil, ambiance = Lighting.Brightness, Lighting.Ambient
 local function penombre() -- et toute la lumière du lieu avec (UI.ambiance)
+	UI.fauve = role() == "proprio" and enPartie()
 	local m = workspace:FindFirstChild("Maison")
 	local lieu = ReplicatedStorage.PartieEnCours:GetAttribute("Lieu")
 	local noir = m and m:GetAttribute("Noir")
@@ -2800,6 +2779,9 @@ sens.basculer = basculer
 joueur:GetAttributeChangedSignal("EnPartie"):Connect(basculer)
 joueur:GetAttributeChangedSignal("Role"):Connect(function()
 	majTactile()
+	if enPartie() then -- ses yeux changent avec son corps
+		animer(Lighting, 1.5, { Ambient = penombre() })
+	end
 	hanter()
 	if role() then
 		for _, p in manches do
@@ -2905,7 +2887,7 @@ task.spawn(function()
 		p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow, p.Parent = nom, taille, 1, true, false, false, false, false, workspace
 		return p
 	end
-	local filtre = RaycastParams.new()
+	local filtre = CONFIG.rayon()
 	filtre.RespectCanCollide = true
 	local function rayon(de, vers)
 		return workspace:Raycast(de, vers, filtre)
@@ -2933,7 +2915,7 @@ task.spawn(function()
 		s.Volume, s.PlaybackSpeed, s.TimePosition = q[2] * volume, 0.92 + math.random() * 0.18, q[3] or 0
 		s:Play()
 	end
-	local solPas = RaycastParams.new()
+	local solPas = CONFIG.rayon()
 	solPas.RespectCanCollide = true
 	function sens.fouler(c, v)
 		local force = math.clamp((v - 9) / 13, 0, 1) -- la règle des pas de Roblox, plus bas : en marchant, on n'entend presque rien
@@ -2950,6 +2932,14 @@ task.spawn(function()
 			local q = e.CFrame:PointToObjectSpace(c.racine.Position)
 			if math.abs(q.X) < e.Size.X / 2 and math.abs(q.Z) < e.Size.Z / 2 and q.Y > -1 and q.Y < 6 then
 				nom, force = "eau", math.max(force, 0.45)
+				if UI.details then -- un rond à chaque pas
+					local rond = Instance.new("Part")
+					rond.Shape, rond.Size, rond.CFrame = Enum.PartType.Cylinder, V(0.04, 1.6, 1.6), CFrame.new(c.racine.Position.X, e.Position.Y + 0.12, c.racine.Position.Z) * CFrame.Angles(0, 0, math.pi / 2)
+					rond.Material, rond.Color, rond.Transparency = Enum.Material.SmoothPlastic, rgb(190, 222, 216), 0.72
+					rond.Anchored, rond.CanCollide, rond.CanQuery, rond.CanTouch, rond.CastShadow, rond.Parent = true, false, false, false, false, scene
+					animer(rond, 1.1, { Size = V(0.04, 7, 7), Transparency = 1 })
+					game:GetService("Debris"):AddItem(rond, 1.2)
+				end
 			end
 		end
 		pas(c, nom, c.joueur == joueur and force * 0.7 or force)
@@ -2997,7 +2987,7 @@ task.spawn(function()
 		for _, l in UI.details and etiquettes:GetTagged("Ombre") or {} do
 			local b = l.Parent
 			if b and b:IsDescendantOf(maison) and (b.Name == "Neon" or b.Name == "Lampe") and not b:FindFirstChild("Faisceau") then
-				local bas = workspace:Raycast(b.Position - V(0, 0.6, 0), V(0, -16, 0))
+				local bas = workspace:Raycast(b.Position - V(0, 0.6, 0), V(0, -16, 0), CONFIG.rayon())
 				local h, dalle = bas and b.Position.Y - bas.Position.Y or 11, b.Name == "Neon"
 				local a0, a1, f = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
 				a0.Name, a1.Name, f.Name = "Faisceau", "Faisceau", "Faisceau"
@@ -3507,7 +3497,7 @@ do
 	function sens.menace() -- pour son ombre portée
 		return (chasseurVu({ racine = { Position = camera.CFrame.Position } }, 60))
 	end
-	local rayon = RaycastParams.new()
+	local rayon = CONFIG.rayon()
 	rayon.FilterType = Enum.RaycastFilterType.Exclude
 	local function enVue(c, h) -- un mur entre eux : il a peur, mais ne montre pas d'où ça vient
 		rayon.FilterDescendantsInstances = { c.racine.Parent, h.Parent }
@@ -3568,7 +3558,7 @@ do
 	end
 
 	-- Ce qu'on peut prendre ne bouge pas et ne brille pas : l'invite n'apparaît que tout près, jamais à travers un mur, et un petit reflet passe de temps en temps.
-	local filtre, prochain = RaycastParams.new(), 0
+	local filtre, prochain = CONFIG.rayon(), 0
 	filtre.RespectCanCollide = true
 	RunService.PreSimulation:Connect(function()
 		if os.clock() < prochain then
@@ -3598,12 +3588,12 @@ do
 	end)
 end
 
--- L'eau des piscines : deux couches d'ondulations qui glissent l'une sur l'autre. Et le relief des murs, des sols et des portes, posé seulement s'il se charge vraiment.
+-- L'eau : sur le fond, deux couches de lumière qui glissent l'une sur l'autre. Et le relief des murs, des sols et des portes, posé seulement s'il se charge vraiment.
 do
 	local etiquettes = game:GetService("CollectionService")
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock()
-		for _, e in UI.details and enPartie() and etiquettes:GetTagged("Onde") or {} do
+		for _, e in UI.details and enPartie() and etiquettes:GetTagged("Reflet") or {} do
 			local a, b = e:FindFirstChild("Onde1"), e:FindFirstChild("Onde2")
 			if a and b then
 				a.OffsetStudsU, a.OffsetStudsV = (t * 0.42) % 13, math.sin(t * 0.31) * 1.6

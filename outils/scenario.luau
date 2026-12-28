@@ -146,21 +146,7 @@ brancherPas(function()
 		assert(D:GetAttribute("Reveil") ~= nil and tableau:GetAttribute("Lache") ~= nil, "l'heure de son départ est publiée")
 		assert(sent(10) == 3 and sent(20) == 2, "proximite")
 		assert(sent(5, mz) == 0, "proximite : cache dans l'armoire")
-		-- embuscade : la fin est publiée ; à terre : l'heure du réveil aussi
 		manche.reveil = 0
-		Partie.pouvoir(D, 5)
-		assert(D:GetAttribute("Embuscade") == true and D:GetAttribute("EmbuscadeFin") ~= nil, "embuscade")
-		local function braises()
-			local n = 0
-			for _, y in D.Character.Deguisement.Corps.Details:GetChildren() do
-				n += y.Name == "Eyes" and y.Material == Enum.Material.Neon and 1 or 0
-			end
-			return n
-		end
-		assert(braises() == 0, "embuscade : les deux yeux s'eteignent")
-		local _, revelerCerf = Partie.puissanceCoup(D)
-		revelerCerf()
-		assert(braises() == 2, "embuscade finie : les yeux se rallument")
 		etat[B].invulnerable = 0
 		assert(Partie.degats(B, 9) and B:GetAttribute("DeboutA") ~= nil and manche.intrus[B] == "aterre", "a terre")
 		Partie.reveler(B, 2)
@@ -174,10 +160,6 @@ brancherPas(function()
 			frapper(D, Vector3.zAxis)
 			assert(etat[A].vie == 4, "coup avec elan : rien au clic")
 		end
-		D:SetAttribute("Embuscade", true)
-		duel() avancer(CONFIG.ElanFrappe + 0.05)
-		assert(manche.intrus[A] == "aterre" and not D:GetAttribute("Embuscade"), "embuscade : coup double, puis finie")
-		Partie.reveler(A, 4)
 		duel() avancer(CONFIG.ElanFrappe + 0.05) assert(manche.intrus[A] == "aterre", "un seul coup met a terre") Partie.reveler(A, 4)
 		duel() teleporter(A, CFrame.new(V(0, 4, -30))) avancer(CONFIG.ElanFrappe + 0.05) assert(etat[A].vie == 4, "esquive")
 		duel() manche.sonne = os.clock() + 1 avancer(CONFIG.ElanFrappe + 0.05) assert(etat[A].vie == 4, "annule si sonne")
@@ -378,7 +360,7 @@ brancherPas(function()
 			return vu
 		end
 		assert(voit(0, 20) and voit(25, 20), "il voit devant lui")
-		assert(not voit(180, 5) and not voit(90, 6) and not voit(50, 20), "rien dans le dos ni sur les côtés")
+		assert(not voit(180, 5) and not voit(90, 6) and not voit(70, 20), "rien dans le dos ni sur les côtés")
 		print("   perdu de vue, retrouve la bonne pièce en " .. essai.n / 10 .. " s")
 		racine(A).AssemblyLinearVelocity = Vector3.zero
 		manche.intrus[A], manche.fin, essai = "attrape", terme, nil
@@ -554,55 +536,57 @@ etat[A].stock.crochet = nil
 assert(etapes == 6 and not manche, "relève : etape " .. etapes)
 print("5. pris, relevé, éliminé : bon")
 
----- 7. Les autres chasseurs : leurs deux capacités à eux, et rien ne reste coincé après
-for lieu, qui in { chateau = "Le Bouffon", backrooms = "La Créature" } do
+---- 7. La vision : à chacun des trois chasseurs, toutes les trente secondes, l'endroit où sont les voleurs à cet instant, une seule fois ; plus aucun pouvoir
+for lieu, qui in { manoir = "Le cerf", chateau = "Le Bouffon", backrooms = "La Créature" } do
 	brancherPas(nil)
 	A:SetAttribute("Lieu", lieu) D:SetAttribute("Lieu", lieu) etat[D].preference = "cerf" etat[D].dernierCerf = nil
 	local r7, mz7 = maisonNeuve()
 	Partie.regler({ A, D }, mz7, r7)
 	assert(Partie.lieu == lieu and Partie.chasseur().nom == qui, "chasseur du lieu")
-	local n, humain, vu = 0, D.Character.Humanoid, false
+	local recus, prevenu, vrai, n, vu = {}, 0, effetClient.FireClient, 0, false
+	effetClient.FireClient = function(soi, j, nom, a, ...)
+		if nom == "vision" and j == D then table.insert(recus, a) elseif nom == "vision" and j == A then prevenu += 1 end
+		return vrai(soi, j, nom, a, ...)
+	end
 	brancherPas(function()
 		n += 1
 		if not manche or manche.finie then return end
 		if n == 5 then
-			manche.reveil = os.clock() - 1
 			assert(manche.proprio == D and tableau:GetAttribute("Lieu") == lieu, "lieu annoncé")
-			vitesseProprio()
-			etat[D].recharges = {}
-			local normale = humain.WalkSpeed
-			assert(normale > 0, "réveillé")
-			Partie.pouvoir(D, 5)
-			assert(D:GetAttribute("Embuscade") == true, "embuscade")
-			if lieu == "chateau" then
-				assert(humain.WalkSpeed == 0 and humain.AutoRotate == false and D:GetAttribute("Pose") == "statue", "figé comme une armure")
-				Partie.pouvoir(D, 5)
-				assert(not D:GetAttribute("Embuscade") and humain.WalkSpeed == normale and humain.AutoRotate == true, "la 5 le libère")
-				etat[D].recharges[5] = 0
-				Partie.pouvoir(D, 5)
-				local force = Partie.puissanceCoup(D)
-				assert(force == 4 and humain.AutoRotate == true, "coup double, et il se tourne")
-				Partie.pouvoir(D, 2)
-				assert(not D:GetAttribute("Embuscade"), "charger le sort de sa pose")
-			else
-				assert(humain.WalkSpeed == normale, "la Créature marche dans le noir")
-				Partie.pouvoir(D, 2)
-			end
-			assert(racine(D):FindFirstChildOfClass("Attachment"), "file droit") -- le simulateur joue toute la charge d'un coup
-		elseif n == 200 then
-			assert(not racine(D):FindFirstChildOfClass("LinearVelocity"), "élan rendu")
+			etat[A].invulnerable = os.clock() + 9999
+			manche.gele, manche.vision, manche.reveil = true, nil, os.clock() - CONFIG.Vision.delai + 5
+			teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(30, 4, 20))) etat[A].cache = nil
+			Partie.tic() assert(#recus == 0, "pas avant trente secondes")
+			manche.reveil = os.clock() - CONFIG.Vision.delai - 1
+			Partie.tic()
+			assert(#recus == 1 and #recus[1] >= 1 and prevenu == 1, "il voit, et le voleur le sait : " .. #recus)
+			local pres = math.huge
+			for _, p in recus[1] do pres = math.min(pres, ((p - racine(A).Position) * V(1, 0, 1)).Magnitude) end
+			assert(pres < 1, "là où il est : " .. pres)
+			Partie.tic() assert(#recus == 1, "une seule fois")
+			assert(math.abs(D:GetAttribute("Vision") - workspace:GetServerTimeNow() - CONFIG.Vision.delai) < 0.5, "la suivante est annoncée")
+			-- caché : l'endroit d'avant la cachette, jamais la cachette
+			etat[A].avant, etat[A].ici, etat[A].cache = V(-20, 4, -20), V(28, 4, 20), manche.maison.armoires[1]
+			manche.vision = 0 Partie.tic()
+			local trahi = math.huge
+			for _, p in recus[2] do trahi = math.min(trahi, ((p - V(-20, 4, -20)) * V(1, 0, 1)).Magnitude) end
+			assert(trahi < 1, "caché, il voit où l'on était avant : " .. trahi)
+			etat[A].cache = nil
+			tirer(demander, D, "capacite", 5)
+			assert(D:GetAttribute("Embuscade") == nil and Partie.pouvoir == nil, "plus de pouvoirs")
 			vu = true
-			etat[A].dieu = nil A.Name = "antoninbretaud" Partie.admin(A, { "ratons" }) A.Name = "Ana"
+			manche.finie, manche.perdue = true, true
 		end
 	end)
 	chasse(D)
 	jouerManche({ A, D }, r7, mz7)
+	effetClient.FireClient = vrai
 	assert(vu and not manche, "manche finie")
 	print("7. " .. qui .. " : bon")
 end
 A:SetAttribute("Lieu", nil) D:SetAttribute("Lieu", nil)
 
----- 8. L'ordinateur en Bouffon et en Créature : il poursuit, vire plus ou moins large, charge à sa façon, et les néons sautent
+---- 8. L'ordinateur en Bouffon et en Créature : il poursuit, vire plus ou moins large, et les néons sautent
 for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 	brancherPas(nil)
 	A:SetAttribute("Lieu", lieu) A:SetAttribute("Difficulte", "normal")
@@ -629,22 +613,18 @@ for lieu, qui in { chateau = "bouffon", backrooms = "creature" } do
 			teleporter(A, CFrame.new(centre(1) + V(12, 3, 0)))
 			suivi = 0
 			for k, l in mz8.lampes do allumees[k] = l.lumiere.Enabled ~= false end
-			local chances = CONFIG.BotCerf.crescendo.charge
 			local lancee, masse = CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse -- ses allures seules, sans la mise en route
 			CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse = 0.01, { 9999, 9999 }
-			CONFIG.BotCerf.crescendo.charge = { 0, 0, 0, 0 }
 			piloter(bot8, manche, { centre(1) + V(40, 3, 0) })
 			CONFIG.BotCerf.lancee, CONFIG.BotCerf.masse = lancee, masse
-			CONFIG.BotCerf.crescendo.charge, suivi, manche.finie = chances, nil, nil
+			suivi, manche.finie = nil, nil
 			local P = CONFIG.BotCerf.poursuite
 			sprint = CONFIG.VitesseIntrus.sprint * (P[1] + (P[2] - P[1]) * (bot8:GetAttribute("Niveau") - 1) / (CONFIG.BotCerf.niveau.max - 1) + CONFIG.Etau.pas) -- un seul voleur : l'étau
 			assert(math.abs(haut - sprint) < 0.1, "poursuite : " .. haut)
 			assert(G.virage and math.abs(bas - sprint * G.virage) < 0.2 or not G.virage and math.abs(bas - haut) < 0.1, "virage : " .. bas .. " / " .. haut)
 			assert((noires > 0) == (G.neons ~= nil), "néons : " .. noires)
-			-- sa charge
-			etat[bot8].recharges = {}
-			Partie.pouvoir(bot8, 2)
-			assert(etat[bot8].recharges[2] > 0 and racine(bot8):FindFirstChildOfClass("Attachment"), "charge en ligne droite")
+			-- sa vision : il va où elle lui a montré quelqu'un
+			bot8.entendre("vision", { V(0, 1, 40) })
 			manche.finie = true
 		end
 	end)
@@ -667,7 +647,7 @@ do
 	local evenement, envois = effetClient.evenement, {}
 	local avant = effetClient.FireClient
 	effetClient.FireClient = function(self, j, nom, ...)
-		if j == A and (nom == "aide" or nom == "alerte") then table.insert(envois, { nom, ... }) end
+		if j == A and (nom == "aide" or nom == "guide") then table.insert(envois, { nom, ... }) end
 		return avant(self, j, nom, ...)
 	end
 	local function recu(nom, debut)
@@ -713,7 +693,7 @@ do
 			if os.clock() > debut + (c.coupures and 95 or 22) then manche.fin = os.clock() end
 		end)
 		jouerManche({ A }, r9, mz9)
-		assert(recu("alerte", c.nom .. ". ") == 1, id .. " : annoncé " .. recu("alerte", c.nom .. ". ") .. " fois")
+		assert(recu("guide", id) == 1, id .. " : annoncé " .. recu("guide", id) .. " fois")
 		assert(c.coupures and coupures >= 2 or not c.coupures and coupures == 0, id .. " : coupures " .. coupures)
 		print("9. contrat " .. id .. " : bon")
 	end
@@ -931,17 +911,6 @@ do
 				for _, q in manche.butins do
 					assert(q.objet and q.objet:HasTag("Butin") and not q.objet.CanCollide, "une vraie pièce")
 				end
-				-- l'appât : trois au plus ; qui le prend brille, et le chasseur l'apprend
-				teleporter(D, CFrame.new(CONFIG.large(centre(1)) + V(0, 3, 0)))
-				for _ = 1, 4 do etat[D].recharges = {} manche.reveil = 0 manche.sonne = 0 Partie.pouvoir(D, 4) end
-				manche.reveil = os.clock() + 999
-				local faux = {}
-				for _, q in manche.butins do if q.faux then table.insert(faux, q) end end
-				assert(#faux == CONFIG.AppatsMax, "trois appâts au plus : " .. #faux)
-				local avant = etat[A].poche
-				teleporter(D, CFrame.new(V(0, 4, 90)))
-				teleporter(A, CFrame.new(faux[1].p + V(0, 3, 0))) prendre(A, faux[1])
-				assert(A:GetAttribute("Revele") and etat[A].poche == avant and not table.find(manche.butins, faux[1]), "il a mordu")
 				vu = true
 				manche.finie, manche.perdue = true, true
 			end
@@ -1000,7 +969,7 @@ print("12. portes : bon")
 do
 	local envois, vraiFire = {}, effetClient.FireClient
 	effetClient.FireClient = function(soi, j, nom, a, ...)
-		if j == A and nom == "alerte" then table.insert(envois, { os.clock(), a }) end
+		if j == A and nom == "dire" then table.insert(envois, { os.clock(), a }) end
 		return vraiFire(soi, j, nom, a, ...)
 	end
 	local function essai(cafe)
@@ -1031,7 +1000,7 @@ do
 		jouerManche({ A, B, D }, r, mz)
 		assert(pris and pris >= 0 and pris < 0.6, "pris " .. tostring(pris) .. " s après son départ")
 		local cri -- le simulateur rattrape l'heure par bonds : un peu en retard, jamais en avance
-		for _, e in envois do cri = cri or e[2]:find("est en chasse", 1, true) and e[1] end
+		for _, e in envois do cri = cri or e[2] == "debut" and e[1] end
 		assert(cri and cri >= depart - 0.1 and cri - depart < 2.5, "son cri : " .. tostring(cri) .. " au lieu de " .. depart)
 		return vraie
 	end
@@ -1087,15 +1056,6 @@ do
 		bot:SetAttribute("Embuscade", true) egal(place(20, 22), base, "l'embuscade reste muette") assert(not A:GetAttribute("Frisson"), "ni frisson") bot:SetAttribute("Embuscade", nil)
 		manche.reveil = math.huge
 		egal(place(20, 22), base, "pas encore parti : pas d'elan") assert(A:GetAttribute("Frisson"), "mais on frissonne") manche.reveil = 0
-		-- Le Flair
-		local function flaire(x, allure, cache)
-			place(x, 0, allure) etat[A].cache = cache A:SetAttribute("Revele", nil) etat[A].revele = nil
-			etat[bot].recharges = {} avancer(40) Partie.pouvoir(bot, 1)
-			etat[A].cache = nil
-			return A:GetAttribute("Revele") == true
-		end
-		assert(flaire(25, "marche"), "il brille") avancer(CONFIG.Revele.duree + 0.1) Partie.tic() assert(not A:GetAttribute("Revele"), "puis s'eteint")
-		assert(not flaire(25, "marche", {}), "cache : non") assert(not flaire(90, "marche"), "trop loin : non")
 		vu = true
 		manche.finie, manche.perdue = true, true
 	end)
@@ -1215,7 +1175,7 @@ do
 		manche.contrat, manche.reveil = {}, os.clock() + 999
 		if n == 3 then
 			attraper(B)
-			assert(manche.intrus[B] == "choix" and not manche.dernier, "Bob peut encore se relever")
+			assert(manche.intrus[B] == "choix", "Bob peut encore se relever")
 			quand = os.clock()
 		elseif quand and manche.intrus[B] == "choix" then -- son écran dit « vu » : trop tôt, on l'ignore ; à temps, il est debout aussitôt
 			tirer(demander, B, "vu")
@@ -1229,7 +1189,6 @@ do
 			quand = os.clock()
 		elseif quand and manche.intrus[B] == "attrape" and os.clock() > quand + CONFIG.DureeCapture + 3 then
 			assert(vus > 1, "« vu » jamais essayé : " .. vus)
-			assert(manche.dernier == A, "Ana est la dernière")
 			prix, avantA, etat[A].bouge = 40, etat[A].pieces.Value, true
 			etat[A].poche, etat[A].ramasse = 40, 10
 			teleporter(A, CFrame.new(V(0, 3, 83)))
@@ -1268,7 +1227,7 @@ do
 	print("17. qui a tenu, qui regarde, qui n'a rien volé : bon")
 end
 
----- 18. Équilibrage : camper fait craquer la maison, une cachette ne sert pas deux fois de suite, un outil du chasseur rend les autres, le dernier voleur le presse
+---- 18. Équilibrage : camper fait craquer la maison, une cachette ne sert pas deux fois de suite; le dernier voleur le presse
 do
 	local r, mz = maisonNeuve()
 	local bruits, bruit0, n, fini = 0, effetClient.FireClient, 0, false
@@ -1295,10 +1254,6 @@ do
 			etat[A].prochaineCache = 0 surArmoire(A, p) assert(etat[A].cache == p, "caché")
 			sortirArmoire(A) etat[A].prochaineCache = 0 surArmoire(A, p) assert(not etat[A].cache, "usée")
 			p:SetAttribute("Usee", os.clock() - 1) surArmoire(A, p) assert(etat[A].cache == p, "de nouveau bonne") sortirArmoire(A)
-			local e = etat[manche.proprio]
-			e.recharges = { [1] = os.clock() + 20, [2] = os.clock() + 20, [3] = os.clock() + 20 }
-			Partie.rendre(manche, 1, 2)
-			assert(e.recharges[1] <= os.clock() and e.recharges[2] <= os.clock() and e.recharges[3] > os.clock(), "Flair et Charge rendus, pas le piège")
 			manche.alarme = nil tableau:SetAttribute("Libres", 3) assert(not Partie.serre(manche), "à trois, pas d'étau")
 			tableau:SetAttribute("Libres", 1) assert(Partie.serre(manche), "le dernier debout")
 			fini = true

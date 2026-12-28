@@ -36,12 +36,10 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 |---|---|---|---|
 | Marcher | Presque silencieux | Toucher | Prend tout de suite |
 | Maj (au doigt : un appui, sans garder) | Courir : on t'entend de loin | E | Ouvrir, fouiller |
-| Saut, puis Saut en l'air | Plonger : passer sous son bras (coûte du souffle) | 1 | Flair : traces fraîches, et les voleurs proches brillent |
+| Saut, puis Saut en l'air | Plonger : passer sous son bras (coûte du souffle) | Rien à faire | Toutes les 30 s, voir où étaient les voleurs |
 | E, de tout près | Prendre un objet (une demi-seconde) |
-| E | Se cacher, fouiller, ouvrir | 2 | Charge (gare aux murs) |
-| Clic | Lancer ce qu'on a ramassé | 3 | Piège à loup (3 au plus) |
-| | | 4 | Appât : un faux objet |
-| | | 5 | Embuscade : silence total |
+| E | Se cacher, fouiller, ouvrir | Clic | Coup de griffes, un peu plus long que le toucher |
+| Clic | Lancer ce qu'on a ramassé | | |
 
 | Au hall | |
 |---|---|
@@ -60,11 +58,9 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Lieu et difficulté** : au hall, chacun vote pour un lieu, sur les trois photos du haut (de vraies vues du jeu, `outils/photos_lieux.py`, numéros dans `Photos`) ou au pied d'une statue ; le plus demandé gagne. Sans aucun vote, une toute première partie se joue au manoir, les autres au hasard. Le choix suit le joueur dans un salon privé. Si un lieu ne se construit pas, la partie part au manoir et l'écran le dit. Trois lieux : le manoir, un manoir de chasse ([images](apercus/manoir-35.jpg)) où les traces durent plus longtemps s'il neige ; le château hanté et les Backrooms, qui ont chacun leur chasseur. Facile, Normal, Cauchemar changent le chasseur bot, le nombre d'objets et les pièces des voleurs ; la durée ne dépend que du nombre de joueurs. Réglages : `Lieux` et `Difficultes` dans `Config.luau`.
 
-**Chasseurs** : le cerf au manoir. Mêmes force, vitesse et touches pour les autres. Chacun a ses boutons, sa couleur, son piège (à loup, boîte à ressort, flaque noire) et son appât, mais les touches 1, 3 et 4 font la même chose ; seules la 2 et la 5 agissent autrement (`Chasseurs` dans `Config.luau`, corps dans `Catalogue.luau`). Leurs capacités en ligne droite ne tournent plus une fois lancées.
-| | 2 | 5 |
-|---|---|---|
-| **Le Bouffon** (château) | Révérence : tout droit, à grand bruit de grelots | Pantin : figé et muet, 10 s au plus (les statues du château, elles, sont des armures vides) |
-| **La Créature** (Backrooms) | Glissement : court, vise un voleur en vue | Grésillement : les néons sautent autour d'elle, 5 s |
+**Chasseurs** : le cerf au manoir, le Bouffon au château, la Créature aux Backrooms. **Plus aucun pouvoir** (version 110, demande du créateur : ni flair, ni charge, ni piège, ni appât, ni embuscade ; ne pas les remettre). Mêmes règles pour les trois ; seuls le corps, la voix et les bruits changent (`Chasseurs`, `Config.luau`).
+- *La vision* (`Vision`, `P.voir` dans `Partie.luau`, `EFFETS.vision` dans `Client`) : toutes les 30 secondes, il voit à travers les murs où était chaque voleur à cet instant. Les silhouettes ne bougent pas et se défont en six secondes. Un voleur caché apparaît là où il était quelques secondes avant d'entrer dans sa cachette. Le voleur est prévenu : la voix du chasseur, son propre cœur. L'ordinateur, lui, va au plus proche.
+- *Ses yeux* : un joueur chasseur voit mieux dans le noir (pénombre relevée, brume repoussée, presque plus de couleurs), et un voleur en vue se détache d'un filet de lumière, jamais à travers un mur (`PorteeLueur`). L'ordinateur voit plus large et plus loin (`cone`, `vue`, `memoire`).
 
 **Rayon « Chasseur »** ([images](apercus/chasseur-56.jpg)), de l'apparence et du son seulement, aucun avantage : six skins de cerf, deux de Bouffon, quatre cris, trois traces de pas. **Plus d'arme en main** (version 98) : les quatre armes sont hors vente et ne se voient plus. Un skin ne se voit que sur son chasseur ; cris et traces vont au cerf comme au Bouffon. La Créature garde ses griffes et n'a pas de skin en vente, à cause de la licence du SCP-096. Bouton « Écouter » pour les cris.
 
@@ -94,13 +90,13 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Des lieux agrandis et rangés** (version 81) : des pièces de 42 studs au lieu de 28, soit 125 % de sol en plus (version 92). Tout se bâtit encore sur l'ancien plan ; `CONFIG.agrandir` (`Config.luau`) étire la maison à la fin, dans une bande entre les murs et le milieu des pièces, sans toucher aux portes ni aux meubles. `CONFIG.large` et `CONFIG.petit` passent d'un plan à l'autre : **toute position écrite en dur dans le jeu en marche doit passer par `large`**. Un seul carrelage et un seul papier par maison, meubles d'équerre.
 - *Des pièces simples* (version 109) : une pièce fermée a son sujet au milieu, son tapis, et un ou deux murs meublés selon ce qu'elle est (rayons de livres, plans de travail, cheminée, bannières). Quatre colonnes seulement dans les espaces ouverts. `S.garnir`, `MURALES` et `PAR_MAISON` (le plafond, pour les téléphones) dans `Salon.luau`.
-- *Les bassins* débordent : l'eau monte 16 s aux genoux, et les pas portent presque moitié moins loin (`Derives`, `S.deriver`). C'est le seul dérèglement gardé : murs qui bougent, porte de trop et erreurs de construction sont retirés, ne pas les remettre.
+- *L'eau* (version 110) : celle du terrain de Roblox, avec ses vagues, ses reflets et sa transparence, dans des bassins à margelle et à marches, éclairés par le fond ; un rond à chaque pas. `S.onder` marque où elle est, `S.inonder` la verse une fois la maison agrandie et l'enlève avec elle. **Tout rayon du jeu passe par `CONFIG.rayon()`**, qui traverse l'eau : sinon elle devient un sol. La marée qui montait est retirée.
 
 **Le manoir a trois visages** ([images](apercus/manoir-96.jpg), version 96) : papier tabac et boiseries sombres au grand séjour ; tapis de nuit à rosaces à la bibliothèque ; enduit fumé à la salle de réception. Qui remplace quoi : `TENUES` (`Salon.luau`). Le lot vient de `outils/meubles/manoir.py` ; même envoi, avec « manoir », numéro dans `Manoir3D`.
 
 **Le château a trois visages** ([images](apercus/chateau-98.jpg), version 98) : la nef en pierre grise et dalles humides ; le cloître en calcaire passé ; la salle aux colonnes en damas bordeaux et sol noir. Même table `TENUES`, pierres et arcs posés par `S.empierrer`. Lot `outils/meubles/chateau.py`, envoi « chateau », numéro dans `Chateau3D`.
 
-**Lumières et ombres** ([images](apercus/lumiere-100.jpg), version 100) : jeu sombre, avec de vraies zones noires (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Sombre d'office, Normale ou Claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De deux à huit lampes proches projettent des ombres, selon ce que l'ordinateur tient, aucune sur téléphone ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs, jamais en Embuscade (`EFFETS.ombres`, `Client.client.luau`).
+**Lumières et ombres** ([images](apercus/lumiere-100.jpg), version 100) : jeu sombre, avec de vraies zones noires (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Sombre d'office, Normale ou Claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De deux à huit lampes proches projettent des ombres, selon ce que l'ordinateur tient, aucune sur téléphone ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs (`EFFETS.ombres`, `Client.client.luau`).
 
 **Reconnaître un lieu** : les pièces changent de place, chacun a ses meubles, ses murs et sa lumière. Le manoir : papier rayé ou enduit, boiseries, poteaux tournés. Le château : orgue, gisants, ossuaires, torches. Les Backrooms : peu de choses, mais chacune dit où l'on est (postes de travail, bassins, chambres). Tout est dans `Salon.luau` (`TOURNE`, `MEUBLES`, `S.habiller`).
 
@@ -120,7 +116,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 | Cloître | Tourner : une galerie sombre autour d'un jardin éclairé par la lune |
 | Colonnes | S'abriter : colonnes éclairées par le pied, un trône entre quatre feux, des tombeaux |
 | Bureaux | Chercher : postes dos à dos, néons de teintes différentes, une lettre aux carrefours |
-| Piscines | Surveiller ses pas : l'eau ralentit (16 %), clapote, mais efface les traces |
+| Piscines | Surveiller ses pas : l'eau ralentit (16 %), clapote, et se voit de loin |
 | Hôtel | Fouiller : portes numérotées, comptoir, chambres à deux issues |
 
 - *Lumière* : au plafond, une lampe sur deux est morte (`Lampes`) ; ce qui éclaire est posé quelque part (`S.lumiere`, `S.projeter`, jamais éteint par le tri). Brume et pénombre par architecture : `Ambiances`.
@@ -131,7 +127,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([images](apercus/ecrans-92.jpg)) : en haut au milieu, le temps (Oswald), l'état, et en rouge le nombre de survivants debout ; en haut à droite, la poche, puis qui vient d'être pris ; en bas au milieu, l'endurance, une ligne fine sans texte, invisible quand elle est pleine. Les mains gantées restent visibles. Ni plan, ni liste, ni consigne.
+**HUD** : en haut au milieu, le temps, et un point rouge par survivant debout ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). **Aucune phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
 
 **Menus** ([images](apercus/ecrans-93.jpg)), d'après les planches du créateur : fenêtre anthracite, onglets (touches 1 à 7), cartes de la couleur sourde de leur rareté, boutons presque plats, touches écrites dans des carrés blancs. Au hall : fiche en haut à gauche, vote en haut au milieu, bourse en haut à droite, réglages à droite, menu en bas. Composants : `UI.relief`, `UI.bouton`, `UI.touche`, `UI.image`, `UI.eclairer` (`Interface.luau`), `vitrine` et `onglets` (`Menu.client.luau`). Images : `python3 outils/icones.py`, dans `modeles/menus`, envoyées avec « menus », numéros dans `Images`.
 
@@ -160,7 +156,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Le break du cerf** : dans la rue, secouer sa voiture (E) lance son alarme trois secondes plus tard. Elle attire le chasseur dehors ; une fois par minute. Réglages : `Break`.
 
-**Plus de lampe torche** : les lieux sont un peu plus clairs, une faible lueur froide suit la vue, seuls les pièges se cernent de rouge (22 studs).
+**Plus de lampe torche** : les lieux sont un peu plus clairs, une faible lueur froide suit la vue, rien d'autre n'éclaire.
 
 **Portes** : toutes fermées au départ. Marcher vers une porte l'ouvre sans bruit, courir la fait claquer ; E la referme derrière soi. Ouverte ou en mouvement, elle ne bloque personne (`PortesPoussees` dans `Config.luau`). Le cerf bot n'ouvre que celles de son chemin, d'un coup sec qui s'entend : une porte ouverte veut dire que quelqu'un est passé.
 
@@ -168,7 +164,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Version** : écrite dans Paramètres (`Version` dans `Config.luau`), pour savoir quel fichier est ouvert.
 
-**Contrats** : sept parties sur dix, une règle change (commande payée triple, une minute de plus à tenir, courant qui saute, chasseur à l'oreille fine, pièges mortels, maison vidée, chasseur pressé). Tiré au sort au départ, annoncé après l'arrivée, rappelé dans la pause ; jamais si un des joueurs a fait moins de trois parties. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
+**Contrats** : sept parties sur dix, une règle change (six en tout) (commande payée triple, une minute de plus à tenir, courant qui saute, chasseur à l'oreille fine, maison vidée, chasseur pressé). Tiré au sort au départ, dit par une voix après l'arrivée, rappelé dans la pause ; jamais si un des joueurs a fait moins de trois parties. Réglages : `Contrats` et `ChanceContrat` dans `Config.luau`.
 
 **Aide des premières parties** : coupée (`Conseils = false` dans `Config.luau`), demande du créateur.
 
@@ -176,7 +172,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Première partie** : à la fin de la toute première partie d'un compte, 100 pièces de plus (`PrimePremiere`).
 
-**Mode d'emploi** : une seule page à la première visite, en trois phrases (`Accueil`) ; « Les règles » en montre six de plus (`Tuto`), aussi dans Paramètres → Comment jouer. Page `tuto` dans `Menu.client.luau`.
+**Guide de la première visite** ([images](apercus/guide-110.jpg), version 110) : onze étapes. L'écran s'assombrit, une seule chose reste éclairée, une carte et une voix l'expliquent ; « Suivant », ou faire soi-même ce qui est demandé ; « Passer le guide » (N) à tout moment. Il finit à pied, jusqu'à la roue, puis sur « Je suis prêt ». Le départ l'attend. À revoir dans Paramètres → Comment jouer. Étapes : `Guide` (`Config.luau`) ; code : fin de `Menu.client.luau` ; contrôle : `test_guide.mjs`.
 
 **Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes au hall, sauf si on porte un titre. Réglages : `Rangs`, `Reputation`, `Succes`.
 
@@ -205,7 +201,7 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Peu de joueurs** : à un ou deux voleurs, l'ordinateur ajoute des copains pour être trois (Gus, Nono, Zouzou…). Ils ramassent des pièces, fuient, crient, et se font prendre : ils occupent le chasseur. Seul, on peut aussi être le chasseur, contre trois d'entre eux. À deux vrais joueurs face à face, le voleur a une vie de plus (`ReleveSeul`). Réglages : `Complices` ; `bande = 0` les retire.
 - **Le tirage** : tout le monde arrive ensemble dans la rue, libre de bouger. En haut de l'écran, les têtes défilent avec leur vraie chance d'être le chasseur (`Partie.tirage`, `EFFETS.roulette`) ; six secondes plus tard, l'élu se tord et devient la bête là où il se trouve, devant les autres (`DEHORS.muer`). L'ordinateur arrive lui aussi déguisé en survivant. `Intro` : 8 s, prises ni sur l'avance ni sur la durée.
 - **Le départ** : une fois transformé, il reste planté 10 s (`DelaiProprio`), puis il crie, et il chasse.
-- **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et sent à peu près où est le voleur le plus proche, sauf s'il est caché (`Flaire`).
+- **Le dernier tiers** : lampes rouges, sirène ; le chasseur accélère un peu et entend de plus loin (`Etau`).
 - **La boîte à musique** : cachée dans la maison. Trois secondes à la remonter sans bouger, puis elle joue douze secondes : l'ordinateur vient et reste planté devant s'il s'en approche ; un joueur chasseur, lui, voit seulement d'où ça sonne. Deux tours par partie, sans effet pendant l'alarme. Réglages : `Berceuse`.
 - **Les nuits** : chaque victoire de suite ajoute une nuit : +15 % de pièces (75 % au plus), un chasseur plus malin, et une règle qui change à partir de la troisième. Perdre ou partir fait retomber à la moitié ; le record reste. Réglages : `Nuits`.
 - **Pris** ([images](apercus/morts-85.jpg)) : le jumpscare, une demi-seconde de noir, puis l'écran « Tu es mort » : Réanimer (R), loin du chasseur et avec la moitié de ses pièces, ou Continuer en fantôme (X) ; seul ou dernier vrai voleur debout, ce bouton devient « Aller au lobby ». Neuf secondes pour choisir (`TempsMort`), sinon fantôme. Une réanimation par partie, deux avec un flacon de sels (`Releves`). Le chasseur parle pendant cet écran (« I'm so sorry », dit et jamais écrit). La victime ne voit pas sa mise à mort de l'extérieur : demande du créateur.
@@ -221,28 +217,26 @@ Codes cadeaux : la liste `CODES`, en haut de `Economie.luau`, est vide, et la pa
 - **Tiroirs** : jamais vides : un plan qui montre l'objet précieux le plus proche à travers les murs, un cœur ou des pièces. Fouiller fait un peu de bruit.
 - **Ce qu'on vole** ([images](apercus/trouvailles-104.jpg), version 104) : 24 à 36 objets par maison selon le nombre de voleurs (4 de plus en Facile, 4 de moins en Cauchemar, `Objets`) : cassette (6), billets (9), portefeuille (13), montre (22), coffret (40). Posés seuls, par terre contre un mur ou sur un meuble ; **immobiles, sans lueur, jamais en file**. L'invite E n'apparaît qu'à 6 studs et jamais à travers un mur, avec un petit reflet de temps en temps. Rien ne réapparaît. Montres et coffrets sont plutôt près de l'endroit d'où part le chasseur. Pris, on laisse tomber la moitié de son butin, en billets ; dans un piège, 15 %. Réglages : `Trouvailles`, `Pieces` ; code : `rangements`, `P.semer` (`Partie.luau`), le plat des meubles : `DESSUS` (`Salon.luau`) ; formes : `outils/meubles/trouvailles.py`, envoi « trouvailles », numéro dans `Trouvailles3D`.
 - **La paie** : à la fin, une demi-pièce par seconde tenue debout, 60 si on est encore debout à 0:00, 40 de plus sans avoir été pris, et ce qu'on a volé (`Gains`, `P.solder`). Qui n'a rien pris de la partie ne touche rien. Mesuré en simulation, seul au niveau 4 : environ 290 pièces, dont plus de la moitié vient de la survie.
-- **L'appât** du chasseur (touche 4) : un faux objet, au milieu du passage, sur une tache rouge sombre. Qui le prend brille quatre secondes, et le chasseur sait où. Trois au plus (`AppatsMax`).
-- **Toucher, c'est prendre.** Dès que le chasseur touche un voleur (4,6 studs, sans mur entre eux), c'est le jumpscare : ni coup, ni voleur à terre. Caché, on ne risque rien. Un joueur chasseur peut aussi donner un coup de hache, qui porte un peu plus loin. Un piège à loup blesse ; au deuxième, on est pris. Réglages : `CaptureDirecte` et `Contact` dans `Config.luau`.
+- **Toucher, c'est prendre.** Dès que le chasseur touche un voleur (4,6 studs, sans mur entre eux), c'est le jumpscare : ni coup, ni voleur à terre. Caché, on ne risque rien. Un joueur chasseur peut aussi donner un coup de hache, qui porte un peu plus loin. Réglages : `CaptureDirecte` et `Contact` dans `Config.luau`.
 - **Le plongeon** : Saut une seconde fois en l'air. Une longue poussée à plat, une glissade sur le ventre, un instant par terre, puis on se relève. Un quart du souffle, et un instant où il ne peut pas te prendre. On ne peut pas l'enchaîner. Contrôle : `test_plongeon.mjs`. Réglages : `Plongeon`.
-- **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le chasseur entend un voleur qui passe dessus ; le voleur entend le chasseur, sauf en Embuscade. Chaque porte a sa voix, celle de la cave est en métal.
+- **La maison sert aux deux camps.** Des lattes grincent dans les couloirs : le chasseur entend un voleur qui passe dessus ; le voleur entend le chasseur. Chaque porte a sa voix, celle de la cave est en métal.
 - **Camper s'entend** : 16 s dans la même zone, et la maison craque, de plus en plus souvent ; le chasseur l'entend, le voleur est prévenu. Une cachette quittée reste fermée 45 s (`Planque`).
-- **Outils du chasseur** : un appât mordu ou un piège qui claque rend Flair et Charge ; sortir d'Embuscade rend la Charge. L'ordinateur garde les portes, les escaliers et les trous de mur autour du dernier endroit où il a vu ou entendu quelqu'un (`Enchaine`). Portée des bruits et temps de réaction varient un peu (`Flou`). Dernier tiers, ou dernier voleur debout : il allonge le pas et entend plus loin (`Etau`).
+- **Les passages** : L'ordinateur garde les portes, les escaliers et les trous de mur autour du dernier endroit où il a vu ou entendu quelqu'un (`Enchaine`). Portée des bruits et temps de réaction varient un peu (`Flou`). Dernier tiers, ou dernier voleur debout : il allonge le pas et entend plus loin (`Etau`).
 - **Cachettes** : armoires, dessous des lits, baignoires. On en sort avec E, Saut ou Maj. On n'y respire que 14 s (un trait se vide à l'écran), et il faut 8 s avant la suivante. Sous un lit ou dans une baignoire, on voit par une fente mais les yeux brillent, et le chasseur peut fouiller avec E. Réglages : `Cachette`.
 - **Orage** : un éclair par minute environ, le même pour tous ; il éclaire la maison un instant, même courant coupé. Avec « Secousses et flashs : Doux », ce n'est qu'une faible lueur.
 - **Ouïe du chasseur** : un bruit devant lui se voit à travers les murs ; dans son dos ou sur le côté, un arc autour du centre donne la direction et la distance, quatre secondes. Trois barres sous son nom disent qu'un voleur est près, sans dire où.
-- **Frisson** ([image](apercus/peur-66.jpg)) : à moins de 34 studs du chasseur, un voleur se crispe et tremble. S'il court en s'éloignant, la peur lui donne 10 % de vitesse. Rien ne trahit une Embuscade. Réglages : `Frisson` dans `Config.luau`.
-- **Flair** (Confettis, Empreintes) : les voleurs à moins de 60 studs brillent 4 s à travers les murs, à la couleur du chasseur. Se cacher y échappe. Seule la course laisse des traces. Réglages : `Revele`.
-- **Météo** : tirée au départ, la même pour tous, et sans effet sur les règles, sauf la neige, qui garde les traces 26 s au lieu de 14. Pluie, brume, neige (au manoir) ou ciel clair ; jamais rien dans les Backrooms. Chances : `Meteos` dans `Config.luau`.
-- **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du voleur sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid. En Embuscade, rien de tout cela ne le trahit.
+- **Frisson** ([image](apercus/peur-66.jpg)) : à moins de 34 studs du chasseur, un voleur se crispe et tremble. S'il court en s'éloignant, la peur lui donne 10 % de vitesse. Réglages : `Frisson` dans `Config.luau`.
+- **Météo** : tirée au départ, la même pour tous et sans effet sur les règles. Pluie, brume, neige (au manoir) ou ciel clair ; jamais rien dans les Backrooms. Chances : `Meteos` dans `Config.luau`.
+- **Ambiance** : l'écho change avec la taille et le sol de la pièce, la pluie s'étouffe sous le toit, les pas du voleur sonnent selon ce qu'il foule. Un pas lourd du chasseur fait bouger les lustres et, s'il marche au-dessus, tomber de la poussière du plafond. Il souffle de la buée dans le froid.
 - **Voix de la maison** : horloges, feux, gouttes, moteurs, torches, néons ; chaque lieu a les siennes. Courant coupé, les moteurs se taisent. À une minute de la fin, une cloche sonne (aux Backrooms, le bourdonnement faiblit). Réglages : `Voix` dans `Config.luau`.
-- **Murmures** : toutes les 30 à 70 s, une phrase au hasard, une fois sur deux écrite, une fois sur deux chuchotée à l'oreille. Elle ne dit jamais où il est. Textes et rythme : `Murmures` ; voix : `Paroles` (dans `modeles/effets`, voix de synthèse).
+- **Dialogues** (version 110) : le chasseur parle quand il voit, quand il perd quelqu'un, quand il a sa vision, et quand il rôde (de là où il est) ; les voleurs aussi : poursuite, copain pris, cachette usée, maison qui craque, aube proche. Le guide et les règles du soir ont leur voix. Français ou anglais, sauf la Créature, qui parle anglais à tous. Une bande de son par personnage et par langue (Roblox limite les envois) ; chaque réplique y a sa place, écrite dans `Dits` (`Config.luau`) par `outils/voix.py`. Jouées par `UI.dire` (`Hud.client.luau`), contrôlées par `test_dits.mjs`. Rythme : `Rode`. **Plus rien d'écrit.** Pour les renvoyer : la même action, avec « dit_cerf_fr » par exemple.
 - **Voix du cerf** : il hurle en voyant quelqu'un (une fois toutes les 40 s au plus), rit quand un voleur tombe, et respire lourdement. Sons faits par `python3 outils/effets.py voix`.
-- **Peur** : un grondement sourd pendant toute la partie, des bruits au loin quand le chasseur n'est pas là (jamais ses pas ni une latte : ils ne trompent pas), sa respiration à moins de 40 studs, un coup quand il te voit, cinq secondes de silence quand tu l'as semé. En Embuscade, on ne l'entend pas respirer. Sons et volumes : `Frayeurs` dans `Config.luau`.
+- **Peur** : un grondement sourd pendant toute la partie, des bruits au loin quand le chasseur n'est pas là (jamais ses pas ni une latte : ils ne trompent pas), sa respiration à moins de 40 studs, un coup quand il te voit, cinq secondes de silence quand tu l'as semé. Sons et volumes : `Frayeurs` dans `Config.luau`.
 - **Image** : chaque lieu a sa pénombre, son contraste et sa teinte ; les Backrooms ont une brume qui cache tout au-delà de 120 studs, et quelques néons qui faiblissent, toujours les mêmes, sans rapport avec le chasseur. Un léger grain couvre l'image en partie. « Secousses et flashs : Doux » fige le grain et les néons, « Détails d'ambiance : Non » enlève le grain. Réglages : `Ambiances` et `GrainImage` dans `Config.luau`.
 - **Jumpscare** ([images](apercus/jumpscares-100.jpg)) : quatre temps, d'après la planche du créateur : il apparaît au bout d'un couloir, il court et s'arrête tout près, il saute, sa gueule prend l'écran. Aucun noir avant ni pendant. Tout se joue dans le monde, avec de vraies lumières et ombres : `UI.couloir` bâtit un bout de couloir loin au-dessus de la carte, chez le joueur seulement, aux murs du lieu. **Toujours de face** ; à la fin, la tête se penche d'environ 15°, comme sur la planche. Il a les mains nues. Presque tout reste dans l'ombre : contre-jour, ombre portée, ampoule qui lâche. **Toujours les quatre mêmes temps** (`UI.PEURS.complet`, version 98), demande du créateur : ne pas remettre de variantes. Poses : `UI.POSES` ; cadrages : `UI.GUEULES`. « Secousses et flashs : Doux » : ni secousse, ni noir bref. Le noir de la scène a son propre écran (« Noir »), qu'aucun autre effet ne touche. Si la scène ne peut pas se jouer, le chasseur bondit en 3D dans une vignette, sans image envoyée, et la console (F9) dit pourquoi.
 - **Détails d'ambiance** (Paramètres) : « Non » coupe tout ce qui se dessine (pluie, poussière, clair de lune, lustres), pour un appareil qui rame. Les sons restent.
 - **Démarches** ([images](apercus/marche-72.jpg)) : le pied reste planté là où il se pose, le bassin passe par-dessus, le corps penche dans les virages. À l'arrêt, chaque chasseur a trois manies ([images](apercus/manies-72.jpg)), coupées dès qu'il voit quelqu'un. Réglages : `CONFIG.Pas`, `CONFIG.guetter`.
-- **Regard** : quand le chasseur est à moins de 34 studs et en vue, un voleur tourne la tête vers lui : regarder ses copains renseigne. Jamais si le chasseur est en Embuscade, ni si le voleur est caché.
+- **Regard** : quand le chasseur est à moins de 34 studs et en vue, un voleur tourne la tête vers lui : regarder ses copains renseigne. Jamais si le voleur est caché.
 - **Panique** : quand le cerf est tout près, les bords rougissent et la caméra du voleur part par saccades. « Secousses et flashs : Doux » la supprime.
 - Si quelqu'un part, la moitié de son butin reste par terre et la partie continue. Si le chasseur part, les voleurs gagnent.
 

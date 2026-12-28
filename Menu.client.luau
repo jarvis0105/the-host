@@ -109,7 +109,7 @@ local corps = cadre(fenetre, { Position = UDim2.fromOffset(20, 70), Size = UDim2
 local generation = 0 -- une page remplacée n'écrit plus rien
 local occupe = false
 local function majOccupe() -- seul dans le hall, le départ attend qu'on ait fini de lire sa fenêtre
-	local oui = ouverte ~= nil 
+	local oui = ouverte ~= nil or UI.guide == true
 	if oui ~= occupe then
 		occupe = oui
 		action:FireServer("occupe", oui)
@@ -138,7 +138,7 @@ local function vider()
 end
 local rayonOuvert = { boutique = "une", inventaire = "tenues" } -- l'onglet de chaque page
 local neuve, derniere = true, nil -- la page qui s'ouvre est-elle une autre ? sinon, pas d'entrée animée
-local EN_PARTIE = { tuto = true, admin = true, reglages = true, vocal = true, credits = true }
+local EN_PARTIE = { admin = true, reglages = true, vocal = true, credits = true }
 local function ouvrir(nom)
 	local p = pages[nom]
 	if not p or joueur:GetAttribute("EnPartie") and not EN_PARTIE[nom] then
@@ -1363,7 +1363,7 @@ pages.reglages = { "Paramètres", function(p)
 	else
 		local TOUCHES = {
 			"Voleur", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", 
-			"Chasseur", "Clic : frapper    E : ouvrir, fouiller", "1 Flair   2 Charge   3 Piège", "4 Cadenas   5 Embuscade", "M : menu et pause    V : parler",
+			"Chasseur", "Clic : frapper    E : ouvrir, fouiller", "Le toucher suffit à le prendre", "Toutes les 30 s, tu vois où ils étaient", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
 			local colonne, ligne = (k - 1) // 5, (k - 1) % 5
@@ -1374,68 +1374,15 @@ pages.reglages = { "Paramètres", function(p)
 	for k, d in { { "Comment jouer", "tuto" }, { "Chat vocal", "vocal" }, { "Crédits", "credits" }, { "Admin", "admin" }, { "Codes", "codes" } } do
 		if (d[2] ~= "codes" or joueur:GetAttribute("Codes") and not joueur:GetAttribute("EnPartie")) and (d[2] ~= "admin" or joueur:GetAttribute("Admin")) then
 			bouton(p, d[1], C.CUIR, UDim2.fromOffset(160, 46), UDim2.fromOffset(2 + (k - 1) * 169, 456), function()
-				ouvrir(d[2])
+				if d[2] == "tuto" then -- seulement au hall : il en montre l'écran
+					UI.guider()
+				else
+					ouvrir(d[2])
+				end
 			end)
 		end
 	end
 end, "h_rouage" }
-
----------------------------------------------------------------- Comment jouer : à la première visite, une seule page (page 0) ; les six autres sont dans Paramètres
-
-local leconA = 1
-pages.tuto = { "Comment jouer", function(p)
-	if not reglages.tuto then
-		regler("tuto", true)
-		leconA = 0
-	end
-	local lecon, prefere = CONFIG.Tuto[leconA] or CONFIG.Accueil, UserInputService.PreferredInput
-	local appareil = prefere == Enum.PreferredInput.Touch and 3 or prefere == Enum.PreferredInput.Gamepad and 2 or 1
-	local scene = carte(p, UDim2.fromOffset(300, 412), UDim2.fromOffset(2, 4), nil, 16)
-	if leconA > 0 then
-		texte(scene, leconA .. " / " .. #CONFIG.Tuto, UDim2.fromOffset(200, 22), UDim2.new(0, 50, 1, -34), 16, P.DOUX, UI.CORPS)
-	end
-	UI.portrait(scene, lecon[2], UDim2.new(1, 0, 1, -40), UDim2.fromOffset(0, 6))
-	gauche(texte(p, lecon[1], UDim2.fromOffset(516, 50), UDim2.fromOffset(322, 4), 42))
-	for k = 1, 3 do
-		local d = lecon[k + 2]
-		local ligne = cadre(p, { Size = UDim2.fromOffset(516, 112), Position = UDim2.fromOffset(322, 64 + (k - 1) * 118), BackgroundTransparency = 1 })
-		UI.regle(ligne, 0, 0, 516)
-		icone(ligne, d[1], 60, UDim2.fromOffset(52, 54))
-		gauche(petit(ligne, d[2]:gsub("{(%w+)}", function(nom)
-			return CONFIG.Touches[nom][appareil]
-		end), UDim2.fromOffset(410, 92), UDim2.fromOffset(104, 11), 27, P.TEXTE))
-	end
-	local fin = leconA == #CONFIG.Tuto
-	local function aller(vers)
-		leconA = vers
-		ouvrir("tuto")
-	end
-	if leconA == 0 then
-		bouton(p, "Compris", C.JAUNE, UDim2.fromOffset(300, 62), UDim2.fromOffset(536, 424), function()
-			leconA = 1
-			fermer() -- la partie part toute seule
-		end)
-		bouton(p, "Les règles", C.CUIR, UDim2.fromOffset(180, 58), UDim2.fromOffset(340, 424), function()
-			aller(1)
-		end)
-		return
-	end
-	bouton(p, fin and "Compris" or "Suivant", C.JAUNE, UDim2.fromOffset(200, 58), UDim2.fromOffset(636, 428), function()
-		if not fin then
-			aller(leconA + 1)
-		else
-			leconA = 1
-			fermer()
-		end
-	end)
-	bouton(p, leconA > 1 and "Retour" or "Passer", C.CUIR, UDim2.fromOffset(150, 58), UDim2.fromOffset(472, 428), function()
-		if leconA > 1 then
-			aller(leconA - 1)
-		else
-			fermer()
-		end
-	end)
-end, "h_perso" }
 
 ---------------------------------------------------------------- Administration : visible des administrateurs (Config.Admins), et vérifiée par le serveur à chaque ordre
 
@@ -1710,6 +1657,11 @@ local function jeSuisPret()
 		return
 	end
 	UI.son(9120299506, 0.35)
+	if UI.guide then -- le dernier pas du guide, ou un impatient
+		UI.guiderFin()
+		action:FireServer("pret", true)
+		return
+	end
 	action:FireServer("pret", joueur:GetAttribute("Pret") ~= true) -- le serveur remet aussi dans la file ; compte à rebours ou pas, c'est noté
 end
 local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -24), UDim2.fromOffset(712, 86), 1.55, UDim2.new(0.5, 0, 1, -8))
@@ -1724,6 +1676,7 @@ for k, d in { { "Boutique", "G", "boutique", "chariot" }, { "Inventaire", "I", "
 		basculerPage(d[3])
 	end)
 	UI.haut(t)
+	b.Name = "Dock_" .. d[3]
 	if d[3] == "boutique" then -- jusqu'à la première visite
 		neuf = cadre(b, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 4, 0.5, 0), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = P.AMBRE, ZIndex = 3 })
 		arrondir(neuf, 3, 0)
@@ -1876,7 +1829,7 @@ end)
 
 local battu -- la dernière seconde qui a fait battre le compte à rebours
 local function majHall()
-	local enCours, depart, joue = tableau:GetAttribute("EnManche") == true, tableau:GetAttribute("Depart"), joueur:GetAttribute("EnFile") == true
+	local enCours, depart, joue = tableau:GetAttribute("EnManche") == true, tableau:GetAttribute("Depart"), joueur:GetAttribute("EnFile") == true or UI.guide == true -- pendant le guide, on n'est pas encore inscrit : l'écran montre déjà ce qu'il dira
 	local voix, mien, seul = {}, joueur:GetAttribute("Lieu"), #Players:GetPlayers() == 1
 	for _, j in Players:GetPlayers() do
 		local v = j:GetAttribute("EnFile") and j:GetAttribute("Lieu")
@@ -1907,7 +1860,7 @@ local function majHall()
 		tous += j:GetAttribute("EnFile") and 1 or 0
 		prets += j:GetAttribute("EnFile") and j:GetAttribute("Pret") and 1 or 0
 	end
-	regarder.Visible, pret.Visible = enCours, not enCours and (depart ~= nil or not joue)
+	regarder.Visible, pret.Visible = enCours, not enCours and (depart ~= nil or not joue or UI.guide == true)
 	pretMot.Text = not joue and "Reprendre" or (joueur:GetAttribute("Pret") and "Prêt" or "Je suis prêt") .. (tous > 1 and "  " .. prets .. "/" .. tous or "")
 	UI.reteindre(pret, joueur:GetAttribute("Pret") and joue and UI.V.GRIS or UI.V.VERT)
 	for _, l in { bas, dock } do -- rien à lancer : le menu se resserre sur ses trois pages
@@ -2348,6 +2301,181 @@ do
 	end)
 end
 
+---------------------------------------------------------------- Le guide de la première visite : une chose éclairée à la fois, une carte, une voix (CONFIG.Guide)
+
+task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
+	local ETAPES = CONFIG.Guide
+	local fond, dessus = UI.ecran("GuideVoile", 28), UI.ecran("Guide", 29) -- le voile est en pixels de l'écran, la carte suit l'échelle des menus
+	UI.adapter(dessus, 0.7)
+	local k, lien, piste = 0, nil, nil
+	-- Quatre pans sombres autour du trou : on ne peut cliquer que ce qui est éclairé.
+	local pans = {}
+	for n = 1, 4 do
+		pans[n] = cadre(fond, { Classe = "TextButton", Text = "", AutoButtonColor = false, Selectable = false, BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.34 })
+	end
+	local halo = cadre(fond, { BackgroundTransparency = 1 })
+	arrondir(halo, 5, 3, P.AMBRE)
+	local boite = carte(dessus, UDim2.fromOffset(720, 206), UDim2.new(0.5, 0, 1, -150), Vector2.new(0.5, 1))
+	boite.Active = true
+	local echelleBoite = Instance.new("UIScale")
+	echelleBoite.Parent = boite
+	local tete = cadre(boite, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, -50, 0, 74), Size = UDim2.fromOffset(128, 128), BackgroundColor3 = P.SURVOL, ZIndex = 2 })
+	arrondir(tete, 64, 3, P.AMBRE)
+	UI.image(tete, "tete_survivant", UDim2.fromScale(0.92, 0.92), UDim2.fromScale(0.5, 0.5), Vector2.new(0.5, 0.5))
+	local titre = UI.graver(gauche(texte(boite, "", UDim2.fromOffset(500, 36), UDim2.fromOffset(98, 14), 32)), 1)
+	local compte = texte(boite, "", UDim2.fromOffset(70, 20), UDim2.new(1, -84, 0, 18), 15, P.DOUX, UI.CORPS)
+	compte.TextXAlignment = Enum.TextXAlignment.Right
+	local dit = gauche(petit(boite, "", UDim2.fromOffset(596, 72), UDim2.fromOffset(98, 58), 23, P.TEXTE))
+	dit.TextYAlignment = Enum.TextYAlignment.Top
+	local rail = cadre(boite, { Position = UDim2.new(0, 0, 1, -5), Size = UDim2.new(1, 0, 0, 5), BackgroundColor3 = P.NOIR })
+	local plein = cadre(rail, { Size = UDim2.fromScale(0, 1), BackgroundColor3 = P.AMBRE })
+	local aller
+	local function finir()
+		if not UI.guide then
+			return
+		end
+		UI.guide = false
+		k = 0
+		fond.Enabled, dessus.Enabled = false, false
+		if lien then
+			lien:Disconnect()
+			lien = nil
+		end
+		if piste then
+			piste:Destroy()
+			piste = nil
+		end
+		UI.chut("guide")
+		if not reglages.tuto then
+			regler("tuto", true)
+		end
+		majHall()
+		majOccupe() -- le serveur l'attendait pour l'inscrire à la prochaine partie
+	end
+	local passer = bouton(boite, "Passer le guide", UI.V.VERT, UDim2.fromOffset(210, 46), UDim2.new(0, 98, 1, -64), finir)
+	UI.touche(passer, "N", UDim2.new(1, 0, 0, 0))
+	local suite, suiteMot = bouton(boite, "Suivant", UI.V.ROUGE, UDim2.fromOffset(210, 46), UDim2.new(1, -230, 1, -64), function()
+		local e = ETAPES[k]
+		if e and e.ouvrir then
+			ouvrir(e.ouvrir)
+		elseif e and e.fermer then
+			fermer()
+		end
+		aller(k + 1)
+	end)
+	suiteMot = suiteMot or suite:FindFirstChildWhichIsA("TextLabel", true)
+	local function cible(nom)
+		return ({ vote = vote, bourse = argent, quetes = dock:FindFirstChild("Dock_quetes", true), page = fenetre, croix = fermeture, role = bandeau, pret = pret.Visible and pret or regarder })[nom or ""]
+	end
+	local function roue() -- où elle est, pour y mener
+		local decor = workspace:FindFirstChild("Decor")
+		local m = decor and decor:FindFirstChild("Roue", true)
+		return m and m.PrimaryPart
+	end
+	local function suivre()
+		local e = ETAPES[k]
+		if not e then
+			return
+		end
+		local v, c = workspace.CurrentCamera.ViewportSize, cible(e.cible)
+		local a, b = Vector2.new(v.X / 2, v.Y / 2), Vector2.new(v.X / 2, v.Y / 2) -- pas de trou : tout est sombre
+		if c and c.AbsoluteSize.X > 0 then
+			a, b = c.AbsolutePosition - Vector2.new(8, 8), c.AbsolutePosition + c.AbsoluteSize + Vector2.new(8, 8)
+		end
+		local L = 4000
+		for n, q in { { -L, -L, a.X, L }, { b.X, -L, L, L }, { a.X, -L, b.X, a.Y }, { a.X, b.Y, b.X, L } } do
+			pans[n].Position, pans[n].Size = UDim2.fromOffset(q[1], q[2]), UDim2.fromOffset(math.max(q[3] - q[1], 0), math.max(q[4] - q[2], 0))
+			pans[n].Visible = not e.marcher
+		end
+		halo.Visible = c ~= nil
+		halo.Position, halo.Size = UDim2.fromOffset(a.X, a.Y), UDim2.fromOffset(b.X - a.X, b.Y - a.Y)
+		halo.UIStroke.Transparency = 0.15 + 0.35 * (0.5 + 0.5 * math.sin(os.clock() * 4))
+		-- La carte se tient loin de ce qu'elle montre : en bas, ou au milieu si le bas est pris.
+		local bas = e.marcher or c ~= nil and b.Y < v.Y * 0.6
+		boite.AnchorPoint = Vector2.new(0.5, bas and 1 or 0.5)
+		boite.Position = bas and UDim2.new(0.5, 20, 1, -34) or c == fenetre and UDim2.new(0.5, 20, 1, -100) or UDim2.fromScale(0.5, 0.5)
+		if e.cible == "page" and not ouverte then -- fermée avant l'heure : rien à montrer
+			aller(k + 2)
+			return
+		elseif e.ouvrir and ouverte == e.ouvrir or e.fermer and not ouverte then -- il l'a fait lui-même
+			aller(k + 1)
+			return
+		end
+		if e.marcher then
+			local but, h = roue(), joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+			if but and h then
+				if not piste then -- un fil de lumière au sol, de soi jusqu'à la roue
+					piste = Instance.new("Part")
+					piste.Name, piste.Size, piste.Transparency, piste.Anchored, piste.CanCollide, piste.CanQuery, piste.CanTouch = "Piste", Vector3.one, 1, true, false, false, false
+					local depart, arrivee, fil = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("Beam")
+					depart.Name, arrivee.Name = "Depart", "Arrivee"
+					depart.Parent, arrivee.Parent = piste, piste
+					fil.Attachment0, fil.Attachment1, fil.Width0, fil.Width1, fil.FaceCamera, fil.LightEmission, fil.Segments = depart, arrivee, 0.5, 1.6, true, 0.9, 1
+					fil.Color, fil.Transparency, fil.Parent = ColorSequence.new(P.AMBRE), NumberSequence.new(0.45), piste
+					local signe = Instance.new("Highlight")
+					signe.FillTransparency, signe.OutlineColor, signe.Adornee, signe.Parent = 1, P.AMBRE, but.Parent, piste
+					piste.Parent = workspace
+				end
+				local sol = h.Position.Y - 2.6
+				piste.Depart.WorldPosition, piste.Arrivee.WorldPosition = Vector3.new(h.Position.X, sol, h.Position.Z), Vector3.new(but.Position.X, sol, but.Position.Z)
+				if ((but.Position - h.Position) * Vector3.new(1, 0, 1)).Magnitude < 16 then
+					aller(k + 1)
+				end
+			end
+		elseif piste then
+			piste:Destroy()
+			piste = nil
+		end
+	end
+	function aller(n)
+		local e = ETAPES[n]
+		UI.chut("guide")
+		if not e or joueur:GetAttribute("EnPartie") then
+			finir()
+			return
+		end
+		k = n
+		if ouverte and e.cible ~= "page" and e.cible ~= "croix" then
+			fermer()
+		end
+		local appareil = UserInputService.PreferredInput == Enum.PreferredInput.Touch and 3 or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad and 2 or 1
+		titre.Text = e.titre
+		dit.Text = e.texte:gsub("{(%w+)}", function(nom)
+			return UI.langue == "en" and UI.traduire(CONFIG.Touches[nom][appareil]) or CONFIG.Touches[nom][appareil]
+		end)
+		compte.Text, suiteMot.Text = n .. " / " .. #ETAPES, e.bouton or "Suivant"
+		animer(plein, 0.35, { Size = UDim2.fromScale(n / #ETAPES, 1) })
+		echelleBoite.Scale = 0.94
+		animer(echelleBoite, 0.22, { Scale = 1 }, Enum.EasingStyle.Quint)
+		UI.son(88442833509532, 0.4)
+		task.delay(0.15, function()
+			if k == n and UI.guide then
+				UI.dire("guide", e.voix)
+			end
+		end)
+		if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+			GuiService.SelectedObject = suite
+		end
+		suivre()
+	end
+	function UI.guider(depuis)
+		if joueur:GetAttribute("EnPartie") then
+			return
+		end
+		UI.guide = true
+		fermer()
+		majOccupe()
+		fond.Enabled, dessus.Enabled = true, true
+		majHall()
+		lien = lien or game:GetService("RunService").RenderStepped:Connect(suivre)
+		aller(depuis or 1)
+	end
+	fond.Enabled, dessus.Enabled = false, false
+	UI.guiderFin = finir
+	touche("GuidePasser", finir, K.N)
+	joueur:GetAttributeChangedSignal("EnPartie"):Connect(finir)
+end)
+
 -- Réglages enregistrés : appliqués dès que la fiche est là.
 local function reprendre()
 	local ok, i = pcall(infos.InvokeServer, infos)
@@ -2360,8 +2488,8 @@ local function reprendre()
 	appliquer()
 	majMicro()
 	majTactile()
-	if not reglages.tuto and not joueur:GetAttribute("EnPartie") and not ouverte then -- première visite
-		ouvrir("tuto")
+	if not reglages.tuto and not joueur:GetAttribute("EnPartie") and not ouverte and not UI.guide then -- première visite
+		UI.guider()
 	end
 end
 joueur:GetAttributeChangedSignal("FicheChargee"):Connect(reprendre)

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "109 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "110 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -28,22 +28,21 @@ local CONFIG = {
 	},
 	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
 	-- duree s'ajoute, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
-	-- coupures : secondes entre deux pannes ; mortel : un piège suffit pour être pris ; part : ce qu'il reste du butin ; vitesse : ajoutée à celle du bot.
+	-- coupures : secondes entre deux pannes ; part : ce qu'il reste du butin ; vitesse : ajoutée à celle du bot.
 	ChanceContrat = 0.7,
 	Contrats = {
 		commande = { nom = "Receleur pressé", effet = "Montres et coffrets valent triple", prix = 3 },
 		longue = { nom = "Nuit longue", effet = "Une minute de plus à tenir, voleurs payés x1,3", duree = 60, gains = 1.3 },
 		panne = { nom = "Quartier en panne", effet = "Le courant saute souvent, voleurs payés x1,25", coupures = { 26, 40 }, gains = 1.25 },
 		oreilles = { nom = "Oreilles fines", effet = "On entend les voleurs de plus loin, voleurs payés x1,3", ouie = 1.35, gains = 1.3 },
-		perces = { nom = "Pièges mortels", effet = "Un seul piège à loup et tu es pris, voleurs payés x1,25", mortel = true, gains = 1.25 },
 		videe = { nom = "Maison vidée", effet = "Moitié moins d'objets, voleurs payés x1,6", part = 0.5, gains = 1.6 },
 		presse = { nom = "Il est pressé", effet = "Le chasseur part cinq secondes plus tôt, voleurs payés x1,25", avance = 5, gains = 1.25 },
 	},
-	-- traces : secondes pendant lesquelles le chasseur peut les suivre. chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
+	-- chasseur : qui habite là (Chasseurs, plus bas) ; sinon, le cerf.
 	Lieux = {
-		manoir = { ordre = 1, nom = "Le manoir", traces = 14, neige = 26, detail = "Un manoir de chasse. S\'il neige, tes traces durent." }, -- neige : durée des traces quand il neige
-		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", traces = 14, chasseur = "bouffon", detail = "Des armures vides veillent. Le Bouffon, lui, n'est pas vide." },
-		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", traces = 14, chasseur = "creature", detail = "Quand les néons sautent, la Créature est là." },
+		manoir = { ordre = 1, nom = "Le manoir", detail = "Un manoir de chasse, sous la neige ou sous la pluie." },
+		chateau = { ordre = 2, nom = "Le château hanté", court = "Le château", chasseur = "bouffon", detail = "Des armures vides veillent. Le Bouffon, lui, n'est pas vide." },
+		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", chasseur = "creature", detail = "Quand les néons sautent, la Créature est là." },
 	},
 	-- Trois architectures par lieu, tirées au sort à chaque partie, jamais la même deux fois de suite (Salon.luau, BATIR). `nom` : annoncé au départ.
 	Plans = {
@@ -51,7 +50,7 @@ local CONFIG = {
 		nef = { lieu = "chateau", nom = "la nef" }, cloitre = { lieu = "chateau", nom = "le cloître" }, colonnes = { lieu = "chateau", nom = "la salle aux colonnes" },
 		dedale = { lieu = "backrooms", nom = "les bureaux" }, bassins = { lieu = "backrooms", nom = "les piscines" }, hotel = { lieu = "backrooms", nom = "l'hôtel" },
 	},
-	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle, sauf la neige : les traces y durent plus longtemps.
+	-- La météo d'un lieu : { nom, chance }, tirée au départ ; sinon, ciel clair. Elle se voit et s'entend, elle ne change aucune règle.
 	Meteos = {
 		manoir = { { "pluie", 0.35 }, { "neige", 0.3 }, { "brume", 0.2 } },
 		chateau = { { "pluie", 0.6 }, { "brume", 0.25 } }, backrooms = {},
@@ -113,7 +112,7 @@ local CONFIG = {
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
 	Relief = true, -- relief et brillance (SurfaceAppearance) de tous les modèles envoyés, chasseurs compris : true (tout le monde), "admins" ou false. Vu marcher par le créateur le 28 décembre 2026. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
-	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite ; les voleurs n'y laissent pas de traces
+	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
 	Berceuse = {
@@ -121,7 +120,8 @@ local CONFIG = {
 		charme = 12, ouie = 130, -- à moins de `charme` studs, il s'arrête pour écouter ; `ouie` : d'où on l'entend
 		repos = 25, -- secondes entre deux airs
 	},
-	Flaire = { 13, 4 }, -- le dernier tiers : toutes les combien de secondes il sent où est le raton le plus proche (premier, dernier niveau du bot)
+	-- Le don du chasseur : toutes les `delai` secondes, il voit où étaient les voleurs à cet instant (P.voir). duree : ce que durent les silhouettes ; nuit, brume : ses yeux dans le noir.
+	Vision = { delai = 30, duree = 6, nuit = 0.3, brume = 1.8 },
 	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
@@ -190,10 +190,10 @@ local CONFIG = {
 	Planque = { delai = 16, rayon = 24, rythme = { 10, 6 }, portee = 52, usee = 45 },
 	-- Rien n'est tout à fait pareil deux fois : { au moins, au plus }, en part de la portée des bruits et du temps de réaction du bot. Penché du côté du chasseur : égal des deux côtés, il aidait les voleurs (13 parties tenues sur 14 au lieu de 9).
 	Flou = { bruit = { -0.08, 0.3 }, reaction = { -0.5, 0.15 } },
-	-- Ses outils s'enchaînent : un appât mordu ou un piège qui claque lui rend sa Charge et son Flair ; sortir d'Embuscade lui rend sa Charge. Le bot garde les passages (portes, escaliers) et y pose ses pièges.
-	Enchaine = { passage = 0.5, piege = 0.65, appat = 0.5, guet = 0.3 },
-	-- Le dernier tiers, ou le dernier voleur debout : le bot allonge le pas (part du sprint) et entend plus loin. Et un mur l'assomme moins longtemps.
-	Etau = { pas = 0.12, ouie = 1.4, mur = 0.7 },
+	-- Le bot garde les passages (portes, pieds d'escalier, trous) : la part de ses rondes qui y va.
+	Enchaine = { passage = 0.5 },
+	-- Le dernier tiers, ou le dernier voleur debout : le bot allonge le pas (part du sprint) et entend plus loin.
+	Etau = { pas = 0.12, ouie = 1.4 },
 	BotCerf = {
 		chance = 0.3, -- part des parties à plusieurs, si personne ne veut le rôle
 		attenteSeul = 2, -- secondes à attendre un autre joueur avant de lancer le compte à rebours seul
@@ -202,6 +202,7 @@ local CONFIG = {
 		niveau = { max = 10, parRang = 1.5, parRaton = 1, gain = 0.04 }, -- parRaton : un niveau de plus par copain, sinon il est débordé. gain : pièces en plus pour les ratons, par niveau au-dessus du premier
 		-- Ci-dessous, deux valeurs : { au niveau 1, au niveau 10 }.
 		ronde = { 0.95, 1.5 }, -- de la marche : on peut l'observer et se faufiler
+		vise = 1.15, -- de la marche : il va là où sa vision lui a montré quelqu'un
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
 		poursuite = { 0.82, 1.24 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
 		ouie = { 0.72, 2.5 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
@@ -212,25 +213,22 @@ local CONFIG = {
 		-- Il s'affine pendant la partie : selon le butin livré ou le temps passé (le plus avancé des deux). Jamais sa vitesse.
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
-			cone = { 84, 92, 112, 130 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 42, 52, 130, 150 }, -- distance à laquelle il voit un raton
-			memoire = { 5, 7, 22, 30 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			cone = { 104, 114, 138, 156 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
+			vue = { 56, 68, 150, 175 }, -- distance à laquelle il voit un raton
+			memoire = { 7, 9, 24, 32 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 3, 2.4, 1.1, 0.9 }, -- pause après un coup réussi
 			fouille = { 0.12, 0.2, 0.7, 0.85 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
 			instinct = { 30, 22, 2, 1 }, -- secondes sans voir personne avant de revenir du côté d'un raton
-			ruse = { 0, 0, 0.1, 0.35 }, -- chance d'approcher un bruit en Embuscade (jamais au début)
-			charge = { 0.015, 0.03, 0.08, 0.16 }, -- chance de charger, dix fois par seconde, quand la voie est libre
 		},
 		tenace = 0.45, -- il garde sa proie tant qu'un autre raton n'est pas deux fois plus près
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
-		-- Ce que chaque gardien y change. charge : { durée, part du sprint d'un raton } ; virage : sa vitesse quand il tourne ;
-		-- couloir : il ne charge que si la voie est libre sur cette longueur ; neons : distance où les lampes sautent à son passage.
+		-- Ce que chaque gardien y change. virage : sa vitesse quand il tourne ; neons : distance où les lampes sautent à son passage.
 		gardiens = {
-			cerf = { charge = { 1.2, 1 } },
-			bouffon = { charge = { 2.6, 1.02 }, virage = 0.85 },
-			creature = { charge = { 2, 1 }, couloir = 36, neons = 24 },
+			cerf = {},
+			bouffon = { virage = 0.85 },
+			creature = { neons = 24 },
 		},
 	},
 	-- Le culot paie. Narguer : une emote en pleine vue du chasseur ; il accourt, les copains en profitent. Esquive : sa hache passe à moins de `portee` studs sans toucher.
@@ -238,54 +236,23 @@ local CONFIG = {
 	Esquive = { portee = 11, pieces = 4, souffle = 25, repit = 3, max = 8 },
 	Invulnerable = 2.5, -- après un coup
 	DureeATerre = 14, -- le cerf doit capturer avant, sinon le raton se relève
-	-- Capacités du cerf : touche du clavier et bouton de manette, lus par les commandes et par le HUD.
-	CapacitesCerf = {
-		{ id = "flair", touche = Enum.KeyCode.One, bouton = Enum.KeyCode.ButtonY, nom = "Flair", recharge = 22, effet = "Montre les traces, fait briller les voleurs proches" },
-		{ id = "charge", touche = Enum.KeyCode.Two, bouton = Enum.KeyCode.ButtonL2, nom = "Charge", recharge = 14, effet = "Fonce. Attention aux murs" },
-		{ id = "piege", touche = Enum.KeyCode.Three, bouton = Enum.KeyCode.ButtonR1, nom = "Piège", recharge = 16, effet = "Immobilise un voleur" },
-		{ id = "cadenas", touche = Enum.KeyCode.Four, bouton = Enum.KeyCode.ButtonL1, nom = "Appât", dessin = "appat", recharge = 20, effet = "Pose un faux objet : qui le prend brille" },
-		{ id = "embuscade", touche = Enum.KeyCode.Five, bouton = Enum.KeyCode.ButtonB, nom = "Embuscade", recharge = 32, effet = "Silence total : il ne t'entend pas venir" },
-	},
-	-- Les chasseurs : même force, même vitesse, mêmes touches. Deux capacités changent de forme (2 et 5) ; les trois autres font la même chose sous un autre nom et une autre allure. `court` tient sous le bouton, `dessin` est son icône.
-	-- teinte : la couleur de ses boutons ; frappe : l'icône de son coup, au doigt ; sent : le mot de sa jauge d'approche ; piege : ce qu'il pose ; traces : couleurs des traces du Flair.
-	-- charge : { durée, vitesse, secondes sonné par un mur, en ligne droite ? } ; jouée par l'ordinateur, elle est dans BotCerf.gardiens. sons : ce qu'on entend quand il rôde, et son cri { son, vitesse }.
+	-- frappe : l'icône de son coup, au doigt ; teinte : sa couleur ; cri : le bruit qu'il fait au départ.
 	Chasseurs = {
-		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", charge = { 1.2, 46, 1.5 }, sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 }, capacites = {},
-			teinte = Color3.fromRGB(255, 181, 46), frappe = "griffes", sent = "Odeur", piege = "Piège à loup", traces = { Color3.fromRGB(239, 59, 47) } },
+		cerf = { nom = "Le cerf", un = "un cerf affamé", accueil = "Des bandits fouillent ta maison. Écoute, traque, capture.", victoire = "Le cerf a défendu sa maison !", sons = { "grogne", "renifle" }, cri = { "rugit", 0.8 },
+			teinte = Color3.fromRGB(255, 181, 46), frappe = "griffes" },
 		bouffon = { -- on l'entend toujours arriver : le danger, c'est quand ses grelots se taisent
 			nom = "Le Bouffon", un = "un bouffon qui joue encore", accueil = "Le roi est mort, le spectacle continue. Trouve ton public.", victoire = "Le Bouffon a eu le dernier mot !",
-			charge = { 1.7, 44, 1.5, true }, sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
-			teinte = Color3.fromRGB(196, 128, 255), frappe = "marotte", sent = "Public", piege = "Boîte à ressort", traces = { Color3.fromRGB(255, 206, 70), Color3.fromRGB(236, 66, 76), Color3.fromRGB(84, 186, 246), Color3.fromRGB(196, 128, 255) },
-			capacites = {
-				{ nom = "Confettis", court = "Confettis", dessin = "confettis", effet = "Marque les traces, fait briller les voleurs proches" },
-				{ nom = "Révérence", court = "Salut", dessin = "reverence", effet = "Tout droit, à grand bruit" },
-				{ nom = "Boîte à ressort", court = "Boîte", dessin = "ressort", effet = "Bondit sur le premier voleur venu" },
-				{ nom = "Farce", court = "Farce", dessin = "appat", effet = "Pose un faux objet : qui le prend brille" },
-				{ nom = "Pantin", court = "Pantin", dessin = "pantin", effet = "Figé et muet, puis tu frappes. 5 pour en sortir", duree = 10 },
-			},
+			sons = { "grelot", "grince" }, cri = { "grelot", 0.6 },
+			teinte = Color3.fromRGB(196, 128, 255), frappe = "marotte",
 		},
 		creature = {
 			nom = "La Créature", un = "quelque chose de trop grand", accueil = "Ils sont entrés. Ils ne savent pas encore qu'on ne sort pas.", victoire = "La Créature garde tout le monde.",
-			charge = { 0.7, 64, 1.5, true }, sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
-			teinte = Color3.fromRGB(150, 214, 226), frappe = "griffes", sent = "Présence", piege = "Flaque noire", traces = { Color3.fromRGB(206, 232, 236) },
-			capacites = {
-				{ nom = "Empreintes", court = "Traces", dessin = "patte", effet = "Montre les pas, fait briller les voleurs proches" },
-				{ nom = "Glissement", court = "Glisse", dessin = "glisse", effet = "File droit sur un voleur en vue" },
-				{ nom = "Flaque noire", court = "Flaque", dessin = "flaque", effet = "Retient les pattes de qui marche dedans" },
-				{ nom = "Appât", court = "Appât", dessin = "appat", effet = "Pose un faux objet : qui le prend brille" },
-				{ nom = "Grésillement", court = "Néons", dessin = "neon", effet = "Les néons sautent, on ne te situe plus", duree = 5 },
-			},
+			sons = { "frisson", "os" }, cri = { "rugit", 0.5 },
+			teinte = Color3.fromRGB(150, 214, 226), frappe = "griffes",
 		},
 	},
+	Rode = { 14, 32 }, -- secondes entre deux répliques, au hasard : le chasseur qui rôde, ou soi-même
 	-- Les bruits qui font peur (banque de Roblox, liste dans CREDITS.md), choisis à la mesure : graves, rugosité, montée. { son, volume, vitesse, début en secondes }
-	-- Des phrases qui passent à l'écran d'un raton, n'importe quand : elles ne disent jamais où est le chasseur. Quand il t'a pris, il parle pour de vrai (CONFIG.Paroles). La Créature parle anglais à tout le monde.
-	Murmures = {
-		tous = { 30, 70 }, -- secondes entre deux
-		voix = 0.5, -- part de ces phrases qu'il chuchote pour de vrai (Paroles) au lieu de les écrire
-		creature = { "I'm so sorry", "Please don't look at me", "It wasn't me", "I can't stop", "Is it five o'clock yet?", "I had a desk here", "Don't cry. I tried that" },
-		cerf = { "Je t'entends respirer", "Sors de chez moi", "C'est chez moi, ici", "Cours", "Il en manque un", "J'ai gardé leurs dents", "Je n'ai jamais dormi" },
-		bouffon = { "Tu ne ris pas ?", "Encore une fois", "Je connais ton prénom", "Un, deux, trois…", "On a commencé sans toi", "Regarde, je ne bouge pas" },
-	},
 	Frayeurs = {
 		fond = { 9114353374, 0.55 }, -- un grondement presque inaudible : on ne le remarque que quand il s'arrête
 		loin = { { 9116638811, 0.5, 0.72 }, { 9116637317, 2.2, 0.8 }, { 9114039516, 2, 0.7 }, { 9114039101, 1.6, 0.62 }, { 9113988064, 1.5, 0.5 } }, -- rien à voir avec lui : ni ses pas, ni une latte
@@ -300,10 +267,7 @@ local CONFIG = {
 			creature = { { 9125474518, 2.1, 1.08, 0.4 }, { 9113980319, 2.3, 0.8, 0.2 }, { 9041752524, 1.1 } },
 		},
 	},
-	PiegesMax = 3,
 	PiegeDuree = 2.5,
-	AppatsMax = 3, -- faux objets du chasseur
-	EmbuscadeDuree = 7,
 	-- Tous les ratons ont le même corps et les mêmes règles ; seule leur voix change (Cris, plus bas).
 	Classes = { Carry = true, Sneak = true, Brain = true, Chaos = true },
 	Entracte = { seul = 30, plusieurs = 45, pret = 3 }, -- secondes au hall entre deux parties : la boutique, les tâches, le vote. Tout le monde a cliqué « Je suis prêt » : on part dans `pret` secondes. Seul, il attend aussi qu'on ait fermé sa fenêtre
@@ -319,15 +283,9 @@ local CONFIG = {
 	},
 	DureeDepart = 1.6, -- fondu au noir, avant d'arriver dans la maison
 	DureeFete = 8, -- petit film de fin : ceux qui ont tenu dansent, les autres boudent
-	PorteeLueur = 70, -- le cerf voit briller, à travers les murs, un raton au sac plein ou à terre ; jamais un raton caché. 0 = jamais
+	PorteeLueur = 90, -- le chasseur voit se détacher du noir un voleur à moins de tant de studs ; jamais à travers un mur, jamais caché
 	-- La peur : à moins de `portee` studs du chasseur, un raton se crispe et frissonne (l'image, chez tous). S'il file en courant loin de lui, au même étage : `vitesse`, et encore `reste` secondes après.
 	Frisson = { portee = 34, vitesse = 1.1, reste = 1.5 },
-	-- Le Flair (et ses cousins) fait briller les ratons proches à travers les murs, à la couleur du chasseur. Caché ou à pas de loup, on y échappe. `bot` : sa portée quand l'ordinateur joue.
-	-- Les lieux qui se dérèglent pendant la partie (Salon.luau, S.deriver). Labyrinthe : `murs` absents à la fois, refaits toutes les `rythme` secondes, seulement dans le dos des joueurs.
-	-- Bassins : l'eau monte toutes les `maree` secondes, reste `haute` secondes, et les pas portent `couvre` fois moins loin. Porte de trop : `chance` hors des Backrooms (elle y est dès que deux murs nus le permettent),
-	-- longueur du couloir au départ et au plus, `allonge` à chaque passage, `repos` entre deux passages d'un joueur, un grognement après `grogne` secondes, dehors après `patience`.
-	Derives = { murs = 4, rythme = { 26, 44 }, maree = { 45, 70 }, montee = 5, haute = 16, hauteur = 2.5, couvre = 0.55, chance = 0.5, longueur = { 42, 130 }, allonge = 18, repos = 25, grogne = 7, patience = 22 },
-	Revele = { portee = 60, bot = 40, duree = 4 },
 	PorteeDanger = 30, -- distance à laquelle le bord de l'écran des intrus commence à rougir
 	RechargeCourant = 45,
 	DureeCoupure = 7,
@@ -371,15 +329,19 @@ local CONFIG = {
 		{ id = "chut", texte = "Plus un bruit…", icone = "ombre", anim = 507770453 },
 	},
 	PrimePremiere = 100, -- pièces, à la fin de la toute première partie où l'on en a ramassé
-	-- Le mode d'emploi, ouvert à la première visite, puis dans Paramètres. { titre, image, trois phrases avec leur dessin }
-	-- La toute première page, une seule : le jeu en trois lignes. La partie part toute seule une fois la page fermée. Le reste s'apprend en jouant (PremiersPas), ou dans Tuto.
-	Accueil = { "Reste en vie jusqu'à 0:00", "raton1", { "h_piece", "Fouille la maison : billets, montres, coffrets. De tout près, {tenir}." }, { "courir", "S'il te touche, tu es pris, et la moitié de ton butin tombe." }, { "h_libre", "À 0:00, le jour se lève. Tu es payé pour le temps tenu et pour ton butin." } },
-	Tuto = {
-		{ "Tu es un voleur", "raton1", { "h_piece", "Tiens jusqu'à 0:00 : chaque seconde debout est payée." }, { "oeil", "Un chasseur rôde dans la maison. S'il te touche, tu es pris." }, { "h_libre", "À la fin, ce que tu as volé s'ajoute à ta paie." } },
-		{ "1. Fouille la maison", "raton1", { "h_piece", "Billets, cassettes, portefeuilles : par terre et sur les meubles. De tout près, {tenir}." }, { "couronne", "Montres et coffrets valent le plus. Ils sont plutôt près du chasseur." }, { "h_libre", "Le plus gros de ta paie vient du temps tenu. Ne meurs pas pour une cassette." } },
-		{ "2. Méfie-toi", "chasseur", { "h_piece", "Le chasseur pose de faux objets, sur une tache rouge. Si tu en prends un, tu brilles." }, { "h_coeur", "S'il te touche, tu es pris. Deux pièges aussi." }, { "h_butin", "Pris, tu laisses tomber la moitié de ton butin. Les copains peuvent le ramasser." } },
-		{ "3. Échappe au chasseur", "chasseur", { "courir", "Courir ({courir}) s'entend de loin. Marcher, presque pas." }, { "h_patte", "Saute, puis saute encore en l'air : tu plonges. De quoi passer sous son bras." }, { "ombre", "Il te poursuit ? Coupe sa vue, puis cache-toi : armoire, lit, baignoire." } },
-		{ "4. Reste en vie", "raton1", { "h_libre", "Tu te relèves une fois, loin de lui. Ensuite, tu regardes les autres." }, { "bruit", "Vers la fin, l'alarme sonne : il sent où tu es. Tiens bon !" }, { "casserole", "Pas de coups : tu n'as que ce que tu ramasses. {frapper} le lance." } },
+	-- Le guide de la première visite (Menu) : `cible`, ce qu'on éclaire ; `ouvrir`, `fermer`, `marcher`, ce qu'il attend ; `voix`, sa réplique dans Dits.
+	Guide = {
+		{ voix = "t_bienvenue", titre = "Bienvenue", texte = "Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.", bouton = "Montre-moi" },
+		{ voix = "t_vote", cible = "vote", titre = "Choisis le lieu", texte = "Clique sur une photo pour voter. Le lieu le plus demandé gagne." },
+		{ voix = "t_bourse", cible = "bourse", titre = "Tes pièces", texte = "Tu en gagnes en tenant le plus longtemps possible, et en volant." },
+		{ voix = "t_role", cible = "role", titre = "Voleur ou chasseur ?", texte = "Un tirage désigne le chasseur. Ta chance est écrite ici ; un clic change ton rôle." },
+		{ voix = "t_quetes", cible = "quetes", titre = "Les tâches", texte = "Ouvre cette page.", bouton = "Ouvrir", ouvrir = "quetes" },
+		{ voix = "t_taches", cible = "page", titre = "Cinq tâches par jour", texte = "Dès qu'une est finie, viens l'encaisser ici." },
+		{ voix = "t_croix", cible = "croix", titre = "Fermer", texte = "Cette croix ferme la fenêtre. La touche M aussi.", bouton = "Fermer", fermer = true },
+		{ voix = "t_but", titre = "Dans la maison", texte = "Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher ne s'entend presque pas ; courir ({courir}), si." },
+		{ voix = "t_vision", titre = "Il te voit", texte = "Toutes les 30 secondes, il voit où vous étiez tous. Ne reste jamais en place." },
+		{ voix = "t_roue", marcher = true, titre = "La roue", texte = "Suis la lumière. Un tour gratuit par heure.", bouton = "Plus tard" },
+		{ voix = "t_pret", cible = "pret", titre = "À toi", texte = "Quand tu te sens prêt, c'est ce bouton. Bonne nuit.", bouton = "Compris" },
 	},
 	Touches = { -- { clavier, manette, téléphone }
 		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
@@ -581,6 +543,17 @@ CONFIG.Paroles = {
 	cerf = { depart = 133127918766299, rire = 123367297309394, fin = 72078486415117, 123683933399831, 125106306509419 },
 	bouffon = { depart = 96953663352329, rire = 80627666026110, fin = 116011865219032, 99929849712938, 83539494207914 },
 	creature = { depart = 124035459650927, rire = 71538982154470, fin = 76887047006822, 124035459650927, 97700560055425 },
+}
+-- Les dialogues : une bande par personnage et par langue (modeles/effets/dit_*.ogg, table écrite par outils/voix.py) ; { début, durée } de chaque réplique. À 0, silence.
+CONFIG.Dits = {
+	cerf_fr = { id = 0, vision = { { 0.15, 16.12 }, { 16.87, 2.98 }, { 20.45, 1.1 } }, vu = { { 22.15, 1.69 }, { 24.44, 3.41 }, { 28.45, 1.27 } }, perdu = { { 30.33, 1.88 }, { 32.81, 5.13 }, { 38.54, 12.69 } }, rode = { { 51.83, 4.45 }, { 56.88, 2.13 }, { 59.61, 1.84 }, { 62.05, 2.21 }, { 64.85, 3.21 }, { 68.66, 2.04 } }, fin = { { 71.3, 5.39 } } },
+	cerf_en = { id = 0, vision = { { 0.15, 10.1 }, { 10.85, 4.01 }, { 15.46, 2.55 } }, vu = { { 18.61, 1.32 }, { 20.53, 1.77 }, { 22.9, 9.21 } }, perdu = { { 32.71, 1.84 }, { 35.15, 1.64 }, { 37.39, 10.57 } }, rode = { { 48.56, 7.1 }, { 56.26, 4.74 }, { 61.6, 2.22 }, { 64.41, 3.39 }, { 68.41, 2.13 }, { 71.14, 2.28 } }, fin = { { 74.02, 3.07 } } },
+	bouffon_fr = { id = 0, vision = { { 0.15, 12.02 }, { 12.77, 4.7 }, { 18.07, 1.45 } }, vu = { { 20.12, 1.21 }, { 21.94, 2.24 }, { 24.78, 1.32 } }, perdu = { { 26.69, 2.24 }, { 29.53, 4.08 }, { 34.21, 11.73 } }, rode = { { 46.54, 3.35 }, { 50.49, 4.93 }, { 56.02, 2.56 }, { 59.18, 2.44 }, { 62.21, 3.87 }, { 66.69, 3.12 } }, fin = { { 70.4, 1.78 } } },
+	bouffon_en = { id = 0, vision = { { 0.15, 11.83 }, { 12.58, 5.37 }, { 18.55, 3.13 } }, vu = { { 22.28, 2.7 }, { 25.58, 1.23 }, { 27.41, 1.06 } }, perdu = { { 29.06, 3.12 }, { 32.79, 2.78 }, { 36.16, 4.09 } }, rode = { { 40.86, 2.31 }, { 43.77, 2.88 }, { 47.25, 5.15 }, { 53, 3.24 }, { 56.83, 4.36 }, { 61.8, 4.36 } }, fin = { { 66.76, 2.41 } } },
+	creature_en = { id = 0, vision = { { 0.15, 1.85 }, { 2.6, 2.19 }, { 5.39, 2.9 } }, vu = { { 8.89, 3.49 }, { 12.98, 3.32 }, { 16.9, 7.72 } }, perdu = { { 25.22, 1.97 }, { 27.8, 2.9 }, { 31.3, 3.88 } }, rode = { { 35.77, 2.79 }, { 39.17, 2.72 }, { 42.49, 2.2 }, { 45.29, 2.21 }, { 48.1, 2.54 }, { 51.24, 2.7 } }, fin = { { 54.53, 4.65 } } },
+	copain1_fr = { id = 0, debut = { { 0.15, 9.98 }, { 10.73, 1.7 } }, vision = { { 13.03, 1.38 }, { 15.01, 3.83 } }, vu = { { 19.44, 2.35 }, { 22.39, 0.62 }, { 23.61, 0.79 } }, seme = { { 25, 1.24 }, { 26.84, 13 } }, pres = { { 40.44, 2.2 }, { 43.24, 1.96 } }, pris = { { 45.81, 0.7 }, { 47.1, 0.73 } }, releve = { { 48.43, 0.71 }, { 49.74, 0.62 } }, fin = { { 50.96, 4.58 } }, craque = { { 56.14, 10.65 } }, air = { { 67.4, 3.07 } }, usee = { { 71.07, 3.72 } }, butin = { { 75.39, 1.2 }, { 77.19, 0.85 } }, calme = { { 78.63, 1.27 }, { 80.5, 1.47 }, { 82.57, 0.98 }, { 84.16, 2.1 } } },
+	copain1_en = { id = 0, debut = { { 0.15, 3.21 }, { 3.96, 6.4 } }, vision = { { 10.96, 7.04 }, { 18.6, 1.01 } }, vu = { { 20.21, 1.28 }, { 22.09, 1.14 }, { 23.83, 1.83 } }, seme = { { 26.26, 3.92 }, { 30.79, 11.74 } }, pres = { { 43.13, 1.04 }, { 44.77, 0.98 } }, pris = { { 46.35, 2.13 }, { 49.08, 1.31 } }, releve = { { 50.99, 1.18 }, { 52.78, 1.49 } }, fin = { { 54.87, 0.84 } }, craque = { { 56.31, 5.51 } }, air = { { 62.41, 0.59 } }, usee = { { 63.6, 1.9 } }, butin = { { 66.1, 1.36 }, { 68.06, 0.88 } }, calme = { { 69.54, 1.65 }, { 71.8, 1.69 }, { 74.08, 1.29 }, { 75.97, 1.94 } } },
+	copain2_fr = { id = 0, debut = { { 0.15, 10.01 }, { 10.76, 2.1 } }, vision = { { 13.47, 1.14 }, { 15.21, 1.74 } }, vu = { { 17.55, 1.94 }, { 20.08, 2.64 }, { 23.33, 0.68 } }, seme = { { 24.61, 1.91 }, { 27.12, 9.53 } }, pres = { { 37.24, 2.79 }, { 40.63, 1.88 } }, pris = { { 43.11, 2.8 }, { 46.5, 0.87 } }, releve = { { 47.98, 1.74 }, { 50.31, 3.09 } }, fin = { { 54, 2.12 } }, craque = { { 56.72, 10.17 } }, air = { { 67.49, 5.92 } }, usee = { { 74.01, 1.39 } }, butin = { { 76, 1.6 }, { 78.21, 0.81 } }, calme = { { 79.62, 1.32 }, { 81.54, 1.36 }, { 83.5, 0.95 }, { 85.05, 14.67 } } },
 }
 -- Le cri de chaque voleur, selon la voix tirée au sort à l'arrivée : { son, volume, vitesse } (ProSoundEffects). mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
 -- Il vole et livre en silence.
@@ -806,6 +779,11 @@ function CONFIG.monterRoue(axe, R)
 	rendus[4] = pointe
 	return rendus
 end
+function CONFIG.rayon() -- un rayon qui traverse l'eau : elle n'est ni un sol ni un mur
+	local r = RaycastParams.new()
+	r.IgnoreWater = true
+	return r
+end
 function CONFIG.agrandir(racine)
 	local large = CONFIG.large
 	local function pan(p)
@@ -941,10 +919,6 @@ end
 function CONFIG.chasseur(lieu)
 	local id = CONFIG.Lieux[lieu or ""] and CONFIG.Lieux[lieu].chasseur or "cerf"
 	return CONFIG.Chasseurs[id], id
-end
-function CONFIG.capacite(lieu, n)
-	local base = CONFIG.CapacitesCerf[n]
-	return base and setmetatable(table.clone(CONFIG.chasseur(lieu).capacites[n] or {}), { __index = base })
 end
 -- Le niveau du chasseur joué par l'ordinateur, d'après les rangs des ratons (une liste de nombres, de 1 à 7).
 function CONFIG.niveauBot(rangs)
@@ -1503,6 +1477,30 @@ Quartier en panne|Blackout
 Le courant saute souvent, voleurs payés x1,25|The power keeps failing, thieves earn x1.25
 Oreilles fines|Sharp ears
 On entend les voleurs de plus loin, voleurs payés x1,3|Thieves are heard from farther, they earn x1.3
+Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.|One house, one hunter, and the whole night ahead. Come on, let me show you the hall.
+Montre-moi|Show me
+Choisis le lieu|Pick the place
+Clique sur une photo pour voter. Le lieu le plus demandé gagne.|Click a photo to vote. The most wanted place wins.
+Tes pièces|Your coins
+Tu en gagnes en tenant le plus longtemps possible, et en volant.|You earn them by holding out as long as you can, and by stealing.
+Voleur ou chasseur ?|Thief or hunter?
+Un tirage désigne le chasseur. Ta chance est écrite ici ; un clic change ton rôle.|A draw picks the hunter. Your odds are written here; one click changes your role.
+Les tâches|Quests
+Ouvre cette page.|Open this page.
+Dès qu'une est finie, viens l'encaisser ici.|When one is done, come and cash it in here.
+Cette croix ferme la fenêtre. La touche M aussi.|This cross closes the window. So does the M key.
+Dans la maison|In the house
+Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher ne s'entend presque pas ; courir ({courir}), si.|Last until 0:00. If he touches you, you're caught. Walking is almost silent; running ({courir}) is not.
+Il te voit|He sees you
+Toutes les 30 secondes, il voit où vous étiez tous. Ne reste jamais en place.|Every 30 seconds, he sees where you all were. Never stay in one place.
+Suis la lumière. Un tour gratuit par heure.|Follow the light. One free spin every hour.
+Plus tard|Later
+À toi|Your turn
+Quand tu te sens prêt, c'est ce bouton. Bonne nuit.|When you feel ready, it's this button. Good night.
+Passer le guide|Skip the guide
+Le toucher suffit à le prendre|Touching a thief is enough to catch them
+Toutes les 30 s, tu vois où ils étaient|Every 30 s, you see where they were
+Un manoir de chasse, sous la neige ou sous la pluie.|A hunting manor, in the snow or the rain.
 Pièges mortels|Deadly traps
 Un seul piège à loup et tu es pris, voleurs payés x1,25|One bear trap and you're caught, thieves earn x1.25
 Maison vidée|Empty house

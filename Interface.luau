@@ -65,7 +65,7 @@ local function ambianceDe(lieu) -- l'architecture tirée au sort a parfois sa pr
 end
 UI.clarte = 0 -- Paramètres, Luminosité : 0 sombre, 1, 2
 function UI.penombre(lieu, noir) -- on lit toute la pièce : le raton n'a pas de lampe ; courant coupé, on devine encore les murs
-	return (noir and NOIR or ambianceDe(lieu).ambiante):Lerp(rgb(170, 170, 180), UI.clarte * 0.12)
+	return (noir and NOIR or ambianceDe(lieu).ambiante):Lerp(rgb(170, 170, 180), UI.clarte * 0.12 + (UI.fauve and CONFIG.Vision.nuit or 0))
 end
 local function grener() -- quinze images par seconde suffisent : le grain saute, il ne glisse pas
 	anime = true
@@ -128,8 +128,12 @@ function UI.ambiance(lieu, noir)
 	if a then
 		etalonnage.Brightness = UI.clarte * 0.03
 		etalonnage.Contrast, etalonnage.Saturation, etalonnage.TintColor = a.contraste, a.saturation, a.teinte
+		if UI.fauve then -- le chasseur voit la nuit : des formes nettes, presque sans couleurs
+			etalonnage.Contrast, etalonnage.Saturation = 0.12, -0.45
+		end
 	end
 	local b = a and a.brume
+	b = b and UI.fauve and { b[1] * 2, b[2] * CONFIG.Vision.brume, b[3] } or b
 	if voile then -- Roblox n'affiche pas les deux brouillards à la fois
 		voile.Parent = not b and Lighting or nil
 	end
@@ -477,7 +481,7 @@ function UI.empreinte(id, pied)
 	if not (a and a.trace) then
 		return
 	end
-	local filtre = RaycastParams.new()
+	local filtre = CONFIG.rayon()
 	filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { pied.Parent }, true
 	local sol = workspace:Raycast(pied.Position + Vector3.new(0, 1, 0), Vector3.new(0, -4, 0), filtre)
 	if not sol then
@@ -589,22 +593,11 @@ function UI.animer(objet, duree, props, style, sens)
 end
 
 -- La peur par l'oreille, chez soi seulement : un grondement sourd, des bruits au loin qui ne veulent rien dire, et lui, qu'on entend respirer avant de le voir.
--- En embuscade, il ne s'entend pas. `f` : Frayeurs, dans Config.
--- Une phrase qui se tape toute seule dans un coin de l'écran, puis s'efface. `bas` : au milieu, en bas (quand on est pris).
-function UI.murmure(mots, bas)
-	local ecran = UI.ecran("Murmure", bas and 90 or 9, true)
-	local t = Instance.new("TextLabel")
-	t.BackgroundTransparency, t.FontFace, t.TextSize, t.TextColor3, t.TextStrokeTransparency = 1, UI.HUD, bas and 34 or 25, Color3.fromRGB(226, 218, 206), 0.75
-	t.AnchorPoint, t.Size, t.TextTransparency, t.Text, t.Parent = Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0, 44), bas and 0.05 or 0.3, mots, ecran
-	local ici = bas and Vector2.new(0.5, 0.86) or Vector2.new((math.random() < 0.5 and 0.24 or 0.76) + (math.random() - 0.5) * 0.1, 0.3 + math.random() * 0.3)
-	t.Position = UDim2.fromScale(ici.X, ici.Y)
-	local n = #t.Text
-	t.MaxVisibleGraphemes = 0
-	UI.animer(t, n * 0.075, { MaxVisibleGraphemes = n }, Enum.EasingStyle.Linear)
-	UI.animer(t, n * 0.075 + 2.2, { Position = UDim2.fromScale(ici.X, ici.Y - 0.012) }, Enum.EasingStyle.Linear) -- il flotte, à peine
-	task.delay(n * 0.075 + 1.4, UI.animer, t, 0.9, { TextTransparency = 1, TextStrokeTransparency = 1 })
-	Debris:AddItem(ecran, n * 0.075 + 2.4)
+-- Puis les voix (UI.dire, dans Hud). `f` : Frayeurs, dans Config.
+function UI.dire() -- remplacées par Hud ; muettes tant qu'il n'est pas là
+	return 0
 end
+function UI.chut() end
 function UI.hanter(f)
 	local dossier = Instance.new("Folder") -- à part : `taire` arrête ce qui est posé dans le script
 	dossier.Name, dossier.Parent = "Frayeur", script
@@ -614,7 +607,7 @@ function UI.hanter(f)
 		return s
 	end
 	local fond = boucle(f.fond)
-	local voix, souffle, chez, mots, dites, parle
+	local voix, souffle, chez, parle
 	local poursuivi, calme, dernier, prochain, suite = false, 0, -60, 0, 0
 	local function pres(ici) -- le chasseur le plus proche, s'il ne se cache pas
 		local mieux, distance = nil, f.portee
@@ -670,7 +663,7 @@ function UI.hanter(f)
 		if voix == f.souffle.cerf and CONFIG.Effets.souffle > 0 then
 			voix = { CONFIG.Effets.souffle, 1.1 }
 		end
-		mots, dites, parle = CONFIG.Murmures[chasseur], CONFIG.Paroles[chasseur] or {}, os.clock() + CONFIG.Murmures.tous[1]
+		parle = os.clock() + CONFIG.Rode[1]
 	end
 	function H.tic() -- appelé à chaque image, agit quatre fois par seconde
 		local t = os.clock()
@@ -687,12 +680,11 @@ function UI.hanter(f)
 			calme = 0
 			UI.animer(fond, 8, { Volume = f.fond[2] })
 		end
-		if mots and t > parle then -- tiré au sort, jamais lié à la place du chasseur : ce n'est pas une alerte
-			parle = t + CONFIG.Murmures.tous[1] + math.random() * (CONFIG.Murmures.tous[2] - CONFIG.Murmures.tous[1])
-			if #dites > 0 and not poursuivi and math.random() < CONFIG.Murmures.voix then -- il le dit, tout contre l'oreille : une voix de nulle part, sans direction
-				UI.son(dites[math.random(#dites)], 1.2)
-			else
-				UI.murmure(mots[math.random(#mots)])
+		if t > parle then -- il parle : de là où il est s'il rôde près d'ici, sinon de nulle part. Ou bien c'est soi qu'on entend
+			parle = t + CONFIG.Rode[1] + math.random() * (CONFIG.Rode[2] - CONFIG.Rode[1])
+			if not poursuivi then
+				local lui = math.random() < 0.6
+				UI.dire(lui and "chasseur" or "copain", lui and "rode" or h and "pres" or "calme", lui and h or nil)
 			end
 		end
 		if t > prochain then
@@ -724,9 +716,13 @@ function UI.hanter(f)
 			if os.clock() > dernier + 14 then
 				dernier = os.clock()
 				UI.son(f.vu[1], f.vu[2])
+				task.delay(0.6, UI.dire, "chasseur", "vu", chez)
+				task.delay(2.4, UI.dire, "copain", "vu")
 			end
 		else -- semé : même le grondement s'arrête, et on se demande où il est
 			calme = os.clock() + 5
+			task.delay(2.5, UI.dire, "chasseur", "perdu", chez)
+			task.delay(5.5, UI.dire, "copain", "seme")
 			UI.animer(fond, 0.4, { Volume = 0 })
 		end
 	end
@@ -1819,7 +1815,7 @@ function UI.impact(ou, normale, couleur, force)
 	local doigt = UserInputService.PreferredInput == Enum.PreferredInput.Touch
 	local dossier = Instance.new("Folder")
 	dossier.Name, dossier.Parent = "Impact", workspace
-	local sol = workspace:Raycast(ou + normale * 1.5, Vector3.new(0, -14, 0))
+	local sol = workspace:Raycast(ou + normale * 1.5, Vector3.new(0, -14, 0), CONFIG.rayon())
 	local clair = couleur:Lerp(rgb(206, 200, 190), 0.4)
 	local n = math.ceil((doigt and 9 or 20) * force)
 	local place = UI.eclater(dossier, ou + normale * 0.4, n, { couleurs = { couleur, couleur:Lerp(rgb(20, 18, 18), 0.5), clair }, taille = { 0.25, 0.95 }, elan = normale * 13 * force + Vector3.new(0, 7, 0), souffle = 11 * force, sol = sol and sol.Position.Y or ou.Y - 6, vie = 5, matiere = "Slate" })
@@ -2017,7 +2013,7 @@ function UI.assister(genre, chasseur, source, fin)
 		local choc = UI.executer(genre, t, r, m)
 		if choc then
 			if choc > 0.7 then -- le plafond le sent passer
-				local haut = workspace:Raycast(chasseur.Head.Position, HAUT * 14)
+				local haut = workspace:Raycast(chasseur.Head.Position, HAUT * 14, CONFIG.rayon())
 				if haut then
 					UI.poussiere(dossier, haut.Position - HAUT * 0.3, 8, 1.4, rgb(150, 144, 134), 1.6)
 				end
@@ -2058,7 +2054,7 @@ function UI.assister(genre, chasseur, source, fin)
 end
 -- Le chasseur, tête la première, au bout de sa charge : le plâtre vole.
 function UI.fracas(depart, sens, portee)
-	local q = RaycastParams.new()
+	local q = CONFIG.rayon()
 	q.FilterType, q.RespectCanCollide = Enum.RaycastFilterType.Exclude, true
 	local ignores = {}
 	for _, j in Players:GetPlayers() do
@@ -2845,7 +2841,7 @@ function UI.apparaitre(carreaux, reglages, camera)
 	for _, k in carreaux do
 		local d = k.haut - oeil
 		if d.Magnitude > 7 and d.Magnitude < 30 and math.abs(d.Y) < 5 and d.Unit:Dot(camera.CFrame.LookVector) > 0.72 and k.vitre.Size.Y > 3 then
-			local filtre = RaycastParams.new()
+			local filtre = CONFIG.rayon()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { game:GetService("Players").LocalPlayer.Character }, true
 			local mur = workspace:Raycast(oeil, d * 0.96, filtre)
 			if not mur then
@@ -2890,7 +2886,7 @@ end
 
 -- Le corps et le sol. `c.air` : en l'air, vraiment (un escalier descendu vite ne compte pas) ; `c.recu` : il vient de retomber ;
 -- `c.leve` : de combien le remonter. À la réception, Roblox écrase le personnage un instant : sans ça, ses pattes passaient sous le plancher.
-local filtreSol = RaycastParams.new()
+local filtreSol = CONFIG.rayon()
 filtreSol.RespectCanCollide = true
 function UI.voler(corps, c, vy, dt)
 	filtreSol.FilterDescendantsInstances = { corps, c.racine.Parent }

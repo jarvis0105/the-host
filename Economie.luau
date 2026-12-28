@@ -756,7 +756,7 @@ return function(o)
 	-- Où : dit d'avance à tout le monde, pour que le raton qu'on voit mourir et le corps qui reste soient au même endroit. Rend { place, nom de la pose }.
 	function E.chute(genre, hp)
 		local V, Players = Vector3.new, game:GetService("Players")
-		local filtre, ignores = RaycastParams.new(), {}
+		local filtre, ignores = CONFIG.rayon(), {}
 		filtre.RespectCanCollide = true
 		for _, j in Players:GetPlayers() do
 			table.insert(ignores, j.Character)
@@ -805,7 +805,7 @@ return function(o)
 	function E.sang(ici, ampleur, poser)
 		local V, rng, n = Vector3.new, Random.new(), 0
 		local function solSous(x, z, y, fond) -- la hauteur du sol, ou nil
-			local filtre = RaycastParams.new()
+			local filtre = CONFIG.rayon()
 			for _ = 1, 8 do
 				local r = workspace:Raycast(V(x, y, z), V(0, -fond, 0), filtre)
 				if not r then

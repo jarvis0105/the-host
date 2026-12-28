@@ -2705,7 +2705,7 @@ local function signature(maison, o, X)
 	-- Une cachette de plus là où il n'y en avait aucune à moins de 30 studs : une armoire (un casier aux Backrooms) contre le mur le plus proche.
 	local function combler(combien, cibles) -- `cibles` : là où la voie lente manquait d'abri (outils/exposition.py)
 		local nom, D = maison.lieu == "backrooms" and "casier" or "armoire", 30 -- la place est mesurée sur le plus grand ; l'allure vient ensuite
-		local f, filtre, prises, places = X.TAILLES[nom], RaycastParams.new(), {}, {}
+		local f, filtre, prises, places = X.TAILLES[nom], X.rayon(), {}, {}
 		filtre.RespectCanCollide = true
 		local function seule(q) -- la distance de l'abri le plus proche, au même niveau
 			local pres = 999
@@ -2998,8 +2998,8 @@ function SIGNATURES.bassins(S, maison, o)
 	for n, q in maison.bassins or {} do
 		local x, z, l, p = (q[1] + q[2]) / 2, (q[3] + q[4]) / 2, q[2] - q[1], q[4] - q[3]
 		for _, s in { -1, 1 } do
-			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 1.78, z + s * (p / 2 + 0.2)), C(24, 46, 52), M.CeramicTiles)
-			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 1.78, z), C(24, 46, 52), M.CeramicTiles)
+			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 2.43, z + s * (p / 2 + 0.2)), C(24, 46, 52), M.CeramicTiles)
+			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 2.43, z), C(24, 46, 52), M.CeramicTiles)
 		end
 		if n == 1 then -- le grand bassin s'enfonce vers le fond de la salle
 			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(16, 34, 38), M.CeramicTiles)
@@ -3009,14 +3009,14 @@ function SIGNATURES.bassins(S, maison, o)
 			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(24, 46, 48), M.CeramicTiles)
 		end
 		for k = 0, n == 1 and 3 or 1 do -- les projecteurs sous l'eau
-			local s = S.bloc(V(0.14, 0.7, 1.1), CFrame.new(q[1] + 0.12, 1.36, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(120, 172, 164), M.Neon, false, "Neon")
+			local s = S.bloc(V(0.14, 0.5, 2.2), CFrame.new(q[1] + 1.38, 1.4, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(120, 172, 164), M.Neon, false, "Neon")
 			s.CastShadow = false
-			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 20, 0.8, C(104, 168, 162)), teinte = C(120, 172, 164), fixe = true })
+			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 26, 1.5, C(118, 178, 168)), teinte = C(120, 172, 164), fixe = true })
 		end
-		for k, e in n == 1 and { { q[1], z - 24, 90, "2,40 M" }, { q[1], z + 30, 90, "1,10 M" }, { q[2], z - 6, -90, "2,40 M" } } or { { q[2], z, -90, "0,60 M" } } do
-			S.poser("echelle_piscine", CFrame.new(e[1], 1.7, e[2]) * CFrame.Angles(0, math.rad(e[3]), 0))
+		for k, e in n == 1 and { { q[1], z - 24, 90, "1,20 M" }, { q[1], z + 30, 90, "1,20 M" }, { q[2], z - 6, -90, "1,20 M" } } or { { q[2], z, -90, "1,20 M" } } do
+			S.poser("echelle_piscine", CFrame.new(e[1], 2.35, e[2]) * CFrame.Angles(0, math.rad(e[3]), 0))
 			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(24, 46, 54), e[4], 60).Parent
-			plaque.Parent.CFrame = CFrame.new(e[1] + (e[3] > 0 and -1.5 or 1.5), 1.8, e[2] + 4) * CFrame.Angles(0, math.rad(e[3] > 0 and -90 or 90), 0) * CFrame.Angles(math.rad(-90), 0, 0)
+			plaque.Parent.CFrame = CFrame.new(e[1] + (e[3] > 0 and -1.5 or 1.5), 2.45, e[2] + 4) * CFrame.Angles(0, math.rad(e[3] > 0 and -90 or 90), 0) * CFrame.Angles(math.rad(-90), 0, 0)
 			plaque.Parent.CanCollide, plaque.Parent.CastShadow = false, false
 		end
 	end

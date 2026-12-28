@@ -1326,12 +1326,6 @@ return function(o)
 	BATIR.hotel = BATIR.dedale
 	function BATIR.bassins(b, _, _, _, couleur, motif, maison, o)
 		vierge(b, couleur, motif, maison, o)
-		maison.eaux = {} -- la nappe qui monte pendant la partie (S.deriver) ; au repos, sous le carrelage
-		for _, q in { { -41.3, -14.2, -55, 55 }, { -6.2, 41.3, -55, 55 }, { -14.2, -6.2, -55, -24 }, { -14.2, -6.2, -10.5, 55 } } do -- pas au-dessus de l'escalier de la cave
-			local nappe = b(V(q[2] - q[1], 0.1, q[4] - q[3]), V((q[1] + q[2]) / 2, 0.9, (q[3] + q[4]) / 2), C(36, 68, 70), M.Glass, false, false, nil, "Nappe")
-			nappe.Transparency, nappe.Reflectance, nappe.CastShadow, nappe.CanQuery = 1, 0.14, false, false
-			table.insert(maison.eaux, { nappe, nappe.Position })
-		end
 	end
 	function BATIR.nef(b, rng, libre, lumiere, _, _, maison) -- la nef : vingt-quatre studs de haut, des piliers d'un seul jet, une tribune de chaque côté
 		local PIERRE, SOMBRE, FER, CIRE = C(104, 100, 108), C(70, 66, 76), C(38, 36, 42), C(255, 150, 74)
@@ -1442,7 +1436,7 @@ return function(o)
 	function S.tisser(maison, ignores)
 		local PAS, X0, Z0, NX, NZ = 2, -88, -140, 89, 122
 		local N = { lieux = {} }
-		local filtre = RaycastParams.new()
+		local filtre = CONFIG.rayon()
 		filtre.FilterType, filtre.RespectCanCollide = Enum.RaycastFilterType.Exclude, true
 		local cols, liens, L, atteints = {}, {}, N.lieux, nil
 		local function filtrer()
@@ -1682,53 +1676,6 @@ return function(o)
 		return N
 	end
 
-	function S.deriver(m, outils)
-		local R, maison, rng = CONFIG.Derives, m.maison, Random.new()
-		local d = maison.dossier
-		local function encore()
-			return outils.manche() == m and not m.finie and d.Parent ~= nil
-		end
-		local function dire(texte)
-			for j, s in m.intrus do
-				if s == "actif" then
-					outils.alerte({ j }, texte, nil, 3)
-				end
-			end
-		end
-
-		-- Les bassins débordent, comme une marée : l'eau monte aux genoux, et couvre le bruit des pas.
-		if maison.eaux then
-			function maison.maree(haute)
-				maison.haute = haute or nil
-				for _, q in maison.eaux do
-					q[1].Transparency = haute and 0.45 or q[1].Transparency
-					game:GetService("TweenService"):Create(q[1], TweenInfo.new(R.montee, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut), { Position = q[2] + V(0, haute and R.hauteur - q[2].Y or 0, 0) }):Play()
-				end
-				outils.jouerSon(haute and 9125703162 or "porteCave", V(0, 4, -14), haute and 1.4 or 1, haute and 0.4 or 0.5, 160)
-			end
-			task.spawn(function()
-				local dit = false
-				while encore() do
-					task.wait(rng:NextNumber(R.maree[1], R.maree[2]))
-					if encore() then
-						maison.maree(true)
-						if not dit then
-							dit = true
-							dire("L'eau monte. Elle couvre le bruit de tes pas")
-						end
-						task.wait(R.montee + R.haute)
-						if d.Parent then
-							maison.maree(false)
-							task.wait(R.montee)
-							for _, q in maison.eaux do
-								q[1].Transparency = maison.haute and 0.45 or 1
-							end
-						end
-					end
-				end
-			end)
-		end
-	end
 	-- Les statues du château : une armure de plates vide sur son socle, un chevalier de musée. En cubes ici ; le lot « decor » apporte la vraie (outils/meubles/decor.py). Rien du monstre d'autrefois.
 	function S.armure()
 		local m = Instance.new("Model")
@@ -2591,7 +2538,6 @@ return function(o)
 		if c.eau then -- on y patauge jusqu'aux genoux ; l'eau éclaire les murs
 			for _, r in { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } do
 				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(34, 66, 68), M.Glass)
-				eau.Transparency, eau.Reflectance = 0.22, 0.2
 				S.onder(eau)
 				boite(V(r[1], 0.12, r[2]), V(r[3], -0.62 - r[1] * 0.0004, r[4]), c.mur[1], M.CeramicTiles) -- le plafond, carrelé lui aussi
 			end
@@ -2601,14 +2547,40 @@ return function(o)
 			end
 		end
 	end
-	function S.onder(eau) -- deux couches d'ondulations, de tailles différentes ; le client les fait glisser l'une sur l'autre (étiquette Onde)
-		local image = PROPS.onde and PROPS.onde[1].TextureID or ""
+	-- L'eau : celle du terrain de Roblox, avec ses vagues, ses reflets et ce qu'on voit au travers. Chaque bassin garde une plaque invisible (étiquette Onde) qui dit où elle est ;
+	-- S.inonder la remplit une fois la maison à sa taille. Sur le fond, deux couches de lumière qui glissent l'une sur l'autre (le client).
+	function S.onder(eau, fond)
+		eau.Transparency, eau.Reflectance, eau.CanQuery = 1, 0, false
 		eau:AddTag("Onde")
-		for k, q in image ~= "" and { { 13, 0.55 }, { 21, 0.68 } } or {} do
+		local image = PROPS.onde and PROPS.onde[1].TextureID or ""
+		for k, q in fond and image ~= "" and { { 13, 0.62 }, { 21, 0.72 } } or {} do
 			local t = Instance.new("Texture")
 			t.Name, t.Texture, t.Face, t.Transparency, t.ZIndex = "Onde" .. k, image, Enum.NormalId.Top, q[2], k
-			t.StudsPerTileU, t.StudsPerTileV, t.Color3, t.Parent = q[1], q[1], C(150, 196, 190), eau
+			t.StudsPerTileU, t.StudsPerTileV, t.Color3, t.Parent = q[1], q[1], C(176, 224, 212), fond
+			fond:AddTag("Reflet")
 		end
+	end
+	function S.inonder(maison)
+		local terrain, faits = workspace.Terrain, {}
+		terrain.WaterColor, terrain.WaterTransparency, terrain.WaterReflectance = C(38, 84, 84), 0.72, 0.85
+		terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.1, 6
+		for _, e in maison.dossier:GetDescendants() do
+			if e:IsA("BasePart") and e:HasTag("Onde") then
+				local haut = e.Position.Y + e.Size.Y / 2
+				local bas = haut - (e:GetAttribute("Creux") or 1.4)
+				-- Deux studs de plus de chaque côté : le bord de l'eau retombe, on le cache sous la margelle ou derrière le mur.
+				local cf, taille = CFrame.new(e.Position.X, (haut + bas) / 2, e.Position.Z), V(e.Size.X + 4, haut - bas, e.Size.Z + 4)
+				terrain:FillBlock(cf, taille, M.Water)
+				local mini, maxi = cf.Position - taille / 2, cf.Position + taille / 2 -- pour vider : des mailles entières, rien dessous
+				mini, maxi = V(math.floor(mini.X / 4), math.floor(mini.Y / 4), math.floor(mini.Z / 4)) * 4, V(math.ceil(maxi.X / 4), math.ceil(maxi.Y / 4), math.ceil(maxi.Z / 4)) * 4
+				table.insert(faits, { CFrame.new((mini + maxi) / 2), maxi - mini })
+			end
+		end
+		maison.dossier.Destroying:Connect(function()
+			for _, q in faits do
+				terrain:FillBlock(q[1], q[2], M.Air)
+			end
+		end)
 	end
 	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
 		tenue = TENUES[maison.plan] or {}
@@ -3118,19 +3090,24 @@ return function(o)
 			local LUEUR = C(188, 212, 204)
 			maison.bassins = {}
 			local function bassin(x1, x2, z1, z2)
-				table.insert(maison.bassins, { x1, x2, z1, z2 }) -- l'eau ralentit et efface les traces (Partie.luau)
+				table.insert(maison.bassins, { x1, x2, z1, z2 }) -- l'eau ralentit (Partie.luau)
 				local x, z, l, p = (x1 + x2) / 2, (z1 + z2) / 2, x2 - x1, z2 - z1
-				b(V(l, 0.08, p), V(x, 1.05, z), FOND, false).CastShadow = false
-				local eau = b(V(l, 0.1, p), V(x, 1.62, z), EAU, false, "Eau")
-				eau.Transparency, eau.Reflectance, eau.CastShadow = 0.2, 0.22, false
-				S.onder(eau)
-				for _, s in { -1, 1 } do -- la margelle : on l'enjambe. Sa ligne d'eau, plus sombre
-					b(V(l + 4.8, 0.75, 2.4), V(x, 1.375, z + s * (p / 2 + 1.2)), BLANC, true)
-					b(V(2.4, 0.75, p), V(x + s * (l / 2 + 1.2), 1.375, z), BLANC, true)
-					b(V(l, 0.3, 0.12), V(x, 1.46, z + s * (p / 2 - 0.05)), T.bas, false)
+				local fond = b(V(l, 0.08, p), V(x, 1.05, z), FOND, false)
+				fond.CastShadow = false
+				local eau = b(V(l, 0.1, p), V(x, 1.95, z), EAU, false, "Eau")
+				eau.CastShadow = false
+				eau:SetAttribute("Creux", 2) -- de 0 à 2 : une demi-maille du terrain, sa surface tombe juste
+				S.onder(eau, fond)
+				for _, s in { -1, 1 } do -- la margelle, et une marche de chaque côté : on descend dans l'eau, on en ressort sans sauter
+					b(V(l + 4.8, 1.4, 2.4), V(x, 1.7, z + s * (p / 2 + 1.2)), BLANC, true)
+					b(V(2.4, 1.4, p), V(x + s * (l / 2 + 1.2), 1.7, z), BLANC, true)
+					b(V(l + 7.4, 0.7, 1.3), V(x, 1.35, z + s * (p / 2 + 3.05)), T.bas, true)
+					b(V(1.3, 0.7, p + 4.8), V(x + s * (l / 2 + 3.05), 1.35, z), T.bas, true)
+					b(V(l, 0.7, 1.3), V(x, 1.35, z + s * (p / 2 - 0.65)), FOND, true)
+					b(V(1.3, 0.7, p - 2.6), V(x + s * (l / 2 - 0.65), 1.35, z), FOND, true)
 				end
 			end
-			bassin(8, 58, -103, 8)
+			bassin(10, 58, -102, 6) -- des bords au milieu d'une maille du terrain (4 studs), pour que l'eau aille jusqu'à la margelle
 			bassin(-54, -30, -22, 26)
 			local function arche(x, z, rayon) -- un demi-cercle de onze blocs carrelés ; ses pieds portent, on passe dessous
 				local N = 11
@@ -3942,14 +3919,13 @@ return function(o)
 	end
 	-- Une fois le butin caché : la boîte à musique, dans un coin que le butin n'a pas pris. Un leurre : le chasseur vient l'écouter.
 	function S.nocturne(m, lieux, P, outils)
-		S.deriver(m, outils)
 		local R, V, M = CONFIG.Berceuse, Vector3.new, Enum.Material
 		if #lieux == 0 then
 			return
 		end
 		local ici, modele = table.remove(lieux, math.random(#lieux)), Instance.new("Model")
 		modele.Name, modele.Parent = "BoiteMusique", m.maison.dossier
-		local sol = workspace:Raycast(ici + V(0, 1.5, 0), V(0, -12, 0))
+		local sol = workspace:Raycast(ici + V(0, 1.5, 0), V(0, -12, 0), CONFIG.rayon())
 		local base = CFrame.new(sol and sol.Position or ici) * CFrame.Angles(0, math.random() * 6, 0)
 		local function piece(taille, cf, couleur, matiere, forme)
 			local p = Instance.new("Part")
@@ -3973,13 +3949,6 @@ return function(o)
 		local function encore()
 			return outils.manche() == m and not m.finie
 		end
-		local function dire(texte, couleur)
-			for j, s in m.intrus do
-				if s ~= "parti" then
-					outils.alerte({ j }, texte, couleur, 3)
-				end
-			end
-		end
 		cle.Triggered:Connect(function(joueur)
 			if occupe or reste <= 0 or not encore() or m.intrus[joueur] ~= "actif" then
 				return
@@ -3991,7 +3960,6 @@ return function(o)
 			if CONFIG.Effets.berceuse > 0 then
 				air:Play()
 			end
-			dire("La boîte à musique joue. Il arrive : éloigne-toi !", Color3.fromRGB(255, 205, 140))
 			local fin, appel, charme = os.clock() + R.duree, 0, false
 			while os.clock() < fin and encore() do
 				tourne.CFrame *= CFrame.Angles(0.35, 0, 0)
@@ -4008,7 +3976,6 @@ return function(o)
 							outils.vitesseProprio()
 						end
 					end)
-					dire("Il écoute… Profites-en !", Color3.fromRGB(126, 211, 98))
 				end
 				task.wait(0.1)
 			end
@@ -4103,7 +4070,6 @@ return function(o)
 			end
 			libre = os.clock() + regle.repos
 			klaxon.Enabled = false
-			o.alerte({ joueur }, "L'alarme part dans " .. regle.attente .. " secondes : cours !", Color3.fromRGB(255, 181, 71), 2.4)
 			task.delay(regle.repos, function()
 				klaxon.Enabled = true
 			end)

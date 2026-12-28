@@ -1,6 +1,6 @@
 // Le relief chez le joueur (fin de Client.client.luau) : posé quand Roblox sait le charger, absent sinon. ECHOUE : ce que répond le chargement.
 import fs from"fs";import*as M from"./monde.mjs";await import("./gui.mjs");
-const s=fs.readFileSync("../Client.client.luau","utf8"),i=s.indexOf("-- L'eau des piscines : deux couches"),bloc=s.slice(i,s.lastIndexOf("\nbasculer()"));let ko=0;
+const s=fs.readFileSync("../Client.client.luau","utf8"),i=s.indexOf("-- L'eau : sur le fond, deux couches"),bloc=s.slice(i,s.lastIndexOf("\nbasculer()"));let ko=0;
 for(const [etat,attendu] of[["Success",true],["Failure",false]]){
  M.Inst.prototype.PreloadAsync=function(l,f){f("x",M.G.t.Enum?.AssetFetchStatus?.[etat]??etat)};
  M.charger("ReliefClient"+etat,`local RunService, ReplicatedStorage = game:GetService("RunService"), game:GetService("ReplicatedStorage")

@@ -1653,21 +1653,6 @@ return function(o)
 		end
 		q.objet:Destroy()
 		q.objet = nil
-		if q.tache then
-			q.tache:Destroy()
-		end
-		if q.faux then -- l'appât : il se referme sur le voleur
-			e.revele = os.clock() + CONFIG.Revele.duree
-			joueur:SetAttribute("Revele", true)
-			o.jouerSon("metal", q.p, 0.9)
-			o.alerte({ joueur }, "C'était un piège ! Il sait où tu es", ROUGE, 2.2)
-			if m.proprio then
-				P.rendre(m, 1, 2)
-				o.effetClient:FireClient(m.proprio, "leurre", q.p)
-				o.alerte({ m.proprio }, "Un voleur a mordu à l'appât !", ROUGE, 2.5)
-			end
-			return
-		end
 		e.poche += q.v
 		m.argent += q.v
 		joueur:SetAttribute("Poche", e.poche)
@@ -1730,7 +1715,7 @@ return function(o)
 	end
 	-- Où poser : sur un meuble (les points « Dessus » de Salon.luau), ou par terre, contre un mur. Rend { p, cf, haut }.
 	local function rangements(m, rng)
-		local l, filtre = {}, RaycastParams.new()
+		local l, filtre = {}, CONFIG.rayon()
 		filtre.RespectCanCollide = true
 		for _, a in m.maison.dossier:GetDescendants() do
 			if a.Name == "Dessus" and a:IsA("Attachment") then
@@ -1839,7 +1824,7 @@ return function(o)
 	-- `lieux` : les repères de la maison. Montres et coffrets sont plutôt près de l'endroit d'où part le chasseur (`lit`).
 	function P.semer(lieux, n, rng, lit)
 		local m, l = o.manche(), {}
-		m.butins, m.pieges, m.traces, m.vises, m.argent = {}, {}, {}, {}, 0
+		m.butins, m.vises, m.argent = {}, {}, 0
 		m.contrat, m.debut = P.contrat, os.clock()
 		tableau:SetAttribute("Argent", 0)
 		m.places = semis(m, lieux, rng, 165)
@@ -1996,7 +1981,7 @@ return function(o)
 		local id, sur = lieuDe(joueurs, Random.new())
 		return sur and CONFIG.Lieux[id].nom or "Lieu au hasard"
 	end
-	P.lieu, P.contrat, P.duree = "manoir", {}, 14
+	P.lieu, P.contrat = "manoir", {}
 	P.diff = setmetatable({ duree = CONFIG.Durees[1], gains = 1 }, { __index = CONFIG.Difficultes.normal })
 	local function chasseur() -- celui du lieu en cours : ses réglages, puis son nom interne
 		return CONFIG.chasseur(P.lieu)
@@ -2062,9 +2047,6 @@ return function(o)
 			for _, t in maison.trous do
 				t[2] += large(t[2].Position) - t[2].Position
 			end
-			for _, q in maison.eaux or {} do
-				q[2] = q[1].Position
-			end
 			if P.plans then
 				P.plans.garnir(maison, id, o)
 				if id == "backrooms" then
@@ -2075,12 +2057,13 @@ return function(o)
 				end
 				if P.plans.sculpte("banc_eglise") then
 					o.signature(maison, o, {
-						poser = P.plans.poser, cachette = P.plans.cachette, degage = degage, TAILLES = TAILLES,
+						poser = P.plans.poser, cachette = P.plans.cachette, degage = degage, TAILLES = TAILLES, rayon = CONFIG.rayon,
 						placer = function(nom, cf, echelle)
 							return placer(maison, o, P.plans.poser, nom, cf, echelle)
 						end,
 					})
 				end
+				P.plans.inonder(maison)
 			end
 		end
 	end
@@ -2120,7 +2103,6 @@ return function(o)
 			maison.lieu = secours or lieuDe(joueurs, rng)
 			P.lieu = maison.lieu -- avant le décor : certains décors regardent qui habite là
 			local meteo = CONFIG.meteo(P.lieu, math.random())
-			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes
 			P.decorer(maison.lieu, maison, meteo)
 			LIEUX.patiner(maison)
 			P.alleger(maison.dossier)
@@ -2559,54 +2541,7 @@ return function(o)
 		joueur:SetAttribute("PoseA", workspace:GetServerTimeNow())
 		joueur:SetAttribute("Pose", nom)
 	end
-	local CERF = {}
-	function CERF.flair(joueur, h, _, m) -- les traces fraîches brillent
-		o.jouerSon("renifle", h.Position, 1)
-		local points = {}
-		for _, t in m.traces do
-			if os.clock() - t[2] < P.duree then
-				table.insert(points, t[1])
-			end
-		end
-		o.effetClient:FireClient(joueur, "traces", points)
-		local R, vus = CONFIG.Revele, 0
-		for j, s in m.intrus do
-			local hj, e = s == "actif" and racine(j), etat[j]
-			local d = hj and (hj.Position - h.Position).Magnitude or math.huge
-			if e and d < (type(joueur) == "table" and R.bot or R.portee) and not e.cache and not j:GetAttribute("Ombre") then
-				vus += 1
-				e.revele = os.clock() + R.duree
-				j:SetAttribute("Revele", true)
-				if type(joueur) == "table" then
-					o.effetClient:FireClient(joueur, "leurre", hj.Position) -- le bot y va voir ; le raton, prévenu, a le temps de bouger
-				end
-			end
-		end
-		P.pose(joueur, (#points > 0 or vus > 0) and "flair" or "eternue")
-		o.alerte({ joueur }, vus > 0 and "Tu les sens : ils brillent !" or #points > 0 and "Des traces fraîches…" or "Rien. Ils se terrent.", ROUGE, 1.8)
-		return true
-	end
-	local function devant(joueur, h, m) -- où il fonce : la Créature file droit sur le raton qu'elle voit, le Bouffon devant lui
-		local droit = (h.CFrame.LookVector * V(1, 0, 1)).Unit
-		if select(2, chasseur()) ~= "creature" then
-			return droit
-		end
-		local vise, loin = droit, 55
-		for j, s in m.intrus do
-			local hj = s == "actif" and not etat[j].cache and not j:GetAttribute("Ombre") and racine(j)
-			local d = hj and (hj.Position - h.Position) or V(0, 0, 0)
-			local plat = d * V(1, 0, 1)
-			if hj and plat.Magnitude > 1 and plat.Magnitude < loin and math.abs(d.Y) < 5 and plat.Unit:Dot(droit) > 0.7 then
-				local filtre = RaycastParams.new()
-				filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character, j.Character }, true
-				if not workspace:Raycast(h.Position, d, filtre) then
-					vise, loin = plat.Unit, plat.Magnitude
-				end
-			end
-		end
-		return vise
-	end
-	-- Les lampes sautent autour de lui, une fois toutes les 0,4 s au plus : pas de clignotement dangereux pour les épileptiques.
+	-- Les lampes sautent autour de la Créature, une fois toutes les 0,4 s au plus : pas de clignotement dangereux pour les épileptiques.
 	local function clignoter(h, m, touchees, rayon, allumees)
 		for _, l in m.maison.lampes do
 			local pres = (l.part.Position - h.Position).Magnitude < rayon
@@ -2616,260 +2551,21 @@ return function(o)
 			end
 		end
 	end
-	local function gresiller(h, m, duree)
-		task.spawn(function()
-			local fin, touchees = os.clock() + duree, {}
-			while os.clock() < fin and o.manche() == m and not m.finie do
-				clignoter(h, m, touchees, 38, 0.4)
-				task.wait(0.4)
-			end
-			for l in touchees do
-				l.lumiere.Enabled = not m.maison.courantCoupe
-			end
-		end)
-	end
-	function CERF.charge(joueur, h, _, m)
-		local qui, id = chasseur()
-		local duree, allure, assomme, droit = table.unpack(qui.charge)
-		if type(joueur) == "table" then -- l'ordinateur poursuit déjà vite : sa charge gagne peu de terrain, mais elle met à terre et finit parfois dans un mur
-			local c = CONFIG.BotCerf.gardiens[id].charge
-			duree, allure = c[1], c[2] * CONFIG.VitesseIntrus.sprint
-		end
-		o.jouerSon(id == "cerf" and "grogne" or id == "bouffon" and "grelot" or "coupure", h.Position, 1)
-		P.pose(joueur, "charge")
-		o.effetClient:FireAllClients("charge", joueur.Character, duree)
-		if id == "creature" then
-			gresiller(h, m, duree)
-		end
-		local elan
-		if droit then -- une fois lancé, il ne tourne plus : un pas de côté suffit
-			local sens = devant(joueur, h, m)
-			local attache = Instance.new("Attachment")
-			attache.Parent = h
-			elan = Instance.new("LinearVelocity")
-			elan.Attachment0, elan.RelativeTo, elan.VectorVelocity = attache, Enum.ActuatorRelativeTo.World, sens * allure
-			elan.ForceLimitsEnabled, elan.ForceLimitMode, elan.MaxAxesForce = true, Enum.ForceLimitMode.PerAxis, V(60000, 0, 60000) -- la chute reste libre
-			elan.Parent = h
-			task.delay(duree + 0.1, function() -- quoi qu'il arrive
-				attache:Destroy()
-				elan:Destroy()
-			end)
-		end
-		task.spawn(function()
-			local fin, lance, cliquetis = os.clock() + duree, false, 0
-			o.vitesse(joueur, allure)
-			while os.clock() < fin and o.manche() == m and not m.finie and os.clock() > m.sonne do
-				local v = (h.AssemblyLinearVelocity * V(1, 0, 1)).Magnitude
-				lance = lance or v > allure * 0.7
-				if lance and v < 7 then
-					if elan then
-						elan:Destroy()
-					end
-					o.sonner(joueur, h, { duree = assomme * (CONFIG.Etau and CONFIG.Etau.mur or 1), repit = 4 }) -- le mur a gagné : la tête reste plantée dedans, puis sort d'un coup
-					P.pose(joueur, "mur")
-					task.delay(1, o.jouerSon, "couine", h.Position, 1)
-					o.jouerSon(id == "bouffon" and "grelot" or "os", h.Position, 1)
-					return
-				end
-				if id == "bouffon" and os.clock() > cliquetis then
-					cliquetis = os.clock() + 0.24
-					o.jouerSon("grelot", h.Position, 1.1, 1.5, 200)
-				end
-				for j, s in m.intrus do
-					local hj = racine(j)
-					if s == "actif" and hj and not etat[j].cache and (hj.Position - h.Position).Magnitude < 5.5 and P.degats(j, 2, h.Position) then
-						o.effetClient:FireClient(joueur, "frappe", true)
-					end
-				end
-				task.wait(0.05)
-			end
-			if elan then
-				elan:Destroy()
-			end
-			if o.manche() == m and m.proprio == joueur then
-				o.vitesseProprio()
-			end
-		end)
-		return true
-	end
-	function CERF.piege(joueur, h, _, m)
-		if #m.pieges >= CONFIG.PiegesMax then
-			o.alerte({ joueur }, "Tous tes pièges sont posés (" .. CONFIG.PiegesMax .. ")", nil, 1.8)
-			return false
-		end
-		local sol = V(h.Position.X, hauteurSol(h.Position), h.Position.Z) + h.CFrame.LookVector * V(3, 0, 3)
-		local base = o.creerPart({ Name = "Piege", Size = V(0.2, 3, 3), CFrame = CFrame.new(sol + V(0, 0.1, 0)) * DEBOUT, Color = rgb(70, 66, 80), Material = M.Metal, Shape = Cy, CanCollide = false }, m.maison.dossier)
-		local _, qui = chasseur()
-		local function morceau(taille, place, couleur, matiere, forme)
-			o.creerPart({ Name = "Plaque", Size = taille, CFrame = CFrame.new(sol) * place, Color = couleur, Material = matiere, Shape = forme or Enum.PartType.Block, CanCollide = false }, base)
-		end
-		if qui == "bouffon" then -- une boîte à surprise : le couvercle entrouvert, une tête sur son ressort
-			base.Transparency = 1
-			morceau(V(1.9, 1.1, 1.9), CFrame.new(0, 0.55, 0), rgb(92, 40, 128), M.Wood)
-			for k = 0, 3 do
-				morceau(V(0.7, 0.7, 0.06), CFrame.Angles(0, k * math.pi / 2, 0) * CFrame.new(0, 0.55, -0.96) * CFrame.Angles(0, 0, math.pi / 4), rgb(232, 178, 52), M.Metal)
-				morceau(V(0.12, 0.7 - k * 0.06, 0.7 - k * 0.06), CFrame.new(0, 1.2 + k * 0.2, 0) * CFrame.Angles(0, 0, math.rad(90 + (k % 2 * 2 - 1) * 9)), rgb(170, 172, 184), M.Metal, Cy)
-			end
-			morceau(V(1.9, 0.14, 1.9), CFrame.new(0, 1.5, 0.95) * CFrame.Angles(math.rad(-64), 0, 0), rgb(92, 40, 128), M.Wood)
-			morceau(V(0.8, 0.8, 0.8), CFrame.new(0, 2.2, 0), rgb(240, 234, 222), M.SmoothPlastic, Enum.PartType.Ball)
-			morceau(V(0.26, 0.26, 0.26), CFrame.new(0, 2.2, -0.42), ROUGE, M.Neon, Enum.PartType.Ball)
-		elseif qui == "creature" then -- une flaque d'encre, des doigts qui en dépassent
-			base.Color, base.Material = rgb(14, 13, 17), M.Glass
-			for k = 0, 4 do
-				local a = k * 1.257
-				morceau(V(0.12, 1.3 + k % 2 * 0.5, 1.5), CFrame.new(math.cos(a) * 1.1, 0.07 + k * 0.006, math.sin(a) * 1.1) * CFrame.Angles(0, a, math.pi / 2), rgb(14, 13, 17), M.Glass, Cy)
-				morceau(V(0.16, 0.8, 0.16), CFrame.new((k - 2) * 0.3, 0.42 - math.abs(k - 2) * 0.08, 0.1) * CFrame.Angles(math.rad(-24), 0, math.rad((k - 2) * -13)), rgb(186, 180, 166), M.SmoothPlastic)
-			end
-		else
-			for k = 0, 9 do
-				local a = k * math.pi / 5
-				local dent = Instance.new("WedgePart")
-				dent.Size, dent.Color, dent.Material = V(0.18, 0.7, 0.4), rgb(176, 172, 190), M.Metal
-				dent.Anchored, dent.CanCollide = true, false
-				dent.CFrame = CFrame.new(sol + V(math.cos(a) * 1.4, 0.45, math.sin(a) * 1.4)) * CFrame.Angles(0, -a + math.pi / 2, 0)
-				dent.Parent = base
-			end
-			o.creerPart({ Name = "Plaque", Size = V(0.1, 0.9, 0.9), CFrame = CFrame.new(sol + V(0, 0.25, 0)) * DEBOUT, Color = ROUGE, Material = M.Neon, Shape = Cy, CanCollide = false }, base)
-		end
-		local prompt = Instance.new("ProximityPrompt")
-		prompt.ObjectText, prompt.ActionText = chasseur().piege, "Désamorcer"
-		prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 1.6, 6, false
-		prompt.Parent = base
-		o.brancher(prompt, function(autre)
-			local k = table.find(m.pieges, base)
-			if k and m.intrus[autre] == "actif" then
-				table.remove(m.pieges, k)
-				base:Destroy()
-				o.jouerSon("metal", sol, 0.7)
-				o.gagner(autre, 5, "piege")
-			end
-		end)
-		base:AddTag("Piege")
-		table.insert(m.pieges, base)
-		o.jouerSon("metal", sol, 0.6)
-		P.pose(joueur, "piege")
-		return true
-	end
-	function CERF.cadenas(joueur, h, _, m) -- l'appât : un faux objet, trois au plus (l'identifiant date du cadenas)
-		local n = 0
-		for k = #m.butins, 1, -1 do
-			if m.butins[k].faux then
-				n += 1
-				if n >= CONFIG.AppatsMax then
-					local vieux = table.remove(m.butins, k)
-					vieux.objet:Destroy()
-					vieux.tache:Destroy()
-				end
+	-- Son seul don (CONFIG.Vision) : toutes les trente secondes, il voit où étaient les voleurs à cet instant, jamais où ils vont ensuite.
+	-- Caché, c'est l'endroit où l'on était quelques secondes avant d'entrer dans la cachette : elle ne trahit pas.
+	function P.voir(m, t)
+		local points = {}
+		for j, s in m.intrus do
+			local e, h = etat[j], s == "actif" and racine(j)
+			local p = h and e and (e.cache and (e.avant or e.ici) or not e.cache and h.Position)
+			if p then
+				table.insert(points, V(p.X, hauteurSol(p), p.Z))
+				o.effetClient:FireClient(j, "vision")
 			end
 		end
-		local p = h.Position + h.CFrame.LookVector * V(1, 0, 1) * 4
-		p = V(p.X, hauteurSol(p), p.Z)
-		local genre = ({ "billets", "portefeuille", "montre" })[math.random(3)]
-		local q = poserTrouvaille(m, genre, p, CFrame.new(p + V(0, 0.07, 0)) * CFrame.Angles(0, math.random() * 6.28, 0), nil, true)
-		table.insert(m.butins, 1, table.remove(m.butins)) -- la plus récente en tête : la plus vieille s'en va la première
-		q.objet:SetAttribute("Valeur", 0) -- ni plan, ni flèche ne la montrent
-		q.tache = o.creerPart({ Name = "Tache", Size = V(0.05, 2.7, 2.7), CFrame = CFrame.new(p + V(0, 0.04, 0)) * DEBOUT, Color = rgb(58, 8, 12), Material = M.SmoothPlastic, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, m.maison.dossier) -- pour qui regarde bien
-		o.jouerSon("metal", p, 0.5)
-		P.pose(joueur, "cadenas")
-		return true
-	end
-	local function regard(joueur, allume) -- les yeux, et le tube au néon de la Créature
-		local corps = o.corpsDe(joueur)
-		for _, p in corps and corps.Details:GetChildren() or {} do
-			if p.Name == "Eyes" or p.Name == "Tube" then
-				p:SetAttribute("Teinte", p:GetAttribute("Teinte") or p.Color)
-				p.Color, p.Material = allume and p:GetAttribute("Teinte") or NOIR, allume and M.Neon or M.SmoothPlastic
-				local lueur = p:FindFirstChildOfClass("PointLight")
-				if lueur then
-					lueur.Enabled = allume
-				end
-			end
-		end
-	end
-	function P.statue(joueur) -- le Bouffon, figé en pleine pièce
-		return joueur ~= nil and joueur:GetAttribute("Embuscade") == true and select(2, chasseur()) == "bouffon"
-	end
-	local function figer(joueur, oui)
-		local humain = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
-		if humain then
-			humain.AutoRotate = not oui -- sinon il pivote avec le regard du joueur
-		end
-		if o.manche() then
-			o.vitesseProprio()
-		end
-	end
-	local function finEmbuscade(joueur)
-		if joueur:GetAttribute("Embuscade") then
-			local statue = P.statue(joueur)
-			joueur:SetAttribute("Embuscade", nil)
-			regard(joueur, true)
-			if o.manche() then
-				P.rendre(o.manche(), 2)
-			end
-			if statue then
-				joueur:SetAttribute("Pose", nil)
-				figer(joueur, false)
-			end
-		end
-	end
-	function CERF.embuscade(joueur, h, _, m, duree) -- yeux éteints, pas muets : elle finit au prochain coup
-		joueur:SetAttribute("EmbuscadeFin", workspace:GetServerTimeNow() + duree)
-		joueur:SetAttribute("Embuscade", true)
-		local _, id = chasseur()
-		P.pose(joueur, id == "bouffon" and "statue" or "embuscade")
-		regard(joueur, false)
-		if id == "bouffon" then
-			figer(joueur, true)
-		elseif id == "creature" then
-			o.jouerSon("coupure", h.Position, 0.7)
-			gresiller(h, m, duree)
-		end
-		local jeton = joueur:GetAttribute("EmbuscadeFin")
-		task.delay(duree, function()
-			if joueur:GetAttribute("EmbuscadeFin") == jeton then
-				finEmbuscade(joueur)
-			end
-		end)
-		return true
-	end
-	function P.puissanceCoup(joueur) -- dégâts du coup de hache
-		local surprise = joueur:GetAttribute("Embuscade") == true
-		if P.statue(joueur) then
-			figer(joueur, false) -- il se tourne vers sa proie pendant l'élan
-			joueur:SetAttribute("Pose", nil)
-		end
-		return surprise and 4 or 2, function()
-			finEmbuscade(joueur)
-		end
-	end
-
-	function P.pouvoir(joueur, n)
-		local m, e, h = o.manche(), etat[joueur], racine(joueur)
-		if not (m and e and h) or m.finie or e.cache then
-			return
-		end
-		local cerf = m.proprio == joueur
-		if cerf and (os.clock() < m.reveil or os.clock() < m.sonne) or not cerf then
-			return
-		end
-		if cerf and P.statue(joueur) then -- toute autre touche le fait bouger ; la 5, elle, ne fait que ça
-			finEmbuscade(joueur)
-			if n == 5 then
-				return
-			end
-		end
-		local def = cerf and CONFIG.capacite(P.lieu, n)
-		if not def then
-			return
-		end
-		e.recharges = e.recharges or {}
-		if os.clock() < (e.recharges[n] or 0) then
-			return
-		end
-		if CERF[def.id](joueur, h, e, m, def.duree or CONFIG.EmbuscadeDuree) then
-			e.recharges[n] = os.clock() + def.recharge
-			joueur:SetAttribute("Recharge" .. n, workspace:GetServerTimeNow() + def.recharge)
-		end
+		m.vision = t + CONFIG.Vision.delai
+		m.proprio:SetAttribute("Vision", workspace:GetServerTimeNow() + CONFIG.Vision.delai)
+		o.effetClient:FireClient(m.proprio, "vision", points)
 	end
 
 	---------------------------------------------------------------- Le cerf joué par l'ordinateur
@@ -2938,7 +2634,7 @@ return function(o)
 				o.rugir(h.Position)
 				for j, s in m.intrus do
 					if s ~= "parti" then
-						o.alerte({ j }, chasseur().nom .. " est en chasse !", ROUGE, 2.5)
+						o.effetClient:FireClient(j, "dire", "debut", 3.5)
 					end
 				end
 				local parole = CONFIG.Paroles[select(2, chasseur())].depart
@@ -2951,17 +2647,6 @@ return function(o)
 	function P.serre(m) -- l'étau : le dernier tiers, ou un seul voleur encore debout
 		return CONFIG.Etau and (m.alarme or tableau:GetAttribute("Libres") == 1) or false
 	end
-	local function rendre(m, ...) -- un outil qui a servi rend les autres
-		local e = CONFIG.Enchaine and m.proprio and etat[m.proprio]
-		for _, n in e and { ... } or {} do
-			e.recharges = e.recharges or {}
-			if (e.recharges[n] or 0) > os.clock() then
-				e.recharges[n] = os.clock()
-				m.proprio:SetAttribute("Recharge" .. n, workspace:GetServerTimeNow())
-			end
-		end
-	end
-	P.rendre = rendre
 	function P.dur(m) -- 0 au premier niveau du bot, 1 au dernier ; un joueur chasseur n'a pas de niveau
 		return type(m.proprio) == "table" and (((m.proprio:GetAttribute("Niveau") or 1) - 1) / (CONFIG.BotCerf.niveau.max - 1)) ^ 0.55 or 0
 	end
@@ -2989,7 +2674,6 @@ return function(o)
 			o.quete(joueur, "hante", 1)
 			o.jouerSon("porte", choix.Position, 1.2, 0.8)
 			o.effetClient:FireClient(m.proprio, "leurre", choix.Position)
-			o.alerte({ joueur }, "Un placard claque : il va voir", nil, 1.8)
 		end
 	end
 	function P.retirerBot(bot)
@@ -3097,7 +2781,7 @@ return function(o)
 			end
 			local d = hp.Position - h.Position
 			if d.Magnitude < C.sent or d.Magnitude < C.vue and workspace:Raycast(h.Position + V(0, 1.4, 0), d, (function()
-				local filtre = RaycastParams.new()
+				local filtre = CONFIG.rayon()
 				filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, m.proprio.Character }, true
 				return filtre
 			end)()) == nil then
@@ -3269,7 +2953,7 @@ return function(o)
 		end
 		franchir(m)
 		local indice = nil -- { où, quand } : la dernière fois qu'il a vu ou entendu quelqu'un
-		local passages, garde = {}, false -- les portes et les pieds d'escalier : là où tout le monde finit par passer
+		local passages = {} -- les portes et les pieds d'escalier : là où tout le monde finit par passer
 		for _, q in m.maison.passages or {} do
 			table.insert(passages, q)
 		end
@@ -3280,13 +2964,22 @@ return function(o)
 			table.insert(passages, t[1].Position + t[2].LookVector * 3)
 		end
 		local proie, vueA, piste, pause = nil, -math.huge, nil, 0 -- qui il chasse, quand il l'a vu, où il va voir, jusqu'à quand il ne fait rien
-		local ronde, cachette, capture, charge, flairA = nil, nil, nil, 0, os.clock()
+		local ronde, cachette, capture, flairA = nil, nil, nil, os.clock()
 		local guet = 1.4 -- combien de temps il reste à écouter
 		local balaie = nil -- son orientation quand il commence à jeter un œil autour de lui
-		local traque, fuite, ruse = nil, V(0, 0, 0), 0 -- pièces à fouiller après l'avoir perdu, vers où il filait, prochaine ruse permise
+		local traque, fuite = nil, V(0, 0, 0) -- pièces à fouiller après l'avoir perdu, vers où il filait
+		local vise = false -- il marche vers ce que sa vision lui a montré
 		local acharne = nil -- celui qu'il a vu en dernier : tant qu'il s'en souvient, les bruits lointains des autres ne l'en détournent pas
 		bot.entendre = function(nom, a)
-			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position or nom == "traces" and a[#a]
+			if nom == "vision" and a[1] and os.clock() > vueA + 2 then -- il vient de voir où ils étaient : il va au plus près, d'un bon pas
+				table.sort(a, function(x, y)
+					return (x - h.Position).Magnitude < (y - h.Position).Magnitude
+				end)
+				local t = os.clock()
+				piste, indice, ronde, cachette, balaie, vise = { a[1] + V(0, 3, 0), t + flou(R.reaction), nil, t }, { a[1], t }, nil, nil, nil, true
+				return
+			end
+			local p = nom == "leurre" and a or nom == "bruit" and a and a:FindFirstChild("HumanoidRootPart") and a.HumanoidRootPart.Position
 			if nom == "bruit" and p and acharne and a ~= acharne.Character and os.clock() < vueA + R.memoire and (p - h.Position).Magnitude > 14 then
 				return
 			end
@@ -3306,7 +2999,7 @@ return function(o)
 		end
 
 		local function degage(vers, perso) -- rien entre ses yeux et ce point
-			local filtre = RaycastParams.new()
+			local filtre = CONFIG.rayon()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, perso }, true
 			local yeux = h.Position + V(0, 1.6, 0)
 			return workspace:Raycast(yeux, vers - yeux, filtre) == nil
@@ -3327,7 +3020,7 @@ return function(o)
 		end
 
 		local function libre(vers, perso) -- la place de passer, à hauteur de meuble et sur toute sa largeur
-			local filtre = RaycastParams.new()
+			local filtre = CONFIG.rayon()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character, perso }, true
 			local d = (vers - h.Position) * V(1, 0, 1)
 			local cote = d.Magnitude > 1 and d.Unit:Cross(Vector3.yAxis) * 1.3 or Vector3.zero
@@ -3339,7 +3032,7 @@ return function(o)
 			return true
 		end
 		local function plein(vers) -- du sol tout le long : couper un virage ne doit pas le jeter dans l'escalier
-			local filtre = RaycastParams.new()
+			local filtre = CONFIG.rayon()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { bot.Character }, true
 			for k = 1, 3 do
 				if not workspace:Raycast(h.Position:Lerp(vers, k / 4), V(0, -5.5, 0), filtre) then
@@ -3404,11 +3097,6 @@ return function(o)
 				end
 			end
 			return nil
-		end
-		local function capacite(n, chance)
-			if math.random() < chance then
-				P.pouvoir(bot, n)
-			end
 		end
 		local function ouvrir() -- seulement les portes sur son chemin : passer à côté d'une porte ne l'ouvre pas
 			local but2 = points[rang + 1] or points[rang]
@@ -3513,9 +3201,6 @@ return function(o)
 				end
 				proie, acharne, vueA, piste, cachette, ronde, balaie = vu, vu, t, nil, nil, nil, nil
 				poursuivre()
-				if d > 22 and P.statue(bot) then -- sa proie s'éloigne : inutile de rester figé
-					P.pouvoir(bot, 5)
-				end
 				local cible = racine(vu).Position
 				fuite, traque = racine(vu).AssemblyLinearVelocity * V(1, 0, 1), nil
 				local devant = cible + fuite * math.min(d / 40, 0.5) -- il coupe la route au lieu de courir derrière
@@ -3531,12 +3216,6 @@ return function(o)
 					if d < 30 and math.abs(cible.Y - h.Position.Y) < 4 and libre(cible, vu.Character) then
 						devant = libre(devant, vu.Character) and devant or cible
 						humain:MoveTo(devant) -- en ligne droite : rien ne le gêne
-						local sens = (devant - h.Position) * V(1, 0, 1)
-						if d > 13 and math.random() < R.charge and h.CFrame.LookVector:Dot(sens.Unit) > 0.96 and (not G.couloir or degage(h.Position + sens.Unit * G.couloir, vu.Character)) and t > (etat[bot].recharges[2] or 0) then
-							P.pouvoir(bot, 2)
-							charge = t + G.charge[1] + 0.05 -- lancé, il ne tourne plus : on l'esquive, et le mur l'assomme
-							humain:MoveTo(h.Position + (devant - h.Position).Unit * 60)
-						end
 					elseif aller(cible) == false then -- perché, sans chemin jusqu'à lui : il vient au pied du meuble
 						humain:MoveTo(V(cible.X, h.Position.Y, cible.Z))
 					end
@@ -3560,19 +3239,14 @@ return function(o)
 				if proie then
 					poursuivre() -- jusqu'à l'endroit où il l'a vu pour la dernière fois
 				else
-					allure("marche", CONFIG.BotCerf.enquete)
-				end
-				local reste = (piste[1] - h.Position).Magnitude
-				if not proie and t > ruse and reste > 14 and reste < 45 then -- il a entendu sans être vu : parfois, il se tait et vient quand même
-					ruse = t + 10
-					capacite(5, R.ruse)
+					allure("marche", vise and CONFIG.BotCerf.vise or CONFIG.BotCerf.enquete)
 				end
 				local arrive = aller(piste[1])
 				if arrive == nil and t < piste[2] + 14 then
 					return
 				end
 				local poursuivait = proie ~= nil and t < vueA + 14
-				piste, proie, pause, balaie = nil, nil, t + (poursuivait and 2.6 or 2), h.CFrame.Rotation
+				piste, proie, vise, pause, balaie = nil, nil, false, t + (poursuivait and 2.6 or 2), h.CFrame.Rotation
 				guet = pause - t
 				allure("marche", CONFIG.BotCerf.enquete)
 				if poursuivait then
@@ -3582,8 +3256,8 @@ return function(o)
 				local entre = poursuivait and acharne and etat[acharne] and etat[acharne].cache
 				if typeof(entre) == "Instance" and entre:IsA("BasePart") and (entre.Position - h.Position).Magnitude < 20 and math.random() < 0.35 + R.fouille then
 					cachette = { entre, t + 7 } -- il l'a presque vu y entrer : il va droit dessus
-				elseif not fouiller(t, poursuivait and R.fouille or R.fouille / 2) and not poursuivait then
-					capacite(1, 0.5)
+				else
+					fouiller(t, poursuivait and R.fouille or R.fouille / 2)
 				end
 				return
 			end
@@ -3649,9 +3323,8 @@ return function(o)
 						ronde = lieux[math.random(math.min(3, #lieux))]
 					end
 				end
-				garde = false
 				if not ronde and CONFIG.Enchaine and passages[1] and math.random() < CONFIG.Enchaine.passage then
-					ronde, garde = passages[math.random(#passages)], true
+					ronde = passages[math.random(#passages)]
 					if indice and t < indice[2] + 45 then -- une sortie, tout près de l'endroit où il a vu ou entendu quelqu'un
 						local pres = table.clone(passages)
 						table.sort(pres, function(a, b)
@@ -3668,10 +3341,6 @@ return function(o)
 				ronde, pause = nil, t + (arrive and guet or 0.2)
 				if arrive then
 					balaie = h.CFrame.Rotation -- il s'arrête, il écoute, sa tête fait le tour de la pièce
-					local E = garde and CONFIG.Enchaine
-					capacite(4, E and E.appat or 0.35) -- l'appât d'un côté du passage, le piège de l'autre
-					capacite(3, E and E.piege or 0.3)
-					capacite(5, E and E.guet or 0.12)
 				end
 			end
 		end
@@ -3692,7 +3361,7 @@ return function(o)
 			end
 			if t < m.reveil or t < m.sonne then
 				bloqueA = t
-			elseif t > charge then
+			else
 				doser()
 				ouvrir()
 				agir(t)
@@ -3813,7 +3482,7 @@ return function(o)
 		end
 	end
 	-- Le culot : `quoi`, une ligne de Config (Culot, Esquive). Renvoie faux si c'est trop tôt ou trop souvent.
-	local function oser(joueur, quoi, phrase)
+	local function oser(joueur, quoi)
 		local e, r, t = etat[joueur], CONFIG[quoi], os.clock()
 		local d = e.culot[quoi] or { 0, 0 }
 		if t < d[1] or d[2] >= r.max then
@@ -3821,7 +3490,6 @@ return function(o)
 		end
 		e.culot[quoi] = { t + r.repit, d[2] + 1 }
 		o.gagner(joueur, r.pieces, quoi)
-		o.alerte({ joueur }, phrase .. " +" .. math.round(r.pieces * P.prime(joueur, quoi)), nil, 1.4)
 		return true
 	end
 	function P.mimer(joueur, id) -- la touche B : un signal, une emote qu'on possède, ou celle qui est équipée
@@ -3859,15 +3527,15 @@ return function(o)
 			return
 		end
 		local d = h.Position - hp.Position
-		local filtre = RaycastParams.new()
+		local filtre = CONFIG.rayon()
 		filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character, m.proprio.Character }, true
-		if d.Magnitude < CONFIG.Culot.portee and not workspace:Raycast(hp.Position + V(0, 1.6, 0), d - V(0, 1.6, 0), filtre) and oser(joueur, "Culot", "Quel culot !") then
+		if d.Magnitude < CONFIG.Culot.portee and not workspace:Raycast(hp.Position + V(0, 1.6, 0), d - V(0, 1.6, 0), filtre) and oser(joueur, "Culot") then
 			o.effetClient:FireClient(m.proprio, "leurre", h.Position)
 		end
 	end
 	function P.esquiver(joueur, hp) -- la hache vient de passer sans le toucher
 		local h, e = racine(joueur), etat[joueur]
-		if h and (h.Position - hp).Magnitude < CONFIG.Esquive.portee and h.AssemblyLinearVelocity.Magnitude > 6 and oser(joueur, "Esquive", "Esquivé !") then
+		if h and (h.Position - hp).Magnitude < CONFIG.Esquive.portee and h.AssemblyLinearVelocity.Magnitude > 6 and oser(joueur, "Esquive") then
 			e.endurance = math.min(e.endurance + CONFIG.Esquive.souffle, 100)
 		end
 	end
@@ -3876,9 +3544,8 @@ return function(o)
 		e.tenu = 0
 		joueur:SetAttribute("Portee", raton and talent(joueur, 4) + (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Aimant or 0) or nil) -- lu par le client, qui règle ses invites
 		e.poche, e.ramasse, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = 0, 0, {}, 0, 0, 0, 0, nil, nil
-		e.vie, e.poursuite, e.nuit, e.fuite, e.revele = CONFIG.Vies, 0, {}, 0, nil
+		e.vie, e.poursuite, e.nuit, e.fuite, e.avant, e.ici = CONFIG.Vies, 0, {}, 0, nil, nil
 		e.releves, e.sels, e.pris, e.prochaineCache, e.voixA = CONFIG.Releves, nil, nil, nil, 0
-		joueur:SetAttribute("Revele", nil)
 		joueur:SetAttribute("Fuite", nil)
 		joueur:SetAttribute("Frisson", nil)
 		e.culot = {}
@@ -3966,7 +3633,9 @@ return function(o)
 			for j in m.intrus do
 				table.insert(tous, j)
 			end
-			o.alerte(tous, c.nom .. ". " .. c.effet, rgb(255, 190, 60), 5)
+			for _, j in tous do
+				o.effetClient:FireClient(j, "guide", tableau:GetAttribute("Contrat"))
+			end
 		end
 		if c.coupures and m.diff.duree - m.fin + t > 25 then
 			if m.noir and t > m.noir then
@@ -3981,7 +3650,6 @@ return function(o)
 	end
 
 	-- Dix fois par seconde.
-	local prochaineTrace = 0
 	function P.tic()
 		local m, t = o.manche(), os.clock()
 		for j in m.intrus do -- avant tout le reste : une pièce ne se ramasse pas depuis une position refusée
@@ -3991,26 +3659,8 @@ return function(o)
 			P.controler(m.proprio)
 		end
 		local hp = m.proprio and racine(m.proprio)
-		if m.alarme and hp and t > (m.flaire or 0) then -- la dernière minute : il sent à peu près où est le plus proche. Une cachette le trompe
-			local S, ici, loin = CONFIG.Flaire, nil, math.huge
-			for j, s in m.intrus do
-				local h = s == "actif" and etat[j] and not etat[j].cache and racine(j)
-				local d = h and (h.Position - hp.Position).Magnitude or math.huge
-				if d < loin then
-					ici, loin = h.Position, d
-				end
-			end
-			m.flaire = t + S[1] + (S[2] - S[1]) * P.dur(m)
-			if ici then
-				o.effetClient:FireClient(m.proprio, "leurre", ici + V(math.random(-9, 9), 0, math.random(-9, 9)))
-			end
-		end
-		local tracer = t > prochaineTrace
-		if tracer then
-			prochaineTrace = t + 0.6
-			while m.traces[1] and t - m.traces[1][2] > P.duree do
-				table.remove(m.traces, 1)
-			end
+		if hp and t > (m.vision or m.reveil + CONFIG.Vision.delai) then
+			P.voir(m, t)
 		end
 		pousser(m)
 		local nage = hp ~= nil and P.dansEau(hp.Position, m)
@@ -4030,12 +3680,11 @@ return function(o)
 			if e then
 				j:SetAttribute("Poursuite", s == "actif" and t < (e.poursuite or 0) or nil) -- lance la musique de poursuite
 			end
-			if e and e.revele and (s ~= "actif" or e.cache or t > e.revele) then
-				e.revele = nil
-				j:SetAttribute("Revele", nil)
-			end
 			if s == "actif" and h and e then
 				e.derniereposition = h.Position
+				if not e.cache and t > (e.noteA or 0) then -- pour la vision du chasseur : où il était, et où il était juste avant
+					e.avant, e.ici, e.noteA = e.ici, h.Position, t + 3
+				end
 				e.tenu += dt
 				e.eau = P.dansEau(h.Position, m)
 				local Q = CONFIG.Planque
@@ -4047,8 +3696,8 @@ return function(o)
 						e.craque = t + (e.craquements > 2 and Q.rythme[2] or Q.rythme[1]) * (0.8 + math.random() * 0.4)
 						o.jouerSon("parquet", h.Position, 1.2)
 						o.bruit(j, Q.portee)
-						if type(j) ~= "table" then
-							o.alerte({ j }, e.craquements == 1 and "La maison craque sous toi" or "Il t'entend. Change de pièce", nil, 2)
+						if e.craquements % 2 == 1 then
+							o.effetClient:FireClient(j, "dire", "craque", 0.8)
 						end
 					end
 				end
@@ -4058,11 +3707,9 @@ return function(o)
 					e.fuite = t + CONFIG.Frisson.reste
 				end
 				if CONFIG.CaptureDirecte and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
-					local filtre = RaycastParams.new()
+					local filtre = CONFIG.rayon()
 					filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { m.proprio.Character, j.Character }, true
 					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.degats(j, 9, hp.Position) then
-						local _, surgir = P.puissanceCoup(m.proprio)
-						surgir()
 						o.effetClient:FireClient(m.proprio, "frappe", true)
 						continue
 					end
@@ -4087,25 +3734,6 @@ return function(o)
 					end
 				end
 				P.conseiller(j, m, s, hp and (h.Position - hp.Position).Magnitude or math.huge)
-				if tracer and not e.eau and h.AssemblyLinearVelocity.Magnitude > 3 and j:GetAttribute("Allure") == "sprint" then -- marcher ne laisse pas de traces
-					table.insert(m.traces, { V(h.Position.X, hauteurSol(h.Position) + 0.08, h.Position.Z), t })
-				end
-				for k = #m.pieges, 1, -1 do
-					local p = m.pieges[k]
-					local ecart = h.Position - p.Position
-					if math.abs(ecart.Y) < 6 and (ecart * V(1, 0, 1)).Magnitude < 1.9 and P.degats(j, 1, nil) then
-						table.remove(m.pieges, k)
-						p:Destroy()
-						e.entrave = t + CONFIG.PiegeDuree
-						o.jouerSon("metal", h.Position, 1)
-						o.alerte({ j }, "CLAC ! " .. chasseur().piege, ROUGE, 2)
-						if m.proprio then
-							P.rendre(m, 1, 2)
-							o.effetClient:FireClient(m.proprio, "leurre", h.Position)
-							o.alerte({ m.proprio }, "Un voleur est pris dans ton piège !", ROUGE, 2.5)
-						end
-					end
-				end
 				if type(j) == "table" and not e.cache then
 					ramasser(j, h, m)
 				end
@@ -4117,7 +3745,6 @@ return function(o)
 		end
 		tableau:SetAttribute("Libres", libres)
 		if m.proprio and m.proprio.Parent then
-			m.proprio:SetAttribute("Pieges", #m.pieges)
 			m.proprio:SetAttribute("Poursuite", t < (m.poursuite or 0) or nil)
 			m.proprio:SetAttribute("Proximite", plusProche < 14 and 3 or plusProche < 28 and 2 or plusProche < 48 and 1 or 0)
 		end
@@ -4133,7 +3760,7 @@ return function(o)
 		if type(joueur) ~= "table" then
 			sauter(joueur, 1)
 		end
-		for _, nom in { "Revele", "Fuite", "Frisson", "Griffes", "Vie", "Statut", "Poche", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
+		for _, nom in { "Fuite", "Frisson", "Griffes", "Vie", "Statut", "Poche", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
 			joueur:SetAttribute(nom, nil)
 		end
 	end
