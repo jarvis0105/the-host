@@ -1624,10 +1624,10 @@ C.Articles = {
 	{ id = "allure_cartoon", onglet = "animations", nom = "Démarche cartoon", prix = 450, slot = "demarche", anims = { 742637544, 742640026, 742638842 }, effet = "Repos, marche et course" },
 
 	-- Outils : offerts par le rang, un à la fois, jamais à vendre.
-	{ id = "outil_oeil", onglet = "pratique", nom = "Œil au trésor", rang = 2, slot = "outil", costume = oeilTresor, dessin = "oeil", effet = "Voleur : une flèche vers la grosse pièce la plus proche" },
+	{ id = "outil_oeil", onglet = "pratique", nom = "Œil au trésor", rang = 2, slot = "outil", costume = oeilTresor, dessin = "oeil", effet = "Voleur : une flèche vers la montre ou le coffret le plus proche" },
 	{ id = "outil_balle", onglet = "pratique", nom = "Balle de baseball", rang = 3, slot = "outil", costume = baseball, dessin = "balle", effet = "Voleur : tu arrives avec, et tout ce que tu lances part plus fort" },
-	{ id = "outil_haltere", onglet = "pratique", nom = "Aimant", rang = 4, slot = "outil", costume = haltere, dessin = "force", effet = "Voleur : ramasse les pièces de plus loin" },
-	{ id = "outil_sacoche", onglet = "pratique", nom = "Doublure", rang = 5, slot = "outil", costume = sacoche, dessin = "sac", effet = "Voleur : pris, tu perds deux fois moins de pièces" },
+	{ id = "outil_haltere", onglet = "pratique", nom = "Aimant", rang = 4, slot = "outil", costume = haltere, dessin = "force", effet = "Voleur : prend les objets de plus loin" },
+	{ id = "outil_sacoche", onglet = "pratique", nom = "Doublure", rang = 5, slot = "outil", costume = sacoche, dessin = "sac", effet = "Voleur : pris, tu perds deux fois moins de butin" },
 
 	{ id = "chaussettes", onglet = "pratique", nom = "Chaussettes", prix = 60, conso = true, effet = "Voleur : tes pas s'entendent 40 % moins loin" },
 	{ id = "energie", onglet = "pratique", nom = "Boisson volée", prix = 50, conso = true, effet = "Voleur : tu cours 40 % plus longtemps" },

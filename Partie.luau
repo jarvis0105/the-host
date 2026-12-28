@@ -1392,48 +1392,79 @@ return function(o)
 
 	local tableau = o.tableau -- lu par les deux HUD
 
-	---------------------------------------------------------------- Les pièces d'or : posées partout, ramassées en marchant dessus. Plus d'objets, plus de sac, plus de camion.
+	---------------------------------------------------------------- Ce qu'on ramasse : des billets, une cassette, un portefeuille, une montre, un coffret. Posés, immobiles, sans lueur ; E pour les prendre.
 
+	local OR, OR_SOMBRE = rgb(255, 196, 74), rgb(176, 112, 28)
 	local function hauteurSol(p)
 		return p.Y > 13 and o.BALCON or p.Y < -1 and o.CAVE or CONFIG.petit(p).Z < -57 and 0 or 1
 	end
-	local OR, OR_SOMBRE = rgb(255, 196, 74), rgb(176, 112, 28)
-	-- Une pièce debout, à hauteur de genou : le script client la fait tourner. `faux` : l'appât du chasseur, un peu trop cuivré pour qui regarde bien.
-	local function creerPiece(parent, p, valeur, faux)
-		local d = valeur >= CONFIG.Pieces.grosse and 2.5 or 1.5
-		local tour = CFrame.new(p + V(0, d / 2 + 0.7, 0)) * CFrame.Angles(0, (p.X + p.Z) % 6.28, 0)
-		local bord, fond = o.sculpte("PieceRelief"), o.sculpte("PieceCorps")
-		local objet, coeur
-		if bord and fond then -- la vraie pièce : le bord et le trait en relief brillent, le fond est de métal
-			objet, coeur = bord[1]:Clone(), fond[1]:Clone()
-			for p, q in { [objet] = bord, [coeur] = fond } do
-				p.Size *= d
-				p.CFrame, p.Name = tour * q[2].Rotation, p == objet and "Butin" or "Coeur"
-			end
-			objet.Color, objet.Material, coeur.Color, coeur.Material = faux and rgb(196, 104, 52) or rgb(238, 154, 26), M.Neon, faux and rgb(150, 74, 34) or rgb(208, 118, 18), M.Metal
-			objet.Parent, coeur.Parent = parent, objet
-		else
-			objet = o.creerPart({ Name = "Butin", Size = V(0.22, d, d), CFrame = tour, Color = faux and rgb(214, 118, 62) or OR, Material = M.Neon, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, parent)
-			coeur = o.creerPart({ Name = "Coeur", Size = V(0.3, d * 0.74, d * 0.74), CFrame = tour, Color = OR_SOMBRE, Material = M.Metal, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, objet)
+	local SECOURS = { billets = { V(1.4, 0.4, 0.7), rgb(96, 110, 84) }, cassette = { V(1.7, 0.26, 0.96), rgb(22, 22, 25) }, portefeuille = { V(1.3, 0.3, 0.95), rgb(74, 44, 28) }, montre = { V(0.9, 0.24, 2.4), rgb(120, 120, 126) }, coffret = { V(1.7, 1, 1.15), rgb(80, 38, 26) } } -- si le lot n'a pas chargé
+	-- `cf` : le dessous de l'objet. `prendre` : ce qui arrive quand un voleur appuie sur E.
+	local function creerTrouvaille(m, genre, valeur, cf, prendre)
+		local f, objet = CONFIG.Trouvailles[genre], P.plans and P.plans.poser and P.plans.poser(genre, cf, nil, m.maison.dossier)
+		if not objet then
+			local t = SECOURS[genre]
+			objet = o.creerPart({ Size = t[1], CFrame = cf * CFrame.new(0, t[1].Y / 2, 0), Color = t[2], Material = M.SmoothPlastic, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
 		end
-		coeur.Reflectance = 0.18
-		local eclat = Instance.new("ParticleEmitter") -- un éclat de temps en temps, plus souvent sur les grosses
-		eclat.Texture, eclat.Color, eclat.LightEmission = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(rgb(255, 232, 150)), 1
-		eclat.Rate, eclat.Lifetime, eclat.Speed, eclat.Size = valeur >= CONFIG.Pieces.grosse and 3 or 0.7, NumberRange.new(0.4, 0.7), NumberRange.new(0), NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.4, d * 0.24), NumberSequenceKeypoint.new(1, 0) })
-		eclat.Parent = objet
+		objet.Name = "Butin"
 		objet:SetAttribute("Valeur", valeur)
-		if valeur >= CONFIG.Pieces.grosse then
-			o.lumiere(objet, 12, 1.1, OR)
-		end
+		local eclat = Instance.new("ParticleEmitter") -- un reflet, pas une lueur : le client en tire un de temps en temps, tout près seulement
+		eclat.Name, eclat.Texture, eclat.Color, eclat.LightEmission = "Reflet", "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(rgb(196, 200, 206)), 0.6
+		eclat.Rate, eclat.Lifetime, eclat.Speed = 0, NumberRange.new(0.35, 0.5), NumberRange.new(0)
+		eclat.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 0) })
+		eclat.Parent = objet
+		local e = Instance.new("ProximityPrompt")
+		e.ActionText, e.HoldDuration, e.MaxActivationDistance, e.RequiresLineOfSight, e.Parent = f.nom, CONFIG.Pieces.geste, CONFIG.Pieces.portee, false, objet
+		o.brancher(e, prendre)
 		objet:AddTag("Butin") -- le client la retrouve sans parcourir les milliers de pièces de la maison
 		return objet
 	end
-	local function poserPiece(m, p, valeur, unique)
-		local q = { p = p, v = valeur, unique = unique, objet = creerPiece(m.maison.dossier, p, valeur) }
+	local function empocher(joueur, m, q)
+		local e, k = etat[joueur], table.find(m.butins, q)
+		if not k or not q.objet or m.finie or m.intrus[joueur] ~= "actif" or e.cache then
+			return
+		end
+		table.remove(m.butins, k)
+		for _, x in q.objet:GetChildren() do
+			o.actions[x] = nil
+		end
+		q.objet:Destroy()
+		q.objet = nil
+		if q.tache then
+			q.tache:Destroy()
+		end
+		if q.faux then -- l'appât : il se referme sur le voleur
+			e.revele = os.clock() + CONFIG.Revele.duree
+			joueur:SetAttribute("Revele", true)
+			o.jouerSon("metal", q.p, 0.9)
+			o.alerte({ joueur }, "C'était un piège ! Il sait où tu es", ROUGE, 2.2)
+			if m.proprio then
+				P.rendre(m, 1, 2)
+				o.effetClient:FireClient(m.proprio, "leurre", q.p)
+				o.alerte({ m.proprio }, "Un voleur a mordu à l'appât !", ROUGE, 2.5)
+			end
+			return
+		end
+		e.poche += q.v
+		m.argent += q.v
+		joueur:SetAttribute("Poche", e.poche)
+		tableau:SetAttribute("Argent", m.argent)
+		e.ramasse += 1
+		if q.v >= CONFIG.Pieces.grosse then
+			o.quete(joueur, "gros", 1)
+		end
+		o.effetClient:FireClient(joueur, "piece", q.v, CONFIG.Trouvailles[q.genre].nom)
+	end
+	-- `p` : le sol où se tenir pour le prendre (les bots y vont) ; `cf` : là où il est posé, par terre ou sur un meuble.
+	local function poserTrouvaille(m, genre, p, cf, valeur, faux)
+		local q = { p = p, v = valeur or CONFIG.Trouvailles[genre].valeur, genre = genre, faux = faux }
+		q.objet = creerTrouvaille(m, genre, q.v, cf, function(joueur)
+			empocher(joueur, m, q)
+		end)
 		table.insert(m.butins, q)
 		return q
 	end
-	-- Des traînées de cinq pièces autour de chaque repère, là où il y a un sol et la place de passer.
+	-- Des places où un corps tient debout, par rangs de cinq au plus, autour de chaque repère.
 	local function semis(m, lieux, rng, assez)
 		local places, total = {}, 0
 		lieux = table.clone(lieux)
@@ -1446,14 +1477,14 @@ return function(o)
 			for _, axe in rng:NextNumber() < 0.5 and { V(1, 0, 0), V(0, 0, 1) } or { V(0, 0, 1), V(1, 0, 0) } do
 				local rang = {}
 				local function passe(k) -- un sol, et la place d'un corps
-					local p = V(ici.X, sol, ici.Z) + axe * k * CONFIG.Pieces.ecart
+					local p = V(ici.X, sol, ici.Z) + axe * k * 3.6
 					local porte = sol < 1 and sol > -1 -- dehors, c'est le terrain
 					for _, x in workspace:GetPartBoundsInBox(CFrame.new(p - V(0, 0.4, 0)), V(1, 0.6, 1)) do
 						porte = porte or x.CanCollide
 					end
 					return porte and m.maison.libre(p + V(0, 2.4, 0), V(2.6, 3, 2.6)) and p
 				end
-				for _, sens in { 1, -1 } do -- du repère vers les bouts : elle s'arrête au premier mur, elle ne le traverse pas
+				for _, sens in { 1, -1 } do -- du repère vers les bouts : il s'arrête au premier mur, il ne le traverse pas
 					for k = sens == 1 and 0 or 1, 2 do
 						local p = (k == 0 or passe((k - 0.5) * sens)) and passe(k * sens)
 						if not p then
@@ -1471,64 +1502,73 @@ return function(o)
 		end
 		return places
 	end
-	local function empocher(joueur, m, q, k)
-		local e, C = etat[joueur], CONFIG.Pieces
-		q.objet:Destroy()
-		if q.faux then -- l'appât : il se referme sur le voleur
-			table.remove(m.butins, k)
-			e.revele = os.clock() + CONFIG.Revele.duree
-			joueur:SetAttribute("Revele", true)
-			o.jouerSon("metal", q.p, 0.9)
-			o.alerte({ joueur }, "Fausse pièce ! Il sait où tu es", ROUGE, 2.2)
-			if m.proprio then
-				P.rendre(m, 1, 2)
-				o.effetClient:FireClient(m.proprio, "leurre", q.p)
-				o.alerte({ m.proprio }, "Un voleur a mordu à l'appât !", ROUGE, 2.5)
+	-- Où poser : sur un meuble (les points « Dessus » de Salon.luau), ou par terre, contre un mur. Rend { p, cf, haut }.
+	local function rangements(m, rng)
+		local l, filtre = {}, RaycastParams.new()
+		filtre.RespectCanCollide = true
+		for _, a in m.maison.dossier:GetDescendants() do
+			if a.Name == "Dessus" and a:IsA("Attachment") then
+				local w = a.Parent.CFrame * a.Position
+				local sol, mieux, loin = hauteurSol(w), nil, 8
+				if w.Y - sol > 0.8 and w.Y - sol < 4.6 then
+					for _, rang in m.places do
+						for _, p in rang do
+							local d = math.abs(p.Y - sol) < 0.1 and ((p - w) * V(1, 0, 1)).Magnitude or 99
+							if d < loin then
+								mieux, loin = p, d
+							end
+						end
+					end
+				end
+				local vers = mieux and w + V(0, 0.6, 0) - (mieux + V(0, 4.4, 0))
+				local mur = vers and workspace:Raycast(mieux + V(0, 4.4, 0), vers, filtre)
+				if vers and not (mur and mur.Distance < vers.Magnitude - 2.4) then -- pas de l'autre côté d'une cloison
+					local _, angle = a.Parent.CFrame:ToOrientation()
+					table.insert(l, { p = mieux, cf = CFrame.new(w) * CFrame.Angles(0, angle + math.rad(rng:NextNumber(-24, 24)), 0), haut = true, porte = a.Parent })
+				end
 			end
-			return
 		end
-		e.poche += q.v
-		m.argent += q.v
-		joueur:SetAttribute("Poche", e.poche)
-		tableau:SetAttribute("Argent", m.argent)
-		e.ramasse += 1
-		if q.v >= C.grosse then
-			o.quete(joueur, "gros", 1)
+		for _, rang in m.places do
+			local p, mieux, loin = rang[rng:NextInteger(1, #rang)], nil, 11
+			for _, d in { V(1, 0, 0), V(-1, 0, 0), V(0, 0, 1), V(0, 0, -1) } do
+				local r = workspace:Raycast(p + V(0, 0.7, 0), d * 11, filtre)
+				if r and r.Distance < loin and r.Instance.Name ~= "Porte" then
+					mieux, loin = d, r.Distance
+				end
+			end
+			local ici = mieux and p + mieux * math.max(loin - 1.5, 0) or p
+			table.insert(l, { p = p + (ici - p) * math.max(0, 1 - 2.5 / math.max((ici - p).Magnitude, 0.01)), cf = CFrame.new(ici) * CFrame.Angles(0, rng:NextNumber(0, 6.28), 0) })
 		end
-		o.effetClient:FireClient(joueur, "piece", q.v)
-		if q.unique then
-			table.remove(m.butins, k)
-		else -- elle reviendra ailleurs : la maison n'est jamais vide
-			q.objet, q.retour = nil, os.clock() + C.retour
+		-- Ce qui est déjà là : un tapis le soulève, un vase ou un couvert le chasse.
+		for _, x in m.maison.dossier:GetDescendants() do
+			if x:IsA("BasePart") and (x.Transparency < 1 or x.CanCollide) then
+				local ou, r, demi, cadre = x.Position, x.Size.Magnitude / 2 + 0.9, x.Size / 2, nil
+				for _, q in l do
+					local w = q.cf.Position
+					if x ~= q.porte and not q.pris and (w - ou).Magnitude < r then
+						cadre = cadre or x.CFrame
+						local d, u = cadre:PointToObjectSpace(w), cadre.UpVector
+						local dessus = ou.Y + math.abs(cadre.RightVector.Y) * demi.X + math.abs(u.Y) * demi.Y + math.abs(cadre.LookVector.Y) * demi.Z - w.Y
+						if math.abs(d.X) < demi.X + 0.7 and math.abs(d.Y) < demi.Y + 0.7 and math.abs(d.Z) < demi.Z + 0.7 and dessus > 0.01 then
+							local dessous = 2 * (ou.Y - w.Y) - dessus
+							if dessus < 0.4 then
+								q.leve = math.max(q.leve or 0, dessus)
+							elseif dessous < 1 and not (q.haut and x.Transparency == 1) then -- la boîte d'un meuble sculpté n'est pas un obstacle
+								q.pris = true
+							end
+						end
+					end
+				end
+			end
 		end
+		return l
 	end
-	local function ramasser(joueur, h, m)
-		local rayon = CONFIG.Pieces.rayon + P.talent(joueur, 4) + (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Aimant or 0)
-		local p = h.Position
+	local function ramasser(copain, h, m) -- les copains de l'ordinateur : ils se penchent en passant. Un joueur appuie sur E
 		for k = #m.butins, 1, -1 do
 			local q = m.butins[k]
-			local d = q.objet and p - q.p
-			if d and d.X * d.X + d.Z * d.Z < rayon * rayon and d.Y > -1.5 and d.Y < 7 then
-				empocher(joueur, m, q, k)
-			end
-		end
-	end
-	local function repousser(m, t) -- une pièce ramassée réapparaît sur une place libre, loin des yeux si possible
-		for _, q in m.butins do
-			if q.retour and t > q.retour then
-				local rang = m.places[math.random(#m.places)]
-				local p, pris = rang[math.random(#rang)], false
-				for _, x in m.butins do
-					pris = pris or x.objet and (x.p - p).Magnitude < 2
-				end
-				for j in m.intrus do
-					local h = racine(j)
-					pris = pris or h and (h.Position - p).Magnitude < 26
-				end
-				if not pris then
-					q.p, q.retour = p, nil
-					q.objet = creerPiece(m.maison.dossier, p, q.v)
-				end
+			if m.vises[q] == copain and ((h.Position - q.p) * V(1, 0, 1)).Magnitude < 3.6 and math.abs(h.Position.Y - q.p.Y - 3) < 4 then
+				m.vises[q] = nil
+				empocher(copain, m, q)
 			end
 		end
 	end
@@ -1569,34 +1609,50 @@ return function(o)
 			essayer(m.proprio)
 		end
 	end
-	-- `lieux` : les repères de la maison ; les grosses pièces dorment près de l'endroit d'où part le chasseur (`lit`).
+	-- `lieux` : les repères de la maison. Montres et coffrets sont plutôt près de l'endroit d'où part le chasseur (`lit`).
 	function P.semer(lieux, n, rng, lit)
-		local m, C = o.manche(), CONFIG.Pieces
+		local m, l = o.manche(), {}
 		m.butins, m.pieges, m.traces, m.vises, m.argent = {}, {}, {}, {}, 0
 		m.contrat, m.debut = P.contrat, os.clock()
 		tableau:SetAttribute("Argent", 0)
-		m.places = semis(m, lieux, rng, n * 1.3) -- un peu plus de places que de pièces : elles y réapparaissent
-		n = math.max(math.round(n * (m.contrat.part or 1)), 10)
-		local total = 0
-		for _, rang in m.places do
-			for _, p in rang do
-				if total < n then
-					total += 1
-					poserPiece(m, p, C.valeur)
+		m.places = semis(m, lieux, rng, 165)
+		n = math.max(math.round(n * (m.contrat.part or 1)), 6)
+		local genres, cumul = {}, 0 -- combien de chaque : des parts fixes, pas un tirage
+		for _, genre in { "coffret", "montre", "portefeuille", "billets", "cassette" } do
+			cumul += CONFIG.Trouvailles[genre].part * n
+			while #genres < math.round(cumul) and #genres < n do
+				table.insert(genres, genre)
+			end
+		end
+		local possibles = rangements(m, rng)
+		rng:Shuffle(possibles)
+		for passage = 1, 3 do -- les meubles d'abord, pour la moitié ; puis le sol, loin les uns des autres ; puis ce qui reste
+			for _, q in possibles do
+				local bon = #l < (passage == 1 and math.ceil(n * 0.55) or n) and not q.pris and (passage > 1 or q.haut)
+				for _, x in bon and l or {} do
+					bon = bon and (x.cf.Position - q.cf.Position).Magnitude > (passage == 3 and 3 or 11)
+				end
+				if bon then
+					q.pris = true
+					table.insert(l, q)
 				end
 			end
 		end
-		local proches = table.clone(m.butins)
-		table.sort(proches, function(a, b)
+		table.sort(l, function(a, b)
 			return (a.p - lit).Magnitude < (b.p - lit).Magnitude
 		end)
-		for k = 1, math.min(math.round(n * C.part), #proches) do -- une sur deux tout près de lui, les autres au hasard
-			local q = k % 2 == 1 and proches[k * 2] or proches[rng:NextInteger(1, #proches)]
-			if q and q.v < C.grosse then
-				q.objet:Destroy()
-				q.v = C.grosse * (m.contrat.prix or 1)
-				q.objet = creerPiece(m.maison.dossier, q.p, q.v)
-			end
+		local riches = math.min(math.round(n * (CONFIG.Trouvailles.coffret.part + CONFIG.Trouvailles.montre.part)), #l)
+		for k = 1, riches do -- un sur deux tout près de lui, les autres au hasard : ils passent en tête de liste
+			local autre = k % 2 == 1 and k or rng:NextInteger(k, #l)
+			l[k], l[autre] = l[autre], l[k]
+		end
+		local reste = {}
+		table.move(genres, riches + 1, #genres, 1, reste)
+		rng:Shuffle(reste)
+		table.move(reste, 1, #reste, riches + 1, genres)
+		for k, q in l do
+			local f = CONFIG.Trouvailles[genres[k]]
+			poserTrouvaille(m, genres[k], q.p, q.cf + V(0, q.leve or 0, 0), f.valeur * (f.valeur >= CONFIG.Pieces.grosse and m.contrat.prix or 1))
 		end
 		if P.plans and P.plans.nocturne then
 			P.plans.nocturne(m, lieux, P, o)
@@ -1670,12 +1726,12 @@ return function(o)
 		if not ici then
 			return
 		end
-		local n = math.clamp(math.ceil(perdu / C.valeur / 2), 1, 7)
-		for k = 1, n do
+		local n = math.clamp(math.ceil(perdu / 15), 1, 4)
+		for k = 1, n do -- des billets, éparpillés autour de lui
 			local a = k / n * 6.28
-			local v = perdu // n + (k <= perdu % n and 1 or 0)
+			local v, p = perdu // n + (k <= perdu % n and 1 or 0), V(ici.X + math.cos(a) * 2.6, hauteurSol(ici) + 0.06, ici.Z + math.sin(a) * 2.6)
 			if v > 0 then
-				poserPiece(m, V(ici.X + math.cos(a) * 3.2, hauteurSol(ici), ici.Z + math.sin(a) * 3.2), v, true)
+				poserTrouvaille(m, "billets", p, CFrame.new(p) * CFrame.Angles(0, a * 2.3, 0), v)
 			end
 		end
 	end
@@ -1928,11 +1984,11 @@ return function(o)
 			return cible.DisplayName .. " est expulsé"
 		end
 	end
-	function ADMIN.butin(joueur, m) -- devant une grosse pièce
+	function ADMIN.butin(joueur, m) -- devant une montre ou un coffret
 		for _, q in m and m.intrus[joueur] == "actif" and m.butins or {} do
-			if q.objet and q.v >= CONFIG.Pieces.grosse then
+			if q.objet and not q.faux and q.v >= CONFIG.Pieces.grosse then
 				o.teleporter(joueur, CFrame.new(q.p + V(0, 3, 5)))
-				return "Une grosse pièce"
+				return CONFIG.Trouvailles[q.genre].nom
 			end
 		end
 	end
@@ -2036,17 +2092,22 @@ return function(o)
 		end
 		return mieux
 	end
-	-- Les poches se vident pour de bon à la fin : tout pour qui a tenu, ce qu'il en reste pour les autres.
+	-- La paie : ce qu'on a en poche, puis chaque seconde tenue debout, même pour qui s'est fait prendre avant la fin.
 	function P.solder(m)
 		for j, s in m.intrus do
 			local e = etat[j]
-			if e and s ~= "parti" and j.Parent and (e.poche or 0) > 0 then
-				m.parts[j] = e.poche
-				o.gagner(j, e.poche, "butin")
-				o.quete(j, "objet", e.ramasse)
-				if e.chargeOk and e.aides and not e.aides.premiere then
-					e.aides.premiere = true
-					o.gagner(j, CONFIG.PrimePremiere)
+			if e and s ~= "parti" and j.Parent then
+				if (e.poche or 0) > 0 then
+					m.parts[j] = e.poche
+					o.gagner(j, e.poche, "butin")
+					o.quete(j, "trouvaille", e.ramasse)
+				end
+				if e.ramasse > 0 then -- qui n'a rien tenté n'est pas payé pour attendre
+					o.gagner(j, math.round(math.min(e.tenu, m.diff.duree) * CONFIG.Gains.Seconde), "temps")
+					if e.chargeOk and e.aides and not e.aides.premiere then
+						e.aides.premiere = true
+						o.gagner(j, CONFIG.PrimePremiere)
+					end
 				end
 			end
 		end
@@ -2439,20 +2500,25 @@ return function(o)
 		P.pose(joueur, "piege")
 		return true
 	end
-	function CERF.cadenas(joueur, h, _, m) -- l'appât : une fausse pièce, trois au plus (l'identifiant date du cadenas)
+	function CERF.cadenas(joueur, h, _, m) -- l'appât : un faux objet, trois au plus (l'identifiant date du cadenas)
 		local n = 0
 		for k = #m.butins, 1, -1 do
 			if m.butins[k].faux then
 				n += 1
 				if n >= CONFIG.AppatsMax then
-					m.butins[k].objet:Destroy()
-					table.remove(m.butins, k)
+					local vieux = table.remove(m.butins, k)
+					vieux.objet:Destroy()
+					vieux.tache:Destroy()
 				end
 			end
 		end
 		local p = h.Position + h.CFrame.LookVector * V(1, 0, 1) * 4
 		p = V(p.X, hauteurSol(p), p.Z)
-		table.insert(m.butins, 1, { p = p, v = CONFIG.Pieces.valeur, faux = true, unique = true, objet = creerPiece(m.maison.dossier, p, CONFIG.Pieces.valeur, true) })
+		local genre = ({ "billets", "portefeuille", "montre" })[math.random(3)]
+		local q = poserTrouvaille(m, genre, p, CFrame.new(p + V(0, 0.07, 0)) * CFrame.Angles(0, math.random() * 6.28, 0), nil, true)
+		table.insert(m.butins, 1, table.remove(m.butins)) -- la plus récente en tête : la plus vieille s'en va la première
+		q.objet:SetAttribute("Valeur", 0) -- ni plan, ni flèche ne la montrent
+		q.tache = o.creerPart({ Name = "Tache", Size = V(0.05, 2.7, 2.7), CFrame = CFrame.new(p + V(0, 0.04, 0)) * DEBOUT, Color = rgb(58, 8, 12), Material = M.SmoothPlastic, Shape = Cy, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, m.maison.dossier) -- pour qui regarde bien
 		o.jouerSon("metal", p, 0.5)
 		P.pose(joueur, "cadenas")
 		return true
@@ -2801,7 +2867,7 @@ return function(o)
 			return mieux
 		end
 		local function la(q) -- encore là
-			return q ~= nil and q.objet ~= nil and q.objet.Parent ~= nil
+			return q ~= nil and not q.faux and q.objet ~= nil and q.objet.Parent ~= nil
 		end
 		local function convoite() -- la plus proche, et jamais sous le nez d'un joueur ni du chasseur
 			local mieux, note = nil, math.huge
@@ -2862,7 +2928,7 @@ return function(o)
 					end
 					if cible then
 						local va = aller(cible.p)
-						if va then -- elle se ramasse toute seule (P.tic) ; ils soufflent de temps en temps : le gros est pour les vrais joueurs
+						if va then -- il la prend en arrivant (P.tic) ; ils soufflent de temps en temps : le gros est pour les vrais joueurs
 							changer(nil)
 							prises += 1
 							pause = prises % C.places == 0 and os.clock() + C.pause * (0.6 + math.random() * 0.8) or 0
@@ -3310,7 +3376,7 @@ return function(o)
 			if not ronde then
 				local restes = {}
 				for _, q in m.butins do
-					if q.objet and q.v >= CONFIG.Pieces.grosse then
+					if q.objet and not q.faux and q.v >= CONFIG.Pieces.grosse then
 						table.insert(restes, q.p + V(0, 3, 0))
 					end
 				end
@@ -3557,6 +3623,8 @@ return function(o)
 	end
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
+		e.tenu = 0
+		joueur:SetAttribute("Portee", raton and talent(joueur, 4) + (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Aimant or 0) or nil) -- lu par le client, qui règle ses invites
 		e.poche, e.ramasse, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = 0, 0, {}, 0, 0, 0, 0, nil, nil
 		e.vie, e.poursuite, e.nuit, e.fuite, e.revele = CONFIG.Vies, 0, {}, 0, nil
 		e.releves, e.sels, e.pris, e.prochaineCache, e.voixA = CONFIG.Releves, nil, nil, nil, 0
@@ -3695,7 +3763,8 @@ return function(o)
 			end
 		end
 		pousser(m)
-		repousser(m, t)
+		local dt = math.min(t - (m.ticA or t), 1)
+		m.ticA = t
 		local libres, plusProche = 0, math.huge
 		for j, s in m.intrus do
 			if j.Parent then
@@ -3712,6 +3781,7 @@ return function(o)
 			end
 			if s == "actif" and h and e then
 				e.derniereposition = h.Position
+				e.tenu += dt
 				local Q = CONFIG.Planque
 				if Q and t > m.reveil then -- camper : la maison craque sous lui, et le dit au chasseur
 					if not e.coin or ((h.Position - e.coin) * V(1, 0, 1)).Magnitude > Q.rayon or math.abs(h.Position.Y - e.coin.Y) > 8 then
@@ -3780,7 +3850,7 @@ return function(o)
 						end
 					end
 				end
-				if not e.cache then
+				if type(j) == "table" and not e.cache then
 					ramasser(j, h, m)
 				end
 			end

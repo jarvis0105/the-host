@@ -122,8 +122,13 @@ def comique(): # les bruits des mises à mort : du caoutchouc, des os de xylopho
     for i,(o,a) in enumerate(((0,.8),(.2,.9),(.44,1.3))):k=glisse(.17+.05*i,[520-60*i,210,110-15*i,190],[0,1,.9,0]);j=int(o*F);s[j:j+len(k)]+=a*(k+.4*np.sign(k)*np.abs(k)**2)
     ecrire('gloups',salle(s,.2)) # trois bouchées
     n=int(.95*F);f0=courbe(n,[0,.2,.6,1],[96,118,84,62]);g=gorge(f0,courbe(n,[0,1],[.7,1]));s=conduit(g/g.std(),[(0,[(330,90,1),(760,140,.7),(1900,300,.2)]),(.4,[(620,110,1),(1080,160,.9),(2300,330,.25)]),(1,[(380,90,1),(800,150,.6),(1800,300,.15)])])*courbe(n,[0,.06,.7,1],[0,1,.8,0]);ecrire('rot',salle(s,.25));print('comique')
+def froisse(): # des billets qu'on fourre dans sa poche : des craquements de papier, puis la toile
+    n=int(.55*F);b=bande(R.normal(size=n),1400,7500);b/=b.std();t=np.arange(n)/F;env=np.zeros(n)
+    for k in range(26):i=int(np.clip(R.beta(1.6,3)*.42,0,.42)*F);d=int(R.uniform(.004,.018)*F);env[i:i+d*4]+=R.uniform(.2,1)*np.exp(-np.arange(min(d*4,n-i))/d)
+    toile=bande(R.normal(size=n),200,1500);ecrire('froisse',salle(b*env+.35*toile/toile.std()*np.exp(-((t-.36)/.09)**2),.1))
 if __name__=='__main__':
     import sys
+    if sys.argv[1:]==['froisse']:froisse();sys.exit()
     if sys.argv[1:]==['voix']:voix();sys.exit()
     if sys.argv[1:]==['comique']:comique();sys.exit()
     os.makedirs(S,exist_ok=True);fumee();sang();debris();[sabot(f'sabot_bois{i}','bois') for i in(1,2,3)];[sabot(f'sabot_pierre{i}','pierre') for i in(1,2)];machoire();berceuse();voix()

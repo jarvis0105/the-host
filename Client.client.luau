@@ -2742,7 +2742,7 @@ task.spawn(function()
 			local filtre = RaycastParams.new()
 			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character }, true
 			local etiquettes = game:GetService("CollectionService")
-			local cibles = etiquettes:GetTagged("Piege") -- les pièces, elles, brillent toutes seules
+			local cibles = etiquettes:GetTagged("Piege") -- ce qui se ramasse, lui, reste discret
 			local vus = {}
 			for _, p in cibles do -- des étiquettes, pas les milliers d'enfants de la maison sept fois par seconde
 				local d = p.Position - oeil
@@ -3572,24 +3572,30 @@ do
 		end)
 	end
 
-	-- Les pièces tournent et flottent un peu, chez chacun ; au-delà de soixante-dix studs, elles attendent.
-	local places = setmetatable({}, { __mode = "k" })
-	RunService.PreSimulation:Connect(function()
-		if not (enPartie() or joueur:GetAttribute("Regarde")) then
-			return
-		end
-		local oeil, t = camera.CFrame.Position, os.clock()
-		for _, o in etiquettes:GetTagged("Butin") do
-			local coeur, ici = o:FindFirstChild("Coeur"), places[o]
-			if not ici then
-				ici = { o.CFrame, coeur and o.CFrame:ToObjectSpace(coeur.CFrame) }
-				places[o] = ici
-			end
-			local p = ici[1].Position
-			if (p - oeil).Magnitude < 70 then
-				o.CFrame = CFrame.new(p + Vector3.new(0, math.sin(t * 2 + p.X) * 0.14, 0)) * CFrame.Angles(0, t * 2.4 + p.Z, 0) * ici[1].Rotation
-				if coeur and ici[2] then
-					coeur.CFrame = o.CFrame * ici[2]
+	-- Ce qu'on peut prendre ne bouge pas et ne brille pas : l'invite n'apparaît que tout près, jamais à travers un mur, et un petit reflet passe de temps en temps.
+	task.spawn(function()
+		local filtre = RaycastParams.new()
+		filtre.RespectCanCollide = true
+		while true do
+			task.wait(0.2)
+			local h = enPartie() and joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
+			local voleur = h and role() == "intrus" and joueur:GetAttribute("Statut") == "actif" and not joueur:GetAttribute("Cache")
+			for _, o in h and etiquettes:GetTagged("Butin") or {} do
+				local invite, reflet = o:FindFirstChildOfClass("ProximityPrompt"), o:FindFirstChild("Reflet")
+				if invite then
+					local oeil = h.Position + Vector3.new(0, 1.2, 0)
+					local vers = o.Position + Vector3.new(0, 0.5, 0) - oeil
+					local portee = CONFIG.Pieces.portee + (joueur:GetAttribute("Portee") or 0)
+					local pres = voleur and vers.Magnitude < CONFIG.Pieces.reflet
+					if pres then
+						filtre.FilterDescendantsInstances = { joueur.Character }
+						local mur = workspace:Raycast(oeil, vers, filtre)
+						pres = not mur or mur.Distance > vers.Magnitude - 1.7
+					end
+					invite.MaxActivationDistance, invite.Enabled = portee, pres == true
+					if pres and reflet and math.random() < 0.09 then
+						reflet:Emit(1)
+					end
 				end
 			end
 		end

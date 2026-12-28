@@ -1528,7 +1528,7 @@ pages.admin = { "Admin", function(p)
 		task.delay(0.35, rafraichir, "admin")
 	end)
 	grille("Toi, en partie", 424, 338, 412, 2, {
-		{ "dieu", "Invincible", nil, joueur:GetAttribute("Dieu") }, { "butin", "Aller aux pièces", jeSuis }, { "chasseur", "Aller au chasseur", jeSuis },
+		{ "dieu", "Invincible", nil, joueur:GetAttribute("Dieu") }, { "butin", "Aller au butin", jeSuis }, { "chasseur", "Aller au chasseur", jeSuis },
 	})
 end, "h_rouage" }
 joueur:GetAttributeChangedSignal("Dieu"):Connect(function()

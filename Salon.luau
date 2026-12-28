@@ -2180,6 +2180,10 @@ return function(o)
 	local function habit(nom) -- la version de ce manoir, si elle existe
 		return PROPS[tenue[nom] or ""] and tenue[nom] or nom
 	end
+	local DESSUS = { -- le plat des meubles, relevé sur les modèles
+		commode = { V(0, 3.42, 0) }, bureau = { V(-1.6, 3.33, 0.3), V(1.6, 3.33, 0.3) }, table = { V(-2.2, 3, 0.6), V(2.2, 3, -0.6) }, table_reunion = { V(0, 3.31, 2.5), V(0.4, 3.31, -2.5) },
+		plan_travail = { V(-1.4, 3.24, 0.2) }, lit = { V(0.8, 2.98, 1.5) }, canape = { V(0, 2.28, 0.5) }, siege = { V(0, 2.5, 0.2) }, sarcophage = { V(1, 3.4, 1.5), V(1, 3.4, -1.5) },
+	}
 	local function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
 		nom = habit(nom)
 		local q = PIECES3D[nom] or PROPS[nom]
@@ -2191,6 +2195,10 @@ return function(o)
 		p.Size *= V(math.abs(locale.X), math.abs(locale.Y), math.abs(locale.Z))
 		p.CFrame = cf * (q[2].Rotation + q[2].Position * e)
 		p:SetAttribute("Pan", ETIRES[nom])
+		for _, d in DESSUS[nom] or {} do -- où l'on peut poser un objet (P.semer)
+			local a = Instance.new("Attachment")
+			a.Name, a.Position, a.Parent = "Dessus", p.CFrame:PointToObjectSpace(cf * (d * e)), p
+		end
 		p.Parent = parent
 		return p
 	end
@@ -2613,7 +2621,7 @@ return function(o)
 		lire(CONFIG.Cadres3D, PROPS, "Cadres")
 		lire(CONFIG.Manoir3D, PROPS, "Manoir")
 		lire(CONFIG.Chateau3D, PROPS, "Château")
-		lire(CONFIG.Piece3D, PROPS, "Pièces")
+		lire(CONFIG.Trouvailles3D, PROPS, "Trouvailles")
 		lire(CONFIG.Facades3D, PROPS, "Façades")
 		propsPrets = true
 		for _, f in enAttente do

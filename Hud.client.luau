@@ -294,12 +294,12 @@ au("Allure", majPas)
 au("Revele", majPas)
 au("Vie", majPas)
 
--- La poche : une pièce, et combien on en a. Elle gonfle à chaque ramassage.
+-- La poche : ce que vaut ce qu'on a pris.
 local sac = groupe(raton, UDim2.fromOffset(200, 44), UDim2.new(1, -MARGE, 0, MARGE - 6), Vector2.new(1, 0))
 local dessinPoche = icone(sac, "piece", 32, UDim2.new(1, -18, 0.5, 0))
 local pocheBande, poche = bande(sac, "0", 30, UDim2.new(1, -42, 0.5, 0), Vector2.new(1, 0.5), H.JAUNE)
 poche.FontFace = temps.FontFace
-local pocheVue, suite, suiteA = 0, 0, 0
+local pocheVue = 0
 au("Poche", function()
 	local n = joueur:GetAttribute("Poche") or 0
 	poche.Text = tostring(n)
@@ -309,29 +309,18 @@ au("Poche", function()
 	end
 	pocheVue = n
 end)
--- Une pièce ramassée tinte ; à la suite, le son monte. Une grosse s'écrit au milieu.
-function EFFETS.piece(valeur)
-	suite = os.clock() - suiteA < 1.4 and math.min(suite + 1, 9) or 0
-	suiteA = os.clock()
-	bond(dessinPoche, 1.3)
-	local vole = UI.image(raton, "piece", UDim2.fromOffset(30, 30), UDim2.new(0.5 + math.random() * 0.06 - 0.03, 0, 0.74, 0)) -- elle file jusqu'à la poche
-	if vole then
-		animer(vole, 0.42, { Position = UDim2.new(1, -MARGE - 18, 0, MARGE + 30), Size = UDim2.fromOffset(22, 22) }, Enum.EasingStyle.Quad, Enum.EasingDirection.In).Completed:Once(function()
-			vole:Destroy()
-		end)
-	end
-	local grosse = valeur >= CONFIG.Pieces.grosse
-	UI.son(93529351909119, grosse and 0.8 or 0.35, grosse and 0.9 or 1.1 + suite * 0.06)
-	if grosse then
-		local f = bande(raton, "+" .. valeur, 34, UDim2.fromScale(0.5, 0.6), CENTRE, H.JAUNE)
-		animer(f, 0.8, { Position = UDim2.fromScale(0.5, 0.54) })
-		fondre(f, 0.8, 1)
-		task.wait(0.8)
-		f:Destroy()
-	end
+-- Un objet pris : un froissement, et son nom avec ce qu'il vaut, en petit. Rien ne vole, rien ne tinte.
+function EFFETS.piece(valeur, nom)
+	bond(dessinPoche, 1.12)
+	UI.son(CONFIG.Effets.froisse, 0.5, 0.94 + math.random() * 0.12)
+	local f = bande(raton, (nom or "") .. "  +" .. valeur, 20, UDim2.fromScale(0.5, 0.62), CENTRE)
+	animer(f, 1.1, { Position = UDim2.fromScale(0.5, 0.6) })
+	fondre(f, 0.6, 1)
+	task.wait(1.2)
+	f:Destroy()
 end
 
--- L'œil au trésor (outil offert par un rang) : une flèche vers la grosse pièce la plus proche.
+-- L'œil au trésor (outil offert par un rang) : une flèche vers la montre ou le coffret le plus proche.
 local function tresor(h)
 	local mieux, loin = nil, math.huge
 	for _, o in joueur:GetAttribute("Outil") == "outil_oeil" and game:GetService("CollectionService"):GetTagged("Butin") or {} do
@@ -355,7 +344,7 @@ end
 
 -- Le danger ne s'écrit pas : les bords, le cœur, le souffle et la caméra le disent (script Client).
 
--- Une grosse pièce, à travers les murs : celle que montre un plan trouvé dans un tiroir.
+-- Un objet précieux, à travers les murs : celle que montre un plan trouvé dans un tiroir.
 local prix = {}
 local function montrerPrix(objet, duree)
 	if prix[objet] or not objet:IsA("BasePart") then
@@ -796,7 +785,7 @@ do
 		local perdu = joueur:GetAttribute("Perdu") or 0
 		local laisse = cadre(droite, { Position = UDim2.fromOffset(80, 258), Size = UDim2.fromOffset(360, 44), BackgroundColor3 = P.NOIR, BackgroundTransparency = 0.45 }) -- toujours la même ligne, à la même place
 		arrondir(laisse, 8, 0)
-		local dit = perdu > 0 and perdu .. " pièces laissées au sol" or "Tes poches étaient vides"
+		local dit = perdu > 0 and perdu .. " de butin laissés au sol" or "Tes poches étaient vides"
 		UI.graver(UI.texte(laisse, dit, UDim2.new(1, -20, 0, 26), UDim2.fromOffset(perdu > 0 and 28 or 10, 9), 22), 1.6)
 		if perdu > 0 then
 			UI.icone(laisse, "piece", 30, UDim2.new(0.5, -#dit * 5 - 4, 0.5, 0))

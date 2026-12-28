@@ -2338,7 +2338,7 @@ local function preparerTiroirs(maison, rng)
 			elseif proche then
 				effetClient:FireClient(joueur, "reperage", { proche })
 				Economie.quete(joueur, "tiroir", 1)
-				alerte({ joueur }, "Un plan ! La grosse pièce la plus proche se voit à travers les murs", OCRE, 2.5)
+				alerte({ joueur }, "Un plan ! L'objet précieux le plus proche se voit à travers les murs", OCRE, 2.5)
 			else
 				gagner(joueur, CONFIG.PiecesTiroir, "tiroir")
 				alerte({ joueur }, "+" .. CONFIG.PiecesTiroir .. " pièces au fond du tiroir", OCRE, 1.5)
@@ -3847,7 +3847,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	ambiance(maison)
 
-	-- Les pièces : autour de repères semés dans chaque pièce, dans les couloirs, à l'étage, à la cave et dehors.
+	-- Les objets à prendre : autour de repères semés dans chaque pièce, dans les couloirs, à l'étage, à la cave et dehors.
 	local lieux = table.clone(maison.dehors)
 	maison.passages = {} -- les deux bouts de l'escalier, en bas et en haut
 	for _, z in { 0, -25 } do
@@ -3872,7 +3872,7 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	Partie.semer(lieux, CONFIG.Objets[math.clamp(#bande, 1, #CONFIG.Objets)] + manche.diff.objets, rng, manche.apparitionProprio.Position)
 	for _, j in joueurs do
-		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", ramasse le plus de pièces possible." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""), roulette)
+		effetClient:FireClient(j, "role", CONFIG.Lieux[manche.lieu].nom, (maison.plan and CONFIG.Plans[maison.plan].nom:gsub("^%l", string.upper) .. ", " or "") .. manche.diff.nom:lower() .. ". Tiens " .. manche.diff.duree // 60 .. " min" .. (manche.diff.duree % 60 > 0 and " " .. manche.diff.duree % 60 or "") .. ", vole ce que tu peux." .. (type(proprio) == "table" and " Chasseur niveau " .. proprio:GetAttribute("Niveau") .. "." or ""), roulette)
 	end
 	preparerTiroirs(maison, rng)
 
@@ -4056,7 +4056,7 @@ local function jouerManche(joueurs, rng, maison)
 				titre = vide and "Vivant, mais les poches vides" or tenu and "Tu as tenu" or j == proprio and (gagne and "La nuit est à toi" or "Ils t'ont échappé") or not intrusGagnent and reste > 0 and "Pris à " .. reste .. " s de la fin" or "Les autres sont sortis sans toi",
 				gagne = gagne,
 				camp = (tenu or j == proprio and intrusGagnent) and "raton" or "cerf",
-				butin = j ~= proprio and #bande > 1 and "Pièces : " .. argent .. ", dont " .. (parts[j] or 0) .. " à toi" or "Pièces : " .. argent,
+				butin = j ~= proprio and #bande > 1 and "Butin : " .. argent .. ", dont " .. (parts[j] or 0) .. " à toi" or "Butin : " .. argent,
 				gains = gains, surnom = moi,
 				voleurs = intrusGagnent, chasseur = proprio and type(proprio) ~= "table" and proprio.DisplayName or Partie.chasseur().nom, qui = select(2, Partie.chasseur()), fete = false,
 				vip = etat[j] ~= nil and etat[j].passes.vip == true,

@@ -2603,7 +2603,7 @@ function UI.expression(c, t, dt)
 	end
 	c.voyait = c.menace ~= nil
 	if poche >= (c.pocheVue or poche) + CONFIG.Pieces.grosse then
-		c.ravi = t + 1.4 -- il vient d'empocher une grosse pièce
+		c.ravi = t + 1.4 -- il vient d'empocher une montre ou un coffret
 	end
 	c.pocheVue = poche
 	local peur, v = c.peur or 0, c.v or 0
