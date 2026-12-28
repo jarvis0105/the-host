@@ -8,8 +8,8 @@ const im=(n,s="")=>`<img class=p src="${D}${n}.png" style="${s}">`,VB="<div clas
 await page(1024,1024,ROUGE(38)+im("icone")+`<div class=a style="inset:0;background:radial-gradient(circle at 50% 45%,transparent 55%,#0004 80%,#000a 100%)"></div>`,"icone.png");
 // Le titre : la première ligne claire, la seconde rouge, sous le crâne.
 const titre=(n,k)=>`<div class=a style="left:0;right:0;text-align:center;line-height:1;bottom:${40*k}px;filter:drop-shadow(0 ${6*k}px 0 #14060a) drop-shadow(0 0 ${18*k}px #000c)"><div style="font-size:${150*k}px;letter-spacing:.02em">${NOMS[n][0]}</div><div style="font-size:${150*k}px;letter-spacing:.02em;color:#d8372b;margin-top:${4*k}px">${NOMS[n][1]}</div></div>`;
-for(const n in NOMS)await page(1200,1200,`<img src="${D}logo.png" style="left:110px;top:-20px;width:980px">`+titre(n,1.42),`logo-${n}.png`,true);
-for(const n in NOMS)await page(1920,1080,im("page1")+VB+titre(n,1),`miniature-1-${n}.jpg`);
+for(const n in NOMS)await page(1200,1200,`<img src="${D}logo.png" style="left:60px;top:-60px;width:1080px">`+titre(n,1.42),`logo-${n}.png`,true);
+for(const n in NOMS)await page(1920,1080,im("page1")+VB+titre(n,1.25),`miniature-1-${n}.jpg`);
 await page(1920,1080,im("page1"),"miniature-1-sans-titre.jpg");
 for(const[l,a,c,d]of[["","EVERY 30 SECONDS,<br><em>IT SEES YOU</em>","ONE TOUCH <em>IS ENOUGH</em>","ONE OF YOU <em>BECOMES THIS</em>"],["-fr","TOUTES LES 30 SECONDES,<br><em>IL TE VOIT</em>","UN CONTACT <em>SUFFIT</em>","L'UN DE VOUS <em>DEVIENT ÇA</em>"]]){
  await page(1920,1080,im("page2")+VB+`<h1 style="bottom:56px;font-size:118px">${a}</h1>`,`miniature-2${l}.jpg`);

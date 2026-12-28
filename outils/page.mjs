@@ -8,10 +8,10 @@ const NOIR=[[.03,.03,.045],[.004,.004,.008]];
 // L'icône : elle se voit en tout petit, donc deux têtes et rien d'autre.
 scene("icone",[yeux(acteur(5,[.5,0,-1.2,vers(.5,-1.2,0,9)],{Machoire:27,Waist:[-46,0,-3],Neck:[44,0,7],LeftShoulder:[60,0,-46],LeftElbow:[60],RightShoulder:[60,0,46],RightElbow:[60]})),
  acteur(1,[-1.05,.35,3.1,vers(-1.05,3.1,-.3,9)],{Visage:"Effroi",Waist:[4],Neck:[2,-10,-6],LeftShoulder:[30,0,-10],RightShoulder:[30,0,10]})],
- {taille:[1024,1024],vide:true,oeil:[0,5.3,9.6],vise:[0,5.95,0],focale:68,ambiante:.02,fond:.25,ciel:NOIR,lampes:[[[-4,7,7.5],300,[1,.7,.45],.5],[[5,10,-5],1300,[1,.14,.07],.7],[[-6,10,-5],900,[.5,.64,1],.7],[[2.6,4.4,5.4],110,[1,.32,.16],.4]]});
+ {taille:[1024,1024],vide:true,oeil:[0,5.3,9.6],vise:[0,5.95,0],focale:72,ambiante:.02,fond:.25,ciel:NOIR,lampes:[[[-4,7,7.5],300,[1,.7,.45],.5],[[5,10,-5],1300,[1,.14,.07],.7],[[-6,10,-5],900,[.5,.64,1],.7],[[2.6,4.4,5.4],110,[1,.32,.16],.4]]});
 // Le logo : la tête du cerf seule.
 scene("logo",[yeux(acteur(5,[0,0,0,180],{Machoire:12,Neck:[4]}).filter(x=>/cerf\/(Head|Machoire|Oreille)/.test(x.g||"")||x.n==="Eyes"))],
- {taille:[1024,1024],vide:true,oeil:[0,7.4,16],vise:[0,7.9,0],focale:110,ambiante:.05,fond:.25,ciel:NOIR,expo:1.3,lampes:[[[-5,10,9],600,[1,.8,.6],.6],[[6,10,-4],700,[1,.16,.08],.7],[[-6,9,-4],600,[.5,.64,1],.7]]});
+ {taille:[1024,1024],vide:true,oeil:[0,7.4,16],vise:[0,8.35,0],focale:96,ambiante:.05,fond:.25,ciel:NOIR,expo:1.3,lampes:[[[-5,10,9],600,[1,.8,.6],.6],[[6,10,-4],700,[1,.16,.08],.7],[[-6,9,-4],600,[.5,.64,1],.7]]});
 // 1. La poursuite, dans l'allée d'honneur.
 {const f=(k,x,z,s,p)=>acteur(k,[x,1,z,vers(x,z,14,-24.5)],court(s,p));
 scene("page1",[f(1,27.5,-27.2,1,{Visage:"Peur"}),f(3,30.5,-21.4,-1,{Visage:"Effroi"}),
