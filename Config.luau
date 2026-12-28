@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "107 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "108 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -62,14 +62,14 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(13, 16, 24), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(238, 242, 255), brume = { 28, 190, Color3.fromRGB(13, 17, 25) } },
 		backrooms = { ambiante = Color3.fromRGB(17, 17, 13), contraste = 0.23, saturation = -0.2, teinte = Color3.fromRGB(250, 250, 232), brume = { 16, 104, Color3.fromRGB(12, 12, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(28, 26, 27), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 244, 228), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
-		bibliotheque = { ambiante = Color3.fromRGB(30, 28, 29), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 230), brume = { 30, 160, Color3.fromRGB(9, 9, 10) } },
+		sejour = { ambiante = Color3.fromRGB(34, 31, 32), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 244, 228), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
+		bibliotheque = { ambiante = Color3.fromRGB(36, 33, 34), contraste = 0.23, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 230), brume = { 30, 160, Color3.fromRGB(9, 9, 10) } },
 		reception = { ambiante = Color3.fromRGB(17, 16, 18), contraste = 0.24, saturation = -0.1, teinte = Color3.fromRGB(255, 243, 226), brume = { 36, 190, Color3.fromRGB(9, 8, 8) } },
 		nef = { ambiante = Color3.fromRGB(12, 16, 25), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(236, 242, 255), brume = { 22, 165, Color3.fromRGB(19, 24, 35) } },
 		colonnes = { ambiante = Color3.fromRGB(21, 20, 23), contraste = 0.25, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 22, 140, Color3.fromRGB(10, 10, 13) } },
 		cloitre = { ambiante = Color3.fromRGB(13, 18, 29), contraste = 0.23, saturation = -0.14, teinte = Color3.fromRGB(230, 238, 255), brume = { 22, 170, Color3.fromRGB(18, 25, 38) } },
 		bassins = { ambiante = Color3.fromRGB(23, 28, 28), contraste = 0.22, saturation = -0.2, teinte = Color3.fromRGB(240, 250, 250), brume = { 14, 104, Color3.fromRGB(13, 20, 20) } },
-		hotel = { ambiante = Color3.fromRGB(30, 26, 22), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
+		hotel = { ambiante = Color3.fromRGB(36, 31, 27), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -112,6 +112,7 @@ local CONFIG = {
 		bassins = { vive = 2, une = 1, reste = 0.05, force = 0.62, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 0.9, portee = 0.95 },
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
+	Relief = "admins", -- relief et brillance (SurfaceAppearance) des sols, des murs et des portes sculptés : "admins", true (tout le monde) ou false. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
 	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite ; les voleurs n'y laissent pas de traces
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
@@ -464,8 +465,21 @@ local CONFIG = {
 }
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
+CONFIG.RELIEFS = {}
+for _, nom in { "enduit", "linteau", "sol", "porte", "papier_bleu", "papier_bleu_linteau", "enduit_creme", "enduit_creme_linteau", "mur_gris", "mur_gris_linteau", "mur_blond", "mur_blond_linteau", "mur_damas", "mur_damas_linteau", "sol_damier", "sol_dalles", "sol_noir" } do
+	CONFIG.RELIEFS[nom] = true
+end
 function CONFIG.aplatir(p) -- un modèle à relief devient un modèle à simple image de couleur (ReliefPBR). Lire `ColorMap` est interdit aux scripts, pas `ColorMapContent`
 	local relief = not CONFIG.ReliefPBR and p:FindFirstChildOfClass("SurfaceAppearance")
+	if relief and CONFIG.Relief and CONFIG.RELIEFS[p.Name] then -- mis de côté pour le client (EFFETS.relief), qui le pose seulement s'il se charge
+		local RS = game:GetService("ReplicatedStorage")
+		local boite = RS:FindFirstChild("Reliefs") or Instance.new("Folder")
+		boite.Name, boite.Parent = "Reliefs", RS
+		local r = boite:FindFirstChild(p.Name) or relief:Clone()
+		r.Name, r.Parent = p.Name, boite
+		p:SetAttribute("Relief", p.Name)
+		p:AddTag("Relief")
+	end
 	local ok, image = pcall(function()
 		return relief and relief.ColorMapContent.Uri
 	end)
@@ -474,17 +488,17 @@ function CONFIG.aplatir(p) -- un modèle à relief devient un modèle à simple 
 		relief:Destroy()
 	end
 end
-CONFIG.Meubles3D = 83903114663793 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
-CONFIG.Props3D = 83817658601707 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
+CONFIG.Meubles3D = 110910005660269 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
+CONFIG.Props3D = 87484359831696 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Facades3D = 139212538136808 -- l'extérieur du manoir et du château : fenêtres, portique, portail, grille (modeles/facades/facades.glb, « facades » dans « Envoyer les modèles 3D »). À 0, les anciennes façades
-CONFIG.Chateau3D = 127868566249958 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
-CONFIG.Manoir3D = 80168495426619 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
+CONFIG.Chateau3D = 76848518643349 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
+CONFIG.Manoir3D = 111372927001565 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
-CONFIG.Signature3D = 121954979019382 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
+CONFIG.Signature3D = 112723579662692 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
-CONFIG.Decor3D = 94310816363976 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
+CONFIG.Decor3D = 125649884345660 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },
@@ -2189,6 +2203,9 @@ Porte|Door
 Toilettes du jardin|Outhouse
 Sous le lit|Under the bed
 Baignoire|Bathtub
+Placard|Cupboard
+Casier|Locker
+Rideau|Curtain
 JARDIN  >|GARDEN  >
 <  JARDIN|<  GARDEN
 JARDIN|GARDEN

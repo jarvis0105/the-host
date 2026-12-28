@@ -2961,7 +2961,7 @@ task.spawn(function()
 	solPas.RespectCanCollide = true
 	function sens.fouler(c, v)
 		local force = math.clamp((v - 9) / 13, 0, 1) -- la règle des pas de Roblox, plus bas : en marchant, on n'entend presque rien
-		if force <= 0 then
+		if force <= 0 and not (#etiquettes:GetTagged("Onde") > 0 and v > 3) then
 			return
 		end
 		solPas.FilterDescendantsInstances = { c.racine.Parent }
@@ -2970,7 +2970,19 @@ task.spawn(function()
 		if meteo == "neige" and nom == "herbe" then
 			nom = "neige"
 		end
+		for _, e in etiquettes:GetTagged("Onde") do -- les pieds dans l'eau : ça clapote, même en marchant
+			local q = e.CFrame:PointToObjectSpace(c.racine.Position)
+			if math.abs(q.X) < e.Size.X / 2 and math.abs(q.Z) < e.Size.Z / 2 and q.Y > -1 and q.Y < 6 then
+				nom, force = "eau", math.max(force, 0.45)
+			end
+		end
 		pas(c, nom, c.joueur == joueur and force * 0.7 or force)
+		if nom == "bois" and c.joueur == joueur and lieu == "manoir" and math.random() < 0.05 then -- le parquet craque sous ses propres pas : lui seul l'entend, le chasseur a ses lattes
+			local s = boucle(9125563842, c.racine)
+			s.Looped, s.Volume, s.PlaybackSpeed = false, 0.1, 0.8 + math.random() * 0.3
+			s:Play()
+			game:GetService("Debris"):AddItem(s, 3)
+		end
 		if r and meteo == "pluie" and (c.joueur ~= joueur or not sens.couvert) and (nom == "herbe" or r.Instance.Name == "Rue" or r.Instance.Name == "Trottoir") then
 			pas(c, "eau", force * 0.6)
 			if UI.details then
@@ -3380,6 +3392,10 @@ task.spawn(function()
 	local function echo(oeil, plafond, sol)
 		local R = Enum.ReverbType
 		if lieu == "backrooms" then
+			local partie = ReplicatedStorage:FindFirstChild("PartieEnCours")
+			if partie and partie:GetAttribute("Plan") == "bassins" then -- du carrelage et de l'eau partout : tout résonne
+				return R.StoneCorridor
+			end
 			return R.CarpettedHallway
 		elseif not plafond then
 			return R.Plain
@@ -3603,6 +3619,63 @@ do
 				end
 			end
 		end
+	end)
+end
+
+-- L'eau des piscines : deux couches d'ondulations qui glissent l'une sur l'autre. Et le relief des murs, des sols et des portes, posé seulement s'il se charge vraiment.
+do
+	local etiquettes = game:GetService("CollectionService")
+	RunService.RenderStepped:Connect(function()
+		local t = os.clock()
+		for _, e in UI.details and enPartie() and etiquettes:GetTagged("Onde") or {} do
+			local a, b = e:FindFirstChild("Onde1"), e:FindFirstChild("Onde2")
+			if a and b then
+				a.OffsetStudsU, a.OffsetStudsV = (t * 0.42) % 13, math.sin(t * 0.31) * 1.6
+				b.OffsetStudsU, b.OffsetStudsV = math.sin(t * 0.23) * 2.1, (-t * 0.3) % 21
+			end
+		end
+	end)
+	task.spawn(function()
+		local qui = CONFIG.Relief
+		if not qui or not UI.details or qui == "admins" and not table.find(CONFIG.Admins, joueur.Name) then
+			return
+		end
+		local boite = ReplicatedStorage:WaitForChild("Reliefs", 90)
+		task.wait(6)
+		local bons, n = {}, 0
+		for _, r in boite and boite:GetChildren() or {} do
+			local bien, mal = 0, 0
+			local ok = pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync({ r }, function(_, etat)
+					if etat == Enum.AssetFetchStatus.Success then
+						bien += 1
+					else
+						mal += 1
+					end
+				end)
+			end)
+			if ok and bien > 0 and mal == 0 then
+				bons[r.Name], n = r, n + 1
+			end
+		end
+		if boite then
+			warn("Relief : " .. n .. " matières sur " .. #boite:GetChildren())
+		end
+		local function poser(p)
+			local r = bons[p:GetAttribute("Relief") or ""]
+			if r and p:IsDescendantOf(workspace) and not p:FindFirstChildOfClass("SurfaceAppearance") then
+				r:Clone().Parent = p
+			end
+		end
+		for k, p in etiquettes:GetTagged("Relief") do
+			poser(p)
+			if k % 60 == 0 then
+				task.wait()
+			end
+		end
+		etiquettes:GetInstanceAddedSignal("Relief"):Connect(function(p)
+			task.defer(poser, p)
+		end)
 	end)
 end
 

@@ -81,7 +81,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *En jeu* : corps bâti par `survivants` (fin de `Hub.luau`), matière et poignets posés par `C.combiner` (`Catalogue.luau`). Roblox n'autorise pas encore à poser des cartes PBR par numéro en partie : le jeu recopie la matière d'un petit modèle importé (dossier `Matieres`). Si l'import n'a gardé que la couleur, le jeu s'en sert.
 - *Boutique* : Vert mousse, Bordeaux, Bleu nuit à bandes, Ocre, Blanc sale, Cuir sombre ; le noir est offert. Les copains de l'ordinateur ont trois teintes jamais vendues.
 
-**Relief des modèles coupé** (`ReliefPBR = false` dans `Config.luau`) : Roblox a une panne sur les textures à relief (« Failed to load SurfaceAppearance »). Seule l'image de couleur sert. À remettre à `true` quand l'avertissement aura disparu.
+**Relief des modèles** (`ReliefPBR = false`, `Relief` dans `Config.luau`) : depuis une panne de Roblox, seule l'image de couleur sert. Les murs, sols et portes ont en plus un relief que le joueur ne reçoit que si Roblox arrive à le charger ; pour l'instant, seulement sur les comptes administrateurs (`"admins"`). `true` : pour tous.
 
 **Meubles sculptés** (manoir, [images](apercus/manoir-38.jpg)) : quatorze meubles et surfaces dans `modeles/meubles/meubles.glb`, faits par `outils/meubles`. Pour les renvoyer : la même action que les modèles, avec « meubles », puis recopier le numéro dans `Meubles3D` (`Config.luau`). À 0, ou s'ils ne chargent pas, les cubes restent.
 
@@ -107,7 +107,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Teintes** (version 107) : bordeaux, ambre, bois sombre, pierre humide ; rien de vif. Les lots « meubles », « manoir », « chateau », « decor » et « signature » passent par `outils/meubles/patine.py` avant l'envoi ; ce qui n'est pas une image est éteint au départ de la partie par `LIEUX.patiner` (`Partie.luau`), les Backrooms par `NIVEAUX` (`Salon.luau`).
 
-**Jamais loin d'un abri** : après la construction, `combler` (`Hub.luau`) ajoute trois armoires (quatre casiers aux Backrooms) là où il n'y avait aucune cachette à moins de 30 studs.
+**Jamais loin d'un abri** : après la construction, `combler` (`Hub.luau`) ajoute trois armoires (quatre aux Backrooms) là où il n'y avait aucune cachette à moins de 30 studs.
 
 **Façades et rue** ([images](apercus/facades-103.jpg), version 103) : le manoir en brique sombre, portique à fronton et grille de fer sur un chemin de terre ; le château en moellons, portail d'ogive, contreforts et braseros sur des pavés. Posées par `LIEUX.parvis` (`Partie.luau`) ; lot `outils/meubles/facades.py`, envoi « facades », numéro dans `Facades3D`. À 0, les anciennes façades.
 
@@ -121,7 +121,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 | Cloître | Tourner : une galerie sombre autour d'un jardin éclairé par la lune |
 | Colonnes | S'abriter : colonnes éclairées par le pied, un trône entre quatre feux, des tombeaux |
 | Bureaux | Chercher : postes dos à dos, néons de teintes différentes, une lettre aux carrefours |
-| Piscines | Surveiller ses pas : l'eau ralentit (16 %) mais efface les traces |
+| Piscines | Surveiller ses pas : l'eau ralentit (16 %), clapote, mais efface les traces |
 | Hôtel | Fouiller : portes numérotées, comptoir, chambres à deux issues |
 
 - *Lumière* : au plafond, une lampe sur deux est morte (`Lampes`) ; ce qui éclaire est posé quelque part (`S.lumiere`, `S.projeter`, jamais éteint par le tri). Brume et pénombre par architecture : `Ambiances`.

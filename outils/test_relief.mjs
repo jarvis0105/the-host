@@ -12,5 +12,14 @@ end
 local image, reste = essai("rbxassetid://42")
 assert(image == "rbxassetid://42" and not reste, "la couleur se perd")
 local _, garde = essai("")
-assert(garde, "relief retiré sans rien pour le remplacer")`,M.scr);
+assert(garde, "relief retiré sans rien pour le remplacer")
+-- les murs, sols et portes : leur relief est mis de côté, étiqueté, et suit les copies de la pièce
+local p, s = Instance.new("MeshPart"), Instance.new("SurfaceAppearance")
+p.Name = "mur_gris"
+fixe(s, "ColorMapContent", { Uri = "rbxassetid://43" })
+s.Parent = p
+C.aplatir(p)
+local boite = game:GetService("ReplicatedStorage"):FindFirstChild("Reliefs")
+assert(p.TextureID == "rbxassetid://43" and not p:FindFirstChildOfClass("SurfaceAppearance"), "la couleur seule doit rester sur la pièce")
+assert(boite and boite:FindFirstChild("mur_gris") and p:GetAttribute("Relief") == "mur_gris" and p:HasTag("Relief"), "relief pas mis de côté")`,M.scr);
 for(const k of S.fautes.keys())console.log("RATE",k);console.log(S.fautes.size?"RATE":"TOUT BON : relief");process.exit(S.fautes.size?1:0)

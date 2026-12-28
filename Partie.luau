@@ -232,6 +232,9 @@ function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujou
 			vues[l.lumiere] = meurt
 			l.lumiere.Brightness *= meurt and r.reste or r.force
 			l.lumiere.Range *= meurt and 0.8 or r.portee
+			if r.vive and not meurt then -- d'un quartier à l'autre, plus clair ou presque noir : on se repère à ça
+				l.lumiere.Brightness *= 1 + math.clamp(math.noise(l.part.Position.X / 46 + 3.3, l.part.Position.Z / 46 + 7.7) * 1.5, -0.45, 0.45)
+			end
 		end
 		if meurt and l.part.Material == Enum.Material.Neon then -- la dalle s'éteint avec elle
 			l.teinte = l.part.Color:Lerp(Color3.new(), 0.86)
@@ -2080,7 +2083,7 @@ return function(o)
 				end
 				if P.plans.sculpte("banc_eglise") then
 					o.signature(maison, o, {
-						poser = P.plans.poser, degage = degage, TAILLES = TAILLES,
+						poser = P.plans.poser, cachette = P.plans.cachette, degage = degage, TAILLES = TAILLES,
 						placer = function(nom, cf, echelle)
 							return placer(maison, o, P.plans.poser, nom, cf, echelle)
 						end,

@@ -2167,6 +2167,16 @@ return function(o)
 			end
 		end
 	end
+	-- L'allure d'une cachette aux Backrooms : une armoire à l'hôtel, un placard aux bureaux, un rideau de douche aux piscines ; un casier de temps en temps, jamais en rang.
+	function S.cachette(plan, q)
+		local k = math.floor(math.abs(q.X) * 3 + math.abs(q.Z) * 7) % 8
+		if plan == "hotel" then
+			return "armoire"
+		elseif plan == "bassins" and q.Y > 0 then
+			return k == 0 and "casier" or "rideau_bain"
+		end
+		return k == 0 and "casier" or "placard"
+	end
 	function S.sculpte(nom)
 		return PROPS[nom]
 	end
@@ -2376,7 +2386,7 @@ return function(o)
 	}
 	local CAVES = {
 		manoir = { mur = { C(104, 82, 66), M.Cobblestone }, sol = { C(66, 50, 40), M.Pebble }, objets = { -- la cave à vin
-			{ "casier_vin", -17.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 8.4, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 27.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 9.4, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "casier_vin", 16.2, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "casier_vin", 23, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "tonneau", 29, 19.4, 40, 1, V(2.8, 3.6, 2.8) },
+			{ "casier_vin", -17.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 27.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 9.4, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "tonneau", 23, 19.6, 80, 1, V(2.8, 3.6, 2.8) }, { "tonneau", 29, 19.4, 40, 1, V(2.8, 3.6, 2.8) },
 			{ "tonneau", -21.6, -3, 20, 1.05, nil }, { "tonneau", 0.8, 18.8, 70, 1.05, nil }, { "tonneau", -2.8, 19.6, 0, 1, nil }, { "tonneau", 1, 14.8, 140, 0.95, V(2.8, 3.6, 2.8) }, { "tonneau", 20, -26.4, 30, 1, V(2.8, 3.6, 2.8) }, { "tonneau", 20.4, -22.8, 200, 0.9, V(2.6, 3.4, 2.6) }, { "tas_buches", -11, 19, 0, 0.8, V(5.2, 3, 4) },
 		} },
 		chateau = { mur = { C(74, 74, 84), M.Slate }, sol = { C(56, 55, 62), M.Cobblestone }, vide = true, objets = { -- la crypte
@@ -2581,13 +2591,23 @@ return function(o)
 		if c.eau then -- on y patauge jusqu'aux genoux ; l'eau éclaire les murs
 			for _, r in { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } do
 				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(34, 66, 68), M.Glass)
-				eau.Transparency, eau.Reflectance = 0.28, 0.2
+				eau.Transparency, eau.Reflectance = 0.22, 0.2
+				S.onder(eau)
 				boite(V(r[1], 0.12, r[2]), V(r[3], -0.62 - r[1] * 0.0004, r[4]), c.mur[1], M.CeramicTiles) -- le plafond, carrelé lui aussi
 			end
 			for _, l in { V(-14, 0, 6), V(18, 0, 6), V(0, 0, -26), V(0, 0, -52), V(18, 0, -22) } do
 				local fond = boite(V(1.6, 0.1, 1.6), l + V(0, sous + 0.08, 0), C(120, 172, 164), M.Neon)
 				lampe(fond, 20, 0.7, C(104, 168, 162))
 			end
+		end
+	end
+	function S.onder(eau) -- deux couches d'ondulations, de tailles différentes ; le client les fait glisser l'une sur l'autre (étiquette Onde)
+		local image = PROPS.onde and PROPS.onde[1].TextureID or ""
+		eau:AddTag("Onde")
+		for k, q in image ~= "" and { { 13, 0.55 }, { 21, 0.68 } } or {} do
+			local t = Instance.new("Texture")
+			t.Name, t.Texture, t.Face, t.Transparency, t.ZIndex = "Onde" .. k, image, Enum.NormalId.Top, q[2], k
+			t.StudsPerTileU, t.StudsPerTileV, t.Color3, t.Parent = q[1], q[1], C(150, 196, 190), eau
 		end
 	end
 	function S.sculpter(maison, id) -- après les textures, avant les meubles du manoir
@@ -2620,7 +2640,7 @@ return function(o)
 			end
 		end
 		for _, p in id ~= "manoir" and d:GetChildren() or {} do
-			local nom = id == "backrooms" and "casier" or "armoire"
+			local nom = id == "backrooms" and p.Name == "Armoire" and S.cachette(maison.plan, p.Position) or "armoire"
 			if p.Name == "Armoire" and p.Size.Y > 8 and p.Transparency < 1 and (PROPS[nom] or PIECES3D[nom]) then
 				rhabiller(p, nom, d)
 			end
@@ -2844,24 +2864,24 @@ return function(o)
 	-- Une fois la maison à sa vraie taille : chaque pièce s'habille mur par mur, selon ce qu'elle est. De grands meubles alignés, centrés entre deux portes ; rien de travers, rien de petit, rien au milieu. Ni tiroir ni cachette ici : un meuble qui en a l'air et qui n'en est pas tromperait le joueur.
 	-- FORMES : largeur, profondeur, hauteur, écart avec le suivant. Une « suite » répète le même objet ; un « trio » encadre celui du milieu.
 	local OUVERTURES = { Porte = true, Cadre = true, Vitre = true, Croisee = true, Rideau = true, Poutre = true }
-	local FORMES = { bibliotheque = V(6.15, 2.3, 9.4), plan_travail = V(7, 3.4, 5), lavabo = V(5.2, 2.8, 4), casier_vin = V(6.8, 2.1, 7), fauteuil = V(4.6, 3.7, 4.8), gueridon = V(3.4, 2.3, 3.4), cheminee = V(8.6, 3.7, 12), candelabre = V(4, 1.5, 6.3), hub_horloge = V(3.6, 1.9, 9),
+	local FORMES = { bibliotheque = V(6.15, 2.3, 9.4), plan_travail = V(7, 3.4, 5), lavabo = V(5.2, 2.8, 4), casier_vin = V(6.8, 2.1, 7), buffet = V(7.4, 2.6, 6.3), fauteuil = V(4.6, 3.7, 4.8), gueridon = V(3.4, 2.3, 3.4), cheminee = V(8.6, 3.7, 12), candelabre = V(4, 1.5, 6.3), hub_horloge = V(3.6, 1.9, 9),
 		ossuaire = V(6.05, 2, 9), gisant = V(11.5, 3.8, 4), ratelier = V(7, 1.6, 8.7), armure = V(4.6, 2.9, 6.9), siege = V(4.6, 3.3, 8.6), hub_banniere = V(5.4, 0.6, 11.4), tonneau = V(3.4, 3, 3.7) }
-	local PAR_MAISON = { armure = 8, fauteuil = 12, bibliotheque = 24, cheminee = 3, ossuaire = 14, hub_horloge = 6, siege = 10 } -- les plus lourds à afficher : un téléphone doit suivre
+	local PAR_MAISON = { armure = 8, fauteuil = 12, bibliotheque = 10, casier_vin = 3, buffet = 4, cheminee = 3, ossuaire = 14, hub_horloge = 6, siege = 10 } -- les plus lourds à afficher : un téléphone doit suivre
 	local MURALES = {
 		manoir = {
 			bureau = { { "suite", "bibliotheque", 7 }, { "suite", "bibliotheque", 7 }, { "trio", "fauteuil", "gueridon" } },
 			chambre = { { "trio", "fauteuil", "gueridon" }, { "suite", "bibliotheque", 3 }, { "suite", "hub_horloge", 1 } },
-			repas = { { "trio", "candelabre", "cheminee" }, { "suite", "casier_vin", 5 }, { "suite", "hub_horloge", 1 } },
-			cuisine = { { "suite", "plan_travail", 6 }, { "suite", "casier_vin", 5 }, { "suite", "tonneau", 5 } },
+			repas = { { "trio", "candelabre", "cheminee" }, { "suite", "buffet", 2 }, { "suite", "hub_horloge", 1 } },
+			cuisine = { { "suite", "plan_travail", 6 }, { "suite", "casier_vin", 2 }, { "suite", "tonneau", 4 } },
 			bain = { { "suite", "lavabo", 6 }, { "suite", "lavabo", 5 } },
-			buanderie = { { "suite", "casier_vin", 6 }, { "suite", "tonneau", 6 } },
-			salon = { { "suite", "bibliotheque", 6 }, { "trio", "fauteuil", "gueridon" }, { "suite", "hub_horloge", 1 } },
+			buanderie = { { "suite", "lavabo", 3 }, { "suite", "tonneau", 5 } },
+			salon = { { "suite", "bibliotheque", 2 }, { "trio", "fauteuil", "gueridon" }, { "suite", "hub_horloge", 1 } },
 		},
 		chateau = {
 			bureau = { { "suite", "ossuaire", 7 }, { "suite", "ossuaire", 6 }, { "trio", "candelabre", "siege" } },
 			chambre = { { "trio", "hub_banniere", "siege" }, { "trio", "candelabre", "cheminee" }, { "suite", "hub_banniere", 5 } },
-			repas = { { "trio", "hub_banniere", "cheminee" }, { "suite", "hub_banniere", 6 }, { "suite", "casier_vin", 3 } },
-			cuisine = { { "suite", "casier_vin", 6 }, { "trio", "tonneau", "cheminee" }, { "suite", "tonneau", 6 } },
+			repas = { { "trio", "hub_banniere", "cheminee" }, { "suite", "hub_banniere", 6 }, { "trio", "candelabre", "siege" } },
+			cuisine = { { "suite", "casier_vin", 2 }, { "trio", "tonneau", "cheminee" }, { "suite", "tonneau", 6 } },
 			bain = { { "suite", "gisant", 2 }, { "suite", "ossuaire", 6 }, { "suite", "candelabre", 6 } },
 			buanderie = { { "suite", "ratelier", 4 }, { "suite", "armure", 4 }, { "suite", "hub_banniere", 5 } },
 			salon = { { "trio", "hub_banniere", "siege" }, { "suite", "hub_banniere", 5 }, { "suite", "armure", 2 } },
@@ -2876,7 +2896,7 @@ return function(o)
 	local NIVEAUX = {
 		dedale = { mur = { C(150, 142, 104), M.Plaster }, sol = { C(96, 90, 66), M.Carpet }, plafond = { C(42, 41, 32), M.SmoothPlastic }, bas = { C(78, 68, 46), M.Wood }, papier = { "131310841128645", C(120, 112, 74), 5, 0.62 }, tapis = { "17612497253", C(62, 56, 38), 40, 0.6 } },
 		bassins = { mur = { C(126, 137, 132), M.CeramicTiles }, sol = { C(112, 121, 116), M.CeramicTiles }, plafond = { C(84, 94, 91), M.CeramicTiles }, bas = { C(52, 74, 73), M.CeramicTiles } },
-		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(62, 20, 23), M.Carpet }, plafond = { C(92, 84, 70), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(34, 9, 12), 7, 0.5 } },
+		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(80, 32, 33), M.Carpet }, plafond = { C(98, 88, 72), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(46, 17, 18), 7, 0.6 } },
 	}
 	function S.niveau(maison, o)
 		local d, plan, rng = maison.dossier, maison.plan, Random.new()
@@ -3102,7 +3122,8 @@ return function(o)
 				local x, z, l, p = (x1 + x2) / 2, (z1 + z2) / 2, x2 - x1, z2 - z1
 				b(V(l, 0.08, p), V(x, 1.05, z), FOND, false).CastShadow = false
 				local eau = b(V(l, 0.1, p), V(x, 1.62, z), EAU, false, "Eau")
-				eau.Transparency, eau.Reflectance, eau.CastShadow = 0.26, 0.24, false
+				eau.Transparency, eau.Reflectance, eau.CastShadow = 0.2, 0.22, false
+				S.onder(eau)
 				for _, s in { -1, 1 } do -- la margelle : on l'enjambe. Sa ligne d'eau, plus sombre
 					b(V(l + 4.8, 0.75, 2.4), V(x, 1.375, z + s * (p / 2 + 1.2)), BLANC, true)
 					b(V(2.4, 0.75, p), V(x + s * (l / 2 + 1.2), 1.375, z), BLANC, true)
@@ -3678,7 +3699,7 @@ return function(o)
 						end
 						local nb = mieux and (suite and math.min(motif[3], math.floor(mieux[2] / f.X)) or mieux[2] >= f.X + g.X * 2 and 3 or mieux[2] >= f.X and 1) or 0
 						local quoi = suite and motif[2] or motif[3]
-						if (poses[quoi] or 0) + (suite and nb or 1) > (PAR_MAISON[quoi] or 99) or not suite and (poses[motif[2]] or 0) + 2 > (PAR_MAISON[motif[2]] or 99) then
+						if (poses[quoi] or 0) + (suite and nb or 1) > (maison.plan == "bibliotheque" and quoi == "bibliotheque" and 24 or PAR_MAISON[quoi] or 99) or not suite and (poses[motif[2]] or 0) + 2 > (PAR_MAISON[motif[2]] or 99) then
 							nb = 0
 						end
 						if nb > 0 and (nb > 1 or not suite or motif[3] == 1 or f.X > 6) and total < 64 then

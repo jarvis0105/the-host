@@ -83,6 +83,14 @@ function UI.faiblir(tubes, forces, t) -- jamais un signal : ce sont toujours les
 		local l = p:FindFirstChildWhichIsA("Light")
 		forces[p] = forces[p] or l and l.Brightness
 		local allume = not UI.secousses or math.noise(t * 0.9, k * 7.3) > -0.12 and math.noise(t * 11, k * 3.1) > -0.32
+		if p:GetAttribute("Coupure") then -- au bout d'un couloir : coupé net, deux sursauts, puis plus rien une seconde
+			local c = (t + k * 5.7) % 13
+			allume = not UI.secousses or c > 1.6 or c > 0.25 and c < 0.4 or c > 0.6 and c < 0.7
+			local s = p:FindFirstChild("Bourdon")
+			if s then
+				s.Volume = allume and 0.4 or 0
+			end
+		end
 		p.LocalTransparencyModifier = allume and 0 or 0.75
 		if l and forces[p] then
 			l.Brightness = allume and forces[p] or forces[p] * 0.12
