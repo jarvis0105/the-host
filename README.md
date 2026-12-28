@@ -1,6 +1,6 @@
-# Don't Wake the Deer
+# The Host
 
-*Ancien nom : Trash Bandits, abandonné parce qu'un autre jeu Roblox le porte déjà. Le dépôt, le fichier de la place et les magasins de sauvegarde gardent les anciens noms.*
+*« L'hôte », nom choisi par le créateur le 28 décembre 2026. Anciens noms : Don't Wake the Deer, Trash Bandits. Le dépôt, le fichier de la place et les magasins de sauvegarde gardent les anciens noms.*
 
 Jeu Roblox d'horreur-comédie en multijoueur : **un chasseur monstrueux contre une bande de voleurs**. Le but des voleurs tient en une phrase : **tenir jusqu'à 0:00 dans la maison, en volant ce qu'on peut dans le décor**. Le chasseur, lui, doit les attraper tous avant. De un à cinq joueurs ; quand on est peu, l'ordinateur complète.
 

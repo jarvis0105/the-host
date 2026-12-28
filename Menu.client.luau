@@ -1629,7 +1629,7 @@ pages.classement = { "Top voleurs", function(p)
 end, "podium" }
 pages.credits = { "Crédits", function(p)
 	for k, d in {
-		{ "DON'T WAKE THE DEER", 46, P.AMBRE }, { "Idée et direction : Ryaan4980", 26, P.TEXTE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.TEXTE },
+		{ "THE HOST", 46, P.AMBRE }, { "Idée et direction : Ryaan4980", 26, P.TEXTE }, { "Code, décors et interface : fabriqués avec Claude", 26, P.TEXTE },
 		{ "Sons, musiques et animations : bibliothèque Roblox", 26, P.TEXTE }, { "Voix des chasseurs et des voleurs : synthèse vocale", 26, P.TEXTE }, { "La Créature : d'après « SCP-096 » de Dr Dan, SCP Foundation, licence CC BY-SA 3.0", 20, P.TEXTE }, { "Aucun cerf n'a été réveillé pendant le développement.", 20, P.AMBRE }, { "Le cerf, lui, n'a pas voulu répondre à nos questions.", 20, P.AMBRE },
 	} do
 		texte(p, d[1], UDim2.fromOffset(830, 52), UDim2.fromOffset(4, 30 + (k - 1) * 62), d[2], d[3], k > 1 and UI.CORPS or nil)
@@ -2062,7 +2062,7 @@ end
 
 local pause = cadre(hub, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(3, 3), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12, Visible = false })
 local centre = cadre(pause, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(1000, 560), BackgroundTransparency = 1 })
-local logo = UI.texte(centre, "Don't Wake the Deer", UDim2.fromOffset(560, 60), UDim2.fromOffset(60, 100), 46, P.TEXTE)
+local logo = UI.texte(centre, "The Host", UDim2.fromOffset(560, 60), UDim2.fromOffset(60, 100), 46, P.TEXTE)
 gauche(logo)
 local liste = carte(centre, UDim2.fromOffset(300, 400), UDim2.fromOffset(660, 104), nil, 16)
 local gens = cadre(liste, { Position = UDim2.fromOffset(0, 58), Size = UDim2.new(1, 0, 1, -58), BackgroundTransparency = 1 })
