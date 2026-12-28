@@ -2387,11 +2387,11 @@ return function(o)
 			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
 		} },
 		-- Les Backrooms ont un sous-sol par version ; sans entrée à leur nom, les bassins ci-dessus.
-		dedale = { mur = { C(190, 172, 112), M.Plaster }, sol = { C(128, 110, 66), M.Carpet }, plafond = { C(38, 35, 27), M.Plaster }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
+		dedale = { mur = { C(146, 138, 102), M.Plaster }, sol = { C(94, 88, 64), M.Carpet }, plafond = { C(38, 35, 27), M.Plaster }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
 			{ "classeur", -19, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -19, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 13.6, 0, 1, V(3.6, 3.4, 2) },
 			{ "classeur", 13, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 13, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 13.6, 0, 1, V(3.6, 3.4, 2) },
 		} },
-		hotel = { mur = { C(150, 112, 84), M.Plaster }, sol = { C(104, 16, 20), M.Carpet }, plafond = { C(168, 150, 124), M.Plaster }, vide = true, objets = { -- la consigne : des bagages que personne n'est venu reprendre, et de quoi attendre
+		hotel = { mur = { C(116, 100, 78), M.Plaster }, sol = { C(62, 20, 23), M.Carpet }, plafond = { C(92, 84, 70), M.Plaster }, vide = true, objets = { -- la consigne : des bagages que personne n'est venu reprendre, et de quoi attendre
 			{ "hub_malle", -18, 19.6, 180, 1, V(5.4, 2.4, 2.4) }, { "hub_malle", -11.6, 19.6, 180, 1, V(5.4, 2.4, 2.4) }, { "hub_malle", -5.2, 19.6, 180, 1, V(5.4, 2.4, 2.4) }, { "hub_malle", -21, 13, 90, 1, V(2.4, 2.4, 5.4) },
 			{ "canape", 18, 19.4, 180, 1, V(9.6, 4, 3.6) }, { "canape", 18, 7, 0, 1, V(9.6, 4, 3.6) }, { "fontaine", 29.6, 14, -90, 1, V(2, 6.8, 1.8) },
 		} },
@@ -2580,13 +2580,13 @@ return function(o)
 		end
 		if c.eau then -- on y patauge jusqu'aux genoux ; l'eau éclaire les murs
 			for _, r in { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } do
-				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(70, 176, 168), M.Glass)
-				eau.Transparency, eau.Reflectance = 0.42, 0.12
+				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(34, 66, 68), M.Glass)
+				eau.Transparency, eau.Reflectance = 0.28, 0.2
 				boite(V(r[1], 0.12, r[2]), V(r[3], -0.62 - r[1] * 0.0004, r[4]), c.mur[1], M.CeramicTiles) -- le plafond, carrelé lui aussi
 			end
 			for _, l in { V(-14, 0, 6), V(18, 0, 6), V(0, 0, -26), V(0, 0, -52), V(18, 0, -22) } do
-				local fond = boite(V(1.6, 0.1, 1.6), l + V(0, sous + 0.08, 0), C(150, 255, 240), M.Neon)
-				lampe(fond, 24, 1.5, C(110, 232, 220))
+				local fond = boite(V(1.6, 0.1, 1.6), l + V(0, sous + 0.08, 0), C(120, 172, 164), M.Neon)
+				lampe(fond, 20, 0.7, C(104, 168, 162))
 			end
 		end
 	end

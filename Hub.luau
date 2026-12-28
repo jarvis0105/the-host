@@ -3113,7 +3113,7 @@ function SIGNATURES.hotel(S, maison, o, rng)
 		if k % 2 == 0 then
 			local ou = CFrame.lookAlong(q[1] + le * 4 + V(0, 6.6, 0), -q[2])
 			S.poser("applique_bois", ou)
-			local p = S.lumiere(ou * CFrame.new(0, 0, 0.9), 14, 1.25, C(255, 176, 96), V(0.34, 0.5, 0.34))
+			local p = S.lumiere(ou * CFrame.new(0, 0, 0.9), 18, 1.6, C(255, 176, 96), V(0.34, 0.5, 0.34))
 			p.Name = "Applique"
 		end
 	end
@@ -3133,7 +3133,7 @@ function SIGNATURES.hotel(S, maison, o, rng)
 					if S.mettre("lit", ex, ez, cote) then
 						local c = S.cf(ex, ez, cote) * CFrame.new(4.7, 0, -3.8)
 						if S.mettre("chevet", c.X, c.Z, cote) then
-							S.lumiere(c * CFrame.new(0, 3.3, 0), 15, 1.15, C(255, 178, 104), V(0.6, 0.7, 0.6))
+							S.lumiere(c * CFrame.new(0, 3.3, 0), 21, 2, C(255, 178, 104), V(0.6, 0.7, 0.6))
 						end
 					elseif S.mettre("table", ex, ez) then
 						S.banquier(ex, 3, ez, 0)

@@ -69,7 +69,7 @@ local CONFIG = {
 		colonnes = { ambiante = Color3.fromRGB(21, 20, 23), contraste = 0.25, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 22, 140, Color3.fromRGB(10, 10, 13) } },
 		cloitre = { ambiante = Color3.fromRGB(13, 18, 29), contraste = 0.23, saturation = -0.14, teinte = Color3.fromRGB(230, 238, 255), brume = { 22, 170, Color3.fromRGB(18, 25, 38) } },
 		bassins = { ambiante = Color3.fromRGB(23, 28, 28), contraste = 0.22, saturation = -0.2, teinte = Color3.fromRGB(240, 250, 250), brume = { 14, 104, Color3.fromRGB(13, 20, 20) } },
-		hotel = { ambiante = Color3.fromRGB(21, 18, 16), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
+		hotel = { ambiante = Color3.fromRGB(30, 26, 22), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -475,7 +475,7 @@ function CONFIG.aplatir(p) -- un modèle à relief devient un modèle à simple 
 	end
 end
 CONFIG.Meubles3D = 83903114663793 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
-CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
+CONFIG.Props3D = 83817658601707 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Facades3D = 139212538136808 -- l'extérieur du manoir et du château : fenêtres, portique, portail, grille (modeles/facades/facades.glb, « facades » dans « Envoyer les modèles 3D »). À 0, les anciennes façades
 CONFIG.Chateau3D = 127868566249958 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
 CONFIG.Manoir3D = 80168495426619 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.

@@ -245,7 +245,7 @@ function LIEUX.patiner(maison)
 	local function eteindre(c)
 		local h, s, v = c:ToHSV()
 		if seuil > 0.4 and v > 0.6 then -- portes et cadres restés jaune clair
-			return Color3.fromHSV(h, s * 0.7, v * 0.62)
+			return Color3.fromHSV(h, s * 0.7, v * 0.45)
 		elseif s < seuil or v < 0.1 then
 			return c
 		elseif h < 0.035 or h > 0.92 then
