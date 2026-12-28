@@ -331,20 +331,16 @@ local CONFIG = {
 	PrimePremiere = 100, -- pièces, à la fin de la toute première partie où l'on en a ramassé
 	-- Le guide de la première visite (Menu) : `cible`, ce qu'on éclaire ; `ouvrir`, `fermer`, `marcher`, ce qu'il attend ; `voix`, sa réplique dans Dits.
 	Guide = {
-		{ voix = "t_bienvenue", titre = "Bienvenue", texte = "Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.", bouton = "Montre-moi" },
-		{ voix = "t_vote", cible = "vote", titre = "Choisis le lieu", texte = "Clique sur une photo pour voter. Le lieu le plus demandé gagne." },
-		{ voix = "t_bourse", cible = "bourse", titre = "Tes pièces", texte = "Tu en gagnes en tenant le plus longtemps possible, et en volant." },
-		{ voix = "t_role", cible = "role", titre = "Voleur ou chasseur ?", texte = "Un tirage désigne le chasseur. Ta chance est écrite ici ; un clic change ton rôle." },
-		{ voix = "t_quetes", cible = "quetes", titre = "Les tâches", texte = "Ouvre cette page.", bouton = "Ouvrir", ouvrir = "quetes" },
-		{ voix = "t_taches", cible = "page", titre = "Cinq tâches par jour", texte = "Dès qu'une est finie, viens l'encaisser ici." },
-		{ voix = "t_croix", cible = "croix", titre = "Fermer", texte = "Cette croix ferme la fenêtre. La touche M aussi.", bouton = "Fermer", fermer = true },
-		{ voix = "t_but", titre = "Dans la maison", texte = "Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher ne s'entend presque pas ; courir ({courir}), si." },
-		{ voix = "t_vision", titre = "Il te voit", texte = "Toutes les 30 secondes, il voit où vous étiez tous. Ne reste jamais en place." },
-		{ voix = "t_roue", marcher = true, titre = "La roue", texte = "Suis la lumière. Un tour gratuit par heure.", bouton = "Plus tard" },
-		{ voix = "t_pret", cible = "vote", titre = "Le départ", texte = "La partie part toute seule, à la fin du compte à rebours. Bonne nuit.", bouton = "Compris" },
+		{ voix = "t_bienvenue", bloc = "Préparation", titre = "Bienvenue", texte = "Une maison, un chasseur, et toute la nuit devant toi. Le tour du hall prend une minute.", bouton = "Commencer" },
+		{ voix = "t_vote", bloc = "Préparation", cible = "vote", titre = "Vote pour un lieu", texte = "Clique sur une photo. À la fin du compte à rebours, la partie part toute seule." },
+		{ voix = "t_quetes", bloc = "Préparation", cible = "quetes", titre = "Ouvre les tâches", texte = "Clique sur le bouton éclairé.", bouton = "Ouvrir", ouvrir = "quetes" },
+		{ voix = "t_taches", bloc = "Préparation", cible = "tache", titre = "Cinq tâches par jour", texte = "Finis-en une pendant tes parties, puis reviens ici prendre ses pièces." },
+		{ voix = "t_but", bloc = "Survie", titre = "Tiens jusqu'à 0:00", texte = "En marchant, on t'entend à peine ; en courant, de loin. S'il te touche, tu perds la moitié de ton butin. Tu ne te relèves qu'une fois.", touches = { { "courir", "Courir" }, { "saut", "Plonger" }, { "agir", "Se cacher" } } },
+		{ voix = "t_vision", bloc = "Survie", titre = "Ne reste pas en place", texte = "Toutes les 30 secondes, le chasseur voit où étaient tous les voleurs, même à travers les murs." },
+		{ voix = "t_bourse", bloc = "Récompenses", cible = "bourse", titre = "Tes pièces", texte = "Billets, montres, coffrets : ce que tu voles devient des pièces, et chaque seconde tenue aussi. Dépense-les à la boutique.", bouton = "Terminer" },
 	},
 	Touches = { -- { clavier, manette, téléphone }
-		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
+		frapper = { "clic", "R2", "bouton lancer" }, courir = { "Maj", "stick gauche enfoncé", "bouton courir" }, emote = { "Maintiens B", "Croix bas", "Le bouton danse" }, saut = { "Espace x2", "A x2", "Saut x2" }, agir = { "E", "X", "Toucher" }, tenir = { "maintiens E", "maintiens X", "garde le doigt dessus" },
 	},
 	-- La carrière. Rangs : la réputation, c'est le butin volé en tout, plus ce que rapporte chaque action (Reputation) ; `pieces` est versé en y arrivant.
 	Reputation = { victoire = 50, attrape = 40, intact = 25, relever = 25, liberation = 25 }, -- relever, liberation : l'ancienne cage ; les points gagnés avec elle restent
@@ -555,8 +551,8 @@ CONFIG.Dits = {
 	copain2_en = { id = 74879611917704, debut = { { 0.15, 3.07 }, { 3.82, 1.74 } }, vision = { { 6.15, 2.1 }, { 8.85, 1.9 } }, vu = { { 11.36, 0.97 }, { 12.93, 0.9 }, { 14.43, 0.75 } }, seme = { { 15.78, 2.29 }, { 18.67, 3.05 } }, pres = { { 22.32, 3.2 }, { 26.12, 1.32 } }, pris = { { 28.04, 1.48 } }, releve = { { 30.12, 1.22 }, { 31.94, 0.96 } }, fin = { { 33.5, 2.56 } }, craque = { { 36.66, 3.09 } }, air = { { 40.35, 1.61 } }, usee = { { 42.57, 3.09 } }, butin = { { 46.26, 1.26 }, { 48.11, 0.76 } }, calme = { { 49.48, 1.48 }, { 51.55, 1.48 }, { 53.63, 1.07 } } },
 	copain2_fr = { id = 91785944044089, debut = { { 0.15, 2.1 }, { 2.85, 1.14 } }, vision = { { 4.6, 1.74 }, { 6.94, 1.94 } }, vu = { { 9.47, 0.85 }, { 10.92, 0.68 } }, seme = { { 12.2, 1.91 }, { 14.71, 2.79 } }, pres = { { 18.1, 1.88 }, { 20.58, 1.07 } }, pris = { { 22.25, 0.9 }, { 23.74, 2.98 } }, releve = { { 27.32, 1.78 } }, fin = { { 29.71, 1.17 } }, craque = { { 31.48, 2.78 } }, air = { { 34.86, 1.21 } }, usee = { { 36.67, 2.27 } }, calme = { { 39.54, 1.32 }, { 41.46, 2.77 }, { 44.83, 1.12 } } },
 	creature_en = { id = 115131827739107, vision = { { 0.15, 4.4 }, { 5.15, 2.9 }, { 8.65, 2.32 } }, vu = { { 11.57, 3.32 }, { 15.48, 3.14 }, { 19.22, 3.16 } }, perdu = { { 22.98, 1.97 }, { 25.55, 2.9 }, { 29.06, 3.88 } }, rode = { { 33.53, 2.79 }, { 36.92, 2.72 }, { 40.25, 2.2 }, { 43.05, 2.21 }, { 45.85, 2.54 }, { 48.99, 2.7 } }, fin = { { 52.29, 4.65 } } },
-	guide_en = { id = 92530032150488, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 3.48 } }, t_bourse = { { 10.1, 4.29 } }, t_quetes = { { 14.99, 1.59 } }, t_taches = { { 17.18, 3.92 } }, t_boutique = { { 21.7, 3.2 } }, t_croix = { { 25.51, 2.69 } }, t_role = { { 28.79, 3.2 } }, t_but = { { 32.59, 4.43 } }, t_vision = { { 37.62, 4.52 } }, t_roue = { { 42.74, 2.89 } }, t_pret = { { 46.23, 4.1 } }, commande = { { 50.93, 2.77 } }, longue = { { 54.3, 3.03 } }, panne = { { 57.94, 2.4 } }, oreilles = { { 60.94, 2.61 } }, videe = { { 64.15, 4.56 } }, presse = { { 69.31, 2.04 } } },
-	guide_fr = { id = 136965580357243, t_bienvenue = { { 0.15, 6.26 } }, t_vote = { { 7.01, 3.03 } }, t_bourse = { { 10.64, 4.18 } }, t_quetes = { { 15.42, 1.41 } }, t_taches = { { 17.43, 3.75 } }, t_boutique = { { 21.78, 2.97 } }, t_croix = { { 25.35, 2.34 } }, t_role = { { 28.29, 3.72 } }, t_but = { { 32.62, 3.98 } }, t_vision = { { 37.2, 4.86 } }, t_roue = { { 42.65, 3.01 } }, t_pret = { { 46.27, 3.98 } }, commande = { { 50.85, 2.61 } }, longue = { { 54.06, 3.37 } }, panne = { { 58.03, 2.13 } }, oreilles = { { 60.75, 2.14 } }, videe = { { 63.49, 3.91 } }, presse = { { 68, 2.2 } } },
+	guide_en = { id = 92530032150488, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 4.42 } }, t_quetes = { { 11.04, 1.59 } }, t_taches = { { 13.23, 3.4 } }, t_but = { { 17.23, 3.89 } }, t_vision = { { 21.71, 4.52 } }, t_bourse = { { 26.83, 4.5 } }, commande = { { 31.93, 2.77 } }, longue = { { 35.3, 3.03 } }, panne = { { 38.94, 2.4 } }, oreilles = { { 41.94, 2.61 } }, videe = { { 45.15, 4.56 } }, presse = { { 50.31, 2.04 } } },
+	guide_fr = { id = 136965580357243, t_bienvenue = { { 0.15, 6.26 } }, t_vote = { { 7.01, 4.48 } }, t_quetes = { { 12.09, 1.47 } }, t_taches = { { 14.16, 3.62 } }, t_but = { { 18.38, 4.04 } }, t_vision = { { 23.02, 4.86 } }, t_bourse = { { 28.47, 4.38 } }, commande = { { 33.45, 2.61 } }, longue = { { 36.66, 3.37 } }, panne = { { 40.63, 2.13 } }, oreilles = { { 43.35, 2.14 } }, videe = { { 46.09, 3.91 } }, presse = { { 50.61, 2.2 } } },
 }
 -- Le cri de chaque voleur, selon la voix tirée au sort à l'arrivée : { son, volume, vitesse } (ProSoundEffects). mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
 -- Il vole et livre en silence.
@@ -1481,6 +1477,32 @@ Le courant saute souvent, voleurs payés x1,25|The power keeps failing, thieves 
 Oreilles fines|Sharp ears
 On entend les voleurs de plus loin, voleurs payés x1,3|Thieves are heard from farther, they earn x1.3
 Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.|One house, one hunter, and the whole night ahead. Come on, let me show you the hall.
+Préparation|Getting ready
+Survie|Survival
+Récompenses|Rewards
+Préparation  •  {n} / {n}|Getting ready  •  {n} / {n}
+Survie  •  {n} / {n}|Survival  •  {n} / {n}
+Récompenses  •  {n} / {n}|Rewards  •  {n} / {n}
+Une maison, un chasseur, et toute la nuit devant toi. Le tour du hall prend une minute.|One house, one hunter, and the whole night ahead. The hall tour takes one minute.
+Commencer|Start
+Vote pour un lieu|Vote for a place
+Clique sur une photo. À la fin du compte à rebours, la partie part toute seule.|Click a photo. When the countdown ends, the round starts by itself.
+Ouvre les tâches|Open the quests
+Clique sur le bouton éclairé.|Click the lit button.
+Finis-en une pendant tes parties, puis reviens ici prendre ses pièces.|Finish one during your rounds, then come back here for its coins.
+Tiens jusqu'à 0:00|Last until 0:00
+En marchant, on t'entend à peine ; en courant, de loin. S'il te touche, tu perds la moitié de ton butin. Tu ne te relèves qu'une fois.|Walking, he barely hears you; running, from far away. If he touches you, you lose half your loot. You only get back up once.
+Courir|Run
+Plonger|Dive
+Se cacher|Hide
+Ne reste pas en place|Don't stay in one place
+Toutes les 30 secondes, le chasseur voit où étaient tous les voleurs, même à travers les murs.|Every 30 seconds, the hunter sees where every thief was, even through walls.
+Billets, montres, coffrets : ce que tu voles devient des pièces, et chaque seconde tenue aussi. Dépense-les à la boutique.|Cash, watches, boxes: what you steal turns into coins, and so does every second you last. Spend them at the shop.
+Terminer|Finish
+Tutoriel|Tutorial
+Espace x2|Space x2
+Saut x2|Jump x2
+Toucher|Tap
 Montre-moi|Show me
 Choisis le lieu|Pick the place
 Clique sur une photo pour voter. Le lieu le plus demandé gagne.|Click a photo to vote. The most wanted place wins.
