@@ -171,7 +171,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Première partie** : à la fin de la toute première partie d'un compte, 100 pièces de plus (`PrimePremiere`).
 
-**Guide de la première visite** ([images](apercus/guide-110.jpg), version 110) : onze étapes. L'écran s'assombrit, une seule chose reste éclairée, une carte et une voix l'expliquent ; « Suivant », ou faire soi-même ce qui est demandé ; « Passer le guide » (N) à tout moment. Il finit à pied, jusqu'à la roue, puis sur le compte à rebours. Le départ l'attend. À revoir dans Paramètres → Comment jouer. Étapes : `Guide` (`Config.luau`) ; code : fin de `Menu.client.luau` ; contrôle : `test_guide.mjs`.
+**Guide de la première visite** ([images](apercus/guide-111.jpg), version 111) : sept étapes en trois blocs (Préparation, Survie, Récompenses). L'écran s'assombrit, la cible reste éclairée, un contour bat et une flèche tape vers elle ; **la carte, elle, ne bouge jamais**. Rouge : avancer ; bleu : faire ce qui est demandé (ou cliquer soi-même sur la cible, le guide suit). Un seul « Passer », discret, en haut à droite de la carte (N). Le départ l'attend. À revoir : « ? » à côté de sa fiche, au hall, ou Paramètres → Tutoriel. Étapes : `Guide` (`Config.luau`) ; code : fin de `Menu.client.luau` ; contrôle : `test_guide.mjs`.
 
 **Carrière** (M → Quêtes → Carrière) : sept rangs, d'après le butin volé et les actions, et huit succès à trois paliers, payés tout seuls. Les rangs 3, 5 et 7 donnent un titre, qui ne s'achète pas. Le rang s'affiche au-dessus des têtes au hall, sauf si on porte un titre. Réglages : `Rangs`, `Reputation`, `Succes`.
 

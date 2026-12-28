@@ -7,6 +7,7 @@ const p=new M.Inst("Model"),h=new M.Inst("Part");p.pr.Name="Moi";h.pr.Name="Huma
 M.CF.prototype.ToOrientation??=()=>[0,0,0];M.Inst.prototype.BindToRenderStep=()=>{};M.game.GetService("Lighting").pr.ExposureCompensation??=0;M.workspace.pr.CurrentCamera.pr.FieldOfView=70;if(!M.RS.FindFirstChild("Marteau")){const m=new M.Inst("Model");m.pr.Name="Marteau";new M.Inst("Part").ecrit("Parent",m);m.ecrit("Parent",M.RS)}
 {const u=M.game.GetService("UserInputService"),E=M.G.t.Enum;u.pr.PreferredInput=E.PreferredInput[process.env.DOIGT?"Touch":"KeyboardAndMouse"]??E.PreferredInput.t?.[process.env.DOIGT?"Touch":"KeyboardAndMouse"]}
 const infos=g.canal.FindFirstChild("Infos"),repond=infos.InvokeServer;let charge=true;infos.InvokeServer=function(...a){return charge?undefined:repond?.apply(this,a)};
+(await import("./boites.mjs")).poser(M.workspace.pr.CurrentCamera.pr.ViewportSize.constructor);
 for(const f of["Hud.client.luau","Menu.client.luau","Client.client.luau"]){try{M.charger(f)}catch(e){console.log("RATE",f,e.message.slice(0,200));process.exitCode=1}}
 charge=false;
 const vu=x=>{for(let q=x;q;q=q.par){if(q.c==="ScreenGui")return q.pr.Enabled!==false;if(q.pr.Visible===false)return false}return false};
