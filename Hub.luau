@@ -3183,6 +3183,7 @@ function SIGNATURES.hotel(S, maison, o, rng)
 			if not (x == 0 and z == 22) then
 				n += 1
 				local genre = n % 4
+				S.contrejour(x - 7, z + 5, 5, C(255, 180, 110), 0.7) -- le coin le plus noir de la chambre
 				local ex, ez = x + rng:NextNumber(-2, 2), z + rng:NextNumber(-2, 2)
 				if genre == 0 or genre == 2 then -- le lit défait, et la lampe restée allumée
 					local cote = rng:NextInteger(0, 1) * 180

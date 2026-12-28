@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "108 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "108.1 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -69,7 +69,7 @@ local CONFIG = {
 		colonnes = { ambiante = Color3.fromRGB(21, 20, 23), contraste = 0.25, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 22, 140, Color3.fromRGB(10, 10, 13) } },
 		cloitre = { ambiante = Color3.fromRGB(13, 18, 29), contraste = 0.23, saturation = -0.14, teinte = Color3.fromRGB(230, 238, 255), brume = { 22, 170, Color3.fromRGB(18, 25, 38) } },
 		bassins = { ambiante = Color3.fromRGB(23, 28, 28), contraste = 0.22, saturation = -0.2, teinte = Color3.fromRGB(240, 250, 250), brume = { 14, 104, Color3.fromRGB(13, 20, 20) } },
-		hotel = { ambiante = Color3.fromRGB(36, 31, 27), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
+		hotel = { ambiante = Color3.fromRGB(41, 36, 31), contraste = 0.24, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 13, 94, Color3.fromRGB(11, 8, 7) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
