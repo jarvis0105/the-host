@@ -2007,6 +2007,7 @@ end
 C.Sculptures = {} -- [nom] = { { membre, maillage, place depuis le centre du corps } }
 -- Va chercher les modèles, tous à la fois ; `patience` : secondes à attendre au plus.
 function C.charger(numeros, patience)
+	local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 	local reste = 0
 	for nom, numero in numeros do
 		if numero > 0 then
@@ -2018,6 +2019,7 @@ function C.charger(numeros, patience)
 				local l = {}
 				for _, p in ok and modele:GetDescendants() or {} do
 					if p:IsA("MeshPart") then
+						CONFIG.aplatir(p)
 						l[p.Name] = p
 					end
 				end

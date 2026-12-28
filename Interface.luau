@@ -56,15 +56,16 @@ end
 -- L'image d'une partie : la lumière du lieu, sa brume, un grain de pellicule, et les néons en fin de vie. `lieu` est nil au hall.
 local Lighting = game:GetService("Lighting")
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
-local NOIR, hasard = rgb(40, 43, 60), Random.new()
+local NOIR, hasard = rgb(15, 16, 25), Random.new()
 local etalonnage, grain, voile, enCours, anime
 local function ambianceDe(lieu) -- l'architecture tirée au sort a parfois sa propre lumière
 	local p = game:GetService("ReplicatedStorage"):FindFirstChild("PartieEnCours")
 	local plan = p and p:GetAttribute("Plan") or ""
 	return CONFIG.Plans[plan] and CONFIG.Plans[plan].lieu == lieu and CONFIG.Ambiances[plan] or CONFIG.Ambiances[lieu or ""] or CONFIG.Ambiances.manoir
 end
+UI.clarte = 0 -- Paramètres, Luminosité : 0 sombre, 1, 2
 function UI.penombre(lieu, noir) -- on lit toute la pièce : le raton n'a pas de lampe ; courant coupé, on devine encore les murs
-	return noir and NOIR or ambianceDe(lieu).ambiante
+	return (noir and NOIR or ambianceDe(lieu).ambiante):Lerp(rgb(170, 170, 180), UI.clarte * 0.12)
 end
 local function grener() -- quinze images par seconde suffisent : le grain saute, il ne glisse pas
 	anime = true
@@ -117,6 +118,7 @@ function UI.ambiance(lieu, noir)
 	end
 	etalonnage.Enabled, grain.Visible = a ~= nil, a ~= nil and UI.details
 	if a then
+		etalonnage.Brightness = UI.clarte * 0.03
 		etalonnage.Contrast, etalonnage.Saturation, etalonnage.TintColor = a.contraste, a.saturation, a.teinte
 	end
 	local b = a and a.brume
@@ -133,6 +135,13 @@ function UI.ambiance(lieu, noir)
 		if lieu == "backrooms" then
 			task.spawn(gresiller)
 		end
+	end
+end
+function UI.eclaircir(v)
+	UI.clarte = v
+	if enCours then
+		UI.ambiance(enCours)
+		Lighting.Ambient = UI.penombre(enCours)
 	end
 end
 -- Le silence total, d'un coup : les bruits brefs s'arrêtent net, tout le reste se tait `duree` secondes ; la musique, elle, revient en douceur.
@@ -1448,8 +1457,8 @@ local OS, GRELOT, RALE = 9119559518, 9113782484, 9113985466
 local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creature = { 9113983944, 5, 0.8 } }
 local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
 UI.PEURS = {
-	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps. 1, au bout du couloir ; 2, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
-		return { { d = 0.2, noir = true }, { d = 1.15, z = 57, z2 = 53, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.22, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.85, z = 9.4, z2 = 7.8, pose = "approche", v = 0.12, v2 = 0.3, fond = 1, lampe = 0.5, son = { OS, 0.8, 0.7 } }, { d = 0.12, noir = true } }
+	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps. 1, au bout du couloir ; 2, il court jusqu'à toi et reste là, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
+		return { { d = 0.2, noir = true }, { d = 1.05, z = 50, z2 = 48, pose = LOIN[q], fond = 1, son = SOUFFLE[q] }, { d = 0.2, noir = true, son = { OS, 1.3, 0.9 } }, { d = 0.9, z = 34, z2 = 7.2, pose = "approche", court = true, v = 0.15, v2 = 0.45, fond = 1, lampe = 1, son = { OS, 1.4, 0.8 } }, { d = 0.12, noir = true } }
 	end,
 	nu = function() -- pour les contrôles seulement : on passe tout de suite au saut
 		return { { d = 0.34, noir = true } }
@@ -2072,12 +2081,21 @@ local function plateau(qui)
 	local typeAvant, champAvant, placeAvant = camera.CameraType, camera.FieldOfView, camera.CFrame
 	UI.happe = true -- les pattes du joueur disparaissent (Client)
 	camera.CameraType = Enum.CameraType.Scriptable
-	function P.tenue() -- quelqu'un d'autre a repris la caméra : autant le savoir tout de suite, le secours prend le relais
-		if (camera.CFrame.Position - SCENE.Position).Magnitude > 300 then
-			error("caméra reprise")
-		end
+	-- La caméra est reposée en tout dernier, à chaque image : aucun autre script, ni la caméra de Roblox, ne peut nous sortir de la scène.
+	local images = game:GetService("RunService")
+	function P.viser(cf, champ)
+		P.vue = { cf, champ }
+		camera.CFrame, camera.FieldOfView = cf, champ
 	end
+	images:BindToRenderStep("Peur", Enum.RenderPriority.Last.Value, function()
+		if P.vue then
+			camera.CameraType = Enum.CameraType.Scriptable
+			camera.CFrame, camera.FieldOfView = P.vue[1], P.vue[2]
+		end
+	end)
 	function P.rendre()
+		P.vue = nil
+		images:UnbindFromRenderStep("Peur")
 		P.decor:Destroy()
 		P.flou:Destroy()
 		P.teinte:Destroy()
@@ -2164,7 +2182,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 	local ok, erreur = pcall(function() -- quoi qu'il arrive, l'écran, la lumière et la caméra reviennent
 		local oeil, horloge, puissance = Vector3.new(0, 3.9, 0), 0, 0
 		local function montrer(cf, champ)
-			camera.CFrame, camera.FieldOfView = SCENE * cf, champ
+			P.viser(SCENE * cf, champ)
 			UI.scene.images += 1
 			UI.scene.corps = double.Parent ~= nil and double:FindFirstChild("Head") ~= nil
 			UI.scene.camera = camera.CameraType.Name
@@ -2173,11 +2191,10 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				UI.temoin(double, camera, decor, horloge)
 			end
 			task.wait()
-			P.tenue()
 		end
 		local function allumer(fond, main)
 			feux.fond.Enabled, feux.piece.Enabled, feux.flanc.Enabled = fond > 0, fond > 0, fond > 0 or main > 0
-			puissance = main * 2.5
+			puissance = main * 3
 			lampe.Brightness = puissance
 		end
 		local function jouer(pas, mouvement)
@@ -2204,7 +2221,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		end
 		bouger(SCENE * CFrame.new(0, 3, 9), {}, 0, 2)
 		for _ = 1, 4 do
-			camera.CFrame = SCENE * CFrame.lookAt(oeil, Vector3.new(0, 5, 9))
+			P.viser(SCENE * CFrame.lookAt(oeil, Vector3.new(0, 5, 9)), 56)
 			task.wait()
 		end
 		UI.visage(visages, 0)
@@ -2219,23 +2236,23 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 					return
 				end
 				if not pas.vide then
-					local pose = UI.POSES[pas.pose]
-					if pas.court then -- de grandes enjambées, les bras en avant
+					local pose, k = UI.POSES[pas.pose], pas.court and math.min(u / 0.68, 1) or u
+					if pas.court and k < 1 then -- de grandes enjambées, les bras en avant ; puis il s'arrête net, et tremble
 						pose = table.clone(pose)
 						for nom, s in PAS do
-							pose[nom] = pose[nom] * T(math.sin(t * 17) * 34 * s)
+							pose[nom] = pose[nom] * T(math.sin(t * 19) * 36 * s)
 						end
-						pose.LeftKnee, pose.RightKnee = T(-34 - 26 * math.cos(t * 17)), T(-34 + 26 * math.cos(t * 17))
+						pose.LeftKnee, pose.RightKnee = T(-34 - 26 * math.cos(t * 19)), T(-34 + 26 * math.cos(t * 19))
 					end
-					local z = pas.z + ((pas.z2 or pas.z) - pas.z) * (pas.court and u * u or u)
+					local z = pas.z + ((pas.z2 or pas.z) - pas.z) * (pas.court and k ^ 1.4 or u)
 					UI.visage(visages, (pas.v or 0) + ((pas.v2 or pas.v or 0) - (pas.v or 0)) * u)
-					local tique = u > 0.55 and u < 0.62 and 5 or 0 -- un seul à-coup de la tête
+					local tique = pas.court and k == 1 and not doux and math.sin(t * 70) * 2.5 or u > 0.55 and u < 0.62 and 5 or 0 -- un à-coup de la tête ; tout près, elle tremble
 					local machoire = 2 + (pas.v2 or pas.v or 0) * 26 * u
 					local ici = CFrame.new(pas.x and pas.x + ((pas.x2 or pas.x) - pas.x) * u or 0, 0, z) * T(0, pas.tour or 0)
 					bouger(SCENE * ici, pose, tique, machoire)
 					bouger(SCENE * (ici + Vector3.new(0, SCENE.Y - hauteur(), 0)), pose, tique, machoire) -- les pieds au sol, quelle que soit la pose
 					if pas.lampe and not doux then -- une ampoule qui lâche : la lumière tient mal
-						lampe.Brightness = puissance * (math.noise(horloge * 26, 5.1) > 0.12 and 0.25 or 1)
+						lampe.Brightness = puissance * (math.noise(horloge * 26, 5.1) > 0.2 and 0.4 or 1)
 					end
 				end
 				local but = Vector3.new(0, 4.6, 55)
@@ -2244,8 +2261,9 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 					but = Vector3.new(0, oeil.Y + (but.Y - oeil.Y) * 0.72, but.Z)
 				end
 				but = pas.vue or but
-				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06, 0) -- c'est toi qui trembles
-				flou.Size = pas.court and 2 + u * 6 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
+				local pesant = pas.court and not doux and u < 0.68 and math.abs(math.sin(t * 19)) * 0.16 * u or 0 -- chacun de ses pas te secoue
+				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06 - pesant, 0) -- c'est toi qui trembles
+				flou.Size = pas.court and 0 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
 				montrer(CFrame.lookAt(oeil + souffle, but), pas.champ or (pas.lampe or 0) >= 0.5 and 56 or 24)
 			end)
 		end
@@ -2286,16 +2304,16 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		end
 		jouer({ d = doux and 0.34 or 0.24, lampe = 1, fond = 1 }, function(u)
 			local k = u * u
-			local loin = 9.5 + (G[1][1] - 9.5) * k
+			local loin = 6.4 + (G[1][1] - 6.4) * k -- jamais plus loin que l'instant d'avant
 			local cf = tenir(loin, G[1][2], G[1][3], G[1][5], UI.POSES.saut, 0.25 + 0.35 * u, 8 + 16 * u, (1 - k) * 0.8)
-			flou.Size = doux and 3 or 2 + 5 * math.sin(u * math.pi)
-			reflet.Brightness = u * 0.45
+			flou.Size = 2 * math.sin(u * math.pi)
+			reflet.Brightness = u * 0.9
 			pres.CFrame = SCENE * CFrame.new(oeil + Vector3.new(0, -1.1, 0.5))
 			filer(0.03 + 0.05 * u, loin)
-			montrer(cf * T(0, 0, doux and 0 or 6 * u * cote), 74 + (G[1][4] - 74) * k)
+			montrer(cf * T(0, 0, doux and 0 or 6 * u * cote), 56 + (G[1][4] - 56) * k)
 		end)
 		jouer({ d = 0.95, lampe = 1, fond = 1 }, function(u, t)
-			local k = math.clamp((t - 0.22) / 0.5, 0, 1)
+			local k = math.clamp((t - 0.16) / 0.4, 0, 1)
 			k = k * k * (3 - 2 * k)
 			if t > 0.46 and not mordu then
 				mordu = true
@@ -2363,7 +2381,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 			teinte.TintColor, teinte.Brightness = claire:Lerp(rgb(120, 70, 66), eclair * 0.5), -0.1 * eclair - UI.noirceur(M, t)
 			pres.CFrame = SCENE * CFrame.new(-1.8, 6.5, 7.5)
 			local saute = eclair * 3.4
-			camera.CFrame, camera.FieldOfView = SCENE * vue * T((math.random() - 0.5) * saute, (math.random() - 0.5) * saute), C[4] - eclair * 3
+			P.viser(SCENE * vue * T((math.random() - 0.5) * saute, (math.random() - 0.5) * saute), C[4] - eclair * 3)
 			porteur.CFrame = camera.CFrame * CFrame.new(1.2, 1.4, 0.3)
 			if UI.temoinMort then
 				UI.temoinMort(double, camera, decor, t, r)
@@ -2467,7 +2485,7 @@ function UI.mue(rideau, homme, monstre, sons, f, secouer, passe)
 		for _, a in { bete, lui } do -- une image de chacun dans le noir : tout est prêt quand la lumière saute
 			montrer(a)
 			a.poser(SCENE * CFrame.new(0, 0, 12), {}, 0, 2)
-			camera.CFrame = SCENE * CFrame.lookAt(Vector3.new(0, 3.9, 0), Vector3.new(0, 4, 12))
+			P.viser(SCENE * CFrame.lookAt(Vector3.new(0, 3.9, 0), Vector3.new(0, 4, 12)), 46)
 			task.wait()
 		end
 		local t0, craques, crie, choc = os.clock(), 0, false, -9
@@ -2518,15 +2536,13 @@ function UI.mue(rideau, homme, monstre, sons, f, secouer, passe)
 			P.lampe.Brightness = t > 2.6 and 1.1 * math.min((t - 2.6) / 0.3, 1) or 0 -- avant, il n'est qu'une silhouette
 			local avance = math.clamp(t / 3.7, 0, 1)
 			local force = doux and 0 or crie and 2.4 or math.max(1 - (t - choc) / 0.25, 0) * 1.6
-			camera.CFrame = SCENE * CFrame.lookAt(Vector3.new(0, 3.7 - avance * 1.3, 0), Vector3.new(0, 4.2 + avance * 1.4, 13)) * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, crie and not doux and 4 or 0)
-			camera.FieldOfView = 46 - 6 * avance + (crie and 14 or 0)
+			P.viser(SCENE * CFrame.lookAt(Vector3.new(0, 3.7 - avance * 1.3, 0), Vector3.new(0, 4.2 + avance * 1.4, 13)) * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, crie and not doux and 4 or 0), 46 - 6 * avance + (crie and 14 or 0))
 			P.porteur.CFrame = camera.CFrame * CFrame.new(1.6, -1.6, 0.3) * T(6, 6)
 			P.flou.Size = crie and not doux and math.max(8 - (t - 2.75) * 20, 0) or 0
 			if UI.temoinMue then
 				UI.temoinMue(montre and montre.m, camera, P.decor, t)
 			end
 			task.wait()
-			P.tenue()
 		until t > 3.7 or passe and passe.fait
 		rideau(true)
 	end)

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "99.2 (27/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "100 (28/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -50,14 +50,14 @@ local CONFIG = {
 	},
 	-- La lumière de chaque lieu, en partie (les ratons n'ont pas de lampe : elle doit suffire) : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(40, 40, 52), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
-		chateau = { ambiante = Color3.fromRGB(35, 39, 64), contraste = 0.22, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
-		backrooms = { ambiante = Color3.fromRGB(50, 48, 31), contraste = 0.23, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(34, 32, 16) } },
+		manoir = { ambiante = Color3.fromRGB(20, 20, 26), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 244, 230) },
+		chateau = { ambiante = Color3.fromRGB(18, 20, 32), contraste = 0.22, saturation = -0.02, teinte = Color3.fromRGB(240, 242, 255) },
+		backrooms = { ambiante = Color3.fromRGB(25, 24, 16), contraste = 0.23, saturation = -0.08, teinte = Color3.fromRGB(252, 250, 220), brume = { 20, 118, Color3.fromRGB(17, 16, 8) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		reception = { ambiante = Color3.fromRGB(43, 38, 43), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
-		cloitre = { ambiante = Color3.fromRGB(37, 44, 68), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
-		bassins = { ambiante = Color3.fromRGB(62, 70, 67), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(122, 136, 128) } },
-		hotel = { ambiante = Color3.fromRGB(43, 35, 28), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(30, 21, 16) } },
+		reception = { ambiante = Color3.fromRGB(22, 19, 22), contraste = 0.2, saturation = -0.04, teinte = Color3.fromRGB(255, 240, 220) },
+		cloitre = { ambiante = Color3.fromRGB(18, 22, 34), contraste = 0.22, saturation = -0.06, teinte = Color3.fromRGB(232, 238, 255) },
+		bassins = { ambiante = Color3.fromRGB(17, 21, 20), contraste = 0.18, saturation = -0.1, teinte = Color3.fromRGB(242, 255, 248), brume = { 30, 150, Color3.fromRGB(46, 54, 50) } },
+		hotel = { ambiante = Color3.fromRGB(22, 18, 14), contraste = 0.23, saturation = 0.02, teinte = Color3.fromRGB(255, 240, 218), brume = { 16, 104, Color3.fromRGB(16, 11, 8) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -91,11 +91,13 @@ local CONFIG = {
 			lampes = { 9112823813, 0.24, 34, une = 3, courant = true }, -- plus un meuble : rien que le bourdonnement des néons, partout et nulle part
 		},
 	},
-	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt et ne garde que `reste` de sa force ; les autres brillent plus et plus loin.
+	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt (avec `vive`, au contraire, une seule sur `vive` tient encore) et ne garde que `reste` de sa force ; les autres restent courtes. Sans ombre portée, une lampe traverse les murs : des portées trop longues s'additionnent d'une pièce à l'autre et éclairent tout (version 99.3).
 	Lampes = {
-		manoir = { une = 4, reste = 0.4, force = 1.25, portee = 1.15 },
-		chateau = { une = 4, reste = 0.4, force = 1.25, portee = 1.15 }, backrooms = { une = 2, reste = 0.25, force = 1.05, portee = 1.1 },
+		manoir = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 },
+		chateau = { une = 3, reste = 0.12, force = 0.8, portee = 0.92 }, backrooms = { vive = 2, une = 1, reste = 0.06, force = 0.58, portee = 0.85 },
+		bassins = { vive = 3, une = 1, reste = 0.04, force = 0.36, portee = 0.85 }, -- tout y est blanc : la moindre lampe y éclaire le double,
 	},
+	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
 	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
 	Berceuse = {
@@ -444,6 +446,16 @@ local CONFIG = {
 }
 -- Les chasseurs sculptés (modeles/monstres), envoyés sur Roblox par l'action GitHub « Envoyer les modèles 3D » : elle affiche les lignes à recopier ici.
 -- À 0, le corps en cubes reste. Les « cerf_… » sont les skins de la boutique.
+function CONFIG.aplatir(p) -- un modèle à relief devient un modèle à simple image de couleur (ReliefPBR). Lire `ColorMap` est interdit aux scripts, pas `ColorMapContent`
+	local relief = not CONFIG.ReliefPBR and p:FindFirstChildOfClass("SurfaceAppearance")
+	local ok, image = pcall(function()
+		return relief and relief.ColorMapContent.Uri
+	end)
+	if ok and image and image ~= "" then
+		p.TextureID = image
+		relief:Destroy()
+	end
+end
 CONFIG.Meubles3D = 122959368490622 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
 CONFIG.Props3D = 89946810143186 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Chateau3D = 85686060887434 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
@@ -2251,6 +2263,9 @@ Réglages|Options
 Maintenir|Hold
 Basculer|Toggle
 Champ de vision|Field of view
+Luminosité|Brightness
+Sombre|Dark
+Claire|Bright
 Étroit|Narrow
 Large|Wide
 Taille de l'affichage|HUD size

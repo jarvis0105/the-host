@@ -217,17 +217,22 @@ function LIEUX.alleger(d)
 	end
 end
 function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujours les mêmes lampes pour tout le monde, et rien ne change en cours de partie : ce n'est jamais un signal
-	local vues = {}
-	for k, l in maison.lampes do
-		local meurt = k % r.une == 0
-		if not vues[l.lumiere] then -- plusieurs dalles partagent parfois la même lumière
-			vues[l.lumiere] = true
+	local vues, k = {}, 0
+	for _, l in maison.lampes do
+		local meurt = vues[l.lumiere] -- plusieurs dalles partagent parfois la même lumière
+		if meurt == nil then
+			k += 1
+			meurt = k % r.une == 0
+			if r.vive then
+				meurt = k % r.vive ~= 0
+			end
+			vues[l.lumiere] = meurt
 			l.lumiere.Brightness *= meurt and r.reste or r.force
 			l.lumiere.Range *= meurt and 0.8 or r.portee
-			if meurt and l.part.Material == Enum.Material.Neon then
-				l.teinte = l.part.Color:Lerp(Color3.new(), 0.55)
-				l.part.Color = l.teinte
-			end
+		end
+		if meurt and l.part.Material == Enum.Material.Neon then -- la dalle s'éteint avec elle
+			l.teinte = l.part.Color:Lerp(Color3.new(), 0.86)
+			l.part.Color = l.teinte
 		end
 	end
 end
@@ -1608,6 +1613,7 @@ return function(o)
 	end
 	local reperer
 	P.alleger = LIEUX.alleger
+	P.contraster = LIEUX.contraster -- pour les images (outils/lieux.mjs)
 	function P.regler(joueurs, maison, rng, secours) -- secours : le lieu imposé quand celui des joueurs n'a pas pu se construire
 		reperer(joueurs)
 		local diff, choisie = voter(joueurs, "Difficulte", CONFIG.Difficultes, rng)
@@ -1644,7 +1650,7 @@ return function(o)
 			P.duree = meteo == "neige" and CONFIG.Lieux[P.lieu].neige or CONFIG.Lieux[P.lieu].traces -- des traces, en secondes
 			P.decorer(maison.lieu, maison, meteo)
 			P.alleger(maison.dossier)
-			LIEUX.contraster(maison, CONFIG.Lampes[P.lieu])
+			LIEUX.contraster(maison, CONFIG.Lampes[maison.plan or ""] or CONFIG.Lampes[P.lieu])
 			tableau:SetAttribute("Meteo", meteo)
 		end
 		P.lieu = maison.lieu

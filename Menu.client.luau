@@ -31,7 +31,7 @@ local hub = UI.ecran("Hub", 5)
 UI.adapter(hub)
 local choixOnglet, majTactile -- les onglets de la page ouverte ; l'échelle au doigt
 local pages, ouverte = {}, nil -- [nom] = { titre, construire(corps) }
-local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, bascule = UserInputService.PreferredInput == Enum.PreferredInput.Touch, champ = 0, taille = 1, vocal = "ouvert" }
+local reglages = { musique = 1, effets = 1, secousses = not GuiService.ReducedMotionEnabled, details = UserInputService.PreferredInput ~= Enum.PreferredInput.Touch, tuto = false, bascule = UserInputService.PreferredInput == Enum.PreferredInput.Touch, champ = 0, clarte = 0, taille = 1, vocal = "ouvert" }
 
 ---------------------------------------------------------------- Accueil : tout ce qui est à soi, dans un seul bloc en haut à gauche
 
@@ -1320,6 +1320,7 @@ local function appliquer()
 	UI.parler(joueur:GetAttribute("Langue") or reglages.langue)
 	UI.musique.Volume, UI.effets.Volume, UI.secousses, UI.details = reglages.musique, reglages.effets, reglages.secousses, reglages.details
 	UI.bascule, UI.champ = reglages.bascule, math.clamp(reglages.champ, -8, 12)
+	UI.eclaircir(math.clamp(reglages.clarte, 0, 2))
 	if UI.taille ~= reglages.taille then
 		UI.agrandir(math.clamp(reglages.taille, 1, 1.25))
 	end
@@ -1348,12 +1349,13 @@ pages.reglages = { "Paramètres", function(p)
 			{ "Musique", VOLUMES, "musique" }, { "Bruitages", VOLUMES, "effets" },
 			{ "Courir", { { false, "Maintenir" }, { true, "Basculer" } }, "bascule" },
 			{ "Champ de vision", { { -8, "Étroit" }, { 0, "Normal" }, { 10, "Large" } }, "champ" },
+			{ "Luminosité", { { 0, "Sombre" }, { 1, "Normale" }, { 2, "Claire" } }, "clarte" },
 			{ "Taille de l'affichage", { { 1, "Normal" }, { 1.2, "Grande" } }, "taille" },
 			{ "Secousses et flashs", { { true, "Oui" }, { false, "Doux" } }, "secousses" },
 			{ "Détails d'ambiance", OUI, "details" }, -- « Non » : pour un appareil qui rame
 			{ "Langue", { { "fr", "Français" }, { "en", "English" } }, "langue" },
 		} do
-			choix(p, 8 + k * 47, d[1], d[2], d[3] == "langue" and UI.langue or reglages[d[3]], function(v)
+			choix(p, 12 + k * 43, d[1], d[2], d[3] == "langue" and UI.langue or reglages[d[3]], function(v)
 				regler(d[3], v)
 				rafraichir("reglages")
 			end)

@@ -1,6 +1,6 @@
 # Don't Wake the Deer (ancien nom : Trash Bandits) : contexte de reprise
 
-État au 27 décembre 2026 (version 99.2). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
+État au 28 décembre 2026 (version 100). À lire en premier pour continuer, seul ou avec Claude. Le fonctionnement du jeu (touches, règles, publication) est dans le [README](README.md), les règles des écrans de jeu dans le [cahier du HUD](maquettes/CAHIER-HUD.md).
 
 ## Objectif
 - **Gagner de l'argent avec Roblox**, si possible en passif : Robux gagnés, puis convertis (DevEx). C'est un premier jeu, fait par un débutant en Roblox et en Luau.
@@ -119,6 +119,7 @@
 107. « Les HUD du hub et en jeu se superposent », le 27 décembre 2026 (version 98.3, en ligne le 27 décembre 2026). Une scène (transformation, jumpscare) cachait tous les écrans puis les rallumait tous, même ceux éteints entre-temps : si la partie finissait pendant ce temps, le HUD de jeu restait sur le hall. **Un écran s'allume et s'éteint désormais par `UI.montrer`, jamais par `Enabled`** (`Interface.luau`), contrôlé par `test_scenettes.mjs`.
 108. « L'animation de mise à mort, quand on est témoin, je veux que ce soit réel, au même emplacement, pas une vidéo », le 27 décembre 2026 (version 99.2, en ligne le 27 décembre 2026). **Remplace la mise en scène du témoin de l'étape 106** : plus de lumière ajoutée, de voile rouge, de lampes baissées ni de noir ; ne pas les remettre. La victime part de sa vraie place et de son vrai geste (`UI.partir`, `fin[3]`), l'ordinateur se tourne vers elle, et le corps finit exactement où il reste (`CONFIG.poserAuSol`, le même calcul au serveur et chez le témoin). « Emporté » devient « traîné » : **le corps ne disparaît plus** ; sans place devant lui, le chasseur étrangle à la place, et un corps ne finit plus dans un mur. Contrôle : `test_morts.mjs`.
 109. « Toujours les deux HUD superposés », le 27 décembre 2026 (version 99.2, en ligne le 27 décembre 2026). **La vraie cause, depuis la version 95 : le script `Menu` s'arrêtait à son démarrage dans Roblox.** Deux variables s'appelaient `fiche` (le bandeau du joueur, puis ses données) ; `majTactile` écrivait sur la seconde, vide tant que le serveur n'a pas répondu. Donc l'écran du hall ne s'éteignait jamais, et rien de ce qui suit ne marchait : touches R, G, I, T, P, L, M, roue des emotes, réglages enregistrés, mode d'emploi, comptoirs du hall, journal des admins. Les étapes 106 et 107 soignaient à côté. Le simulateur ne le voyait pas parce que son serveur répond tout de suite : `test_superpose.mjs` charge les trois scripts avec un serveur lent, et `verif.mjs` refuse deux variables du même nom. **Tout ce qui a été jugé des menus en ligne depuis la 95 est à rejuger.**
+110. « Failed to load SurfaceAppearance », « le jumpscare est sacrément nul », « beaucoup trop de lumière », « il est beau lui mais on ne le voit pas » (l'image de la version 76), le 28 décembre 2026 (version 100, **en brouillon**, [jumpscares](apercus/jumpscares-100.jpg), [lumière](apercus/lumiere-100.jpg)). *Textures* : panne chez Roblox depuis le 23 décembre, qui touche presque tous nos modèles ; `CONFIG.aplatir` ne garde que l'image de couleur (`ReliefPBR` à `true` quand ce sera réparé). **`ColorMap` est interdit aux scripts, `ColorMapContent` non.** *Jumpscare* : la mise en scène de la 76, qu'il aime, avec les chasseurs actuels ; au deuxième temps il court du fond du couloir et s'arrête sur toi ; mieux éclairé ; la caméra est reposée en dernier à chaque image (`P.viser`), aucun script ne peut plus la reprendre. *Lumière* : cause mesurée, les lampes sans ombre traversent les murs et s'additionnent. Portées et forces baissées (`Lampes`), pénombre divisée par deux, dalles mortes aux Backrooms : environ trois fois moins de lumière. Réglage « Luminosité » dans Paramètres, sur « Sombre » d'office.
 
 ## Audit
 
@@ -136,7 +137,8 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 ### Ce qui n'a jamais été vérifié
 **Confirmé en ligne par le créateur** (24 décembre 2026, version 56) : la sauvegarde des pièces, les armes et cris du rayon « Chasseur », la fluidité du hub et du manoir d'alors sur téléphone. Depuis, il a vu en ligne les ratons (étapes 71 à 73) et le jumpscare (étape 83). **Tout le reste n'a jamais été confirmé dans Roblox** : les images d'`apercus` sont calculées en dehors du jeu, et aucun son n'a été écouté. Par ordre d'importance :
 
-1. **La version 98** : le jumpscare en entier, la mise à mort vue par le chasseur (mains sur la proie, flou), les touches, la luminosité (trop sombre sur téléphone ?), le nombre d'images par seconde avec huit lampes à ombres, l'ombre du chasseur, les visages.
+1. **La version 100** : les couleurs des modèles (plus d'avertissement ?), le jumpscare, la pénombre sur téléphone.
+   **La version 98** : le jumpscare en entier, la mise à mort vue par le chasseur (mains sur la proie, flou), les touches, la luminosité (trop sombre sur téléphone ?), le nombre d'images par seconde avec huit lampes à ombres, l'ombre du chasseur, les visages.
    **La version 94** : la tête de l'avatar sur le corps, la roue (sens, vitesse, arrêt sur le bon lot), le salon vocal, les craquements (agaçants ?).
    **La version 93** : les images des menus (modération), le cadrage des personnages en 3D dans les cartes, la fluidité de la boutique sur téléphone, la police, le défilement ; la souris rendue par l'écran de mort, R et X ; E et F en fantôme ; l'ouverture d'une caisse ; l'éclat des pièces.
    **La version 88** : la matière du survivant (relief et brillance, ou seulement la couleur), l'endroit de chaque pièce, ses mains à l'écran, sa mise à mort, le changement de skin en boutique.
@@ -235,6 +237,7 @@ Note et manques, au 26 décembre 2026 : [BILAN.md](BILAN.md).
 | `python3 outils/interface.py` | Refaire les matières des menus, à envoyer avec « interface » |
 | `LANGUE=fr-fr node ecrans.mjs jouer` | Un écran tel qu'en jeu, étiquettes en capitales comprises |
 | `node test_langue.mjs` | L'anglais : échoue si un texte n'a pas sa ligne ; `LANGUE=en-us node ecrans.mjs jouer` : un écran en anglais |
+| `node test_relief.mjs` | La couleur des modèles ne dépend plus du relief |
 | `node test_sang.mjs` | Aucune goutte de sang en l'air |
 | `CHASSEUR=1 SCULPTURES=1 node test_fete.mjs` | La fête, quand c'est le chasseur qui gagne |
 | `node test_derive.mjs` | La marée des bassins, les couloirs droits des bureaux |

@@ -2143,6 +2143,7 @@ return function(o)
 		local l = {}
 		for _, p in ok and modele:GetDescendants() or {} do
 			if p:IsA("MeshPart") then
+				CONFIG.aplatir(p)
 				l[p.Name] = p
 			end
 		end
@@ -3046,10 +3047,10 @@ return function(o)
 			for i = 0, 8 do
 				for j = 0, 11 do
 					local x, z = -56 + i * 14, -105 + j * 14
-					local mort = rng:NextNumber() < 0.07
+					local mort = (i + j) % 3 ~= 0 or rng:NextNumber() < 0.07 -- une dalle sans lampe est une dalle morte
 					local dalle = b(V(6.4, 0.16, 3.2), V(x, 12.94, z), { mort and C(70, 68, 52) or TUBE, mort and M.SmoothPlastic or M.Neon }, false, "Neon")
 					dalle.CastShadow = false
-					if not mort and (i + j) % 3 == 0 then
+					if not mort then
 						eclairer(dalle, 34, 1.15, C(255, 240, 184), rng:NextNumber() < 0.12)
 					end
 				end

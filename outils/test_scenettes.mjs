@@ -5,7 +5,7 @@ let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("--
 let T=100;M.G.t.os.clock=()=>T;M.G.t.task.wait=d=>{T+=Math.max(d||.016,.016);return d};M.G.t.task.delay=()=>{};
 const fautes=new Set();let ici,t0,noir,mini,vus=0;const dot=(a,b)=>a.X*b.X+a.Y*b.Y+a.Z*b.Z,Y0=1800;
 const cam=M.workspace.pr.CurrentCamera||new M.Inst("Camera");M.workspace.pr.CurrentCamera=cam;cam.pr.CameraType="avant";cam.pr.FieldOfView=70;cam.pr.CFrame=new M.CF(new M.V(5,6,7));
-const IMG=process.env.IMAGES==="1"?"complet":process.env.IMAGES||"-",INSTANTS=IMG==="ombre"?[.6,1.5,2.1,2.6,3.0]:[.7,1.7,2.21,2.6,3.0];let rang=0;
+const IMG=process.env.IMAGES==="1"?"complet":process.env.IMAGES||"-",INSTANTS=IMG==="ombre"?[.6,1.5,2.1,2.6,3.0]:[.8,1.75,2.2,2.62,3.3];let rang=0;
 const yeuxDe=m=>m.desc().filter(x=>x.pr.Name==="Eyes"&&x.pr.CFrame).map(x=>x.pr.CFrame.p);
 // Un instant, pour peur.py : tout ce qui se voit, les lumières, la caméra.
 function ecrire(n,t,c,decor){const o=[];
@@ -81,8 +81,8 @@ assert(hall.Enabled, "le hall reste caché")
 local L, vus = UI.PEURS.complet("cerf"), {}
 for _, p in L do
 	if not p.noir and not p.vide then
-		table.insert(vus, p.z)
+		table.insert(vus, #vus > 0 and p.z2 or p.z)
 	end
 end
-assert(#vus == 2 and vus[1] > 50 and vus[2] < 10, "il manque un temps")`,M.scr);
+assert(#vus == 2 and vus[1] >= 50 and vus[2] < 8, "il manque un temps")`,M.scr);
 for(const x of fautes)console.log("RATE",x);console.log(fautes.size||!vus?"RATE":"TOUT BON : jumpscares");process.exit(fautes.size||!vus?1:0)
