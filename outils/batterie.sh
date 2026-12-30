@@ -92,6 +92,7 @@ SCULPTURES=1 MEUBLES=1 PLAN=sejour node test_lieux.mjs manoir
 STRICT=2 node --import ./strict.mjs portraits.mjs
 STRICT=2 node --import ./strict.mjs test_armes.mjs
 STRICT=2 node --import ./strict.mjs test_corps.mjs
+STRICT=2 node --import ./strict.mjs test_skins.mjs
 STRICT=2 node --import ./strict.mjs test_ko.mjs
 QUI=cerf node test_ko.mjs
 QUI=bouffon node test_ko.mjs
