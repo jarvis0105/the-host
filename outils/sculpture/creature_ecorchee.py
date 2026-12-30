@@ -316,10 +316,10 @@ def toile(P,pose,T):
     m=dans(toile_b,buste(P,T),((-.6,-.1,-.4),(.6,.75,.45)))
     for c,s in COTES:m=uni(.05,m,dans(toile_c,repos(P,T['cuisse'+c],s),((.0,-1.0,-.35),(.62,.45,.42))))
     return m
-def pagne(P,pose,T): # une étoffe nouée aux hanches, en lambeaux : longue devant et derrière, courte sur les côtés pour laisser courir. Roblox refuse un corps nu : ne pas la retirer
+def pagne(P,pose,T): # une étoffe nouée aux hanches, courte et serrée : plus aucun lambeau qui pend (demande du créateur, version 131). Roblox refuse un corps nu : ne pas la retirer tout à fait
     q=buste(P,T);x,y,z=q[:,0],q[:,1],q[:,2]-.07;d=np.maximum(.45-y,0);a,b=.455+.05*d,.265+.10*d;an=np.arctan2(z/b,x/a);k=np.stack([np.cos(an)*2,0*an+5,np.sin(an)*2],1).astype(F)
     pl=.020*np.sin(an*13+2.2*bruit(k,71)+y*1.5)*ss(.42,.05,y)+.012*bruit(q*V(5,2,5),72);r=np.sqrt((x/a)**2+(z/b)**2);s=np.abs((r-1)*b*np.where(r>0,1,1)-pl)-.017
-    ce=np.abs(np.sin(an));bas=.13-.86*ss(.62,.93,ce)+.16*bruit(k*1.6,73)+.10*np.abs(bruit(k*V(4.5,1,4.5),74));lam=np.maximum(s,np.maximum(bas-y,y-.46))
+    ce=np.abs(np.sin(an));bas=.05-.36*ss(.55,.92,ce)+.035*bruit(k*1.6,73)+.02*np.abs(bruit(k*V(4.5,1,4.5),74));lam=np.maximum(s,np.maximum(bas-y,y-.46))
     h=.50+.05*np.abs(x)+.018*bruit(q*V(6,0,6),75);noeud=np.maximum(np.abs(np.maximum(corps(P,pose,T),-.05)-.022)-.024-.010*bruit(q*V(4,16,4),76),np.abs(y-h)-.075)
     return uni(.03,lam,noeud).astype(F)
 enT=lambda f:lambda P,pose,T:f(loc(gauchir(repos(P,T['tete'],1),1)),pose.get('bouche',0))*ST

@@ -11,7 +11,7 @@ M.Inst.prototype.CreateHumanoidModelFromDescriptionAsync=(d,r)=>{if(r!==E.Humano
  acc("Cheveux",[1.4,.8,1.4],T,[0,-.4,0],[0,.6,0],true);acc("Lunettes",[1,.3,.3],T,[0,0,.1],[0,.1,-.5],false);acc("Perroquet",[.6,.9,.6],U,[0,-.4,0],[1,.8,0],true);return m};
 M.charger("Maison",s,M.scr);
 const V_=[];M.G.t.BANC=(...a)=>V_.push(...a);M.charger("Tetes",`local S = require(script.Parent:WaitForChild("Hub")).survivants local C = require(game:GetService("ReplicatedStorage"):WaitForChild("Catalogue"))
-BANC(function(j) return S.demander(j) end, function(c, j) S.coiffer(c, j) end, function(c, n) C.grimacer(c, n) end, function(j) S.oublier(j) end)`,M.scr);
+require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).TeteAvatar = true BANC(function(j) return S.demander(j) end, function(c, j) S.coiffer(c, j) end, function(c, n) C.grimacer(c, n) end, function(j) S.oublier(j) end)`,M.scr);
 const[demander,coiffer,grimacer,oublier]=V_,un=x=>x?.a?x.a[0]:Array.isArray(x)?x[0]:x,neufCorps=()=>M.RS.FindFirstChild("PortraitsPasChezMoi").FindFirstChild("raton1").Clone();
 const D=c=>c.FindFirstChild("Details").ch,vis=c=>D(c).filter(x=>x.GetAttribute("Zone")==="Visage"&&(x.pr.Transparency??0)<1).map(x=>x.pr.Name).join();
 const joueur=(n,id)=>{const j=new M.Inst("Player");j.pr.Name=n;j.pr.UserId=id;j.ecrit("Parent",M.game.GetService("Players"));return j};

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "130", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "131", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -487,7 +487,7 @@ CONFIG.Signature3D = 74875829378313 -- bancs, comptoir, autel, postes de bureau,
 -- Le clic du chasseur, en studs et en secondes : à quelle distance il peut le tenter, à quelle distance le serveur l'accepte (le réseau), et le temps entre deux.
 CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65 }
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
-CONFIG.Donjon3D = 0 -- passages bas, donjon du château, armes (modeles/donjon, « donjon »), faits par outils/meubles/donjon.py. À 0, des blocs.
+CONFIG.Donjon3D = 93794868758469 -- passages bas, donjon du château, armes (modeles/donjon, « donjon »), faits par outils/meubles/donjon.py. À 0, des blocs.
 CONFIG.Decor3D = 114661044647225 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
@@ -546,8 +546,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 102170754154449,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
-	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 114556573855147, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_feu = 0, pbr_peste = 0, pbr_rodeur = 0, pbr_noir = 82646726664944, pbr_mousse = 74717964062469, pbr_bordeaux = 115284159634624, pbr_nuit = 128485762276080, pbr_ocre = 73482024903048, pbr_os = 78175315280802, pbr_cuir = 79745433482017, pbr_cendre = 102887487646497, pbr_sarcelle = 138699410980977, pbr_brun = 136290218517987,
+	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 138835427559864, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
+	pbr_feu = 131358597513331, pbr_peste = 136581345561675, pbr_rodeur = 89309286225349, pbr_noir = 138802039223114, pbr_mousse = 132546498876397, pbr_bordeaux = 94019861311094, pbr_nuit = 75823364100940, pbr_ocre = 121283289304382, pbr_os = 126835279351983, pbr_cuir = 105864567319667, pbr_cendre = 72964343910551, pbr_sarcelle = 95485232320809, pbr_brun = 137050867351241,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
