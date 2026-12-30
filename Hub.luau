@@ -2411,9 +2411,9 @@ end
 -- Des boîtes aux noms de Roblox (R15), tenues par des AnimationConstraint que le script client fait bouger ; la sculpture se pose dessus, une pièce par zone.
 local survivants = {}
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
-local AGRANDI = 1.1 -- comme AG dans survivant.py : tout grandit depuis les pieds
+local AGRANDI = Vector3.new(1.24, 0.95, 1.18) -- comme AG dans epais.py : trapu, plus large et plus court, depuis les pieds
 local function placer(p, cote)
-	return CFrame.new(p.X * AGRANDI * cote, (p.Y + 3) * AGRANDI - 3, p.Z * AGRANDI)
+	return CFrame.new(p.X * AGRANDI.X * cote, (p.Y + 3) * AGRANDI.Y - 3, p.Z * AGRANDI.Z)
 end
 local SURVIVANT = { -- membre = { centre, taille, zone sans la sculpture } ; le côté droit
 	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(1, 0.6, 0.76), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(1.06, 1.46, 0.8), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.7, 0.86, 0.74), "Veste" },
@@ -2436,7 +2436,7 @@ function survivants.batir(modeles)
 			p:SetAttribute("Zone", d[3])
 			p.Parent = m
 		end
-		part("HumanoidRootPart", { Vector3.new(0, -3 + 3 / AGRANDI, 0), Vector3.new(2, 2, 1) / AGRANDI }, 1)
+		part("HumanoidRootPart", { Vector3.new(0, -3 + 3 / AGRANDI.Y, 0), Vector3.new(2, 2, 1) / AGRANDI }, 1)
 		for n, d in SURVIVANT do
 			if d[1].X == 0 then
 				part(n, d, 1)

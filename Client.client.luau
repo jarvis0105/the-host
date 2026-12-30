@@ -1133,10 +1133,11 @@ local function demarche(c, cerf, t)
 		if cerf then -- longs bras qui pendent ; celui de la hache bouge moins
 			p[nom .. "Shoulder"] = A((nom == "Right" and 12 or 4) + bras * (nom == "Right" and 0.4 or 1) + souffle * 1.5, 0, -7 * sens)
 			p[nom .. "Elbow"] = A(nom == "Right" and 38 or 16 + math.max(bras, 0) * 0.5)
-		else -- pattes ramenées devant lui, prêtes à chiper
+		else -- les bras pendent, écartés par l'épaisseur des manches ; en courant, les coudes se plient et les poings pompent le long du corps, l'un devant, l'autre derrière
 			local frisson = peur > 0.05 and math.noise(t * 17, sens * 3) * 9 * peur or 0
-			p[nom .. "Shoulder"] = A(20 + bras + souffle * 2 + peur * 30 * (1 - course) + frisson, 0, 9 * sens)
-			p[nom .. "Elbow"] = A(58 + course * 22 - bras * 0.4 + peur * 30 * (1 - course) - frisson + (pas < 0.1 and math.sin(t * 5 + sens) * 5 or 0))
+			local va = -s * sens * (20 * pas + 26 * course)
+			p[nom .. "Shoulder"] = A(va - 4 * course + souffle * 2 + peur * 30 * (1 - course) + frisson, 0, -(9 + 3 * pas) * sens)
+			p[nom .. "Elbow"] = A(12 + 10 * pas + 44 * course + math.max(va, 0) * 0.5 + peur * 40 * (1 - course) - frisson)
 		end
 	end
 	local guette = pas < 0.1 and math.sin(t * 0.7) * math.abs(math.sin(t * 0.31)) * (cerf and 24 or 32) or 0 -- à l'arrêt, il surveille

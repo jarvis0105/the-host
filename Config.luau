@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "133", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "134", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -964,7 +964,7 @@ end
 -- Le pas. On décide où le pied se pose et combien de temps il y reste, puis on calcule la jambe : le pied ne patine jamais. (Avant, les angles étaient des sinus, et le pied glissait à 70 % de la vitesse.)
 -- `haut` : hauteur du bassin debout ; `leve` : hauteur du pied en l'air ; `pointe` : le talon qui se décolle ; `rebond` ; `foulee` : longueur du pas ; `retard` : à quelle vitesse suivent buste, tête, épaules, coudes, poignets.
 CONFIG.Pas = {
-	raton = { haut = 0.99, leve = 0.22, pointe = 44, rebond = 0.04, foulee = 1.12, sol = 0.84, retard = { 16, 13, 14, 11, 12 } },
+	raton = { haut = 0.99, leve = 0.22, pointe = 44, rebond = 0.04, foulee = 1.12, sol = 0.84, roulis = 6, retard = { 16, 13, 14, 11, 12 } },
 	cerf = { haut = 0.97, leve = 0.3, pointe = 34, rebond = 0.035, foulee = 1, retard = { 9, 6.5, 7, 5, 6 } },
 	bouffon = { haut = 0.97, leve = 0.36, pointe = 52, rebond = 0.075, foulee = 0.94, retard = { 11, 5, 6, 4, 4.5 } },
 	creature = { haut = 0.95, leve = 0.26, pointe = 40, rebond = 0.03, foulee = 1, retard = { 10, 7, 8, 7, 7 } }, -- `pattes = true` : elle poursuit à quatre pattes
@@ -1086,10 +1086,10 @@ do
 		for nom, j in jambes do
 			local q = j[1]
 			local a, b = plier(j[2], j[3] - haut - j[4], q.l1, q.l2, 1)
-			p[nom .. "Hip"] = CFrame.Angles(rad(a - q.a1 - penche), 0, rad(porte * 3.5 - roule + (nom == "Left" and -2 or 2)))
+			p[nom .. "Hip"] = CFrame.Angles(rad(a - q.a1 - penche), 0, rad(porte * (S.roulis or 3.5) - roule + (nom == "Left" and -2 or 2)))
 			p[nom .. "Knee"], p[nom .. "Ankle"] = CFrame.Angles(rad((b - q.a2) - (a - q.a1)), 0, 0), CFrame.Angles(rad(j[5] - (b - q.a2)), 0, rad(nom == "Left" and 2 or -2))
 		end
-		p.Root = CFrame.new(-porte * m.jambe * 0.035, haut - m.repos, 0) * CFrame.Angles(rad(penche), rad(lacet), rad(roule - porte * 3.5))
+		p.Root = CFrame.new(-porte * m.jambe * 0.035, haut - m.repos, 0) * CFrame.Angles(rad(penche), rad(lacet), rad(roule - porte * (S.roulis or 3.5)))
 		p.Waist = CFrame.Angles(-rad(penche + 34 * q4) * 0.55, 0, rad(-roule * 0.5 + porte * 3)) * p.Waist
 		p.Neck = CFrame.Angles(0, rad(math.clamp(c.vire * 7, -22, 22)), 0) * p.Neck -- la tête entre la première dans le virage
 		if q4 > 0.01 then -- les bras deviennent des pattes

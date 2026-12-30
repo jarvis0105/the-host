@@ -203,7 +203,7 @@ def faire(nom):
         d=np.full(P.shape[:-1],9.);Q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)
         for q in S.SUBS:d=np.minimum(d,q['f'](Q if q['nom'].startswith('Right') else P))
         return d
-    S.tout=tout;S.SKINS=VAR;S.GROS_TETE=1.75;vide();L=objets();cartes,couleurs,_,sauve=None,None,None,None
+    S.tout=tout;S.SKINS=VAR;S.GROS_TETE=1.35;vide();L=objets();cartes,couleurs,_,sauve=None,None,None,None
     cartes,couleurs,_,sauve=S.peindre(L);Q=assembler(L);D='/tmp/tenue_'+nom;os.makedirs(D,exist_ok=True)
     for k,im in cartes.items():sauve(im,os.path.join(D,'Survivant_%s.png'%k))
     for k,im in couleurs.items():sauve(im,os.path.join(D,'Survivant_%s_ColorMap.png'%k))
