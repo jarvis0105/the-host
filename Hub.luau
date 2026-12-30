@@ -2608,6 +2608,16 @@ local PASSAGES = {
 local volets = setmetatable({}, { __mode = "k" }) -- [trou] = { volet, fermé, ouvert }
 function donjon.passages(maison, o, poser)
 	local d = maison.dossier
+	for k = #maison.tiroirs, 1, -1 do -- un meuble retiré d'un sous-sol laissait sa boîte : un tiroir s'ouvrait dans le vide
+		local b, reste = maison.tiroirs[k].boite, false
+		for _, x in b.Transparency > 0.5 and workspace:GetPartBoundsInBox(b.CFrame, b.Size) or {} do
+			reste = reste or x.Transparency < 0.5 and x.Size.Magnitude > b.Size.Magnitude * 0.3 and (x.Position - b.Position).Magnitude < b.Size.Magnitude * 0.6 and x.Name ~= "Mur" and x.Name ~= "SolCave" and x.Name ~= "Butin"
+		end
+		if b.Transparency > 0.5 and not reste then
+			b:Destroy()
+			table.remove(maison.tiroirs, k)
+		end
+	end
 	for k, t in maison.trous do
 		local trou = t[1]
 		if not trou:IsDescendantOf(d) then

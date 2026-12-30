@@ -544,7 +544,7 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 }
 CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
-	cerf = 73263056365136, bouffon = 136832583214928, creature = 102170754154449,
+	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
 	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 138835427559864, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
 	pbr_feu = 131358597513331, pbr_peste = 136581345561675, pbr_rodeur = 89309286225349, pbr_noir = 138802039223114, pbr_mousse = 132546498876397, pbr_bordeaux = 94019861311094, pbr_nuit = 75823364100940, pbr_ocre = 121283289304382, pbr_os = 126835279351983, pbr_cuir = 105864567319667, pbr_cendre = 72964343910551, pbr_sarcelle = 95485232320809, pbr_brun = 137050867351241,
