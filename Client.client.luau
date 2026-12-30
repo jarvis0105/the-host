@@ -1046,10 +1046,6 @@ local function image(dt)
 		local elance, coup_ = math.clamp((v - 9) / 8, 0, 1), math.max(frappe, 0)
 		local leve, souffle = math.clamp((joueur:GetAttribute("Proximite") or 0) / 3, 0, 1) * 0.22, math.sin(os.clock() * 1.5) * 0.04
 		local function main(s)
-			local serre = s > 0 and joueur:GetAttribute("Porte") -- la main droite tient sa proie, devant et sur le côté
-			if serre then
-				return tenue * CFrame.new(1.25 + math.noise(os.clock() * 5) * 0.06, -0.95, -3.1) * CFrame.Angles(math.rad(62), math.rad(12), 0)
-			end
 			local bat = math.sin(temps + (s > 0 and math.pi or 0)) * (0.06 + elance * 0.42)
 			return tenue * CFrame.new(s * (1.5 - coup_ * 0.75), -1.62 + leve + souffle + coup_ * 0.7 + math.min(frappe, 0) * -0.6, -2.75 - bat - coup_ * 1.5 + math.min(frappe, 0) * -0.8)
 				* CFrame.Angles(math.rad(78 + bat * 16 + leve * 60 - coup_ * 26), math.rad(s * (10 + coup_ * 20)), math.rad(s * -8)) * CFrame.Angles(0, math.rad(s * 42), 0) -- les paumes vers le sol ; 90 : à l'horizontale, les doigts devant
@@ -1686,7 +1682,7 @@ do
 	local function peut() -- { corps, humain, sens }, s'il est en l'air et libre de ses gestes
 		local perso = joueur.Character
 		local h, humain = perso and perso:FindFirstChild("HumanoidRootPart"), perso and perso:FindFirstChildOfClass("Humanoid")
-		if not (h and humain) or h.Anchored or role() == "proprio" and enPartie() or enPartie() and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache") or joueur:GetAttribute("IsCaptured")) or humain.FloorMaterial ~= Enum.Material.Air then
+		if not (h and humain) or h.Anchored or role() == "proprio" and enPartie() or enPartie() and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache")) or humain.FloorMaterial ~= Enum.Material.Air then
 			return
 		end
 		filtre.FilterDescendantsInstances = { perso }
@@ -1751,7 +1747,7 @@ courir.StateChanged:Connect(function()
 end)
 local prochainCoup = 0
 frapper.Pressed:Connect(function()
-	if not role() or not enPartie() or os.clock() < prochainCoup or joueur:GetAttribute("IsCaptured") or joueur:GetAttribute("Porte") or role() == "intrus" and not joueur:GetAttribute("Projectile") then
+	if not role() or not enPartie() or os.clock() < prochainCoup or role() == "intrus" and not joueur:GetAttribute("Projectile") then
 		return
 	end
 	prochainCoup = os.clock() + CONFIG.Capture.repos

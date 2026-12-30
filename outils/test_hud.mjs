@@ -40,14 +40,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
   M.Inst.prototype.Raycast=(a,d,f)=>{const c=b.pr.CFrame?.p;if((f.pr?.CollisionGroup??f.CollisionGroup??f.get?.("CollisionGroup"))==="Cible"){const u=d.Unit,l=c.sub(a),t_=l.Dot(u),e=l.sub(u.mul(t_));return t_>0&&Math.hypot(e.X,e.Z)<1.1&&Math.abs(e.Y)<2.7?{Instance:b,Position:c,get(k){return this[k]}}:undefined}return mur?{Instance:b,Position:c}:undefined};
   const m=ecran("Voiles").FindFirstChild("Mire");if(!m||!m.pr.Visible)throw Error("pas de mire");const essai=(dx,dz,vx,vz,oui,quoi)=>{q.pr.CFrame=b.pr.CFrame=new CF(new V(moi.X+dx,moi.Y,moi.Z+dz));q.pr.Position=b.pr.Position=q.pr.CFrame.p;regard=new V(vx,-1,vz).Unit;pas();if((m.GetAttribute("Prise")===true)!==oui)throw Error("mire : "+quoi)};
   essai(0,-5,0,-5,true,"dessus, à portée");essai(0,-5,5,-5,false,"à côté");essai(0,-11,0,-11,false,"trop loin");essai(0,5,0,-5,false,"dans le dos");mur=true;essai(0,-5,0,-5,false,"derrière un mur");mur=false;essai(0,-5,0,-5,true,"dessus");
-  A("Porte",true);pas();if(m.GetAttribute("Prise")===true)throw Error("mire : il porte déjà quelqu'un");A("Porte",undefined);
-  M.Inst.prototype.Raycast=vieux;cam.pr.CFrame=avant;o.ecrit("Character",undefined);A("IsHunter",undefined);
-  // la prise : la jauge du chasseur, puis celle de sa proie, qui martèle Espace
-  const ev_=M.RS.FindFirstChild("CaptureStateEvent").ev.OnClientEvent,f=ecran("Prise").FindFirstChild("Prise"),appuis=[],avantF=M.Inst.prototype.FireServer;M.Inst.prototype.FireServer=function(...a){if(this.pr.Name==="EscapeSpaceEvent")appuis.push(a);return avantF?.apply(this,a)};
-  const espace=()=>{t+=.06;u.ev.InputBegan.tirer({KeyCode:E.KeyCode.Space,get(k){return this[k]}})};M.Inst.prototype.SetStateEnabled??=()=>{};M.Inst.prototype.GetFocusedTextBox??=()=>undefined;
-  ev_.tirer("debut",0,8,n()+6);pas();if(!f.pr.Visible)throw Error("le chasseur ne voit pas la jauge");veut("Prise","vite",false);espace();if(appuis.length)throw Error("le chasseur ne se débat pas");ev_.tirer("fin","libre");if(f.pr.Visible)throw Error("la jauge reste");
-  A("Role","intrus");A("IsCaptured",true);ev_.tirer("debut",0,8,n()+6);pas();veut("Prise","vite");veut("Prise","0 / 8");espace();espace();if(appuis.length!==2)throw Error("Espace : "+appuis.length);u.ev.InputBegan.tirer({KeyCode:E.KeyCode.Space,get(k){return this[k]}});if(appuis.length!==2)throw Error("deux appuis collés");
-  ev_.tirer("progres",2,8);veut("Prise","2 / 8");A("IsCaptured",undefined);ev_.tirer("fin","libre");espace();if(appuis.length!==2||f.pr.Visible)throw Error("libre, il martèle encore");A("Role","proprio");M.Inst.prototype.FireServer=avantF;pas()}
+  M.Inst.prototype.Raycast=vieux;cam.pr.CFrame=avant;o.ecrit("Character",undefined);A("IsHunter",undefined);pas()}
  A("Vision",n()+15);pas();
  // en partie, une alerte attend le retour au hall ; les voix, elles, partent tout de suite
  ev.tirer("alerte","Nouveau rang",M.G.t.Color3.fromRGB(255,190,60),2);pas();veut("Hud","Nouveau rang",false);

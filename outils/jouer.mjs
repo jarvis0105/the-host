@@ -78,7 +78,6 @@ s+=`
 	pont.centre = function(i) return CONFIG.large(centre(i)) end
 	pont.sortir = function(j) sortirArmoire(j) end
 	pont.relever = function(j) if etat[j].tempsMort then DEHORS.trancher(j, true) end end
-	pont.debattre = function(j) Partie.debattre(j) end
 	pont.plonger = function(j) Partie.plonger(j) end
 	pont.naitre = function(nom, uid)
 		local j = creer("Player")
@@ -130,10 +129,10 @@ M.Inst.prototype.FireClient=function(j,nom,...a){if(nom==="leurre"&&bavard)note(
 M.Inst.prototype.FireAllClients=function(){};
 ////////////////////////////////////////////////// Les ratons
 const PROFILS={ // course : part du temps où il court pour fouiller ; fuite : à quelle distance il s'inquiète ; plonge : chance d'esquiver en plongeant ; choix : secondes pour se relever
- novice:{pouce:4.5,course:.6,fuite:24,cache:.35,calme:4,reflexe:.7,plonge:.1,choix:11}, // il court partout et réagit tard
- normal:{pouce:6,course:.1,fuite:36,cache:.55,calme:6,reflexe:.4,plonge:.45,choix:8.5},
- prudent:{pouce:6,course:0,fuite:48,cache:.75,calme:8,reflexe:.25,plonge:.7,choix:8},
- campeur:{pouce:6,course:0,fuite:36,cache:.6,calme:6,reflexe:.4,plonge:.4,choix:8,campe:true}}; // il attend la fin dans le jardin
+ novice:{course:.6,fuite:24,cache:.35,calme:4,reflexe:.7,plonge:.1,choix:11}, // il court partout et réagit tard
+ normal:{course:.1,fuite:36,cache:.55,calme:6,reflexe:.4,plonge:.45,choix:8.5},
+ prudent:{course:0,fuite:48,cache:.75,calme:8,reflexe:.25,plonge:.7,choix:8},
+ campeur:{course:0,fuite:36,cache:.6,calme:6,reflexe:.4,plonge:.4,choix:8,campe:true}}; // il attend la fin dans le jardin
 class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=new Map();this.visites=new Set();this.chemin=null;this.but=null;this.tient=0;this.humeur="chercher";this.reagit=0;this.attend=0;this.court=false}
  get h(){return this.j.pr.Character.FindFirstChild("HumanoidRootPart")}
  voit(p,max){const a=this.h.pr.CFrame.p.add(new V(0,1.2,0)),d=p.sub(a);if(d.Magnitude>max)return false;const r=M.workspace.Raycast(a,d.mul(Math.max(0,1-1.6/Math.max(d.Magnitude,1.7))),{FilterDescendantsInstances:M.tab([this.j.pr.Character]),RespectCanCollide:true});return !r}
@@ -141,7 +140,7 @@ class Raton{constructor(j,i){this.j=j;this.i=i;this.p=PROFILS[profil];this.vus=n
  allure(a){if(this.j.GetAttribute("Allure")!==a)J.allure(this.j,a)}
  tic(m){const st=m.get("intrus").get(this.j),h=this.h,p=h.pr.CFrame.p;
   if(st!=="actif"){this.chemin=null;this.but=null;this.tient=0;if(st!==this.st){note(this.j.pr.Name,"-> "+st);this.prisA=t}this.st=st;if(st==="choix")J.relever(this.j);this.humeur="chercher";return}
-  this.st=st;const e=J.etat(this.j);if(e.get("captif")){compte.tenus=(compte.tenus||0)+(this.tenu?0:1);this.tenu=true;this.appui=this.appui||t+.35;while(this.appui<=t){J.debattre(this.j);this.appui+=1/this.p.pouce}return}if(this.tenu){this.tenu=false;this.appui=0}const bot=m.get("proprio"),hb=bot.get("Character").FindFirstChild("HumanoidRootPart"),pb=hb.pr.CFrame.p,attend=t<m.get("reveil"),d=pb.sub(p).Magnitude,cache=e.get("cache");
+  this.st=st;const e=J.etat(this.j),bot=m.get("proprio"),hb=bot.get("Character").FindFirstChild("HumanoidRootPart"),pb=hb.pr.CFrame.p,attend=t<m.get("reveil"),d=pb.sub(p).Magnitude,cache=e.get("cache");
   const reste=m.get("fin")-t;
   this.n=(this.n||0)+1;const oeil=this.n%2===0;
   // un flacon à portée : il le boit ; le téléphone sonne : il décroche s'il passe à côté
@@ -198,5 +197,5 @@ while(!fini&&t<(debut.t||t)+520&&Date.now()-t00<(+(E.LIMITE||110))*1e3){t+=DT;n+
   else if(m.get("finie")&&!compte.fin){compte.fin=t;compte.gagne=!!m.get("victoire");compte.debout=R.filter(r=>m.get("intrus").get(r.j)==="actif").length}}
  if(m0&&!m&&!compte.fin)compte.fin=t}
 const d0=debut.t||0;
-const res={tenus:compte.tenus||0,flacons:compte.flacons||0,surprises:compte.surprises||[],bus:compte.bus||[],lieu,plan:E.PLAN||"",niveau,profil,graine,n:combien,gagne:!!compte.gagne,debout:compte.debout||0,duree:+((compte.fin||t)-d0).toFixed(0),argent:m0?.get("argent")||0,pertes:compte.pertes||[],moi:joueurs.reduce((s,j)=>s+(m0?.get("parts")?.get(j)||0),0),captures:compte.captures,premiereCapture:compte.captureA?+(compte.captureA[0]-d0).toFixed(0):null,causes:compte.causes||[],caches:compte.caches,fuites:compte.fuites,plonges:compte.plonges,klaxons:compte.klaxons,prises:compte.prises.length,premierePrise:compte.prises[0]?+(compte.prises[0]-d0).toFixed(0):null,livraisonA:compte.livraisons.map(x=>+(x-d0).toFixed(0)),coince:+(compte.coince||0).toFixed(1),perdu:compte.perdu||0,injoignable:[...(compte.injoignable||[])],pres:compte.pres&&+compte.pres.toFixed(1),sec:((Date.now()-t00)/1e3).toFixed(0),rayons,erreurs:[...erreurs.keys()]};
+const res={flacons:compte.flacons||0,surprises:compte.surprises||[],bus:compte.bus||[],lieu,plan:E.PLAN||"",niveau,profil,graine,n:combien,gagne:!!compte.gagne,debout:compte.debout||0,duree:+((compte.fin||t)-d0).toFixed(0),argent:m0?.get("argent")||0,pertes:compte.pertes||[],moi:joueurs.reduce((s,j)=>s+(m0?.get("parts")?.get(j)||0),0),captures:compte.captures,premiereCapture:compte.captureA?+(compte.captureA[0]-d0).toFixed(0):null,causes:compte.causes||[],caches:compte.caches,fuites:compte.fuites,plonges:compte.plonges,klaxons:compte.klaxons,prises:compte.prises.length,premierePrise:compte.prises[0]?+(compte.prises[0]-d0).toFixed(0):null,livraisonA:compte.livraisons.map(x=>+(x-d0).toFixed(0)),coince:+(compte.coince||0).toFixed(1),perdu:compte.perdu||0,injoignable:[...(compte.injoignable||[])],pres:compte.pres&&+compte.pres.toFixed(1),sec:((Date.now()-t00)/1e3).toFixed(0),rayons,erreurs:[...erreurs.keys()]};
 console.log(JSON.stringify(res));if(E.PILE)console.log([...M.avis].filter(x=>/interrompue|pcall/.test(x)).join("\n"));if(E.PILE)for(const[k,v]of erreurs)console.log(k,"\n",v);process.exit(0);

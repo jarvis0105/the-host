@@ -235,9 +235,7 @@ local function brancher(prompt, action)
 		if not (h and Partie.controler(joueur)) or support and support:IsA("BasePart") and (h.Position - support.Position).Magnitude > prompt.MaxActivationDistance + 10 then
 			return
 		end
-		if not joueur:GetAttribute("IsCaptured") then
-			action(joueur)
-		end
+		action(joueur)
 	end)
 end
 
@@ -2624,11 +2622,8 @@ do
 	local PhysicsService = game:GetService("PhysicsService")
 	PhysicsService:RegisterCollisionGroup("Cadavres")
 	PhysicsService:CollisionGroupSetCollidable("Cadavres", "Cadavres", false) -- les membres d'un même corps se chevauchent
-	-- « Cible » : la silhouette sur laquelle on clique, que les autres rayons ne voient pas. « Porte » : un corps tenu, qui n'accroche ni mur ni marche.
-	for _, g in { "Cible", "Porte" } do
-		PhysicsService:RegisterCollisionGroup(g)
-		PhysicsService:CollisionGroupSetCollidable(g, "Default", false)
-	end
+	PhysicsService:RegisterCollisionGroup("Cible") -- la silhouette sur laquelle on clique : les autres rayons ne la voient pas
+	PhysicsService:CollisionGroupSetCollidable("Cible", "Default", false)
 end
 
 local function corpsDe(joueur)
@@ -2889,18 +2884,12 @@ do
 	infos.Name = "Infos"
 	infos.Parent = canal
 	effetClient.evenement.Parent = canal
-	-- La prise : le clic du chasseur, les coups de reins de sa proie, et où elle en est. Tout est revérifié dans Partie.
-	for nom, recu in { CaptureToggleEvent = "cliquer", EscapeSpaceEvent = "debattre", CaptureStateEvent = false } do
-		local r = Instance.new("RemoteEvent")
-		r.Name, r.Parent = nom, game:GetService("ReplicatedStorage")
-		if recu then
-			r.OnServerEvent:Connect(function(...) -- Partie se branche plus bas
-				Partie[recu](...)
-			end)
-		else
-			DEHORS.etatPrise = r
-		end
-	end
+	-- Le clic du chasseur sur un corps ; tout est revérifié dans Partie.cliquer.
+	local clic = Instance.new("RemoteEvent")
+	clic.Name, clic.Parent = "CaptureToggleEvent", game:GetService("ReplicatedStorage")
+	clic.OnServerEvent:Connect(function(joueur, corps) -- Partie se branche plus bas
+		Partie.cliquer(joueur, corps)
+	end)
 	canal.Parent = game:GetService("ReplicatedStorage")
 	infos.OnServerInvoke = function(joueur)
 		return Economie.infos(joueur)
@@ -3410,7 +3399,7 @@ local function vitesseProprio()
 	local bot, attend = type(manche.proprio) == "table", os.clock() < manche.reveil -- avant l'heure, un joueur marche déjà, sans pouvoir prendre personne
 	local fige = bot and attend or os.clock() < (manche.tordu or 0) or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0)
 	local rage = Partie.sous(manche, "fureur")
-	vitesse(manche.proprio, (fige or manche.gele) and 0 or (attend and 0.7 or 1) * (manche.captif and CONFIG.Capture.pas or 1) * (rage and rage.chasseur or 1) * (type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1)))
+	vitesse(manche.proprio, (fige or manche.gele) and 0 or (attend and 0.7 or 1) * (rage and rage.chasseur or 1) * (type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1)))
 end
 DEHORS.figer = vitesseProprio
 
@@ -3502,7 +3491,7 @@ end
 
 function frapper(joueur, direction)
 	local h = racine(joueur)
-	if not Partie.controler(joueur) or joueur:GetAttribute("IsCaptured") or joueur:GetAttribute("Porte") then
+	if not Partie.controler(joueur) then
 		return
 	end
 	if manche and h and manche.intrus[joueur] == "actif" and joueur:GetAttribute("Projectile") then
@@ -3626,11 +3615,6 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 		jouerSon(cri[1], ou, 2, cri[2], 400)
 	end,
 	teleporter = teleporter, lattes = lattes, BARDAGE = BARDAGE, BOISERIE = BOISERIE,
-	etatPrise = function(j, ...)
-		if type(j) ~= "table" then
-			DEHORS.etatPrise:FireClient(j, ...)
-		end
-	end,
 	creerCorps = creerCorps, voiler = voiler, corpsMou = corpsMou, changerAllure = changerAllure, attraper = attraper, sonner = sonner, couperCourant = couperCourant, vitesseProprio = vitesseProprio, alarmer = alarmer, consommer = consommer,
 })
 
@@ -3921,7 +3905,6 @@ local function jouerManche(joueurs, rng, maison)
 		task.wait(0.1)
 	end
 
-	Partie.clearCapture(manche, "fin")
 	manche.finie = true -- plus de capture pendant qu'on attend la fin du dernier jumpscare
 	local survivants, debout = {}, 0
 	for j, s in manche.perdue and {} or manche.intrus do

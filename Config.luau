@@ -224,9 +224,9 @@ local CONFIG = {
 		ronde = { 0.95, 1.5 }, -- de la marche : on peut l'observer et se faufiler
 		vise = 1.5, -- de la marche : il va là où sa vision lui a montré quelqu'un
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.92, 1.32 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		poursuite = { 0.85, 1.26 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
 		ouie = { 0.72, 2.5 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
-		lancee = 3.4, -- secondes de poursuite avant d'être à pleine allure
+		lancee = 4.5, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
 		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
 		dehors = 0.2, -- part de ses rondes dans le jardin ou dans la rue
@@ -471,8 +471,8 @@ CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (mode
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
 CONFIG.Signature3D = 70672731536167 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
--- Être pris (étape 139) : le chasseur porte sa proie et peut marcher ; elle martèle Espace pour s'arracher. `appuis` la première fois, `plus` de plus à chaque reprise : sinon personne ne serait jamais pris.
-CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65, appuis = 8, plus = 28, duree = 6, intervalle = 0.05, pas = 0.85, repit = 2, sonne = 1.2, souffle = 0, tient = CFrame.new(1.4, 0.7, -2.7) * CFrame.Angles(0, math.pi, 0), copain = 0.2 }
+-- Le clic du chasseur, en studs et en secondes : à quelle distance il peut le tenter, à quelle distance le serveur l'accepte (le réseau), et le temps entre deux.
+CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65 }
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
 CONFIG.Decor3D = 125649884345660 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
@@ -1122,18 +1122,6 @@ do
 		return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
 	end
 	CONFIG.Poses = {
-		captif = { 7, function(t) -- tenu à la gorge : les mains sur le poignet, les jambes battent l'air
-			local b, n = math.sin(t * 11), math.noise(t * 6, 2.7) * 14
-			return {
-				Waist = A(-8 + n * 0.5, n, 0), Neck = A(-24, n * 0.8, 0),
-				LeftShoulder = A(112 + n * 0.4, 0, 20), RightShoulder = A(112 - n * 0.4, 0, -20), LeftElbow = A(76), RightElbow = A(76),
-				LeftHip = A(14 + b * 34, 0, -6), RightHip = A(14 - b * 34, 0, 6), LeftKnee = A(-48 + b * 24), RightKnee = A(-48 - b * 24),
-			}
-		end },
-		porte = { 7, function(t) -- il la tient à bout de bras, et marche
-			local n = math.noise(t * 3, 8.2) * 5
-			return { Waist = A(4, 10, 0), RightShoulder = A(88 + n, 0, 8), RightElbow = A(10 - n), RightWrist = A(-8) }
-		end },
 		effroi = { 1.7, function(t) -- la Créature : sur un pied, l'autre genou remonté, les deux mains devant le visage ; elle tremble, puis regarde entre ses doigts
 			local n, voit = math.noise(t * 17, 4.1) * 7, math.clamp((t - 0.8) / 0.4, 0, 1)
 			return {
@@ -2239,8 +2227,6 @@ Trop loin l'un de l'autre !|Too far apart!
 LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
 Départ|Starts in
-Espace, vite !|Space, fast!
-Tape ici, vite !|Tap here, fast!
 Départ dans un instant|Starting in a moment
 Victoire des voleurs|Thieves win
 De nouveau mortel|Mortal again

@@ -2649,7 +2649,7 @@ return function(o)
 	end
 	function P.vitesse(joueur)
 		local e, t = etat[joueur], os.clock()
-		if e.captif or t < (e.entrave or 0) then
+		if t < (e.entrave or 0) then
 			return 0
 		end
 		local v = CONFIG.VitesseIntrus[joueur:GetAttribute("Allure") or "marche"] * (1 + talent(joueur, 1))
@@ -2668,9 +2668,6 @@ return function(o)
 		local e = etat[joueur]
 		if not e then
 			return
-		end
-		if e.captif then
-			P.clearCapture(o.manche(), "parti")
 		end
 		if e.aTerre then
 			e.aTerre:Destroy()
@@ -2811,7 +2808,7 @@ return function(o)
 		return true
 	end
 
-	---------------------------------------------------------------- La prise : il clique, il porte ; elle se débat
+	---------------------------------------------------------------- Le clic du chasseur
 
 	-- La silhouette d'un voleur, à sa taille normale : invisible, sans contact, seuls les clics du chasseur la voient.
 	function P.cibler(joueur, oui)
@@ -2832,108 +2829,6 @@ return function(o)
 		filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { hp.Parent, h.Parent }, true
 		return not workspace:Raycast(a, b - a, filtre)
 	end
-	function P.saisir(m, joueur)
-		local e, h, hp, C, t = etat[joueur], racine(joueur), m.proprio and racine(m.proprio), CONFIG.Capture, os.clock()
-		if m.captif or m.finie or not (e and h and hp) or e.dieu or e.cache or m.intrus[joueur] ~= "actif" or t < (e.invulnerable or 0) then
-			return false
-		end
-		local humain, bot = h.Parent:FindFirstChildOfClass("Humanoid"), type(m.proprio) == "table"
-		e.prises = (e.prises or 0) + 1
-		local c = { j = joueur, appuis = 0, besoin = C.appuis + C.plus * (e.prises - 1), fin = t + C.duree, pieces = {}, humain = humain, saut = humain and humain.JumpHeight }
-		if type(joueur) == "table" and math.random() < C.copain / e.prises then -- un copain de l'ordinateur s'arrache, ou pas
-			c.seul = t + 2.5 + math.random() * 3
-		end
-		m.captif, e.captif = c, true
-		for _, p in h.Parent:GetDescendants() do
-			if p:IsA("BasePart") and p.CanCollide then
-				c.pieces[p] = p.CollisionGroup
-				p.CanCollide, p.CollisionGroup = false, "Porte"
-			end
-		end
-		h.Anchored, h.Massless, hp.RootPriority = false, true, 20 -- c'est le chasseur qui mène : la proie ne pèse rien
-		h.AssemblyLinearVelocity = Vector3.zero
-		h.CFrame = hp.CFrame * C.tient
-		c.lien = Instance.new("WeldConstraint")
-		c.lien.Name, c.lien.Part0, c.lien.Part1, c.lien.Parent = "Prise", hp, h, h
-		if humain then
-			humain.WalkSpeed, humain.JumpHeight, humain.PlatformStand = 0, 0, true
-			humain:SetStateEnabled(Enum.HumanoidStateType.Jumping, false)
-		end
-		pcall(function() -- un seul maître pour les deux corps, sinon ils tremblent
-			hp:SetNetworkOwner(not bot and m.proprio or nil)
-		end)
-		if bot then -- l'ordinateur, lui, s'arrête et serre
-			m.occupe = c.fin + 0.1
-		end
-		joueur:SetAttribute("IsCaptured", true)
-		joueur:SetAttribute("Projectile", nil)
-		m.proprio:SetAttribute("Porte", true)
-		P.pose(joueur, "captif")
-		P.pose(m.proprio, "porte")
-		o.vitesseProprio()
-		o.jouerSon("bonk", h.Position, 0.9)
-		o.jouerSon("couine", h.Position, 0.8)
-		o.effetClient:FireClient(m.proprio, "frappe", true) -- son clic a porté : secousse, éclat
-		o.etatPrise(joueur, "debut", 0, c.besoin, workspace:GetServerTimeNow() + C.duree)
-		o.etatPrise(m.proprio, "debut", 0, c.besoin, workspace:GetServerTimeNow() + C.duree)
-		return true
-	end
-	-- Rend tout comme avant, quoi qu'il arrive : arraché (« libre »), étranglé (« temps »), parti, partie finie.
-	function P.clearCapture(m, cause)
-		local c = m and m.captif
-		if not c then
-			return
-		end
-		local joueur, C, t = c.j, CONFIG.Capture, os.clock()
-		local e, h, hp = etat[joueur], racine(joueur), m.proprio and racine(m.proprio)
-		m.captif = nil
-		c.lien:Destroy()
-		for p, groupe in c.pieces do
-			p.CanCollide, p.CollisionGroup = true, groupe
-		end
-		if h then
-			h.Massless = false
-		end
-		if c.humain then
-			c.humain.PlatformStand, c.humain.JumpHeight = false, c.saut
-			c.humain:SetStateEnabled(Enum.HumanoidStateType.Jumping, true)
-		end
-		joueur:SetAttribute("IsCaptured", nil)
-		P.pose(joueur, nil)
-		if e then
-			e.captif, e.v = nil, nil
-		end
-		if h and hp then -- debout devant lui, dos tourné ; contre un mur, il ne passe pas à travers
-			hp.RootPriority = 0
-			local devant = hp.Position + hp.CFrame.LookVector * 3.4
-			o.teleporter(joueur, CFrame.lookAlong(degagee(hp.Position, devant, hp, h) and devant or hp.Position, hp.CFrame.LookVector * V(1, 0, 1)))
-			h.AssemblyLinearVelocity = Vector3.zero
-			pcall(function()
-				h:SetNetworkOwner(type(joueur) ~= "table" and joueur or nil)
-			end)
-		end
-		if m.proprio then
-			m.proprio:SetAttribute("Porte", nil)
-			P.pose(m.proprio, nil)
-			o.etatPrise(m.proprio, "fin", cause)
-		end
-		o.etatPrise(joueur, "fin", cause)
-		m.occupe = 0
-		if cause == "libre" and e and hp then -- un coup de reins : il lâche, il titube, elle file
-			e.invulnerable = t + C.repit
-			e.endurance = math.min(e.endurance or 0, C.souffle) -- s'arracher coûte tout son souffle : libre, mais pas sauvée
-			m.sonne = math.max(m.sonne, t + C.sonne)
-			o.jouerSon("bonk", hp.Position, 1)
-			task.delay(C.sonne + 0.05, function()
-				if o.manche() == m and not m.finie then
-					o.vitesseProprio()
-				end
-			end)
-		end
-		if not m.finie then
-			o.vitesseProprio()
-		end
-	end
 	-- CaptureToggleEvent : le chasseur a cliqué sur ce corps. Le client propose, tout est revérifié ici.
 	function P.cliquer(joueur, corps)
 		local m, C, t = o.manche(), CONFIG.Capture, os.clock()
@@ -2942,7 +2837,7 @@ return function(o)
 		end
 		m.clicA = t + C.repos
 		local hp = racine(joueur)
-		if not hp or m.captif or t < math.max(m.reveil, m.sonne, m.occupe or 0) or not P.controler(joueur) then
+		if not hp or t < math.max(m.reveil, m.sonne, m.occupe or 0) or not P.controler(joueur) then
 			return
 		end
 		for j, s in m.intrus do
@@ -2950,47 +2845,13 @@ return function(o)
 			if s == "actif" and h and h.Parent == corps and e and not e.cache and (h.Position - hp.Position).Magnitude <= C.serveur and degagee(hp.Position + V(0, 1, 0), h.Position, hp, h) then
 				if t < (e.invulnerable or 0) then
 					P.esquiver(j, hp.Position)
-				else
-					P.saisir(m, j)
+				elseif P.degats(j, 9, hp.Position) then
+					o.effetClient:FireClient(joueur, "frappe", true) -- son clic a porté : secousse, éclat, sang
 				end
 				return
 			end
 		end
 	end
-	-- EscapeSpaceEvent : un appui. Au plus vingt par seconde : une macro ne va pas plus vite qu'un pouce.
-	function P.debattre(joueur)
-		local m, t = o.manche(), os.clock()
-		local c = m and m.captif
-		if not c or c.j ~= joueur or t < (c.appuiA or 0) then
-			return
-		end
-		c.appuiA = t + CONFIG.Capture.intervalle * 0.8 -- le réseau rapproche parfois deux appuis
-		c.appuis += 1
-		if c.appuis >= c.besoin then
-			P.clearCapture(m, "libre")
-		else
-			o.etatPrise(joueur, "progres", c.appuis, c.besoin)
-			o.etatPrise(m.proprio, "progres", c.appuis, c.besoin)
-		end
-	end
-	local function tenir(m, t) -- dix fois par seconde
-		local c = m.captif
-		if not c then
-			return
-		end
-		local hp = m.proprio and racine(m.proprio)
-		if c.seul and t > c.seul or t < m.sonne then -- un copain qui s'arrache, ou un vase en pleine tête du chasseur
-			P.clearCapture(m, "libre")
-		elseif not (hp and racine(c.j)) then
-			P.clearCapture(m, "parti")
-		elseif t > c.fin then -- trop tard : la suite est celle d'avant (jumpscare, écran de mort)
-			local j = c.j
-			P.clearCapture(m, "temps")
-			etat[j].invulnerable = 0
-			P.degats(j, 9, hp.Position)
-		end
-	end
-
 	---------------------------------------------------------------- Capacités
 
 	-- Geste du corps : chaque client le dessine, daté pour que tous voient la même image.
@@ -2998,7 +2859,7 @@ return function(o)
 	function P.plonger(joueur)
 		local m, e, t, D = o.manche(), etat[joueur], os.clock(), CONFIG.Plongeon
 		local dedans = m ~= nil and m.intrus[joueur] == "actif" and not m.finie
-		if e.captif or t < (e.plongeA or 0) or dedans and (e.cache or e.endurance < D.mini) or not dedans and joueur:GetAttribute("EnPartie") then
+		if t < (e.plongeA or 0) or dedans and (e.cache or e.endurance < D.mini) or not dedans and joueur:GetAttribute("EnPartie") then
 			return
 		end
 		e.plongeA = t + D.repit - 0.3 -- le réseau
@@ -3854,10 +3715,6 @@ return function(o)
 	-- shortcut: ne voit ni les murs traversés ni le vol lent ; ajouter un rayon entre deux positions si des tricheurs passent les murs.
 	function P.controler(joueur)
 		local m, e, h = o.manche(), etat[joueur], racine(joueur)
-		if e and e.captif and h then -- porté : ce n'est pas lui qui se déplace
-			e.sur, e.surTemps, e.credit, e.grace = h.CFrame, os.clock(), 90, os.clock() + 2
-			return true
-		end
 		if type(joueur) == "table" or not (m and e and h) or m.finie or m.intrus[joueur] ~= "actif" and m.proprio ~= joueur then -- le bot : c'est nous qui le bougeons
 			return true
 		end
@@ -4017,7 +3874,7 @@ return function(o)
 	end
 	function P.preparerJoueur(joueur, raton)
 		local e = etat[joueur]
-		e.tenu, e.prises, e.captif = 0, 0, nil
+		e.tenu = 0
 		joueur:SetAttribute("Portee", raton and talent(joueur, 4) + (joueur:GetAttribute("Outil") == "outil_haltere" and CONFIG.Aimant or 0) or nil) -- lu par le client, qui règle ses invites
 		e.poche, e.ramasse, e.recharges, e.entrave, e.force, e.elan, e.invulnerable, e.v, e.trahi = 0, 0, {}, 0, 0, 0, 0, nil, nil
 		e.vie, e.poursuite, e.nuit, e.fuite, e.avant, e.ici, e.flacon = CONFIG.Vies, 0, {}, 0, nil, nil, nil
@@ -4138,7 +3995,6 @@ return function(o)
 		if hp and t > (m.vision or m.reveil + CONFIG.Vision.delai) then
 			P.voir(m, t)
 		end
-		tenir(m, t)
 		pousser(m)
 		local nage = hp ~= nil and P.dansEau(hp.Position, m)
 		if nage ~= (m.nage or false) then
@@ -4183,10 +4039,11 @@ return function(o)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
 				end
-				if CONFIG.CaptureDirecte and type(m.proprio) == "table" and hp and not (e.cache or m.gele or m.captif) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
+				if CONFIG.CaptureDirecte and type(m.proprio) == "table" and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
 					local filtre = CONFIG.rayon()
 					filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { m.proprio.Character, j.Character }, true
-					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.saisir(m, j) then
+					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.degats(j, 9, hp.Position) then
+						o.effetClient:FireClient(m.proprio, "frappe", true)
 						continue
 					end
 				end
@@ -4210,7 +4067,7 @@ return function(o)
 					end
 				end
 				P.conseiller(j, m, s, hp and (h.Position - hp.Position).Magnitude or math.huge)
-				if type(j) == "table" and not e.cache and not e.captif then
+				if type(j) == "table" and not e.cache then
 					ramasser(j, h, m)
 				end
 			end
@@ -4238,7 +4095,7 @@ return function(o)
 		if type(joueur) ~= "table" then
 			sauter(joueur, 1)
 		end
-		for _, nom in { "Fuite", "Frisson", "Griffes", "Vie", "Statut", "Poche", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "IsCaptured", "Porte", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
+		for _, nom in { "Fuite", "Frisson", "Griffes", "Vie", "Statut", "Poche", "Embuscade", "EmbuscadeFin", "DeboutA", "Pose", "Reveil", "Poursuite", "Ombre", "Proximite", "Pieges", "Recharge1", "Recharge2", "Recharge3", "Recharge4", "Recharge5" } do
 			joueur:SetAttribute(nom, nil)
 		end
 	end
