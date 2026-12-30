@@ -267,7 +267,7 @@ local function camera(joueur, premierePersonne)
 	else
 		joueur.CameraMode = Enum.CameraMode.Classic
 		-- Force la caméra à reculer derrière le personnage, puis laisse le joueur zoomer librement.
-		joueur.CameraMinZoomDistance = 12
+		joueur.CameraMinZoomDistance = 7
 		task.delay(0.5, function()
 			if joueur.Parent then
 				joueur.CameraMinZoomDistance = 0.5
@@ -4139,7 +4139,7 @@ end
 local function accueillir(joueur)
 	camera(joueur, false)
 	joueur.DevEnableMouseLock = false -- Maj sert à courir
-	joueur.CameraMaxZoomDistance = 20
+	joueur.CameraMaxZoomDistance = 7.5 -- au hall, la caméra reste près du personnage ; on peut encore se rapprocher
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local pieces = Instance.new("IntValue")
