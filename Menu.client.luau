@@ -2395,7 +2395,7 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 		end
 		if visite then
 			visite = false
-			camera.CameraType, camera.FieldOfView = Enum.CameraType.Custom, 70 + UI.champ
+			camera.CameraType, camera.FieldOfView = Enum.CameraType.Custom, 70
 			for _, p in joueur.Character and joueur.Character:GetDescendants() or {} do
 				if p:IsA("BasePart") then
 					p.LocalTransparencyModifier = 0

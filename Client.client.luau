@@ -151,7 +151,7 @@ local MAINS = {
 		{ Vector3.one * 0.9, PEAU, CFrame.new(0, -0.4, 0), nil, BOULE },
 	},
 }
-local TENUS = { "Vase", "Casserole", "Canard", "Reveil", "Citrouille", "Tisonnier", "Batte", "Chandelier", "Extincteur" }
+local TENUS = { "Vase", "Casserole", "Canard", "Reveil", "Citrouille", "Pistolet", "Taser", "Batte", "Extincteur" }
 for _, nom in TENUS do -- la main seule : l'objet vient de VRAIS
 	MAINS[nom] = { { Vector3.one * 0.85, PEAU, CFrame.new(0, -0.25, 0.1), nil, BOULE }, { Vector3.new(1.8, 0.62, 0.62), ENCRE, CFrame.new(0, -0.35, 1.2) * TOURNE, Enum.Material.Fabric, CYLINDRE } }
 end
@@ -168,7 +168,7 @@ local VRAIS = { -- modèles détaillés tenus à la place des pièces simples
 	Canard = { "Canard", CFrame.new(0, 0.6, -0.3) * CFrame.Angles(0, math.rad(200), 0) },
 	Reveil = { "Reveil", CFrame.new(0, 0.75, -0.35) * CFrame.Angles(0, math.rad(170), 0) },
 	Citrouille = { "Citrouille", CFrame.new(0, 0.65, -0.35) * CFrame.Angles(0, math.rad(20), 0) },
-	Tisonnier = { "Tisonnier", CFrame.new(0, 1.5, 0) }, Batte = { "Batte", CFrame.new(0, 1.4, 0) }, Chandelier = { "Chandelier", CFrame.new(0, 0.8, 0) }, Extincteur = { "Extincteur", CFrame.new(0, 0.5, -0.4) },
+	Pistolet = { "Pistolet", CFrame.new(0, 0.5, -0.3) }, Taser = { "Taser", CFrame.new(0, 0.5, -0.3) }, Batte = { "Batte", CFrame.new(0, 1.4, 0) }, Extincteur = { "Extincteur", CFrame.new(0, 0.5, -0.4) },
 }
 local function modele(nom, gauche)
 	local parts = {}
@@ -601,6 +601,12 @@ DANSES.allures = {
 		p.RightShoulder, p.RightElbow = A(18 + appui * 30, 0, 22 + appui * 44), A(46 - appui * 24)
 	end,
 }
+-- Ce que chaque chasseur garde de tordu, à l'arrêt comme lancé : une épaule plus basse, le dos rond, un bras replié et l'autre qui pend.
+DANSES.travers = {
+	cerf = { Waist = { -9, 5, -8 }, Neck = { 9, -3, 7 }, RightShoulder = { 9, 0, 5 }, RightElbow = { 40, 0, 0 }, LeftShoulder = { 0, 0, -5 } },
+	bouffon = { Waist = { -7, -7, 10 }, Neck = { 6, 4, -15 }, LeftShoulder = { 10, 0, -9 }, LeftElbow = { 46, 0, 0 }, LeftWrist = { -40, 0, 0 } },
+	creature = { Waist = { -13, 6, -9 }, Neck = { 13, -4, 9 }, RightShoulder = { 13, 0, 4 }, RightElbow = { 56, 0, 0 }, RightWrist = { 20, 0, 0 }, LeftShoulder = { 0, 0, -4 } },
+}
 function DANSES.encourager(t, c) -- deux coups de poing au ciel, puis on tape dans ses mains
 	local u = t * 2.2 % 4
 	local b = math.abs(math.sin(u * math.pi))
@@ -959,7 +965,6 @@ local function articuler(corps)
 	end
 end
 
-local finCharge = 0 -- la vue du cerf s'élargit jusque-là
 local secousse, coup = 0, 1 -- secousse de caméra (s'éteint seule) ; avancement du coup d'arme (1 = au repos)
 local temps, balanceX, balanceY, phaseCoeur = 0, 0, 0, 0
 local elanX, elanY = 0, 0 -- vitesse du ressort qui porte les mains
@@ -1084,11 +1089,13 @@ local function image(dt)
 		end
 		panique.angle = panique.angle:Lerp(panique.but, math.min(dt * 26, 1))
 		local p = panique.angle * panique.force * panique.reglage
-		if (choc > 0.001 or panique.force > 0.01 or effroi > 0) and dedans and camera.CameraType == Enum.CameraType.Custom then
-			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5 + (UI.secousses and tremble * 0.35 or 0)))
+		local lourd, appui = r == "proprio" and dedans, math.sin(temps * 0.5) * pas * (UI.secousses and 1 or 0)
+		local tombe = math.abs(math.cos(temps * 0.5)) ^ (lourd and 4 or 1) * pas -- le chasseur s'écrase sur chaque pied ; le voleur, lui, flotte un peu
+		if (choc > 0.001 or panique.force > 0.01 or effroi > 0 or math.abs(appui) > 0.01) and dedans and camera.CameraType == Enum.CameraType.Custom then
+			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + appui * (lourd and 1.3 or 0.55) + math.noise(h, 3) * choc * 5 + (UI.secousses and tremble * 0.35 or 0)))
 			camera.CFrame = cf * panique.ecart
 		end
-		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and sens.leve or 0) + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0) + (dedans and r == "proprio" and 1.7 or 0), 0) + bruitCam
+		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * (lourd and 0.24 or 0.1) * pas, tombe * (lourd and -0.34 or 0.14) + sens.bas + (dedans and sens.leve or 0) + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0) + (lourd and CONFIG.Vue.haut or 0), 0) + bruitCam
 	end
 	-- Le chasseur est tout près : le cœur s'emballe et l'image bat avec lui, encore plus fort quand on est caché.
 	local peur = dedans and 1 - (joueur:GetAttribute("Danger") or 1) or 0
@@ -1115,9 +1122,9 @@ local function image(dt)
 		end
 	end
 	camera.FieldOfView -= UI.happe and 0 or battement * 0.9
-	local champ = not dedans and 70 or sprinte and 88 or r == "proprio" and os.clock() < finCharge and UI.secousses and 98 or r == "proprio" and 78 or 77
-	champ += dedans and UI.champ or 0
-	camera.FieldOfView += UI.happe and 0 or (champ + (os.clock() < (UI.elan or 0) and 11 or 0) - camera.FieldOfView) * math.min(dt * 7, 1)
+	local vue = CONFIG.Vue[r] -- le voleur voit étroit, le chasseur large ; « Champ de vision » joue entre les deux bornes
+	local champ = dedans and vue and math.clamp(vue[1] + UI.champ * 0.25 + (v > 16 and 1.5 or 0), vue[2], vue[3]) or 70
+	camera.FieldOfView += UI.happe and 0 or (champ + (os.clock() < (UI.elan or 0) and 5 or 0) - camera.FieldOfView) * math.min(dt * 7, 1)
 
 	-- On voit ses propres jambes en baissant les yeux (Roblox cache tout le corps en première personne).
 	if dedans and perso and not cache then
@@ -1206,6 +1213,11 @@ local function demarche(c, cerf, t)
 	c.souffle, c.guette, c.casse, c.v = souffle, guette, casse, v
 	if c.genre then
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
+		if not c.statue then -- de travers, toujours : c'est cette silhouette qu'on reconnaît dans la brume
+			for nom, q in DANSES.travers[c.genre] do
+				p[nom] = (p[nom] or A(0)) * A(q[1], q[2], q[3])
+			end
+		end
 	end
 	if c.statue and pas < 0.1 then -- au hall : une attitude, pas un garde-à-vous ; leurs manies passent par-dessus
 		for nom, angle in Catalogue.attitude(c.genre or "survivant", t) do
@@ -2019,7 +2031,7 @@ local viseur = cadre(scene, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UD
 arrondir(viseur, 3, 1.5)
 
 function EFFETS.sonne(duree)
-	secousse, finCharge = 1, 0
+	secousse = 1
 	son(SONS.choc, 0.8)
 	flash(NUIT, 0.05, duree)
 	local flou = Instance.new("BlurEffect")

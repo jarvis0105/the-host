@@ -1714,38 +1714,101 @@ return function(o)
 		table.insert(m.butins, q)
 		return q
 	end
-	-- Un tiroir s'ouvre : il glisse vers celui qui le tire, et reste ouvert. Ce qu'il contient est au fond, à prendre avec E.
+	-- Un tiroir s'ouvre : la vraie façade du meuble glisse de « fermé » à « ouvert », et la liasse, soudée au fond, vient avec elle. À prendre avec E.
+	local GLISSE = TweenInfo.new(0.42, Enum.EasingStyle.Quart, Enum.EasingDirection.Out)
 	function P.tirer(joueur, tiroir, genre)
 		local m, h, c = o.manche(), racine(joueur), tiroir.boite
 		if not (m and h) then
 			return
 		end
-		local vers, avant, large = c.CFrame:PointToObjectSpace(h.Position), Vector3.zAxis, c.Size.X -- la façade est vers +Z ; si l'on est sur le côté, il s'ouvre de ce côté-là
-		if math.abs(vers.X) / c.Size.X > math.abs(vers.Z) / c.Size.Z + 0.35 or vers.Z < 0 then
-			avant = math.abs(vers.X) / c.Size.X > math.abs(vers.Z) / c.Size.Z and V(math.sign(vers.X), 0, 0) or V(0, 0, math.sign(vers.Z))
+		local vrai, q
+		if P.plans and P.plans.tirette then
+			vrai, q = P.plans.tirette(c)
 		end
-		large = math.min(avant.X ~= 0 and c.Size.Z or c.Size.X, 3.2) * 0.72
-		local fond = (avant.X ~= 0 and c.Size.X or c.Size.Z) / 2
-		local face = CFrame.lookAlong(c.Position, c.CFrame:VectorToWorldSpace(avant)) * CFrame.new(0, tiroir.nom == "Caisse" and c.Size.Y / 2 + 0.2 or math.min(c.Size.Y * 0.2, 0.9), 0)
-		local acier = P.lieu == "backrooms"
-		local teinte, matiere = acier and rgb(98, 99, 100) or rgb(54, 38, 29), acier and M.Metal or M.Wood
-		local posee = face
-		if tiroir.nom ~= "Caisse" then
-			local long = math.min(fond * 1.5, 1.7)
-			posee = face * CFrame.new(0, 0, -fond - long * 0.42)
-			for _, q in { { V(large, 0.08, long), V(0, -0.24, 0) }, { V(0.08, 0.5, long), V(-large / 2, 0, 0) }, { V(0.08, 0.5, long), V(large / 2, 0, 0) }, { V(large + 0.16, 0.62, 0.14), V(0, 0.03, -long / 2) }, { V(large * 0.3, 0.09, 0.12), V(0, 0.05, -long / 2 - 0.12), true } } do
-				local p = o.creerPart({ Name = "TiroirOuvert", Size = q[1], CFrame = posee * CFrame.new(q[2]) * CFrame.new(0, 0, long * 0.9), Color = q[3] and rgb(134, 104, 58) or teinte, Material = q[3] and M.Metal or matiere, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
-				game:GetService("TweenService"):Create(p, TweenInfo.new(0.32, Enum.EasingStyle.Quad), { CFrame = posee * CFrame.new(q[2]) }):Play()
+		local ouvert, ici, creux, trou, fixe -- où il finit ; où est la liasse, tiroir fermé ; la taille et la place du noir qu'il découvre
+		if vrai then
+			local base, ou, t = q[3].CFrame * q[4], q[1][1] * q[2], q[1][2] * q[2]
+			vrai.CFrame = base * q[5]
+			if q[1][3] == true then -- un couvercle : il se lève sur ses charnières, au dos
+				fixe, ouvert = true, base * CFrame.new(ou) * CFrame.Angles(math.rad(-64), 0, 0) * CFrame.new(-ou) * q[5]
+				creux, trou = V(t.X - 0.5, 0.06, t.Z - 0.4), base * CFrame.new(ou + V(0, 0.02, t.Z / 2))
+				ici = trou * CFrame.new(0, 0.04, -0.1)
+			else
+				local course = math.min(t.Z * 0.75, 1.5)
+				ouvert = base * CFrame.new(0, 0, course) * q[5]
+				creux, trou = V(t.X - 0.12, t.Y - 0.12, 0.04), base * CFrame.new(ou.X, q[1][3] * q[2].Y, ou.Z - 0.02)
+				ici = base * CFrame.new(ou + V(0, 0.02, -course * 0.5))
 			end
+		elseif tiroir.nom == "Caisse" then -- son couvercle, une planche de la caisse elle-même, glisse de côté
+			local t = c.Size
+			vrai = c:Clone()
+			for _, x in vrai:GetChildren() do
+				if not x:IsA("Texture") then
+					x:Destroy()
+				end
+			end
+			vrai.Name, vrai.Size, vrai.CFrame, vrai.Anchored, vrai.CanCollide, vrai.CanQuery, vrai.CanTouch = "Tirette", V(t.X, 0.16, t.Z), c.CFrame * CFrame.new(0, t.Y / 2 + 0.08, 0), true, false, false, false
+			vrai.Parent = m.maison.dossier
+			fixe, ouvert = true, c.CFrame * CFrame.new(-t.X * 0.62, t.Y / 2 + 0.02, 0) * CFrame.Angles(0, 0, math.rad(20))
+			creux, trou = V(t.X - 0.3, 0.05, t.Z - 0.3), c.CFrame * CFrame.new(0, t.Y / 2 + 0.01, 0)
+			ici = trou * CFrame.new(0.15, 0.03, 0)
+		else -- pas de tiroir à lui (coffre-fort, meuble resté en cubes) : on en taille un à sa mesure, dans sa couleur et sa matière
+			local t, modele, loin = c.Size, nil, 0
+			for _, x in workspace:GetPartBoundsInBox(c.CFrame, t) do
+				local d = x.Size.Magnitude
+				if x ~= c and x.Transparency < 0.5 and d > loin and d < t.Magnitude * 1.4 and (x.Position - c.Position).Magnitude < 2 then
+					modele, loin = x, d
+				end
+			end
+			local uni = modele and not (modele:IsA("MeshPart") and modele.TextureID ~= "")
+			local teinte, matiere = uni and modele.Color or tiroir.nom == "Coffre-fort" and rgb(52, 62, 59) or P.lieu == "backrooms" and rgb(98, 99, 100) or rgb(54, 38, 29), uni and modele.Material or (tiroir.nom == "Coffre-fort" or P.lieu == "backrooms") and M.Metal or M.Wood
+			local l, haut, long = t.X * 0.72, math.clamp(t.Y * 0.24, 0.5, 0.9), math.min(t.Z * 0.8, 2)
+			local face = c.CFrame * CFrame.new(0, t.Y * 0.14, t.Z / 2)
+			local function planche(taille, ou, couleur, metal)
+				local p = o.creerPart({ Name = "Tirette", Size = taille, CFrame = face * CFrame.new(ou), Color = couleur or teinte, Material = metal and M.Metal or matiere, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
+				if vrai then
+					local w = Instance.new("WeldConstraint")
+					w.Part0, w.Part1, w.Parent = vrai, p, p
+					p.Anchored, p.Massless = false, true
+				end
+				return p
+			end
+			vrai = planche(V(l, haut, 0.12), V(0, 0, 0.02))
+			for _, x in uni and modele:GetChildren() or {} do
+				if x:IsA("Texture") or x:IsA("SurfaceAppearance") then
+					x:Clone().Parent = vrai
+				end
+			end
+			planche(V(l - 0.2, 0.06, long), V(0, -haut / 2 + 0.08, -long / 2))
+			planche(V(0.06, haut * 0.7, long), V(-l / 2 + 0.12, -haut * 0.1, -long / 2))
+			planche(V(0.06, haut * 0.7, long), V(l / 2 - 0.12, -haut * 0.1, -long / 2))
+			planche(V(l * 0.3, 0.09, 0.12), V(0, 0.05, 0.12), rgb(118, 96, 60), true)
+			local course = long * 0.72
+			ouvert = face * CFrame.new(0, 0, 0.02 + course)
+			creux, trou, ici = V(l - 0.1, haut - 0.1, 0.05), face, face * CFrame.new(0, -haut / 2 + 0.12, -course * 0.5)
 		end
+		o.creerPart({ Name = "Tirette", Size = creux, CFrame = trou, Color = rgb(10, 9, 9), Material = M.SmoothPlastic, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, m.maison.dossier)
 		if genre then
-			task.delay(0.3, function() -- le tiroir est tiré : on le voit
-				if o.manche() == m and not m.finie then
-					local v = CONFIG.Trouvailles[genre].valeur
-					poserTrouvaille(m, genre, h.Position - V(0, 3, 0), posee * CFrame.new(0, -0.18, 0.1), v * (v >= CONFIG.Pieces.grosse and m.contrat.prix or 1))
+			local v = CONFIG.Trouvailles[genre].valeur
+			local b = poserTrouvaille(m, genre, h.Position - V(0, 3, 0), ici, v * (v >= CONFIG.Pieces.grosse and m.contrat.prix or 1)).objet
+			local t = { b.Size.X, b.Size.Y, b.Size.Z } -- elle tient entière dans le tiroir : un peu réduite s'il est étroit
+			table.sort(t)
+			local k = fixe and 1 or math.min(1, (creux.X - 0.3) / t[3], ((ouvert.Position - vrai.Position).Magnitude - 0.2) / t[2])
+			b.Size, b.CFrame = b.Size * k, b.CFrame - V(0, t[1] * (1 - k) / 2, 0)
+			if not fixe then -- soudée au tiroir : elle ne flotte pas et ne traverse rien
+				local w = Instance.new("WeldConstraint")
+				w.Part0, w.Part1, w.Parent = vrai, b, b
+				b.Anchored, b.Massless = false, true
+			end
+			local e = b:FindFirstChildOfClass("ProximityPrompt")
+			e.Enabled = false
+			task.delay(GLISSE.Time, function()
+				if e.Parent then
+					e.Enabled = true
 				end
 			end)
 		end
+		game:GetService("TweenService"):Create(vrai, GLISSE, { CFrame = ouvert }):Play()
 	end
 	-- Des places où un corps tient debout, par rangs de cinq au plus, autour de chaque repère.
 	local function semis(m, lieux, rng, assez)
@@ -1957,6 +2020,103 @@ return function(o)
 		P.flacons(m, possibles, rng)
 		if P.plans and P.plans.nocturne then
 			P.plans.nocturne(m, lieux, P, o)
+		end
+	end
+
+	---------------------------------------------------------------- Les armes : où elles attendent, et ce qu'elles font
+
+	function P.rateliers(maison, rng, couloir) -- deux places : un meuble d'abord, sinon contre un mur ; jamais dans un couloir, ni près d'une autre arme
+		local l, prises = {}, {}
+		for passage = 1, 4 do
+			for _, q in o.manche().restes or {} do
+				local bon = #l < 2 and not q.pris and (q.haut or passage > 2) and not couloir(q.cf.Position) and q.cf.Position.Y > 0
+				for _, p in bon and prises or {} do
+					bon = bon and (p - q.cf.Position).Magnitude > (passage % 2 == 1 and 60 or 25)
+				end
+				if bon then
+					q.pris = true
+					table.insert(prises, q.cf.Position)
+					table.insert(l, q.cf * CFrame.new(0, (q.leve or 0) + 0.18, 0) * CFrame.Angles(0, 0, math.pi / 2)) -- couchée
+				end
+			end
+		end
+		return l
+	end
+	-- Un coup, au centre de l'écran. `vers` : le regard. Le serveur seul dit si le chasseur est touché : portée, écart au viseur, aucun mur.
+	function P.degainer(joueur, h, vers, nom)
+		local m, r, e = o.manche(), CONFIG.Arme[nom], etat[joueur]
+		if os.clock() < (e.arme or 0) then
+			return
+		end
+		e.arme = os.clock() + 0.9
+		local oeil, cible = h.Position + V(0, 1.6, 0), m.proprio and racine(m.proprio)
+		local filtre = CONFIG.rayon()
+		filtre.RespectCanCollide = true
+		filtre.FilterDescendantsInstances = { joueur.Character, cible and cible.Parent }
+		local mur = workspace:Raycast(oeil, vers * r.portee, filtre)
+		local bout, touche = mur and mur.Position or oeil + vers * r.portee, false
+		if cible then
+			local d = cible.Position + V(0, 1, 0) - oeil
+			local loin = d:Dot(vers)
+			local ecart = d - vers * loin
+			ecart = V(ecart.X, math.max(math.abs(ecart.Y) - 2.5, 0), ecart.Z).Magnitude -- il est grand : viser la jambe ou le cou, c'est pareil
+			touche = loin > -1 and loin < r.portee and ecart < r.large and not workspace:Raycast(oeil, d, filtre) and os.clock() > m.reveil
+			bout = touche and cible.Position + V(0, 1.5, 0) or bout
+		end
+		local cote = CFrame.lookAlong(oeil, vers)
+		local canon = (cote * CFrame.new(0.55, -0.45, -1.8)).Position
+		local function fil(a, b, epais, couleur, duree)
+			local p = o.creerPart({ Name = "Trait", Size = V(epais, epais, (b - a).Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b), Color = couleur, Material = M.Neon, Transparency = 0.35, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, m.maison.dossier)
+			game:GetService("Debris"):AddItem(p, duree)
+			return p
+		end
+		if nom == "Pistolet" then
+			local lueur = Instance.new("PointLight")
+			lueur.Color, lueur.Brightness, lueur.Range, lueur.Shadows, lueur.Parent = rgb(255, 214, 160), 5, 26, true, fil(canon, canon + vers * 0.7, 0.32, rgb(255, 222, 170), 0.07)
+			fil(canon, bout, 0.035, rgb(214, 200, 176), 0.05)
+			o.jouerSon(CONFIG.Effets.tir, canon, 2, 1, 400)
+			if not touche then
+				o.eclat(bout, { rgb(120, 114, 104), rgb(70, 66, 62) }, 12, { taille = 0.3, vitesse = 9 })
+			end
+		elseif nom == "Taser" then
+			for s = -1, 1, 2 do -- deux fils, qui pendent un peu
+				local milieu = (canon + bout) / 2 + cote.RightVector * s * 0.25 - V(0, 0.4, 0)
+				fil(canon, milieu, 0.04, rgb(170, 188, 204), 0.5)
+				fil(milieu, bout + cote.RightVector * s * 0.2, 0.04, rgb(170, 188, 204), 0.5)
+			end
+			o.jouerSon(CONFIG.Effets.arc, touche and bout or canon, 1.4, 1, 90)
+		elseif nom == "Extincteur" then
+			local bouche = o.creerPart({ Name = "Trait", Size = V(0.4, 0.4, 0.4), CFrame = CFrame.lookAlong(canon, vers), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
+			local n = Instance.new("ParticleEmitter")
+			n.Texture = CONFIG.Effets.fumee ~= 0 and "rbxassetid://" .. CONFIG.Effets.fumee or "rbxasset://textures/particles/smoke_main.dds"
+			n.FlipbookLayout = CONFIG.Effets.fumee ~= 0 and Enum.ParticleFlipbookLayout.Grid4x4 or Enum.ParticleFlipbookLayout.None
+			n.Color, n.LightInfluence, n.EmissionDirection = ColorSequence.new(rgb(214, 214, 208)), 1, Enum.NormalId.Front
+			n.Rate, n.Lifetime, n.Speed, n.Drag, n.SpreadAngle = 70, NumberRange.new(1.6, 3), NumberRange.new(16, 26), 2.4, Vector2.new(16, 12)
+			n.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 7) })
+			n.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) })
+			n.Parent = bouche
+			task.delay(0.7, function()
+				n.Enabled = false
+			end)
+			game:GetService("Debris"):AddItem(bouche, 4.5)
+			o.jouerSon(CONFIG.Effets.jet, canon, 1.5, 1, 120)
+		else
+			o.jouerSon("frappe", canon, 0.9)
+			if touche then
+				o.jouerSon("os", bout, 1.2)
+				o.eclat(bout, { rgb(104, 78, 54), rgb(60, 44, 34) }, 18, { taille = 0.35, vitesse = 12 })
+			end
+		end
+		if nom ~= "Batte" or touche then
+			joueur:SetAttribute("Projectile", nil)
+		end
+		if touche then
+			o.sonner(m.proprio, cible, r)
+			P.pose(m.proprio, CONFIG.Lieux[P.lieu] and CONFIG.Lieux[P.lieu].chasseur == "creature" and "effroi" or "touche")
+			o.gagner(joueur, CONFIG.Gains.Objet, "lancer")
+			o.effetClient:FireClient(joueur, "frappe", true)
+		else
+			o.bruit(joueur, r.bruit)
 		end
 	end
 

@@ -2144,7 +2144,44 @@ return function(o)
 		commode = { V(0, 3.42, 0) }, bureau = { V(-1.6, 3.33, 0.3), V(1.6, 3.33, 0.3) }, table = { V(-2.2, 3, 0.6), V(2.2, 3, -0.6) }, table_reunion = { V(0, 3.31, 2.5), V(0.4, 3.31, -2.5) },
 		plan_travail = { V(-1.4, 3.24, 0.2) }, lit = { V(0.8, 2.98, 1.5) }, canape = { V(0, 2.28, 0.5) }, siege = { V(0, 2.5, 0.2) }, sarcophage = { V(1, 3.4, 1.5), V(1, 3.4, -1.5) },
 	}
-	local function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
+	-- Les tiroirs qui s'ouvrent pour de vrai : des pièces à part, taillées dans le meuble (outils/meubles/tiroirs.py). { le fond, au milieu de la façade ; largeur, hauteur, profondeur ; hauteur du milieu, ou true : un couvercle }
+	local TIRETTES = {
+		commode = { V(0, 2.71, 0.98), V(3.25, 0.78, 1.7), 2.73 },
+		bureau = { V(2.3, 2.52, 1.4), V(1.75, 0.75, 2.1), 2.54 },
+		plan_travail = { V(0, 2.44, 1.42), V(2.06, 0.74, 2), 2.46 },
+		chevet = { V(0, 1.38, 0.7), V(1.35, 0.82, 1.1), 1.41 },
+		chevet_pierre = { V(0, 0.968, 0.68), V(0.9, 0.9, 1), 1 },
+		classeur = { V(-0.94, 2.65, 0.95), V(1.66, 0.98, 1.5), 2.69 },
+		poste_bureau = { V(2.4, 2.43, 1.41), V(1.45, 0.7, 2.1), 2.45 },
+		hub_malle = { V(0, 1.59, -1.24), V(5.01, 0.909, 2.44), true },
+	}
+	S.tirettes = setmetatable({}, { __mode = "k" })
+	local poserPiece
+	local function tirette(nom, cf, echelle, corps)
+		local t = TIRETTES[nom] and poserPiece(nom .. "_tiroir", cf, echelle, corps)
+		if t then
+			t.Name = "Tirette"
+			S.tirettes[t] = { TIRETTES[nom], echelle or V(1, 1, 1), corps, corps.CFrame:ToObjectSpace(cf), cf:ToObjectSpace(t.CFrame) }
+		end
+	end
+	function S.tirette(boite) -- celui de ce meuble, s'il en a un ; remis à sa place, parce que la maison s'est agrandie depuis
+		local mieux, loin = nil, 2.2
+		for t, q in S.tirettes do
+			local d = t.Parent == q[3] and q[3]:IsDescendantOf(workspace) and (q[3].Position - boite.Position).Magnitude or 99
+			if d < loin then
+				mieux, loin = t, d
+			end
+		end
+		return mieux, mieux and S.tirettes[mieux]
+	end
+	function S.recalerTirettes()
+		for t, q in S.tirettes do
+			if t.Parent == q[3] then
+				t.CFrame = q[3].CFrame * q[4] * q[5]
+			end
+		end
+	end
+	function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
 		nom = habit(nom)
 		local q = PIECES3D[nom] or PROPS[nom]
 		if not q then
@@ -2160,6 +2197,7 @@ return function(o)
 			a.Name, a.Position, a.Parent = "Dessus", p.CFrame:PointToObjectSpace(cf * (d * e)), p
 		end
 		p.Parent = parent
+		tirette(nom, cf, echelle, p)
 		return p
 	end
 	S.poser = poserPiece -- pour les façades (Partie.luau, LIEUX.parvis)

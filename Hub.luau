@@ -2371,24 +2371,29 @@ do
 	end
 	PROJECTILES.Citrouille = citrouille
 
-	-- Les armes de fortune : lourdes, à usage unique. Le manche vers le bas, comme on les tient.
-	local FONTE, BOIS_, CUIVRE, ROUGE_ = C(46, 46, 50), C(112, 76, 46), C(134, 104, 58), C(122, 36, 34)
-	PROJECTILES.Tisonnier = {
-		son = "metal", arme = true, touche = "CLANG !",
-		{ V(0.16, 3.2, 0.16), V(0, 0, 0), FONTE, M.Metal }, { V(0.24, 0.8, 0.24), V(0, -1.3, 0), CUIVRE, M.Metal }, { V(0.34, 0.34, 0.34), V(0, -1.8, 0), CUIVRE, M.Metal, Bo },
-		{ V(0.14, 0.7, 0.14), V(0.2, 1.4, 0), FONTE, M.Metal, nil, CFrame.Angles(0, 0, -0.7) }, { V(0.14, 0.4, 0.14), V(0, 1.75, 0), FONTE, M.Metal },
+	-- Les armes : pistolet, taser, batte, extincteur, et rien d'autre. À usage unique ; comment elles frappent : Partie.degainer.
+	local FONTE, BOIS_, ROUGE_ = C(46, 46, 50), C(104, 78, 54), C(104, 38, 36)
+	local NOIR_, CROSSE, CANON = C(34, 35, 38), C(48, 38, 32), C(58, 60, 64)
+	PROJECTILES.Pistolet = { -- un vieux pistolet de gardien, usé : le canon vers l'avant (-Z)
+		son = "metal", arme = true,
+		{ V(0.24, 0.3, 1.5), V(0, 0.32, -0.3), CANON, M.Metal },
+		{ V(0.2, 0.2, 1.3), V(0, 0.1, -0.24), NOIR_, M.Metal }, { V(0.22, 0.82, 0.42), V(0, -0.3, 0.3), CROSSE, M.Wood, nil, CFrame.Angles(math.rad(-14), 0, 0) },
+		{ V(0.12, 0.12, 0.12), V(0, 0.32, -1.07), C(12, 12, 13), M.Metal, Cy, CFrame.Angles(0, math.pi / 2, 0) }, { V(0.07, 0.07, 0.42), V(0, -0.16, -0.12), NOIR_, M.Metal }, { V(0.07, 0.24, 0.07), V(0, -0.05, -0.32), NOIR_, M.Metal },
+		{ V(0.06, 0.2, 0.08), V(0, -0.02, -0.04), CANON, M.Metal, nil, CFrame.Angles(0.3, 0, 0) }, { V(0.05, 0.09, 0.1), V(0, 0.51, -0.95), NOIR_, M.Metal }, { V(0.16, 0.09, 0.08), V(0, 0.51, 0.36), NOIR_, M.Metal },
+		{ V(0.26, 0.2, 0.05), V(0, 0.32, 0.2), NOIR_, M.Metal }, { V(0.26, 0.2, 0.05), V(0, 0.32, 0.3), NOIR_, M.Metal }, { V(0.12, 0.2, 0.1), V(0, 0.42, 0.5), CANON, M.Metal, nil, CFrame.Angles(-0.4, 0, 0) },
+	}
+	PROJECTILES.Taser = { -- un boîtier trapu, deux dents d'acier au bout, une bande ocre passée
+		son = "metal", arme = true,
+		{ V(0.36, 0.42, 1.1), V(0, 0.24, -0.2), NOIR_, M.SmoothPlastic },
+		{ V(0.3, 0.8, 0.4), V(0, -0.32, 0.22), NOIR_, M.SmoothPlastic, nil, CFrame.Angles(math.rad(-10), 0, 0) }, { V(0.38, 0.14, 0.7), V(0, 0.3, -0.16), C(142, 112, 56), M.SmoothPlastic },
+		{ V(0.4, 0.46, 0.22), V(0, 0.24, -0.84), C(52, 53, 56), M.SmoothPlastic }, { V(0.06, 0.2, 0.16), V(-0.11, 0.24, -1), CANON, M.Metal }, { V(0.06, 0.2, 0.16), V(0.11, 0.24, -1), CANON, M.Metal },
+		{ V(0.1, 0.2, 0.1), V(0, -0.06, -0.12), CANON, M.Metal }, { V(0.16, 0.06, 0.24), V(0, 0.48, 0.12), CANON, M.Metal },
 	}
 	PROJECTILES.Batte = {
 		son = "frappe", arme = true, touche = "CRAC !", -- la première pièce est droite : c'est elle qui donne son sens à l'objet
 		{ V(0.24, 2.6, 0.24), V(0, 0, 0), BOIS_, M.Wood },
 		{ V(1.5, 0.46, 0.46), V(0, 0.95, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(1.2, 0.34, 0.34), V(0, -0.3, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
 		{ V(0.9, 0.26, 0.26), V(0, -1.2, 0), C(58, 44, 38), M.Fabric, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.14, 0.42, 0.42), V(0, -1.7, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
-	}
-	PROJECTILES.Chandelier = {
-		son = "metal", arme = true, touche = "CLANG !",
-		{ V(0.16, 2, 0.16), V(0, 0, 0), CUIVRE, M.Metal },
-		{ V(2.1, 0.24, 0.24), V(0, 0, 0), CUIVRE, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.24, 0.95, 0.95), V(0, -1.05, 0), CUIVRE, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) },
-		{ V(0.42, 0.42, 0.42), V(0, 0.1, 0), CUIVRE, M.Metal, Bo }, { V(0.14, 0.7, 0.7), V(0, 1.05, 0), CUIVRE, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.7, 0.26, 0.26), V(0, 1.4, 0), C(214, 204, 178), M.SmoothPlastic, Cy, CFrame.Angles(0, 0, math.pi / 2) },
 	}
 	PROJECTILES.Extincteur = {
 		son = "metal", arme = true, touche = "BONG !",

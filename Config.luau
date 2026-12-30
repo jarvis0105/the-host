@@ -179,8 +179,15 @@ local CONFIG = {
 	Adieu = 2.4,
 	ReleveRepit = 4, -- secondes où il ne peut pas être repris
 	Marteau = { portee = 8, recharge = 0.9, endurance = 0, duree = 3, repit = 8, coups = 2 },
-	Arme = { duree = 2.4, repit = 5, vitesse = 84, rayon = 5.5 }, -- tisonnier, batte, chandelier, extincteur : une seule fois, mais il titube plus longtemps
-	Armes = { manoir = { "Tisonnier", "Batte" }, chateau = { "Chandelier", "Tisonnier" }, backrooms = { "Extincteur", "Batte" } },
+	-- Les quatre armes, à usage unique : elles se trouvent (deux par partie), ne se vendent jamais. duree : secondes où il titube ; portee ; large : l'écart permis autour du viseur ; bruit : jusqu'où le chasseur l'entend.
+	Arme = {
+		Pistolet = { duree = 2.6, repit = 5, portee = 95, large = 1.6, bruit = 200 }, -- une seule balle, et toute la maison l'entend
+		Taser = { duree = 3.6, repit = 5, portee = 24, large = 2, bruit = 20 }, -- de près, sans bruit, et plus longtemps
+		Extincteur = { duree = 2.2, repit = 5, portee = 17, large = 5, bruit = 40 }, -- un nuage : il touche presque à coup sûr, et cache la fuite
+		Batte = { duree = 1.9, repit = 5, portee = 9, large = 3.5, bruit = 34 }, -- elle ne casse que si elle touche
+	},
+	Armes = { manoir = { "Pistolet", "Batte" }, chateau = { "Pistolet", "Extincteur" }, backrooms = { "Taser", "Extincteur" } },
+	Vue = { intrus = { 72, 70, 75 }, proprio = { 82, 80, 85 }, haut = 2.6 }, -- champ de vision : normal, le moins, le plus ; de combien le chasseur regarde de plus haut
 	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
 	Boule = { duree = 2, repit = 8, rayon = 12, recharge = 20 }, -- pouvoir du raton
@@ -557,7 +564,7 @@ CONFIG.Murs = {
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
+CONFIG.Effets = { tir = 0, arc = 0, jet = 0, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
 	tension = 9119560180, rupture = 9113542208, dechire = 9113835362, morsure = 9119559740, choc = 9113535051, sol = 9113470178, chute = 9113481839, contre = 9113518403, -- les mises à mort (ProSoundEffects)
 	 sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.
@@ -2232,9 +2239,9 @@ Trop loin l'un de l'autre !|Too far apart!
 LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
 Départ|Starts in
-Tisonnier|Poker
-Batte|Bat
-Chandelier|Candlestick
+Pistolet|Pistol
+Batte|Baseball bat
+Taser|Taser
 Extincteur|Extinguisher
 Départ dans un instant|Starting in a moment
 Victoire des voleurs|Thieves win
@@ -2827,7 +2834,7 @@ Chasseurs|Hunters
 {x} est prêt|{x} is ready
 Un copain|A buddy
 Vert mousse|Moss green
-Des bandes qui brillent, pour qu'on retrouve ton corps|Reflective stripes, so they can find your body
+Des bandes ternies, pour qu'on retrouve ton corps|Reflective stripes, so they can find your body
 Du vrai cuir, tanné par quelqu'un d'autre|Real leather, tanned by someone else
 Les bois, moins le cerf|The woods, minus the deer
 Bordeaux|Burgundy

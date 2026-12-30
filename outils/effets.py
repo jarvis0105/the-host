@@ -126,8 +126,16 @@ def froisse(): # des billets qu'on fourre dans sa poche : des craquements de pap
     n=int(.55*F);b=bande(R.normal(size=n),1400,7500);b/=b.std();t=np.arange(n)/F;env=np.zeros(n)
     for k in range(26):i=int(np.clip(R.beta(1.6,3)*.42,0,.42)*F);d=int(R.uniform(.004,.018)*F);env[i:i+d*4]+=R.uniform(.2,1)*np.exp(-np.arange(min(d*4,n-i))/d)
     toile=bande(R.normal(size=n),200,1500);ecrire('froisse',salle(b*env+.35*toile/toile.std()*np.exp(-((t-.36)/.09)**2),.1))
+def armes(): # le coup de feu (un claquement, l'air qui s'ouvre, la maison qui répond), l'arc du taser, le jet de l'extincteur
+    n=int(1.6*F);t=np.arange(n)/F;b=lambda a,c,d:(lambda z:z/z.std())(bande(R.normal(size=n),a,c))*np.exp(-t/d)*(1-np.exp(-t*9000))
+    ecrire('tir',salle(1.4*b(900,9000,.012)+1.1*b(120,1400,.05)+.9*np.sin(2*np.pi*(58*t+9*(1-np.exp(-t*40))/40*6))*np.exp(-t/.09)+.16*b(100,1800,.38),.3))
+    n=int(1.1*F);t=np.arange(n)/F;s=np.zeros(n);i=0
+    while i<n-400:s[i:i+300]+=R.uniform(.5,1)*bande(R.normal(size=300),1500,11000)*np.exp(-np.arange(300)/60);i+=int(F/R.uniform(24,38))
+    ecrire('arc',salle((s/s.std()+.25*np.sign(np.sin(2*np.pi*100*t)))*np.minimum(1,(1.1-t)/.25),.12))
+    n=int(1.5*F);t=np.arange(n)/F;s=bande(R.normal(size=n),500,9000);env=np.minimum(1,t/.03)*np.where(t<.75,1,np.exp(-(t-.75)/.16))*(1+.15*np.sin(2*np.pi*17*t));ecrire('jet',salle(s/s.std()*env,.12))
 if __name__=='__main__':
     import sys
+    if sys.argv[1:]==['armes']:armes();sys.exit()
     if sys.argv[1:]==['froisse']:froisse();sys.exit()
     if sys.argv[1:]==['voix']:voix();sys.exit()
     if sys.argv[1:]==['comique']:comique();sys.exit()
