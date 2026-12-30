@@ -3806,7 +3806,8 @@ local function jouerManche(joueurs, rng, maison)
 	for k, cf in Partie.rateliers(maison, rng, function(p) -- les armes : sur un meuble, loin l'une de l'autre, jamais dans un couloir
 		return math.abs(CONFIG.petit(p).X) < T / 2
 	end) do
-		creerProjectile(CONFIG.Armes[Partie.lieu][k], cf, maison)
+		local nom = (CONFIG.Armes[Partie.lieu] or CONFIG.Armes.manoir)[k]
+		creerProjectile(nom, cf * CFrame.new(nom == "Extincteur" and 0.27 or 0, 0, 0), maison) -- couchés, posés à plat
 	end
 	local posees = 0
 	local decale = rng:NextInteger(0, C * R - 1)

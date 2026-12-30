@@ -2391,9 +2391,9 @@ do
 	}
 	PROJECTILES.Batte = {
 		son = "frappe", arme = true, touche = "CRAC !", -- la première pièce est droite : c'est elle qui donne son sens à l'objet
-		{ V(0.24, 2.6, 0.24), V(0, 0, 0), BOIS_, M.Wood },
-		{ V(1.5, 0.46, 0.46), V(0, 0.95, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(1.2, 0.34, 0.34), V(0, -0.3, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
-		{ V(0.9, 0.26, 0.26), V(0, -1.2, 0), C(58, 44, 38), M.Fabric, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.14, 0.42, 0.42), V(0, -1.7, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
+		{ V(0.12, 2.6, 0.12), V(0, 0, 0), BOIS_, M.Wood },
+		{ V(1.2, 0.46, 0.46), V(0, 1.1, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.08, 0.4, 0.4), V(0, 1.73, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.4, 0.41, 0.41), V(0, 0.32, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.4, 0.35, 0.35), V(0, -0.06, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.4, 0.29, 0.29), V(0, -0.44, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
+		{ V(1.0, 0.25, 0.25), V(0, -1.12, 0), C(58, 44, 38), M.Fabric, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.12, 0.4, 0.4), V(0, -1.66, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
 	}
 	PROJECTILES.Extincteur = {
 		son = "metal", arme = true, touche = "BONG !",

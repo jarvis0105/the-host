@@ -1214,7 +1214,7 @@ local function demarche(c, cerf, t)
 	if c.genre then
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
 		if not c.statue then -- de travers, toujours : c'est cette silhouette qu'on reconnaît dans la brume
-			for nom, q in DANSES.travers[c.genre] do
+			for nom, q in DANSES.travers[c.genre] or {} do
 				p[nom] = (p[nom] or A(0)) * A(q[1], q[2], q[3])
 			end
 		end

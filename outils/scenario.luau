@@ -398,11 +398,39 @@ brancherPas(function()
 		local avant_, e_ = #manche.butins, plein.boite:FindFirstChildOfClass("ProximityPrompt")
 		assert(e_ and e_.Enabled ~= false, "un tiroir à fouiller")
 		teleporter(A, plein.boite.CFrame * CFrame.new(0, 1, plein.boite.Size.Z / 2 + 2))
-		actions[e_](A) assert(e_.Enabled == false and #manche.butins == avant_, "il glisse d'abord")
-		avancer(0.4)
+		actions[e_](A)
 		local q_ = manche.butins[#manche.butins]
-		assert(#manche.butins == avant_ + 1 and q_.objet and (q_.objet.Position - plein.boite.Position).Magnitude < 6, "le butin est dedans")
+		assert(e_.Enabled == false and #manche.butins == avant_ + 1 and q_.objet and (q_.objet.Position - plein.boite.Position).Magnitude < 6, "le butin est dedans")
+		local soude, geste_ = q_.objet:FindFirstChildOfClass("WeldConstraint"), q_.objet:FindFirstChildOfClass("ProximityPrompt")
+		assert(plein.nom == "Caisse" or soude and soude.Part0.Name == "Tirette" and soude.Part1 == q_.objet and not q_.objet.Anchored, "la liasse est soudée au tiroir")
+		assert(geste_.Enabled == false, "on ne la prend pas avant qu'il soit ouvert")
+		avancer(0.5) assert(geste_.Enabled, "ouvert : on peut la prendre")
 		prendre(A, q_) assert(e.poche == q_.v, "pris dans le tiroir : " .. e.poche)
+		-- Les armes : posées loin des couloirs et l'une de l'autre ; un mur arrête la balle, la batte ne casse que si elle touche.
+		local arm = {}
+		for _, x in mz3.dossier:GetDescendants() do
+			local p_ = x.Name == "Projectile" and x:IsA("Model") and x:GetChildren()[1]
+			if p_ and CONFIG.Arme[p_.Name] then table.insert(arm, p_.Position) end
+		end
+		assert(#arm == 2 and (arm[1] - arm[2]).Magnitude > 25, "deux armes, loin l'une de l'autre : " .. #arm)
+		for _, p_ in arm do assert(math.abs(CONFIG.petit(p_).X) >= CONFIG.TailleCase / 2, "une arme dans un couloir") end
+		local hA, hC = racine(A), racine(manche.proprio)
+		local garde_, reveil_, sonne_ = hC.CFrame, manche.reveil, manche.sonne
+		manche.reveil = 0
+		teleporter(A, CFrame.new(0, 60, 0)) hC.CFrame = CFrame.new(0, 60, -12)
+		local devant_ = Vector3.new(0, 0, -1)
+		for _, essai in { { "Batte", 7 }, { "Taser", 20 }, { "Extincteur", 14 }, { "Pistolet", 80 } } do
+			manche.sonne = 0
+			local nom_, loin_ = essai[1], essai[2]
+			e.arme = 0 A:SetAttribute("Projectile", nom_)
+			hC.CFrame = CFrame.new(0, 60, -(CONFIG.Arme[nom_].portee + 8)) Partie.degainer(A, hA, devant_, nom_)
+			assert(manche.sonne == 0 and (A:GetAttribute("Projectile") == nom_) == (nom_ == "Batte"), nom_ .. " : trop loin")
+			e.arme = 0 A:SetAttribute("Projectile", nom_) hC.CFrame = CFrame.new(0, 60, -loin_)
+			Partie.degainer(A, hA, Vector3.new(1, 0, 0), nom_) assert(manche.sonne == 0, nom_ .. " : à côté")
+			e.arme = 0 A:SetAttribute("Projectile", nom_)
+			Partie.degainer(A, hA, devant_, nom_) assert(manche.sonne > os.clock() and A:GetAttribute("Projectile") == nil, nom_ .. " : touché")
+		end
+		hC.CFrame, manche.reveil, manche.sonne = garde_, reveil_, sonne_
 		e.poche, manche.argent = 0, 0
 		local v, q = surPiece(A, 4) prendre(A, q)
 		assert(e.poche == v and envois3.piece and envois3.piece[2] == CONFIG.Trouvailles[q.genre].nom and q.objet == nil, "pris")

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "129 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "130", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -474,19 +474,19 @@ function CONFIG.aplatir(p, cle) -- un modèle à relief devient un modèle à si
 		relief:Destroy()
 	end
 end
-CONFIG.Meubles3D = 110910005660269 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
-CONFIG.Props3D = 87484359831696 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
+CONFIG.Meubles3D = 109603188784439 -- le lot de meubles et de murs du manoir (modeles/meubles/meubles.glb), envoyé par la même action (« meubles »). À 0, ou s'il ne charge pas, les meubles en cubes restent.
+CONFIG.Props3D = 71642237415430 -- les objets du hub, du château et des Backrooms (modeles/props/props.glb), envoyés de la même façon (« props »). À 0, les cubes restent.
 CONFIG.Facades3D = 139212538136808 -- l'extérieur du manoir et du château : fenêtres, portique, portail, grille (modeles/facades/facades.glb, « facades » dans « Envoyer les modèles 3D »). À 0, les anciennes façades
 CONFIG.Chateau3D = 76848518643349 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
 CONFIG.Manoir3D = 111372927001565 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
 CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
-CONFIG.Signature3D = 70672731536167 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
+CONFIG.Signature3D = 74875829378313 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
 -- Le clic du chasseur, en studs et en secondes : à quelle distance il peut le tenter, à quelle distance le serveur l'accepte (le réseau), et le temps entre deux.
 CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65 }
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
-CONFIG.Decor3D = 125649884345660 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
+CONFIG.Decor3D = 114661044647225 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
 	bonnet = { { "Head", 0x2F4C86, "Fabric" }, { "Head", 0x3B5D9E, "Fabric" }, { "Head", 0xD9D3C4, "Fabric" } },
@@ -542,10 +542,10 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 }
 CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
-	cerf = 71808688873949, bouffon = 120942884190231, creature = 107955214401531,
-	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 135191730311674, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_noir = 116028800080752, pbr_mousse = 140328456028284, pbr_bordeaux = 100620838662129, pbr_nuit = 107889534988648, pbr_ocre = 120542110702710, pbr_os = 93894648796134, pbr_cuir = 96697425977817, pbr_cendre = 98446641227363, pbr_sarcelle = 80554595357326, pbr_brun = 131304162071873,
+	cerf = 73263056365136, bouffon = 136832583214928, creature = 102170754154449,
+	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
+	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 114556573855147, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
+	pbr_noir = 82646726664944, pbr_mousse = 74717964062469, pbr_bordeaux = 115284159634624, pbr_nuit = 128485762276080, pbr_ocre = 73482024903048, pbr_os = 78175315280802, pbr_cuir = 79745433482017, pbr_cendre = 102887487646497, pbr_sarcelle = 138699410980977, pbr_brun = 136290218517987,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -564,7 +564,7 @@ CONFIG.Murs = {
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { tir = 0, arc = 0, jet = 0, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
+CONFIG.Effets = { tir = 113505882498781, arc = 92597378724371, jet = 101077960548515, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
 	tension = 9119560180, rupture = 9113542208, dechire = 9113835362, morsure = 9119559740, choc = 9113535051, sol = 9113470178, chute = 9113481839, contre = 9113518403, -- les mises à mort (ProSoundEffects)
 	 sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.

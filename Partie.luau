@@ -1802,7 +1802,7 @@ return function(o)
 			end
 			local e = b:FindFirstChildOfClass("ProximityPrompt")
 			e.Enabled = false
-			task.delay(GLISSE.Time, function()
+			task.delay(0.42, function()
 				if e.Parent then
 					e.Enabled = true
 				end
