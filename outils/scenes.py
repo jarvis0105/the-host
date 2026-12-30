@@ -23,6 +23,11 @@ def mat(q,neon):
     if neon:E.inputs[0].default_value=(*q,1)
     else:l(r.outputs[1],E.inputs[0])
     l(E.outputs[0],o.inputs[0]);return m
+def voile(q,tr): # une pièce à demi transparente : l'ombre sous un portrait
+    k=('voile',*q,tr)
+    if k not in mats:
+        m=mats[k]=bpy.data.materials.new('v');m.use_nodes=True;N=m.node_tree.nodes;N.clear();l=m.node_tree.links.new;E=N.new('ShaderNodeEmission');E.inputs[0].default_value=(*q,1);T=N.new('ShaderNodeBsdfTransparent');X=N.new('ShaderNodeMixShader');X.inputs[0].default_value=tr;l(E.outputs[0],X.inputs[1]);l(T.outputs[0],X.inputs[2]);l(X.outputs[0],N.new('ShaderNodeOutputMaterial').inputs[0])
+    return mats[k]
 def peau(nom): # la sculpture sous la même lumière plate : seule sa couleur compte, comme dans un ViewportFrame
     m=sculptures.maille(nom)
     for t in m.materials:
@@ -38,8 +43,8 @@ for i,o in enumerate(json.load(open(f'ecrans/S_{n}.json'))):
         if o['g'].startswith(('ratons/','vestiaire/','mains/')) and o['g']!='mains/Lampe':m=sculptures.maille(o['g']).copy();m.materials.clear();m.materials.append(mat(o['c'],o['m']=='Neon'))
         else:m=peau(o['g'])
         x=bpy.data.objects.new(str(i),m);R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1))@KI;S.collection.objects.link(x);continue
-    b=wed if o['w'] else {'Cylinder':cyl,'Ball':sph}.get(o['f'],cube);m=b.copy();m.materials.clear();m.materials.append(mat(o['c'],o['m']=='Neon'))
+    b=wed if o['w'] else {'Cylinder':cyl,'Ball':sph}.get(o['f'],cube);m=b.copy();m.materials.clear();m.materials.append(voile(o['c'],o['tr']) if o.get('tr',0)>.02 and o['n']=='Pied' else mat(o['c'],o['m']=='Neon'))
     x=bpy.data.objects.new(str(i),m);R=o['r'];x.matrix_world=K@mu.Matrix.Translation(o['p'])@mu.Matrix((R[0:3],R[3:6],R[6:9])).to_4x4()@mu.Matrix.Diagonal((*o['s'],1));S.collection.objects.link(x)
 cam=bpy.data.cameras.new('c');co=bpy.data.objects.new('c',cam);S.collection.objects.link(co);S.camera=co
 E,T=(K@mu.Vector((*v(e),1))).to_3d(),(K@mu.Vector((*v(c),1))).to_3d();co.location=E;co.rotation_euler=(T-E).to_track_quat('-Z','Y').to_euler();co.rotation_euler.rotate_axis('Z',math.radians(float(sys.argv[10]) if len(sys.argv)>10 else 0));cam.sensor_fit='VERTICAL';cam.angle=math.radians(float(fov))
-S.render.engine='CYCLES';S.cycles.samples=16;S.cycles.max_bounces=0;S.cycles.use_denoising=False;S.view_settings.view_transform='Raw';S.render.film_transparent=True;S.render.resolution_x=W;S.render.resolution_y=H;S.render.filepath=__import__('os').path.abspath(f'ecrans/{sys.argv[11] if len(sys.argv)>11 else chr(83)+chr(95)+n}.png');S.render.image_settings.color_mode='RGBA';bpy.ops.render.render(write_still=True)
+S.render.engine='CYCLES';S.cycles.samples=16;S.cycles.max_bounces=0;S.cycles.transparent_max_bounces=16;S.cycles.use_denoising=False;S.view_settings.view_transform='Raw';S.render.film_transparent=True;S.render.resolution_x=W;S.render.resolution_y=H;S.render.filepath=__import__('os').path.abspath(f'ecrans/{sys.argv[11] if len(sys.argv)>11 else chr(83)+chr(95)+n}.png');S.render.image_settings.color_mode='RGBA';bpy.ops.render.render(write_still=True)

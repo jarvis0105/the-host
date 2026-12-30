@@ -39,7 +39,7 @@ def peau(n,p,cr,cr2,o): # p : au repos, côté droit ; cr, cr2 : creux fins et l
     gr=ss(.30,.12,cellules(p*17,136));c=mel(c,(.22,.13,.10),.55*gr*ss(.05,.5,bruit(p*3.6,137))) # des taches de vieillesse
     po=ss(.34,.10,cellules(p*46,104));c=mel(c,(.20,.10,.10),.30*po*ss(-.4,.4,bruit(p*5,142)));c=mel(c,(.45,.10,.10),.30*ss(.35,.8,bruit(p*58,138)+.5*bruit(p*24,141))*ss(.1,.6,bruit(p*3.1,139))) # les pores, les petits vaisseaux éclatés
     if C.NET: # de loin, seuls comptent les grands creux : les taches s'effacent
-        pr=np.tile(V(.55,.525,.51),(N,1))*(1+.06*b2+.06*b1)[:,None];pr=mel(pr,(.17,.15,.155),.70*ss(.10,.95,cr2));pr=mel(pr,(.085,.060,.064),.75*ss(.08,.70,cr));c=c*(1-.66*C.NET)+pr*.66*C.NET
+        pr=np.tile(V(.52,.475,.43),(N,1))*(1+.10*b2+.14*b1)[:,None];pr=mel(pr,(.20,.17,.185),.55*ss(.0,.7,bruit(p*1.6,152)));pr=mel(pr,(.105,.085,.090),.86*ss(.05,.75,cr2));pr=mel(pr,(.045,.030,.034),.86*ss(.05,.55,cr));pr=mel(pr,(.70,.62,.52),.50*ss(.08,.6,-cr));c=c*(1-.60*C.NET)+pr*.60*C.NET # version 122 : ni pâle ni unie, l'os clair, les creux presque noirs
     hu=ss(-.1,.6,bruit(p*3.9,140));ru=.66-.24*hu+.08*b2+.10*b3+.12*po-.06*v1;sang=np.zeros(N) # sèche par plages, grasse ailleurs
     if n=='tete':
         q=C.loc(p);X,Y,f=np.abs(q[:,0]),q[:,1],q[:,2];ym,hy,wx,D=C.bouche_(o);s=C.cadre(q[:,0],Y,o)
@@ -105,11 +105,11 @@ def peindre(nom,v,t,pose,T,n=None):
 FO={}
 def valeur(a,q): # la lumière du corps : le visage et les mains clairs, le reste mangé par l'ombre
     y=q[:,1];t=lambda h,b:np.clip((h-y)/(h-b),0,1)
-    if a=='tete':z=q[:,2]+C.VOUTE+.45*(y-2.9);n=C.ss(3.42,3.18,y)*C.ss(-.62,-.38,z);return (.66+.34*C.ss(2.55,2.95,y))*(1-.42*n) # la nuque dans l'ombre : claire, elle faisait une capuche
-    if a=='tronc':return .36+.30*C.ss(.9,2.45,y)
-    if a=='bras':return .66-.14*t(C.EPAULE[1],C.COUDE[1])
-    if a=='avant':return .52+.36*t(C.COUDE[1],C.POIGNET[1])**1.6
-    return np.full(len(q),dict(main=1.,cuisse=.38,tibia=.38,pied=.50)[a],F)
+    if a=='tete':z=q[:,2]+C.VOUTE+.45*(y-2.9);n=C.ss(3.42,3.18,y)*C.ss(-.62,-.38,z);return (.52+.36*C.ss(2.55,2.95,y))*(1-.42*n) # la nuque dans l'ombre : claire, elle faisait une capuche
+    if a=='tronc':return .23+.29*C.ss(.9,2.45,y)
+    if a=='bras':return .50-.18*t(C.EPAULE[1],C.COUDE[1])
+    if a=='avant':return .32+.34*t(C.COUDE[1],C.POIGNET[1])**1.6
+    return np.full(len(q),dict(main=.70,cuisse=.26,tibia=.26,pied=.34)[a],F)
 def _paquet(ab): # les os proches de chaque point, fondus d'après leur distance
     pose,T,o,v,cr,cr2,cr3,fin=C._J;a_,b_=ab;v,cr,cr2,cr3,fin=v[a_:b_],cr[a_:b_],cr2[a_:b_],cr3[a_:b_],fin[a_:b_];S=np.zeros((len(v),5),F);tot=np.zeros(len(v),F)+1e-9
     for os_n in[n for n in T if n not in("bassin","plie")]:
@@ -117,4 +117,4 @@ def _paquet(ab): # les os proches de chaque point, fondus d'après leur distance
         if not d.any():continue
         q0=q0[d];q=C.gauchir(q0,s);k=np.exp(-np.clip(C.os_(os_n,pose)[2](q),0,1)/.038)+1e-7;c,r=peau(a,q,cr[d],cr2[d],o);c=c*(1-C.NET*(1-valeur(a,q)))[:,None];S[d]+=np.column_stack([c,r,grain(a,q0+(0 if s>0 else 23.))])*k[:,None];tot[d]+=k
     S=S/tot[:,None];c=S[:,:3];f=(1-.75*C.NET)*ss(.12,.75,fin)*ss(.25,.6,c.mean(1));c=c*(1-f[:,None]*V(-.02,.22,.27)) # la lumière traverse ce qui est mince : oreilles, bouts de doigts, ailes du nez
-    a=ss(.10,.95,cr3);S[:,:3]=c*(1-a[:,None]*V(.66,.74,.72));return S.astype(F) # l'ombre large : orbites, cou, aisselles, dessous des côtes
+    a=ss(.10,.95,cr3);S[:,:3]=c*(1-a[:,None]*V(.80,.85,.84));return S.astype(F) # l'ombre large : orbites, cou, aisselles, dessous des côtes

@@ -1181,6 +1181,14 @@ local function demarche(c, cerf, t)
 	if c.genre then
 		DANSES.allures[c.genre](p, c, s, k, pas, t)
 	end
+	if c.statue and pas < 0.1 then -- au hall : une attitude, pas un garde-à-vous ; leurs manies passent par-dessus
+		for nom, angle in Catalogue.attitude(c.genre or "survivant", t) do
+			if nom ~= "Root" and not (nom:find("Hip") or nom:find("Knee") or nom:find("Ankle")) then
+				p[nom] = angle
+			end
+		end
+		p.Neck *= A(0, guette * 0.5)
+	end
 	local vraie = CONFIG.Pas[c.genre or "raton"] and c.articulations.Root and c.articulations.LeftAnkle and CONFIG.marcher(p, c, v, t, UI.auSol(c), cerf and CONFIG.guetter(p, c, t) or math.clamp(peur * 0.3 + (c.recu or 0), 0, 1)) -- les démarches achetées gardent leurs angles
 	if math.abs(c.biais or 0) > 1 then -- de côté : le bassin suit les pas, le buste reste face au regard
 		p.Root, p.Waist = p.Root * A(0, c.biais), A(0, -c.biais * 0.8) * p.Waist
@@ -1240,7 +1248,7 @@ do
 		if j == joueur and double:GetAttribute("Sculpte") and MAINS.ganter then
 			MAINS.ganter(double)
 		end
-		corpsAnimes[double] = { corps = double, genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, sabots = cerf and not double:GetAttribute("Chasseur") and double:GetAttribute("Sculpte") ~= nil, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { corps = double, statue = not j and double:HasTag("Statue"), genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, sabots = cerf and not double:GetAttribute("Chasseur") and double:GetAttribute("Sculpte") ~= nil, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then

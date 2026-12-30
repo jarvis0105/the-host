@@ -222,7 +222,23 @@ local function place(o)
 		end
 		ecriteau(q[1] == "manoir" and ici(0, GAL + 1.7, BORD + 0.6) or cf * CFrame.new(0, 0.75, 3.2), 5.6, 0.8, lieu.nom:upper(), 28)
 		statue("proprio", nil, lieu.chasseur or "cerf", cf * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, math.pi, 0), 1)
-		lueur(cf * CFrame.new(0, 2.4, 4.6), 15, 1.5, C(255, 96, 60))
+		-- Jamais de face : un jour chaud et rasant, qui creuse la moitié du corps, et un contre-jour froid qui en découpe le bord.
+		for _, f in { { V(-7, 7.6, 0.8), C(255, 170, 100), 2.4, 44, true }, { V(4.6, 9.4, -4.4), C(128, 156, 214), 2.2, 50, false } } do
+			local lampe = vu(V(0.3, 0.3, 0.3), CFrame.lookAt((cf * CFrame.new(f[1])).Position, (cf * CFrame.new(0, 5.4, 0)).Position), NOIR, M.SmoothPlastic)
+			lampe.Transparency = 1
+			local jour = Instance.new("SpotLight")
+			jour.Name, jour.Face, jour.Color, jour.Brightness, jour.Angle, jour.Range, jour.Shadows, jour.Parent = "Rasante", Enum.NormalId.Front, f[2], f[3], f[4], 17, f[5], lampe
+		end
+		if q[1] == "backrooms" then -- un voile de brume à ses pieds ; coupé avec « Détails d'ambiance » (étiquette Volute)
+			local sol = vu(V(5, 0.2, 5), cf * CFrame.new(0, 1.7, 0), NOIR, M.SmoothPlastic)
+			local e = Instance.new("ParticleEmitter")
+			e.Texture, e.Color, e.LightInfluence = "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(C(168, 172, 184)), 0.8
+			e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.35, 0.86), NumberSequenceKeypoint.new(1, 1) })
+			e.Size, e.Lifetime, e.Rate = NumberSequence.new(2.6, 5), NumberRange.new(5, 8), 1.6
+			e.Speed, e.SpreadAngle, e.Rotation, e.RotSpeed = NumberRange.new(0.15, 0.5), Vector2.new(70, 70), NumberRange.new(0, 360), NumberRange.new(-6, 6)
+			sol.Transparency, e.Parent = 1, sol
+			sol:AddTag("Volute")
+		end
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText, prompt.ActionText, prompt.Style = lieu.nom, "Voter pour ce lieu", Enum.ProximityPromptStyle.Custom
 		prompt.MaxActivationDistance, prompt.RequiresLineOfSight, prompt.Parent = 10, false, socle

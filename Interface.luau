@@ -1159,8 +1159,9 @@ local function tournoyer(vue, voir)
 end
 -- Un vrai personnage du jeu dans un cadre (portrait du HUD, skins de la boutique ; sans distance : en pied). modele : « chasseur » ou « raton1, 2, 3, 5 ».
 function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
-	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. tostring(modele) .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226), LightDirection = Vector3.new(0.6, -0.8, 1) })
+	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Portrait_" .. tostring(modele) .. (distance and not skin and "" or "_pied"), BackgroundTransparency = 1, Size = taille, Position = position, Ambient = Catalogue.Penombre, LightColor = rgb(255, 232, 206), LightDirection = Catalogue.Rasante })
 	vue:SetAttribute("Article", skin and skin.id or typeof(modele) == "string" and modele or nil) -- pour s'y retrouver, et pour les aperçus hors de Roblox
+	vue:SetAttribute("Socle", tourne or nil)
 	local mine = UI.mine -- l'expression demandée, pour ce portrait seulement
 	UI.mine = nil
 	task.defer(function()
@@ -1200,7 +1201,11 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 		if mine then
 			Catalogue.grimacer(m, mine)
 		end
-		m:PivotTo(CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or vue:GetAttribute("Face") and 0 or -22), 0)) -- un sac se regarde de dos ; un jumpscare, de face
+		local tourner = CFrame.Angles(0, math.rad(skin and skin.slot == "sac" and 158 or vue:GetAttribute("Face") and 0 or -22), 0) -- un sac se regarde de dos ; un jumpscare, de face
+		local vivre = not vue:GetAttribute("Face") and (not skin or skin.slot == "combinaison" or skin.slot == "cerf" or skin.slot == "bouffon") and Catalogue.camper(m, tourner) -- jamais au garde-à-vous
+		if not vivre then
+			m:PivotTo(tourner)
+		end
 		m.Parent = vue
 		local vise
 		if distance then
@@ -1209,16 +1214,10 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 			local cf, t = m:GetBoundingBox()
 			vise, distance = cf.Position, math.max(t.X, t.Y, t.Z) * 1.6 -- champ de 40° : le corps entier et un peu d'air
 		end
-		if tourne and not (skin and skin.slot == "arme") then -- un piédestal sous ses pieds, cerclé d'ambre
-			local cf, t = m:GetBoundingBox()
-			local large = math.clamp(math.min(t.X, t.Z) * 1.7, 4, 6)
-			for _, q in { { large, 0.34, 0.17, UI.P.SURVOL, Enum.Material.Metal }, { large + 0.14, 0.07, 0.1, UI.P.AMBRE, Enum.Material.Neon }, { large + 1, 0.3, 0.49, UI.P.CARTE, Enum.Material.Metal } } do
-				local p = Instance.new("Part")
-				p.Shape, p.Anchored, p.Size, p.Color, p.Material = Enum.PartType.Cylinder, true, Vector3.new(q[2], q[1], q[1]), q[4], q[5]
-				p.CFrame, p.Parent = CFrame.new(cf.Position - Vector3.new(0, t.Y / 2 + q[3], 0)) * CFrame.Angles(0, 0, math.pi / 2), vue
-			end
-			vise -= Vector3.new(0, 0.25, 0)
-			distance *= 1.06
+		if tourne and vivre then
+			Catalogue.poserSocle(vue, m, UI.P)
+			vise -= Vector3.new(0, 0.32, 0)
+			distance *= 1.15
 		end
 		local cam = Instance.new("Camera")
 		cam.FieldOfView, cam.CFrame, cam.Parent = 40, CFrame.lookAt(vise - Vector3.new(0, 0, distance), vise), vue
@@ -1232,13 +1231,18 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 			tournoyer(vue, function(a)
 				local tour = CFrame.Angles(0, a, 0)
 				cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, 0, -distance), Vector3.zero)
-				vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
+				vue.LightDirection = tour * Catalogue.Rasante
 			end)
 		end
-		while tourne and vue.Parent do -- la caméra tourne autour du personnage : une seule valeur à changer par image
-			local tour = CFrame.Angles(0, os.clock() * 0.22, 0) -- un tour en une demi-minute
+		local debut = os.clock()
+		while tourne and vue.Parent do -- la caméra tourne autour du personnage, en partant de face ; lui respire
+			local t = os.clock() - debut
+			local tour = CFrame.Angles(0, t * 0.22, 0) -- un tour en une demi-minute
 			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, distance * 0.1, -distance), Vector3.zero)
-			vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
+			vue.LightDirection = tour * Catalogue.Rasante
+			if vivre then
+				vivre(t)
+			end
 			task.wait()
 		end
 	end)
@@ -1246,7 +1250,7 @@ function UI.portrait(parent, modele, taille, position, distance, skin, tourne)
 end
 -- Un article seul, sans raton dedans : chapeau, tenue, compagnon, véhicule. Immobile en vignette, il tourne en vitrine.
 function UI.objet(parent, article, taille, position, tourne)
-	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Objet_" .. article.id, BackgroundTransparency = 1, Size = taille, Position = position, Ambient = rgb(150, 130, 190), LightColor = rgb(255, 236, 226) })
+	local vue = cadre(parent, { Classe = "ViewportFrame", Name = "Objet_" .. article.id, BackgroundTransparency = 1, Size = taille, Position = position, Ambient = Catalogue.Penombre, LightColor = rgb(255, 232, 206) })
 	task.spawn(function()
 		local galerie = game:GetService("ReplicatedStorage"):WaitForChild("PortraitsPasChezMoi", 30)
 		local corps = galerie and galerie:WaitForChild("raton1", 10)
@@ -1271,7 +1275,7 @@ function UI.objet(parent, article, taille, position, tourne)
 		local function voir(a)
 			local tour = CFrame.Angles(0, a, 0)
 			cam.CFrame = CFrame.new(vise) * tour * CFrame.lookAt(Vector3.new(0, distance * 0.3, -distance), Vector3.zero)
-			vue.LightDirection = tour * Vector3.new(0.6, -0.8, 1)
+			vue.LightDirection = tour * Catalogue.Rasante
 		end
 		cam.FieldOfView, cam.Parent, vue.CurrentCamera = 40, vue, cam
 		local face = article.slot == "dos" and math.pi * 0.86 or 0.5 -- une cape se regarde de dos

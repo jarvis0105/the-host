@@ -89,5 +89,6 @@ SCULPTURES=1 MEUBLES=1 PLAN=nef node test_lieux.mjs chateau
 SCULPTURES=1 MEUBLES=1 PLAN=bibliotheque node test_lieux.mjs manoir
 SCULPTURES=1 MEUBLES=1 PLAN=reception node test_lieux.mjs manoir
 SCULPTURES=1 MEUBLES=1 PLAN=sejour node test_lieux.mjs manoir
+STRICT=2 node --import ./strict.mjs portraits.mjs
 L
 grep ^ECHEC "/tmp/batterie/bilan${1:-0}.txt"; echo "$(grep -c ^ok "/tmp/batterie/bilan${1:-0}.txt") bons, $(grep -c ^ECHEC "/tmp/batterie/bilan${1:-0}.txt") en échec"

@@ -2289,4 +2289,85 @@ for _, a in C.Articles do
 		a.reserve = true -- faites pour les anciens bois en cubes : elles flottent à côté des vrais. Qui en a déjà une la garde.
 	end
 end
+---------------------------------------------------------------- Attitudes : personne ne se tient droit, bras pendants (statues du hall, portraits de la boutique)
+
+C.Penombre, C.Rasante = rgb(98, 104, 120), V(-0.95, -0.5, 0.3) -- la lumière des portraits : une pénombre froide, un seul jour chaud, presque de profil
+local function R(x, y, z)
+	return CFrame.Angles(math.rad(x), math.rad(y or 0), math.rad(z or 0))
+end
+-- qui : un chasseur, ou « survivant ». t : l'heure ; le souffle est lent, le poids change à peine de hanche, et rien ne tombe en même temps.
+function C.attitude(qui, t)
+	local x = t * (qui == "survivant" and 0.27 or 0.17) % 1 -- on inspire plus vite qu'on n'expire, puis un court vide
+	local s = x < 0.42 and x / 0.42 or x < 0.92 and 1 - (x - 0.42) / 0.5 or 0
+	s = s * s * (3 - 2 * s)
+	local lent, flou = math.sin(t * 0.37), math.noise(t * 0.23, 4.1) * 2
+	if qui == "creature" then -- voûtée, une main ramenée contre elle, l'autre qui pend jusqu'au genou
+		return {
+			Root = R(0, 10, 2 + lent), Waist = R(-25 + s * 4, 8, -7 - lent), Neck = R(16 - s * 3, 2 + flou * 7, 15 + flou * 3),
+			LeftShoulder = R(14 - s * 3, 0, -9 - s * 2), LeftElbow = R(22 + s * 2), LeftWrist = R(16 + flou * 5),
+			RightShoulder = R(34 - s * 3, 0, -4 + s * 2), RightElbow = R(104 + flou * 5), RightWrist = R(26 + flou * 8),
+			LeftHip = R(19, 0, -4), LeftKnee = R(-29), LeftAnkle = R(10), RightHip = R(-5, 0, 6), RightKnee = R(-17), RightAnkle = R(22),
+		}
+	elseif qui == "bouffon" then -- déhanché, un poignet cassé en l'air, la tête couchée sur l'épaule
+		return {
+			Root = R(0, -8, -4 - lent), Waist = R(-9 + s * 3, 12, 9 + lent), Neck = R(5 - s * 2, -9 + flou * 5, -21 + flou * 4),
+			LeftShoulder = R(28 - s * 2, 0, -27 - s * 3), LeftElbow = R(88 + flou * 4), LeftWrist = R(-48 + flou * 9),
+			RightShoulder = R(-9 + s * 2, 0, 13 + s * 2), RightElbow = R(30), RightWrist = R(-12),
+			LeftHip = R(17, 0, -5), LeftKnee = R(-25), LeftAnkle = R(8), RightHip = R(-7, 0, 5), RightKnee = R(-13), RightAnkle = R(20),
+		}
+	elseif qui == "cerf" then -- les épaules hautes, la tête basse et de travers : il écoute, une griffe déjà à demi levée
+		return {
+			Root = R(0, 9, 3 + lent), Waist = R(-20 + s * 4, 9, -5 - lent), Neck = R(12 - s * 3, 2 + flou * 5, 13 + flou * 3),
+			LeftShoulder = R(2 - s * 3, 0, -15 - s * 3), LeftElbow = R(44 + s * 2), LeftWrist = R(10),
+			RightShoulder = R(16 - s * 3, 0, 14 + s * 3), RightElbow = R(82 + flou * 4), RightWrist = R(20 + flou * 5),
+			LeftHip = R(13, 0, -4), LeftKnee = R(-19), LeftAnkle = R(6), RightHip = R(-7, 0, 5), RightKnee = R(-9), RightAnkle = R(16),
+		}
+	end
+	return { -- sur ses gardes : le poids sur une jambe, les épaules rentrées, une main près de la ceinture, le regard ailleurs
+		Root = R(0, 7, 2 + lent * 0.6), Waist = R(-9 + s * 2.4, 6, -4 - lent * 0.6), Neck = R(4 - s * 1.6, -12 + flou * 5, 5),
+		LeftShoulder = R(8 - s * 2, 0, -7 - s * 1.5), LeftElbow = R(26 + s * 2), LeftWrist = R(8),
+		RightShoulder = R(2 - s * 2, 0, 7 + s * 1.5), RightElbow = R(88 + s * 2), RightWrist = R(6),
+		LeftHip = R(15, 0, -5), LeftKnee = R(-21), LeftAnkle = R(6), RightHip = R(-6, 0, 4), RightKnee = R(-10), RightAnkle = R(16),
+	}
+end
+-- Pose un corps copié, et rend de quoi le faire respirer ; rien si ce n'est pas un vrai corps.
+function C.camper(m, base)
+	local tronc = m:FindFirstChild("HumanoidRootPart")
+	if not (tronc and m:FindFirstChild("LeftFoot") and m:FindFirstChild("UpperTorso")) then
+		return nil
+	end
+	local qui = m:GetAttribute("Role") == "proprio" and (m:GetAttribute("Chasseur") or "cerf") or "survivant"
+	local bouger = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).articuler(m)
+	local function vivre(t)
+		bouger(base, C.attitude(qui, t))
+	end
+	vivre(0)
+	return vivre
+end
+-- Un socle sombre sous un portrait, et l'ombre du corps dessus : un cadre 3D de Roblox n'en projette aucune, elle est donc dessinée.
+function C.poserSocle(vue, m, P)
+	local bas, milieu = math.huge, V()
+	for _, nom in { "LeftFoot", "RightFoot" } do
+		milieu += m[nom].Position / 2
+	end
+	for _, p in m:GetDescendants() do -- la sculpture, pas la boîte cachée dessous
+		if not p:IsA("BasePart") or p.Transparency >= 1 then
+			continue
+		end
+		bas = math.min(bas, p.Position.Y - (math.abs(p.CFrame.RightVector.Y) * p.Size.X + math.abs(p.CFrame.UpVector.Y) * p.Size.Y + math.abs(p.CFrame.LookVector.Y) * p.Size.Z) / 2)
+	end
+	local large = math.clamp(m:GetExtentsSize().Y * 0.52, 3.4, 6)
+	local function disque(l, h, y, couleur, matiere, voile, dx, dz)
+		local p = Instance.new("Part")
+		p.Shape, p.Anchored, p.Size, p.Color, p.Material, p.Transparency = Enum.PartType.Cylinder, true, V(h, l, l), couleur, matiere, voile or 0
+		p.CFrame, p.Parent = CFrame.new(milieu.X + (dx or 0), bas + y, milieu.Z + (dz or 0)) * CFrame.Angles(0, 0, math.pi / 2), vue
+	end
+	disque(large, 0.34, -0.17, rgb(44, 47, 54), M.Slate)
+	disque(large + 0.1, 0.05, -0.1, P.AMBRE:Lerp(P.NOIR, 0.35), M.Neon)
+	disque(large + 0.9, 0.3, -0.5, rgb(26, 28, 33), M.Slate)
+	for k = 1, 4 do -- du bord flou au cœur, un peu décalée du côté opposé au jour
+		disque(large * (0.94 - k * 0.15), 0.01, k * 0.012, P.NOIR, M.SmoothPlastic, 0.74, -large * 0.05)
+	end
+end
+
 return C

@@ -173,7 +173,7 @@ def tronc(P0):
     P=np.stack([np.sqrt(P0[:,0]**2+3e-5),P0[:,1],P0[:,2]],1);x,y,z=P.T;g=bruit(P0*2.6,8);th=np.arctan2(x,-(z-.02)*1.15)
     cg=uni(.20,ell(P,(0,1.78,-.02),(.455,.78,.345)),ell(P,(0,2.22,-.04),(.50,.36,.29)),ell(P,(0,1.52,-.02),(.42,.42,.33)))
     # les côtes
-    ry=y-cote_(th);rib=np.sin(ry*2*np.pi/.158+.5*g);cg=cg-(.017*np.sign(rib)*np.abs(rib)**.8)*ss(2.36,2.12,y+.25*ss(.9,2.2,th))*ss(.05,.32,th)*ss(1.0,1.2,y)
+    ry=y-cote_(th);rib=np.sin(ry*2*np.pi/.158+.5*g);cg=cg-(.025*np.sign(rib)*np.abs(rib)**.8)*ss(2.36,2.12,y+.25*ss(.9,2.2,th))*ss(.05,.32,th)*ss(1.0,1.2,y)
     arche=1.66-.50*ss(.02,1.05,th)+.03*g;cg=inter(.075,cg,arche-y) # l'arche des côtes, coupée net : le ventre tombe dessous
     ventre=uni(.12,tub(P,[(0,1.70,.0),(0,1.28,.075),(0,.86,.10),(0,.46,.08)],[.30,.240,.215,.225],.12),ell(P,(.10,.52,.06),(.20,.24,.19)))
     ventre=uni(.06,ventre,tub(P,[(.07,1.7,.20),(.085,1.2,.24),(.08,.6,.22)],[.09,.085,.09],.05)) # les deux colonnes du dos
@@ -197,7 +197,7 @@ def tronc(P0):
     # le bassin : deux os qui pointent, et rien d'autre
     m=uni(.05,m,tub(P,[(.225,.57,-.065),(.262,.62,.03),(.215,.64,.16),(.10,.58,.23)],[.052,.045,.046,.05],.04));m=uni(.10,m,ell(P,(0,.28,.10),(.24,.20,.17)),ell(P,HANCHE,(.17,.19,.17)),ell(P,(.13,.22,.22),(.14,.17,.13)))
     m=moins(.05,m,mus(P,(.215,.47,-.12),(.055,.14,-.12),.038))
-    m=uni(.08,m,ell(P,EPAULE+V(-.05,0,VOUTE),(.15,.17,.15)))
+    m=uni(.08,m,ell(P,EPAULE+V(-.05,.015,VOUTE),(.185,.19,.175)))
     return m-.014*g-.0065*bruit(P0*7,9)-.0030*bruit(P0*19,10)
 # ---- les membres
 def bras(P):

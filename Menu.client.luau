@@ -370,13 +370,20 @@ end
 -- L'article en grand dans une carte : un personnage pour ce qui se porte, sinon son dessin. `tourne` : seulement la carte du premier plan.
 local function dessiner(f, a, tourne)
 	local taille = UDim2.fromScale(1, 1)
+	if a.slot == "cerf" or a.slot == "bouffon" or a.slot == "combinaison" then -- une lueur douce derrière lui : des ronds presque invisibles, l'un dans l'autre
+		for k = 1, tourne and 10 or 7 do
+			local rond = cadre(f, { Name = "Halo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromScale(0.9 - k * 0.07, 0.9 - k * 0.07), SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundColor3 = Color3.fromRGB(196, 178, 150), BackgroundTransparency = 0.972, ZIndex = 0 })
+			local coin = Instance.new("UICorner")
+			coin.CornerRadius, coin.Parent = UDim.new(1, 0), rond
+		end
+	end
 	local t = f.Size.Y.Scale * f.Parent.Size.Y.Offset + f.Size.Y.Offset -- en pixels du dessin : la taille à l'écran dépend de l'échelle de la fenêtre
 	if a.slot == "arme" then
 		UI.portrait(f, a.id, taille, UDim2.new(), nil, false, tourne)
 	elseif a.slot == "cerf" or a.slot == "bouffon" then
 		UI.portrait(f, "chasseur", taille, UDim2.new(), not tourne and 11 or nil, a, tourne)
 	elseif a.slot == "combinaison" then
-		UI.portrait(f, "raton1", taille, UDim2.new(), not tourne and 6.5 or nil, a, tourne)
+		UI.portrait(f, "raton1", taille, UDim2.new(), not tourne and 5.4 or nil, a, tourne)
 	elseif a.animal then
 		UI.objet(f, a, taille, UDim2.new(), tourne)
 	elseif a.slot == "emote" then
@@ -416,7 +423,7 @@ local function eveiller(vue, oui)
 	for _, q in vue:GetChildren() do
 		if q:IsA("ViewportFrame") then
 			q:SetAttribute("Vif", oui or nil)
-		elseif oui and q:IsA("GuiObject") and q.Name ~= "Chance" then
+		elseif oui and q:IsA("GuiObject") and q.Name ~= "Chance" and q.Name ~= "Halo" then
 			q.Rotation = -7
 			animer(q, 0.55, { Rotation = 0 }, Enum.EasingStyle.Elastic)
 		end
