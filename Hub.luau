@@ -217,10 +217,9 @@ local function place(o)
 		local socle = b(V(6, 1.4, 6), cf * CFrame.new(0, 0.7, 0), C(46, 42, 46), M.Marble)
 		vu(V(6.5, 0.35, 6.5), cf * CFrame.new(0, 1.3, 0), C(66, 60, 62), M.Marble)
 		vu(V(6.7, 0.5, 6.7), cf * CFrame.new(0, 0.25, 0), C(34, 31, 34), M.Marble)
-		if q[1] == "manoir" then -- sur la galerie : un socle plus haut que la rambarde, et sa plaque accrochée devant
+		if q[1] == "manoir" then -- sur la galerie : un socle plus haut que la rambarde
 			b(V(6.7, 1.8, 6.7), cf * CFrame.new(0, -0.9, 0), C(34, 31, 34), M.Marble)
 		end
-		ecriteau(q[1] == "manoir" and ici(0, GAL + 1.7, BORD + 0.6) or cf * CFrame.new(0, 0.75, 3.2), 5.6, 0.8, lieu.nom:upper(), 28)
 		statue("proprio", nil, lieu.chasseur or "cerf", cf * CFrame.new(0, 1.45, 0) * CFrame.Angles(0, math.pi, 0), 1)
 		-- Jamais de face : un jour chaud et rasant, qui creuse la moitié du corps, et un contre-jour froid qui en découpe le bord.
 		for _, f in { { V(-7, 7.6, 0.8), C(255, 170, 100), 2.4, 44, true }, { V(4.6, 9.4, -4.4), C(128, 156, 214), 2.2, 50, false } } do

@@ -6,7 +6,7 @@ const ana=new M.Inst("Player");Object.assign(ana.pr,{Name:"Ana",DisplayName:"Ana
 M.charger("Menu.client.luau");
 const act=g.canal.FindFirstChild("Action"),vus=()=>g.ecran.desc(),lieux=["manoir","chateau","backrooms"],textes=()=>vus().filter(x=>x.c==="TextLabel"&&visible(x)).map(x=>x.pr.Text);let rate=0;const dire=(b,s)=>{console.log(b?"ok":"RATE",s);if(!b)rate++};
 const visible=x=>{for(let q=x;q&&q.c!=="ScreenGui";q=q.par)if(q.pr.Visible===false)return false;return true};
-const tuiles=id=>vus().filter(x=>x.pr.Name==="Img_lieu_"+id).map(x=>x.par),fluo=b=>b.ch.find(x=>x.c==="UIStroke")?.pr.Thickness===4,vote=()=>act.envois.filter(e=>e[0]==="vote").at(-1);
+const tuiles=id=>vus().filter(x=>x.pr.Name==="Img_lieu_"+id).map(x=>x.par),fluo=b=>b.ch.find(x=>x.c==="UIStroke")?.pr.Thickness===2,vote=()=>act.envois.filter(e=>e[0]==="vote").at(-1);
 g.tableau.SetAttribute("Depart",9);
 // au hall
 dire(textes().includes("0:09")&&!textes().some(x=>/prêt|reprendre/i.test(x)),"le compte à rebours");dire(textes().some(x=>/^31 %$/.test(x)),"la chance d'être le chasseur");

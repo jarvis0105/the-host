@@ -35,10 +35,10 @@ end
 -- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
 UI.V = { VERT = rgb(38, 178, 92), JAUNE = rgb(250, 168, 30), BLEU = rgb(48, 122, 240), ROUGE = rgb(222, 50, 50) } -- vives et franches, comme sur les références du créateur (étape 135)
 for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
-	UI.V[nom] = rgb(52, 55, 68)
+	UI.V[nom] = rgb(46, 53, 66)
 end
 -- Un anthracite fumé, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
-UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(172, 176, 188), AMBRE = rgb(255, 188, 66), VERT = rgb(92, 224, 140), ROUGE = rgb(255, 82, 72), FOND = rgb(22, 24, 29), CARTE = rgb(31, 34, 41), SURVOL = rgb(58, 63, 76), NOIR = rgb(9, 10, 13) }
+UI.P = { TEXTE = rgb(243, 244, 246), DOUX = rgb(156, 163, 175), AMBRE = rgb(245, 176, 65), CHOIX = rgb(224, 148, 56), VERT = rgb(92, 224, 140), ROUGE = rgb(255, 82, 72), FOND = rgb(18, 21, 27), CARTE = rgb(27, 32, 40), TRAIT = rgb(46, 53, 66), SURVOL = rgb(46, 53, 66), NOIR = rgb(9, 10, 13) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -792,7 +792,7 @@ local cadre = UI.cadre
 function UI.arrondir(objet, rayon, epaisseur, couleur)
 	local coin = Instance.new("UICorner")
 	local petit = math.min(objet.Size.X.Offset, objet.Size.Y.Offset)
-	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and 9 or 6) or rayon)
+	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and rayon or 6) or rayon)
 	coin.Parent = objet
 	if epaisseur ~= 0 then
 		local trait = Instance.new("UIStroke")
@@ -802,12 +802,11 @@ end
 local arrondir = UI.arrondir
 -- Une carte : un fond sombre, un filet à peine clair. `serre` : des coins plus petits, pour ce qui est petit.
 function UI.contour(objet, rayon, couleur)
-	arrondir(objet, rayon or 10, 1, couleur or UI.P.TEXTE)
-	objet.UIStroke.Transparency = couleur and 0 or 0.9
+	arrondir(objet, rayon or 10, 1.5, couleur or UI.P.TRAIT)
 	return objet
 end
 function UI.carte(parent, taille, position, ancre, rayon)
-	return UI.contour(cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = UI.P.CARTE }), rayon or 12)
+	return UI.contour(cadre(parent, { Size = taille, Position = position, AnchorPoint = ancre or Vector2.zero, BackgroundColor3 = UI.P.CARTE }), rayon or 14)
 end
 -- Un trait de séparation, à peine visible.
 function UI.regle(parent, x, y, large, voile)
@@ -985,13 +984,12 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function()
 		f.Visible = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse
 	end
 end)
--- Un fond de carte : une teinte sourde qui s'éteint vers le bas, comme sous une seule lampe. Plus de soleil derrière le sujet.
-function UI.eclairer(f, couleur)
-	f.ClipsDescendants, f.BackgroundColor3 = true, C.BLANC
-	UI.degrade(f, couleur:Lerp(rgb(44, 42, 50), 0.1), couleur:Lerp(UI.P.NOIR, 0.72))
-	local r = UI.image(f, "rayons", UDim2.fromScale(1.9, 1.9), UDim2.fromScale(0.5, 0.4), nil, C.BLANC)
+-- Le fond d'une carte (étape 136) : le même pour toutes ; de la rareté, il ne reste que des rayons à 15 %. sobre : sans rayons, le sujet seul.
+function UI.eclairer(f, couleur, sobre)
+	f.ClipsDescendants, f.BackgroundColor3 = true, UI.P.CARTE
+	local r = not sobre and UI.image(f, "rayons", UDim2.fromScale(1.9, 1.9), UDim2.fromScale(0.5, 0.4), nil, couleur:Lerp(C.BLANC, 0.2))
 	if r then
-		r.ImageTransparency, r.ZIndex = 0.8, 0
+		r.ImageTransparency, r.ZIndex = 0.85, 0
 	end
 end
 -- Deux passes : toutes les formes épaissies en noir (le contour), puis les couleurs par-dessus. `hote` a une taille en pixels.
