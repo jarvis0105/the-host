@@ -2162,9 +2162,6 @@ task.spawn(function()
 			terrain:FillBlock(CFrame.new(x, -4, z) * CFrame.Angles(0, rng:NextNumber(0, 3), 0), Vector3.new(r * 2, 4, r * 1.4), matiere) -- même hauteur que le sol : pas de bosse
 		end
 	end
-	pcall(function()
-		terrain.GrassLength = 0.1 -- herbe courte : les clôtures et l'allée restent visibles
-	end)
 	local sol = workspace:FindFirstChild("Baseplate")
 	if sol then
 		sol.Transparency = 1
@@ -2185,7 +2182,6 @@ Lighting.ExposureCompensation = -0.25
 Lighting.OutdoorAmbient = rgb(50, 52, 64) -- ardoise : plus de bleu-violet sur ce qui est ouvert
 Lighting.EnvironmentDiffuseScale = 0.35
 Lighting.EnvironmentSpecularScale = 0.58
-Lighting.PrioritizeLightingQuality = true -- un appareil juste réduit la distance de vue avant les ombres
 local function effet(classe)
 	local e = Lighting:FindFirstChildOfClass(classe) or Instance.new(classe)
 	e.Parent = Lighting
