@@ -1259,7 +1259,7 @@ function UI.objet(parent, article, taille, position, tourne)
 			q[1].Anchored, q[1].Parent = true, m
 		end
 		if not taille3D then
-			m, poses = Catalogue.monter((article.costume or article.vehicule)())
+			m, poses = Catalogue.monter((article.costume or article.vehicule or article.animal)())
 		end
 		for _, q in article.costume and poses or {} do -- chaque pièce à sa place sur le corps, le corps en moins
 			q[1].CFrame = corps[q[2]].CFrame * q[3]
