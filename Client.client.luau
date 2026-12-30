@@ -1752,7 +1752,8 @@ frapper.Pressed:Connect(function()
 	end
 	prochainCoup = os.clock() + 0.9
 	coup = 0
-	action:FireServer("frapper", camera.CFrame.LookVector)
+	local p, h = UI.mire and UI.mire(), joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart") -- UI.mire est dans Hud : sur qui la vue est posée
+	action:FireServer("frapper", p and h and (p - h.Position - Vector3.new(0, 2, 0)).Unit or camera.CFrame.LookVector)
 end)
 -- Emote équipée (ou la danse offerte) : tout le monde la voit.
 -- B ouvre la roue, B la ferme. Par deux chemins, l'action de Roblox et la touche brute : le premier arrivé compte.

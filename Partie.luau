@@ -3995,7 +3995,7 @@ return function(o)
 				if hp and t > m.reveil and loin.Magnitude < CONFIG.Frisson.portee and math.abs(loin.Y) < 9 and va.Magnitude > 10 and va:Dot(loin) > 0 and j:GetAttribute("Allure") == "sprint" and not e.cache and not m.proprio:GetAttribute("Embuscade") then
 					e.fuite = t + CONFIG.Frisson.reste
 				end
-				if CONFIG.CaptureDirecte and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
+				if CONFIG.CaptureDirecte and type(m.proprio) == "table" and hp and not (e.cache or m.gele) and t > math.max(m.reveil, m.sonne, m.occupe or 0) and (loin * V(1, 0, 1)).Magnitude < CONFIG.Contact and loin.Y > -4 and loin.Y < 9 then -- il le touche : c'est fini
 					local filtre = CONFIG.rayon()
 					filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { m.proprio.Character, j.Character }, true
 					if not workspace:Raycast(hp.Position + V(0, math.max(loin.Y, 0), 0), h.Position - hp.Position - V(0, math.max(loin.Y, 0), 0), filtre) and P.degats(j, 9, hp.Position) then

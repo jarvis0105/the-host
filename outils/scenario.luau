@@ -157,7 +157,7 @@ brancherPas(function()
 			etat[A].vie, etat[A].invulnerable, etat[A].cache = 4, 0, nil
 			teleporter(D, CFrame.new(V(0, 4, 0)))
 			teleporter(A, CFrame.new(V(0, 4, -5)))
-			frapper(D, Vector3.zAxis)
+			frapper(D, -Vector3.zAxis)
 			assert(etat[A].vie == 4, "coup avec elan : rien au clic")
 		end
 		duel() avancer(CONFIG.ElanFrappe + 0.05) assert(manche.intrus[A] == "aterre", "un seul coup met a terre") Partie.reveler(A, 4)
@@ -1006,7 +1006,8 @@ do
 			etat[A].invulnerable = 0
 			if manche.intrus[A] == "actif" then
 				teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -3)))
-				if os.clock() < manche.reveil then assert(D.Character.Humanoid.WalkSpeed > 5, "il marche déjà, sans pouvoir prendre") frapper(D, Vector3.zAxis) end
+				if os.clock() < manche.reveil then assert(D.Character.Humanoid.WalkSpeed > 5, "il marche déjà, sans pouvoir prendre") end
+				frapper(D, -Vector3.zAxis) -- il clique dessus sans arrêt : rien avant son départ
 			elseif not pris then
 				pris = os.clock() - manche.reveil
 			elseif os.clock() > depart + 0.5 then -- son cri vient au vrai départ : l'attendre
@@ -1015,7 +1016,7 @@ do
 		end)
 		chasse(D)
 		jouerManche({ A, B, D }, r, mz)
-		assert(pris and pris >= 0 and pris < 0.6, "pris " .. tostring(pris) .. " s après son départ")
+		assert(pris and pris >= 0 and pris < 1.5, "pris " .. tostring(pris) .. " s après son départ")
 		local cri -- le simulateur rattrape l'heure par bonds : un peu en retard, jamais en avance
 		for _, e in envois do cri = cri or e[2] == "debut" and e[1] end
 		assert(cri and cri >= depart - 0.1 and cri - depart < 2.5, "son cri : " .. tostring(cri) .. " au lieu de " .. depart)
@@ -1171,6 +1172,33 @@ do
 	jouerManche({ A }, r, mz)
 	assert(coups == 1, "partie 16 allee au bout")
 	effetClient.FireClient = avant
+end
+do -- un joueur chasseur : toucher ne suffit pas, il faut cliquer sur la proie
+	local r, mz = maisonNeuve()
+	local n, etape = 0, 0
+	etat[A].vie, etat[A].invulnerable = 2, 0
+	brancherPas(function()
+		n += 1
+		if not manche or manche.finie then return end
+		manche.contrat = {}
+		if n == 3 then
+			manche.reveil, manche.sonne = os.clock() + 99, 0
+			teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -5)))
+			frapper(D, -Vector3.zAxis) avancer(CONFIG.ElanFrappe + 0.05)
+			assert(manche.intrus[A] == "actif", "avant son départ, un clic ne prend pas")
+			manche.reveil, etat[A].invulnerable = 0, 0
+			teleporter(A, CFrame.new(V(0, 4, -3)))
+		elseif n == 6 then
+			assert(manche.intrus[A] == "actif", "toucher sans cliquer ne prend pas")
+			local function clic(dir) manche.prochaineFrappe = 0 teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -5))) frapper(D, dir) avancer(CONFIG.ElanFrappe + 0.05) end
+			clic(V(0.7, 0, -0.7)) assert(manche.intrus[A] == "actif", "cliquer à côté ne prend pas")
+			clic(-Vector3.zAxis) assert(manche.intrus[A] == "choix", "cliquer dessus prend : " .. manche.intrus[A])
+			etape = 1
+			manche.finie, manche.perdue = true, true
+		end
+	end)
+	jouerManche({ A, D }, r, mz)
+	assert(etape == 1, "partie 16, joueur chasseur, allée au bout")
 end
 print("16. toucher, c'est prendre : bon")
 

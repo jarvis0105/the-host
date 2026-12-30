@@ -802,7 +802,7 @@ end
 local arrondir = UI.arrondir
 -- Une carte : un fond sombre, un filet à peine clair. `serre` : des coins plus petits, pour ce qui est petit.
 function UI.contour(objet, rayon, couleur)
-	arrondir(objet, rayon or 10, 1.5, couleur or UI.P.TRAIT)
+	arrondir(objet, rayon or 10, 1, couleur or UI.P.TRAIT)
 	return objet
 end
 function UI.carte(parent, taille, position, ancre, rayon)
@@ -1045,12 +1045,12 @@ function UI.reteindre(b, couleur, duree)
 	b.BackgroundColor3 = couleur:Lerp(Color3.new(), 0.45) -- la tranche
 end
 function UI.relief(b, couleur, rayon)
-	local tranche = b.Size.Y.Offset > 60 and 6 or 4 -- la tranche, sous la face
+	local tranche = b.Size.Y.Offset > 60 and 4 or 2 -- la tranche, sous la face
 	rayon = math.clamp(rayon or 8, 6, 10)
-	arrondir(b, rayon, 2.5, UI.P.NOIR)
+	arrondir(b, rayon, 1, UI.P.NOIR)
 	local face = cadre(b, { Name = "Face", Size = UDim2.new(1, 0, 1, -tranche), BackgroundColor3 = couleur, ZIndex = 0 })
 	arrondir(face, rayon, 0)
-	UI.degrade(face, C.BLANC, rgb(206, 200, 208))
+	UI.degrade(face, C.BLANC, rgb(188, 184, 192))
 	cadre(face, { Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -10, 0, 2), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.6, ZIndex = 0 }) -- le reflet du bord
 	UI.reteindre(b, couleur, 0)
 	face.BackgroundColor3 = couleur

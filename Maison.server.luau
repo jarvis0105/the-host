@@ -3493,6 +3493,20 @@ function frapper(joueur, direction)
 	if not (manche and manche.proprio == joueur and h) or os.clock() < manche.prochaineFrappe then
 		return
 	end
+	local proie, vrai = nil, type(joueur) ~= "table" -- un joueur ne prend que celui sur qui il a cliqué
+	if vrai then
+		if typeof(direction) ~= "Vector3" or direction.Magnitude < 0.5 or direction.Magnitude > 2 or CONFIG.CaptureDirecte and os.clock() < math.max(manche.reveil, manche.occupe or 0) then
+			return
+		end
+		local loin, oeil = CONFIG.PorteeFrappe + 2, h.Position + V(0, 2, 0)
+		for j, s in manche.intrus do
+			local hj = racine(j)
+			local d = s == "actif" and hj and not etat[j].cache and (hj.Position - h.Position).Magnitude
+			if d and d < loin and CONFIG.viser(oeil, direction.Unit, hj.Position, 2.6) then
+				proie, loin = j, d
+			end
+		end
+	end
 	manche.prochaineFrappe = os.clock() + CONFIG.RechargeFrappe
 	joueur:SetAttribute("Geste", os.clock())
 	jouerSon("frappe", h.Position, 0.8)
@@ -3504,7 +3518,7 @@ function frapper(joueur, direction)
 		local touche = false
 		for j, s in m.intrus do
 			local hj = racine(j)
-			if s == "actif" and hj and not etat[j].cache and aPortee(h.CFrame, hj.Position, { joueur.Character, j.Character }) and Partie.degats(j, 2, h.Position) then
+			if s == "actif" and hj and not etat[j].cache and (not vrai or j == proie) and aPortee(h.CFrame, hj.Position, { joueur.Character, j.Character }) and Partie.degats(j, 2, h.Position) then
 				touche = true
 			elseif s == "actif" and not etat[j].cache then
 				Partie.esquiver(j, h.Position)

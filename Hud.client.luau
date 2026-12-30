@@ -792,12 +792,37 @@ local function parle(j)
 	return a ~= nil and a.Active and not a.Muted, a
 end
 
+---------------------------------------------------------------- La mire du joueur chasseur : un point ; il s'ouvre et devient ambre quand un clic prendrait quelqu'un
+
+local mire = cadre(nuit, { Name = "Mire", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = BLANC, BackgroundTransparency = 0.35, Visible = false })
+UI.arrondir(mire, 3, 1, UI.P.NOIR)
+function UI.mire() -- où est celui qu'on vise, à portée et sans mur ; rien sinon
+	local moi, camera = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart"), workspace.CurrentCamera
+	if not moi or joueur:GetAttribute("Role") ~= "proprio" then
+		return nil
+	end
+	local loin, ou = CONFIG.PorteeFrappe, nil
+	for _, j in UI.bandits() do
+		local h = j ~= joueur and j:GetAttribute("Role") == "intrus" and not j:GetAttribute("Cache") and j.Character and j.Character:FindFirstChild("HumanoidRootPart")
+		local d = h and (h.Position - moi.Position).Magnitude or math.huge
+		if d < loin and CONFIG.viser(camera.CFrame.Position, camera.CFrame.LookVector, h.Position, 1.9) then
+			local filtre = CONFIG.rayon()
+			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character, j.Character }, true
+			if not workspace:Raycast(moi.Position, h.Position - moi.Position, filtre) then
+				loin, ou = d, h.Position
+			end
+		end
+	end
+	return ou
+end
+
 ---------------------------------------------------------------- Bascule et mise à jour
 
 local function basculer()
 	local dedans, role = joueur:GetAttribute("EnPartie") == true and joueur:GetAttribute("Film") ~= true, joueur:GetAttribute("Role")
 	UI.montrer(raton, dedans and role == "intrus")
 	UI.montrer(cerf, dedans and role == "proprio")
+	mire.Visible = dedans and role == "proprio"
 	if not dedans then
 		majLueurs(nil)
 	end
@@ -1069,6 +1094,13 @@ RunService.Heartbeat:Connect(function()
 		legende = not legende
 		for _, c in toutes do
 			fondre(c.nomBande, legende and 0.1 or 1.2, legende and 0 or 1)
+		end
+	end
+	if mire.Visible then
+		local oui = UI.mire() ~= nil
+		if oui ~= (mire:GetAttribute("Prise") == true) then
+			mire:SetAttribute("Prise", oui)
+			UI.animer(mire, 0.1, { Size = UDim2.fromOffset(oui and 9 or 5, oui and 9 or 5), BackgroundColor3 = oui and UI.P.CHOIX or BLANC, BackgroundTransparency = oui and 0 or 0.35 })
 		end
 	end
 	objectif.Visible = haut.Visible and etape.Text ~= "" and os.clock() < objectifFin

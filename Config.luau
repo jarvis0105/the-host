@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "126 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "127.1 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -200,7 +200,7 @@ local CONFIG = {
 	Aimant = 2, -- studs de plus pour ramasser
 	Doublure = 0.5, -- part de la perte qui reste
 	CoupMortel = true, -- un seul coup du chasseur (hache, charge) suffit ; false : un cœur par coup, comme avant
-	Contact = 4.6, -- studs : le chasseur attrape dès qu'il touche, sans donner de coup (demande du créateur)
+	Contact = 4.6, -- studs : l'ordinateur attrape dès qu'il touche ; un joueur chasseur, lui, doit cliquer sur sa proie (CONFIG.viser)
 	CaptureDirecte = true, -- plus de vie : jumpscare tout de suite (demande du créateur) ; false : d'abord à terre, un copain peut relever
 	Hanter = 15, -- secondes entre deux bruits d'un raton éliminé
 	Vies = 2, -- deux pièges à loup : blessé, puis pris
@@ -471,6 +471,16 @@ CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (mode
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
 CONFIG.Signature3D = 70672731536167 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.
+-- La mire du chasseur : la vue part de `o` vers `dir` ; passe-t-elle sur un corps debout en `p`, à moins de `large` studs de son axe ? Le même calcul chez le joueur et au serveur.
+function CONFIG.viser(o, dir, p, large)
+	local d, plat = p - o, dir * Vector3.new(1, 0, 1)
+	if (d * Vector3.new(1, 0, 1)).Magnitude < 2.5 then -- collé à lui
+		return dir:Dot(d.Unit) > 0.5
+	end
+	local t = plat.Magnitude > 0.15 and (d * Vector3.new(1, 0, 1)):Dot(plat) / plat:Dot(plat) or 0
+	local ecart = o + dir * t - p
+	return t > 0 and (ecart * Vector3.new(1, 0, 1)).Magnitude < large and math.abs(ecart.Y) < large + 1.5
+end
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
 CONFIG.Decor3D = 125649884345660 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
@@ -2224,6 +2234,7 @@ Trop loin l'un de l'autre !|Too far apart!
 {x}  (commande)|{x}  (order)
 LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
+Départ|Starts in
 Départ dans un instant|Starting in a moment
 Victoire des voleurs|Thieves win
 De nouveau mortel|Mortal again
