@@ -20,7 +20,7 @@ Ouvre **`PasChezMoi.rbxl`** dans Roblox Studio, puis **Play**. Seul, tu es un vo
 | `Maison.server.luau` | ServerScriptService → `Maison` | Script | Maison, corps, déroulé des manches |
 | `Partie.luau` | ServerScriptService → `Partie` | ModuleScript | Butin, vies, capacités, choix du cerf, cerf bot |
 | `Economie.luau` | ServerScriptService → `Economie` | ModuleScript | Boutique, Robux, cadeau, quêtes, classement |
-| `Sauvegarde.luau` | ServerScriptService → `Sauvegarde` | ModuleScript | Lecture et écriture des fiches |
+| `Sauvegarde.luau` | ServerScriptService → `Sauvegarde` | ModuleScript | Lecture et écriture des fiches ; et, faute de place ailleurs, l'ascenseur et l'habillage du manoir (`S.decor`) |
 | `Salon.luau` | ServerScriptService → `Salon` | ModuleScript | Qui joue la prochaine partie, salons privés, architectures et scènes des lieux |
 | `Hub.luau` | ServerScriptService → `Hub` | ModuleScript | Le hall, les meubles, la façade du manoir, la serre, le garage |
 | `Client.client.luau` | StarterPlayer → StarterPlayerScripts → `Client` | LocalScript | Vue, touches, animations, jumpscare |
@@ -99,7 +99,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 - *Des pièces simples* (version 109) : une pièce fermée a son sujet au milieu, son tapis, et un seul mur meublé selon ce qu'elle est (rayons de livres, plans de travail, cheminée, bannières). Quatre colonnes seulement dans les espaces ouverts. `S.garnir`, `MURALES` et `PAR_MAISON` (le plafond, pour les téléphones) dans `Salon.luau`.
 - *L'eau* (version 110) : celle du terrain de Roblox, avec ses vagues, ses reflets et sa transparence, dans des bassins à margelle et à marches, éclairés par le fond ; un rond à chaque pas. `S.onder` marque où elle est, `S.inonder` la verse une fois la maison agrandie et l'enlève avec elle. **Tout rayon du jeu passe par `CONFIG.rayon()`**, qui traverse l'eau : sinon elle devient un sol. La marée qui montait est retirée.
 
-**Le manoir a trois visages** ([images](apercus/manoir-123.jpg), version 123) : brun au grand séjour, gris-bleu à la bibliothèque, pierre claire à la réception. Matières de Roblox, aucune image sur les murs, les sols ni les tapis : lambris, cimaise, panneaux en relief, corniche. Couleurs : `SIGNATURES.BOISERIES` ; pose : `SIGNATURES.boiser` (`Hub.luau`). Les formes viennent toujours de `outils/meubles/manoir.py` (`TENUES`, `Salon.luau`, `Manoir3D`).
+**Le manoir a trois visages** ([grand séjour](apercus/manoir-143.jpg), version 143 ; [les autres](apercus/manoir-123.jpg), version 123) : couloir de grand hôtel au grand séjour (crème, bois presque noir, tapis rouge, plafond lumineux), gris-bleu à la bibliothèque, pierre claire à la réception. Matières de Roblox, aucune image sur les murs, les sols ni les tapis : lambris, cimaise, panneaux en relief, corniche. Couleurs : `D.BOISERIES` ; pose : `D.boiser`, `D.plafonner` (`Sauvegarde.luau`). Les formes viennent toujours de `outils/meubles/manoir.py` (`TENUES`, `Salon.luau`, `Manoir3D`).
 
 **Le château a trois visages** ([images](apercus/chateau-119.jpg), version 119) : la nef en pierre grise, le cloître en calcaire, la salle aux colonnes presque noire. Matières de Roblox, aucune image : un même module sur chaque mur (soubassement, cordon, corniche, pilastres), de grandes dalles, une lanterne par travée. Couleurs : `SIGNATURES.PIERRES` ; pose : `SIGNATURES.empierrer` et `lanternes` (`Hub.luau`). Le lot `Chateau3D` n'est plus posé.
 
@@ -107,7 +107,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Séjour abandonné, cimetière, forêt de piliers** ([images](apercus/place2-141.jpg), version 141.1) : des sièges sous des draps et un piano au grand séjour ; arbres morts, tombes et caveau au bord du chemin ; des poteaux serrés au nord-ouest des bureaux. Objets dans le lot « dehors ».
 
-**L'ascenseur des Backrooms** ([images](apercus/ascenseur-142.jpg), version 142) : on y arrive tous ensemble. Les étages défilent derrière les vitres, une lampe lâche, la cloche sonne, et les portes s'ouvrent quand l'élu se transforme. Cabine et portes : `ascenseur` (`Hub.luau`) ; descente : fin de `Hud.client.luau` ; bruit : `python3 outils/effets.py ascenseur`.
+**L'ascenseur des Backrooms** ([images](apercus/ascenseur-142.jpg), version 142) : on y arrive tous ensemble. Les étages défilent derrière les vitres, une lampe lâche, la cloche sonne, et les portes s'ouvrent quand l'élu se transforme. Cabine et portes : `ascenseur` (`Sauvegarde.luau`) ; descente : fin de `Hud.client.luau` ; bruit : `python3 outils/effets.py ascenseur`.
 
 **Lumières et ombres** ([images](apercus/lumiere-118.jpg), version 118) : on voit toute la pièce ; ce sont les ombres qui font le réalisme, pas le noir (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Normale d'office, Sombre, Claire ou Très claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De trois à dix lampes projettent des ombres, celles qu'on a devant soi d'abord ; trois au plus sur téléphone, aucune s'il rame ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs (`EFFETS.ombres`, `Client.client.luau`).
 

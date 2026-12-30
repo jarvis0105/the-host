@@ -248,7 +248,7 @@ function D.plafonner(maison, o)
 					local p = b(V(l - 1.6, 0.16, 12.4), V(x, y - 0.1, z), mort and MORT or CLAIR, mort and M.SmoothPlastic or M.Neon, "Lumineux")
 					if not mort and (seuil > 8 or (i + 2 * j) % 3 == 0) then
 						local s = Instance.new("SpotLight")
-						s.Face, s.Angle, s.Range, s.Brightness, s.Color, s.Shadows = Enum.NormalId.Bottom, 140, y > 20 and 34 or 32, y > 20 and 1.15 or 1.5, C(255, 214, 150), false
+						s.Face, s.Angle, s.Range, s.Brightness, s.Color, s.Shadows = Enum.NormalId.Bottom, 140, y > 20 and 34 or 32, y > 20 and 0.9 or 1.4, C(255, 214, 150), false
 						s:AddTag("Ombre")
 						s.Parent = p
 						table.insert(maison.lampes, { part = p, lumiere = s, teinte = CLAIR, fixe = true })
