@@ -2792,6 +2792,9 @@ local function signature(maison, o, X)
 		SIGNATURES.lanternes(S, maison)
 		SIGNATURES.demeler(S)
 	end
+	if maison.lieu == "manoir" and SIGNATURES.BOISERIES[maison.plan or ""] then
+		SIGNATURES.boiser(maison, o)
+	end
 	-- Un sol ciré accroche les lampes, juste assez pour qu'on voie où elles sont.
 	local cire = maison.lieu == "chateau" and 0.025 or maison.lieu ~= "backrooms" and 0.03 or 0
 	for _, p in cire > 0 and d:GetChildren() or {} do
@@ -3128,6 +3131,103 @@ function SIGNATURES.empierrer(maison, o)
 		if not l.fixe then
 			l.teinte = C(255, 196, 136)
 			l.lumiere.Color = l.teinte
+		end
+	end
+end
+-- Le manoir, même principe : les matières de Roblox, plus aucune image collée sur les murs, les sols ni les tapis. Un module répété : lambris, cimaise, panneaux en relief ton sur ton, corniche.
+SIGNATURES.BOISERIES = { -- mur : l'enduit ; bois : lambris et moulures ; sol : le parquet ; haut : le plafond ; tapis et son filet
+	sejour = { mur = { 80, 67, 55 }, bois = { 72, 49, 37 }, sol = { 84, 63, 48 }, haut = { 64, 54, 47 }, tapis = { 66, 31, 34 }, filet = { 88, 68, 42 } },
+	bibliotheque = { mur = { 62, 68, 79 }, bois = { 64, 44, 35 }, sol = { 86, 66, 53 }, haut = { 44, 37, 33 }, tapis = { 52, 60, 82 }, filet = { 86, 74, 52 } },
+	reception = { mur = { 96, 88, 76 }, bois = { 64, 48, 41 }, sol = { 76, 62, 53 }, haut = { 66, 61, 55 }, tapis = { 58, 28, 36 }, filet = { 92, 74, 46 } },
+}
+function SIGNATURES.boiser(maison, o)
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	local d, T, evite = maison.dossier, {}, {}
+	for nom, c in SIGNATURES.BOISERIES[maison.plan] do
+		T[nom] = type(c) == "table" and C(c[1], c[2], c[3]) or c
+	end
+	local MURS = { papier_bleu = true, papier_bleu_linteau = true, enduit_creme = true, enduit_creme_linteau = true, enduit = true, linteau = true }
+	local BOIS = { lambris = true, lambris_sombre = true, lambris_creme = true, poteau = true, poutre = true, balustrade_bois = true }
+	local function b(taille, cf, couleur, matiere)
+		local p = o.bloc(d, taille, Vector3.zero, couleur, matiere, "Boiserie")
+		p.CFrame, p.CanCollide, p.CastShadow = cf, false, taille.Magnitude > 12
+		return p
+	end
+	local function nu(p, couleur, matiere) -- la forme sculptée reste, son image s'en va
+		p.TextureID, p.Color, p.Material = "", couleur, matiere
+		p:RemoveTag("Relief")
+		p:SetAttribute("Nu", true)
+	end
+	for _, p in d:GetDescendants() do -- ni montant devant une fenêtre, ni devant un tableau
+		if p:IsA("BasePart") and (p.Name == "Vitre" or p.Name == "Toile" or p.Name == "Porte") then
+			table.insert(evite, p.Position)
+		end
+	end
+	for n, p in d:GetChildren() do
+		if n % 900 == 0 then
+			task.wait()
+		end
+		local piece = p:IsA("MeshPart") and p:GetAttribute("Piece")
+		if MURS[piece or ""] then
+			nu(p, T.mur, M.Plaster)
+		elseif BOIS[piece or ""] then
+			nu(p, T.bois, M.Wood)
+		elseif piece == "sol" then
+			p:Destroy() -- le vrai plancher est juste dessous
+		elseif piece == "tapis" or piece == "tapis_rosace" then -- uni, bordé d'un filet
+			local r, l = p.CFrame:VectorToWorldSpace(V(p.Size.X, 0, 0)), p.CFrame:VectorToWorldSpace(V(0, 0, p.Size.Z))
+			local h = p.CFrame:VectorToWorldSpace(V(0, p.Size.Y, 0))
+			local x, z = math.abs(r.X) + math.abs(l.X) + math.abs(h.X), math.abs(r.Z) + math.abs(l.Z) + math.abs(h.Z)
+			local ou = CFrame.new(p.Position + V(0, n % 7 * 0.012, 0)) -- deux tapis qui se croisent ne scintillent pas
+			b(V(x, 0.08, z), ou, T.tapis:Lerp(Color3.new(), 0.28), M.Carpet)
+			b(V(x - 1.8, 0.1, z - 1.8), ou, T.filet, M.Carpet)
+			b(V(x - 2.05, 0.12, z - 2.05), ou, T.tapis, M.Carpet)
+			p:Destroy()
+		end
+		if piece or not p:IsA("BasePart") or p.Name == "Rempart" then
+			continue
+		end
+		local q, s, nom = p.Position, p.Size, p.Name
+		if math.abs(q.X) > 64 or q.Z < -113.5 or q.Z > 57.5 or q.Y < -0.5 or q.Y > 27 then
+			continue
+		end
+		if nom == "Mur" and p.Transparency < 1 and q.Y > 1 and math.min(s.X, s.Z) < 1.3 and math.max(s.X, s.Z) > 1.5 and s.Y > 2 then
+			for _, sens in { -1, 1 } do
+				local v = s.X > s.Z and V(0, 0, sens) or V(sens, 0, 0)
+				local loin = q + v * 3
+				if math.abs(loin.X) < 63.5 and loin.Z > -112.5 and loin.Z < 57 then -- pas le côté du jardin
+					p.Color, p.Material = T.mur, M.Plaster
+					local long = math.max(s.X, s.Z)
+					local pied = CFrame.lookAlong(q + v * math.min(s.X, s.Z) / 2 - V(0, s.Y / 2, 0), v)
+					b(V(long, 0.7, 0.55), pied * CFrame.new(0, s.Y - 0.45, -0.27), T.bois, M.Wood) -- la corniche
+					if s.Y > 6 then
+						local base = q.Y < 13 and 3.9 or 0
+						if base > 0 then
+							b(V(long, 0.26, 0.62), pied * CFrame.new(0, base, -0.31), T.bois, M.Wood)
+						end
+						local nb = math.max(1, math.round(long / 9))
+						local large, haut = long / nb - 1.1, s.Y - base - 2.6
+						for k = 1, nb do -- une plaque en saillie par travée : c'est son ombre qui dessine le mur
+							local ou = pied * CFrame.new(((k - 0.5) / nb - 0.5) * long, base + haut / 2 + 0.75, -0.13)
+							local bon = large > 1.4
+							for _, e in evite do
+								local l = ou:PointToObjectSpace(e)
+								bon = bon and not (math.abs(l.X) < large / 2 + 2 and math.abs(l.Z) < 2 and math.abs(l.Y) < s.Y / 2)
+							end
+							if bon then
+								b(V(large + 0.36, haut + 0.36, 0.2), ou, T.mur:Lerp(T.bois, 0.6), M.Wood)
+								b(V(large, haut, 0.3), ou, T.mur:Lerp(Color3.new(1, 1, 1), 0.05), M.Plaster)
+							end
+						end
+					end
+				end
+			end
+		elseif nom == "Sol" and q.Y < 2 then
+			p.Color, p.Material = T.sol, M.WoodPlanks
+		elseif nom == "Plafond" and s.X * s.Z > 60 then
+			p.Color = T.haut
+		elseif nom == "Caisson" or nom == "Lambris" or nom == "Plinthe" or nom == "Moulure" or nom == "Corniche" then
+			p.Color, p.Material = T.bois, M.Wood
 		end
 	end
 end
