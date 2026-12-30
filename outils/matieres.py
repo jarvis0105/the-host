@@ -9,8 +9,8 @@ ICI = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../modeles/matie
 HAVEN = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/{0}/{0}_{1}_1k.jpg"
 # nom : source, teinte moyenne voulue (0 à 255), part de la couleur d'origine gardée, contraste
 LISTE = {
-    "nef_mur": ("haven", "medieval_blocks_03", (92, 94, 101), 0.3, 1.15),
-    "nef_sol": ("ambient", "Tiles093", (66, 67, 72), 0.45, 1.0),
+    "nef_mur": ("haven", "medieval_blocks_03", (92, 94, 101), 0.3, 0.8),
+    "nef_sol": ("ambient", "Tiles093", (62, 63, 68), 0.45, 0.62),
 }
 
 

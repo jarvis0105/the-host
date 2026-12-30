@@ -1329,3 +1329,70 @@ tableau:GetAttributeChangedSignal("EnManche"):Connect(function()
 		g.Enabled = false
 	end
 end)
+
+-- Les vraies matières d'un lieu (CONFIG.Matieres, rangées dans MaterialService par outils/matieres_place.mjs) : posées seulement si toutes leurs images se chargent. Sinon, les matières de Roblox restent.
+-- Leur teinte est dans l'image : la pièce devient blanche. Les joints dessinés pour l'ancien dallage s'effacent alors.
+task.spawn(function()
+	local etiquettes, pretes, echec = game:GetService("CollectionService"), {}, nil
+	local function poser(p)
+		local nom = p:GetAttribute("Variante")
+		if type(nom) ~= "string" then
+			return
+		end
+		local joint = nom:match("^(.+)Joint$")
+		if joint and pretes[joint .. "Sol"] then
+			p.Transparency = 1
+		elseif pretes[nom] then
+			p.MaterialVariant, p.Color = nom, Color3.new(1, 1, 1)
+		end
+	end
+	local function charger(noms)
+		for _, n in noms do
+			if not game:GetService("MaterialService"):WaitForChild(n.nom, 20) then
+				return n.nom .. " absente de la place"
+			end
+			for essai = 1, 4 do
+				local bons, dit = 0, "aucune réponse"
+				pcall(function()
+					game:GetService("ContentProvider"):PreloadAsync(n.images, function(_, etat)
+						if etat == Enum.AssetFetchStatus.Success then
+							bons += 1
+						else
+							dit = typeof(etat) == "EnumItem" and etat.Name or "?"
+						end
+					end)
+				end)
+				if bons >= #n.images then
+					break
+				elseif essai == 4 then
+					return n.nom .. " : " .. dit
+				end
+				task.wait(essai * 4)
+			end
+		end
+		for _, n in noms do
+			pretes[n.nom] = true
+		end
+		return nil
+	end
+	for plan, roles in CONFIG.Matieres or {} do
+		local noms = {}
+		for role, ids in roles do
+			local images = {}
+			for _, id in ids do
+				table.insert(images, "rbxassetid://" .. id)
+			end
+			table.insert(noms, { nom = plan .. role, images = images })
+		end
+		echec = charger(noms) or echec -- toutes, ou aucune : pas de mur neuf sur un vieux sol
+	end
+	if echec then
+		warn("Matière non posée, celle de Roblox reste : " .. echec)
+	end
+	etiquettes:GetInstanceAddedSignal("Variante"):Connect(function(p)
+		task.defer(poser, p) -- la couleur et l'attribut arrivent avec la pièce
+	end)
+	for _, p in etiquettes:GetTagged("Variante") do
+		poser(p)
+	end
+end)

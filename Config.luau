@@ -135,6 +135,7 @@ local CONFIG = {
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
 	Relief = true, -- relief et brillance (SurfaceAppearance) de tous les modèles envoyés, chasseurs compris : true (tout le monde), "admins" ou false. Vu marcher par le créateur le 28 décembre 2026. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
+	Matieres = { nef = { Mur = { 90843307207180, 117947877145316, 136845176764532 }, Sol = { 103449636538005, 92349790686791, 94292483075369 } } }, -- pierres réalistes : couleur, relief, rugosité (outils/matieres.py). false : les matières de Roblox
 	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite
 	GrainImage = 0.84, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).

@@ -1,5 +1,5 @@
 # blender -b -P rendu_monde.py -- sortie.png fichier.json[,...] ex,ey,ez cx,cy,cz [focale] [eevee] [ambiance]
-import bpy,json,sys,os,math,mathutils as mu
+import bpy,json,sys,os,math,mathutils as mu,re as _re2
 sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)) if '__file__' in globals() else os.getcwd())
 a=sys.argv[sys.argv.index('--')+1:];out,fs,e,c=a[:4];foc=float(a[4]) if len(a)>4 else 22;ee='eevee' in a;ouvre='coupe' in a
 for x in list(bpy.data.objects):bpy.data.objects.remove(x)
@@ -17,6 +17,14 @@ def mat(c,neon,m='',axe=0,trav=1):
     if not ee:return t
     t.use_nodes=True;N=t.node_tree.nodes;Lk=t.node_tree.links.new;b=N['Principled BSDF'];b.inputs['Base Color'].default_value=(*l,1);b.inputs['Roughness'].default_value={'Glass':.12,'CeramicTiles':.34,'Marble':.3,'Metal':.42,'CorrodedMetal':.7,'DiamondPlate':.4}.get(m,.85)
     if neon:b.inputs['Emission Color'].default_value=(*l,1);b.inputs['Emission Strength'].default_value=1.6 if max(c)-min(c)<.62 else .55;return t
+    if m.startswith('var:'): # une vraie matière (modeles/matieres), répétée sur les trois axes
+        nom,pas=m[4:].split('@');base=(globals().get('D') or os.path.dirname(os.path.abspath(sys.argv[0])))+'/../modeles/matieres/'+_re2.sub(r'(?=[A-Z])','_',nom).lower()
+        tc=N.new('ShaderNodeTexCoord');mp=N.new('ShaderNodeMapping');mp.inputs['Scale'].default_value=[1/float(pas)]*3;mp.inputs['Rotation'].default_value=(math.pi/2 if nom.endswith('Mur') else 0,0,0);Lk(tc.outputs['Object'],mp.inputs['Vector']) # debout : la hauteur de Roblox est Y
+        def im(suite,brut):
+            i=N.new('ShaderNodeTexImage');i.image=bpy.data.images.load(base+'_'+suite+'.jpg',check_existing=not brut);i.projection='BOX';i.projection_blend=.05
+            if brut:i.image.colorspace_settings.name='Non-Color'
+            Lk(mp.outputs[0],i.inputs[0]);return i.outputs[0]
+        Lk(im('couleur',0),b.inputs['Base Color']);Lk(im('rugosite',1),b.inputs['Roughness']);bp=N.new('ShaderNodeBump');bp.inputs['Strength'].default_value=.3;bp.inputs['Distance'].default_value=.12;Lk(im('couleur',1),bp.inputs['Height']);Lk(bp.outputs[0],b.inputs['Normal']);return t
     if m not in VEINE or VITE:return t
     a,q,f=VEINE[m];tc=N.new('ShaderNodeTexCoord');mp=N.new('ShaderNodeMapping');sc=[q]*3;sc[axe]=a;mp.inputs['Scale'].default_value=sc
     oi=N.new('ShaderNodeObjectInfo');Lk(tc.outputs['Object'],mp.inputs['Vector']);cb=N.new('ShaderNodeCombineXYZ');mm=N.new('ShaderNodeMath');mm.operation='MULTIPLY';mm.inputs[1].default_value=40;Lk(oi.outputs['Random'],mm.inputs[0]);[Lk(mm.outputs[0],cb.inputs[z]) for z in range(3)];Lk(cb.outputs[0],mp.inputs['Location'])
