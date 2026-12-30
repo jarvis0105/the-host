@@ -49,14 +49,14 @@ local function panneau(parent, taille, position, ancre) -- un bloc du hall : ard
 	f.BackgroundTransparency = 0.08
 	return f
 end
-local bandeau = cadre(pied, { Position = UDim2.fromOffset(24, 14), Size = UDim2.fromOffset(250, 84), BackgroundTransparency = 1 })
-UI.haut(gauche(UI.graver(texte(bandeau, "Être le prochain chasseur", UDim2.fromOffset(250, 20), UDim2.fromOffset(0, 0), 18))))
-UI.image(bandeau, "tete_cerf", UDim2.fromOffset(62, 62), UDim2.fromOffset(30, 54))
+local bandeau = panneau(pied, UDim2.fromOffset(268, 96), UDim2.fromOffset(24, 14)) -- tout tient dans le cadre, le portrait compris
+UI.haut(gauche(UI.graver(texte(bandeau, "Être le prochain chasseur", UDim2.fromOffset(172, 20), UDim2.fromOffset(84, 13), 18))))
+UI.image(bandeau, "tete_cerf", UDim2.fromOffset(68, 68), UDim2.fromOffset(44, 48))
 do
-	local b = bouton(bandeau, tostring(Catalogue.ParId.ticket.prix), UI.V.VERT, UDim2.fromOffset(120, 42), UDim2.fromOffset(66, 30), function()
+	local b = bouton(bandeau, tostring(Catalogue.ParId.ticket.prix), UI.V.VERT, UDim2.fromOffset(172, 42), UDim2.fromOffset(84, 42), function()
 		basculerPage("boutique") -- sa grande carte ouvre la boutique : on n'achète rien d'un clic égaré
 	end)
-	UI.icone(b, "piece", 24, UDim2.new(0, 24, 0.5, -2))
+	UI.icone(b, "piece", 24, UDim2.new(0, 46, 0.5, -2))
 end
 local echelleFiche = Instance.new("UIScale")
 echelleFiche.Parent = bandeau
@@ -1693,96 +1693,80 @@ local function pastille(parent, mot, dessin, lettre, taille, position, surClic, 
 	end
 	return b, t
 end
-local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -16), UDim2.fromOffset(476, 108), 1.3, UDim2.new(0.5, 0, 1, -6))
+local bas = groupe(Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -16), UDim2.fromOffset(594, 112), 1.3, UDim2.new(0.5, 0, 1, -6))
 local dock = cadre(bas, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 })
 local neuf
-local function carteDock(page, mot, lettre, dessin, x) -- une carte sombre, son sujet qui dépasse en haut, son nom en bas
-	local b = cadre(dock, { Classe = "TextButton", Name = "Dock_" .. page, AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(x, 12), Size = UDim2.fromOffset(136, 92), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12 })
-	arrondir(b, 10, 1.5, P.TRAIT)
-	local vue = UI.image(b, dessin, UDim2.fromOffset(92, 92), UDim2.new(0.5, 0, 0, 22)) or icone(b, "h_sacados", 54, UDim2.new(0.5, 0, 0, 34))
-	local t = UI.haut(UI.graver(texte(b, mot, UDim2.new(1, -8, 0, 25), UDim2.new(0, 4, 1, -29), 21)))
+local function carteDock(page, mot, lettre, dessin, x, surClic) -- une carte sombre, son sujet qui dépasse en haut, son nom en bas
+	local b = cadre(dock, { Classe = "TextButton", Name = "Dock_" .. page, AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(x, 12), Size = UDim2.fromOffset(138, 100), BackgroundColor3 = P.CARTE, BackgroundTransparency = 0.05 })
+	arrondir(b, 14, 1.5, P.TRAIT)
+	local vue = UI.image(b, dessin, UDim2.fromOffset(72, 66), UDim2.new(0.5, 0, 0, 38)) or icone(b, "h_sacados", 48, UDim2.new(0.5, 0, 0, 36))
+	local t = UI.haut(UI.graver(texte(b, mot, UDim2.new(1, -8, 0, 25), UDim2.new(0, 4, 1, -31), 21)))
 	t.ZIndex = 3
-	UI.touche(b, lettre, UDim2.new(1, -4, 0, 2))
+	UI.touche(b, lettre, UDim2.new(1, -8, 0, 8), Vector2.new(1, 0)) -- dans le coin, à l'intérieur : il ne bouge pas avec l'écran
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
-			animer(b, 0.12, { BackgroundTransparency = oui and 0 or 0.12 })
-			animer(vue, 0.18, { Position = UDim2.new(0.5, 0, 0, oui and 16 or 22) }, Enum.EasingStyle.Back)
+			b.UIStroke.Color, b.UIStroke.Thickness = oui and P.CHOIX or P.TRAIT, oui and 2 or 1.5
+			animer(vue, 0.18, { Position = UDim2.new(0.5, 0, 0, oui and 34 or 38) }, Enum.EasingStyle.Back)
 		end)
 	end
 	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
-		basculerPage(page)
+		if surClic then
+			surClic()
+		else
+			basculerPage(page)
+		end
 	end)
+	return b
 end
 carteDock("inventaire", "Inventaire", "I", "tete_survivant", 0)
-carteDock("quetes", "Tâches", "T", "liste", 340)
-do -- la boutique : le seul grand bouton de l'écran
-	local b = UI.relief(cadre(dock, { Classe = "TextButton", Name = "Dock_boutique", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(148, 14), Size = UDim2.fromOffset(180, 90) }), UI.V.JAUNE, 10)
-	UI.haut(UI.graver(texte(b, "Boutique", UDim2.new(1, -14, 0, 54), UDim2.fromOffset(7, 14), 42), 3))
-	UI.touche(b, "G", UDim2.new(1, -6, 0, 0))
-	neuf = cadre(b, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(4, 4), Size = UDim2.fromOffset(18, 18), BackgroundColor3 = UI.V.ROUGE, ZIndex = 3 }) -- jusqu'à la première visite
-	arrondir(neuf, 9, 1.5, P.TRAIT)
-	b.Activated:Connect(function()
-		neuf.Visible = false
-		basculerPage("boutique")
-	end)
-end
+neuf = cadre(carteDock("boutique", "Boutique", "G", "coffre2", 152, function()
+	neuf.Visible = false
+	basculerPage("boutique")
+end), { Position = UDim2.fromOffset(10, 10), Size = UDim2.fromOffset(14, 14), BackgroundColor3 = UI.V.ROUGE, ZIndex = 3 }) -- jusqu'à la première visite
+arrondir(neuf, 7, 1.5, P.TRAIT)
+carteDock("quetes", "Tâches", "T", "liste", 304)
+carteDock("emotes", "Émotes", "B", "tete_content", 456, function()
+	UI.roue(true)
+end)
 -- Pendant une partie, de quoi la regarder. Sinon, rien à presser : la partie part toute seule.
-local regarder, regarderMot = pastille(dock, "Regarder", "oeil", "L", UDim2.fromOffset(230, 50), UDim2.fromOffset(123, -52), function()
+local regarder, regarderMot = pastille(dock, "Regarder", "oeil", "L", UDim2.fromOffset(230, 50), UDim2.fromOffset(182, -52), function()
 	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
 end, UI.V.BLEU)
 UI.haut(regarderMot)
 
 -- En bas à gauche : la vraie chance d'être tiré au sort comme chasseur, calculée par le serveur. Un clic : ton rôle et la difficulté.
-local coin = groupe(Vector2.new(0, 1), UDim2.new(0, 24, 1, -16), UDim2.fromOffset(250, 88), 1.2, UDim2.fromOffset(16, 240))
-UI.image(coin, "tete_creature", UDim2.fromOffset(88, 88), UDim2.fromOffset(40, 42))
-local chanceMot = gauche(UI.graver(texte(coin, "", UDim2.fromOffset(160, 38), UDim2.fromOffset(88, 4), 34), 2.5))
-local chanceSous = UI.haut(gauche(UI.graver(texte(coin, "", UDim2.fromOffset(170, 20), UDim2.fromOffset(88, 42), 16))))
-niveauTexte = gauche(texte(coin, "", UDim2.fromOffset(170, 16), UDim2.fromOffset(88, 66), 14, P.DOUX, UI.CORPS))
+local coin = groupe(Vector2.new(0, 1), UDim2.new(0, 24, 1, -16), UDim2.fromOffset(268, 96), 1.55, UDim2.fromOffset(16, 316))
+panneau(coin, UDim2.fromScale(1, 1), UDim2.new()).ZIndex = 0
+UI.image(coin, "tete_creature", UDim2.fromOffset(68, 68), UDim2.fromOffset(44, 48))
+local chanceMot = gauche(UI.graver(texte(coin, "", UDim2.fromOffset(172, 36), UDim2.fromOffset(84, 7), 34), 2.5))
+local chanceSous = UI.haut(gauche(UI.graver(texte(coin, "", UDim2.fromOffset(172, 21), UDim2.fromOffset(84, 45), 19))))
+niveauTexte = gauche(texte(coin, "", UDim2.fromOffset(172, 18), UDim2.fromOffset(84, 69), 16, P.DOUX, UI.CORPS))
 majPieces()
 cadre(coin, { Classe = "TextButton", Name = "Role", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2 }).Activated:Connect(function()
 	UI.son(88442833509532, 0.5)
 	basculerPage("raton")
 end)
 
--- En bas à droite : ce qu'on fait en attendant.
-local droite = groupe(Vector2.new(1, 1), UDim2.new(1, -24, 1, -16), UDim2.fromOffset(106, 27), 1.2, UDim2.new(1, -16, 0, 243)) -- au doigt, sous les réglages : loin du saut
-local function ligneTouche(y, mot, cle, large) -- le mot, puis la touche, écrite sur un cartouche blanc
-	local f = cadre(droite, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, y), Size = UDim2.fromOffset(large + 82, 27), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.35, Name = "Geste" })
-	arrondir(f, 6, 0)
-	UI.graver(texte(f, mot, UDim2.fromOffset(70, 18), UDim2.fromOffset(5, 5), 16))
-	local c = cadre(f, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -3, 0.5, 0), Size = UDim2.fromOffset(large, 21), BackgroundColor3 = P.TEXTE, Name = "Cle" })
-	arrondir(c, 4, 0)
-	texte(c, cle, UDim2.fromScale(1, 0.86), UDim2.fromScale(0, 0.06), 13, P.NOIR, UI.EPAIS)
-	return f
-end
-local ligneEmote = ligneTouche(0, "Émotes", "B", 24)
-cadre(ligneEmote, { Classe = "TextButton", Text = "", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 3 }).Activated:Connect(function()
-	UI.roue(true)
-end)
-
 -- Tout en haut, au milieu : où l'on va, et dans combien de temps.
-local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(710, 218), 1.2, UDim2.new(0.5, 0, 0, 0))
-local voteTemps = UI.graver(texte(vote, "", UDim2.fromOffset(200, 54), UDim2.new(0.5, 0, 0, 27), 50), 3)
-voteTemps.AnchorPoint = Vector2.new(0.5, 0.5) -- il bat sur place, au-dessus des cartes
-local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 197), 17)))
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(598, 280), 1.1, UDim2.new(0.5, 0, 0, 0))
+local cadran = cadre(vote, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 25), Size = UDim2.fromOffset(124, 44), BackgroundColor3 = P.FOND }) -- le temps, dans son badge ; il bat sur place
+arrondir(cadran, 14, 1.5, P.TRAIT)
+local voteTemps = UI.graver(texte(cadran, "", UDim2.new(1, -12, 0, 36), UDim2.fromOffset(6, 4), 34), 2)
+local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 262), 17)))
 local pouls = Instance.new("UIScale")
-pouls.Parent = voteTemps
+pouls.Parent = cadran
 
 -- Trois lieux sur une ligne, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
 local lieux = {}
 for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/photos_lieux.py), son nom dessous, ses voix dans le coin
-	local place = UDim2.fromOffset((k - 1) * 240, 56)
-	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(230, 136), Position = place, BackgroundColor3 = CIEL[d[1]][2] })
-	arrondir(b, 10, 1.5, P.TRAIT)
-	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
-	arrondir(vue, 10, 0)
-	local pied_ = cadre(b, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 46), BackgroundColor3 = P.NOIR })
-	arrondir(pied_, 10, 0)
-	local fondu = UI.degrade(pied_, C.BLANC, C.BLANC)
-	fondu.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
-	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 30), UDim2.new(0, 6, 1, -36), 25)))
-	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromOffset(58, 24), BackgroundColor3 = UI.V.VERT, Visible = false, ZIndex = 3 })
+	local place = UDim2.fromOffset((k - 1) * 204, 54)
+	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(190, 204), Position = place, BackgroundColor3 = P.CARTE })
+	arrondir(b, 16, 1.5, P.TRAIT)
+	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(176, 154), BackgroundColor3 = CIEL[d[1]][2], Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
+	arrondir(vue, 12, 0)
+	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 27), UDim2.new(0, 6, 1, -36), 22)))
+	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -13, 0, 13), Size = UDim2.fromOffset(58, 24), BackgroundColor3 = UI.V.VERT, Visible = false, ZIndex = 3 })
 	arrondir(cachet, 6, 1.5, P.TRAIT)
 	local mot = UI.graver(texte(cachet, "", UDim2.new(1, -6, 0, 17), UDim2.fromOffset(3, 3), 15))
 	mot.ZIndex = 4
@@ -1792,26 +1776,28 @@ for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/ph
 	end)
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
-			animer(b, 0.15, { Position = place - UDim2.fromOffset(0, oui and 2 or 0) }, Enum.EasingStyle.Quint)
+			local choisi_ = oui or joueur:GetAttribute("Lieu") == d[1]
+			b.UIStroke.Color, b.UIStroke.Thickness = choisi_ and P.CHOIX or P.TRAIT, choisi_ and 2 or 1.5
 		end)
 	end
 	lieux[d[1]] = { b, nom, mot, cachet }
 end
-local reprise = cadre(vote, { Size = UDim2.fromOffset(710, 110), BackgroundTransparency = 1, Visible = false })
-local repriseTemps = UI.graver(texte(reprise, "", UDim2.fromOffset(710, 54), UDim2.fromOffset(0, 0), 50), 3)
-UI.haut(UI.graver(texte(reprise, "Partie en cours", UDim2.fromOffset(710, 20), UDim2.fromOffset(0, 56), 17)))
-local repriseMot = UI.graver(texte(reprise, "", UDim2.fromOffset(710, 20), UDim2.fromOffset(0, 80), 17))
+local reprise = cadre(vote, { Size = UDim2.fromOffset(598, 110), BackgroundTransparency = 1, Visible = false })
+local repriseTemps = UI.graver(texte(reprise, "", UDim2.fromOffset(598, 54), UDim2.fromOffset(0, 0), 50), 3)
+UI.haut(UI.graver(texte(reprise, "Partie en cours", UDim2.fromOffset(598, 20), UDim2.fromOffset(0, 56), 17)))
+local repriseMot = UI.graver(texte(reprise, "", UDim2.fromOffset(598, 20), UDim2.fromOffset(0, 80), 17))
 repriseMot.TextColor3 = P.ROUGE
 
--- À droite, sous la bourse : deux rangées d'icônes ; leur mot vient quand on passe dessus.
-local cote = groupe(Vector2.new(1, 0), UDim2.new(1, -24, 0, 76), UDim2.fromOffset(181, 110), 1.25, UDim2.new(1, -16, 0, 84)) -- tout ce qui est secondaire est ici, nulle part ailleurs
-local coteMot = UI.graver(texte(cote, "", UDim2.fromOffset(321, 17), UDim2.fromOffset(-140, 95), 15))
+-- À droite, sous la bourse : une rangée d'icônes dans un seul cadre ; leur mot vient quand on passe dessus.
+local cote = groupe(Vector2.new(1, 0), UDim2.new(1, -24, 0, 76), UDim2.fromOffset(300, 74), 1.55, UDim2.new(1, -16, 0, 84)) -- tout ce qui est secondaire est ici, nulle part ailleurs
+panneau(cote, UDim2.fromOffset(300, 52), UDim2.new())
+local coteMot = UI.graver(texte(cote, "", UDim2.fromOffset(300, 17), UDim2.fromOffset(0, 57), 15))
 coteMot.TextXAlignment = Enum.TextXAlignment.Right
 local function outil(k, mot, dessin, surClic, couleur)
 	couleur = couleur or UI.V.GRIS
-	local b = UI.relief(cadre(cote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(k <= 4 and (k - 1) * 46.8 or (k - 4) * 46.8, k <= 4 and 0 or 47) }), couleur, 8)
+	local b = UI.relief(cadre(cote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(36, 36), Position = UDim2.fromOffset(9 + (k - 1) * 41, 8) }), couleur, 8)
 	if dessin then
-		icone(b, dessin, 24, UDim2.new(0.5, 0, 0.5, -2), nil, C.BLANC, couleur)
+		icone(b, dessin, 22, UDim2.new(0.5, 0, 0.5, -2), nil, C.BLANC, couleur)
 	end
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
@@ -1909,6 +1895,7 @@ local function majHall()
 	local reste, libres = tableau:GetAttribute("Reste") or 0, tableau:GetAttribute("Libres") or 0
 	reprise.Visible, repriseTemps.Text, repriseMot.Text = enCours, string.format("%d:%02d", reste // 60, reste % 60), libres .. (libres > 1 and " survivants" or " survivant")
 	voteTemps.Text = not enCours and joue and depart and string.format("0:%02d", depart) or ""
+	cadran.Visible = voteTemps.Text ~= ""
 	voteTemps.TextColor3 = depart and (depart <= 3 and P.ROUGE or depart <= 5 and P.AMBRE) or P.TEXTE
 	if not enCours and joue and depart and depart <= 5 and depart ~= battu then -- les cinq dernières secondes battent
 		pouls.Scale = depart <= 3 and 1.35 or 1.2
@@ -2039,7 +2026,6 @@ function majTactile()
 	argent.UIScale.Scale = tactile and doigt(1.4) or 1
 	argent.Position = tactile and UDim2.new(1, -14, 0, 8) or UDim2.new(1, -24, 0, 14)
 	journal.Visible = not tactile
-	ligneEmote.Cle.Visible, ligneEmote.Size = not tactile, UDim2.fromOffset(tactile and 80 or 106, 27) -- au doigt, sans la lettre de sa touche
 	-- Au doigt, la fenêtre prend toute la hauteur : ses boutons grandissent d'autant.
 	local e = hub:FindFirstChildOfClass("UIScale").Scale
 	local marge = GuiService:GetGuiInset().Y / e -- le vote monte dans la bande des icônes de Roblox : son milieu est libre
@@ -2415,7 +2401,7 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 		if ouverte then
 			fermer()
 		end
-		bandeau.Visible, cote.Visible, bas.Visible, coin.Visible, droite.Visible = true, true, true, true, true
+		bandeau.Visible, cote.Visible, bas.Visible, coin.Visible = true, true, true, true
 		majTactile()
 		if not reglages.tuto then
 			regler("tuto", true)
@@ -2483,7 +2469,7 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 				end
 			end
 		end
-		bandeau.Visible, cote.Visible, journal.Visible, vip.Visible, coin.Visible, droite.Visible = false, false, false, false, false, false
+		bandeau.Visible, cote.Visible, journal.Visible, vip.Visible, coin.Visible = false, false, false, false, false
 		bas.Visible, argent.Visible = e.cible == "quetes", e.cible == "bourse"
 		local v, t, pas = camera.ViewportSize, os.clock(), 1 - math.exp(-(dt or 1) * 12)
 		-- La carte est en bas ; elle ne monte que pour laisser voir le menu.
