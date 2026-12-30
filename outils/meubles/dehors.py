@@ -101,7 +101,7 @@ def bouee(M): # un canard gonflable, à moitié crevé. Il sourit encore
     j=M['jaune'];tour([(1.0,0),(1.55,.25),(1.75,.7),(1.5,1.15),(.95,1.3),(.72,.9),(.75,.35),(1.0,0)],j,(0,0,0),16);tube([(0,-1.25,.9),(0,-1.4,1.8),(.12,-1.35,2.5)],[.5,.42,.4],j,9);sphere(.68,j,(.2,-1.42,2.95),(1,1,.92),(0,12,0),11);bloc(.55,.5,.22,matiere('bec','cuir',lin(190,70,20),lin(220,96,30),.6),(.24,-2.1,2.72),(0,10,0),.08)
     for s in(-1,1):sphere(.12,M['trou'],(.2+s*.3,-1.98,3.12),seg=7)
 def drap(M,l,p,haut,plis=26): # un drap jeté sur un meuble : haut(x, y) est la hauteur du meuble ; il tombe jusqu'au sol en plis inégaux
-    bm=bmesh.new();n,R=104,11;m=matiere('drap','tissu',lin(128,124,114),lin(186,180,168),.95,0,.45);L=[]
+    bm=bmesh.new();n,R=104,11;m=matiere('drap','tissu',lin(88,84,76),lin(140,135,124),.95,0,.45);L=[]
     bord=lambda a:(math.copysign(abs(math.cos(a))**.42,math.cos(a))*l/2,math.copysign(abs(math.sin(a))**.42,math.sin(a))*p/2)
     pli=[math.sin(k/n*2*math.pi*plis/2+1.7*math.sin(k/n*2*math.pi*3))*.5+math.sin(k/n*2*math.pi*plis/3.1+2)*.3 for k in range(n)]
     c=bm.verts.new((0,0,haut(0,0)))
