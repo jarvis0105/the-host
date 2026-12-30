@@ -1349,7 +1349,7 @@ task.spawn(function()
 	local function charger(noms)
 		for _, n in noms do
 			if not game:GetService("MaterialService"):WaitForChild(n.nom, 20) then
-				return n.nom .. " absente de la place"
+				return n.nom .. " : Missing"
 			end
 			for essai = 1, 4 do
 				local bons, dit = 0, "aucune réponse"
