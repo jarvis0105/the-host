@@ -15,7 +15,7 @@ One house. One host. And one of you is about to become the monster.
 
 ❗ Play without a guide the first time. Every death teaches you something: the noise you make, where to hide, when to run.
 
-👁️ Every 30 seconds, he sees where you are.
+👁️ Every 45 seconds, he sees where you are.
 🚪 Hide... but he can open the doors.
 🏚️ A manor, a castle, the Backrooms: each place has its own hunter.
 
@@ -38,7 +38,7 @@ Une maison. Un hôte. Et l'un de vous va devenir le monstre.
 
 ❗ Joue sans guide la première fois. Chaque mort t'apprend quelque chose : le bruit que tu fais, l'endroit où te cacher, le moment de courir.
 
-👁️ Toutes les 30 secondes, il voit où tu es.
+👁️ Toutes les 45 secondes, il voit où tu es.
 🚪 Cache-toi... mais il peut ouvrir les portes.
 🏚️ Un manoir, un château, les Backrooms : à chaque lieu son chasseur.
 

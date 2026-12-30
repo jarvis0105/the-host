@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "138", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "139", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -144,7 +144,7 @@ local CONFIG = {
 		repos = 25, -- secondes entre deux airs
 	},
 	-- Le don du chasseur : toutes les `delai` secondes, il voit où étaient les voleurs à cet instant (P.voir). duree : ce que durent les silhouettes ; nuit, brume : ses yeux dans le noir.
-	Vision = { delai = 30, duree = 6, nuit = 0.3, brume = 1.8 },
+	Vision = { delai = 45, duree = 6, nuit = 0.3, brume = 1.8 },
 	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
@@ -585,7 +585,7 @@ CONFIG.Dits = {
 	copain1_en = { id = 135036736860747, debut = { { 0.15, 2.63 } }, vision = { { 3.38, 4.4 }, { 8.38, 2.38 } }, vu = { { 11.35, 1.14 }, { 13.09, 1.83 }, { 15.52, 0.96 } }, seme = { { 17.08, 2.32 }, { 20, 3.76 } }, pres = { { 24.36, 1.5 }, { 26.46, 1.04 } }, pris = { { 28.1, 0.98 }, { 29.69, 2.13 } }, releve = { { 32.42, 1.31 }, { 34.33, 1.18 } }, fin = { { 36.11, 1.49 } }, craque = { { 38.2, 3.31 } }, air = { { 42.12, 2.02 } }, usee = { { 44.74, 2.98 } }, butin = { { 48.32, 1.36 }, { 50.28, 0.88 } }, calme = { { 51.76, 1.65 }, { 54.01, 1.69 }, { 56.3, 1.29 }, { 58.19, 1.94 } } },
 	copain2_en = { id = 74879611917704, debut = { { 0.15, 3.07 }, { 3.82, 1.74 } }, vision = { { 6.15, 2.1 }, { 8.85, 1.9 } }, vu = { { 11.36, 0.97 }, { 12.93, 0.9 }, { 14.43, 0.75 } }, seme = { { 15.78, 2.29 }, { 18.67, 3.05 } }, pres = { { 22.32, 3.2 }, { 26.12, 1.32 } }, pris = { { 28.04, 1.48 } }, releve = { { 30.12, 1.22 }, { 31.94, 0.96 } }, fin = { { 33.5, 2.56 } }, craque = { { 36.66, 3.09 } }, air = { { 40.35, 1.61 } }, usee = { { 42.57, 3.09 } }, butin = { { 46.26, 1.26 }, { 48.11, 0.76 } }, calme = { { 49.48, 1.48 }, { 51.55, 1.48 }, { 53.63, 1.07 } } },
 	creature_en = { id = 115131827739107, vision = { { 0.15, 4.4 }, { 5.15, 2.9 }, { 8.65, 2.32 } }, vu = { { 11.57, 3.32 }, { 15.48, 3.14 }, { 19.22, 3.16 } }, perdu = { { 22.98, 1.97 }, { 25.55, 2.9 }, { 29.06, 3.88 } }, rode = { { 33.53, 2.79 }, { 36.92, 2.72 }, { 40.25, 2.2 }, { 43.05, 2.21 }, { 45.85, 2.54 }, { 48.99, 2.7 } }, fin = { { 52.29, 4.65 } } },
-	guide_en = { id = 97311148383694, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 3.53 } }, t_quetes = { { 10.14, 3.28 } }, t_but = { { 14.02, 7.54 } }, t_bourse = { { 22.16, 4.3 } }, t_depart = { { 27.07, 3.33 } }, commande = { { 30.99, 2.77 } }, longue = { { 34.37, 3.03 } }, panne = { { 38, 2.4 } }, oreilles = { { 41, 2.61 } }, videe = { { 44.21, 4.56 } }, presse = { { 49.38, 2.04 } } },
+	guide_en = { id = 97311148383694, t_bienvenue = { { 0.15, 5.27 } }, t_vote = { { 6.02, 3.53 } }, t_quetes = { { 10.14, 3.28 } }, t_but = { { 14.02, 3.05 } }, t_bourse = { { 22.16, 4.3 } }, t_depart = { { 27.07, 3.33 } }, commande = { { 30.99, 2.77 } }, longue = { { 34.37, 3.03 } }, panne = { { 38, 2.4 } }, oreilles = { { 41, 2.61 } }, videe = { { 44.21, 4.56 } }, presse = { { 49.38, 2.04 } } },
 }
 -- Le cri de chaque voleur, selon la voix tirée au sort à l'arrivée : { son, volume, vitesse } (ProSoundEffects). mort, quand il est pris ; peur, quand il voit le chasseur ou se relève.
 -- Il vole et livre en silence.
@@ -1534,7 +1534,7 @@ Courir|Run
 Plonger|Dive
 Se cacher|Hide
 Ne reste pas en place|Don't stay in one place
-Toutes les 30 secondes, le chasseur voit où étaient tous les voleurs, même à travers les murs.|Every 30 seconds, the hunter sees where every thief was, even through walls.
+Toutes les 45 secondes, le chasseur voit où étaient tous les voleurs, même à travers les murs.|Every 45 seconds, the hunter sees where every thief was, even through walls.
 Billets, montres, coffrets : ce que tu voles devient des pièces, et chaque seconde tenue aussi. Dépense-les à la boutique.|Cash, watches, boxes: what you steal turns into coins, and so does every second you last. Spend them at the shop.
 Terminer|Finish
 Tutoriel|Tutorial
@@ -1568,7 +1568,7 @@ Cette croix ferme la fenêtre. La touche M aussi.|This cross closes the window. 
 Dans la maison|In the house
 Tiens jusqu'à 0:00. S'il te touche, tu es pris. Marcher ne s'entend presque pas ; courir ({courir}), si.|Last until 0:00. If he touches you, you're caught. Walking is almost silent; running ({courir}) is not.
 Il te voit|He sees you
-Toutes les 30 secondes, il voit où vous étiez tous. Ne reste jamais en place.|Every 30 seconds, he sees where you all were. Never stay in one place.
+Toutes les 45 secondes, il voit où vous étiez tous. Ne reste jamais en place.|Every 45 seconds, he sees where you all were. Never stay in one place.
 Suis la lumière. Un tour gratuit par heure.|Follow the light. One free spin every hour.
 Plus tard|Later
 À toi|Your turn
@@ -1576,7 +1576,7 @@ Le départ|Departure
 La partie part toute seule, à la fin du compte à rebours. Bonne nuit.|The round starts by itself when the countdown ends. Good night.
 Passer le guide|Skip the guide
 Le toucher suffit à le prendre|Touching a thief is enough to catch them
-Toutes les 30 s, tu vois où ils étaient|Every 30 s, you see where they were
+Toutes les 45 s, tu vois où ils étaient|Every 45 s, you see where they were
 Un manoir de chasse, sous la neige ou sous la pluie.|A hunting manor, in the snow or the rain.
 Pièges mortels|Deadly traps
 Un seul piège à loup et tu es pris, voleurs payés x1,25|One bear trap and you're caught, thieves earn x1.25

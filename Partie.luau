@@ -3096,7 +3096,7 @@ return function(o)
 			end
 		end
 	end
-	-- Son seul don (CONFIG.Vision) : toutes les trente secondes, il voit où étaient les voleurs à cet instant, jamais où ils vont ensuite.
+	-- Son seul don (CONFIG.Vision) : toutes les 45 secondes, il voit où étaient les voleurs à cet instant, jamais où ils vont ensuite.
 	-- Caché, c'est l'endroit où l'on était quelques secondes avant d'entrer dans la cachette : elle ne trahit pas.
 	function P.voir(m, t)
 		local points = {}

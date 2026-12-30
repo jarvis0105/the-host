@@ -2280,7 +2280,7 @@ end
 function EFFETS.aterre(mou)
 	UI.suivre(joueur, mou)
 end
--- Toutes les trente secondes. Le chasseur : une silhouette là où était chacun, à travers les murs, qui se défait en quelques secondes ; elle ne bouge pas, le voleur si.
+-- Toutes les 45 secondes. Le chasseur : une silhouette là où était chacun, à travers les murs, qui se défait en quelques secondes ; elle ne bouge pas, le voleur si.
 -- Le voleur : son cœur, un voile bref. Les voix sont dans Hud.
 function EFFETS.vision(points)
 	son(SONS.choc, 0.35, 0.6)

@@ -624,7 +624,7 @@ etat[A].stock.crochet = nil
 assert(etapes == 6 and not manche, "relève : etape " .. etapes)
 print("5. pris, relevé, éliminé : bon")
 
----- 7. La vision : à chacun des trois chasseurs, toutes les trente secondes, l'endroit où sont les voleurs à cet instant, une seule fois ; plus aucun pouvoir
+---- 7. La vision : à chacun des trois chasseurs, toutes les 45 secondes, l'endroit où sont les voleurs à cet instant, une seule fois ; plus aucun pouvoir
 for lieu, qui in { manoir = "Le cerf", chateau = "Le Bouffon", backrooms = "La Créature" } do
 	brancherPas(nil)
 	A:SetAttribute("Lieu", lieu) D:SetAttribute("Lieu", lieu) etat[D].preference = "cerf" etat[D].dernierCerf = nil
@@ -644,7 +644,7 @@ for lieu, qui in { manoir = "Le cerf", chateau = "Le Bouffon", backrooms = "La C
 			etat[A].invulnerable = os.clock() + 9999
 			manche.gele, manche.vision, manche.reveil = true, nil, os.clock() - CONFIG.Vision.delai + 5
 			teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(30, 4, 20))) etat[A].cache = nil
-			Partie.tic() assert(#recus == 0, "pas avant trente secondes")
+			Partie.tic() assert(#recus == 0, "pas avant le délai")
 			manche.reveil = os.clock() - CONFIG.Vision.delai - 1
 			Partie.tic()
 			assert(#recus == 1 and #recus[1] >= 1 and prevenu == 1, "il voit, et le voleur le sait : " .. #recus)

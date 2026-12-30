@@ -1390,7 +1390,7 @@ pages.reglages = { "Paramètres", function(p)
 	else
 		local TOUCHES = {
 			"Voleur", "Maj : courir    Espace x2 : plonger", "Clic : lancer    E : agir", 
-			"Chasseur", "Clic : frapper    E : ouvrir, fouiller", "Le toucher suffit à le prendre", "Toutes les 30 s, tu vois où ils étaient", "M : menu et pause    V : parler",
+			"Chasseur", "Clic : frapper    E : ouvrir, fouiller", "Le toucher suffit à le prendre", "Toutes les 45 s, tu vois où ils étaient", "M : menu et pause    V : parler",
 		}
 		for k, t in TOUCHES do
 			local colonne, ligne = (k - 1) // 5, (k - 1) % 5

@@ -33,7 +33,7 @@ GUIDE = {
     "t_bienvenue": [("Bienvenue. Une maison, un chasseur, et toute la nuit devant toi. Viens, je te montre le hall.", "Welcome. One house, one hunter, and the whole night ahead. Come on, let me show you the hall.")],
     "t_vote": [("Clique sur une photo pour voter. Le lieu le plus demandé gagne.", "Click a photo to vote. The most wanted place wins.")],
     "t_quetes": [("Ouvre cette page pour voir tes objectifs, et gagner des récompenses.", "Open this page to see your goals, and earn rewards.")],
-    "t_but": [("Tiens jusqu'à zéro. S'il te touche, tu es pris. Et toutes les trente secondes, il voit où vous étiez. Ne reste jamais en place.", "Last until zero. If he touches you, you're caught. And every thirty seconds, he sees where you were. Never stay in one place.")],
+    "t_but": [("Tiens jusqu'à zéro. S'il te touche, tu es pris. Et toutes les quarante-cinq secondes, il voit où vous étiez. Ne reste jamais en place.", "Last until zero. If he touches you, you're caught. And every forty-five seconds, he sees where you were. Never stay in one place.")],
     "t_bourse": [("Gagne des pièces en tenant le plus longtemps possible, et en récoltant du butin.", "Earn coins by holding out as long as you can, and by gathering loot.")],
     "t_depart": [("La partie démarre à la fin du compte à rebours. Bonne chance.", "The round starts when the countdown ends. Good luck.")],
     "commande": [("Cette nuit, montres et coffrets valent triple.", "Tonight, watches and boxes are worth triple.")],
