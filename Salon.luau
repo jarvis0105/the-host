@@ -2139,7 +2139,7 @@ return function(o)
 	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true, balustrade_bois = true, papier_bleu = true, papier_bleu_linteau = true, enduit_creme = true, enduit_creme_linteau = true, lambris_sombre = true, lambris_creme = true, tapis_rosace = true, mur_gris = true, mur_blond = true, mur_damas = true } -- CONFIG.agrandir les allonge avec le mur
 	-- Le manoir a trois visages, un par architecture : les mêmes places, d'autres matières (lot « manoir », outils/meubles/manoir.py).
 	local TENUES = {
-		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat", drap = "oui" },
+		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat", drap = "piano" },
 		bibliotheque = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_creme", tapis = "tapis_rosace", applique_bois = "applique_abat" },
 		reception = { enduit = "enduit_creme", linteau = "enduit_creme_linteau", canape = "canape_vert" },
 	}
@@ -2192,7 +2192,7 @@ return function(o)
 	function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
 		nom = habit(nom)
 		if tenue.drap then -- le séjour abandonné : un siège sur deux sous un drap, un piano à la place d'une bibliothèque
-			local drap = nom == "canape_vert" and "drap_canape" or nom == "fauteuil" and "drap_fauteuil"
+			local drap = tenue.drap == "oui" and (nom == "canape_vert" and "drap_canape" or nom == "fauteuil" and "drap_fauteuil") or nil
 			draps += drap and 1 or 0
 			nom = drap and PROPS[drap] and draps % 2 == 1 and drap or nom == "bibliotheque" and PROPS.piano and (cf.Position - V(-51.4, 1, 15)).Magnitude < 3 and "piano" or nom
 		end

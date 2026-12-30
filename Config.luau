@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "142", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "143", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -83,7 +83,7 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(56, 60, 70), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 58, 305, Color3.fromRGB(13, 16, 22) } },
 		backrooms = { ambiante = Color3.fromRGB(68, 71, 68), contraste = 0.1, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 44, 182, Color3.fromRGB(8, 9, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(78, 73, 70), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
+		sejour = { ambiante = Color3.fromRGB(78, 70, 62), contraste = 0.12, saturation = 0.04, teinte = Color3.fromRGB(255, 244, 230), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
 		bibliotheque = { ambiante = Color3.fromRGB(74, 71, 73), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 61, 266, Color3.fromRGB(8, 8, 9) } },
 		reception = { ambiante = Color3.fromRGB(65, 62, 65), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 67, 299, Color3.fromRGB(8, 7, 8) } },
 		nef = { ambiante = Color3.fromRGB(56, 60, 71), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 50, 266, Color3.fromRGB(17, 20, 27) } },
