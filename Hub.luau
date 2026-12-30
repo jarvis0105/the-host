@@ -3778,4 +3778,29 @@ function SIGNATURES.hotel(S, maison, o, rng)
 	end
 end
 
+-- Les vraies matières des lieux (Matieres3D, outils/matieres_modele.mjs), chargées comme un modèle une fois le serveur parti : si Roblox refuse, le jeu garde ses matières d'origine. Ne jamais les écrire dans la place.
+task.spawn(function()
+	local dit = "numéro à 0"
+	for essai = 1, CONFIG.Matieres3D > 0 and 4 or 0 do
+		local ok, m = pcall(function()
+			return game:GetService("InsertService"):LoadAsset(CONFIG.Matieres3D)
+		end)
+		local n = 0
+		for _, v in ok and m:GetDescendants() or {} do
+			if v:IsA("MaterialVariant") then
+				v.Parent = game:GetService("MaterialService")
+				n += 1
+			end
+		end
+		if n > 0 then
+			return
+		end
+		dit = ok and "vide" or tostring(m)
+		task.wait(8 * essai)
+	end
+	if CONFIG.Matieres3D > 0 then
+		warn("Matières des lieux pas chargées : " .. dit)
+	end
+end)
+
 return { donjon = donjon, signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }

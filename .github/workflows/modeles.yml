@@ -53,6 +53,7 @@ jobs:
             [[ "$n" = ecran_* ]] && { fichier="modeles/ecrans/${n#ecran_}.jpg"; genre=Image; mime=image/jpeg; dit="Ecran de fin"; }
             [[ "$n" = ui_* ]] && { fichier=$(ls "modeles/interface/${n#ui_}".* | head -1); genre=Image; mime=image/${fichier##*.}; mime=${mime/jpg/jpeg}; dit="Matiere des menus"; }
             [[ "$n" = matiere_* ]] && { fichier="modeles/matieres/${n#matiere_}.jpg"; genre=Image; mime=image/jpeg; dit="Matiere des murs et des sols"; }
+            [ "$n" = matieres_modele ] && { fichier=modeles/matieres.rbxm; mime=model/x-rbxm; dit="Matieres des lieux"; }
             [ "$n" = piece ] && { fichier=modeles/piece/piece.glb; dit="Piece du jeu"; }
             [[ "$n" = menu_* ]] && { fichier="modeles/menus/${n#menu_}.png"; genre=Image; mime=image/png; dit="Image des menus"; }
             [ -f "modeles/effets/$n.png" ] && { fichier="modeles/effets/$n.png"; genre=Image; mime=image/png; dit="Particules du jeu"; }

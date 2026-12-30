@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "139.2", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "141", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -490,6 +490,7 @@ CONFIG.Signature3D = 74875829378313 -- bancs, comptoir, autel, postes de bureau,
 -- Le clic du chasseur, en studs et en secondes : à quelle distance il peut le tenter, à quelle distance le serveur l'accepte (le réseau), et le temps entre deux.
 CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65 }
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
+CONFIG.Matieres3D = 0 -- pierres, enduits, bois réalistes ; 0 : celles de Roblox
 CONFIG.Donjon3D = 93794868758469 -- passages bas, donjon du château, armes (modeles/donjon, « donjon »), faits par outils/meubles/donjon.py. À 0, des blocs.
 CONFIG.Decor3D = 114661044647225 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.

@@ -1329,3 +1329,107 @@ tableau:GetAttributeChangedSignal("EnManche"):Connect(function()
 		g.Enabled = false
 	end
 end)
+
+-- Les vraies matières des trois cartes : couleur, relief, rugosité (outils/matieres.py). Le serveur en charge le modèle après son départ (fin de Hub.luau) ; ici, on ne les pose que si toutes les images du lieu arrivent, sinon celles de Roblox restent.
+-- Pour chaque matière : la teinte peinte dans l'image, puis les numéros des images. La pièce ne garde que l'écart entre sa couleur et cette teinte ; trop claire pour elle, elle reste comme avant.
+local MATIERES = {
+	nef = {
+		Brick = { { 92, 94, 101 }, 97618163262133, 117947877145316, 136845176764532 },
+		Marble = { { 62, 63, 68 }, 100969664767443, 92349790686791, 94292483075369 },
+		Limestone = { { 82, 83, 88 }, 1, 1, 1 },
+		Concrete = { { 82, 83, 88 }, 1, 1, 1 },
+		Slate = { { 42, 45, 52 }, 1, 1, 1 },
+	},
+	sejour = {
+		Plaster = { { 55, 47, 41 }, 1, 1, 1 },
+		WoodPlanks = { { 64, 53, 43 }, 1, 1, 1 },
+		Wood = { { 54, 42, 35 }, 1, 1, 1 },
+		Brick = { { 76, 52, 42 }, 1, 1, 1 },
+	},
+	dedale = {
+		Concrete = { { 146, 133, 92 }, 1, 1, 1 },
+		CeramicTiles = { { 60, 59, 58 }, 1, 1, 1 },
+		Metal = { { 58, 57, 53 }, 1, 1, 1 },
+	},
+}
+task.spawn(function()
+	local prets = {}
+	local function charger(plan)
+		local vues = {}
+		for matiere, m in MATIERES[plan] do
+			if not game:GetService("MaterialService"):WaitForChild(plan .. "_" .. matiere, 60) then
+				return matiere .. " : Missing"
+			end
+			for k = 2, 4 do
+				vues["rbxassetid://" .. m[k]] = true
+			end
+		end
+		local reste, dit = {}, "?"
+		for uri in vues do
+			table.insert(reste, uri)
+		end
+		for essai = 1, 4 do
+			local bons = {}
+			pcall(function()
+				game:GetService("ContentProvider"):PreloadAsync(reste, function(uri, etat)
+					bons[uri] = etat == Enum.AssetFetchStatus.Success or nil
+					dit = not bons[uri] and typeof(etat) == "EnumItem" and etat.Name .. " " .. tostring(uri) or dit
+				end)
+			end)
+			for k = #reste, 1, -1 do
+				if bons[reste[k]] then
+					table.remove(reste, k)
+				end
+			end
+			if #reste == 0 then
+				return nil
+			end
+			task.wait(essai * 4)
+		end
+		return dit
+	end
+	local function poser(p, plan)
+		if not p:IsA("BasePart") or p.MaterialVariant ~= "" or p.Transparency >= 1 then
+			return
+		end
+		local m = MATIERES[plan][p.Material.Name]
+		if plan == "nef" and p.Name == "Appareil" and p.Size.Y < 0.045 then -- les joints dessinés de l'ancien dallage
+			p.Transparency = 1
+			return
+		elseif not m or math.max(p.Size.X, p.Size.Y, p.Size.Z) < 1 or p:IsA("MeshPart") and (p.TextureID ~= "" or p:FindFirstChildOfClass("SurfaceAppearance")) then
+			return
+		end
+		local r, v, b = p.Color.R * 255 / m[1][1], p.Color.G * 255 / m[1][2], p.Color.B * 255 / m[1][3]
+		if math.max(r, v, b) < 1.4 then
+			p.MaterialVariant, p.Color = plan .. "_" .. p.Material.Name, Color3.new(math.min(r, 1), math.min(v, 1), math.min(b, 1))
+		end
+	end
+	local suivie, lien = nil, nil
+	while true do
+		local plan, maison = tableau:GetAttribute("Plan"), workspace:FindFirstChild("Maison")
+		if MATIERES[plan] and prets[plan] == nil then
+			local mal = charger(plan)
+			prets[plan] = not mal
+			if mal then
+				warn("Matières non posées, celles de Roblox restent : " .. plan .. ", " .. mal)
+			end
+		end
+		-- La maison finit de changer de couleur avant le départ : on attend la partie. Ce qui arrive ensuite, en marchant, passe par le signal.
+		if prets[plan] and maison and maison ~= suivie and tableau:GetAttribute("EnManche") and plan == tableau:GetAttribute("Plan") then
+			suivie = maison
+			if lien then
+				lien:Disconnect()
+			end
+			lien = maison.DescendantAdded:Connect(function(p)
+				task.defer(poser, p, plan)
+			end)
+			for n, p in maison:GetDescendants() do
+				if n % 400 == 0 then
+					task.wait()
+				end
+				poser(p, plan)
+			end
+		end
+		task.wait(0.5)
+	end
+end)

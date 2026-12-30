@@ -13,13 +13,13 @@ LISTE = {
     "nef_sol": ("ambient", "Tiles093", (62, 63, 68), 0.45, 0.62),
     "nef_taille": ("haven", "painted_plaster_wall", (82, 83, 88), 0.3, 1.3),
     "nef_voute": ("haven", "concrete_wall_006", (42, 45, 52), 0.25, 0.8),
-    "sejour_mur": ("haven", "plaster_grey_04", (55, 47, 41), 0.3, 1.0),
+    "sejour_mur": ("haven", "plaster_grey_04", (76, 65, 57), 0.3, 1.0),
     "sejour_sol": ("haven", "dark_wooden_planks", (64, 53, 43), 0.6, 0.9),
     "sejour_bois": ("haven", "wood_table_001", (54, 42, 35), 0.25, 0.6),
     "sejour_brique": ("haven", "brick_wall_10", (76, 52, 42), 0.6, 0.8),
     "bureaux_mur": ("haven", "plaster_grey_04", (146, 133, 92), 0.3, 0.9),
     "bureaux_sol": ("haven", "large_floor_tiles_02", (60, 59, 58), 0.4, 0.9),
-    "bureaux_plafond": ("haven", "ceiling_interior", (58, 57, 53), 0.3, 0.8),
+    "bureaux_haut": ("haven", "ceiling_interior", (58, 57, 53), 0.3, 0.8),
 }
 
 
