@@ -45,4 +45,9 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  // en partie, une alerte attend le retour au hall ; les voix, elles, partent tout de suite
  ev.tirer("alerte","Nouveau rang",M.G.t.Color3.fromRGB(255,190,60),2);pas();veut("Hud","Nouveau rang",false);
  M.hooks.joueurs=[j,joueurs[0]];pas();A("EnPartie",false);for(const k of["Recharge2","Recharge5","Reveil","Pieges","Proximite"])A(k,undefined);pas();console.log("ok",mode)}
+{// les cachettes : l'invite selon le rôle, et le clic du chasseur les ouvre
+ const ip=M.game.GetService("ProximityPromptService"),a=new M.Inst("Part"),q=new M.Inst("ProximityPrompt");let appuis=0;a.pr.Name="Armoire";q.ecrit("Parent",a);q.pr.HoldDuration=.4;M.Inst.prototype.InputHoldBegin=()=>{appuis++};M.Inst.prototype.InputHoldEnd=()=>{};
+ const ui=M.RS.FindFirstChild("Interface"),saisir=()=>M.charger("clic",`require(game:GetService("ReplicatedStorage"):WaitForChild("Interface")).saisir()`),mot=(v,quoi)=>{M.livrer();if(q.pr.ActionText!==v)throw Error("invite : "+quoi+" : "+q.pr.ActionText)};
+ A("Role","proprio");A("IsHunter",undefined);ip.lit("PromptShown").tirer(q);mot("Fouiller","chasseur");saisir();if(appuis!==1)throw Error("le clic du chasseur n'ouvre pas la cachette");ip.lit("PromptHidden").tirer(q);saisir();if(appuis!==1)throw Error("il ouvre de loin");
+ A("Role","intrus");ip.lit("PromptShown").tirer(q);mot("Se cacher","voleur");A("Cache",true);mot("Sortir","caché");A("Cache",undefined);mot("Se cacher","ressorti")}
 console.log("TOUT BON : HUD",[...M.avis].filter(x=>!/sans valeur|WaitForChild/.test(x)).join(" | "));

@@ -2535,8 +2535,8 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 		bandeau.Visible, cote.Visible, journal.Visible, vip.Visible, coin.Visible = false, false, false, false, false
 		bas.Visible, argent.Visible = e.cible == "quetes", e.cible == "bourse"
 		local v, t, pas = camera.ViewportSize, os.clock(), 1 - math.exp(-(dt or 1) * 12)
-		-- La carte est en bas ; elle ne monte que pour laisser voir le menu.
-		local pied_ = (bas.Visible and not ouverte and dock.AbsolutePosition.Y or v.Y) / echelle.Scale - (bas.Visible and not ouverte and 84 or 24)
+		-- La carte est en bas ; elle ne monte que pour laisser voir le menu. La hauteur de l'écran du guide, pas celle de la fenêtre : Roblox garde une bande en haut (58 pixels), et la carte dépassait d'autant.
+		local pied_ = (bas.Visible and not ouverte and dock.AbsolutePosition.Y or math.min(dessus.AbsoluteSize.Y, v.Y)) / echelle.Scale - (bas.Visible and not ouverte and 84 or 24)
 		if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
 			pied_ += bas.Visible and not ouverte and 30 or 14
 		end

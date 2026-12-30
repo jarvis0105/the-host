@@ -3153,6 +3153,26 @@ local function yeux(joueur, placard, cache)
 		end
 	end
 end
+-- De quel côté s'ouvre une cachette : celui qu'elle annonce, sinon -X, sauf s'il bute sur un mur (le placard sous l'escalier) ; alors, le plus dégagé.
+function DEHORS.face(a)
+	local v, filtre = -Vector3.xAxis, CONFIG.rayon()
+	if a:GetAttribute("Sortie") then
+		return a:GetAttribute("Sortie")
+	end
+	filtre.RespectCanCollide = true
+	local mieux, loin = v, -1
+	for k = 0, 3 do
+		local d = CFrame.Angles(0, k * math.pi / 2, 0):VectorToWorldSpace(v)
+		local r = workspace:Raycast(a.Position + V(0, 1.5, 0), d * 9, filtre)
+		local l = r and (r.Position - a.Position - V(0, 1.5, 0)).Magnitude or 9
+		if k == 0 and l > 6 then
+			return v
+		elseif l > loin + 0.5 then
+			mieux, loin = d, l
+		end
+	end
+	return mieux
+end
 local function sortirArmoire(joueur)
 	local e = etat[joueur]
 	local placard = e and e.cache
@@ -3168,7 +3188,7 @@ local function sortirArmoire(joueur)
 	if h then
 		h.Anchored = false
 		if placard.Parent then
-			teleporter(joueur, CFrame.new(placard.Position + (placard:GetAttribute("Sortie") or -Vector3.xAxis) * 4 - Vector3.yAxis))
+			teleporter(joueur, CFrame.new(placard.Position + DEHORS.face(placard) * 4 - Vector3.yAxis))
 		end
 	end
 end
@@ -3555,12 +3575,14 @@ function surArmoire(joueur, placard)
 		if os.clock() < math.max(manche.sonne, manche.reveil) then
 			return -- pas encore parti, ou sonné : il n'ouvre rien
 		end
-		local trouve = false
+		local trouve, h = false, racine(joueur)
+		jouerSon("porte", placard.Position, 1.1, 0.85) -- les portes claquent, et tout le monde l'entend
+		eclat(placard.Position + DEHORS.face(placard) * 1.8, { rgb(120, 104, 88), rgb(70, 60, 52) }, 14, { taille = 0.35, vitesse = 9 })
 		for j, s in manche.intrus do
 			if s == "actif" and etat[j] and etat[j].cache == placard then
 				sortirArmoire(j)
 				etat[j].trahi = { "cachette", os.clock() }
-				Partie.degats(j, 4) -- trouvé : à terre d'un coup
+				Partie.degats(j, 4, h and h.Position) -- trouvé : pris
 				trouve = true
 			end
 		end
@@ -3586,11 +3608,13 @@ function surArmoire(joueur, placard)
 			e.cache, e.cacheFin = placard, os.clock() + CONFIG.Cachette.duree
 			joueur:SetAttribute("Air", workspace:GetServerTimeNow() + CONFIG.Cachette.duree) -- le HUD en fait un trait qui se vide
 			h.Anchored = true
-			local cf = CFrame.lookAlong(placard.Position, placard:GetAttribute("Sortie") or -Vector3.xAxis) -- face aux portes
+			local vers = DEHORS.face(placard)
+			local cf = CFrame.lookAlong(placard.Position, vers) -- face aux portes
 			local dedans = placard:GetAttribute("Dedans")
 			teleporter(joueur, dedans and cf * CFrame.new(dedans) or cf)
 			yeux(joueur, placard, true)
 			joueur:SetAttribute("Fente", dedans ~= nil or nil)
+			joueur:SetAttribute("Regard", vers) -- le client y tourne la vue : sans attendre que son corps soit arrivé
 			joueur:SetAttribute("Cache", true)
 			changerAllure(joueur, "marche")
 		end

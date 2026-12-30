@@ -1968,13 +1968,22 @@ joueur:GetAttributeChangedSignal("Cache"):Connect(function()
 	table.clear(portesCachees)
 	local h = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart")
 	if (cache or fente) and h then
-		-- shortcut: position lue sur le personnage ; si le placard n'est pas encore atteint à cause du réseau, ses portes restent visibles
-		task.wait(0.15)
-		camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, h.CFrame.LookVector)
+		-- On regarde dehors, jamais le mur : le côté vient du serveur, et la vue y est tenue une demi-seconde, le temps que le corps arrive.
+		local vers, fin = joueur:GetAttribute("Regard") or h.CFrame.LookVector, os.clock() + 0.5
+		for _ = 1, 40 do
+			camera.CFrame = CFrame.lookAlong(camera.CFrame.Position, vers)
+			task.wait()
+			if os.clock() > fin or not joueur:GetAttribute("Cache") then
+				break
+			end
+		end
+		if not joueur:GetAttribute("Cache") then
+			return
+		end
 		local filtrage = OverlapParams.new()
 		filtrage.FilterDescendantsInstances = { joueur.Character }
-		for _, p in fente and {} or workspace:GetPartBoundsInBox(CFrame.new(h.Position), Vector3.new(4.2, 9, 5), filtrage) do
-			if p.Name == "Paravent" or p.Size.X < 3.6 and p.Size.Y < 8.8 and p.Name ~= "Mur" and p.Name ~= "Trou" then
+		for _, p in fente and {} or workspace:GetPartBoundsInBox(CFrame.lookAlong(h.Position, vers) * CFrame.new(0, 0, -0.8), Vector3.new(4.4, 9, 4.6), filtrage) do
+			if p.Name == "Paravent" or math.max(p.Size.X, p.Size.Y, p.Size.Z) < 12 and p.Name ~= "Mur" and p.Name ~= "Trou" and p.Name ~= "Sol" then -- le meuble entier : vu de dedans, ses portes faisaient un mur
 				p.LocalTransparencyModifier = 1
 				table.insert(portesCachees, p)
 			end

@@ -763,10 +763,36 @@ local function viser() -- le corps sous le clic (la souris, ou le milieu de l'é
 	mur.FilterDescendantsInstances, mur.RespectCanCollide = { joueur.Character, corps }, true
 	return not workspace:Raycast(rayon.Origin, touche.Position - rayon.Origin, mur) and corps or nil
 end
+-- Les cachettes : l'invite dit ce que chacun peut y faire, et le clic du chasseur les ouvre aussi, comme E.
+local placard
+local function nommer()
+	if placard then
+		placard.ActionText = joueur:GetAttribute("Role") == "proprio" and "Fouiller" or joueur:GetAttribute("Cache") and "Sortir" or "Se cacher"
+	end
+end
+do
+	local invites = game:GetService("ProximityPromptService")
+	invites.PromptShown:Connect(function(i)
+		if i.Parent and i.Parent.Name == "Armoire" then
+			placard = i
+			nommer()
+		end
+	end)
+	invites.PromptHidden:Connect(function(i)
+		placard = placard ~= i and placard or nil
+	end)
+	joueur:GetAttributeChangedSignal("Cache"):Connect(nommer)
+end
 function UI.saisir() -- appelée par Client à chaque clic du chasseur
 	local corps = viser()
 	if corps then
 		game:GetService("ReplicatedStorage"):WaitForChild("CaptureToggleEvent"):FireServer(corps)
+	elseif placard then
+		local i = placard
+		i:InputHoldBegin()
+		task.delay(i.HoldDuration + 0.1, function()
+			i:InputHoldEnd()
+		end)
 	end
 end
 
