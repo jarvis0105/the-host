@@ -304,7 +304,7 @@ function EFFETS.enfiler()
 		local p, vrai = m[1][1], vrais[m[2] .. m[3]]
 		if vrai then
 			p.Color, p.TextureID = vrai.Color, vrai.TextureID
-			m[1][3] = vrai:GetAttribute("Main") or vrai:GetAttribute("Avant") or vrai.Transparency
+			m[1][3] = 0 -- la vraie pièce peut être cachée, sous une tenue
 			local vieille, neuve = p:FindFirstChildOfClass("SurfaceAppearance"), vrai:FindFirstChildOfClass("SurfaceAppearance")
 			if vieille then
 				vieille:Destroy()

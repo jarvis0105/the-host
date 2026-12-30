@@ -2406,7 +2406,7 @@ end
 ---------------------------------------------------------------- Scènes de fin : la tanière des ratons et le salon du chasseur, loin sous la carte
 
 
----------------------------------------------------------------- Les voleurs : un seul corps pour tous, le survivant (outils/sculpture/survivant.py)
+---------------------------------------------------------------- Les voleurs : un seul corps pour tous, le survivant (outils/sculpture/epais.py)
 
 -- Des boîtes aux noms de Roblox (R15), tenues par des AnimationConstraint que le script client fait bouger ; la sculpture se pose dessus, une pièce par zone.
 local survivants = {}
@@ -2416,13 +2416,13 @@ local function placer(p, cote)
 	return CFrame.new(p.X * AGRANDI * cote, (p.Y + 3) * AGRANDI - 3, p.Z * AGRANDI)
 end
 local SURVIVANT = { -- membre = { centre, taille, zone sans la sculpture } ; le côté droit
-	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(0.86, 0.5, 0.58), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(0.9, 1.46, 0.58), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.62, 0.86, 0.66), "Peau" },
-	UpperArm = { Vector3.new(0.575, 0.32, 0.03), Vector3.new(0.27, 0.86, 0.27), "Veste" }, LowerArm = { Vector3.new(0.635, -0.32, 0.01), Vector3.new(0.23, 0.66, 0.23), "Veste" }, Hand = { Vector3.new(0.66, -0.9, -0.04), Vector3.new(0.2, 0.6, 0.36), "Gant" },
+	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(1, 0.6, 0.76), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(1.06, 1.46, 0.8), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.7, 0.86, 0.74), "Veste" },
+	UpperArm = { Vector3.new(0.65, 0.32, 0.03), Vector3.new(0.38, 0.86, 0.38), "Veste" }, LowerArm = { Vector3.new(0.71, -0.32, 0.01), Vector3.new(0.36, 0.66, 0.36), "Veste" }, Hand = { Vector3.new(0.735, -0.9, -0.04), Vector3.new(0.26, 0.6, 0.4), "Gant" },
 	UpperLeg = { Vector3.new(0.24, -1.26, 0), Vector3.new(0.4, 0.98, 0.42), "Pantalon" }, LowerLeg = { Vector3.new(0.265, -2.16, 0.02), Vector3.new(0.32, 0.94, 0.34), "Pantalon" }, Foot = { Vector3.new(0.275, -2.84, -0.14), Vector3.new(0.28, 0.32, 0.6), "Botte" },
 }
 local LIENS = { -- { de, vers, nom, point } : les plis de la sculpture
 	{ "HumanoidRootPart", "LowerTorso", "Root", Vector3.new(0, -0.74, 0) }, { "LowerTorso", "UpperTorso", "Waist", Vector3.new(0, -0.52, 0) }, { "UpperTorso", "Head", "Neck", Vector3.new(0, 1.04, 0) },
-	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.545, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.615, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.66, -0.62, -0.03) },
+	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.62, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.69, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.735, -0.62, -0.03) },
 	{ "LowerTorso", "UpperLeg", "Hip", Vector3.new(0.22, -0.8, 0) }, { "UpperLeg", "LowerLeg", "Knee", Vector3.new(0.255, -1.72, -0.02) }, { "LowerLeg", "Foot", "Ankle", Vector3.new(0.275, -2.62, 0.05) },
 }
 -- Quatre corps : celui des joueurs (Brain), et trois teintes jamais vendues pour les copains de l'ordinateur et les habitants du hall.
@@ -2493,8 +2493,6 @@ function survivants.habiller(modeles, Catalogue)
 			local membre, p = os and repos:FindFirstChild(os), q[2]
 			if membre then
 				p.Name, p.Size, p.Color, p.Material = piece, Catalogue.reduire(p.Size), Color3.new(1, 1, 1), Enum.Material.Fabric
-				p.Transparency = piece == "Visiere" and 0.68 or 0
-				p.CastShadow = piece ~= "Visiere"
 				p:SetAttribute("Os", os)
 				p:SetAttribute("Tete", os == "Head" or nil)
 				p:SetAttribute("Place", membre.CFrame:ToObjectSpace(repos.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])))
@@ -2514,10 +2512,8 @@ function survivants.habiller(modeles, Catalogue)
 			if membre then
 				local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
 				p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
-				local visage = membre.Name == "Head" and not corps and not Catalogue.coupe(quoi)
-				p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
 				p:SetAttribute("Tete", membre.Name == "Head" or nil)
-				p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or visage and "Visage" or quoi)
+				p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or quoi)
 				if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
 					p:SetAttribute("Patte", membre.Name)
 					p:SetAttribute("Tour", q[3].Rotation)

@@ -547,7 +547,7 @@ CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
 	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 74679787126727, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
-	tenue_voyou = 96047067757032, tenue_operateur = 94543841076217, tenue_feu = 91669652977948, tenue_peste = 130064719724420, tenue_rodeur = 106016438282660, pbr_feu_bleu = 75793608256730, pbr_noir = 129631058141416, pbr_mousse = 82694385136316, pbr_bordeaux = 75733810269331, pbr_nuit = 91704846329343, pbr_ocre = 81440771286008, pbr_os = 109216626200962, pbr_cuir = 96554920419228, pbr_cendre = 130839644442812, pbr_sarcelle = 74763192667694, pbr_brun = 100429257661194,
+	tenue_voyou = 96047067757032, tenue_operateur = 94543841076217, tenue_feu = 91669652977948, tenue_peste = 130064719724420, tenue_rodeur = 106016438282660, pbr_feu_bleu = 75793608256730, pbr_rouille = 0, pbr_noir = 129631058141416, pbr_mousse = 82694385136316, pbr_bordeaux = 75733810269331, pbr_nuit = 91704846329343, pbr_ocre = 81440771286008, pbr_os = 109216626200962, pbr_cuir = 96554920419228, pbr_cendre = 130839644442812, pbr_sarcelle = 74763192667694, pbr_brun = 100429257661194,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -2290,7 +2290,7 @@ Il ne soigne plus personne|He stopped healing people
 Rôdeur de minuit|Midnight prowler
 Une cape, deux fentes, et rien d'autre|A cape, two slits, nothing else
 Homme de main|Hired thug
-Doudoune, cagoule, étui vide. Il a tout oublié sauf l'air méchant.|Puffer, balaclava, empty holster. He forgot everything but the scowl.
+Doudoune, bandeau, et l'air méchant|Puffer, bandana, and a mean look
 Opérateur|Operator
 Il avait un plan. Il avait.|He had a plan. Had.
 Pompier de nuit|Night firefighter
@@ -2837,18 +2837,20 @@ Chasseurs|Hunters
 {x} s'en va|{x} left
 {x} est prêt|{x} is ready
 Un copain|A buddy
-Vert mousse|Moss green
+Vert sapin|Fir green
+Orange rouille|Rust orange
+On te voit de loin. Lui aussi.|You can be seen from afar. By him too.
 On ne te voit pas venir. Lui, si.|You won't be seen coming. Except by it.
-Du vrai cuir, tanné par quelqu'un d'autre|Real leather, tanned by someone else
+La couleur de la terre, en avance|The colour of soil, ahead of time
 Les bois, moins le cerf|The woods, minus the deer
 Bordeaux|Burgundy
 Les taches ne se voient pas dessus|Stains don't show on it
 Bleu nuit|Midnight blue
 Blanc sale|Dirty white
 Il a été blanc, un jour|It was white once
-Ocre|Ochre
-Un ciré de pêcheur, sans la mer|A fisherman's coat, without the sea
-Cuir sombre|Dark leather
+Jaune hazmat|Hazmat yellow
+Étanche à tout, sauf à lui|Proof against everything but him
+Brun sombre|Dark brown
 Cadeau|Gift
 Top voleurs|Top thieves
 Butin : ${n}, dont ${m} à toi|Loot: ${n}, ${m} of it yours
