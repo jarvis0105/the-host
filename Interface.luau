@@ -25,25 +25,20 @@ UI.HUD = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiB
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium)
 UI.EPAIS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- sur les boutons
--- Inter pour les titres, Roboto Mono pour ce qui se compte (IBM Plex Mono n'existe pas chez Roblox).
-UI.CHIFFRES = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Bold)
+-- Une seule police partout : Oswald. La machine à écrire ne sert qu'aux panneaux posés dans le monde.
+UI.CHIFFRES = UI.EPAIS
 UI.MACHINE = Font.fromEnum(Enum.Font.SpecialElite)
-local INTER = Font.new("rbxassetid://12187365364", Enum.FontWeight.Bold)
-function UI.hante(t) -- plus large qu'Oswald : un peu moins haut
-	t.FontFace = INTER
-	local l = t:FindFirstChildOfClass("UITextSizeConstraint")
-	if l then
-		l.MaxTextSize = l.MaxTextSize * 0.8
-	end
+function UI.hante(t)
+	t.FontFace = UI.EPAIS
 	return t
 end
 -- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
-UI.V = { VERT = rgb(44, 112, 74), JAUNE = rgb(150, 114, 46), BLEU = rgb(56, 72, 98), ROUGE = rgb(143, 45, 45) } -- des teintes éteintes : un jeu d'horreur, pas un jouet
+UI.V = { VERT = rgb(38, 178, 92), JAUNE = rgb(250, 168, 30), BLEU = rgb(48, 122, 240), ROUGE = rgb(222, 50, 50) } -- vives et franches, comme sur les références du créateur (étape 135)
 for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
-	UI.V[nom] = rgb(44, 47, 56)
+	UI.V[nom] = rgb(52, 55, 68)
 end
 -- Un anthracite fumé, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
-UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(172, 176, 188), AMBRE = rgb(196, 154, 69), VERT = rgb(116, 190, 142), ROUGE = rgb(222, 84, 72), FOND = rgb(22, 24, 29), CARTE = rgb(31, 34, 41), SURVOL = rgb(58, 63, 76), NOIR = rgb(9, 10, 13) }
+UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(172, 176, 188), AMBRE = rgb(255, 188, 66), VERT = rgb(92, 224, 140), ROUGE = rgb(255, 82, 72), FOND = rgb(22, 24, 29), CARTE = rgb(31, 34, 41), SURVOL = rgb(58, 63, 76), NOIR = rgb(9, 10, 13) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent
@@ -797,7 +792,7 @@ local cadre = UI.cadre
 function UI.arrondir(objet, rayon, epaisseur, couleur)
 	local coin = Instance.new("UICorner")
 	local petit = math.min(objet.Size.X.Offset, objet.Size.Y.Offset)
-	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and 5 or 3) or rayon) -- à peine adoucis, sauf ce qui est vraiment rond
+	coin.CornerRadius = UDim.new(0, rayon > 3 and not (petit > 0 and rayon >= petit * 0.4) and (rayon >= 12 and 9 or 6) or rayon)
 	coin.Parent = objet
 	if epaisseur ~= 0 then
 		local trait = Instance.new("UIStroke")
@@ -993,8 +988,11 @@ end)
 -- Un fond de carte : une teinte sourde qui s'éteint vers le bas, comme sous une seule lampe. Plus de soleil derrière le sujet.
 function UI.eclairer(f, couleur)
 	f.ClipsDescendants, f.BackgroundColor3 = true, C.BLANC
-	local sourde = couleur:Lerp(rgb(44, 42, 50), 0.52)
-	UI.degrade(f, sourde, sourde:Lerp(UI.P.NOIR, 0.78))
+	UI.degrade(f, couleur:Lerp(rgb(44, 42, 50), 0.1), couleur:Lerp(UI.P.NOIR, 0.72))
+	local r = UI.image(f, "rayons", UDim2.fromScale(1.9, 1.9), UDim2.fromScale(0.5, 0.4), nil, C.BLANC)
+	if r then
+		r.ImageTransparency, r.ZIndex = 0.8, 0
+	end
 end
 -- Deux passes : toutes les formes épaissies en noir (le contour), puis les couleurs par-dessus. `hote` a une taille en pixels.
 -- teinte : remplace la couleur principale du dessin (première forme), pour les articles de la boutique.
@@ -1049,13 +1047,13 @@ function UI.reteindre(b, couleur, duree)
 	b.BackgroundColor3 = couleur:Lerp(Color3.new(), 0.45) -- la tranche
 end
 function UI.relief(b, couleur, rayon)
-	local tranche = 2 -- à peine un bord : ni bonbon, ni jouet
-	rayon = math.min(rayon or 5, 5)
-	arrondir(b, rayon, 1.5, UI.P.NOIR)
+	local tranche = b.Size.Y.Offset > 60 and 6 or 4 -- la tranche, sous la face
+	rayon = math.clamp(rayon or 8, 6, 10)
+	arrondir(b, rayon, 2.5, UI.P.NOIR)
 	local face = cadre(b, { Name = "Face", Size = UDim2.new(1, 0, 1, -tranche), BackgroundColor3 = couleur, ZIndex = 0 })
 	arrondir(face, rayon, 0)
-	UI.degrade(face, C.BLANC, rgb(176, 174, 182))
-	cadre(face, { Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -10, 0, 2), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.86, ZIndex = 0 }) -- le reflet du bord
+	UI.degrade(face, C.BLANC, rgb(206, 200, 208))
+	cadre(face, { Position = UDim2.fromOffset(5, 1), Size = UDim2.new(1, -10, 0, 2), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.6, ZIndex = 0 }) -- le reflet du bord
 	UI.reteindre(b, couleur, 0)
 	face.BackgroundColor3 = couleur
 	local function survol(oui)
@@ -1082,7 +1080,7 @@ end
 function UI.graver(t, epaisseur)
 	local trait = t:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
 	t.FontFace, t.TextColor3 = UI.EPAIS, UI.P.TEXTE
-	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = epaisseur or 1.5, UI.P.NOIR, 0.1, true, t
+	trait.Thickness, trait.Color, trait.Transparency, trait.Enabled, trait.Parent = epaisseur or 2, UI.P.NOIR, 0, true, t
 	return t
 end
 function UI.bouton(parent, contenu, couleur, taille, position, surClic, dessin)

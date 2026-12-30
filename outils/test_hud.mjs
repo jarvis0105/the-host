@@ -18,7 +18,7 @@ for(const mode of["KeyboardAndMouse","Gamepad","Touch"]){u.pr.PreferredInput=E.P
  // caché : l'air s'épuise
  A("Air",n()+14);A("Cache",true);pas();A("Cache",undefined);pas();veut("HudRaton","Ton souffle",false);
  // l'œil au trésor : rien sans l'outil ; il montre la grosse pièce la plus proche
- {const mk=(v,x,y)=>{const o=new M.Inst("Part");o.pr.CFrame=new M.CF(new M.V(x,y,0));o.pr.Position=o.pr.CFrame.p;o.SetAttribute("Valeur",v);o.tags.add("Butin");o.ecrit("Parent",M.workspace);return o},l=[mk(4,-3,4),mk(20,30,4),mk(20,0,50)];
+ {const mk=(v,x,y)=>{const o=new M.Inst("Part");o.pr.CFrame=new M.CF(new M.V(x,y,0));o.pr.Position=o.pr.CFrame.p;o.SetAttribute("Valeur",v);o.tags.add("Butin");o.ecrit("Parent",M.workspace);return o},l=[mk(4,-3,4),mk(40,30,4),mk(40,0,50)];
   pas();veut("HudRaton","Trésor",false);A("Outil","outil_oeil");pas();veut("HudRaton","Trésor");l[1].Destroy();pas();veut("HudRaton","En haut");
   A("Outil",undefined);pas();veut("HudRaton","Trésor",false);l.forEach(o=>o.Destroy());pas()}
  for(const a of["sprint","marche"]){A("Allure",a);pas()}for(const d of[.9,.6,.2,1]){A("Danger",d);pas();for(const m of["COUCOU","Ça "])veut("HudRaton",m,false)}pas();

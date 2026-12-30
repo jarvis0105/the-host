@@ -1339,14 +1339,9 @@ end
 -- Trous d'escalier, dans le hall (case du milieu, côté ouest) : { x1, x2, z1, z2 }.
 local TROU_ETAGE, TROU_CAVE = { -13.5, -7, -22, -2.5 }, { -13.5, -7, -22, -11.5 }
 
--- Lattes qui grincent : plus sombres et mal jointes, on les voit si on regarde ses pieds. Il reste toujours un côté pour passer.
+-- Un endroit du sol qui grince. Plus de planches posées par terre (demande du créateur) : il s'entend, il ne se voit pas.
 -- Le raton s'y trahit ; le cerf aussi s'y fait entendre, sauf en embuscade. La boucle de la manche les surveille.
 local function lattes(maison, x, y, z)
-	for k = -1, 1 do
-		local p = bloc(maison.dossier, V(3.4 - k % 2 * 0.5, 0.08, 0.8), V(x, y + 0.05, z + k * 0.92), k == 0 and rgb(52, 36, 28) or rgb(66, 46, 34), M.WoodPlanks, "Latte")
-		p.CFrame *= CFrame.Angles(0, math.rad(k * 3), math.rad(k * 0.8))
-		p.CanCollide, p.CastShadow = false, false
-	end
 	table.insert(maison.lattes, V(x, y, z))
 end
 
@@ -3389,9 +3384,10 @@ local function vitesseProprio()
 	if manche.mue then
 		return
 	end
-	local fige = os.clock() < manche.reveil or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0)
+	local bot, attend = type(manche.proprio) == "table", os.clock() < manche.reveil -- avant l'heure, un joueur marche déjà, sans pouvoir prendre personne
+	local fige = bot and attend or os.clock() < (manche.tordu or 0) or os.clock() < manche.sonne or os.clock() < (manche.occupe or 0)
 	local rage = Partie.sous(manche, "fureur")
-	vitesse(manche.proprio, (fige or manche.gele) and 0 or (rage and rage.chasseur or 1) * (type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1)))
+	vitesse(manche.proprio, (fige or manche.gele) and 0 or (attend and 0.7 or 1) * (rage and rage.chasseur or 1) * (type(manche.proprio) == "table" and (Partie.elan or CONFIG.VitesseProprio) * (manche.nage and CONFIG.Eau.vitesse or 1) or (CONFIG.VitesseProprio + (manche.alarme and 2 or 0)) * (manche.nage and CONFIG.Eau.vitesse or 1)))
 end
 DEHORS.figer = vitesseProprio
 
@@ -3608,7 +3604,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 })
 
 -- Scènes de fin, loin sous la carte (module Hub) : la tanière des ratons, avec le cerf en cage, et le salon du chasseur.
--- La transformation : l'élu se tord là où il est, devant tout le monde, puis ce n'est plus quelqu'un. Il reste planté le temps de l'avance (DelaiProprio).
+-- La transformation : l'élu se tord là où il est, devant tout le monde, puis ce n'est plus quelqu'un. Dès qu'il s'est déplié, il marche.
 function DEHORS.enfler(j, k)
 	local corps = corpsDe(j)
 	if corps and corps:IsA("Model") then
@@ -3622,6 +3618,7 @@ function DEHORS.muer(m)
 	if not h then
 		return
 	end
+	m.tordu = os.clock() + CONFIG.Mue.nait + 1.9 -- le temps de sa transformation, et pas une seconde de plus
 	sortirArmoire(j)
 	vitesseProprio()
 	Partie.pose(j, "mue")
@@ -3637,8 +3634,8 @@ function DEHORS.muer(m)
 			return
 		end
 		jouerSon("os", h.Position, 1.7, 0.95 - k * 0.06, 140)
-		eclat(h.Position, { rgb(20, 16, 18), rgb(44, 10, 14) }, 8 + k * 3, { vitesse = 5 + k, taille = 0.4, duree = 0.8 })
-		DEHORS.enfler(j, 1 + k * 0.03)
+		eclat(h.Position, { rgb(20, 16, 18), rgb(44, 10, 14) }, 5 + k * 2, { vitesse = 5 + k, taille = 0.4, duree = 0.8 })
+		DEHORS.enfler(j, 1 + k * 0.05)
 	end
 	task.wait(math.max(CONFIG.Mue.nait - (os.clock() - t0), 0))
 	if manche ~= m or m.finie or not j.Parent then
@@ -3654,6 +3651,11 @@ function DEHORS.muer(m)
 	end
 	local cri = Partie.cri()
 	jouerSon(cri[1], h.Position, 2, cri[2], 400)
+	task.delay(1.4, function()
+		if manche == m and not m.finie then
+			vitesseProprio()
+		end
+	end)
 end
 
 local numeroManche = 0

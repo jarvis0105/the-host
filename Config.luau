@@ -1,24 +1,24 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "123 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "124 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
 	-- À un ou deux ratons, l'ordinateur complète la bande jusqu'à `bande`. Ces copains prennent le petit butin (`modeste` : combien le prix les retient), au plus `places` à la fois, et soufflent `pause` secondes environ entre deux vols.
 	-- vue : d'où ils voient le chasseur ; sent : d'où ils le devinent ; fige : une fois sur combien leurs pattes ne répondent plus en le voyant. bande = 0 : plus de copains.
 	Complices = { bande = 3, places = 2, pause = 2.6, modeste = 1.2, vue = 40, sent = 12, fige = 0.3, noms = { "Gus", "Nono", "Zouzou", "Biscotte", "Fripouille", "Moustache" } },
-	Objets = { 14, 17, 20, 22 }, -- objets à prendre dans la maison, selon le nombre de voleurs. Ils ne reviennent pas
+	Objets = { 9, 11, 13, 14 }, -- objets à prendre dans la maison, selon le nombre de voleurs. Ils ne reviennent pas
 	-- valeur : en pièces ; part : combien sur l'ensemble. Du plus banal au plus rare.
 	Trouvailles = {
-		cassette = { nom = "Cassette", valeur = 9, part = 0.24 },
-		billets = { nom = "Billets", valeur = 13, part = 0.32 },
-		portefeuille = { nom = "Portefeuille", valeur = 19, part = 0.2 },
-		montre = { nom = "Montre", valeur = 32, part = 0.14 },
-		coffret = { nom = "Coffret", valeur = 58, part = 0.1 },
+		cassette = { nom = "Cassette", valeur = 14, part = 0.24 },
+		billets = { nom = "Billets", valeur = 21, part = 0.32 },
+		portefeuille = { nom = "Portefeuille", valeur = 30, part = 0.2 },
+		montre = { nom = "Montre", valeur = 50, part = 0.14 },
+		coffret = { nom = "Coffret", valeur = 90, part = 0.1 },
 	},
 	-- grosse : à partir de cette valeur, un objet est « précieux » (plan des tiroirs, Œil au trésor, ronde du chasseur) ; portee : distance de l'invite E ; geste : secondes à maintenir ; reflet : distance où il luit un instant ;
 	-- perte, piege : la part de sa poche qu'on laisse tomber quand on est pris, ou dans un piège.
-	Pieces = { grosse = 20, portee = 6, geste = 0.35, reflet = 13, perte = 0.5, piege = 0.15 },
+	Pieces = { grosse = 31, portee = 6, geste = 0.35, reflet = 13, perte = 0.5, piege = 0.15 },
 	-- Les surprises : une par partie (deux à partir de `deux` secondes de jeu), jamais la même deux parties de suite, annoncées par un bruit deux secondes avant, sans un mot. { durée, réglages }.
 	-- telephone : il sonne loin du chasseur, qui vient ; décrocher rapporte `prix`. noir : le courant saute. brume : on ne voit plus à `loin` studs, le bot non plus. fureur : tout le monde accélère.
 	Surprises = {
@@ -36,14 +36,14 @@ local CONFIG = {
 		{ id = "silence", nom = "Flacon de silence", duree = 14, couleur = Color3.fromRGB(62, 96, 140) }, -- on ne l'entend plus
 		{ id = "souffle", nom = "Flacon de souffle", duree = 12, couleur = Color3.fromRGB(206, 200, 184) }, -- courir ne coûte rien
 	},
-	Mue = { 0.95, 1.45, 1.85, 2.15, 2.4, 2.6, nait = 3.1 }, -- la transformation : ses six craquements, puis l'instant où, dans le noir, ce n'est plus lui (DEHORS.muer, EFFETS.mue, geste « mue »)
+	Mue = { 0.8, 1.6, 2.3, 2.9, nait = 3.4 }, -- la transformation : quatre cassures qu'on a le temps de voir, puis l'instant où, dans un éclair, ce n'est plus lui (DEHORS.muer, EFFETS.mue, geste « mue »)
 	Fidelite = 5, -- une caisse offerte toutes les cinq parties finies
 	Aube = 4, -- secondes entre 0:00 et la fête : le jour se lève
 	-- cerf : où commence et finit le crescendo du bot ; vitesse : ajoutée à sa poursuite (à 1, il court exactement comme un raton) ; objets : butin en plus ou en moins ; gains : pièces des ratons.
 	Difficultes = {
-		facile = { ordre = 1, nom = "Facile", cerf = { 0, 0.5 }, vitesse = -0.08, objets = 4, gains = 0.7 },
+		facile = { ordre = 1, nom = "Facile", cerf = { 0, 0.5 }, vitesse = -0.08, objets = 3, gains = 0.7 },
 		normal = { ordre = 2, nom = "Normal", cerf = { 0, 1 }, vitesse = 0, objets = 0, gains = 1 },
-		cauchemar = { ordre = 3, nom = "Cauchemar", cerf = { 0.5, 1 }, vitesse = 0.02, objets = -4, gains = 1.5 },
+		cauchemar = { ordre = 3, nom = "Cauchemar", cerf = { 0.5, 1 }, vitesse = 0.02, objets = -2, gains = 1.5 },
 	},
 	-- Contrats : une règle change, tirée au sort au départ. Jamais quand un des joueurs fait sa première partie. Tous les champs sont facultatifs :
 	-- duree s'ajoute, gains multiplie les pièces des ratons, ouie la portée des bruits ; prix : la valeur d'un objet désigné ;
@@ -76,19 +76,19 @@ local CONFIG = {
 	},
 	-- La lumière de chaque lieu, en partie (les ratons n'ont pas de lampe : elle doit suffire) : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(42, 41, 43), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 50, 250, Color3.fromRGB(8, 8, 9) } },
-		chateau = { ambiante = Color3.fromRGB(36, 39, 45), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 42, 235, Color3.fromRGB(13, 16, 22) } },
-		backrooms = { ambiante = Color3.fromRGB(44, 46, 44), contraste = 0.18, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 32, 140, Color3.fromRGB(8, 9, 9) } },
+		manoir = { ambiante = Color3.fromRGB(65, 64, 67), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 70, 325, Color3.fromRGB(8, 8, 9) } },
+		chateau = { ambiante = Color3.fromRGB(56, 60, 70), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 58, 305, Color3.fromRGB(13, 16, 22) } },
+		backrooms = { ambiante = Color3.fromRGB(68, 71, 68), contraste = 0.1, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 44, 182, Color3.fromRGB(8, 9, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(48, 45, 45), contraste = 0.17, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 48, 230, Color3.fromRGB(8, 7, 7) } },
-		bibliotheque = { ambiante = Color3.fromRGB(48, 46, 47), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 44, 205, Color3.fromRGB(8, 8, 9) } },
-		reception = { ambiante = Color3.fromRGB(42, 40, 42), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 48, 230, Color3.fromRGB(8, 7, 8) } },
-		nef = { ambiante = Color3.fromRGB(36, 39, 46), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 36, 205, Color3.fromRGB(17, 20, 27) } },
-		colonnes = { ambiante = Color3.fromRGB(42, 42, 46), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(240, 243, 250), brume = { 36, 185, Color3.fromRGB(12, 13, 16) } },
-		cloitre = { ambiante = Color3.fromRGB(34, 39, 49), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(232, 239, 253), brume = { 38, 215, Color3.fromRGB(16, 21, 29) } },
-		dedale = { ambiante = Color3.fromRGB(44, 47, 45), contraste = 0.18, saturation = -0.14, teinte = Color3.fromRGB(248, 250, 246), brume = { 45, 190, Color3.fromRGB(6, 7, 7) } },
-		bassins = { ambiante = Color3.fromRGB(42, 47, 54), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(240, 245, 252), brume = { 30, 145, Color3.fromRGB(12, 15, 20) } },
-		hotel = { ambiante = Color3.fromRGB(50, 47, 45), contraste = 0.11, saturation = -0.16, teinte = Color3.fromRGB(252, 246, 238), brume = { 28, 130, Color3.fromRGB(9, 8, 8) } },
+		sejour = { ambiante = Color3.fromRGB(74, 70, 70), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
+		bibliotheque = { ambiante = Color3.fromRGB(74, 71, 73), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 61, 266, Color3.fromRGB(8, 8, 9) } },
+		reception = { ambiante = Color3.fromRGB(65, 62, 65), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 67, 299, Color3.fromRGB(8, 7, 8) } },
+		nef = { ambiante = Color3.fromRGB(56, 60, 71), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 50, 266, Color3.fromRGB(17, 20, 27) } },
+		colonnes = { ambiante = Color3.fromRGB(65, 65, 71), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(240, 243, 250), brume = { 50, 240, Color3.fromRGB(12, 13, 16) } },
+		cloitre = { ambiante = Color3.fromRGB(53, 60, 76), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(232, 239, 253), brume = { 53, 279, Color3.fromRGB(16, 21, 29) } },
+		dedale = { ambiante = Color3.fromRGB(68, 73, 70), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(248, 250, 246), brume = { 62, 247, Color3.fromRGB(6, 7, 7) } },
+		bassins = { ambiante = Color3.fromRGB(65, 73, 84), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(240, 245, 252), brume = { 42, 188, Color3.fromRGB(12, 15, 20) } },
+		hotel = { ambiante = Color3.fromRGB(78, 73, 70), contraste = 0.11, saturation = -0.16, teinte = Color3.fromRGB(252, 246, 238), brume = { 39, 169, Color3.fromRGB(9, 8, 8) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -125,10 +125,10 @@ local CONFIG = {
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt (avec `vive`, au contraire, une seule sur `vive` tient encore) et ne garde que `reste` de sa force ; les autres restent courtes. Sans ombre portée, une lampe traverse les murs : des portées trop longues s'additionnent d'une pièce à l'autre et éclairent tout (version 99.3).
 	Lampes = {
 		-- Dans les grandes salles, le plafond se tait : ce sont les lampes posées par `signature` (Hub.luau) qui éclairent.
-		manoir = { une = 3, reste = 0.08, force = 1.3, portee = 0.9 }, sejour = { une = 3, reste = 0.08, force = 1.45, portee = 0.86 }, reception = { une = 3, reste = 0.08, force = 1.2, portee = 0.86 }, bibliotheque = { une = 4, reste = 0.1, force = 1.3, portee = 1 },
-		nef = { une = 3, reste = 0.06, force = 0.95, portee = 0.82 }, colonnes = { une = 3, reste = 0.06, force = 1.1, portee = 0.86 }, cloitre = { une = 3, reste = 0.06, force = 0.95, portee = 0.8 },
-		chateau = { une = 3, reste = 0.08, force = 1.05, portee = 0.84 }, backrooms = { vive = 2, une = 1, reste = 0.05, force = 0.72, portee = 0.82 },
-		bassins = { vive = 2, une = 1, reste = 0.05, force = 0.81, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 1.2, portee = 0.95 },
+		manoir = { une = 3, reste = 0.08, force = 1.69, portee = 0.9 }, sejour = { une = 3, reste = 0.08, force = 1.89, portee = 0.86 }, reception = { une = 3, reste = 0.08, force = 1.56, portee = 0.86 }, bibliotheque = { une = 4, reste = 0.1, force = 1.69, portee = 1 },
+		nef = { une = 3, reste = 0.06, force = 1.23, portee = 0.82 }, colonnes = { une = 3, reste = 0.06, force = 1.43, portee = 0.86 }, cloitre = { une = 3, reste = 0.06, force = 1.23, portee = 0.8 },
+		chateau = { une = 3, reste = 0.08, force = 1.37, portee = 0.84 }, backrooms = { vive = 2, une = 1, reste = 0.05, force = 0.94, portee = 0.82 },
+		bassins = { vive = 2, une = 1, reste = 0.05, force = 1.05, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 1.56, portee = 0.95 },
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
 	Relief = true, -- relief et brillance (SurfaceAppearance) de tous les modèles envoyés, chasseurs compris : true (tout le monde), "admins" ou false. Vu marcher par le créateur le 28 décembre 2026. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
@@ -145,7 +145,7 @@ local CONFIG = {
 	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
-	DelaiProprio = 10, -- l'avance des ratons : il ne bouge pas avant
+	DelaiProprio = 7, -- l'avance des voleurs : il marche déjà, mais il ne peut prendre personne
 	Intro = 8, -- secondes de roulette et de transformation : personne ne bouge, et rien n'est pris sur l'avance ni sur la durée
 	Cafe = 5, -- le café noir (boutique) le fait partir plus tôt
 	VitesseHub = 16,
@@ -2181,7 +2181,12 @@ Il t'a vu|He saw you
 Il a ouvert ta cachette|He opened your hiding spot
 Deux pièges se sont refermés sur toi|Two traps snapped shut on you
 Inviter un ami|Invite a friend
-En partie, Saut deux fois : plonger|In a round, Jump twice: dive
+Plonger|Dive
+Double saut|Double jump
+Chance d'être chasseur|Hunter chance
+Revoir le guide|Replay the guide
+Encore un clic pour quitter|Click again to quit
+Quitter le jeu|Quit the game
 Créer un salon|Private room
 Nouveau rang : {x} !|New rank: {x}!
 {x} : encore {n}|{x}: {n} to go

@@ -24,14 +24,15 @@ end
 local courir, danser = touche(), touche()
 ${x("-- « Basculer » (UI.bascule","-- Caché : sauter ou courir fait sortir")}
 ${x("courir.StateChanged:Connect(function()","local prochainCoup")}
-${x("-- Un appui bref rejoue","\n---------------------------------------------------------------- Invites")}
+${x("-- B ouvre la roue","\n---------------------------------------------------------------- Invites")}
 return { UI = UI, dits = dits, courir = courir, danser = danser }`)[0];
 const T=M.hooks.touches,UI=T.get("UI"),dits=()=>{const d=T.get("dits"),l=[];for(let i=1;d.get(i)!==undefined;i++)l.push(d.get(i));return l},va=(n,b)=>T.get(n).get("mettre")(b),der=()=>dits().at(-1);
 UI.set("bascule",false);va("courir",true);dire(der()==="allure:sprint","tenir : court");va("courir",false);dire(der()==="allure:marche","lâcher : marche");
 UI.set("bascule",true);va("courir",true);va("courir",false);dire(der()==="allure:sprint","bascule : un appui, il court encore");va("courir",true);va("courir",false);dire(der()==="allure:marche","second appui : marche");
-let roue=[];UI.set("roue",(o,c)=>{roue.push([o,c]);UI.set("roueOuverte",o)});UI.set("derniereEmote","emote_x");M.game.GetService("UserInputService").pr.PreferredInput=M.G.t.Enum.PreferredInput.KeyboardAndMouse;
-{const n=dits().length;va("danser",true);t+=.1;va("danser",false);passer(.3);dire(dits().length===n&&!roue.length,"un raton en partie : B ne fait plus rien")}g.joueur.SetAttribute("Role","proprio");va("danser",true);t+=.1;va("danser",false);dire(der()==="emote:emote_x"&&!roue.length,"B bref : la dernière emote");passer(.3);dire(!roue.length,"et la roue ne s'ouvre pas après coup");
-va("danser",true);passer(.3);dire(roue.length===1&&roue[0][0]===true,"B maintenu : la roue");va("danser",false);dire(roue.at(-1)[0]===false&&roue.at(-1)[1]===true,"relâché : le choix part");
+M.Inst.prototype.GetFocusedTextBox??=()=>undefined;let roue=[];UI.set("roue",(o,c)=>{roue.push([o,c]);UI.set("roueOuverte",o)});UI.set("derniereEmote","emote_x");M.game.GetService("UserInputService").pr.PreferredInput=M.G.t.Enum.PreferredInput.KeyboardAndMouse;
+{const n=dits().length;va("danser",true);t+=.1;va("danser",false);passer(.3);dire(dits().length===n&&!roue.length,"un raton en partie : B ne fait plus rien")}g.joueur.SetAttribute("Role","proprio");t+=1;va("danser",true);va("danser",false);dire(roue.length===1&&roue[0][0]===true,"un appui sur B : la roue");
+t+=1;va("danser",true);va("danser",false);dire(roue.at(-1)[0]===false,"un second appui : elle se ferme");
+{const n=roue.length,u=M.game.GetService("UserInputService");t+=1;(u.ev.InputBegan||u.lit("InputBegan")).tirer({KeyCode:M.G.t.Enum.KeyCode.B});dire(roue.length===n+1,"la touche brute suffit");va("danser",true);dire(roue.length===n+1,"les deux chemins ne comptent qu'une fois")}
 // Le plongeon. JumpRequest est rappelé sans arrêt tant qu'on garde Saut enfoncé : seul un nouvel appui, en l'air, fait plonger.
 {const sauts=[],uis=M.game.GetService("UserInputService"),air=M.G.t.Enum.Material.Air,bois=M.G.t.Enum.Material.Wood;let mur=false;
 const c=new M.Inst("Model"),h=new M.Inst("Part"),hu=new M.Inst("Humanoid");Object.assign(h.pr,{Name:"HumanoidRootPart",Size:new M.V(2,2,1),CFrame:new M.CF(new M.V(0,6,0)),Position:new M.V(0,6,0),AssemblyLinearVelocity:new M.V(0,2,0),Anchored:false});Object.assign(hu.pr,{Name:"Humanoid",HipHeight:2,MoveDirection:new M.V(1,0,0),FloorMaterial:bois});h.ecrit("Parent",c);hu.ecrit("Parent",c);g.joueur.ecrit("Character",c);

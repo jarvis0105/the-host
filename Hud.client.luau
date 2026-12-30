@@ -772,24 +772,12 @@ majChasseur()
 local oeilFond = groupe(cerf, UDim2.fromOffset(240, 30), UDim2.new(0.5, 0, 1, -14), Vector2.new(0.5, 1))
 local vision = jauge(oeilFond, 240, 3, UDim2.fromOffset(120, 24), CENTRE, UI.P.ROUGE)
 
--- Avant la chasse : deux paupières qui s'ouvrent et un petit compte à rebours.
-local paupieres = {}
-for y = 0, 1 do -- opaque au bord de l'écran, transparent vers le milieu
-	paupieres[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.new(1, 0, 0, 0) }, y == 0 and 90 or -90, { { 0, 0 }, { 0.6, 0.1 }, { 1, 1 } })
-end
-local dormait = false
 local function majVision()
 	local maintenant = workspace:GetServerTimeNow()
 	local reste = (joueur:GetAttribute("Reveil") or 0) - maintenant
 	local dort = reste > 0
 	local manque = (joueur:GetAttribute("Vision") or (joueur:GetAttribute("Reveil") or 0) + CONFIG.Vision.delai) - maintenant
 	vision.Size = UDim2.fromScale(dort and 0 or 1 - math.clamp(manque / CONFIG.Vision.delai, 0, 1), 1)
-	if dort ~= dormait then
-		dormait = dort
-		for y = 0, 1 do
-			animer(paupieres[y], dort and 0 or 0.7, { Size = UDim2.fromScale(1, dort and 0.34 or 0) })
-		end
-	end
 end
 
 ---------------------------------------------------------------- Micro : qui parle, et le nôtre

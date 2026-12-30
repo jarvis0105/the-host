@@ -1,5 +1,6 @@
 # Cahier des charges des deux HUD
 
+> Version 124 : le chasseur voit ses deux mains, plus de paupières au départ ; au hall, vote et temps tout en haut, couleurs vives (`apercus/hall-124.jpg`).
 > Version 110 : plus aucune phrase en partie, pour personne. Le temps, un point par survivant, la poche, une ligne en bas. Le reste s'entend. Ce qui suit et qui parle d'alertes, de noms ou de capacités est ancien.
 
 Code : `Hud.client.luau` (les écrans), `Interface.luau` (police, couleurs, dessins), `Client.client.luau` (boutons au doigt).

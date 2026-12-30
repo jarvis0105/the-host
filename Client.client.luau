@@ -232,43 +232,58 @@ local function modele(nom, gauche)
 		end
 		copie.Parent = camera
 	end
-	if nom == "arme" and membres then -- un chasseur sculpté voit ses propres mains, et son arme à lui
-		function MAINS.ganter(double)
-			local paume = CFrame.new(0, 0.7, 0.45) * CFrame.Angles(math.rad(38), math.rad(12), 0) * CFrame.Angles(math.rad(90), 0, 0)
-			for k = #parts, 3, -1 do
-				parts[k][1]:Destroy()
-				parts[k] = nil
-			end
-			local place = double:GetAttribute("Arme")
-			local lame = double:FindFirstChild("Hache", true)
-			lame = place and lame and lame:FindFirstChild("Sculpture")
-			if lame then
-				lame = lame:Clone()
-				lame:ClearAllChildren()
-				lame.Anchored, lame.CastShadow, lame.LocalTransparencyModifier, lame.Parent = true, false, 0, camera
-				ajouter(lame, paume * CFrame.new(-(double:GetAttribute("Paume") or Vector3.zero)) * place)
-			end
-			for _, q in double.Details:GetChildren() do
-				local k = ({ RightLowerArm = 1, RightHand = 2 })[q:GetAttribute("Membre") or ""]
-				if k then
-					local p = q:Clone()
-					for _, w in p:GetChildren() do
-						if w:IsA("WeldConstraint") then
-							w:Destroy()
-						end
-					end
-					p.Anchored, p.CastShadow, p.LocalTransparencyModifier, p.Parent = true, false, 0, camera
-					parts[k][1]:Destroy()
-					parts[k] = { p, CFrame.new(0, 0.7, 0.45) * CFrame.Angles(math.rad(38), math.rad(12), 0) * CFrame.new(0, 0, k == 1 and 1.02 or 0) * CFrame.Angles(math.rad(90), 0, 0) * double[q:GetAttribute("Membre")].CFrame:ToObjectSpace(q.CFrame).Rotation }
-				end
-			end
-		end
-	end
 	return function(cf) -- nil = caché
 		for _, p in parts do
 			p[1].Transparency = cf and (p[3] or 0) or 1
 			if cf then
 				p[1].CFrame = cf * p[2]
+			end
+		end
+	end
+end
+-- Un chasseur voit ses deux vraies mains, avant-bras compris, tendues devant lui. EFFETS.griffer(place gauche, place droite) les pose ; rien : cachées.
+function MAINS.ganter(double)
+	for _, l in EFFETS.griffes or {} do
+		for _, q in l do
+			q[1]:Destroy()
+		end
+	end
+	EFFETS.griffes = nil
+	if double:GetAttribute("Role") ~= "proprio" then
+		return
+	end
+	local repos = double:Clone()
+	CONFIG.articuler(repos)(CFrame.identity, {}) -- debout, bras pendants : les mains vont vers le bas
+	local mains = { Left = {}, Right = {} }
+	for cote, l in mains do
+		local paume = nil
+		for _, q in repos.Details:GetChildren() do
+			paume = q:GetAttribute("Membre") == cote .. "Hand" and q or paume
+		end
+		for _, q in paume and repos.Details:GetChildren() or {} do
+			local membre = q:GetAttribute("Membre")
+			if membre == cote .. "Hand" or membre == cote .. "LowerArm" then
+				local p = q:Clone()
+				for _, w in p:GetChildren() do
+					if w:IsA("WeldConstraint") then
+						w:Destroy()
+					end
+				end
+				p.Anchored, p.CastShadow, p.CanCollide, p.CanQuery, p.LocalTransparencyModifier, p.Parent = true, false, false, false, 0, camera
+				table.insert(l, { p, CFrame.new(-paume.Position) * q.CFrame, p.Transparency })
+			end
+		end
+	end
+	repos:Destroy()
+	EFFETS.griffes = mains
+end
+function EFFETS.griffer(gauche, droite)
+	for cote, l in EFFETS.griffes or {} do
+		local cf = cote == "Left" and gauche or cote == "Right" and droite or nil
+		for _, q in l do
+			q[1].Transparency = cf and q[3] or 1
+			if cf then
+				q[1].CFrame = cf * q[2]
 			end
 		end
 	end
@@ -334,7 +349,7 @@ local function plier(p, a, bassin)
 end
 -- { durée, angles à l'instant t, décalage de l'arme à la première personne }. Bras et cuisse : + = vers l'avant ; buste et tête : - = vers l'avant.
 local POSES = {
-	mue = { 3.4, function(t) -- il tousse, puis six craquements de plus en plus rapprochés : à chacun le corps casse net dans une autre position, et ne revient pas (DEHORS.muer)
+	mue = { 3.4, function(t) -- il tousse, puis quatre cassures : à chacune le corps part dans une autre position, et ne revient pas (DEHORS.muer)
 		local k = 0
 		for n, a in ipairs(CONFIG.Mue) do
 			k = t >= a and n or k
@@ -344,27 +359,23 @@ local POSES = {
 				local q = math.clamp(t / 0.5, 0, 1)
 				local toux = math.max(math.sin(t * 13), 0) * 9 * q
 				return { Waist = A(-34 * q - toux), Neck = A(-18 * q - toux), LeftShoulder = A(42 * q, 0, 22 * q), LeftElbow = A(104 * q), RightShoulder = A(96 * q, 0, 16 * q), RightElbow = A(128 * q) }
-			elseif n == 1 then
-				return plier({ Waist = A(38, 8, 12), Neck = A(52, 20), LeftShoulder = A(-46, 0, -70), RightShoulder = A(-30, 0, 78), LeftElbow = A(94), RightElbow = A(12) }, 14)
-			elseif n == 2 then
-				return plier({ Waist = A(-58, 24, -10), Neck = CFrame.new(0, 0.05, 0) * A(-10, -58, 18), LeftShoulder = A(20, 0, -62), RightShoulder = A(150, 0, 30), LeftElbow = A(120), RightElbow = A(70) }, 34)
-			elseif n == 3 then
-				return plier({ Waist = A(20, -34, 22), Neck = CFrame.new(0, 0.08, 0) * A(20, 64, -26), LeftShoulder = CFrame.new(0, -0.14, 0) * A(118, 0, -40), RightShoulder = A(-62, 0, 40), LeftElbow = A(-14, 0, -30), RightElbow = A(130) }, 26)
-			elseif n == 4 then
-				return plier({ Waist = A(-70, -16, 14), Neck = CFrame.new(0, 0.1, 0) * A(44, -30, 30), LeftShoulder = CFrame.new(0, -0.2, 0) * A(70, 0, -84), RightShoulder = CFrame.new(0, -0.2, 0) * A(60, 0, 88), LeftElbow = A(30), RightElbow = A(26) }, 50)
-			elseif n == 5 then
-				return { Waist = A(48, 18, -14), Neck = CFrame.new(0, 0.1, 0) * A(58, 34, -12), LeftShoulder = CFrame.new(0, -0.26, 0) * A(-20, 0, -104), RightShoulder = CFrame.new(0, -0.26, 0) * A(-34, 0, 96), LeftElbow = A(50), RightElbow = A(44) }
+			elseif n == 1 then -- cambré en arrière, les bras en croix
+				return plier({ Waist = A(34), Neck = A(46), LeftShoulder = A(-10, 0, -84), RightShoulder = A(-10, 0, 84), LeftElbow = A(24), RightElbow = A(24) }, 12)
+			elseif n == 2 then -- plié en deux, il se tient le crâne
+				return plier({ Waist = A(-52, 10), Neck = A(-26), LeftShoulder = A(138, 0, 20), RightShoulder = A(138, 0, -20), LeftElbow = A(112), RightElbow = A(112) }, 30)
+			elseif n == 3 then -- un bras tiré vers le ciel, l'autre pend : il est déjà trop grand
+				return plier({ Waist = A(18, -24, 14), Neck = A(24, 40, -20), LeftShoulder = CFrame.new(0, -0.2, 0) * A(168, 0, -16), RightShoulder = CFrame.new(0, -0.2, 0) * A(-24, 0, 34), LeftElbow = A(8), RightElbow = A(30) }, 18)
 			end
 			return plier({ Waist = A(-88), Neck = A(-34), LeftShoulder = CFrame.new(0, -0.2, 0) * A(74, 0, 26), RightShoulder = CFrame.new(0, -0.2, 0) * A(74, 0, -26), LeftElbow = A(122), RightElbow = A(122) }, 74) -- à genoux, plus rien ne bouge
 		end
 		local p = etape(k)
-		if k > 0 then -- il y va en trois images, un peu trop loin, puis tremble
+		if k > 0 then -- il y va d'un coup sec, un peu trop loin, puis tremble à peine : chaque pose se lit
 			local depuis = t - CONFIG.Mue[k]
-			local u, avant = math.clamp(depuis / 0.07, 0, 1) * (1 + 0.14 * math.max(1 - depuis / 0.2, 0)), etape(k - 1)
+			local u, avant = math.clamp(depuis / 0.16, 0, 1) * (1 + 0.1 * math.max(1 - depuis / 0.3, 0)), etape(k - 1)
 			for nom, cf in p do
 				p[nom] = (avant[nom] or CFrame.identity):Lerp(cf, u)
 			end
-			local n = k == 6 and 1.2 or 3.4
+			local n = k == 4 and 0.9 or 1.5
 			for q, nom in { "Waist", "Neck", "LeftShoulder", "RightShoulder" } do
 				p[nom] *= A(math.noise(t * 23, q) * n * 2, math.noise(t * 19, q + 9) * n * 2, 0)
 			end
@@ -1016,8 +1027,8 @@ local function image(dt)
 	local marche = math.min(v / 16, 1) * 0.1
 	coup = math.min(coup + dt / (r == "proprio" and CONFIG.ElanFrappe + 0.29 or 0.45), 1)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
-	poingGauche(effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.3, -1.5 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil)
-	poingDroit(effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.3, -1.5 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil)
+	poingGauche(effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.25, -1.3 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil)
+	poingDroit(effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.25, -1.3 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local e = CONFIG.ElanFrappe
 		local t = coup * (e + 0.29)
@@ -1029,7 +1040,20 @@ local function image(dt)
 		pose *= CFrame.identity:Lerp(geste[3], force)
 	end
 	local avecPoele = joueur:GetAttribute("Arme") == "poele"
-	arme(not avecPoele and pose or nil)
+	arme(nil) -- à mains nues
+	local g = r == "proprio" and dedans and not avecPoele and EFFETS.griffes
+	if g then -- basses et ouvertes au calme ; elles battent l'air quand il court ; elles se jettent en avant quand il frappe
+		local elance, coup_ = math.clamp((v - 9) / 8, 0, 1), math.max(frappe, 0)
+		local leve, souffle = math.clamp((joueur:GetAttribute("Proximite") or 0) / 3, 0, 1) * 0.22, math.sin(os.clock() * 1.5) * 0.04
+		local function main(s)
+			local bat = math.sin(temps + (s > 0 and math.pi or 0)) * (0.06 + elance * 0.42)
+			return tenue * CFrame.new(s * (1.5 - coup_ * 0.75), -1.62 + leve + souffle + coup_ * 0.7 + math.min(frappe, 0) * -0.6, -2.75 - bat - coup_ * 1.5 + math.min(frappe, 0) * -0.8)
+				* CFrame.Angles(math.rad(78 + bat * 16 + leve * 60 - coup_ * 26), math.rad(s * (10 + coup_ * 20)), math.rad(s * -8)) * CFrame.Angles(0, math.rad(s * 42), 0) -- les paumes vers le sol ; 90 : à l'horizontale, les doigts devant
+		end
+		EFFETS.griffer(main(-1), main(1))
+	else
+		EFFETS.griffer()
+	end
 	poele(avecPoele and pose or nil)
 
 	-- Balancement de la marche + secousses. On passe par CameraOffset : toucher camera.CFrame ferait dériver la visée.
@@ -1062,7 +1086,7 @@ local function image(dt)
 			panique.ecart = CFrame.Angles(math.rad(p.X * 1.3), math.rad(p.Y * 1.7), math.rad(p.Z * 3 + math.noise(h, 3) * choc * 5 + (UI.secousses and tremble * 0.35 or 0)))
 			camera.CFrame = cf * panique.ecart
 		end
-		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and sens.leve or 0) + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0), 0) + bruitCam
+		humanoide.CameraOffset = Vector3.new(math.sin(temps * 0.5) * 0.1 * pas, math.abs(math.cos(temps * 0.5)) * 0.16 * pas + sens.bas + (dedans and sens.leve or 0) + (dedans and math.sin(os.clock() * 1.9) * 0.03 or 0) + (dedans and r == "proprio" and 1.7 or 0), 0) + bruitCam
 	end
 	-- Le chasseur est tout près : le cœur s'emballe et l'image bat avec lui, encore plus fort quand on est caché.
 	local peur = dedans and 1 - (joueur:GetAttribute("Danger") or 1) or 0
@@ -1731,37 +1755,22 @@ frapper.Pressed:Connect(function()
 	action:FireServer("frapper", camera.CFrame.LookVector)
 end)
 -- Emote équipée (ou la danse offerte) : tout le monde la voit.
--- Un appui bref rejoue la dernière ; maintenue (ou touchée du doigt, ou à la manette), elle ouvre la roue, dessinée par Menu.
+-- B ouvre la roue, B la ferme. Par deux chemins, l'action de Roblox et la touche brute : le premier arrivé compte.
 do
-	local appui
-	danser.Pressed:Connect(function()
-		if enPartie() and role() == "intrus" then
+	local derniere = -1
+	local function basculerRoue()
+		if os.clock() - derniere < 0.15 or enPartie() and role() == "intrus" or not UI.roue or UserInputService:GetFocusedTextBox() then
 			return
 		end
-		if UI.roueOuverte then
-			UI.roue(false)
-			return
+		derniere = os.clock()
+		UI.roue(not UI.roueOuverte)
+	end
+	danser.Pressed:Connect(basculerRoue)
+	UserInputService.InputBegan:Connect(function(i)
+		local bavarde = game:GetService("TextChatService"):FindFirstChildOfClass("ChatInputBarConfiguration")
+		if i.KeyCode == Enum.KeyCode.B and not (bavarde and bavarde.IsFocused) then
+			basculerRoue()
 		end
-		appui = os.clock()
-		local a = appui
-		if UserInputService.PreferredInput ~= Enum.PreferredInput.KeyboardAndMouse and UI.roue then
-			appui = nil
-			UI.roue(true)
-			return
-		end
-		task.delay(0.22, function()
-			if appui == a and UI.roue then
-				UI.roue(true)
-			end
-		end)
-	end)
-	danser.Released:Connect(function()
-		if appui and os.clock() - appui < 0.22 then
-			action:FireServer("emote", UI.derniereEmote)
-		elseif appui and UI.roueOuverte then
-			UI.roue(false, true) -- relâchée sur un choix : c'est parti
-		end
-		appui = nil
 	end)
 end
 
@@ -2143,51 +2152,47 @@ function EFFETS.mue(perso)
 	local moi, t0, Lighting = perso == joueur.Character, os.clock(), game:GetService("Lighting")
 	local NAIT = CONFIG.Mue.nait -- le corps change dans le noir ; un demi-souffle plus tard, il hurle
 	local pres = math.clamp(1.15 - (h.Position - camera.CFrame.Position).Magnitude / 80, 0.15, 1)
-	-- Pour tout le monde : la lumière qui flanche à chaque craquement, le silence, puis le souffle.
-	local image = Instance.new("ColorCorrectionEffect")
-	image.Name, image.Parent = "Mue", Lighting
+	-- Pour tout le monde : on doit voir. Une lumière le suit, l'image rougit à peine ; un éclair cache l'instant où le corps change.
+	local image, lampe, jour = Instance.new("ColorCorrectionEffect"), piece(Vector3.one * 0.2, PAPIER, nil, nil, workspace), Instance.new("PointLight")
+	image.Name, image.Parent, lampe.Transparency = "Mue", Lighting, 1
+	jour.Color, jour.Range, jour.Brightness, jour.Shadows, jour.Parent = rgb(255, 226, 200), 26, 2.6, true, lampe
 	Debris:AddItem(image, 7)
+	Debris:AddItem(lampe, 6.5)
 	local monte = son(9112824558, 0.1, 0.8)
 	if monte then
 		animer(monte, NAIT, { Volume = 0.9 * pres, PlaybackSpeed = 1.7 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
 	end
+	local devant = h.CFrame * Vector3.new(3.4, 4.6, -6.4)
+	lampe.Position = devant
 	task.spawn(function()
 		for k, a in ipairs(CONFIG.Mue) do
 			task.wait(math.max(a - (os.clock() - t0), 0))
 			if not h.Parent then
 				return
 			end
-			secousse = math.max(secousse, (0.25 + k * 0.09) * pres)
-			image.Brightness, image.TintColor = UI.secousses and -0.1 - 0.03 * k or -0.06, Color3.new(1, 1, 1):Lerp(ROUGE, 0.12 + 0.05 * k)
-			animer(image, 0.28, { Brightness = -0.02 * k })
-			UI.poussiere(workspace, h.Position + Vector3.new(0, 0.6, 0), 3 + k, 1.1 + k * 0.25, NUIT, 1.3)
-			local lambeaux = UI.eclater(workspace, h.Position + Vector3.new(0, 1, 0), 4 + k * 2, { taille = { 0.14, 0.46 }, couleurs = { rgb(34, 31, 30), rgb(74, 58, 44), rgb(40, 10, 13) }, matiere = "Fabric", souffle = 8 + k * 2, sol = h.Position.Y - 3, vie = 2.2, plat = true })
-			task.spawn(function() -- sa combinaison craque
-				local ne = os.clock()
-				while lambeaux(os.clock() - ne) do
-					task.wait()
-				end
-			end)
+			secousse = math.max(secousse, (0.1 + k * 0.05) * pres)
+			image.TintColor = Color3.new(1, 1, 1):Lerp(ROUGE, 0.08 + 0.05 * k)
+			animer(image, 0.4, { TintColor = Color3.new(1, 1, 1):Lerp(ROUGE, 0.03 * k) })
+			UI.poussiere(workspace, h.Position + Vector3.new(0, -2, 0), 2 + k, 1.2, NUIT, 0.9) -- à ses pieds : elle ne le cache pas
 		end
-		task.wait(math.max(NAIT - 0.25 - (os.clock() - t0), 0))
+		task.wait(math.max(NAIT - 0.12 - (os.clock() - t0), 0))
 		if monte then
-			monte:Stop() -- plus rien : c'est là qu'on a peur
+			monte:Stop()
 		end
-		animer(image, 0.2, { Brightness = -0.3, Saturation = -0.7, TintColor = Color3.fromRGB(150, 160, 190) })
-		task.wait(math.max(NAIT + 0.55 - (os.clock() - t0), 0))
 		if not h.Parent then
 			return
 		end
-		image.Brightness, image.Saturation, image.TintColor, image.Contrast = UI.secousses and 0.12 or 0, 0.2, Color3.new(1, 1, 1):Lerp(ROUGE, 0.75), 0.4
-		animer(image, 1.8, { Brightness = 0, Saturation = 0, TintColor = Color3.new(1, 1, 1), Contrast = 0 })
-		secousse = math.max(secousse, 1.5 * pres)
+		image.Brightness, image.TintColor = UI.secousses and 0.75 or 0.2, rgb(255, 208, 196)
+		animer(image, 0.7, { Brightness = 0, TintColor = Color3.new(1, 1, 1) })
+		UI.poussiere(workspace, h.Position, 14, 3.2, NUIT, 1.1)
+		jour.Color = rgb(255, 150, 120)
+		task.wait(math.max(NAIT + 0.55 - (os.clock() - t0), 0))
+		secousse = math.max(secousse, 1.1 * pres)
 		son(SONS.choc, 0.9 * pres, 0.55)
 		local sol = h.Position - Vector3.new(0, 2.6, 0)
-		for k = 0, 9 do -- une couronne de poussière part de ses pieds
-			local d = CFrame.Angles(0, k * math.pi / 5, 0).LookVector
-			UI.poussiere(workspace, sol + d * 4, 3, 2.6, rgb(58, 52, 48), 1.8)
+		for k = 0, 7 do -- une couronne de poussière part de ses pieds
+			UI.poussiere(workspace, sol + CFrame.Angles(0, k * math.pi / 4, 0).LookVector * 4, 3, 2.2, rgb(58, 52, 48), 1.4)
 		end
-		UI.poussiere(workspace, h.Position + Vector3.new(0, 2, 0), 12, 3.6, NUIT, 1.6)
 	end)
 	if not moi then
 		return
@@ -2199,32 +2204,21 @@ function EFFETS.mue(perso)
 	local filtre_ = CONFIG.rayon()
 	filtre_.FilterDescendantsInstances = { perso }
 	local ok, erreur = pcall(function()
-		-- Trois plans : son visage, qui se rapproche ; à ses pieds, pendant qu'il casse ; puis tout en bas, quand la bête se déplie au-dessus.
+		-- Un seul plan, de face, en pied, qui recule quand la bête se déplie : on comprend tout du premier coup.
 		repeat
 			local t = os.clock() - t0
-			local angle, loin, haut, vise, champ
-			if t < CONFIG.Mue[2] then
-				angle, loin, haut, vise, champ = 16 - t * 5, 6.4 - t * 1.1, 1.5, 1.6, 52
-			elseif t < NAIT then
-				local u = (t - CONFIG.Mue[2]) / (NAIT - CONFIG.Mue[2])
-				angle, loin, haut, vise, champ = -34 + u * 12, 9 - u * 2.2, -0.9 + u * 0.8, 0.6 - u * 0.7, 58 - u * 8
-			else
-				local u = math.clamp((t - NAIT - 0.55) / 0.5, 0, 1)
-				angle, loin, haut, vise, champ = 8, 7.6 + u * 4.4, -1.6, 0.2 + u * 3.6, 50 + u * 26
-			end
+			local u = math.clamp((t - NAIT) / 0.9, 0, 1)
+			u = u * u * (3 - 2 * u)
+			local angle, loin, haut, vise, champ = 24 - t * 3, 9.6 + u * 4.2, 1.7 - u * 1.9, 0.1 + u * 2.3, 56
 			local but = h.Position + Vector3.new(0, vise, 0)
 			local vers = CFrame.Angles(0, math.rad(angle), 0) * face * loin + Vector3.new(0, haut - vise, 0)
 			local mur = workspace:Raycast(but, vers, filtre_)
 			local oeil = mur and mur.Position - vers.Unit * 0.6 or but + vers
-			local force = 0
-			for _, a in { CONFIG.Mue[1], CONFIG.Mue[2], CONFIG.Mue[3], CONFIG.Mue[4], CONFIG.Mue[5], CONFIG.Mue[6], NAIT + 0.55 } do
-				force = math.max(force, t >= a and math.exp((a - t) * (a > NAIT and 2.2 or 7)) * (a > NAIT and 0.6 or 0.3) or 0)
-			end
-			force *= UI.secousses and 1 or 0.1
+			local force = (t > NAIT + 0.55 and math.exp((NAIT + 0.55 - t) * 3) * 0.4 or 0) * (UI.secousses and 1 or 0.1)
 			camera.FieldOfView = champ
 			camera.CFrame = CFrame.lookAt(oeil, but) * CFrame.new(math.noise(t * 17, 1) * force, math.noise(t * 17, 5) * force, 0) * CFrame.Angles(0, 0, math.noise(t * 13, 8) * force * 0.2)
 			task.wait()
-		until t > NAIT + 2.4 or not h.Parent or not enPartie()
+		until t > NAIT + 1.9 or not h.Parent or not enPartie()
 	end)
 	camera.CameraType = Enum.CameraType.Custom
 	joueur:SetAttribute("Film", nil)

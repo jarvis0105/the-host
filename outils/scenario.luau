@@ -391,8 +391,8 @@ brancherPas(function()
 			niveaux[q.p.Y > 13 and "étage" or q.p.Y < -1 and "cave" or "bas"] = true
 			assert(mz3.libre(q.p + V(0, 2.4, 0), V(1.6, 2, 1.6)), "une pièce dans un mur")
 		end
-		assert(grosses >= 3 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
-		local v, q = surPiece(A, 9) prendre(A, q)
+		assert(grosses >= 2 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
+		local v, q = surPiece(A, 4) prendre(A, q)
 		assert(e.poche == v and envois3.piece and envois3.piece[2] == CONFIG.Trouvailles[q.genre].nom and q.objet == nil, "pris")
 		retour3 = { q, os.clock() }
 	elseif n == 3 then
@@ -445,7 +445,7 @@ for id in CONFIG.Lieux do
 		n += 1
 		if not manche or manche.finie then return end
 		if n == 3 then
-			assert(#manche.butins == CONFIG.Objets[1] + CONFIG.Difficultes.cauchemar.objets and #mz4.lampes >= 8, "butin et lampes : " .. #manche.butins)
+			assert(#manche.butins >= 4 and #manche.butins <= 7 and #mz4.lampes >= 8, "butin et lampes : " .. #manche.butins)
 			for _, x in mz4.dossier:GetDescendants() do assert(x.Name ~= "Ragdoll" and not x:FindFirstChildOfClass("Humanoid"), "aucun corps au depart") end
 			Partie.admin(A, { "dieu" }) assert(etat[A].dieu and not Partie.degats(A, 4), "invincible")
 			Partie.admin(A, { "dieu" }) assert(not etat[A].dieu, "mortel")
@@ -688,7 +688,7 @@ do
 			debut = debut or os.clock()
 			manche.gele = true vitesseProprio()
 			if n == 3 then
-				assert(#manche.butins == math.round(CONFIG.Objets[1] * (c.part or 1)), id .. " : objets " .. #manche.butins)
+				assert(#manche.butins <= math.max(math.round(CONFIG.Objets[1] * (c.part or 1)), 6) and #manche.butins >= 4, id .. " : objets " .. #manche.butins)
 				assert(math.abs(manche.fin - manche.debut - CONFIG.Durees[1] - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
 				assert(math.abs(avance - CONFIG.DelaiProprio + (c.avance or 0)) < 0.1, id .. " : avance " .. avance)
 				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
@@ -923,7 +923,7 @@ do
 			if not manche or manche.finie then return end
 			if n == 3 then
 				manche.reveil = os.clock() + 999
-				assert(#manche.butins == CONFIG.Objets[2], "pièces de " .. lieu .. " : " .. #manche.butins)
+				assert(#manche.butins <= CONFIG.Objets[2] and #manche.butins >= CONFIG.Objets[2] * 0.6, "pièces de " .. lieu .. " : " .. #manche.butins)
 				local coin = CONFIG.large(V(42, 0, 56))
 				for _, q in manche.butins do
 					assert(q.objet and q.objet:HasTag("Butin") and not q.objet.CanCollide, "une vraie pièce")
@@ -1006,7 +1006,7 @@ do
 			etat[A].invulnerable = 0
 			if manche.intrus[A] == "actif" then
 				teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -3)))
-				if os.clock() < manche.reveil then assert(D.Character.Humanoid.WalkSpeed == 0, "il ne bouge pas") frapper(D, Vector3.zAxis) end
+				if os.clock() < manche.reveil then assert(D.Character.Humanoid.WalkSpeed > 5, "il marche déjà, sans pouvoir prendre") frapper(D, Vector3.zAxis) end
 			elseif not pris then
 				pris = os.clock() - manche.reveil
 			elseif os.clock() > depart + 0.5 then -- son cri vient au vrai départ : l'attendre
@@ -1333,7 +1333,7 @@ do
 		end
 		if not pousse.dedans then pousse.dedans = true Partie.tic() pousse.dedans = false end -- leur cerveau occupe le premier plan : c'est ici que la partie avance
 		if n == 4 then
-			assert(#vus == BANDE - 1 and #manche.butins == CONFIG.Objets[BANDE], "bande : " .. #vus .. " copains, " .. #manche.butins .. " pièces")
+			assert(#vus == BANDE - 1 and #manche.butins <= CONFIG.Objets[BANDE] and #manche.butins >= CONFIG.Objets[BANDE] * 0.6, "bande : " .. #vus .. " copains, " .. #manche.butins .. " pièces")
 			local classes = { [A:GetAttribute("Classe")] = true }
 			for _, c in vus do
 				assert(c.Character:HasTag("Complice") and c:GetAttribute("Role") == "intrus" and c.Character:FindFirstChild("HumanoidRootPart"), c.DisplayName .. " : son corps")

@@ -1531,7 +1531,7 @@ C.Articles = {
 	{ id = "arme_batte", reserve = true, onglet = "chasseur", nom = "Batte cloutée", prix = 450, slot = "arme", piece = "Batte", dessin = "batte", effet = "Il ne manquait plus que la balle" },
 	{ id = "arme_panneau", reserve = true, onglet = "chasseur", nom = "Panneau arraché", prix = 650, slot = "arme", piece = "Panneau", dessin = "panneau", effet = "Il est écrit STOP. Personne ne l'a lu" },
 	{ id = "arme_guitare", reserve = true, onglet = "chasseur", nom = "Guitare cassée", prix = 900, slot = "arme", piece = "Guitare", dessin = "guitare", effet = "Le dernier concert s'est mal fini" },
-	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "confettis", effet = "Il se réveille, il souffle, il tue l'ambiance" },
+	{ id = "cri_cotillon", onglet = "chasseur", nom = "Cri : cotillon", prix = 250, slot = "cri", son = { 9117241455, 2.2, 0.8 }, dessin = "confetti", effet = "Il se réveille, il souffle, il tue l'ambiance" },
 	{ id = "cri_camion", onglet = "chasseur", nom = "Cri : dix-huit roues", prix = 400, slot = "cri", son = { 9114075649, 1.5, 0.85 }, dessin = "camion", effet = "Un klaxon, et il n'a pas de camion" },
 	{ id = "cri_elephant", onglet = "chasseur", nom = "Cri : éléphant", prix = 500, slot = "cri", son = { 9114300941, 2.4, 0.75 }, dessin = "megaphone", effet = "Personne ne sait d'où ça sort" },
 	{ id = "cri_brume", onglet = "chasseur", nom = "Cri : corne de brume", prix = 700, slot = "cri", son = { 9119077419, 1.3, 0.8 }, dessin = "note", effet = "Toute la maison vibre" },
@@ -1549,7 +1549,7 @@ C.Articles = {
 	{ id = "sac_or", reserve = true, onglet = "sacs", nom = "Sac doré", prix = 500, slot = "sac", couleur = rgb(240, 184, 60), matiere = Enum.Material.Metal, motif = lingots, effet = "Discrétion zéro" },
 
 	{ id = "emote_salut", onglet = "emotes", nom = "Coucou", prix = 80, slot = "emote", anim = 507770239, dessin = "doigt", visage = "Content", effet = "Un grand signe de la main" },
-	{ id = "emote_rire", onglet = "emotes", nom = "Fou rire", prix = 120, slot = "emote", anim = 507770818, dessin = "confettis", visage = "Content", effet = "Il se tient les côtes" },
+	{ id = "emote_rire", onglet = "emotes", nom = "Fou rire", prix = 120, slot = "emote", anim = 507770818, dessin = "confetti", visage = "Content", effet = "Il se tient les côtes" },
 	{ id = "emote_hourra", onglet = "emotes", nom = "Hourra", prix = 120, slot = "emote", anim = 507770677, dessin = "podium", visage = "Content", effet = "Les deux bras en l'air" },
 	{ id = "emote_montre", onglet = "emotes", nom = "C'est lui !", prix = 100, slot = "emote", anim = 507770453, dessin = "cerf", visage = "Surprise", effet = "Le doigt tendu vers le coupable" },
 	{ id = "emote_triste", onglet = "emotes", nom = "Gros chagrin", prix = 200, slot = "emote", geste = "triste", dessin = "coeur", visage = "Douleur", effet = "De vraies larmes" },
@@ -1638,7 +1638,7 @@ C.Articles = {
 	{ id = "ticket", onglet = "pratique", nom = "Rôle : le chasseur", prix = 400, conso = true, effet = "Tu es le chasseur à la prochaine partie" },
 }
 -- Rareté : seulement l'allure et le prix, jamais un avantage. Les consommables n'en ont pas.
-C.Raretes = { { "Commun", rgb(116, 122, 148) }, { "Rare", rgb(52, 116, 204) }, { "Épique", rgb(128, 72, 206) }, { "Mythique", rgb(214, 134, 28) } }
+C.Raretes = { { "Commun", rgb(112, 124, 164) }, { "Rare", rgb(40, 124, 246) }, { "Épique", rgb(148, 68, 246) }, { "Mythique", rgb(248, 150, 26) } }
 function C.rarete(a)
 	return not a.conso and C.Raretes[a.groupe and 3 or a.rang and (a.rang > 6 and 4 or a.rang > 4 and 3 or 2) or (a.passe or a.prix >= 700) and 4 or a.prix >= 400 and 3 or a.prix >= 200 and 2 or 1] or nil
 end

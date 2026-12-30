@@ -14,7 +14,7 @@ ${q}
 }
 local dossier = game:GetService("ReplicatedStorage").PortraitsPasChezMoi
 local x = 0
-for _, e in { { "raton1", "mue", { 0.5, 1.1, 1.6, 2, 2.3, 2.5, 2.8 } }, { "${QUI==="cerf"?"chasseur":QUI}", "eveil", { 0.3, 1, 2.6 } } } do
+for _, e in { { "raton1", "mue", { 0.6, 1.3, 2, 2.6, 3.2 } }, { "${QUI==="cerf"?"chasseur":QUI}", "eveil", { 0.3, 1, 2.6 } } } do
 	for _, t in e[3] do
 		local m = dossier[e[1]]:Clone()
 		local bouger = CONFIG.articuler(m)

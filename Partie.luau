@@ -1877,11 +1877,11 @@ return function(o)
 		end
 		local possibles = rangements(m, rng)
 		rng:Shuffle(possibles)
-		for passage = 1, 3 do -- les meubles d'abord, pour la moitié ; puis le sol, loin les uns des autres ; puis ce qui reste
+		for passage = 1, 3 do -- sur les meubles seulement, loin les uns des autres, puis plus serrés ; le sol, s'il en manque plus d'un tiers
 			for _, q in possibles do
-				local bon = #l < (passage == 1 and math.ceil(n * 0.55) or n) and not q.pris and (passage > 1 or q.haut)
+				local bon = #l < (passage == 3 and math.ceil(n * 0.65) or n) and not q.pris and (passage == 3 or q.haut)
 				for _, x in bon and l or {} do
-					bon = bon and (x.cf.Position - q.cf.Position).Magnitude > (passage == 3 and 3 or 11)
+					bon = bon and (x.cf.Position - q.cf.Position).Magnitude > (passage == 1 and 12 or passage == 2 and 5 or 16)
 				end
 				if bon then
 					q.pris = true
@@ -2212,8 +2212,8 @@ return function(o)
 		if not ici then
 			return
 		end
-		local n = math.clamp(math.ceil(perdu / 15), 1, 4)
-		for k = 1, n do -- des billets, éparpillés autour de lui
+		local n = perdu > 40 and 2 or 1
+		for k = 1, n do -- une liasse ou deux, pas une traînée
 			local a = k / n * 6.28
 			local v, p = perdu // n + (k <= perdu % n and 1 or 0), V(ici.X + math.cos(a) * 2.6, hauteurSol(ici) + 0.06, ici.Z + math.sin(a) * 2.6)
 			if v > 0 then
