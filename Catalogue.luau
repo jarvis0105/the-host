@@ -2011,8 +2011,16 @@ C.Sculptures = {} -- [nom] = { { membre, maillage, place depuis le centre du cor
 -- Va chercher les modèles, tous à la fois ; `patience` : secondes à attendre au plus.
 function C.charger(numeros, patience)
 	local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
-	local reste = 0
-	for nom, numero in numeros do
+	local reste, ordre = 0, {}
+	for nom in numeros do
+		table.insert(ordre, nom)
+	end
+	table.sort(ordre, function(a, b) -- les voleurs d'abord : le corps commun, puis les tenues et leurs matières
+		local ra, rb = a == "survivant" and 0 or a:find("^tenue_") and 1 or a:find("^pbr_") and 2 or 3, b == "survivant" and 0 or b:find("^tenue_") and 1 or b:find("^pbr_") and 2 or 3
+		return ra < rb or ra == rb and a < b
+	end)
+	for _, nom in ordre do
+		local numero = numeros[nom]
 		if numero > 0 then
 			reste += 1
 			task.spawn(function()

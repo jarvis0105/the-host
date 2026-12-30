@@ -29,6 +29,14 @@ e.chargeOk = true code("POUBELLE") assert(e.pieces.Value == 250, "second code")
 E.article(j, "couronne") assert(not e.possede.couronne and e.pieces.Value == 250, "trop cher")
 E.article(j, "emote_rire") assert(e.possede.emote_rire and e.pieces.Value == 130 and vetu == 1, "achat")
 E.article(j, "pelage_galaxie") assert(e.equipe.pelage == nil, "passe")
+do -- changer de tenue : un double-clic ne la remet pas en place, « Enlever » l'enlève
+	e.possede.combi_peste, e.possede.combi_feu = true, true
+	E.article(j, "combi_peste", true) E.article(j, "combi_peste", true) assert(e.equipe.combinaison == "combi_peste", "double-clic sur Porter")
+	E.article(j, "combi_feu", true) assert(e.equipe.combinaison == "combi_feu", "on passe d'une tenue à l'autre")
+	E.article(j, "combi_feu", false) E.article(j, "combi_feu", false) assert(e.equipe.combinaison == nil, "Enlever")
+	e.possede.combi_peste, e.possede.combi_feu = nil, nil
+	vetu = 1
+end
 -- quêtes : comptées, payées une seule fois, remises à zéro le lendemain, jamais avant la fiche
 local l = E.infos(j).quetes
 assert(#l == 5, "cinq du jour : " .. #l) for a = 1, 5 do for b = a + 1, 5 do assert(l[a].texte ~= l[b].texte, "deux fois la même") end end

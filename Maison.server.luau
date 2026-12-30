@@ -2742,6 +2742,13 @@ do
 	local d = Instance.new("Folder")
 	d.Name = "PortraitsPasChezMoi"
 	Catalogue.charger(CONFIG.Modeles3D, 12)
+	function DEHORS.survivants.tard() -- une tenue vient d'arriver de Roblox : ceux du hall la mettent
+		for joueur, t in tenues do
+			if type(joueur) ~= "table" and t[1] ~= "proprio" and joueur:GetAttribute("EnPartie") ~= true then
+				deshabiller(joueur)
+			end
+		end
+	end
 	DEHORS.survivants.habiller(MODELES, Catalogue)
 	for nom, def in { chasseur = { "proprio", 1 }, bouffon = { "proprio", 1 }, creature = { "proprio", 1 }, raton1 = { "intrus", RATON }, poele = { "proprio", 1, { arme = "poele" } } } do
 		local m = mannequin(def[1], def[2], def[3], nom)
@@ -2914,9 +2921,9 @@ do
 	end
 	local REGLAGES = { musique = "number", effets = "number", secousses = "boolean", details = "boolean", tuto = "boolean", pas = "boolean", bascule = "boolean", champ = "number", clarte = "number", taille = "number", vocal = "string", langue = "string" }
 	local ACTIONS = {
-		article = function(joueur, id)
+		article = function(joueur, id, porter)
 			if type(id) == "string" and libre(joueur) then
-				Economie.article(joueur, id)
+				Economie.article(joueur, id, porter)
 			end
 		end,
 		pack = function(joueur, k)
@@ -3036,7 +3043,7 @@ do
 		end)
 	end
 	local derniere = {}
-	action.OnServerEvent:Connect(function(joueur, quoi, valeur)
+	action.OnServerEvent:Connect(function(joueur, quoi, valeur, suite)
 		if not etat[joueur] then
 			return
 		end
@@ -3061,7 +3068,7 @@ do
 		end
 		derniere[joueur] = os.clock()
 		if ACTIONS[quoi] then
-			ACTIONS[quoi](joueur, valeur)
+			ACTIONS[quoi](joueur, valeur, suite)
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(joueur)

@@ -1,6 +1,6 @@
 # Page Roblox
 
-Textes et images de la version 137, à recopier dans le Creator Hub. Images calculées avec les vrais modèles et les vrais lieux du jeu, mais **hors de Roblox** : dès qu'une partie a été jouée, ajouter de vraies captures.
+Textes et images de la version 138, à recopier dans le Creator Hub. Images calculées avec les vrais modèles et les vrais lieux du jeu, mais **hors de Roblox** : dès qu'une partie a été jouée, ajouter de vraies captures.
 
 ## Nom
 **The Host**, choisi par le créateur le 28 décembre 2026 : l'hôte, celui qui te reçoit. Il vaut pour les trois chasseurs.
@@ -9,64 +9,46 @@ Titre à écrire : `The Host [HORROR]`. Aucun jeu de ce nom dans les premiers r�
 
 ## Description en anglais (langue principale)
 ```
-He loves having guests. They never leave.
+One house. One host. And one of you is about to become the monster.
 
-1 hunter vs up to 4 thieves. Survive until 0:00, steal what you can, and don't let him touch you.
+🕛 Survive until 0:00, steal what you can, and don't let him touch you.
 
-THIEVES
-- Hold out until 0:00: survival pays the most
-- Grab cash, watches and jewel boxes
-- Running is loud. Hide, or dive under his arm
-- Every 30 seconds, he sees where you are. Move.
-- One touch and he has you. You can come back once
-- Find vials: speed, sight, silence, breath
+❗ Play without a guide the first time. Every death teaches you something: the noise you make, where to hide, when to run.
 
-HUNTER
-- One of you turns into the monster, in front of everyone
-- Every 30 seconds, see where the thieves are, through the walls
-- Catch them all before 0:00
+👁️ Every 30 seconds, he sees where you are.
+🚪 Hide... but he can open the doors.
+🏚️ A manor, a castle, the Backrooms: each place has its own hunter.
 
-3 hunters: the Deer, the Jester, the Creature
-3 places, 9 layouts: a manor, a haunted castle, the Backrooms
+⚠️ Loud sounds, jumpscares and flashes. Sensitive to light? Settings > Shakes and flashes > Soft.
+🎧 Headphones recommended.
+👥 1 to 5 players. Alone, the computer fills the team.
 
-Every night, something goes wrong: blackout, fog, a phone that rings...
+👍 Enjoying it? Leave a like and add it to your favorites!
 
-Solo or few players? The computer fills the team.
-1 to 5 players.
-
-My first game, still in testing!
+🛠️ Test version: anything can change, and there are still bugs. Tell us about them!
 
 The Creature: after SCP-096 by Dr Dan, SCP Foundation, CC BY-SA 3.0
 ```
 
 ## Description en français (Localisation → Français)
 ```
-Il adore recevoir. Personne ne repart.
+Une maison. Un hôte. Et l'un de vous va devenir le monstre.
 
-1 chasseur contre 4 voleurs au plus. Tiens jusqu'à 0:00, vole ce que tu peux, et ne le laisse pas te toucher.
+🕛 Tiens jusqu'à 0:00, vole ce que tu peux, et ne le laisse pas te toucher.
 
-VOLEURS
-- Tiens jusqu'à 0:00 : rester en vie rapporte le plus
-- Prends billets, montres et coffrets
-- Courir s'entend. Cache-toi, ou plonge sous son bras
-- Toutes les 30 secondes, il voit où tu es. Bouge.
-- S'il te touche, il t'a. Tu peux revenir une fois
-- Trouve les flacons : vitesse, vision, silence, souffle
+❗ Joue sans guide la première fois. Chaque mort t'apprend quelque chose : le bruit que tu fais, l'endroit où te cacher, le moment de courir.
 
-CHASSEUR
-- L'un de vous devient le monstre, devant tous les autres
-- Toutes les 30 secondes, vois où sont les voleurs, à travers les murs
-- Attrape-les tous avant 0:00
+👁️ Toutes les 30 secondes, il voit où tu es.
+🚪 Cache-toi... mais il peut ouvrir les portes.
+🏚️ Un manoir, un château, les Backrooms : à chaque lieu son chasseur.
 
-3 chasseurs : le Cerf, le Bouffon, la Créature
-3 lieux, 9 architectures : un manoir, un château hanté, les Backrooms
+⚠️ Sons forts, sursauts et flashs. Sensible à la lumière ? Paramètres > Secousses et flashs > Doux.
+🎧 Casque conseillé.
+👥 De 1 à 5 joueurs. Seul, l'ordinateur complète l'équipe.
 
-Chaque nuit, un imprévu : panne, brume, téléphone qui sonne...
+👍 Le jeu te plaît ? Laisse un j'aime, et mets-le en favori !
 
-Seul ou peu nombreux ? L'ordinateur complète l'équipe.
-De 1 à 5 joueurs.
-
-Mon premier jeu, encore en test !
+🛠️ Version de test : tout peut changer, et il reste des bugs. Dis-nous lesquels !
 
 La Créature : d'après SCP-096 de Dr Dan, SCP Foundation, CC BY-SA 3.0
 ```

@@ -590,7 +590,7 @@ end
 local function acheter(a, i, page)
 	return function()
 		attendu = { a.id, i.possede[a.id], i.stock[a.id] or 0 }
-		action:FireServer("article", a.id)
+		action:FireServer("article", a.id, not (a.slot and i.equipe[a.slot] == a.id))
 		local avant = empreinte(i)
 		for _ = 1, 5 do -- dès que le serveur l'a pris en compte, sans attente fixe
 			if ouverte ~= page or empreinte(lire()) ~= avant then
@@ -869,7 +869,7 @@ pages.inventaire = { "Inventaire", function(p)
 		if a.conso then
 			auBas(grande, "En réserve : " .. (i.stock[a.id] or 0) .. " / 3", UI.V.GRIS, function() end)
 		else
-			local _, mot = auBas(grande, porte and "Porté" or "Porter", porte and UI.V.GRIS or UI.V.VERT, acheter(a, i, "inventaire"))
+			local _, mot = auBas(grande, porte and "Enlever" or "Porter", porte and UI.V.GRIS or UI.V.VERT, acheter(a, i, "inventaire"))
 			mot.TextColor3 = porte and P.VERT or P.TEXTE
 		end
 	end

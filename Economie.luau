@@ -217,7 +217,7 @@ return function(o)
 		return false
 	end
 
-	function E.article(joueur, id)
+	function E.article(joueur, id, porter) -- `porter` : ce que le bouton annonçait. Un double-clic ne remet plus en place ce que le premier vient de changer
 		local e, a = etat[joueur], ARTICLES[id]
 		if not (e and a) then
 			return
@@ -244,7 +244,11 @@ return function(o)
 				e.stock[id] = (e.stock[id] or 0) + 1
 			end
 		elseif aLeDroit(e, a) then
-			e.equipe[a.slot], e.attente[a.slot] = e.equipe[a.slot] ~= id and id or nil, nil
+			local mis = e.equipe[a.slot] == id
+			if type(porter) == "boolean" and porter == mis then
+				return
+			end
+			e.equipe[a.slot], e.attente[a.slot] = not mis and id or nil, nil
 			o.rhabiller(joueur)
 		elseif a.passe then
 			E.passe(joueur, a.passe)

@@ -2494,6 +2494,34 @@ local function preparer(p, os, repere, cf)
 	p:SetAttribute("Tete", os == "Head" or nil)
 	p:SetAttribute("Place", repere.CFrame:ToObjectSpace(cf))
 end
+-- Au démarrage, le serveur n'attend les modèles que douze secondes (Catalogue.charger). Celui qui arrive après est posé quand même, et ceux qui sont au hall se rhabillent :
+-- sans ça, un skin lent restait introuvable toute la vie du serveur, et « Porter » ne changeait rien.
+function survivants.attendre(Catalogue, noms, poser)
+	local function la()
+		for _, nom in noms do
+			if nom and not Catalogue.Sculptures[nom] then
+				return false
+			end
+		end
+		return true
+	end
+	if la() then
+		poser()
+		return
+	end
+	task.spawn(function()
+		for _ = 1, 180 do
+			task.wait(1)
+			if la() then
+				poser()
+				survivants.tard()
+				return
+			end
+		end
+		warn("Tenue jamais arrivée : " .. tostring(noms[2] or noms[1]))
+	end)
+end
+function survivants.tard() end -- remplacée par Maison : rhabille ceux qui sont au hall
 -- ReplicatedStorage.Skins : un dossier par skin (Catalogue.SKINS), avec Corps, Accessoires, Shirt et Pants. Catalogue.combiner y prend tout ce qu'il pose.
 function survivants.ranger(repos, Catalogue, matieres)
 	local skins, racine = Instance.new("Folder"), repos.HumanoidRootPart
@@ -2507,21 +2535,25 @@ function survivants.ranger(repos, Catalogue, matieres)
 			habit[q[1]] = (q[2] or 0) > 0 and "rbxassetid://" .. q[2] or ""
 			habit.Parent = dossier
 		end
-		for _, q in type(s.corps) == "string" and Catalogue.Sculptures.survivant and Catalogue.Sculptures[s.corps] or {} do
-			local os, piece = q[1]:match("^(%a+)_(%a+)$")
-			local membre = os and repos:FindFirstChild(os)
-			if membre then
-				local p = q[2]:Clone()
-				p.Name, p.Size = piece, Catalogue.reduire(p.Size)
-				preparer(p, os, membre, racine.CFrame * Catalogue.reduire(q[3]))
-				Catalogue.mater(p)
-				p.Transparency = piece == "Visiere" and 0.68 or 0
-				p.CastShadow = piece ~= "Visiere"
-				if s.teinte then
-					Catalogue.teindre(p, matieres:FindFirstChild(s.teinte))
+		if type(s.corps) == "string" then
+			survivants.attendre(Catalogue, { "survivant", s.corps, s.teinte and "pbr_" .. s.teinte }, function()
+				for _, q in Catalogue.Sculptures[s.corps] do
+					local os, piece = q[1]:match("^(%a+)_(%a+)$")
+					local membre = os and repos:FindFirstChild(os)
+					if membre then
+						local p = q[2]:Clone()
+						p.Name, p.Size = piece, Catalogue.reduire(p.Size)
+						preparer(p, os, membre, racine.CFrame * Catalogue.reduire(q[3]))
+						Catalogue.mater(p)
+						p.Transparency = piece == "Visiere" and 0.68 or 0
+						p.CastShadow = piece ~= "Visiere"
+						if s.teinte then
+							Catalogue.teindre(p, matieres:FindFirstChild(s.teinte))
+						end
+						p.Parent = corps
+					end
 				end
-				p.Parent = corps
-			end
+			end)
 		end
 		if type(s.corps) == "number" and s.corps > 0 then -- un corps entier du créateur : ramené à la taille du nôtre, les pieds au sol, chaque pièce sur le membre dont elle porte le nom
 			local l, bas, haut = {}, Vector3.one * math.huge, Vector3.one * -math.huge
@@ -2580,41 +2612,48 @@ survivants.HAUTEUR = 5.3 -- du sol au sommet du crâne, en studs
 function survivants.habiller(modeles, Catalogue)
 	local matieres = Instance.new("Folder") -- partagées avec les joueurs : la boutique s'en sert aussi
 	matieres.Name = "Matieres"
-	for nom, l in Catalogue.Sculptures do
-		local quoi = nom:match("^pbr_(.+)$")
-		if quoi and l[1] then
-			local p = l[1][2]
-			p.Name, p.Parent = quoi, matieres
-			if not p:FindFirstChildOfClass("SurfaceAppearance") and p.TextureID == "" then
-				warn("Combinaison sans matière : " .. quoi)
-			end
+	for nom, numero in CONFIG.Modeles3D do
+		local quoi = numero > 0 and nom:match("^pbr_(.+)$")
+		if quoi then
+			survivants.attendre(Catalogue, { nom }, function()
+				local l = Catalogue.Sculptures[nom]
+				if l[1] then
+					local p = l[1][2]
+					p.Name, p.Parent = quoi, matieres
+					if not p:FindFirstChildOfClass("SurfaceAppearance") and p.TextureID == "" then
+						warn("Combinaison sans matière : " .. quoi)
+					end
+				end
+			end)
 		end
 	end
 	matieres.Parent = game:GetService("ReplicatedStorage")
 	survivants.ranger(modeles.CorpsBrain, Catalogue, matieres)
-	for _, nom in { "Brain", "Carry", "Sneak", "Chaos" } do
-		local m = modeles["Corps" .. nom]
-		for _, q in Catalogue.Sculptures.survivant or {} do
-			local membre, quoi = q[1]:match("^(%a+)_(%a+)$")
-			membre = membre and m:FindFirstChild(membre)
-			if membre then
-				local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
-				p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
-				local visage = membre.Name == "Head" and not corps and not Catalogue.coupe(quoi)
-				p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
-				p:SetAttribute("Tete", membre.Name == "Head" or nil)
-				p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or visage and "Visage" or quoi)
-				if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
-					p:SetAttribute("Patte", membre.Name)
-					p:SetAttribute("Tour", q[3].Rotation)
+	survivants.attendre(Catalogue, { "survivant" }, function()
+		for _, nom in { "Brain", "Carry", "Sneak", "Chaos" } do
+			local m = modeles["Corps" .. nom]
+			for _, q in Catalogue.Sculptures.survivant do
+				local membre, quoi = q[1]:match("^(%a+)_(%a+)$")
+				membre = membre and m:FindFirstChild(membre)
+				if membre then
+					local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
+					p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
+					local visage = membre.Name == "Head" and not corps and not Catalogue.coupe(quoi)
+					p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
+					p:SetAttribute("Tete", membre.Name == "Head" or nil)
+					p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or visage and "Visage" or quoi)
+					if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
+						p:SetAttribute("Patte", membre.Name)
+						p:SetAttribute("Tour", q[3].Rotation)
+					end
+					w.Part0, w.Part1, w.Parent = membre, p, p
+					p.Parent = m.Details
+					membre.Transparency = 1
 				end
-				w.Part0, w.Part1, w.Parent = membre, p, p
-				p.Parent = m.Details
-				membre.Transparency = 1
 			end
+			Catalogue.combiner(m, Catalogue.COMBINAISONS[nom])
 		end
-		Catalogue.combiner(m, Catalogue.COMBINAISONS[nom])
-	end
+	end)
 end
 
 -- La tête de chacun : celle de son avatar Roblox, avec ses cheveux et ce qu'il porte sur la tête, posée sur la combinaison. Les copains de l'ordinateur gardent la tête sculptée, comme un joueur dont l'avatar n'arrive pas.
