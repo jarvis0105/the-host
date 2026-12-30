@@ -26,7 +26,7 @@ for(const t of document.querySelectorAll('.s')){let s=+t.dataset.m/ratio(t),e=t.
 export const joueur=new Inst("Player");joueur.pr.Name=joueur.pr.DisplayName="Ryaan4980";joueur.pr.UserId=1;joueur.ecrit("Parent",game.GetService("Players"));services.Players.pr.LocalPlayer=joueur;hooks.joueurs=[joueur];
 const add=(c,n,p,v)=>{const x=new Inst(c);x.pr.Name=n;if(v!==undefined)x.pr.Value=v;x.ecrit("Parent",p);return x};
 export const ecran=add("PlayerGui","PlayerGui",joueur);const ls=add("Folder","leaderstats",joueur);add("IntValue","Pièces",ls,1240);add("IntValue","Butin",ls,6100);
-export const canal=add("Folder","PasChezMoi",M.RS);for(const n of["Action","Effet"])add("RemoteEvent",n,canal);add("RemoteFunction","Infos",canal);export const tableau=add("Folder","PartieEnCours",M.RS);add("Folder","PortraitsPasChezMoi",M.RS);
+export const canal=add("Folder","PasChezMoi",M.RS);for(const n of["Action","Effet"])add("RemoteEvent",n,canal);add("RemoteFunction","Infos",canal);for(const n of["CaptureToggleEvent","EscapeSpaceEvent","CaptureStateEvent"])add("RemoteEvent",n,M.RS);export const tableau=add("Folder","PartieEnCours",M.RS);add("Folder","PortraitsPasChezMoi",M.RS);
 services.UserInputService=new Inst("UserInputService");services.UserInputService.pr.PreferredInput=M.G.t.Enum.PreferredInput.KeyboardAndMouse;services.GuiService=new Inst("GuiService");
 export const t=o=>new T(Object.entries(o).map(([k,v])=>[k,v&&v.constructor===Object?t(v):Array.isArray(v)?tab(v.map(e=>e.constructor===Object?t(e):e)):v]));
 const packs=[["Petit sac de pièces",500],["Coffre de pièces",1500],["Montagne de pièces",5000],["Être le cerf"],["Panier du voleur"]].map(([nom,pieces])=>({nom,pieces,effet:pieces?undefined:"Pour la prochaine partie",dispo:false}));

@@ -796,24 +796,109 @@ end
 
 local mire = cadre(nuit, { Name = "Mire", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(5, 5), BackgroundColor3 = BLANC, BackgroundTransparency = 0.35, Visible = false })
 UI.arrondir(mire, 3, 1, UI.P.NOIR)
-function UI.mire() -- où est celui qu'on vise, à portée et sans mur ; rien sinon
+local function viser() -- le corps sous le clic (la souris, ou le milieu de l'écran au doigt), à portée et sans mur ; rien sinon
 	local moi, camera = joueur.Character and joueur.Character:FindFirstChild("HumanoidRootPart"), workspace.CurrentCamera
-	if not moi or joueur:GetAttribute("Role") ~= "proprio" then
+	if not moi or joueur:GetAttribute("IsHunter") ~= true or joueur:GetAttribute("Porte") then
 		return nil
 	end
-	local loin, ou = CONFIG.PorteeFrappe, nil
+	local cibles = {}
 	for _, j in UI.bandits() do
-		local h = j ~= joueur and j:GetAttribute("Role") == "intrus" and not j:GetAttribute("Cache") and j.Character and j.Character:FindFirstChild("HumanoidRootPart")
-		local d = h and (h.Position - moi.Position).Magnitude or math.huge
-		if d < loin and CONFIG.viser(camera.CFrame.Position, camera.CFrame.LookVector, h.Position, 1.9) then
-			local filtre = CONFIG.rayon()
-			filtre.FilterDescendantsInstances, filtre.RespectCanCollide = { joueur.Character, j.Character }, true
-			if not workspace:Raycast(moi.Position, h.Position - moi.Position, filtre) then
-				loin, ou = d, h.Position
-			end
+		local c = j ~= joueur and j:GetAttribute("Role") == "intrus" and not j:GetAttribute("Cache") and j.Character and j.Character:FindFirstChild("Hitbox")
+		if c and (c.Position - moi.Position).Magnitude <= CONFIG.Capture.client then
+			table.insert(cibles, c)
 		end
 	end
-	return ou
+	if #cibles == 0 then
+		return nil
+	end
+	local souris = UserInputService.PreferredInput == Enum.PreferredInput.KeyboardAndMouse and UserInputService:GetMouseLocation() or camera.ViewportSize / 2
+	local rayon, filtre = camera:ViewportPointToRay(souris.X, souris.Y), CONFIG.rayon()
+	filtre.FilterType, filtre.FilterDescendantsInstances, filtre.CollisionGroup = Enum.RaycastFilterType.Include, cibles, "Cible"
+	local touche = workspace:Raycast(rayon.Origin, rayon.Direction * 20, filtre)
+	local corps = touche and touche.Instance.Parent
+	if not corps then
+		return nil
+	end
+	local mur = CONFIG.rayon()
+	mur.FilterDescendantsInstances, mur.RespectCanCollide = { joueur.Character, corps }, true
+	return not workspace:Raycast(rayon.Origin, touche.Position - rayon.Origin, mur) and corps or nil
+end
+local prises = game:GetService("ReplicatedStorage")
+function UI.saisir() -- appelée par Client à chaque clic du chasseur
+	local corps = viser()
+	if corps then
+		prises:WaitForChild("CaptureToggleEvent"):FireServer(corps)
+	end
+end
+
+---------------------------------------------------------------- Tenu par le chasseur : on martèle Espace
+
+do
+	local P = UI.P
+	local ecran = UI.ecran("Prise", 6, true)
+	local echelle = Instance.new("UIScale")
+	echelle.Parent = ecran
+	local f = cadre(ecran, { Classe = "TextButton", Text = "", AutoButtonColor = false, Name = "Prise", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0.82, 0), Size = UDim2.fromOffset(300, 74), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.2, Visible = false })
+	UI.arrondir(f, 14, 1, P.TRAIT)
+	local mot = UI.gauche(UI.texte(f, "", UDim2.fromOffset(190, 22), UDim2.fromOffset(18, 14), 20, P.TEXTE))
+	local compte = UI.texte(f, "", UDim2.fromOffset(74, 22), UDim2.new(1, -92, 0, 14), 20, P.TEXTE)
+	compte.TextXAlignment = Enum.TextXAlignment.Right
+	local plein, creux = UI.jauge(f, UDim2.fromOffset(18, 48), UDim2.new(1, -36, 0, 8), 0, P.CHOIX)
+	creux.BackgroundColor3 = P.CARTE
+	local pris, fin, dernier = false, 0, -1
+	local function sauter(oui) -- cet état-là ne se règle que chez soi
+		local h = joueur.Character and joueur.Character:FindFirstChildOfClass("Humanoid")
+		if h then
+			h:SetStateEnabled(Enum.HumanoidStateType.Jumping, oui)
+		end
+	end
+	local function appuyer()
+		if not pris or joueur:GetAttribute("IsCaptured") ~= true or os.clock() < dernier + CONFIG.Capture.intervalle then
+			return
+		end
+		dernier = os.clock()
+		prises.EscapeSpaceEvent:FireServer()
+		UI.vibrer("GameplayCollision")
+		f.Size = UDim2.fromOffset(306, 76)
+		UI.animer(f, 0.1, { Size = UDim2.fromOffset(300, 74) })
+	end
+	f.Activated:Connect(appuyer)
+	UserInputService.InputBegan:Connect(function(q)
+		if (q.KeyCode == Enum.KeyCode.Space or q.KeyCode == Enum.KeyCode.ButtonA) and not UserInputService:GetFocusedTextBox() then
+			appuyer()
+		end
+	end)
+	prises:WaitForChild("CaptureStateEvent").OnClientEvent:Connect(function(quoi, n, besoin, jusqua)
+		local proie = joueur:GetAttribute("Role") == "intrus"
+		if quoi == "fin" then
+			f.Visible = false
+			if pris then
+				pris = false
+				sauter(true)
+			end
+			return
+		end
+		if quoi == "debut" then
+			local doigt = UserInputService.PreferredInput == Enum.PreferredInput.Touch
+			f.Visible, pris, fin = true, proie, jusqua
+			f.Position, echelle.Scale = UDim2.new(0.5, 0, proie and 0.82 or 0.95, 0), proie and (doigt and 1.25 or 1) or 0.7
+			mot.Text = proie and (doigt and "Tape ici, vite !" or "Espace, vite !") or "" -- le chasseur ne voit que la jauge
+			plein.Size = UDim2.fromScale(0, 1)
+			if proie then
+				sauter(false)
+			end
+		end
+		compte.Text = proie and n .. " / " .. besoin or ""
+		UI.animer(plein, 0.08, { Size = UDim2.fromScale(n / besoin, 1) })
+	end)
+	RunService.Heartbeat:Connect(function() -- les deux dernières secondes : le contour s'allume
+		if f.Visible then
+			f.UIStroke.Color = fin - workspace:GetServerTimeNow() < 2 and P.CHOIX or P.TRAIT
+			if joueur:GetAttribute("EnPartie") ~= true then
+				f.Visible, pris = false, false
+			end
+		end
+	end)
 end
 
 ---------------------------------------------------------------- Bascule et mise à jour
@@ -1097,7 +1182,7 @@ RunService.Heartbeat:Connect(function()
 		end
 	end
 	if mire.Visible then
-		local oui = UI.mire() ~= nil
+		local oui = viser() ~= nil
 		if oui ~= (mire:GetAttribute("Prise") == true) then
 			mire:SetAttribute("Prise", oui)
 			UI.animer(mire, 0.1, { Size = UDim2.fromOffset(oui and 9 or 5, oui and 9 or 5), BackgroundColor3 = oui and UI.P.CHOIX or BLANC, BackgroundTransparency = oui and 0 or 0.35 })

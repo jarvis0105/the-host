@@ -51,7 +51,7 @@ local function panneau(parent, taille, position, ancre) -- un bloc du hall : ard
 end
 local bandeau = panneau(pied, UDim2.fromOffset(242, 72), UDim2.fromOffset(24, 14)) -- tout tient dans le cadre, le portrait compris
 UI.haut(gauche(UI.graver(texte(bandeau, "Être le prochain chasseur", UDim2.fromOffset(160, 18), UDim2.fromOffset(72, 9), 16))))
-UI.image(bandeau, "tete_cerf", UDim2.fromOffset(54, 54), UDim2.fromOffset(37, 36))
+UI.image(bandeau, "tete_cerf", UDim2.fromOffset(50, 50), UDim2.fromOffset(38, 36))
 do
 	local b = bouton(bandeau, tostring(Catalogue.ParId.ticket.prix), UI.V.VERT, UDim2.fromOffset(158, 32), UDim2.fromOffset(72, 31), function()
 		basculerPage("boutique") -- sa grande carte ouvre la boutique : on n'achète rien d'un clic égaré
@@ -129,7 +129,6 @@ local function fermer()
 end
 local fermeture = bouton(fenetre, "", UI.V.ROUGE, UDim2.fromOffset(52, 52), UDim2.new(1, -14, 0, -30), fermer, "croix") -- il dépasse du coin
 fermeture.ZIndex = 6
-local toucheFermer = UI.touche(fermeture, "M", UDim2.new(1, 0, 1, 0))
 local LETTRES = { boutique = "G", inventaire = "I", quetes = "T", raton = "P" }
 fermeture.Modal = true -- en partie, la vue à la première personne tient la souris : une fenêtre ouverte la rend
 local function vider()
@@ -150,7 +149,6 @@ local function ouvrir(nom)
 	fenetre.Size = UDim2.fromOffset(p[4] or 880, 600)
 	plaque.Visible = nom ~= "roue"
 	ombre.BackgroundTransparency = nom == "roue" and 0.14 or 0.28
-	toucheFermer:FindFirstChildOfClass("TextLabel").Text = LETTRES[nom] or "M"
 	choixOnglet = nil
 	hub.DisplayOrder = nom == "admin" and 40 or 5 -- le panneau passe devant tout, même un film
 	majOccupe()
@@ -540,14 +538,13 @@ local function onglets(p, liste, actuel, surChoix)
 	local rang = {}
 	for k, o in liste do
 		local ici = o[1] == actuel
-		local large = 80 + #o[2]:gsub("[\128-\191]", "") * 10
+		local large = 62 + #o[2]:gsub("[\128-\191]", "") * 10
 		local b = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(x, -58), Size = UDim2.fromOffset(large, 46), BackgroundColor3 = P.CARTE, BackgroundTransparency = ici and 0 or 1 })
 		arrondir(b, 8, 0)
 		if o[3] == "piece" or not UI.image(b, o[3], UDim2.fromOffset(32, 32), UDim2.fromOffset(24, 22)) then
 			UI.icone(b, o[3], 27, UDim2.fromOffset(24, 22))
 		end
-		gauche(texte(b, o[2], UDim2.new(1, -74, 0, 26), UDim2.fromOffset(46, 9), 20, ici and P.TEXTE or P.DOUX))
-		UI.touche(b, tostring(k), UDim2.new(1, -16, 0, 22))
+		gauche(texte(b, o[2], UDim2.new(1, -52, 0, 26), UDim2.fromOffset(46, 9), 20, ici and P.TEXTE or P.DOUX))
 		if ici then
 			cadre(b, { Position = UDim2.new(0, 4, 1, -3), Size = UDim2.new(1, -8, 0, 3), BackgroundColor3 = P.CHOIX })
 		end
@@ -561,7 +558,7 @@ local function onglets(p, liste, actuel, surChoix)
 			UI.son(88442833509532, 0.5)
 			surChoix(o[1])
 		end)
-		x += large + 5
+			x += large + 8
 	end
 	choixOnglet = function(n)
 		if rang[n] and rang[n] ~= actuel then
@@ -842,7 +839,6 @@ pages.inventaire = { "Inventaire", function(p)
 		rayonOuvert.boutique = ici
 		ouvrir("boutique")
 	end)
-	UI.touche(plus, "G", UDim2.new(1, 2, 0, 0))
 	local i = demander()
 	if not i then
 		return
@@ -1705,7 +1701,6 @@ local function losanges(f)
 		end
 	end
 end
-local neuf
 local function carteDock(page, mot, lettre, dessin, x, surClic) -- une case de la barre : le dessin, le mot, sa touche au bout
 	local b = cadre(dock, { Classe = "TextButton", Name = "Dock_" .. page, AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(x + 8, 8), Size = UDim2.fromOffset(165, 46), BackgroundColor3 = C.BLANC, BackgroundTransparency = 0.22 })
 	arrondir(b, 12, 1, P.TRAIT)
@@ -1733,11 +1728,7 @@ local function carteDock(page, mot, lettre, dessin, x, surClic) -- une case de l
 	return b
 end
 carteDock("inventaire", "Inventaire", "I", "tete_survivant", 0)
-neuf = cadre(carteDock("boutique", "Boutique", "G", "coffre2", 173, function()
-	neuf.Visible = false
-	basculerPage("boutique")
-end), { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(9, 9), BackgroundColor3 = UI.V.ROUGE, ZIndex = 3 }) -- jusqu'à la première visite
-arrondir(neuf, 5, 0)
+carteDock("boutique", "Boutique", "G", "coffre2", 173)
 carteDock("quetes", "Tâches", "T", "liste", 346)
 carteDock("emotes", "Émotes", "B", "tete_content", 519, function()
 	UI.roue(true)
@@ -1751,7 +1742,7 @@ UI.haut(regarderMot)
 -- En bas à gauche : la vraie chance d'être tiré au sort comme chasseur, calculée par le serveur. Un clic : ton rôle et la difficulté.
 local coin = groupe(Vector2.new(0, 1), UDim2.new(0, 24, 1, -16), UDim2.fromOffset(242, 72), 1.55, UDim2.fromOffset(16, 238))
 panneau(coin, UDim2.fromScale(1, 1), UDim2.new()).ZIndex = 0
-UI.image(coin, "tete_creature", UDim2.fromOffset(54, 54), UDim2.fromOffset(37, 36))
+UI.image(coin, "tete_creature", UDim2.fromOffset(50, 50), UDim2.fromOffset(38, 36))
 local chanceMot = gauche(UI.graver(texte(coin, "", UDim2.fromOffset(160, 27), UDim2.fromOffset(72, 5), 26), 2.5))
 local chanceSous = UI.haut(gauche(UI.graver(texte(coin, "", UDim2.fromOffset(160, 18), UDim2.fromOffset(72, 32), 16))))
 niveauTexte = gauche(texte(coin, "", UDim2.fromOffset(160, 15), UDim2.fromOffset(72, 52), 13, P.DOUX, UI.CORPS))
@@ -1762,22 +1753,22 @@ cadre(coin, { Classe = "TextButton", Name = "Role", Text = "", BackgroundTranspa
 end)
 
 -- Tout en haut, au milieu : où l'on va, et dans combien de temps.
-local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(598, 280), 1.1, UDim2.new(0.5, 0, 0, 0))
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(642, 296), 1.1, UDim2.new(0.5, 0, 0, 0))
 local cadran = cadre(vote, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 20), Size = UDim2.fromOffset(104, 34), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.2 }) -- le temps, dans son badge ; il bat sur place
 arrondir(cadran, 14, 1, P.TRAIT)
 local voteTemps = UI.graver(texte(cadran, "", UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 3), 26), 1.2)
 local cadranMot = texte(vote, "Départ", UDim2.fromOffset(120, 14), UDim2.new(0.5, -60, 0, 39), 14, P.DOUX, UI.CORPS)
-local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 262), 17)))
+local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 280), 17)))
 local pouls = Instance.new("UIScale")
 pouls.Parent = cadran
 
 -- Trois lieux sur une ligne, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
 local lieux = {}
 for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/photos_lieux.py), son nom dessous, ses voix dans le coin
-	local place = UDim2.fromOffset((k - 1) * 204, 59)
-	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(190, 200), Position = place, BackgroundColor3 = P.CARTE, BackgroundTransparency = 0.22 })
+	local place = UDim2.fromOffset((k - 1) * 218, 59)
+	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(206, 216), Position = place, BackgroundColor3 = P.CARTE, BackgroundTransparency = 0.22 })
 	arrondir(b, 14, 1, P.TRAIT)
-	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(176, 154), BackgroundColor3 = CIEL[d[1]][2], Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
+	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(192, 170), BackgroundColor3 = CIEL[d[1]][2], Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
 	arrondir(vue, 12, 0)
 	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 27), UDim2.new(0, 6, 1, -36), 22)))
 	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -13, 0, 13), Size = UDim2.fromOffset(58, 24), BackgroundColor3 = UI.V.VERT, Visible = false, ZIndex = 3 })
@@ -1796,20 +1787,20 @@ for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/ph
 	end
 	lieux[d[1]] = { b, nom, mot, cachet }
 end
-local reprise = cadre(vote, { Size = UDim2.fromOffset(598, 110), BackgroundTransparency = 1, Visible = false })
-local repriseTemps = UI.graver(texte(reprise, "", UDim2.fromOffset(598, 54), UDim2.fromOffset(0, 0), 50), 3)
-UI.haut(UI.graver(texte(reprise, "Partie en cours", UDim2.fromOffset(598, 20), UDim2.fromOffset(0, 56), 17)))
-local repriseMot = UI.graver(texte(reprise, "", UDim2.fromOffset(598, 20), UDim2.fromOffset(0, 80), 17))
+local reprise = cadre(vote, { Size = UDim2.fromOffset(642, 110), BackgroundTransparency = 1, Visible = false })
+local repriseTemps = UI.graver(texte(reprise, "", UDim2.fromOffset(642, 54), UDim2.fromOffset(0, 0), 50), 3)
+UI.haut(UI.graver(texte(reprise, "Partie en cours", UDim2.fromOffset(642, 20), UDim2.fromOffset(0, 56), 17)))
+local repriseMot = UI.graver(texte(reprise, "", UDim2.fromOffset(642, 20), UDim2.fromOffset(0, 80), 17))
 repriseMot.TextColor3 = P.ROUGE
 
 -- À droite, sous la bourse : une rangée d'icônes dans un seul cadre ; leur mot vient quand on passe dessus.
-local cote = groupe(Vector2.new(1, 0), UDim2.new(1, -24, 0, 76), UDim2.fromOffset(300, 74), 1.55, UDim2.new(1, -16, 0, 84)) -- tout ce qui est secondaire est ici, nulle part ailleurs
-panneau(cote, UDim2.fromOffset(300, 46), UDim2.new())
-local coteMot = UI.graver(texte(cote, "", UDim2.fromOffset(300, 17), UDim2.fromOffset(0, 51), 15))
+local cote = groupe(Vector2.new(1, 0), UDim2.new(1, -24, 0, 76), UDim2.fromOffset(280, 74), 1.55, UDim2.new(1, -16, 0, 84)) -- tout ce qui est secondaire est ici, nulle part ailleurs
+panneau(cote, UDim2.fromOffset(280, 46), UDim2.new())
+local coteMot = UI.graver(texte(cote, "", UDim2.fromOffset(280, 17), UDim2.fromOffset(0, 51), 15))
 coteMot.TextXAlignment = Enum.TextXAlignment.Right
 local function outil(k, mot, dessin, surClic, couleur)
 	couleur = couleur or UI.V.GRIS
-	local b = UI.relief(cadre(cote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(34, 32), Position = UDim2.fromOffset(10 + (k - 1) * 41, 7) }), couleur, 8)
+	local b = UI.relief(cadre(cote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(34, 32), Position = UDim2.fromOffset(9 + (k - 1) * 38, 7) }), couleur, 8)
 	if dessin then
 		icone(b, dessin, 20, UDim2.new(0.5, 0, 0.5, -1), nil, C.BLANC, couleur)
 	end

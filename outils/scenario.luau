@@ -1007,7 +1007,8 @@ do
 			if manche.intrus[A] == "actif" then
 				teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -3)))
 				if os.clock() < manche.reveil then assert(D.Character.Humanoid.WalkSpeed > 5, "il marche déjà, sans pouvoir prendre") end
-				frapper(D, -Vector3.zAxis) -- il clique dessus sans arrêt : rien avant son départ
+				manche.clicA = 0 Partie.cliquer(D, A.Character) -- il clique dessus sans arrêt : rien avant son départ
+				if manche.captif then manche.captif.fin = 0 end
 			elseif not pris then
 				pris = os.clock() - manche.reveil
 			elseif os.clock() > depart + 0.5 then -- son cri vient au vrai départ : l'attendre
@@ -1162,6 +1163,8 @@ do
 			Partie.plonger(A) assert(etat[A].endurance == CONFIG.Plongeon.mini - 1, "à bout de souffle : non")
 			etat[A].invulnerable = 0
 		elseif n == 9 then
+			assert(manche.captif and manche.captif.j == A and A:GetAttribute("IsCaptured") and manche.proprio.Character.Humanoid.WalkSpeed == 0, "l'ordinateur prend au contact, et serre")
+			manche.captif.fin = 0 Partie.tic()
 			assert(manche.intrus[A] == "choix", "touche : pris, " .. tostring(manche.intrus[A]))
 			assert(table.find(effets, "attrape") and not table.find(effets, "aterre") and not table.find(effets, "touche"), "le jumpscare, et lui seul")
 			coups = 1
@@ -1173,7 +1176,7 @@ do
 	assert(coups == 1, "partie 16 allee au bout")
 	effetClient.FireClient = avant
 end
-do -- un joueur chasseur : toucher ne suffit pas, il faut cliquer sur la proie
+do -- un joueur chasseur : il clique, il porte, elle se débat
 	local r, mz = maisonNeuve()
 	local n, etape = 0, 0
 	etat[A].vie, etat[A].invulnerable = 2, 0
@@ -1181,23 +1184,46 @@ do -- un joueur chasseur : toucher ne suffit pas, il faut cliquer sur la proie
 		n += 1
 		if not manche or manche.finie then return end
 		manche.contrat = {}
+		local h, humain, C = racine(A), A.Character.Humanoid, CONFIG.Capture
+		local function clic(loin, qui) manche.clicA, manche.sonne, manche.occupe, etat[A].invulnerable = 0, 0, 0, 0 teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -loin))) Partie.cliquer(D, qui or A.Character) end
 		if n == 3 then
-			manche.reveil, manche.sonne = os.clock() + 99, 0
-			teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -5)))
-			frapper(D, -Vector3.zAxis) avancer(CONFIG.ElanFrappe + 0.05)
-			assert(manche.intrus[A] == "actif", "avant son départ, un clic ne prend pas")
-			manche.reveil, etat[A].invulnerable = 0, 0
+			manche.reveil = os.clock() + 99
+			clic(5) assert(not manche.captif, "avant son départ, un clic ne prend pas")
+			manche.reveil = 0
 			teleporter(A, CFrame.new(V(0, 4, -3)))
 		elseif n == 6 then
-			assert(manche.intrus[A] == "actif", "toucher sans cliquer ne prend pas")
-			local function clic(dir) manche.prochaineFrappe = 0 teleporter(D, CFrame.new(V(0, 4, 0))) teleporter(A, CFrame.new(V(0, 4, -5))) frapper(D, dir) avancer(CONFIG.ElanFrappe + 0.05) end
-			clic(V(0.7, 0, -0.7)) assert(manche.intrus[A] == "actif", "cliquer à côté ne prend pas")
-			clic(-Vector3.zAxis) assert(manche.intrus[A] == "choix", "cliquer dessus prend : " .. manche.intrus[A])
+			assert(manche.intrus[A] == "actif" and not manche.captif, "toucher sans cliquer ne prend pas")
+			assert(D:GetAttribute("IsHunter") == true and A:GetAttribute("IsHunter") == nil and A.Character:FindFirstChild("Hitbox") and not D.Character:FindFirstChild("Hitbox"), "rôles et silhouette")
+			clic(13) assert(not manche.captif, "trop loin")
+			clic(5, B.Character) assert(not manche.captif, "quelqu'un d'autre") clic(5, "triche")
+			manche.clicA = 0 Partie.cliquer(A, D.Character) Partie.cliquer(B, A.Character)
+			local saut, bras = humain.JumpHeight, A.Character:FindFirstChild("Head")
+			local touchait = {} for _, p in A.Character:GetDescendants() do if p:IsA("BasePart") then touchait[p] = p.CanCollide end end
+			if manche.captif then Partie.clearCapture(manche, "parti") end
+			clic(5) local c = manche.captif
+			assert(c and c.j == A and A:GetAttribute("IsCaptured") == true and D:GetAttribute("Porte") == true, "cliquer dessus prend")
+			assert(humain.PlatformStand == true and humain.WalkSpeed == 0 and humain.JumpHeight == 0 and h.Massless == true and h.Anchored == false and c.lien.Part0 == racine(D) and c.lien.Part1 == h, "soudée au chasseur, sans poids")
+			for p in touchait do assert(p.CanCollide == false, "elle n'accroche rien : " .. p.Name) end
+			assert(D.Character.Humanoid.WalkSpeed > 5, "il marche en la portant")
+			assert(c.besoin == C.appuis, "huit appuis la première fois")
+			Partie.debattre(B) assert(c.appuis == 0, "un autre ne se débat pas à sa place")
+			Partie.debattre(A) Partie.debattre(A) assert(c.appuis == 1, "deux appuis collés n'en font qu'un")
+			for _ = 2, C.appuis do assert(manche.captif, "pas encore") avancer(0.06) Partie.debattre(A) end
+			assert(not manche.captif and manche.intrus[A] == "actif" and A:GetAttribute("IsCaptured") == nil and D:GetAttribute("Porte") == nil, "libre")
+			assert(humain.PlatformStand == false and humain.JumpHeight == saut and h.Massless == false and not h:FindFirstChild("Prise"), "tout est rendu")
+			for p, oui in touchait do assert(p.CanCollide == oui, "contacts rendus : " .. p.Name) end
+			assert(etat[A].invulnerable > os.clock() and manche.sonne > os.clock(), "le temps de filer")
+			manche.clicA = 0 Partie.cliquer(D, A.Character) assert(not manche.captif, "pas reprise aussitôt")
+			clic(5) assert(manche.captif.besoin == C.appuis + C.plus, "la fois d'après, plus dur")
+			manche.sonne = os.clock() + 1 Partie.tic() assert(not manche.captif and manche.intrus[A] == "actif", "un vase sur la tête du chasseur la libère")
+			clic(5) manche.captif.fin = os.clock() - 0.01 Partie.tic()
+			assert(not manche.captif and manche.intrus[A] == "choix", "trop tard : prise, " .. manche.intrus[A])
 			etape = 1
 			manche.finie, manche.perdue = true, true
 		end
 	end)
-	jouerManche({ A, D }, r, mz)
+	chasse(D)
+	jouerManche({ A, B, D }, r, mz)
 	assert(etape == 1, "partie 16, joueur chasseur, allée au bout")
 end
 print("16. toucher, c'est prendre : bon")
