@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "131", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "132", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -546,8 +546,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
-	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 138835427559864, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	tenue_voyou = 0, tenue_operateur = 0, tenue_feu = 0, tenue_peste = 0, tenue_rodeur = 0, pbr_feu_bleu = 0, pbr_noir = 138802039223114, pbr_mousse = 132546498876397, pbr_bordeaux = 94019861311094, pbr_nuit = 75823364100940, pbr_ocre = 121283289304382, pbr_os = 126835279351983, pbr_cuir = 105864567319667, pbr_cendre = 72964343910551, pbr_sarcelle = 95485232320809, pbr_brun = 137050867351241,
+	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 74679787126727, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
+	tenue_voyou = 96047067757032, tenue_operateur = 94543841076217, tenue_feu = 82027056388424, tenue_peste = 130064719724420, tenue_rodeur = 106016438282660, pbr_feu_bleu = 95753916371185, pbr_noir = 129631058141416, pbr_mousse = 82694385136316, pbr_bordeaux = 75733810269331, pbr_nuit = 91704846329343, pbr_ocre = 81440771286008, pbr_os = 109216626200962, pbr_cuir = 96554920419228, pbr_cendre = 130839644442812, pbr_sarcelle = 74763192667694, pbr_brun = 100429257661194,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.

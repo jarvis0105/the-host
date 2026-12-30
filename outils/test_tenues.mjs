@@ -22,12 +22,6 @@ for(const[e,instants,bas,haut]of[["encourager",[.3,1.1],-.3,.7],["groove",[.3,.8
  dire(Math.min(...H)>bas&&Math.max(...H)<haut&&H.every(Number.isFinite),`${e} : pieds entre ${Math.min(...H).toFixed(2)} et ${Math.max(...H).toFixed(2)}`);
  vit(11);for(let k=0;k<14;k++)tic();dire(monde("Effet").length===0,"au premier pas, "+e+" s'arrête");vit(0);for(let k=0;k<20;k++)tic()}
 fs.writeFileSync("ecrans/S_mimes.json",JSON.stringify(mimes));
-// Compagnons : on court en ligne droite, puis on s'arrête.
-const courir=(n,v)=>{vit(v);for(let i=0;i<n;i++){const q=hr.pr.CFrame;hr.pr.CFrame=new M.CF(q.p.add(new M.V(0,0,-v*.03)),q.r);for(const d of c.desc())if(d.pr.CFrame)d.pr.CFrame=new M.CF(d.pr.CFrame.p.add(new M.V(0,0,-v*.03)),d.pr.CFrame.r);tic()}};
-M.workspace.pr.CurrentCamera.pr.CFrame=new M.CF(hr.pr.CFrame.p);const betes=()=>M.workspace.ch.filter(x=>x.pr.Name==="Compagnon");
-for(const a of["rat","raton","herisson","tortue","canard","renardeau","chat","crapaud","aspirateur","chouette","souris","poubelle","fantome","faon"]){g.joueur.SetAttribute("Compagnon","compagnon_"+a);for(let i=0;i<30;i++)tic();const b=betes();M.workspace.pr.CurrentCamera.pr.CFrame=new M.CF(hr.pr.CFrame.p);dire(b.length===1,"compagnon "+a);
- const libres=b[0].ch.filter(p=>p.pr.Anchored===false).length;courir(40,20);M.workspace.pr.CurrentCamera.pr.CFrame=new M.CF(hr.pr.CFrame.p);const maitres=b[0].ch.filter(p=>p.pr.Anchored!==false);const ec=Math.max(...maitres.map(p=>Math.hypot(p.pr.CFrame.p.X-hr.pr.CFrame.p.X,p.pr.CFrame.p.Z-hr.pr.CFrame.p.Z)));
- dire(maitres.length<=7&&ec<10,`${a} : ${maitres.length} pièces à déplacer, ${libres} soudées, à ${ec.toFixed(1)} studs en pleine course`);
- g.joueur.SetAttribute("Cache",true);tic();dire(betes().length===0,"caché, "+a+" disparaît");g.joueur.SetAttribute("Cache",undefined);vit(0);for(let i=0;i<10;i++)tic();dire(betes().length===1,a+" revient")}
-g.joueur.SetAttribute("Compagnon",undefined);tic();dire(betes().length===0,"plus de compagnon");
+// Plus de compagnon, même pour qui en avait équipé un (version 132).
+g.joueur.SetAttribute("Compagnon","compagnon_chat");for(let i=0;i<30;i++)tic();dire(!M.workspace.ch.some(x=>x.pr.Name==="Compagnon"),"aucun compagnon au hall");
 fin();
