@@ -4,7 +4,7 @@
 import sys,os,math,json,bpy,numpy as np
 import survivant as S
 from survivant import *
-PLANCHE=None;MM=os.path.join(ICI,'..','..','modeles','monstres');X=lambda P:np.abs(P[...,0]);Y=lambda P:P[...,1];ZZ=lambda P:P[...,2]
+MM=os.path.join(ICI,'..','..','modeles','monstres');X=lambda P:np.abs(P[...,0]);Y=lambda P:P[...,1];ZZ=lambda P:P[...,2]
 sym=lambda P:np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)
 def T(nom,zone,f,lo,hi,pas,cible,det=(),seul=False):
     S.tailler(nom,zone,f,lo,hi,pas,cible,det);S.SUBS[-1]['seul']=seul;n=len(S.SUBS[-1]['t'])
@@ -203,7 +203,7 @@ def faire(nom):
         d=np.full(P.shape[:-1],9.);Q=np.stack([np.abs(P[...,0]),P[...,1],P[...,2]],-1)
         for q in S.SUBS:d=np.minimum(d,q['f'](Q if q['nom'].startswith('Right') else P))
         return d
-    S.tout=tout;S.SKINS=VAR;S.GROS_TETE=1.35;vide();L=objets();cartes,couleurs,_,sauve=None,None,None,None
+    S.tout=tout;S.SKINS=VAR;S.GROS_TETE=1.75;vide();L=objets();cartes,couleurs,_,sauve=None,None,None,None
     cartes,couleurs,_,sauve=S.peindre(L);Q=assembler(L);D='/tmp/tenue_'+nom;os.makedirs(D,exist_ok=True)
     for k,im in cartes.items():sauve(im,os.path.join(D,'Survivant_%s.png'%k))
     for k,im in couleurs.items():sauve(im,os.path.join(D,'Survivant_%s_ColorMap.png'%k))
@@ -215,14 +215,14 @@ def faire(nom):
         vide();J=[];m=matiere(var,D)
         if k==0:
             for n,q in Q.items():maillage(n,*q,m);a,b=q[0].min(0),q[0].max(0);J.append(dict(n=n,t=(b-a).tolist(),c=((a+b)/2).tolist(),tri=len(q[1])))
-            reperes(J);sortir(os.path.join(MM,'tenue_'+nom),J);vide();J=[]
-        if k or nom=='base':bpy.ops.mesh.primitive_cube_add(size=.2);o=bpy.context.object;o.name=o.data.name='Matiere';o.data.materials.append(m);J.append(dict(n='Matiere',t=[.2]*3,c=[0,0,0],tri=12));reperes(J);sortir(os.path.join(MM,'pbr_'+var),J)
+            reperes(J);sortir(os.path.join(MM,'tenue_'+nom),J)
+        else:bpy.ops.mesh.primitive_cube_add(size=.2);o=bpy.context.object;o.name=o.data.name='Matiere';o.data.materials.append(m);J.append(dict(n='Matiere',t=[.2]*3,c=[0,0,0],tri=12));reperes(J);sortir(os.path.join(MM,'pbr_'+var),J)
 def planche(f):
     import mathutils
-    vide();O=PLANCHE or [('peste','peste'),('rodeur','rodeur'),('feu','feu'),('feu','feu_bleu'),('operateur','operateur'),('voyou','voyou')];Z0=np.load('/tmp/survivant_q.npz');dos=float(os.environ.get('TOUR',0));TX=os.path.join(ICI,'..','..','modeles','survivant','textures');seuls=os.environ.get('SKINS');O=[o for o in O if not seuls or o[1] in seuls.split()]
+    vide();O=[('peste','peste'),('rodeur','rodeur'),('feu','feu'),('feu','feu_bleu'),('operateur','operateur'),('voyou','voyou')];Z0=np.load('/tmp/survivant_q.npz');dos=float(os.environ.get('TOUR',0));TX=os.path.join(ICI,'..','..','modeles','survivant','textures');seuls=os.environ.get('SKINS');O=[o for o in O if not seuls or o[1] in seuls.split()]
     for k,(t,var) in enumerate(O):
-        e=bpy.data.objects.new('e',None);bpy.context.scene.collection.objects.link(e);e.location=((len(O)/2-.5-k)*float(os.environ.get("PAS",2.15)),0,0);e.rotation_euler=(0,0,math.radians(dos))
-        for src,m in((Z0,matiere('noir',TX) if Z0.files else None),(np.load('/tmp/tenue_%s.npz'%t),matiere(var,'/tmp/tenue_'+t))):
+        e=bpy.data.objects.new('e',None);bpy.context.scene.collection.objects.link(e);e.location=((len(O)/2-.5-k)*2.15,0,0);e.rotation_euler=(0,0,math.radians(dos))
+        for src,m in((Z0,matiere('noir',TX)),(np.load('/tmp/tenue_%s.npz'%t),matiere(var,'/tmp/tenue_'+t))):
             G={}
             for q in src.files:a,b=q.split('|');G.setdefault(a,{})[int(b)]=src[q]
             for n,q in G.items():
@@ -235,7 +235,7 @@ def planche(f):
     for p,en,c,t in(((-5,7,5),760,(1,.9,.76),3),((6,4,2),360,(.68,.8,1),3),((0,-6,5),420,(.75,.85,1),2)):l=bpy.data.lights.new('l','AREA');l.energy,l.color,l.size=en,c,t;o=bpy.data.objects.new('l',l);o.location=p;Sc.collection.objects.link(o);o.rotation_euler=(mathutils.Vector((0,0,0))-o.location).to_track_quat('-Z','Y').to_euler()
     c=bpy.data.cameras.new('c');o=bpy.data.objects.new('c',c);Sc.collection.objects.link(o);Sc.camera=o;g=os.environ.get('GROS')
     if g:o.location=(0,float(os.environ.get('LOIN',11)),float(g));c.lens=float(os.environ.get('LENS',50));vi=(0,0,float(g))
-    else:o.location=(0,float(os.environ.get("LOIN",16)),.5);c.lens=float(os.environ.get("LENS",41));vi=(0,0,-.32)
+    else:o.location=(0,16,.5);c.lens=41;vi=(0,0,-.32)
     o.rotation_euler=(mathutils.Vector(vi)-o.location).to_track_quat('-Z','Y').to_euler();Sc.render.filepath=os.path.abspath(f);bpy.ops.render.render(write_still=True)
 if __name__=='__main__':
     if os.environ.get('APERCU'):planche(os.environ['APERCU'])

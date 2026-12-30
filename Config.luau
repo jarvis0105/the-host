@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "134", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "135", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -549,8 +549,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
-	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 130446002826609, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
-	tenue_voyou = 74970307525531, tenue_operateur = 130760393720379, tenue_feu = 103986573231091, tenue_peste = 128163609134338, tenue_rodeur = 119894903923751, pbr_feu_bleu = 88282580413507, pbr_rouille = 133133660369612, pbr_noir = 95062210426526, pbr_mousse = 110025769167963, pbr_bordeaux = 129413263087709, pbr_nuit = 116469219622463, pbr_ocre = 70867445526398, pbr_os = 109782263242611, pbr_cuir = 99898041877285, pbr_cendre = 102040233006971, pbr_sarcelle = 117267257707867, pbr_brun = 118430284511029,
+	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 74679787126727, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
+	tenue_voyou = 96047067757032, tenue_operateur = 94543841076217, tenue_feu = 91669652977948, tenue_peste = 130064719724420, tenue_rodeur = 106016438282660, pbr_feu_bleu = 75793608256730, pbr_rouille = 0, pbr_noir = 129631058141416, pbr_mousse = 82694385136316, pbr_bordeaux = 75733810269331, pbr_nuit = 91704846329343, pbr_ocre = 81440771286008, pbr_os = 109216626200962, pbr_cuir = 96554920419228, pbr_cendre = 130839644442812, pbr_sarcelle = 74763192667694, pbr_brun = 100429257661194,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -964,7 +964,7 @@ end
 -- Le pas. On décide où le pied se pose et combien de temps il y reste, puis on calcule la jambe : le pied ne patine jamais. (Avant, les angles étaient des sinus, et le pied glissait à 70 % de la vitesse.)
 -- `haut` : hauteur du bassin debout ; `leve` : hauteur du pied en l'air ; `pointe` : le talon qui se décolle ; `rebond` ; `foulee` : longueur du pas ; `retard` : à quelle vitesse suivent buste, tête, épaules, coudes, poignets.
 CONFIG.Pas = {
-	raton = { haut = 0.99, leve = 0.22, pointe = 44, rebond = 0.04, foulee = 1.12, sol = 0.95, roulis = 6, retard = { 16, 13, 14, 11, 12 } },
+	raton = { haut = 0.99, leve = 0.22, pointe = 44, rebond = 0.04, foulee = 1.12, sol = 0.9, roulis = 4, retard = { 16, 13, 14, 11, 12 } },
 	cerf = { haut = 0.97, leve = 0.3, pointe = 34, rebond = 0.035, foulee = 1, retard = { 9, 6.5, 7, 5, 6 } },
 	bouffon = { haut = 0.97, leve = 0.36, pointe = 52, rebond = 0.075, foulee = 0.94, retard = { 11, 5, 6, 4, 4.5 } },
 	creature = { haut = 0.95, leve = 0.26, pointe = 40, rebond = 0.03, foulee = 1, retard = { 10, 7, 8, 7, 7 } }, -- `pattes = true` : elle poursuit à quatre pattes
@@ -1165,14 +1165,14 @@ do
 			local pousse = doux(leve - 0.16, leve + 0.1) * (1 - haut) -- les mains reviennent sous les épaules
 			local souffle = math.sin(t * 15) * 1.5 * sol * (1 - haut)
 			return {
-				Root = CFrame.new(0, (-0.1 * (1 - sol) - 1.6 * sol + 0.16 * choc + 0.3 * pousse) * plat - 0.5 * genou * (1 - plat), 0) * A(-84 * plat - 4 * choc),
+				Root = CFrame.new(0, (-0.4 * (1 - sol) - 2.2 * sol + 0.16 * choc + 0.3 * pousse) * plat - 0.5 * genou * (1 - plat), 0) * A(-84 * plat - 4 * choc),
 				Waist = A((10 + souffle) * plat - 26 * pousse + 8 * choc, 0, 0), Neck = A(44 * plat - 10 * choc, 16 * sol * plat, 0),
 				LeftShoulder = A((168 - 26 * sol - 56 * pousse) * plat, 0, -10 - 22 * sol * plat), RightShoulder = A((174 - 14 * sol - 66 * pousse) * plat, 0, 10 + 16 * sol * plat),
 				LeftElbow = A((8 + 34 * sol + 58 * pousse) * plat), RightElbow = A((4 + 18 * sol + 76 * pousse) * plat),
 				LeftHip = A((-12 + 8 * sol) * plat + 86 * genou, 0, -8 * plat), RightHip = A((10 - 8 * sol) * plat + 18 * genou, 0, 10 * plat),
 				LeftKnee = A((-14 - 10 * choc) * plat - 96 * genou), RightKnee = A((-34 + 22 * sol) * plat - 62 * genou), LeftAnkle = A(-44 * plat), RightAnkle = A(-40 * plat),
 			}
-		end, nil, true },
+		end },
 	}
 end
 -- À l'arrêt, chaque chasseur a ses manies. Une à la fois, jamais dans le même ordre, et tout cesse dès qu'il voit quelqu'un. `k` : 0 à 1, la manie s'installe puis passe ; `x` : secondes depuis son début. Rend de combien il s'accroupit.
@@ -2294,7 +2294,7 @@ Il ne soigne plus personne|He stopped healing people
 Rôdeur de minuit|Midnight prowler
 Une cape, deux fentes, et rien d'autre|A cape, two slits, nothing else
 Homme de main|Hired thug
-Doudoune, bandeau, et l'air méchant|Puffer, bandana, and a mean look
+Doudoune, cagoule, étui vide. Il a tout oublié sauf l'air méchant.|Puffer, balaclava, empty holster. He forgot everything but the scowl.
 Opérateur|Operator
 Il avait un plan. Il avait.|He had a plan. Had.
 Pompier de nuit|Night firefighter
@@ -2841,20 +2841,20 @@ Chasseurs|Hunters
 {x} s'en va|{x} left
 {x} est prêt|{x} is ready
 Un copain|A buddy
-Vert sapin|Fir green
+Vert mousse|Moss green
 Orange rouille|Rust orange
 On te voit de loin. Lui aussi.|You can be seen from afar. By him too.
 On ne te voit pas venir. Lui, si.|You won't be seen coming. Except by it.
-La couleur de la terre, en avance|The colour of soil, ahead of time
+Du vrai cuir, tanné par quelqu'un d'autre|Real leather, tanned by someone else
 Les bois, moins le cerf|The woods, minus the deer
 Bordeaux|Burgundy
 Les taches ne se voient pas dessus|Stains don't show on it
 Bleu nuit|Midnight blue
 Blanc sale|Dirty white
 Il a été blanc, un jour|It was white once
-Jaune hazmat|Hazmat yellow
-Étanche à tout, sauf à lui|Proof against everything but him
-Brun sombre|Dark brown
+Ocre|Ochre
+Un ciré de pêcheur, sans la mer|A fisherman's coat, without the sea
+Cuir sombre|Dark leather
 Cadeau|Gift
 Top voleurs|Top thieves
 Butin : ${n}, dont ${m} à toi|Loot: ${n}, ${m} of it yours

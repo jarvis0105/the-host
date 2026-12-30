@@ -326,7 +326,7 @@ function EFFETS.enfiler()
 		local p, vrai = m[1][1], vrais[m[2] .. m[3]]
 		if vrai then
 			p.Color, p.TextureID = vrai.Color, vrai.TextureID
-			m[1][3] = 0 -- la vraie pièce peut être cachée, sous une tenue
+			m[1][3] = vrai:GetAttribute("Main") or vrai:GetAttribute("Avant") or vrai.Transparency
 			local vieille, neuve = p:FindFirstChildOfClass("SurfaceAppearance"), vrai:FindFirstChildOfClass("SurfaceAppearance")
 			if vieille then
 				vieille:Destroy()
@@ -1136,7 +1136,7 @@ local function demarche(c, cerf, t)
 		else -- les bras pendent, écartés par l'épaisseur des manches ; en courant, les coudes se plient et les poings pompent le long du corps, l'un devant, l'autre derrière
 			local frisson = peur > 0.05 and math.noise(t * 17, sens * 3) * 9 * peur or 0
 			local va = -s * sens * (20 * pas + 26 * course)
-			p[nom .. "Shoulder"] = A(va - 4 * course + souffle * 2 + peur * 30 * (1 - course) + frisson, 0, -(9 + 3 * pas) * sens)
+			p[nom .. "Shoulder"] = A(va - 4 * course + souffle * 2 + peur * 30 * (1 - course) + frisson, 0, -(5 + 3 * pas) * sens)
 			p[nom .. "Elbow"] = A(12 + 10 * pas + 44 * course + math.max(va, 0) * 0.5 + peur * 40 * (1 - course) - frisson)
 		end
 	end

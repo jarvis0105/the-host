@@ -2406,23 +2406,23 @@ end
 ---------------------------------------------------------------- Scènes de fin : la tanière des ratons et le salon du chasseur, loin sous la carte
 
 
----------------------------------------------------------------- Les voleurs : un seul corps pour tous, le survivant (outils/sculpture/epais.py)
+---------------------------------------------------------------- Les voleurs : un seul corps pour tous, le survivant (outils/sculpture/survivant.py)
 
 -- Des boîtes aux noms de Roblox (R15), tenues par des AnimationConstraint que le script client fait bouger ; la sculpture se pose dessus, une pièce par zone.
 local survivants = {}
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
-local AGRANDI = Vector3.new(1.24, 0.95, 1.18) -- comme AG dans epais.py : trapu, plus large et plus court, depuis les pieds
+local AGRANDI = 1.1 -- comme AG dans survivant.py : tout grandit depuis les pieds
 local function placer(p, cote)
-	return CFrame.new(p.X * AGRANDI.X * cote, (p.Y + 3) * AGRANDI.Y - 3, p.Z * AGRANDI.Z)
+	return CFrame.new(p.X * AGRANDI * cote, (p.Y + 3) * AGRANDI - 3, p.Z * AGRANDI)
 end
 local SURVIVANT = { -- membre = { centre, taille, zone sans la sculpture } ; le côté droit
-	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(1, 0.6, 0.76), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(1.06, 1.46, 0.8), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.7, 0.86, 0.74), "Veste" },
-	UpperArm = { Vector3.new(0.65, 0.32, 0.03), Vector3.new(0.38, 0.86, 0.38), "Veste" }, LowerArm = { Vector3.new(0.71, -0.32, 0.01), Vector3.new(0.36, 0.66, 0.36), "Veste" }, Hand = { Vector3.new(0.735, -0.9, -0.04), Vector3.new(0.26, 0.6, 0.4), "Gant" },
+	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(0.86, 0.5, 0.58), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(0.9, 1.46, 0.58), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.62, 0.86, 0.66), "Peau" },
+	UpperArm = { Vector3.new(0.575, 0.32, 0.03), Vector3.new(0.27, 0.86, 0.27), "Veste" }, LowerArm = { Vector3.new(0.635, -0.32, 0.01), Vector3.new(0.23, 0.66, 0.23), "Veste" }, Hand = { Vector3.new(0.66, -0.9, -0.04), Vector3.new(0.2, 0.6, 0.36), "Gant" },
 	UpperLeg = { Vector3.new(0.24, -1.26, 0), Vector3.new(0.4, 0.98, 0.42), "Pantalon" }, LowerLeg = { Vector3.new(0.265, -2.16, 0.02), Vector3.new(0.32, 0.94, 0.34), "Pantalon" }, Foot = { Vector3.new(0.275, -2.84, -0.14), Vector3.new(0.28, 0.32, 0.6), "Botte" },
 }
 local LIENS = { -- { de, vers, nom, point } : les plis de la sculpture
 	{ "HumanoidRootPart", "LowerTorso", "Root", Vector3.new(0, -0.74, 0) }, { "LowerTorso", "UpperTorso", "Waist", Vector3.new(0, -0.52, 0) }, { "UpperTorso", "Head", "Neck", Vector3.new(0, 1.04, 0) },
-	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.62, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.69, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.735, -0.62, -0.03) },
+	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.545, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.615, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.66, -0.62, -0.03) },
 	{ "LowerTorso", "UpperLeg", "Hip", Vector3.new(0.22, -0.8, 0) }, { "UpperLeg", "LowerLeg", "Knee", Vector3.new(0.255, -1.72, -0.02) }, { "LowerLeg", "Foot", "Ankle", Vector3.new(0.275, -2.62, 0.05) },
 }
 -- Quatre corps : celui des joueurs (Brain), et trois teintes jamais vendues pour les copains de l'ordinateur et les habitants du hall.
@@ -2436,7 +2436,7 @@ function survivants.batir(modeles)
 			p:SetAttribute("Zone", d[3])
 			p.Parent = m
 		end
-		part("HumanoidRootPart", { Vector3.new(0, -3 + 3 / AGRANDI.Y, 0), Vector3.new(2, 2, 1) / AGRANDI }, 1)
+		part("HumanoidRootPart", { Vector3.new(0, -3 + 3 / AGRANDI, 0), Vector3.new(2, 2, 1) / AGRANDI }, 1)
 		for n, d in SURVIVANT do
 			if d[1].X == 0 then
 				part(n, d, 1)
@@ -2467,6 +2467,115 @@ function survivants.batir(modeles)
 		m.Parent = modeles
 	end
 end
+-- Un modèle du compte, par son numéro : seulement ses pièces visibles. Jamais ses scripts, ni rien de ce qu'ils pourraient cacher.
+local function apporter(numero)
+	local ok, modele = pcall(function()
+		return game:GetService("InsertService"):LoadAsset(numero)
+	end)
+	local l = {}
+	for _, p in ok and modele:GetDescendants() or {} do
+		if p:IsA("BasePart") and p.Transparency < 1 and p.Name:sub(1, 3) ~= "Rep" then
+			table.insert(l, p)
+		end
+	end
+	if #l == 0 then
+		warn("Skins : le modèle " .. numero .. " ne se charge pas" .. (ok and " (aucune pièce visible)" or " : " .. tostring(modele)))
+	end
+	return l
+end
+local function preparer(p, os, repere, cf)
+	for _, x in p:GetChildren() do
+		if not x:IsA("SurfaceAppearance") then
+			x:Destroy()
+		end
+	end
+	p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless, p.CFrame = false, false, false, false, true, cf
+	p:SetAttribute("Os", os)
+	p:SetAttribute("Tete", os == "Head" or nil)
+	p:SetAttribute("Place", repere.CFrame:ToObjectSpace(cf))
+end
+-- ReplicatedStorage.Skins : un dossier par skin (Catalogue.SKINS), avec Corps, Accessoires, Shirt et Pants. Catalogue.combiner y prend tout ce qu'il pose.
+function survivants.ranger(repos, Catalogue, matieres)
+	local skins, racine = Instance.new("Folder"), repos.HumanoidRootPart
+	skins.Name = "Skins"
+	for nom, s in Catalogue.SKINS do
+		local dossier, corps, plus = Instance.new("Folder"), Instance.new("Folder"), Instance.new("Folder")
+		dossier.Name, corps.Name, plus.Name = nom, "Corps", "Accessoires"
+		corps.Parent, plus.Parent = dossier, dossier
+		for classe, q in { Shirt = { "ShirtTemplate", s.chemise }, Pants = { "PantsTemplate", s.pantalon } } do
+			local habit = Instance.new(classe)
+			habit[q[1]] = (q[2] or 0) > 0 and "rbxassetid://" .. q[2] or ""
+			habit.Parent = dossier
+		end
+		for _, q in type(s.corps) == "string" and Catalogue.Sculptures.survivant and Catalogue.Sculptures[s.corps] or {} do
+			local os, piece = q[1]:match("^(%a+)_(%a+)$")
+			local membre = os and repos:FindFirstChild(os)
+			if membre then
+				local p = q[2]:Clone()
+				p.Name, p.Size = piece, Catalogue.reduire(p.Size)
+				preparer(p, os, membre, racine.CFrame * Catalogue.reduire(q[3]))
+				Catalogue.mater(p)
+				p.Transparency = piece == "Visiere" and 0.68 or 0
+				p.CastShadow = piece ~= "Visiere"
+				if s.teinte then
+					Catalogue.teindre(p, matieres:FindFirstChild(s.teinte))
+				end
+				p.Parent = corps
+			end
+		end
+		if type(s.corps) == "number" and s.corps > 0 then -- un corps entier du créateur : ramené à la taille du nôtre, les pieds au sol, chaque pièce sur le membre dont elle porte le nom
+			local l, bas, haut = {}, Vector3.one * math.huge, Vector3.one * -math.huge
+			for _, p in apporter(s.corps) do
+				local os = p.Name:match("^(%a+)")
+				if os and repos:FindFirstChild(os) then
+					local c, t = p.CFrame, p.Size / 2
+					local large = Vector3.new(math.abs(c.RightVector.X) * t.X + math.abs(c.UpVector.X) * t.Y + math.abs(c.LookVector.X) * t.Z, math.abs(c.RightVector.Y) * t.X + math.abs(c.UpVector.Y) * t.Y + math.abs(c.LookVector.Y) * t.Z, math.abs(c.RightVector.Z) * t.X + math.abs(c.UpVector.Z) * t.Y + math.abs(c.LookVector.Z) * t.Z)
+					bas, haut = bas:Min(c.Position - large), haut:Max(c.Position + large)
+					table.insert(l, { p, os })
+				end
+			end
+			if #l > 0 then
+				local k = survivants.HAUTEUR / (haut.Y - bas.Y)
+				local sol = Vector3.new((bas.X + haut.X) / 2, bas.Y, (bas.Z + haut.Z) / 2)
+				for _, q in l do
+					local p, os = q[1], q[2]
+					local cf = racine.CFrame * (CFrame.new((p.Position - sol) * k - Vector3.new(0, 3, 0)) * p.CFrame.Rotation)
+					CONFIG.aplatir(p, nom .. "_")
+					p.Size *= k
+					preparer(p, os, repos[os], cf)
+					p.Name = p.Name:match("_(%a+)$") or "Corps"
+					Catalogue.mater(p, p:GetAttribute("Sorte"))
+					p.Parent = corps
+				end
+			end
+		end
+		for n, a in s.accessoires or {} do
+			local membre, l = repos:FindFirstChild(a.os or "Head"), (a.id or 0) > 0 and apporter(a.id) or {}
+			local premier, tour, k = l[1], a.tour or Vector3.zero, a.taille or 1
+			local origine = premier and premier.CFrame
+			local place = membre and membre.CFrame * (a.place or CFrame.identity) * CFrame.Angles(math.rad(tour.X), math.rad(tour.Y), math.rad(tour.Z))
+			for m, p in membre and l or {} do
+				local ecart = origine:ToObjectSpace(p.CFrame)
+				CONFIG.aplatir(p, nom .. n .. "_" .. m .. "_")
+				p.Size *= k
+				preparer(p, membre.Name, membre, place * (CFrame.new(ecart.Position * k) * ecart.Rotation))
+				p.Name = "Accessoire" .. n
+				Catalogue.mater(p, a.sorte)
+				p.Parent = plus
+			end
+			for _, vieux in premier and a.remplace and string.split(a.remplace, " ") or {} do -- seulement si le nouveau est vraiment arrivé
+				for _, p in corps:GetChildren() do
+					if p.Name == vieux then
+						p:Destroy()
+					end
+				end
+			end
+		end
+		dossier.Parent = skins
+	end
+	skins.Parent = matieres.Parent
+end
+survivants.HAUTEUR = 5.3 -- du sol au sommet du crâne, en studs
 -- Pose la sculpture quand elle est arrivée (Catalogue.charger), puis donne à chacun sa teinte. Sans elle, les boîtes restent.
 function survivants.habiller(modeles, Catalogue)
 	local matieres = Instance.new("Folder") -- partagées avec les joueurs : la boutique s'en sert aussi
@@ -2482,28 +2591,7 @@ function survivants.habiller(modeles, Catalogue)
 		end
 	end
 	matieres.Parent = game:GetService("ReplicatedStorage")
-	-- Les tenues qui ont leur propre corps : un dossier par tenue, une pièce par membre et par accessoire (chapeau, bec, casque, cape, étui…), avec sa place sur l'os qui la porte. Posées par Catalogue.combiner.
-	local tenues, repos = Instance.new("Folder"), modeles.CorpsBrain
-	tenues.Name = "Tenues"
-	for nom, l in Catalogue.Sculptures.survivant and Catalogue.Sculptures or {} do
-		local quoi = nom:match("^tenue_(.+)$")
-		local dossier = quoi and Instance.new("Folder")
-		for _, q in quoi and l or {} do
-			local os, piece = q[1]:match("^(%a+)_(%a+)$")
-			local membre, p = os and repos:FindFirstChild(os), q[2]
-			if membre then
-				p.Name, p.Size, p.Color, p.Material = piece, Catalogue.reduire(p.Size), Color3.new(1, 1, 1), Enum.Material.Fabric
-				p:SetAttribute("Os", os)
-				p:SetAttribute("Tete", os == "Head" or nil)
-				p:SetAttribute("Place", membre.CFrame:ToObjectSpace(repos.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])))
-				p.Parent = dossier
-			end
-		end
-		if dossier then
-			dossier.Name, dossier.Parent = quoi, tenues
-		end
-	end
-	tenues.Parent = matieres.Parent
+	survivants.ranger(modeles.CorpsBrain, Catalogue, matieres)
 	for _, nom in { "Brain", "Carry", "Sneak", "Chaos" } do
 		local m = modeles["Corps" .. nom]
 		for _, q in Catalogue.Sculptures.survivant or {} do
@@ -2512,8 +2600,10 @@ function survivants.habiller(modeles, Catalogue)
 			if membre then
 				local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
 				p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
+				local visage = membre.Name == "Head" and not corps and not Catalogue.coupe(quoi)
+				p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
 				p:SetAttribute("Tete", membre.Name == "Head" or nil)
-				p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or quoi)
+				p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or visage and "Visage" or quoi)
 				if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
 					p:SetAttribute("Patte", membre.Name)
 					p:SetAttribute("Tour", q[3].Rotation)

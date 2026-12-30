@@ -1387,21 +1387,21 @@ C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires",
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 -- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
 C.Articles = {
-	{ id = "combi_mousse", onglet = "skins", nom = "Vert sapin", prix = 150, slot = "combinaison", couleur = rgb(44, 68, 50), tons = { "mousse", rgb(44, 68, 50) }, effet = "Les bois, moins le cerf" },
-	{ id = "combi_rouille", onglet = "skins", nom = "Orange rouille", prix = 200, slot = "combinaison", couleur = rgb(128, 64, 34), tons = { "rouille", rgb(128, 64, 34) }, effet = "On te voit de loin. Lui aussi." },
-	{ id = "combi_bordeaux", onglet = "skins", nom = "Bordeaux", prix = 250, slot = "combinaison", couleur = rgb(98, 42, 40), tons = { "bordeaux", rgb(98, 42, 40) }, effet = "Les taches ne se voient pas dessus" },
-	{ id = "combi_nuit", onglet = "skins", nom = "Bleu nuit", prix = 450, slot = "combinaison", couleur = rgb(46, 58, 84), tons = { "nuit", rgb(46, 58, 84) }, effet = "On ne te voit pas venir. Lui, si." },
-	{ id = "combi_ocre", onglet = "skins", nom = "Jaune hazmat", prix = 450, slot = "combinaison", couleur = rgb(148, 118, 46), tons = { "ocre", rgb(148, 118, 46) }, effet = "Étanche à tout, sauf à lui" },
-	{ id = "combi_os", onglet = "skins", nom = "Blanc sale", prix = 600, slot = "combinaison", couleur = rgb(160, 155, 142), tons = { "os", rgb(160, 155, 142) }, effet = "Il a été blanc, un jour" },
-	{ id = "combi_cuir", onglet = "skins", nom = "Brun sombre", prix = 800, slot = "combinaison", couleur = rgb(74, 56, 44), tons = { "cuir", rgb(74, 56, 44) }, effet = "La couleur de la terre, en avance" },
-	-- Six tenues à leur propre corps : le même bloc épais, une idée chacune.
-	{ id = "combi_voyou", onglet = "skins", nom = "Homme de main", prix = 900, slot = "combinaison", couleur = rgb(44, 46, 51), tons = { "noir", rgb(44, 46, 51), "voyou" }, effet = "Doudoune, bandeau, et l'air méchant" },
-	{ id = "combi_operateur", onglet = "skins", nom = "Opérateur", prix = 1000, slot = "combinaison", couleur = rgb(104, 94, 72), tons = { "brun", rgb(104, 94, 72), "operateur" }, effet = "Il avait un plan. Il avait." },
-	{ id = "combi_feu", onglet = "skins", nom = "Pompier", prix = 900, slot = "combinaison", couleur = rgb(96, 40, 38), tons = { "bordeaux", rgb(96, 40, 38), "feu" }, effet = "Il est entré éteindre la cheminée" },
-	{ id = "combi_feu_bleu", onglet = "skins", nom = "Pompier de nuit", prix = 1100, slot = "combinaison", couleur = rgb(44, 54, 78), tons = { "nuit", rgb(44, 54, 78), "feu", "feu_bleu" }, effet = "La deuxième équipe. La première n'est pas revenue." },
-	{ id = "combi_peste", onglet = "skins", nom = "Docteur de la peste", prix = 1200, slot = "combinaison", couleur = rgb(40, 38, 38), tons = { "noir", rgb(40, 38, 38), "peste" }, effet = "Il ne soigne plus personne" },
-	{ id = "combi_rodeur", onglet = "skins", nom = "Rôdeur de minuit", prix = 1500, slot = "combinaison", couleur = rgb(62, 68, 78), tons = { "noir", rgb(62, 68, 78), "rodeur" }, effet = "Une cape, deux fentes, et rien d'autre" },
-	{ id = "combi_sarcelle", onglet = "skins", nom = "Sarcelle", groupe = true, slot = "combinaison", couleur = rgb(56, 86, 84), tons = { "sarcelle", rgb(56, 86, 84) }, effet = "Pour les membres du groupe", reserve = true },
+	{ id = "combi_mousse", onglet = "skins", nom = "Vert mousse", prix = 150, slot = "combinaison", couleur = rgb(80, 84, 68), tons = { "mousse", rgb(80, 84, 68), "Laine" }, effet = "Les bois, moins le cerf" },
+	{ id = "combi_rouille", onglet = "skins", nom = "Orange rouille", prix = 200, slot = "combinaison", couleur = rgb(112, 62, 38), tons = { "rouille", rgb(112, 62, 38), "Cuir" }, effet = "On te voit de loin. Lui aussi." },
+	{ id = "combi_bordeaux", onglet = "skins", nom = "Bordeaux", prix = 250, slot = "combinaison", couleur = rgb(78, 50, 50), tons = { "bordeaux", rgb(78, 50, 50), "Cuir" }, effet = "Les taches ne se voient pas dessus" },
+	{ id = "combi_nuit", onglet = "skins", nom = "Bleu nuit", prix = 450, slot = "combinaison", couleur = rgb(60, 68, 82), tons = { "nuit", rgb(60, 68, 82), "Long" }, effet = "On ne te voit pas venir. Lui, si." },
+	{ id = "combi_ocre", onglet = "skins", nom = "Ocre", prix = 450, slot = "combinaison", couleur = rgb(130, 112, 80), tons = { "ocre", rgb(130, 112, 80), "Long" }, effet = "Un ciré de pêcheur, sans la mer" },
+	{ id = "combi_os", onglet = "skins", nom = "Blanc sale", prix = 600, slot = "combinaison", couleur = rgb(156, 151, 139), tons = { "os", rgb(156, 151, 139), "Laine" }, effet = "Il a été blanc, un jour" },
+	{ id = "combi_cuir", onglet = "skins", nom = "Cuir sombre", prix = 800, slot = "combinaison", couleur = rgb(70, 55, 46), tons = { "cuir", rgb(70, 55, 46), "Cuir" }, effet = "Du vrai cuir, tanné par quelqu'un d'autre" },
+	-- Six skins à leur propre corps, un dossier chacun dans ReplicatedStorage.Skins : C.SKINS, plus bas.
+	{ id = "combi_voyou", onglet = "skins", nom = "Homme de main", prix = 900, slot = "combinaison", couleur = rgb(44, 40, 40), tons = { "noir", rgb(44, 40, 40), "Laine", "Voyou" }, effet = "Doudoune, cagoule, étui vide. Il a tout oublié sauf l'air méchant." },
+	{ id = "combi_operateur", onglet = "skins", nom = "Opérateur", prix = 1000, slot = "combinaison", couleur = rgb(74, 70, 60), tons = { "mousse", rgb(74, 70, 60), "Long", "Operateur" }, effet = "Il avait un plan. Il avait." },
+	{ id = "combi_feu", onglet = "skins", nom = "Pompier", prix = 900, slot = "combinaison", couleur = rgb(78, 40, 40), tons = { "bordeaux", rgb(78, 40, 40), "Long", "PompierRouge" }, effet = "Il est entré éteindre la cheminée" },
+	{ id = "combi_feu_bleu", onglet = "skins", nom = "Pompier de nuit", prix = 1100, slot = "combinaison", couleur = rgb(46, 52, 64), tons = { "nuit", rgb(46, 52, 64), "Long", "PompierBleu" }, effet = "La deuxième équipe. La première n'est pas revenue." },
+	{ id = "combi_peste", onglet = "skins", nom = "Docteur de la peste", prix = 1200, slot = "combinaison", couleur = rgb(40, 37, 36), tons = { "cuir", rgb(40, 37, 36), "Cuir", "DocteurPeste" }, effet = "Il ne soigne plus personne" },
+	{ id = "combi_rodeur", onglet = "skins", nom = "Rôdeur de minuit", prix = 1500, slot = "combinaison", couleur = rgb(42, 45, 52), tons = { "noir", rgb(42, 45, 52), "Cuir", "Furtif" }, effet = "Une cape, deux fentes, et rien d'autre" },
+	{ id = "combi_sarcelle", onglet = "skins", nom = "Sarcelle", groupe = true, slot = "combinaison", couleur = rgb(72, 84, 83), tons = { "sarcelle", rgb(72, 84, 83), "Cuir" }, effet = "Pour les membres du groupe", reserve = true },
 	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(40, 40, 78), costume = minuit, clair = 0.3, ventre = rgb(150, 158, 204), nuit = rgb(18, 18, 34), effet = "Une mèche d'argent et le col relevé" },
 	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), costume = miel, clair = 0.3, ventre = rgb(255, 226, 150), nuit = rgb(82, 46, 20), effet = "L'abeille est comprise dans le prix" },
 	{ id = "pelage_rose", onglet = "skins", nom = "Raton bonbon", prix = 100, slot = "pelage", couleur = rgb(240, 124, 178), costume = bonbon, clair = 0.3, ventre = rgb(255, 226, 238), nuit = rgb(150, 40, 92), effet = "Rayé jusqu'au bout de la queue" },
@@ -1628,10 +1628,38 @@ function C.doux(p)
 	p:Destroy()
 	return q
 end
--- La combinaison du survivant (outils/sculpture/epais.py) : un corps épais d'un seul bloc, capuche et visière noire ; une matière par couleur (modeles/monstres/pbr_*.glb).
--- { matière, couleur, tenue à son propre corps, matière de cette tenue } ; la couleur sert seule tant que la matière n'est pas chargée.
-C.COMBINAISONS = { Brain = { "noir", rgb(58, 61, 67) }, Carry = { "brun", rgb(112, 92, 66) }, Sneak = { "cendre", rgb(106, 108, 110) }, Chaos = { "sarcelle", rgb(56, 86, 84) } }
-local FIXES = { Gant = rgb(38, 37, 36), Botte = rgb(38, 35, 33), Ecran = rgb(13, 14, 16), Fond = rgb(9, 9, 10), Respirateur = rgb(29, 30, 32) }
+-- La combinaison du survivant : le même corps pour tous, une matière par skin (couleur, relief, brillance ; modeles/monstres/pbr_*.glb), et une paire de poignets.
+-- { matière, couleur, poignets (Laine, Cuir ou Long) } ; la couleur sert seule tant que la matière n'est pas chargée.
+C.COMBINAISONS = { Brain = { "noir", rgb(54, 57, 64), "Laine" }, Carry = { "brun", rgb(106, 93, 75), "Long" }, Sneak = { "cendre", rgb(104, 106, 108), "Laine" }, Chaos = { "sarcelle", rgb(72, 84, 83), "Cuir" } }
+local CUIRS = { Masque = rgb(40, 40, 42), Casque = rgb(47, 42, 42), Bec = rgb(66, 55, 45), Chapeau = rgb(34, 32, 32), Cagoule = rgb(36, 38, 43), Cape = rgb(30, 32, 37), Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Peau = rgb(178, 134, 106), Visage = rgb(52, 30, 28) }
+-- Les pièces du corps commun qui ne sont ni un membre, ni un visage.
+local COUPES = { Capuchon = true, Masque = true, Harnache = true, Pochette = true }
+function C.coupe(nom)
+	return COUPES[nom]
+end
+-- Les six skins. Tout ce qu'il faut pour en changer les modèles est ici ; le serveur en fait un dossier dans ReplicatedStorage.Skins (survivants.ranger, Hub).
+--   corps : un nom de Modeles3D (Config), ou le numéro d'un modèle Roblox dont chaque MeshPart porte le nom d'un membre R15 (Head, UpperTorso, LeftUpperArm…), debout, bras le long du corps.
+--   teinte : une autre image pour le même corps (dossier Matieres).
+--   accessoires : { id = numéro, os = "Head", place = CFrame.new(0, 0.4, 0), tour = Vector3 en degrés, taille = 1, sorte = "cuir", remplace = "Chapeau Bec" (les pièces du corps à enlever) }
+--   chemise, pantalon : rangés dans le dossier, mais nos corps n'ont pas de Humanoid, et Roblox ne dessine Shirt et Pants que là-dessus : préférer une texture sur le modèle.
+C.SKINS = {
+	DocteurPeste = { corps = "tenue_peste", chemise = 0, pantalon = 0, accessoires = {} },
+	Furtif = { corps = "tenue_rodeur", chemise = 0, pantalon = 0, accessoires = {} },
+	PompierRouge = { corps = "tenue_feu", chemise = 0, pantalon = 0, accessoires = {} },
+	PompierBleu = { corps = "tenue_feu", teinte = "feu_bleu", chemise = 0, pantalon = 0, accessoires = {} },
+	Operateur = { corps = "tenue_operateur", chemise = 0, pantalon = 0, accessoires = {} },
+	Voyou = { corps = "tenue_voyou", chemise = 0, pantalon = 0, accessoires = {} },
+}
+-- La sorte d'une pièce, d'après son nom si rien n'est dit, donne sa matière : jamais de reflet. La rugosité exacte (0,85 à 0,95 pour la toile, 0,4 à 0,6 pour le cuir et le métal) se met dans la SurfaceAppearance avant l'envoi : Roblox interdit à un script d'y toucher.
+local SORTES = { tissu = M.Fabric, cuir = M.Leather, metal = M.Metal, caoutchouc = M.Rubber, os = M.Limestone, plastique = M.SmoothPlastic }
+local NOMS = { Chapeau = "cuir", Holster = "cuir", Ceinture = "cuir", Etui = "cuir", Casque = "plastique", Respirateur = "caoutchouc", Bec = "os", Visiere = "plastique" }
+function C.mater(p, sorte)
+	p.Material, p.Reflectance, p.Color = SORTES[sorte or NOMS[p.Name] or "tissu"] or M.Fabric, 0, Color3.new(1, 1, 1)
+	local peau = p:FindFirstChildOfClass("SurfaceAppearance")
+	if peau then
+		peau.EmissiveStrength = 0
+	end
+end
 local function matiere(p, source) -- l'image de couleur tout de suite ; le relief (une toile mate, un cuir usé) quand le client a pu le charger
 	local avant = p:FindFirstChildOfClass("SurfaceAppearance")
 	if avant then
@@ -1649,11 +1677,16 @@ local function matiere(p, source) -- l'image de couleur tout de suite ; le relie
 		peau:Clone().Parent = p
 	end
 end
--- Sans tenue : le corps commun. Avec : le sien (ReplicatedStorage.Tenues) ; la matière du premier mot habille alors ses mains à l'écran.
+-- t = { matière, couleur, poignets, skin }. Sans skin : le corps commun. Avec : ce que contient son dossier (ReplicatedStorage.Skins), par-dessus lequel il ne reste que les yeux ;
+-- la matière du premier mot habille alors ses mains à l'écran.
+C.teindre = matiere
 function C.combiner(corps, t)
 	local RS = game:GetService("ReplicatedStorage")
-	local matieres, tenues, details = RS:FindFirstChild("Matieres"), RS:FindFirstChild("Tenues"), corps:FindFirstChild("Details")
-	local source, tenue, cache = matieres and matieres:FindFirstChild(t[1]), t[3] and details and tenues and tenues:FindFirstChild(t[3]), false
+	local matieres, skins, details = RS:FindFirstChild("Matieres"), RS:FindFirstChild("Skins"), corps:FindFirstChild("Details")
+	local source, tenue, cache = matieres and matieres:FindFirstChild(t[1]), t[4] and details and skins and skins:FindFirstChild(t[4]), false
+	if tenue and #tenue.Corps:GetChildren() == 0 then
+		tenue = nil -- son modèle n'est pas arrivé : le corps commun, plutôt que rien
+	end
 	for _, p in details and details:GetChildren() or {} do
 		if p:GetAttribute("Tenue") then
 			p:Destroy() -- celle d'avant
@@ -1662,28 +1695,36 @@ function C.combiner(corps, t)
 	for _, p in corps:GetDescendants() do
 		local zone = p:IsA("BasePart") and p:GetAttribute("Zone")
 		if zone then
-			p.Color, p.Material = FIXES[zone] or t[2], M.Fabric
+			p.Color, p.Material = CUIRS[zone] or t[2], M.Fabric
 			if p:IsA("MeshPart") then
 				matiere(p, source)
 				cache = cache or p:GetAttribute("Avant") ~= nil
-				if p:GetAttribute("Avant") then -- il est caché en ce moment : on change ce qui reviendra
-					p:SetAttribute("Avant", tenue and 1 or 0)
-				else
-					p.Transparency = tenue and 1 or 0
+				if zone ~= "Visage" then
+					local montre = zone ~= "Torche"
+					if zone == "Laine" or zone == "Long" or zone == "Cuir" then
+						montre = zone == t[3]
+					end
+					p:SetAttribute("Main", p:GetAttribute("Patte") and (montre and 0 or 1) or nil) -- pour la vue à la première personne, qui garde le gant commun
+					montre = montre and (not tenue or zone == "Peau")
+					if p:GetAttribute("Avant") then -- il est caché en ce moment : on change ce qui reviendra
+						p:SetAttribute("Avant", montre and 0 or 1)
+					else
+						p.Transparency = montre and 0 or 1
+					end
 				end
 			end
 		end
 	end
-	local teinte = t[4] and matieres and matieres:FindFirstChild(t[4])
-	for _, q in tenue and tenue:GetChildren() or {} do
+	local pieces = tenue and tenue.Corps:GetChildren() or {}
+	for _, q in tenue and tenue.Accessoires:GetChildren() or {} do
+		table.insert(pieces, q)
+	end
+	for _, q in pieces do
 		local membre = corps:FindFirstChild(q:GetAttribute("Os"))
 		if membre then
 			local p, w = q:Clone(), Instance.new("WeldConstraint")
 			p.CFrame = membre.CFrame * q:GetAttribute("Place")
-			p:SetAttribute("Tenue", t[3])
-			if teinte then
-				matiere(p, teinte)
-			end
+			p:SetAttribute("Tenue", t[4])
 			if cache then
 				p:SetAttribute("Avant", p.Transparency)
 				p.Transparency = 1
