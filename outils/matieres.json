@@ -23,13 +23,16 @@
  "sejour_brique_couleur": "97201461157759",
  "sejour_brique_relief": "120652603969898",
  "sejour_brique_rugosite": "134038233909383",
- "sejour_mur_relief": "128420123018314",
- "sejour_mur_rugosite": "105991654183213",
+ "sejour_mur_relief": "125982170693831",
+ "sejour_mur_rugosite": "101085124024431",
  "sejour_sol_couleur": "125472437147877",
  "sejour_sol_relief": "79089461156814",
  "sejour_sol_rugosite": "118294186051456",
  "bureaux_haut_rugosite": "95534945923427",
- "sejour_mur_couleur": "140050337435932",
+ "sejour_mur_couleur": "128273220728940",
  "bureaux_mur_relief": "84348265055136",
- "bureaux_mur_rugosite": "77371021955214"
+ "bureaux_mur_rugosite": "77371021955214",
+ "sejour_tapis_couleur": "126582930183873",
+ "sejour_tapis_relief": "127062633465325",
+ "sejour_tapis_rugosite": "78941216646818"
 }
