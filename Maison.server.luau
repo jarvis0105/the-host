@@ -1443,10 +1443,10 @@ local function cave(maison, rng, mz)
 	dalleTrouee(dossier, -9, 9, -75, -mz - 0.5, -0.95, 2.2, rgb(104, 98, 106), M.Cobblestone, "Terrasse", { -3, 3, -71, -58 })
 	volee(dossier, -3, 3, -53, -71, y, 0.15, 14, rgb(112, 104, 104), M.Slate)
 	-- À chaque croisement, une flèche peinte : on ne se perd plus.
-	for _, f in { { V(-3.4, y + 6, -30), 90, "JARDIN  >" }, { V(3.4, y + 6, -36), -90, "<  JARDIN" }, { V(0, y + 9.7, -5.4), 0, "JARDIN" }, { V(-10.2, y + 9.7, -5.4), 0, "MAISON" }, { V(18, y + 9.7, -5.4), 0, "JARDIN" } } do
+	for _, f in { { V(-3.4, y + 6, -30), 90, "SORTIE  >" }, { V(3.4, y + 6, -36), -90, "<  SORTIE" }, { V(0, y + 9.7, -5.4), 0, "SORTIE" }, { V(-10.2, y + 9.7, -5.4), 0, "ENTRÉE" }, { V(18, y + 9.7, -5.4), 0, "SORTIE" } } do
 		local p = panneau(dossier, V(4.4, 1.3, 0.2), f[1], rgb(196, 164, 84), f[3], 60)
 		p.TextColor3 = rgb(40, 28, 20)
-		p.Parent.Parent.Orientation = V(0, f[2], 2)
+		p.Parent.Parent.Orientation = V(0, f[2], 0)
 	end
 	for z = -46, -12, 10 do -- étais
 		for _, s in { -1, 1 } do
@@ -3298,7 +3298,7 @@ function DEHORS.trancher(joueur, debout)
 end
 local function reprendre(joueur)
 	local m, h = manche, racine(joueur)
-	m.intrus[joueur], etat[joueur].choixA, etat[joueur].tempsMort = "choix", os.clock() + 3.5, nil -- pas debout avant : un client pressé ne saute pas sa capture
+	m.intrus[joueur], etat[joueur].choixA, etat[joueur].tempsMort = "choix", os.clock() + 2.2, nil -- pas debout avant : un client pressé ne saute pas sa capture
 	m.pause, m.pauseDe = math.max(m.pause, os.clock() + CONFIG.DureeCapture + CONFIG.Adieu + 0.3), joueur
 	if h then
 		h.Anchored = true

@@ -1,11 +1,11 @@
-// Joue chaque jumpscare (UI.PEURS) sur les vrais corps sculptés, saisis en pleine action : de face, visage dans l'écran, pieds au sol, durée tenue, et tout rendu ensuite (caméra, lumière, écrans).
-// IMAGES=1 : écrit cinq instants de la version complète par chasseur (peur_<chasseur>_<n>.json), à rendre avec peur.sh.
+// Joue chaque jumpscare (UI.jumpscare : le saut, puis la gueule) sur les vrais corps sculptés, saisis en pleine action : de face, visage dans l'écran, pieds au sol, durée tenue, et tout rendu ensuite (caméra, lumière, écrans).
+// IMAGES=1 : écrit cinq instants par chasseur (peur_<chasseur>_<n>.json), à rendre avec peur.sh.
 process.env.SCULPTURES="1";const fs=(await import("fs")).default,M=await import("./monde.mjs");const{assembler}=await import("./acteurs.mjs");
 let s=fs.readFileSync(M.D+"Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));M.modeles();const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);await import("./gui.mjs");
 let T=100;M.G.t.os.clock=()=>T;M.G.t.task.wait=d=>{T+=Math.max(d||.016,.016);return d};M.G.t.task.delay=()=>{};
 const fautes=new Set();let ici,t0,noir,mini,vus=0;const dot=(a,b)=>a.X*b.X+a.Y*b.Y+a.Z*b.Z,Y0=1800;
 const cam=M.workspace.pr.CurrentCamera||new M.Inst("Camera");M.workspace.pr.CurrentCamera=cam;cam.pr.CameraType="avant";cam.pr.FieldOfView=70;cam.pr.CFrame=new M.CF(new M.V(5,6,7));
-const IMG=process.env.IMAGES==="1"?"complet":process.env.IMAGES||"-",INSTANTS=IMG==="ombre"?[.6,1.5,2.1,2.6,3.0]:[.7,1.45,1.75,2.3,3.35];let rang=0;
+const IMG=process.env.IMAGES==="1"?"complet":process.env.IMAGES||"-",INSTANTS=IMG==="ombre"?[.6,1.5,2.1,2.6,3.0]:[.08,.3,.46,.85,1.15];let rang=0;
 const yeuxDe=m=>m.desc().filter(x=>x.pr.Name==="Eyes"&&x.pr.CFrame).map(x=>x.pr.CFrame.p);
 // Un instant, pour peur.py : tout ce qui se voit, les lumières, la caméra.
 function ecrire(n,t,c,decor){const o=[];
@@ -26,7 +26,7 @@ M.G.t.temoin=(double,c,decor)=>{const f=c.pr.CFrame,L=yeuxDe(double),t=T-t0;if(!
 M.G.t.enAction=src=>{const x=src.Clone(),A=M.G.t.CFrame.Angles,h=x.FindFirstChild("HumanoidRootPart");let n=0;h.pr.CFrame=new M.CF(new M.V(31,5,-12)).mul(A(.5,2.4,1.1));for(const d of x.desc()){if(d.c==="AnimationConstraint")d.pr.Transform=A(Math.sin(++n)*.9,Math.cos(n*2)*1.4,Math.sin(n*3)*.7);if(d.pr.Name==="Charniere"||d.pr.Name==="Pivot")d.pr.C0=d.pr.C0.mul(A(-.6,.3,0))}for(const[p,c]of assembler(x))p.pr.CFrame=c;return x};
 Object.assign(M.services.Lighting.pr,{FogStart:0,FogEnd:500,Brightness:1});const avant=new Set(M.workspace.ch),lumiere=JSON.stringify([M.services.Lighting.pr.FogEnd,M.services.Lighting.pr.Brightness]),effets=M.services.Lighting.ch.length;
 M.G.t.debut=(q,nom)=>{ici=q+" "+nom;t0=T;rang=0;noir=true;mini=99};M.G.t.rideau=b=>{noir=b};M.G.t.warn=x=>fautes.add(ici+" : "+x);
-M.G.t.fin=(q,nom)=>{const d=T-t0;if(!(d>1.3&&d<4.6))fautes.add(ici+" : dure "+d.toFixed(2)+" s");if(!noir)fautes.add(ici+" : l'écran ne redevient pas noir");if(mini>3)fautes.add(ici+" : il n'arrive jamais tout près");if(cam.pr.CameraType!=="avant"||cam.pr.FieldOfView!==70)fautes.add(ici+" : caméra non rendue");
+M.G.t.fin=(q,nom)=>{const d=T-t0;if(!(d>1.2&&d<1.9))fautes.add(ici+" : dure "+d.toFixed(2)+" s");if(!noir)fautes.add(ici+" : l'écran ne redevient pas noir");if(mini>3)fautes.add(ici+" : il n'arrive jamais tout près");if(cam.pr.CameraType!=="avant"||cam.pr.FieldOfView!==70)fautes.add(ici+" : caméra non rendue");
  if(M.workspace.ch.some(x=>!avant.has(x)&&x.c!=="HapticEffect")||M.services.Lighting.ch.length!==effets||JSON.stringify([M.services.Lighting.pr.FogEnd,M.services.Lighting.pr.Brightness])!==lumiere)fautes.add(ici+" : il reste quelque chose de la scène "+M.workspace.ch.filter(x=>!avant.has(x)&&x.c!=="HapticEffect").map(x=>x.pr.Name)+" "+M.services.Lighting.ch.length+"/"+effets);console.log("ok",ici,d.toFixed(2)+" s, à "+mini.toFixed(1)+" studs")};
 // La mue du départ : les deux corps se montrent, les pieds au sol, puis tout est rendu.
 let acteurs=new Set();M.G.t.mue=(m,c,decor,t)=>{if(!m)return;acteurs.add(m.pr.Name);const pieds=["LeftFoot","RightFoot"].map(n=>m.FindFirstChild(n)).filter(Boolean),bas=Math.min(...pieds.map(p=>{const f=p.pr.CFrame,s=p.pr.Size;return p.pr.CFrame.p.Y-(Math.abs(f.RightVector.Y)*s.X+Math.abs(f.UpVector.Y)*s.Y+Math.abs(f.LookVector.Y)*s.Z)/2}));if(Math.abs(bas-Y0)>.05)fautes.add(ici+" : pieds à "+(bas-Y0).toFixed(2)+" du sol");
@@ -37,9 +37,9 @@ local F = require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).F
 local G = game:GetService("ReplicatedStorage").PortraitsPasChezMoi
 UI.temoin = temoin
 for _, qui in { "cerf", "bouffon", "creature" } do
-	for nom in UI.PEURS do
+	for _, nom in { "complet" } do
 		for _, secousses in { true, false } do
-			UI.essai, UI.secousses = nom, secousses
+			UI.secousses = secousses
 			debut(qui, nom .. (secousses and "" or " (doux)"))
 			local modele = enAction(G:FindFirstChild(qui == "cerf" and "chasseur" or qui))
 			assert(UI.entier(modele), qui .. " : corps jugé incomplet")
@@ -61,12 +61,10 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 		finMue()
 	end
 end
-UI.essai = nil
 -- la partie finit pendant la scène : le HUD éteint entre-temps ne revient pas par-dessus le hall, et rien ne s'allume pendant
 local jeu, hall = UI.ecran("EssaiJeu", 3), UI.ecran("EssaiHall", 5)
 UI.montrer(jeu, true)
 UI.montrer(hall, false)
-UI.essai = "nu"
 UI.temoin = function()
 	UI.montrer(jeu, false)
 	UI.montrer(hall, true)
@@ -77,12 +75,5 @@ assert(UI.jumpscare(rideau, G.chasseur, { os = 1, grogne = 1 }, F, function() en
 UI.temoin = nil
 assert(not jeu.Enabled, "le HUD de la partie revient par-dessus le hall")
 assert(hall.Enabled, "le hall reste caché")
--- quatre temps, toujours : au bout du couloir, tout près, puis le saut et la gueule (UI.jumpscare)
-local L, vus = UI.PEURS.complet("cerf"), {}
-for _, p in L do
-	if not p.noir and not p.vide then
-		table.insert(vus, #vus > 0 and p.z2 or p.z)
-	end
-end
-assert(#vus == 2 and vus[1] >= 50 and vus[2] < 8, "il manque un temps")`,M.scr);
+`,M.scr);
 for(const x of fautes)console.log("RATE",x);console.log(fautes.size||!vus?"RATE":"TOUT BON : jumpscares");process.exit(fautes.size||!vus?1:0)

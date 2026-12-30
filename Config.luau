@@ -2314,10 +2314,9 @@ Baignoire|Bathtub
 Placard|Cupboard
 Casier|Locker
 Rideau|Curtain
-JARDIN  >|GARDEN  >
-<  JARDIN|<  GARDEN
-JARDIN|GARDEN
-MAISON|HOUSE
+SORTIE  >|EXIT  >
+<  SORTIE|<  EXIT
+ENTRÉE|ENTRANCE
 Cage|Cage
 Placard sous l'escalier|Cupboard under the stairs
 DÉFENSE D'ENTRER !|KEEP OUT!
@@ -2839,8 +2838,6 @@ Rôle et salon privé|Role and private lobby
 Survivants|Survivors
 Chasseurs|Hunters
 {x} est pris|{x} got caught
-{x} arrive|{x} is here
-{x} s'en va|{x} left
 {x} est prêt|{x} is ready
 Un copain|A buddy
 Vert mousse|Moss green

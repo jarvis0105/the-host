@@ -2654,7 +2654,7 @@ function EFFETS.attrape(proprio)
 		UI.adieu()
 	end
 	UI.passee = nil
-	while os.clock() < UI.captureA + 3.7 do -- le serveur n'écoute pas avant
+	while os.clock() < UI.captureA + 2.4 do -- le serveur n'écoute pas avant
 		task.wait()
 	end
 	action:FireServer("vu") -- le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après. S'il lui reste une vie, l'écran « Tu es mort » (Hud) passe devant

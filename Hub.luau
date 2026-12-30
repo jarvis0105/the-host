@@ -3090,6 +3090,31 @@ local function signature(maison, o, X)
 			end
 			return pres
 		end
+		local sculptes = {}
+		for _, p in S.d:GetDescendants() do
+			if p.Name == "Sculpte" and p:IsA("MeshPart") and math.min(p.Size.X, p.Size.Y, p.Size.Z) > 0.9 and p.Size.Magnitude < 16 then
+				table.insert(sculptes, p)
+			end
+		end
+		local function net(pied, mur) -- un vrai mur, plat derrière toute l'armoire (pas une cheminée ni un pilier), et aucun meuble sculpté à sa place
+			for _, dx in { -1, 1 } do
+				for _, y in { 2.5, 8.6 } do
+					local r = workspace:Raycast((pied * CFrame.new(dx * (f.X / 2 + 0.6), y, 0)).Position, pied.LookVector * 9, filtre)
+					local s = r and pied:PointToObjectSpace(r.Position).Z or 99
+					if math.abs(s - mur) > 0.7 then
+						return false
+					end
+				end
+			end
+			for _, p in sculptes do -- les maillages ne se voient pas dans les requêtes de Roblox (CanQuery coupé) : on les relit à la main
+				local e = pied:PointToObjectSpace(p.Position)
+				local m = math.max(p.Size.X, p.Size.Z) / 2 - 0.4
+				if math.abs(e.X) < f.X / 2 + m and math.abs(e.Z) < f.Z / 2 + m and math.abs(e.Y - f.Y / 2) < (f.Y + p.Size.Y) / 2 - 0.3 then
+					return false
+				end
+			end
+			return true
+		end
 		for x = -57, 57, 3 do
 			for z = -105, 51, 3 do
 				local q = V(x, 6, z)
@@ -3116,9 +3141,9 @@ local function signature(maison, o, X)
 				for k = 0, 3 do
 					local tour = CFrame.new(e[1]) * CFrame.Angles(0, k * math.pi / 2, 0)
 					local r = workspace:Raycast(e[1], tour.LookVector * 9, filtre)
-					local pied = r and math.abs(r.Normal:Dot(tour.LookVector)) > 0.95 and CFrame.new(r.Position + r.Normal * (f.Z / 2 + 0.5) - V(0, 5, 0)) * tour.Rotation
+					local pied = r and r.Instance.Name ~= "Boite" and math.abs(r.Normal:Dot(tour.LookVector)) > 0.95 and CFrame.new(r.Position + r.Normal * (f.Z / 2 + 0.5) - V(0, 5, 0)) * tour.Rotation
 					local bas = pied and workspace:Raycast((pied * CFrame.new(0, 5, 0)).Position, V(0, -8, 0), filtre)
-					if bas and math.abs(bas.Position.Y - Y) < 0.4 and math.abs(pied.X) < 61 and X.degage(pied, f, 1.4) and X.degage(pied * CFrame.new(0, 0, f.Z / 2 + 2.6), V(5, 5, 4.6), 0.8) and S.poser(X.cachette and maison.lieu == "backrooms" and X.cachette(maison.plan, pied.Position) or nom, pied) then
+					if bas and math.abs(bas.Position.Y - Y) < 0.4 and math.abs(pied.X) < 61 and net(pied, pied:PointToObjectSpace(r.Position).Z) and X.degage(pied, f, 1.4) and X.degage(pied * CFrame.new(0, 0, f.Z / 2 + 2.6), V(5, 5, 4.6), 0.8) and S.poser(X.cachette and maison.lieu == "backrooms" and X.cachette(maison.plan, pied.Position) or nom, pied) then
 						local corps = S.bloc(V(3, 8.6, 4.5), pied * CFrame.new(0, 4.7, 0) * CFrame.Angles(0, math.pi / 2, 0), C(72, 50, 36), M.Wood, false, "Armoire")
 						corps.Transparency, corps.CastShadow = 1, false
 						corps:SetAttribute("Sortie", -pied.LookVector)

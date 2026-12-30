@@ -1336,7 +1336,7 @@ return function(o)
 			end
 		end
 		for k = 0, 5 do
-			local z = -49 + k * 14 -- entre les portes
+			local z = ({ -47.8, -35, -21, -8.8, 8.3, 21 })[k + 1] -- entre les portes, jamais dans une armoire
 			for _, s in { -1, 1 } do
 				if s < 0 and (k == 2 or k == 3) then -- l'escalier est là : le pilier part de la tribune
 					sculpter("chateau_colonne", V(-15.1, 14, z), V(0.68, 0.443, 0.68), { b(V(10.6, 1.8, 1.8), V(-15.1, 19.3, z), PIERRE, M.Slate, true, true) })

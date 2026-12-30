@@ -59,7 +59,7 @@ D.BOISERIES = { -- mur : l'enduit ; bois : lambris et moulures ; sol : le parque
 }
 function D.boiser(maison, o, S)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
-	local d, T, evite, appliques = maison.dossier, {}, {}, 0
+	local d, T, evite, appliques, tapis, mouilles = maison.dossier, {}, {}, 0, {}, {}
 	for nom, c in D.BOISERIES[maison.plan] do
 		T[nom] = type(c) == "table" and C(c[1], c[2], c[3]) or c
 	end
@@ -97,18 +97,18 @@ function D.boiser(maison, o, S)
 			nu(p, T.brique, M.Brick) -- la cheminée : de la brique brune, plus de pierre grise au milieu du bois
 		elseif piece == "sol" then
 			p:Destroy() -- le vrai plancher est juste dessous
-		elseif piece == "tapis" or piece == "tapis_rosace" then -- uni, bordé d'un filet
-			local r, l = p.CFrame:VectorToWorldSpace(V(p.Size.X, 0, 0)), p.CFrame:VectorToWorldSpace(V(0, 0, p.Size.Z))
-			local h = p.CFrame:VectorToWorldSpace(V(0, p.Size.Y, 0))
+		elseif piece == "tapis" or piece == "tapis_rosace" then
+			local r, l, h = p.CFrame:VectorToWorldSpace(V(p.Size.X, 0, 0)), p.CFrame:VectorToWorldSpace(V(0, 0, p.Size.Z)), p.CFrame:VectorToWorldSpace(V(0, p.Size.Y, 0))
 			local x, z = math.abs(r.X) + math.abs(l.X) + math.abs(h.X), math.abs(r.Z) + math.abs(l.Z) + math.abs(h.Z)
-			local ou = CFrame.new(p.Position + V(0, n % 7 * 0.012, 0)) -- deux tapis qui se croisent ne scintillent pas
 			if T.cadre then -- presque d'un mur à l'autre
 				x, z = x < 8 and x * 1.6 or x, z < 8 and z * 1.6 or z
 			end
-			b(V(x, 0.08, z), ou, T.bord or T.tapis:Lerp(Color3.new(), 0.28), T.bord and M.Fabric or M.Carpet)
-			b(V(x - (T.bord and 1.3 or 1.8), 0.1, z - (T.bord and 1.3 or 1.8)), ou, T.filet, T.bord and M.Fabric or M.Carpet)
-			b(V(x - (T.bord and 1.7 or 2.05), 0.12, z - (T.bord and 1.7 or 2.05)), ou, T.tapis, M.Carpet)
+			table.insert(tapis, { p.Position, x, z })
 			p:Destroy()
+		elseif p.Name == "Meuble" and p:IsA("BasePart") and p.Material == M.Carpet and p.Size.Y < 0.2 and p.Size.X == p.Size.Z and p.Size.X < 6 then
+			p:Destroy() -- les losanges d'un ancien tapis, restés seuls sur le nouveau
+		elseif p.Name == "PapierPeint" and p:IsA("BasePart") and p.Material == M.CeramicTiles and T.cadre then
+			p:Destroy() -- du carrelage qui dépassait derrière les boiseries
 		end
 		if piece or not p:IsA("BasePart") or p.Name == "Rempart" then
 			continue
@@ -130,6 +130,9 @@ function D.boiser(maison, o, S)
 					if s.Y > 6 then
 						local base = q.Y < 13 and 3.9 or 0
 						if base > 0 then
+							if T.cadre then
+								b(V(long, base, 0.24), pied * CFrame.new(0, base / 2, -0.12), T.bois, M.Wood) -- le bas du mur, partout le même
+							end
 							b(V(long, 0.26, 0.62), pied * CFrame.new(0, base, -0.31), T.bois, M.Wood)
 						end
 						local nb = math.max(1, math.round(long / 9))
@@ -159,7 +162,16 @@ function D.boiser(maison, o, S)
 				end
 			end
 		elseif nom == "Sol" and q.Y < 2 then
-			p.Color, p.Material = T.sol, M.WoodPlanks
+			local eau = p:FindFirstChild("damier") ~= nil -- cuisine et salle de bain : du vrai carrelage, sans tapis ; ailleurs, le parquet, sans l'image de l'ancien
+			for _, t in T.cadre and p:GetChildren() or {} do
+				if t:IsA("Texture") then
+					t:Destroy()
+				end
+			end
+			if T.cadre and eau then
+				table.insert(mouilles, p)
+			end
+			p.Color, p.Material = T.cadre and eau and C(92, 86, 76) or T.sol, T.cadre and eau and M.CeramicTiles or M.WoodPlanks
 			p:SetAttribute("Franc", T.cadre and true)
 		elseif nom == "Tapis" and T.cadre and q.Y > 13 then -- celui du couloir de l'étage : le même dessin qu'en bas
 			p:ClearAllChildren()
@@ -170,6 +182,40 @@ function D.boiser(maison, o, S)
 		elseif nom == "Caisson" or nom == "Lambris" or nom == "Plinthe" or nom == "Moulure" or nom == "Corniche" then
 			p.Color, p.Material = T.bois, M.Wood
 		end
+	end
+	-- Les tapis : un seul par endroit, uni, bordé d'un filet. Ceux du couloir se suivent d'un seul tenant ; un petit pris sous un grand s'en va ; rien sur le carrelage.
+	table.sort(tapis, function(a, b)
+		return a[2] * a[3] > b[2] * b[3]
+	end)
+	local poses, couloirs = {}, {}
+	for _, t in tapis do
+		local q, bon = t[1], true
+		if math.abs(q.X) < 2 and t[2] < 8 and q.Y < 2 then
+			local e = couloirs[1] or { math.huge, -math.huge }
+			couloirs[1] = { math.min(e[1], q.Z - t[3] / 2), math.max(e[2], q.Z + t[3] / 2), q.Y, t[2] }
+			continue
+		end
+		for _, p in mouilles do
+			bon = bon and not (q.Y < 2 and math.abs(q.X - p.Position.X) < p.Size.X / 2 and math.abs(q.Z - p.Position.Z) < p.Size.Z / 2)
+		end
+		for _, a in poses do
+			local lx = math.min(q.X + t[2] / 2, a[1].X + a[2] / 2) - math.max(q.X - t[2] / 2, a[1].X - a[2] / 2)
+			local lz = math.min(q.Z + t[3] / 2, a[1].Z + a[3] / 2) - math.max(q.Z - t[3] / 2, a[1].Z - a[3] / 2)
+			bon = bon and not (math.abs(q.Y - a[1].Y) < 3 and lx > 0.4 and lz > 0.4)
+		end
+		if bon then
+			table.insert(poses, t)
+		end
+	end
+	local e = couloirs[1]
+	if e then
+		table.insert(poses, { V(0, e[3], (e[1] + e[2]) / 2), e[4], e[2] - e[1] })
+	end
+	for _, t in poses do
+		local ou, x, z, fin = CFrame.new(t[1]), t[2], t[3], T.bord and M.Fabric or M.Carpet
+		b(V(x, 0.08, z), ou, T.bord or T.tapis:Lerp(Color3.new(), 0.28), fin)
+		b(V(x - (T.bord and 1.3 or 1.8), 0.1, z - (T.bord and 1.3 or 1.8)), ou, T.filet, fin)
+		b(V(x - (T.bord and 1.7 or 2.05), 0.12, z - (T.bord and 1.7 or 2.05)), ou, T.tapis, M.Carpet)
 	end
 end
 function D.applique(maison, o, cf) -- un abat-jour plissé sur sa platine ; il tient au mur, la lampe éclaire surtout lui
@@ -219,7 +265,7 @@ function D.plafonner(maison, o)
 		local bas = nil
 		for _, p in dalles do
 			local e = p.Position.Y - p.Size.Y / 2
-			if e > seuil and e < seuil + 9 and math.abs(p.Position.X - x) < p.Size.X / 2 and math.abs(p.Position.Z - z) < p.Size.Z / 2 and (not bas or e < bas) then
+			if e > seuil and e < seuil + 9 and math.abs(p.Position.X - x) < p.Size.X / 2 + 0.1 and math.abs(p.Position.Z - z) < p.Size.Z / 2 + 0.1 and (not bas or e < bas) then
 				bas = e
 			end
 		end

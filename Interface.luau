@@ -1480,18 +1480,6 @@ UI.GUEULES = {
 	bouffon = { { 2.7, -0.36, -0.06, 42, 0 }, { 1.2, -0.36, -0.06, 54, 4 } },
 	creature = { { 3.2, -0.42, -0.1, 40, -2 }, { 1.12, -0.44, -0.08, 50, -4 } },
 }
--- Un temps : d durée · z sa distance (z2 : où il arrive) · pose · v gueule, 0 à 1 (v2) · fond, lampe : quelle lumière est allumée · noir : rien · vide : le couloir sans lui · son { numéro, volume, vitesse, début }
-local OS, GRELOT, RALE = 9119559518, 9113782484, 9113985466
-local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creature = { 9113983944, 5, 0.8 } }
-local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
-UI.PEURS = {
-	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps, sans aucun noir ni avant ni entre eux. 1, au bout du couloir ; 2, il court jusqu'à toi et reste là, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
-		return { { d = 1.15, z = 50, z2 = 49.4, pose = LOIN[q], fond = 1, repete = true, son = SOUFFLE[q] }, { d = 1.35, z = 49.4, z2 = 6.8, pose = "approche", court = true, v = 0.15, v2 = 0.45, fond = 1, lampe = 1, son = { OS, 1.4, 0.8 } } }
-	end,
-	nu = function() -- pour les contrôles seulement : on passe tout de suite au saut
-		return { { d = 0.34, noir = true } }
-	end,
-}
 local OUVERTS = { Head = 0, Quart = 0.25, Mi = 0.5, Trois = 0.75, Cri = 1 }
 -- Le corps copié est saisi en pleine action, penché, tête tournée. On retient ses articulations, puis on le repose entièrement, membre par membre. Rend bouger(base, pose, tête levée, mâchoire en degrés).
 UI.articuler = CONFIG.articuler
@@ -1527,10 +1515,8 @@ function UI.couloir(qui, plan) -- soixante studs, des portes fermées des deux c
 		b(s * 4.3, 6, 65, 3.6, 12, 1, mur, 0.1) -- la porte du fond
 		b(s * 2.5, 4.7, 65, 0.5, 9.4, 1.4, bas)
 	end
-	local tubes = {}
-	for k = 1, 5 do -- quatre plafonniers tiennent encore ; ils lâchent un par un sur son passage
-		tubes[k] = b(k % 2 == 0 and 0.5 or -0.3, 11.9, k * 12 - 3, 4.4, 0.25, 1.8, { k < 5 and c.lampe:Lerp(Color3.new(), 0.25) or rgb(96, 98, 100), k < 5 and "Neon" or "SmoothPlastic" })
-		tubes[k].CastShadow = false
+	for k = 1, 5 do -- les plafonniers, morts
+		b(k % 2 == 0 and 0.5 or -0.3, 11.9, k * 12 - 3, 4.4, 0.25, 1.8, { rgb(52, 52, 56), "SmoothPlastic" }).CastShadow = false
 	end
 	b(0, 10.7, 65, 5.4, 2.6, 1, mur, 0.1)
 	b(0, 9.4, 65, 5.4, 0.5, 1.4, bas)
@@ -1554,21 +1540,6 @@ function UI.couloir(qui, plan) -- soixante studs, des portes fermées des deux c
 	feux.fond = lumiere("SpotLight", CFrame.lookAt(Vector3.new(0, 7, 77), Vector3.new(0, 4.4, 20)), { Color = c.fond, Brightness = 15, Range = 60, Angle = 62, Shadows = true, Face = Enum.NormalId.Front })
 	feux.piece = lumiere("PointLight", CFrame.new(0, 7, 72), { Color = c.fond, Brightness = 3.8, Range = 16 })
 	feux.flanc = lumiere("SpotLight", CFrame.lookAt(Vector3.new(-13, 7, 12), Vector3.new(6, 3, 17)), { Color = c.fond, Brightness = 10, Range = 36, Angle = 66, Shadows = true, Face = Enum.NormalId.Front })
-	feux.plafond = {}
-	for k = 1, 4 do
-		feux.plafond[k] = { lumiere("SpotLight", CFrame.new(0, 11.6, k * 12 - 3), { Color = c.lampe:Lerp(c.fond, 0.35), Brightness = 2.6, Range = 17, Angle = 96, Shadows = k > 1, Face = Enum.NormalId.Bottom }), tubes[k], k * 12 - 3 }
-	end
-	function feux.lacher(z) -- il est à `z` : tout ce qu'il a dépassé s'éteint. Vrai si une lampe vient de lâcher
-		local claque = false
-		for k = #feux.plafond, 1, -1 do
-			local q = feux.plafond[k]
-			if z < q[3] + 4 then
-				q[1].Enabled, q[2].Color, q[2].Material, claque = false, rgb(52, 52, 56), Enum.Material.SmoothPlastic, true
-				table.remove(feux.plafond, k)
-			end
-		end
-		return claque
-	end
 	return d, feux, lumiere
 end
 function UI.portes(double) -- la tête et ce qu'elle porte, visages compris : les morceaux assez grands pour se voir
@@ -2257,61 +2228,10 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				mouvement(math.clamp(t / pas.d, 0, 1), t)
 			until os.clock() - t0 >= pas.d or pas.passe and pas.passe.fait
 		end
-		local PAS = { LeftHip = 1, RightHip = -1, LeftShoulder = -0.8, RightShoulder = 0.8 }
-		for _, pas in UI.PEURS[UI.essai or "complet"](qui) do -- avant le cri
-			if doux and pas.noir then
-				pas.d = math.max(pas.d, 0.3) -- jamais de clignotement rapide
-			end
-			jouer(pas, function(u, t)
-				if pas.noir then
-					task.wait()
-					return
-				end
-				if not pas.vide then
-					local pose, k = UI.POSES[pas.pose], pas.court and math.min(u / 0.56, 1) or u -- il arrive, puis il reste là, à te regarder
-					if pas.court and k < 1 then -- de grandes enjambées, les bras en avant ; puis il s'arrête net, et tremble
-						pose = table.clone(pose)
-						for nom, s in PAS do
-							pose[nom] = pose[nom] * T(math.sin(t * 19) * 36 * s)
-						end
-						pose.LeftKnee, pose.RightKnee = T(-34 - 26 * math.cos(t * 19)), T(-34 + 26 * math.cos(t * 19))
-					end
-					local z = pas.z + ((pas.z2 or pas.z) - pas.z) * (pas.court and k ^ 1.4 or u)
-					if feux.lacher(z) then
-						UI.son(9114614830, 0.55, 0.7 + (50 - z) * 0.012)
-					end
-					UI.visage(visages, (pas.v or 0) + ((pas.v2 or pas.v or 0) - (pas.v or 0)) * u)
-					if pas.repete and t < 0.1 then -- si loin qu'on ne voit rien : tous ses visages allumés un instant, la carte graphique les a déjà quand il crie
-						for _, p in visages do
-							p.Transparency = 0
-						end
-					end
-					local tique = pas.court and k == 1 and not doux and math.sin(t * 70) * 2.5 or u > 0.55 and u < 0.62 and 5 or 0 -- un à-coup de la tête ; tout près, elle tremble
-					local machoire = 2 + (pas.v2 or pas.v or 0) * 26 * u
-					local ici = CFrame.new(pas.x and pas.x + ((pas.x2 or pas.x) - pas.x) * u or 0, 0, z) * T(0, pas.tour or 0)
-					bouger(SCENE * ici, pose, tique, machoire)
-					bouger(SCENE * (ici + Vector3.new(0, SCENE.Y - hauteur(), 0)), pose, tique, machoire) -- les pieds au sol, quelle que soit la pose
-					if pas.lampe and not doux then -- une ampoule qui lâche : la lumière tient mal
-						lampe.Brightness = puissance * (math.noise(horloge * 26, 5.1) > 0.2 and 0.4 or 1)
-					end
-				end
-				local but = Vector3.new(0, 4.6, 55)
-				if not pas.vide then
-					but = SCENE:PointToObjectSpace((regard()))
-					but = Vector3.new(0, oeil.Y + (but.Y - oeil.Y) * 0.72, but.Z)
-				end
-				but = pas.vue or but
-				local pesant = pas.court and not doux and u < 0.56 and math.abs(math.sin(t * 19)) * 0.16 * u or 0 -- chacun de ses pas te secoue
-				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06 - pesant, 0) -- c'est toi qui trembles
-				flou.Size = pas.court and 0 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
-				montrer(CFrame.lookAt(oeil + souffle, but), pas.champ or pas.court and 24 + 32 * math.min(u / 0.5, 1) or (pas.lampe or 0) >= 0.5 and 56 or 24)
-			end)
-		end
-		-- Le saut, puis la gueule. Le cri part avec lui.
+		-- Deux temps, et c'est tout (demande du créateur) : il est déjà en l'air, les bras ouverts, puis sa gueule prend l'écran. Le cri part avec lui ; rien ne prévient.
 		for _, q in f.cri[qui] do
 			UI.son(q[1], q[2], q[3], q[4])
 		end
-		feux.lacher(-1) -- plus une lampe, sauf celle qui montre son visage
 		UI.son(sons.os, 0.9)
 		secouer()
 		UI.vibrer("GameplayExplosion")
@@ -2343,11 +2263,16 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 			lampe.Brightness = puissance * math.clamp(distance / 9, 0.16, 1) -- de près, elle brûlerait son visage
 			return CFrame.lookAt(oeil, Vector3.new(pente * bas, oeil.Y - dessus, distance)), pente
 		end
-		jouer({ d = doux and 0.34 or 0.24, lampe = 1, fond = 1 }, function(u)
+		jouer({ d = 0.5, lampe = 1, fond = 1 }, function(u, t)
 			local k = u * u
-			local loin = 6.4 + (G[1][1] - 6.4) * k -- jamais plus loin que l'instant d'avant
+			local loin = 9.5 + (G[1][1] - 9.5) * k
 			local cf = tenir(loin, G[1][2], G[1][3], G[1][5], UI.POSES.saut, 0.25 + 0.35 * u, 8 + 16 * u, (1 - k) * 0.8)
 			flou.Size = 2 * math.sin(u * math.pi)
+			if t < 0.12 then -- ses autres visages, presque invisibles : la carte graphique les a déjà quand il crie
+				for _, p in visages do
+					p.Transparency = math.min(p.Transparency, 0.97)
+				end
+			end
 			reflet.Brightness = u * 0.9
 			pres.CFrame = SCENE * CFrame.new(oeil + Vector3.new(0, -1.1, 0.5))
 			filer(0.03 + 0.05 * u, loin)

@@ -31,7 +31,7 @@ for _, qui in { "cerf", "bouffon", "creature" } do
 		if not faits[genre] and seul(genre) then
 			faits[genre] = true
 			assert(CONFIG.DureeMises[genre] == UI.MORTS[genre].monde, "durées de " .. genre)
-			UI.essai, UI.secousses = "nu", true
+			UI.secousses = true
 			debut(qui, genre)
 			n += 1
 			local modele, proie = G:FindFirstChild(qui == "cerf" and "chasseur" or qui), G:FindFirstChild(ratons[1])

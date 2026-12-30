@@ -1851,24 +1851,6 @@ for k, x in { -4, 4 } do
 end
 
 -- Le passe VIP, en bas à droite : son seul avantage, écrit en clair. Seulement s'il est en vente, et tant qu'on ne l'a pas.
--- Le journal, en bas à gauche : qui arrive, qui part, qui est prêt. Quatre lignes, et elles s'effacent.
-local journal = cadre(pied, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new(0, 28, 1, -116), Size = UDim2.fromOffset(246, 84), BackgroundTransparency = 1 })
-local lignes = {}
-local function noter(mot_)
-	for _, t in lignes do
-		t.Position -= UDim2.fromOffset(0, 21)
-	end
-	local t = gauche(texte(journal, mot_, UDim2.fromOffset(246, 16), UDim2.fromOffset(0, 66), 14, P.DOUX, UI.CORPS))
-	table.insert(lignes, t)
-	if #lignes > 4 then
-		table.remove(lignes, 1):Destroy()
-	end
-	task.delay(25, function()
-		if t.Parent then
-			animer(t, 1.5, { TextTransparency = 1 })
-		end
-	end)
-end
 local vip = carte(pied, UDim2.fromOffset(300, 78), UDim2.new(1, -24, 1, -170), Vector2.new(1, 1))
 icone(vip, "couronne", 34, UDim2.fromOffset(36, 39), nil, P.AMBRE)
 gauche(texte(vip, CONFIG.Passes.vip.nom, UDim2.fromOffset(120, 24), UDim2.fromOffset(66, 14), 19))
@@ -1934,11 +1916,9 @@ for _, j in Players:GetPlayers() do
 end
 Players.PlayerAdded:Connect(function(j)
 	suivreHall(j)
-	noter(j.DisplayName .. " arrive")
 	majHall()
 end)
-Players.PlayerRemoving:Connect(function(j)
-	noter(j.DisplayName .. " s'en va")
+Players.PlayerRemoving:Connect(function()
 	task.defer(majHall)
 end)
 majHall()
@@ -2029,7 +2009,6 @@ function majTactile()
 	bandeau.Position = tactile and UDim2.fromOffset(16, 6) or UDim2.fromOffset(24, 14)
 	argent.UIScale.Scale = tactile and doigt(1.4) or 1
 	argent.Position = tactile and UDim2.new(1, -14, 0, 8) or UDim2.new(1, -24, 0, 14)
-	journal.Visible = not tactile
 	-- Au doigt, la fenêtre prend toute la hauteur : ses boutons grandissent d'autant.
 	local e = hub:FindFirstChildOfClass("UIScale").Scale
 	local marge = GuiService:GetGuiInset().Y / e -- le vote monte dans la bande des icônes de Roblox : son milieu est libre
@@ -2532,7 +2511,7 @@ task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 				end
 			end
 		end
-		bandeau.Visible, cote.Visible, journal.Visible, vip.Visible, coin.Visible = false, false, false, false, false
+		bandeau.Visible, cote.Visible, vip.Visible, coin.Visible = false, false, false, false
 		bas.Visible, argent.Visible = e.cible == "quetes", e.cible == "bourse"
 		local v, t, pas = camera.ViewportSize, os.clock(), 1 - math.exp(-(dt or 1) * 12)
 		-- La carte est en bas ; elle ne monte que pour laisser voir le menu. La hauteur de l'écran du guide, pas celle de la fenêtre : Roblox garde une bande en haut (58 pixels), et la carte dépassait d'autant.
@@ -2645,7 +2624,7 @@ if joueur:GetAttribute("FicheChargee") then
 	reprendre()
 end
 
----------------------------------------------------------------- Pour les admins seulement : la version qui tourne, et les dernières erreurs, à photographier
+---------------------------------------------------------------- Pour les admins seulement : la version et les dernières erreurs, sous le panneau /admin quand il est ouvert ; plus jamais sur le jeu
 
 task.spawn(function()
 	while not joueur:GetAttribute("Admin") do
@@ -2673,4 +2652,8 @@ task.spawn(function()
 		ecrire(l.message, l.messageType)
 	end
 	journal.MessageOut:Connect(ecrire)
+	while true do
+		UI.montrer(gui, ouverte == "admin")
+		task.wait(0.3)
+	end
 end)

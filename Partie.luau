@@ -1151,7 +1151,7 @@ function LIEUX.parvis(maison, id, o, poser)
 			borne(l, h, l, x, 0, z)
 		end
 	end
-	for k, q in { { -52, 68, 1.05 }, { -25, 70.5, 0.8 }, { 27, 70, 0.9 }, { 57, 68.5, 1.1 }, { -83, 107, 1.35 }, { -31, 104, 1.1 }, { 38, 104, 1.25 }, { 74, 105, 1 } } do
+	for k, q in { { -52, 68, 1.05 }, { -38, 71, 0.8 }, { 40, 71, 0.9 }, { 57, 68.5, 1.1 }, { -90, 107, 1.35 }, { -31, 104, 1.1 }, { 38, 104, 1.25 }, { 74, 105, 1 } } do
 		if manoir or k > 4 then
 			planter("arbre_mort", q[1], q[2], q[3], k * 2.3, 1.8, 9)
 		end
@@ -1265,7 +1265,7 @@ end
 local TAILLES = {
 	canape = Vector3.new(9.6, 4, 3.8), table_basse = Vector3.new(5, 2.8, 2.8), fauteuil = Vector3.new(4, 4.8, 3.6), gueridon = Vector3.new(2.2, 3.4, 2.2), table_reunion = Vector3.new(6, 3.4, 9), chaise_bois = Vector3.new(2, 4.5, 2),
 	bureau = Vector3.new(7, 3.2, 3.5), hub_globe = Vector3.new(2.5, 4, 2.6), hub_telescope = Vector3.new(3, 5.5, 3.7), hub_gramophone = Vector3.new(2, 3, 2), table = Vector3.new(7.8, 3, 4.6), siege = Vector3.new(3.4, 8.6, 3.2),
-	candelabre = Vector3.new(3.2, 6.3, 1.4), gisant = Vector3.new(10, 4, 3.7), ratelier = Vector3.new(6.4, 8.7, 1.5), armure = Vector3.new(3.2, 6.9, 2.8), bibliotheque = Vector3.new(6.15, 9.3, 2.3), commode = Vector3.new(3.8, 3.4, 2.6),
+	tonneau = Vector3.new(3, 3.7, 3.4), candelabre = Vector3.new(3.2, 6.3, 1.4), gisant = Vector3.new(10, 4, 3.7), ratelier = Vector3.new(6.4, 8.7, 1.5), armure = Vector3.new(3.2, 6.9, 2.8), bibliotheque = Vector3.new(6.15, 9.3, 2.3), commode = Vector3.new(3.8, 3.4, 2.6),
 	lampe = Vector3.new(1.6, 6.6, 1.6), brasero = Vector3.new(2.6, 4.6, 2.6), banc_eglise = Vector3.new(9.6, 4.4, 2.4), comptoir = Vector3.new(11.6, 4.2, 3.2), poste_bureau = Vector3.new(7.4, 5.3, 3.8), chaise_bureau = Vector3.new(2.2, 4.5, 2.2),
 	plante = Vector3.new(1.7, 5, 1.7), livres_pile = Vector3.new(2.4, 1.9, 2), lit = Vector3.new(6.7, 4, 9.9), chevet = Vector3.new(1.9, 3.1, 2), casier = Vector3.new(4.7, 9.6, 3.3), armoire = Vector3.new(5.5, 9.8, 3.8), coffre_fort = Vector3.new(3.2, 3.4, 3.2), sarcophage = Vector3.new(5.4, 3.6, 8.7), pleureuse = Vector3.new(3.4, 7.6, 3.4), buffet = Vector3.new(6, 6.3, 2.4),
 	hub_horloge = Vector3.new(2.7, 9, 1.8), ossuaire = Vector3.new(6.05, 9, 2), hub_banniere = Vector3.new(4.4, 9, 0.5), poteau = Vector3.new(2, 10.8, 2), classeur = Vector3.new(3.7, 3.4, 2.2), hub_malle = Vector3.new(5.5, 2.5, 2.5), bouee = Vector3.new(3.5, 3.6, 4.1),
@@ -1335,6 +1335,15 @@ function LIEUX.etages(maison, id, o, poser)
 	if not poser("chaise_bois", CFrame.new(0, -400, 0), nil, nil) or id == "chateau" and maison.plan ~= "colonnes" then
 		return -- lots absents, ou tribunes ouvertes sur la nef : elles ont déjà leurs arcs
 	end
+	local function passe(cf, l) -- aucune porte derrière ni à côté
+		for _, p in d:GetChildren() do
+			local e = p.Name == "Porte" and cf:PointToObjectSpace(p.Position)
+			if e and math.abs(e.Y) < 8 and math.abs(e.X) < l / 2 + 3.8 and math.abs(e.Z) < 5 then
+				return false
+			end
+		end
+		return true
+	end
 	for n, salle in LIEUX.ETAGES[id] do
 		local centre = CFrame.new(salle[1], Y, salle[2])
 		if n % 2 == 0 then
@@ -1369,7 +1378,7 @@ function LIEUX.etages(maison, id, o, poser)
 					local r = workspace:Raycast((mur * CFrame.new(u, 6, -8)).Position, -mur.LookVector * -16, filtre)
 					local cf = r and mur * CFrame.new(u, 0, -8 - r.Distance + f.Z / 2 + 0.45)
 					local dernier = file[#file]
-					if cf and r.Distance > 6 and #file < q[2] and (not dernier or u - dernier[2] >= f.X + (q[1] == "hub_banniere" and 2.2 or 0.05)) and degage(cf, V(f.X + 1.6 * (dernier and 0 or 1), f.Y, f.Z), 1.4) and degage(cf * CFrame.new(0, 0, f.Z / 2 + 1.8), V(f.X, 5, 3), 1.4) then
+					if cf and r.Distance > 6 and #file < q[2] and (not dernier or u - dernier[2] >= f.X + (q[1] == "hub_banniere" and 2.2 or 0.05)) and passe(cf, f.X) and degage(cf, V(f.X + 1.6 * (dernier and 0 or 1), f.Y, f.Z), 1.4) and degage(cf * CFrame.new(0, 0, f.Z / 2 + 1.8), V(f.X, 5, 3), 1.4) then
 						table.insert(file, { cf, u })
 					end
 				end
@@ -1385,12 +1394,13 @@ function LIEUX.etages(maison, id, o, poser)
 end
 -- Les deux annexes des Backrooms : la serre et le garage du manoir n'ont rien à y faire. Des murs nus, et un seul sujet chacune.
 LIEUX.ANNEXES = { -- mur, sol, plafond ; ouest, est : { objet, x, z, angle } depuis le milieu de l'annexe
-	dedale = { { rgb = { 150, 134, 80 }, m = "Concrete" }, { rgb = { 57, 56, 55 }, m = "CeramicTiles" }, { rgb = { 24, 24, 26 }, m = "Metal" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
+	dedale = { { rgb = { 146, 133, 92 }, m = "Concrete" }, { rgb = { 88, 76, 52 }, m = "Carpet" }, { rgb = { 104, 101, 88 }, m = "Plaster" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
 	bassins = { { rgb = { 126, 137, 132 }, m = "CeramicTiles" }, { rgb = { 112, 121, 116 }, m = "CeramicTiles" }, { rgb = { 84, 94, 91 }, m = "Plaster" }, { { "bouee", 0, 0, 30 } }, { { "canape", 2, 8, 0 } } },
+	nef = { { rgb = { 92, 92, 98 }, m = "Brick" }, { rgb = { 66, 66, 72 }, m = "Slate" }, { rgb = { 40, 34, 32 }, m = "WoodPlanks" }, { { "ratelier", -7, -6, 90 }, { "ratelier", -7, 4, 90 } }, { { "tonneau", 6, -4, 0 }, { "tonneau", 6, 1, 0 }, { "tonneau", 6, 6, 0 } } }, -- une salle d'armes, un cellier : ni serre ni pick-up au château
 	hotel = { { rgb = { 142, 128, 100 }, m = "Plaster" }, { rgb = { 62, 20, 23 }, m = "Carpet" }, { rgb = { 92, 84, 70 }, m = "Plaster" }, { { "canape", -6.6, 0, 90 }, { "table_basse", -1, 0, 90 } }, { { "hub_malle", 5, -6, -90 }, { "hub_malle", 5, 0, -90 }, { "hub_malle", 5, 6, -90 } } },
 }
 function LIEUX.annexes(maison, o, poser)
-	local V, M, d, A = Vector3.new, Enum.Material, maison.dossier, LIEUX.ANNEXES[maison.plan]
+	local V, M, d, A = Vector3.new, Enum.Material, maison.dossier, LIEUX.ANNEXES[maison.lieu == "chateau" and "nef" or maison.plan]
 	if not A then
 		return
 	end
@@ -2560,6 +2570,7 @@ return function(o)
 					o.ascenseur.batir(maison, o)
 				else
 					LIEUX.etages(maison, id, o, P.plans.poser)
+					LIEUX.annexes(maison, o, P.plans.poser)
 					LIEUX.parvis(maison, id, o, P.plans.poser)
 				end
 				if P.plans.sculpte("banc_eglise") then
