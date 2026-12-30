@@ -60,5 +60,6 @@ Dessins de l'icône et des miniatures 1 à 5 (`modeles/affiches`) : faits avec N
 
 ## Matières des murs et des sols
 Toutes en CC0 ; teinte et contraste repris par `outils/matieres.py`.
-- [Poly Haven](https://polyhaven.com/textures) : Medieval Blocks 03, Painted Plaster Wall, Concrete Wall 006, Plaster Grey 04, Dark Wooden Planks, Wood Table 001, Brick Wall 10, Large Floor Tiles 02, Ceiling Interior.
-- [ambientCG](https://ambientcg.com/view?id=Tiles093) : Tiles093.
+- [Poly Haven](https://polyhaven.com/textures) : Rustic Stone Wall, Monastery Stone Floor, Stone Wall 05, Plaster Grey 04, Dark Wooden Planks, Wood Table 001, Brick Wall 10.
+- [ambientCG](https://ambientcg.com) : Carpet013, OfficeCeiling001.
+- Papiers peints du séjour et des bureaux : dessinés par `outils/matieres.py`.

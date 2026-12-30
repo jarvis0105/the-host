@@ -218,7 +218,7 @@ brancherPas(function()
 		assert(etat[A].cache == nil and not A:GetAttribute("Cache"), "plus d'air, il est sorti")
 		CONFIG.CaptureDirecte = true
 		tirer(A.Character.Humanoid.Died) -- réinitialisé : c'est une capture comme une autre
-		assert(manche.intrus[A] == "choix" and etat[A].releves == 1, "pris : " .. tostring(manche.intrus[A]))
+		assert(manche.intrus[A] == "choix" and etat[A].releves == CONFIG.Releves, "pris : " .. tostring(manche.intrus[A]))
 		fin.mort = os.clock()
 	elseif fin.mort and not fin.attend and os.clock() > fin.mort + CONFIG.DureeCapture then
 		fin.attend = true
@@ -231,7 +231,8 @@ brancherPas(function()
 		fin.revenu = true
 		tirer(demander, A, "reanimer")
 		assert(manche.intrus[A] == "actif" and not racine(A).Anchored and ici(A).Y > -5 and (not manche.proprio or (ici(A) - ici(manche.proprio)).Magnitude > 30), "relevé loin du chasseur")
-		assert(etat[A].releves == 0 and etat[A].vie == CONFIG.Vies and etat[A].invulnerable > os.clock() + CONFIG.ReleveRepit - 1, "en forme, et un instant intouchable")
+		assert(etat[A].releves == CONFIG.Releves - 1 and etat[A].vie == CONFIG.Vies and etat[A].invulnerable > os.clock() + CONFIG.ReleveRepit - 1, "en forme, et un instant intouchable")
+		etat[A].releves = 0 -- la dernière
 		perso(A) surPersonnage(A, A.Character)
 		assert(ici(A).Y > -5 and ici(A).Y < 8 and ici(A).Z < 100, "réinitialisé : dans la maison, pas au hall")
 		tirer(A.Character.Humanoid.Died)
@@ -594,12 +595,12 @@ brancherPas(function()
 		attraper(A)
 		assert(manche.intrus[A] == "choix" and etat[A].poche == 25 and #manche.butins > avant, "pris : la moitié de ses pièces tombe, " .. etat[A].poche)
 	elseif etapes == 1 and os.clock() > quand + CONFIG.DureeCapture + CONFIG.Adieu + 0.3 then
-		assert(manche.intrus[A] == "choix" and A:GetAttribute("TempsMort") and A:GetAttribute("Reserve") == 1 and A:GetAttribute("Perdu") == 25, "l'écran « Tu es mort »")
+		assert(manche.intrus[A] == "choix" and A:GetAttribute("TempsMort") and A:GetAttribute("Reserve") == CONFIG.Releves and A:GetAttribute("Perdu") == 25, "l'écran « Tu es mort »")
 		tirer(demander, A, "reanimer")
 		assert(manche.intrus[A] == "actif" and not A:GetAttribute("TempsMort"), "réanimé")
 		etapes, quand = 2, os.clock()
 	elseif etapes == 2 and os.clock() > quand + 4 then
-		etat[A].stock.crochet = 2 -- des sels
+		etat[A].stock.crochet, etat[A].releves = 2, 0 -- plus que des sels
 		attraper(A)
 		assert(manche.intrus[A] == "choix", "les sels donnent une chance de plus")
 		etapes, quand = 3, os.clock()
@@ -1303,9 +1304,9 @@ do
 			assert((manche.intrus[B] == "actif") == (os.clock() >= quand + 3.5), "« vu » après " .. os.clock() - quand .. " s : " .. manche.intrus[B])
 			vus += 1
 		elseif quand and manche.intrus[B] == "actif" and os.clock() > quand + CONFIG.DureeCapture + CONFIG.Adieu + 0.5 then
-			etat[B].invulnerable = 0
+			etat[B].invulnerable, etat[B].releves = 0, 0
 			attraper(B)
-			assert(manche.intrus[B] == "attrape", "la seconde fois, il est éliminé : " .. manche.intrus[B])
+			assert(manche.intrus[B] == "attrape", "la dernière fois, il est éliminé : " .. manche.intrus[B])
 			quand = os.clock()
 		elseif quand and manche.intrus[B] == "attrape" and os.clock() > quand + CONFIG.DureeCapture + 3 then
 			assert(vus > 1, "« vu » jamais essayé : " .. vus)

@@ -490,7 +490,7 @@ CONFIG.Signature3D = 74875829378313 -- bancs, comptoir, autel, postes de bureau,
 -- Le clic du chasseur, en studs et en secondes : à quelle distance il peut le tenter, à quelle distance le serveur l'accepte (le réseau), et le temps entre deux.
 CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65 }
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
-CONFIG.Matieres3D = 125863977519224 -- pierres, enduits, bois réalistes ; 0 : celles de Roblox
+CONFIG.Matieres3D = 82465596367134 -- pierres, enduits, bois réalistes ; 0 : celles de Roblox
 CONFIG.Donjon3D = 93794868758469 -- passages bas, donjon du château, armes (modeles/donjon, « donjon »), faits par outils/meubles/donjon.py. À 0, des blocs.
 CONFIG.Decor3D = 114661044647225 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
