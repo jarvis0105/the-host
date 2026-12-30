@@ -2612,16 +2612,18 @@ function UI.trembler(force)
 end
 function EFFETS.attrape(proprio)
 	UI.captureA = os.clock() -- le HUD le lit : la vraie scène est lancée, qu'il ne la couvre pas
-	voile.BackgroundTransparency = 1 -- le noir de la scène n'appartient qu'à elle : un fondu ou un flash en cours ne peut plus la recouvrir
-	noirSeul:ClearAllChildren()
-	noircir(false) -- aucun noir avant lui : on passe de la partie au couloir d'un coup
-	local d = proprio and proprio:FindFirstChild("Deguisement")
-	d = d and d:FindFirstChild("Corps")
-	local source = UI.entier(d) and d or corps and corps:FindFirstChild(UI.chasseur()) -- le sien s'il est là en entier, sinon son portrait
+	UI.scene, UI.bilan = nil, nil
+	local d, source
 	local function secouer()
 		secousse = 1
 	end
-	local fait, joue = pcall(function()
+	local fait, joue = pcall(function() -- tout est dedans, préparatifs compris : une erreur au début ne supprime plus la scène et son secours
+		voile.BackgroundTransparency = 1 -- le noir de la scène n'appartient qu'à elle : un fondu ou un flash en cours ne peut plus la recouvrir
+		noirSeul:ClearAllChildren()
+		noircir(false) -- aucun noir avant lui : on passe de la partie au couloir d'un coup
+		d = proprio and proprio:FindFirstChild("Deguisement")
+		d = d and d:FindFirstChild("Corps")
+		source = UI.entier(d) and d or corps and corps:FindFirstChild(UI.chasseur()) -- le sien s'il est là en entier, sinon son portrait
 		return source ~= nil and UI.jumpscare(function(noir)
 			noircir(noir)
 			voile.BackgroundTransparency = 1

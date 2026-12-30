@@ -5,11 +5,11 @@ const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("M
 const mk=(c,n,p)=>{const x=new M.Inst(c);x.pr.Name=n;x.ecrit("Parent",p);return x};if(!M.RS.FindFirstChild("Marteau"))mk("Part","P",mk("Model","Marteau",M.RS));
 const pe=M.workspace.FindFirstChild("Moi"),hr=mk("Part","HumanoidRootPart",pe),V=M.V;hr.pr.CFrame=new M.CF(new V(0,4,0));hr.pr.Size=new V(2,2,1);hr.pr.AssemblyLinearVelocity=new V();hr.pr.Anchored=false;g.joueur.ecrit("Character",pe);M.workspace.pr.CurrentCamera.pr.FieldOfView=70;let image;M.Inst.prototype.BindToRenderStep=(n,p,f)=>{if(n==="PasChezMoi")image=f};M.CF.prototype.ToOrientation=()=>[0,0,0];
 M.game.GetService("Lighting").pr.ExposureCompensation??=0;M.charger("Client.client.luau");g.joueur.SetAttribute("EnPartie",true);g.joueur.SetAttribute("Role",R?"intrus":"proprio");let T=1000;M.G.t.os.clock=()=>T;
-const RS=M.game.GetService("RunService"),corps=pe.FindFirstChild("Deguisement").ch[0];corps.pr.Name="Corps";
+M.livrer();const RS=M.game.GetService("RunService"),corps=pe.FindFirstChild("Deguisement").ch[0];corps.pr.Name="Corps";
 const avert=[];M.G.t.warn=(...x)=>{avert.push(x.join(" "))};
 const UIe=M.RS.FindFirstChild("Interface");let t=1000;M.G.t.os.clock=()=>t;const tk=M.G.t.task.t||M.G.t.task;tk.wait=d=>{t+=Math.max(d||.016,.016);return d};
 g.joueur.SetAttribute("Statut","actif");g.joueur.SetAttribute("Role","intrus");g.joueur.SetAttribute("EnPartie",true);
 const bot=M.workspace.FindFirstChild("CerfBot"),ev=M.RS.FindFirstChild("PasChezMoi").desc().find(x=>x.pr.Name==="Effet");
-const voile=[];const E=M.Inst.prototype.ecrit;let cam_=0;M.Inst.prototype.ecrit=function(k,v){if(this.c==="Camera"&&k==="CFrame"&&v.p.Y>1000)cam_++;return E.call(this,k,v)};
+M.livrer();const voile=[];const E=M.Inst.prototype.ecrit;let cam_=0;M.Inst.prototype.ecrit=function(k,v){if(this.c==="Camera"&&k==="CFrame"&&v.p.Y>1000)cam_++;return E.call(this,k,v)};
 for(const genre of["gorge","lancer","ombre"]){g.joueur.SetAttribute("Statut","choix");const a=t;cam_=0;ev.ev.OnClientEvent.tirer("attrape",bot,true,genre);const mal=cam_<60||!avert.some(x=>/scène, corps entier.*erreur aucune/.test(x));if(mal)process.exitCode=1;console.log(mal?"ECART":"ok",genre,"durée",(t-a).toFixed(1),"images de la scène",cam_,"avertissements :",avert.splice(0).join(" | ")||"aucun")}
 process.exit(process.exitCode)

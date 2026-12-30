@@ -98,5 +98,9 @@ QUI=cerf node test_ko.mjs
 QUI=bouffon node test_ko.mjs
 QUI=creature node test_ko.mjs
 SKIN=peste SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_mains.mjs
+DIFFERE=1 STRICT=2 node --import ./strict.mjs test_hud.mjs
+DIFFERE=1 SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_capture.mjs
+DIFFERE=1 STRICT=2 node --import ./strict.mjs test_superpose.mjs
+DIFFERE=1 STRICT=2 node --import ./strict.mjs test_client.mjs
 L
 grep ^ECHEC "/tmp/batterie/bilan${1:-0}.txt"; echo "$(grep -c ^ok "/tmp/batterie/bilan${1:-0}.txt") bons, $(grep -c ^ECHEC "/tmp/batterie/bilan${1:-0}.txt") en échec"

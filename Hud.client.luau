@@ -101,26 +101,19 @@ local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vect
 temps.TextSize, temps.UIStroke.Thickness, temps.UIStroke.Color, temps.UIStroke.Transparency = 60, 4.5, Color3.new(), 0
 temps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 do
-	local perdu, vrai, ecrit = 0, temps.Text, nil
-	temps:GetPropertyChangedSignal("Text"):Connect(function()
-		if temps.Text ~= ecrit then
-			vrai = temps.Text
-		end
-	end)
+	local perdu = 0
+	H.heure = temps.Text -- écrite par `compter`, jamais relue sur l'étiquette : les signaux de Roblox arrivent en retard, et l'ancienne heure se réécrivait par-dessus la nouvelle
 	function H.reveil(folie) -- `folie` : combien de temps il déraille (une surprise commence)
 		perdu = math.max(perdu, os.clock() + (folie or 0))
 		local presse = temps.TextColor3 ~= BLANC -- la couleur dit l'urgence au reste du HUD ; à l'écran, il reste blanc
-		local texte_ = os.clock() < perdu and UI.secousses and vrai:gsub("%d", function()
+		H.chiffres.Text = os.clock() < perdu and UI.secousses and H.heure:gsub("%d", function()
 			return tostring(math.random(0, 9))
-		end) or vrai
-		if temps.Text ~= texte_ then
-			ecrit = texte_
-			temps.Text = texte_
-		end
-		H.chiffres.Text, H.chiffres.TextSize = texte_, presse and 60 + 5 * math.max(1 - os.clock() % 1 * 4, 0) or 60 -- à la fin, il bat à chaque seconde
+		end) or H.heure
+		H.chiffres.TextSize = presse and 60 + 5 * math.max(1 - os.clock() % 1 * 4, 0) or 60 -- à la fin, il bat à chaque seconde
 	end
 	H.chiffres = temps:Clone()
 	H.chiffres.Name, H.chiffres.TextColor3, H.chiffres.Parent = "Chiffres", BLANC, temps.Parent
+	H.chiffres.AutomaticSize, H.chiffres.AnchorPoint, H.chiffres.Position, H.chiffres.Size = Enum.AutomaticSize.None, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(240, 84) -- sa propre place : jamais coupé
 	temps.TextTransparency, temps.UIStroke.Transparency = 1, 1 -- l'étiquette d'origine reste dessous : elle porte l'heure et la couleur
 	task.spawn(function()
 		while task.wait(0.08) do
@@ -731,12 +724,8 @@ local function majVision()
 	vision.Size = UDim2.fromScale(dort and 0 or 1 - math.clamp(manque / CONFIG.Vision.delai, 0, 1), 1)
 end
 
----------------------------------------------------------------- Micro : qui parle, et le nôtre
+---------------------------------------------------------------- Micro : qui parle, au hall (en partie, plus d'icône à côté du temps : demande du créateur)
 
-local micro = groupe(commun, UDim2.fromOffset(36, 36), UDim2.new(0.5, -112, 0, 34))
-micro.Visible = false
-local dessinMicro = icone(micro, "h_micro", 32, UDim2.fromScale(0.5, 0.5))
-local croix, couleurMicro = trait(micro, 6, 6, 30, 30, 5, H.ROUGE), nil
 local bulles = {} -- [joueur] = icône au-dessus de sa tête
 local function parle(j)
 	local a = j:FindFirstChildOfClass("AudioDeviceInput")
@@ -834,7 +823,8 @@ au("Regarde", basculer)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(basculer)
 local function compter()
 	local reste = tableau:GetAttribute("Reste") or CONFIG.Durees[1]
-	temps.Text = string.format("%02d:%02d", reste // 60, reste % 60)
+	H.heure = string.format("%02d:%02d", reste // 60, reste % 60)
+	temps.Text = H.heure
 	teinter(tempsBande, (tableau:GetAttribute("Alarme") or reste <= 30) and H.ROUGE or BLANC)
 	H.reveil()
 	if reste == 30 or reste <= 10 then
@@ -1187,7 +1177,7 @@ end)
 effet.OnClientEvent:Connect(function(nom, ...)
 	if nom == "attrape" then
 		task.delay(0.4, function()
-			if os.clock() - (UI.captureA or -99) > 2 then -- la vraie scène n'est pas partie
+			if os.clock() - (UI.captureA or -99) > 2 or not UI.scene and not UI.bilan then -- la vraie scène n'est pas partie
 				secourir()
 			end
 		end)
@@ -1279,17 +1269,6 @@ RunService.Heartbeat:Connect(function()
 		end
 		majLueurs(h)
 		majVision()
-	end
-	-- Voix : jamais inventée, on ne fait que lire l'état du micro Roblox.
-	local moiParle, entree = parle(joueur)
-	micro.Visible = entree ~= nil and joueur:GetAttribute("EnPartie") == true -- au hall, le Menu a sa propre carte
-	if micro.Visible then
-		croix.Visible = entree.Muted
-		local couleur = moiParle and H.JAUNE or entree.Muted and H.CENDRE or H.OS
-		if couleurMicro ~= couleur then
-			couleurMicro = couleur
-			UI.dessiner(dessinMicro, "h_micro", couleur)
-		end
 	end
 end)
 -- Un petit micro au-dessus de ceux qui ont la voix ouverte, au hall seulement : en partie, il trahirait les ratons.
