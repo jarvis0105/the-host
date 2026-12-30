@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "141.1", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "142", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -83,7 +83,7 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(56, 60, 70), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 58, 305, Color3.fromRGB(13, 16, 22) } },
 		backrooms = { ambiante = Color3.fromRGB(68, 71, 68), contraste = 0.1, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 44, 182, Color3.fromRGB(8, 9, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(64, 60, 60), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
+		sejour = { ambiante = Color3.fromRGB(78, 73, 70), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
 		bibliotheque = { ambiante = Color3.fromRGB(74, 71, 73), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 61, 266, Color3.fromRGB(8, 8, 9) } },
 		reception = { ambiante = Color3.fromRGB(65, 62, 65), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 67, 299, Color3.fromRGB(8, 7, 8) } },
 		nef = { ambiante = Color3.fromRGB(56, 60, 71), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 50, 266, Color3.fromRGB(17, 20, 27) } },
@@ -570,7 +570,7 @@ CONFIG.Murs = {
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { ascenseur = 0, tir = 113505882498781, arc = 92597378724371, jet = 101077960548515, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
+CONFIG.Effets = { ascenseur = 116333453656651, tir = 113505882498781, arc = 92597378724371, jet = 101077960548515, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
 	tension = 9119560180, rupture = 9113542208, dechire = 9113835362, morsure = 9119559740, choc = 9113535051, sol = 9113470178, chute = 9113481839, contre = 9113518403, -- les mises à mort (ProSoundEffects)
 	 sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.

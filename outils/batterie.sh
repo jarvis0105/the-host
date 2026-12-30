@@ -31,6 +31,8 @@ node test_plongeon.mjs
 node test_relief.mjs
 node test_relief_client.mjs
 node test_matieres.mjs
+MEUBLES=1 STRICT=2 node --import ./strict.mjs test_ascenseur.mjs
+MEUBLES=1 PLAN=hotel node test_ascenseur.mjs
 node test_roulette.mjs
 node test_mue.mjs
 node test_depart.mjs
