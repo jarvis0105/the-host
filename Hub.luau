@@ -3780,7 +3780,7 @@ end
 
 -- Les vraies matières des lieux (Matieres3D, outils/matieres_modele.mjs), chargées comme un modèle une fois le serveur parti : si Roblox refuse, le jeu garde ses matières d'origine. Ne jamais les écrire dans la place.
 task.spawn(function()
-	local dit = "numéro à 0"
+	local dit = ""
 	for essai = 1, CONFIG.Matieres3D > 0 and 4 or 0 do
 		local ok, m = pcall(function()
 			return game:GetService("InsertService"):LoadAsset(CONFIG.Matieres3D)

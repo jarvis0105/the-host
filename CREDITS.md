@@ -58,5 +58,7 @@ Copyright (c) 2026 Virtual3D · Copyright (c) 2026 Frxctured · Copyright (c) 20
 
 Dessins de l'icône et des miniatures 1 à 5 (`modeles/affiches`) : faits avec Nilo, générateur d'images, le 30 décembre 2026, d'après nos personnages. Vues des lieux : le jeu.
 
-## Pierres de la nef
-- Murs : [Medieval Blocks 03](https://polyhaven.com/a/medieval_blocks_03), Poly Haven, CC0. Sol : [Tiles093](https://ambientcg.com/view?id=Tiles093), ambientCG, CC0. Teinte et contraste repris par `outils/matieres.py`.
+## Matières des murs et des sols
+Toutes en CC0 ; teinte et contraste repris par `outils/matieres.py`.
+- [Poly Haven](https://polyhaven.com/textures) : Medieval Blocks 03, Painted Plaster Wall, Concrete Wall 006, Plaster Grey 04, Dark Wooden Planks, Wood Table 001, Brick Wall 10, Large Floor Tiles 02, Ceiling Interior.
+- [ambientCG](https://ambientcg.com/view?id=Tiles093) : Tiles093.
