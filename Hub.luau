@@ -3495,7 +3495,7 @@ function SIGNATURES.empierrer(maison, o)
 end
 -- Le manoir, même principe : les matières de Roblox, plus aucune image collée sur les murs, les sols ni les tapis. Un module répété : lambris, cimaise, panneaux en relief ton sur ton, corniche.
 SIGNATURES.BOISERIES = { -- mur : l'enduit ; bois : lambris et moulures ; sol : le parquet ; haut : le plafond ; tapis et son filet
-	sejour = { mur = { 62, 51, 42 }, bois = { 66, 45, 34 }, sol = { 80, 60, 46 }, haut = { 47, 39, 34 }, poutre = { 88, 62, 45 }, brique = { 74, 48, 38 }, tapis = { 66, 31, 34 }, filet = { 88, 68, 42 } },
+	sejour = { mur = { 78, 61, 48 }, bois = { 66, 45, 34 }, sol = { 80, 60, 46 }, haut = { 47, 39, 34 }, poutre = { 88, 62, 45 }, brique = { 74, 48, 38 }, tapis = { 66, 31, 34 }, filet = { 88, 68, 42 } },
 	bibliotheque = { mur = { 62, 68, 79 }, bois = { 64, 44, 35 }, sol = { 86, 66, 53 }, haut = { 44, 37, 33 }, tapis = { 52, 60, 82 }, filet = { 86, 74, 52 } },
 	reception = { mur = { 96, 88, 76 }, bois = { 64, 48, 41 }, sol = { 76, 62, 53 }, haut = { 66, 61, 55 }, tapis = { 58, 28, 36 }, filet = { 92, 74, 46 } },
 }
@@ -3663,9 +3663,10 @@ function SIGNATURES.dedale(S, maison, o, rng)
 			end
 		end
 	end
-	for _, p in S.d:GetChildren() do -- les lattes qui grincent et l'escalier de la cave : de la tôle, comme le reste
+	for _, p in S.d:GetChildren() do -- les lattes qui grincent disparaissent sous la moquette ; l'escalier de la cave est en tôle
 		if (p.Name == "Latte" or p.Name == "Marche") and p:IsA("BasePart") and p.Position.Y > -14 and p.Position.Y < 3 then
-			p.Color, p.Material = C(62, 62, 66), M.DiamondPlate
+			p.Color, p.Material = p.Name == "Latte" and C(88, 76, 52) or C(62, 62, 66), p.Name == "Latte" and M.Carpet or M.DiamondPlate
+			p:SetAttribute("Franc", true)
 		end
 	end
 	S.couper({ { 0, -105 }, { -56, 14 }, { 56, -63 } })
@@ -3778,6 +3779,131 @@ function SIGNATURES.hotel(S, maison, o, rng)
 	end
 end
 
+-- L'arrivée aux Backrooms : un ascenseur. Le serveur bâtit la cabine et ouvre les portes ; la descente (étages, chiffres, secousses, bruit) se joue chez chaque joueur (fin de Hud.client.luau).
+local ascenseur = { duree = 5.6, large = 10.6, porte = 5 }
+function ascenseur.batir(maison, o)
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	local T, SOL, L = maison.teintes, 0.62, ascenseur.large
+	-- La salle d'arrivée prend les matières du lieu ; le perron et l'enseigne de l'ancienne maison s'en vont.
+	for _, p in maison.dossier:GetDescendants() do
+		local q = p:IsA("BasePart") and p.Position
+		if not q or q.Z < 57 or q.Z > 99 or math.abs(q.X) > 90 or q.Y < -1 or q.Y > 14 then
+			continue
+		elseif p.Name == "Marche" or p.Name == "Porche" or p.Name == "Panneau" or p.Name == "Deco" or p.Name == "Niveau" and q.Y > 12.4 and math.abs(q.X) < 5 and q.Z > 70 then
+			p:Destroy()
+		elseif T and p.Name == "Niveau" and q.Y < 12 then
+			local habit = p.Size.Y < 0.5 and T.sol or p.Size.Y > 9 and T.mur or T.bas
+			p:ClearAllChildren()
+			p.Color, p.Material, p.Reflectance = habit[1], habit[2], habit[3] or 0
+			p:SetAttribute("Franc", habit[4])
+		end
+	end
+	for k = #maison.lampes, 1, -1 do
+		if not maison.lampes[k].part.Parent then
+			table.remove(maison.lampes, k)
+		end
+	end
+	local cabine = Instance.new("Model")
+	cabine.Name, cabine.Parent = "Ascenseur", maison.dossier
+	cabine:SetAttribute("Duree", ascenseur.duree)
+	cabine:AddTag("Ascenseur")
+	local ACIER, SOMBRE, NUIT = C(112, 114, 118), C(52, 53, 57), C(16, 16, 18)
+	local function b(l, h, p, x, y, z, couleur, matiere, solide, nom, parent) -- y : le bas, au-dessus du sol
+		local q = o.bloc(parent or cabine, V(l, h, p), V(x, SOL + y + h / 2, z), couleur, matiere or M.Metal, nom or "Cabine")
+		q.CanCollide, q.CastShadow = solide == true, solide == true
+		q:SetAttribute("Franc", true)
+		return q
+	end
+	local mur, sol = T and T.mur or { ACIER, M.Metal }, T and T.sol or { SOMBRE, M.Metal }
+	b(125, 0.5, 19.2, 0, -0.38, 66, sol[1], sol[2], true, "Sol") -- un seul sol, de la porte de l'ascenseur à celle des lieux
+	for _, s in { -1, 1 } do
+		b(L + 1.5 - ascenseur.porte, 12.45, 1, s * (L + 1.5 + ascenseur.porte) / 2, 0, 76, mur[1], mur[2], true) -- la façade, côté couloir
+		b(1, 12.45, 16.4, s * (L + 1), 0, 84.7, mur[1], mur[2], true)
+		b(0.5, 9.7, 1.5, s * (ascenseur.porte + 0.1), 0, 76, SOMBRE)
+		b(0.2, 10.9, 15.6, s * (L + 0.4), 0, 84.5, NUIT)
+		for k = 0, 3 do -- des tôles pliées, un joint noir entre deux
+			b(0.24, 6.4, 3.6, s * (L + 0.24), 4, 78.8 + k * 3.8, ACIER)
+			b(0.3, 3.2, 3.6, s * (L + 0.22), 0.5, 78.8 + k * 3.8, SOMBRE, M.DiamondPlate)
+		end
+		b(0.3, 0.3, 14.6, s * (L - 0.25), 3.7, 84.5, C(134, 128, 112))
+		b(L - ascenseur.porte - 0.4, 10.4, 0.2, s * (L + ascenseur.porte + 0.4) / 2, 0.2, 76.6, ACIER)
+	end
+	b(ascenseur.porte * 2, 2.75, 1, 0, 9.7, 76, mur[1], mur[2], true)
+	b(ascenseur.porte * 2 + 1.2, 0.4, 1.5, 0, 9.55, 76, SOMBRE)
+	b(L * 2 + 3, 12.45, 1, 0, 0, 93.2, mur[1], mur[2], true)
+	b(L * 2 + 1, 10.9, 0.2, 0, 0, 92.6, NUIT)
+	for k = -2, 2 do
+		b(4, 6.4, 0.24, k * 4.2, 4, 92.44, ACIER)
+		b(4, 3.2, 0.3, k * 4.2, 0.5, 92.42, SOMBRE, M.DiamondPlate)
+	end
+	b(L * 2 - 1, 0.3, 0.3, 0, 3.7, 91.9, C(134, 128, 112))
+	b(L * 2 + 1, 0.12, 16.6, 0, 0, 84.4, C(44, 44, 47), M.DiamondPlate, true)
+	b(ascenseur.porte * 2, 0.16, 1.1, 0, 0, 75.9, C(134, 128, 112), M.Metal, true) -- le seuil
+	b(L * 2 + 1, 0.3, 16.4, 0, 10.9, 84.7, SOMBRE, M.Metal, true)
+	for _, x in { -5, 5 } do
+		for _, z in { 80.6, 88.6 } do
+			local dalle = b(4.4, 0.12, 2, x, 10.8, z, C(226, 228, 218), M.Neon, false, "Dalle")
+			b(4.8, 0.2, 2.4, x, 10.76, z, NUIT)
+			dalle.Position -= V(0, 0.08, 0)
+			local l = o.lumiere(dalle, 17, 0.85, C(236, 236, 220))
+			l.Name, l.Shadows = "Lueur", x < 0 and z < 84
+		end
+	end
+	-- Les boutons, et l'étage écrit au-dessus de la porte, dedans et dehors.
+	b(1.3, 3.6, 0.12, 7.4, 3, 76.76, SOMBRE)
+	for k = 0, 9 do
+		b(0.32, 0.32, 0.12, 7.4 + (k % 2 - 0.5) * 0.56, 3.4 + k // 2 * 0.6, 76.84, k == 0 and C(255, 170, 70) or C(150, 146, 132), k == 0 and M.Neon or M.SmoothPlastic)
+	end
+	for _, s in { 1, -1 } do
+		local etage = o.panneau(cabine, V(2.8, 1, 0.16), V(0, 0, 0), NUIT, "9", 60)
+		etage.Name, etage.TextColor3, etage.Font = "Etage", C(255, 160, 62), Enum.Font.RobotoMono
+		local boite = etage.Parent.Parent
+		boite.CFrame = CFrame.new(0, SOL + (s > 0 and 10.3 or 10.9), 76 + s * 0.7) * CFrame.Angles(0, s > 0 and 0 or math.pi, 0)
+		boite.Material, boite.CanCollide = M.Metal, false
+	end
+	-- Deux battants percés d'une fente vitrée : c'est par là qu'on voit défiler les étages.
+	for _, s in { -1, 1 } do
+		local function piece(l, h, x, y, couleur, matiere)
+			local q = b(l, h, 0.3, s * x, y, 76, couleur, matiere, true, "Battant")
+			q:SetAttribute("Cote", s)
+			q:AddTag("Battant")
+			return q
+		end
+		piece(5, 3.3, 2.5, 0.1, ACIER)
+		piece(5, 1.7, 2.5, 7.9, ACIER)
+		piece(1.7, 4.5, 0.85, 3.4, ACIER)
+		piece(1.9, 4.5, 4.05, 3.4, ACIER)
+		piece(1.4, 4.5, 2.4, 3.4, C(120, 128, 126), M.Glass).Transparency = 0.72
+	end
+	b(ascenseur.porte * 2, 9.7, 0.2, 0, 0, 74.4, C(26, 25, 24), M.Concrete, false, "Puits")
+	for k = 0, 2 do -- la lumière de chaque étage, et sa dalle de béton
+		b(ascenseur.porte * 2, 1.1, 0.2, 0, k * 4, 74.62, C(236, 214, 150), M.Neon, false, "Palier")
+	end
+end
+function ascenseur.partir(maison, duree)
+	local cabine = maison.dossier:FindFirstChild("Ascenseur")
+	if not cabine then
+		return
+	end
+	cabine:SetAttribute("Duree", duree)
+	cabine:SetAttribute("Depart", workspace:GetServerTimeNow())
+	task.wait(duree)
+	local battants = {}
+	for _, p in cabine:GetChildren() do
+		if p.Name == "Puits" or p.Name == "Palier" then
+			p:Destroy()
+		elseif p.Name == "Battant" then
+			p.CanCollide, p.CanQuery = false, false
+			table.insert(battants, p)
+		end
+	end
+	task.wait(2) -- chaque joueur les a vus glisser ; pour qui arriverait après, elles sont déjà rangées dans le mur
+	for _, p in battants do
+		p.Position += Vector3.new(p:GetAttribute("Cote") * (ascenseur.porte - 0.1), 0, 0)
+	end
+	cabine:SetAttribute("Ouvert", true)
+end
+
 -- Les vraies matières des lieux (Matieres3D, outils/matieres_modele.mjs), chargées comme un modèle une fois le serveur parti : si Roblox refuse, le jeu garde ses matières d'origine. Ne jamais les écrire dans la place.
 task.spawn(function()
 	local dit = ""
@@ -3803,4 +3929,4 @@ task.spawn(function()
 	end
 end)
 
-return { donjon = donjon, signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }
+return { ascenseur = ascenseur, donjon = donjon, signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }

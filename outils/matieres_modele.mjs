@@ -3,9 +3,9 @@
 import fs from"fs";import zlib from"zlib";
 const I=JSON.parse(fs.readFileSync(new URL("matieres.json",import.meta.url)));
 // variante : [Enum.Material, studs par carreau, couleur, relief et rugosité (si autres)]
-export const LISTE={nef_Brick:[848,10,"nef_mur"],nef_Marble:[784,12,"nef_sol"],nef_Limestone:[820,9,"nef_taille"],nef_Concrete:[816,9,"nef_taille"],nef_Slate:[800,12,"nef_voute"],
- sejour_Plaster:[2310,12,"sejour_mur"],sejour_WoodPlanks:[528,9,"sejour_sol"],sejour_Wood:[512,6,"sejour_bois"],sejour_Brick:[848,7,"sejour_brique"],
- dedale_Concrete:[816,14,"bureaux_mur","sejour_mur"],dedale_CeramicTiles:[2306,10,"bureaux_sol"],dedale_Metal:[1088,10,"bureaux_haut"]};
+export const LISTE={nef_Brick:[848,10,"nef_mur"],nef_Marble:[784,14,"nef_sol"],nef_Limestone:[820,9,"nef_taille"],nef_Concrete:[816,9,"nef_taille"],nef_Slate:[800,10,"nef_voute"],
+ sejour_Plaster:[2310,5,"sejour_mur"],sejour_WoodPlanks:[528,9,"sejour_sol"],sejour_Wood:[512,6,"sejour_bois"],sejour_Brick:[848,7,"sejour_brique"],
+ dedale_Concrete:[816,6,"bureaux_mur"],dedale_Carpet:[2305,12,"bureaux_sol"],dedale_Plaster:[2310,24,"bureaux_haut"]};
 const V=Object.entries(LISTE).map(([nom,[base,pas,c,r=c]])=>{const ids=[I[c+"_couleur"],I[r+"_relief"],I[r+"_rugosite"]];if(ids.some(i=>!i))throw Error("numéro manquant : "+nom);return{nom,base,pas,ids}});
 const u32=v=>{const b=Buffer.alloc(4);b.writeUInt32LE(v>>>0);return b},txt=s=>Buffer.concat([u32(Buffer.byteLength(s)),Buffer.from(s)]);
 const tresse=l=>{const n=l.length,b=Buffer.alloc(4*n);l.forEach((v,i)=>{for(let k=0;k<4;k++)b[k*n+i]=v>>>(24-8*k)&255});return b},zz=v=>(v<<1)^(v>>31),refs=l=>tresse(l.map((v,i)=>zz(v-(i?l[i-1]:0))));

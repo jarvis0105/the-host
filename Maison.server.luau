@@ -3655,7 +3655,7 @@ Partie = require(script.Parent:WaitForChild("Partie"))({
 	eclat = eclat, eclabousser = eclabousser, jouerSon = jouerSon, brancher = brancher, effetClient = effetClient, alerte = alerte, bruit = bruit, gagner = gagner, quete = function(...)
 		Economie.quete(...)
 	end,
-	signature = DEHORS.signature,
+	signature = DEHORS.signature, ascenseur = DEHORS.ascenseur,
 	sculpte = function(nom)
 		return Salon.sculpte(nom)
 	end,
@@ -3761,6 +3761,7 @@ local function jouerManche(joueurs, rng, maison)
 	tableau:SetAttribute("EnManche", true)
 	tableau:SetAttribute("Alarme", nil)
 
+	task.spawn(DEHORS.ascenseur.partir, maison, math.max(CONFIG.Intro - 2.4, 0)) -- aux Backrooms : les portes s'ouvrent quand l'élu commence à se tordre
 	-- Les ratons arrivent par la rue, devant la porte d'entrée ; le cerf dort dans une pièce du fond, à l'opposé.
 	local pieceCerf, fond = 1, {}
 	for i = 1, C * R do
@@ -3869,7 +3870,7 @@ local function jouerManche(joueurs, rng, maison)
 		task.spawn(function()
 			local ok, nav = pcall(Partie.plans.tisser, maison, function() -- ce qui bouge n'est pas un mur
 				local t = {}
-				for _, etiquette in { "CerfBot", "Complice" } do
+				for _, etiquette in { "CerfBot", "Complice", "Battant" } do
 					for _, x in game:GetService("CollectionService"):GetTagged(etiquette) do
 						table.insert(t, x)
 					end

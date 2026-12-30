@@ -1341,15 +1341,15 @@ local MATIERES = {
 		Slate = { { 42, 45, 52 }, 79122027479477, 113184406379564, 84680112462950 },
 	},
 	sejour = {
-		Plaster = { { 76, 65, 57 }, 119630879907945, 97550774586213, 120515967690918 },
+		Plaster = { { 78, 61, 48 }, 119630879907945, 97550774586213, 120515967690918 },
 		WoodPlanks = { { 64, 53, 43 }, 125472437147877, 79089461156814, 118294186051456 },
 		Wood = { { 54, 42, 35 }, 112252515681724, 119439641984234, 88436777943804 },
 		Brick = { { 76, 52, 42 }, 97201461157759, 120652603969898, 134038233909383 },
 	},
 	dedale = {
-		Concrete = { { 146, 133, 92 }, 119388017921868, 97550774586213, 120515967690918 },
-		CeramicTiles = { { 60, 59, 58 }, 124947897546355, 92723182167887, 110704349692216 },
-		Metal = { { 58, 57, 53 }, 71577313294762, 115018403684176, 124035882948673 },
+		Concrete = { { 146, 133, 92 }, 0, 0, 0 },
+		Carpet = { { 88, 76, 52 }, 0, 0, 0 },
+		Plaster = { { 104, 101, 88 }, 0, 0, 0 },
 	},
 }
 task.spawn(function()
@@ -1431,5 +1431,89 @@ task.spawn(function()
 			end
 		end
 		task.wait(0.5)
+	end
+end)
+
+-- La descente en ascenseur (Backrooms). Le serveur donne l'heure du départ et la durée (« ascenseur », Hub.luau) ; tout le reste se passe ici : les étages montent derrière les vitres, les chiffres défilent, la cabine tremble, une lampe lâche, puis les portes s'ouvrent.
+task.spawn(function()
+	local vue = nil
+	local function descendre(cabine)
+		local t0, duree = cabine:GetAttribute("Depart"), cabine:GetAttribute("Duree")
+		local paliers, battants, lueurs, etages = {}, {}, {}, {}
+		for _, p in cabine:GetDescendants() do
+			if p.Name == "Palier" then
+				table.insert(paliers, { p, p.Position })
+			elseif p.Name == "Battant" then
+				table.insert(battants, { p, p.Position, p:GetAttribute("Cote") })
+			elseif p.Name == "Lueur" then
+				table.insert(lueurs, { p, p.Brightness, p.Parent })
+			elseif p.Name == "Etage" then
+				table.insert(etages, p)
+			end
+		end
+		local function maintenant()
+			return workspace:GetServerTimeNow() - t0
+		end
+		local dedans = joueur:GetAttribute("EnPartie") == true
+		local bruit = Instance.new("Sound")
+		bruit.SoundId, bruit.Volume, bruit.Parent = "rbxassetid://" .. CONFIG.Effets.ascenseur, 0.9, workspace
+		if dedans and CONFIG.Effets.ascenseur > 0 and duree > 3 then
+			bruit:Play()
+			bruit.TimePosition = math.max(maintenant() + 5.6 - duree, 0) -- la cloche tombe à l'ouverture
+		end
+		local dist, avant = 0, 0
+		repeat
+			local t = maintenant()
+			local allure = math.clamp((duree - 0.3 - t) / 1.4, 0, 1) -- elle ralentit sur la fin
+			dist += allure * math.clamp(t - avant, 0, 0.1) * 13
+			avant = t
+			for k, q in paliers do
+				if q[1].Parent then
+					q[1].Position = Vector3.new(q[2].X, q[2].Y - (k - 1) * 4 + (dist + k * 4) % 12 - 1, q[2].Z)
+				end
+			end
+			local reste = math.clamp((duree - 0.4 - t) / (duree - 0.4), 0, 1)
+			local dit = tostring(math.ceil(reste * 9))
+			if t > duree - 1.5 and t < duree - 0.5 then -- il n'y a plus d'étage à cet endroit
+				dit = ("%02d"):format(math.random(0, 99))
+			end
+			for _, e in etages do
+				e.Text = dit
+			end
+			local noir = UI.secousses and t > duree - 2.1 and t < duree - 1.7
+			for k, l in lueurs do
+				local force = noir and 0.04 or UI.secousses and k == 1 and math.noise(t * 9, k) > 0.28 and 0.35 or 1
+				l[1].Brightness = l[2] * force
+				l[3].Transparency = noir and 0.85 or 0
+			end
+			if dedans and UI.secousses and t < duree then -- on la sent descendre, puis se poser
+				local pose = math.max(1 - math.abs(t - duree + 0.3) / 0.25, 0)
+				camera.CFrame += Vector3.new(math.noise(t * 11, 1) * 0.05, math.noise(t * 15, 2) * 0.09, 0) * allure + Vector3.new(0, -0.3 * pose, 0)
+			end
+			local u = math.clamp((t - duree) / 1.7, 0, 1)
+			u = u * u * (3 - 2 * u)
+			for _, q in battants do
+				q[1].Position = q[2] + Vector3.new(q[3] * 4.9 * u, 0, 0)
+			end
+			RunService.RenderStepped:Wait()
+		until maintenant() > duree + 1.8 or not cabine.Parent
+		for _, l in lueurs do
+			l[1].Brightness, l[3].Transparency = l[2], 0
+		end
+		task.wait(2)
+		bruit:Destroy()
+	end
+	while true do
+		local cabine = game:GetService("CollectionService"):GetTagged("Ascenseur")[1]
+		if cabine and cabine ~= vue and cabine:GetAttribute("Depart") then
+			vue = cabine
+			if not cabine:GetAttribute("Ouvert") then
+				local ok, dit = pcall(descendre, cabine)
+				if not ok then
+					warn("Ascenseur : " .. tostring(dit))
+				end
+			end
+		end
+		task.wait(0.1)
 	end
 end)

@@ -2917,13 +2917,14 @@ return function(o)
 	-- Ce qui sert (portes, trous, cachettes, tiroirs, escalier de la cave) est déjà en place : on bâtit autour. Trois niveaux, un seul sujet chacun.
 	local NIVEAUX = {
 		-- Trois teintes et des matières de Roblox seulement, aucune image à télécharger. Bureaux : le jaune passé des Backrooms, moutarde en bas, acier ; ni vert, ni rouge. Piscines : bleu-gris, bords ardoise. (Demandes du créateur.) `true` : LIEUX.patiner n'y touche pas.
-		dedale = { mur = { C(146, 133, 92), M.Concrete, 0, true }, sol = { C(57, 56, 55), M.CeramicTiles, 0.02 }, plafond = { C(56, 55, 51), M.Metal }, bas = { C(40, 38, 35), M.Metal }, lambris = { C(84, 68, 37), M.CeramicTiles, 0, true }, cadre = { C(40, 38, 35), M.Metal }, porte = { C(82, 65, 34), M.Metal, 0, true }, filet = { C(52, 43, 28), M.Metal, 0, true } },
+		dedale = { mur = { C(146, 133, 92), M.Concrete, 0, true }, sol = { C(88, 76, 52), M.Carpet, 0, true }, plafond = { C(104, 101, 88), M.Plaster, 0, true }, bas = { C(66, 56, 36), M.Wood, 0, true }, cadre = { C(66, 56, 36), M.Wood, 0, true }, porte = { C(96, 82, 52), M.Wood, 0, true } },
 		bassins = { mur = { C(116, 125, 136), M.CeramicTiles, 0, true }, sol = { C(96, 105, 117), M.CeramicTiles, 0.02, true }, plafond = { C(76, 84, 95), M.CeramicTiles, 0, true }, bas = { C(43, 54, 70), M.CeramicTiles, 0, true } },
 		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(80, 32, 33), M.Carpet }, plafond = { C(98, 88, 72), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(46, 17, 18), 7, 0.6 } },
 	}
 	function S.niveau(maison, o)
 		local d, plan, rng = maison.dossier, maison.plan, Random.new()
 		local T = NIVEAUX[plan]
+		maison.teintes = T -- la salle d'arrivée les reprend (ascenseur, Hub.luau)
 		local pris = {} -- ce qu'on ne doit ni toucher ni enfermer : { coin bas, coin haut }
 		local function garder(p, r)
 			table.insert(pris, { p - V(r, 0, r), p + V(r, 0, r) })
@@ -2998,7 +2999,7 @@ return function(o)
 			garder(x[1].Position, 6)
 		end
 		table.insert(pris, { V(-23, 0, -72), V(-7, 0, -38) }) -- l'escalier de la cave, et de quoi y entrer
-		table.insert(pris, { V(-9, 0, 38), V(9, 0, 57) }) -- l'entrée
+		table.insert(pris, { V(-9, 0, 27), V(9, 0, 57) }) -- l'entrée : rien devant la porte, le regard file au fond
 		local function libre(x, z, l, p, marge) -- rien de gardé dans ce rectangle
 			marge = marge or 0.6
 			for _, q in pris do
@@ -3021,27 +3022,19 @@ return function(o)
 				p:AddTag("NeonFatigue")
 			end
 		end
-		local function vetir(x, z, l, enX, e) -- le module des bureaux : carreau sombre en bas, lisse d'acier, un montant tous les six studs environ
-			local function q(long, haut, saillie, y, habit)
-				return b(enX and V(long, haut, e + saillie) or V(e + saillie, haut, long), V(x, y, z), habit, false)
-			end
-			q(l, 3.4, 0.2, 2.7, T.lambris)
-			q(l + 0.1, 0.5, 0.4, 1.25, T.bas)
-			q(l + 0.1, 0.24, 0.36, 4.5, T.filet)
-			local n = math.max(1, math.round(l / 6))
-			for k = 0, n do
-				local m, d = q(0.22, 8, 0.24, 8.6, T.bas), (k / n - 0.5) * (l - 0.22)
-				m.Position += enX and V(d, 0, 0) or V(0, 0, d)
+		local function vetir(x, z, l, enX, e, bas) -- les bureaux : le papier du sol au plafond, une plinthe et une baguette
+			for _, q in bas and { { 1, 1.5, 0.36 } } or { { 1, 1.5, 0.36 }, { 0.3, 12.8, 0.3 } } do
+				b(enX and V(l + 0.1, q[1], e + q[3]) or V(e + q[3], q[1], l + 0.1), V(x, q[2], z), T.bas, false)
 			end
 		end
 		local function mur(x, z, l, enX, h) -- un pan plein, ou un muret si `h` ; sa plinthe avec
 			h = h or 12
-			imprimer(b(enX and V(l, h, 1.4) or V(1.4, h, l), V(x, 1 + h / 2, z), h < 12 and T.lambris or T.mur, true, "Cloison"))
+			imprimer(b(enX and V(l, h, 1.4) or V(1.4, h, l), V(x, 1 + h / 2, z), T.mur, true, "Cloison"))
 			if plan == "dedale" then
-				if h == 12 then
-					vetir(x, z, l, enX, 1.4)
+				vetir(x, z, l, enX, 1.4, h < 12)
+				if h < 12 then
+					b(enX and V(l + 0.2, 0.4, 1.9) or V(1.9, 0.4, l + 0.2), V(x, 1 + h, z), T.bas, true)
 				end
-				b(enX and V(l + 0.2, 0.5, 1.8) or V(1.8, 0.5, l + 0.2), V(x, h == 12 and 12.7 or 1 + h, z), T.bas, h < 12) -- le rail du haut
 				return
 			end
 			b(enX and V(l + 0.24, 0.9, 1.7) or V(1.7, 0.9, l + 0.24), V(x, 1.45, z), T.bas, false)
@@ -3135,11 +3128,8 @@ return function(o)
 					local bout = occupe[math.round(x) * 1000 + math.round(z)]
 					if libre(x, z, 3.4, 3.4) and (bout or (i + j) % 2 == 0) then
 						b(V(3.4, 12, 3.4), V(x, 7, z), T.mur, true, "Pilier")
-						b(V(3.6, 3.4, 3.6), V(x, 2.7, z), T.lambris, false)
-						for _, q in { { 0.5, 1.25, 3.9 }, { 0.7, 12.6, 4.2 } } do
-							b(V(q[3], q[1], q[3]), V(x, q[2], z), T.bas, false)
-						end
-						b(V(3.8, 0.24, 3.8), V(x, 4.5, z), T.filet, false)
+						b(V(3.76, 1, 3.76), V(x, 1.5, z), T.bas, false)
+						b(V(3.7, 0.3, 3.7), V(x, 12.8, z), T.bas, false)
 					end
 				end
 			end
@@ -3150,9 +3140,7 @@ return function(o)
 						local x, z = -63 + (enX and i - 0.5 or i) * PAS, -112 + (enX and j or j - 0.5) * PAS
 						if not fermes[cle(i, j, enX)] and (enX or i < 3) and libre(x, z, 2.4, 2.4) then
 							b(V(2.2, 12, 2.2), V(x, 7, z), T.mur, true, "Pilier")
-							b(V(2.4, 3.4, 2.4), V(x, 2.7, z), T.lambris, false)
-							b(V(2.6, 0.5, 2.6), V(x, 1.25, z), T.bas, false)
-							b(V(2.6, 0.24, 2.6), V(x, 4.5, z), T.filet, false)
+							b(V(2.56, 1, 2.56), V(x, 1.5, z), T.bas, false)
 						end
 					end
 				end
@@ -3169,8 +3157,8 @@ return function(o)
 				for j = 1, NZ do
 					local x, z = -73.5 + i * PAS, -122.5 + j * PAS
 					local vit = (i + 2 * j + pair) % 4 ~= 0
-					b(V(3, 0.7, 10), V(x, 12.6, z), T.bas, false)
-					local t = b(V(2.3, 0.12, 9.2), V(x, 12.22, z), { vit and TUBE or C(58, 58, 61), vit and M.Neon or M.Glass }, false, "Neon")
+					b(V(2.9, 0.3, 9.8), V(x, 12.86, z), { C(150, 148, 138), M.Metal }, false)
+					local t = b(V(2.3, 0.12, 9.2), V(x, 12.7, z), { vit and TUBE or C(58, 58, 61), vit and M.Neon or M.Glass }, false, "Neon")
 					if vit then
 						local l = Instance.new("SpotLight")
 						l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 124, 40, 3.9, TUBE, false
@@ -3182,12 +3170,6 @@ return function(o)
 						end
 					end
 				end
-			end
-			for k = 1, NX - 1 do -- la grille du plafond, d'un pilier à l'autre
-				b(V(0.9, 0.6, 166), V(-63 + k * PAS, 12.75, -28), T.bas, false)
-			end
-			for k = 1, NZ - 1 do
-				b(V(125, 0.6, 0.9), V(0, 12.7, -112 + k * PAS), T.bas, false)
 			end
 		elseif plan == "bassins" then
 			-- Les piscines : à l'est, un long bassin sous une enfilade d'arches ; à l'ouest, un bassin carré sous d'énormes tambours pendus au plafond. Une promenade entre les deux.

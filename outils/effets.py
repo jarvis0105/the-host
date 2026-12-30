@@ -133,8 +133,23 @@ def armes(): # le coup de feu (un claquement, l'air qui s'ouvre, la maison qui r
     while i<n-400:s[i:i+300]+=R.uniform(.5,1)*bande(R.normal(size=300),1500,11000)*np.exp(-np.arange(300)/60);i+=int(F/R.uniform(24,38))
     ecrire('arc',salle((s/s.std()+.25*np.sign(np.sin(2*np.pi*100*t)))*np.minimum(1,(1.1-t)/.25),.12))
     n=int(1.5*F);t=np.arange(n)/F;s=bande(R.normal(size=n),500,9000);env=np.minimum(1,t/.03)*np.where(t<.75,1,np.exp(-(t-.75)/.16))*(1+.15*np.sin(2*np.pi*17*t));ecrire('jet',salle(s/s.std()*env,.12))
+def ascenseur(): # une vieille cabine qui descend : le moteur, le câble, un joint tous les quatre mètres ; elle freine, se pose, la cloche (5,6 s), les portes
+    D=5.6;n=int(8.4*F);t=np.arange(n)/F;v=np.clip((D-.3-t)/1.4,0,1);env=np.minimum(1,t/.5)*np.sqrt(v);ph=2*np.pi*np.cumsum(46*(.35+.65*v))/F
+    s=env*(.55*np.sin(ph)+.4*np.sin(2*ph+.4*np.sin(2*np.pi*3.1*t))+.2*np.sin(3.02*ph)+.12*np.sin(7*ph))
+    b=lambda a,c:(lambda z:z/z.std())(bande(R.normal(size=n),a,c))
+    s+=env*(.3*b(40,260)+.07*b(700,2600)*(1+.6*np.sin(2*np.pi*2.2*t)))
+    x=0.;d=np.cumsum(v)*13/F
+    for k in range(1,18):
+        i=int(np.searchsorted(d,k*4))
+        if i<n-10 and v[i]>.05:s+=.32*frappe(n,i/F,[(92,.8,.09),(310,.3,.05)],.35,200,2500,.03)
+    s+=.12*np.sin(2*np.pi*(410*t-22*t**2/2)+3*np.sin(2*np.pi*5*t))*np.exp(-((t-4.3)/.5)**2) # le frein qui chante
+    s+=1.1*frappe(n,D-.3,[(58,1,.22),(131,.6,.12),(420,.25,.06)],.5,80,1800,.07)
+    s+=.55*frappe(n,D,[(1318,1,.55),(2637,.45,.3),(3960,.2,.16)],.02,2000,6000,.01)
+    g=np.clip((t-D-.05)/.12,0,1)*np.clip((D+1.65-t)/.15,0,1);s+=g*(.22*b(150,900)+.09*b(1500,5000)*(1+.7*np.sign(np.sin(2*np.pi*17*t))))
+    s+=.8*frappe(n,D+1.65,[(74,1,.16),(205,.5,.09)],.4,100,2200,.05);ecrire('ascenseur',salle(s,.22))
 if __name__=='__main__':
     import sys
+    if sys.argv[1:]==['ascenseur']:ascenseur();sys.exit()
     if sys.argv[1:]==['armes']:armes();sys.exit()
     if sys.argv[1:]==['froisse']:froisse();sys.exit()
     if sys.argv[1:]==['voix']:voix();sys.exit()

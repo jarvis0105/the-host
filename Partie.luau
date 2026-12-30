@@ -2555,6 +2555,7 @@ return function(o)
 				P.plans.garnir(maison, id, o)
 				if id == "backrooms" then
 					LIEUX.annexes(maison, o, P.plans.poser)
+					o.ascenseur.batir(maison, o)
 				else
 					LIEUX.etages(maison, id, o, P.plans.poser)
 					LIEUX.parvis(maison, id, o, P.plans.poser)
@@ -3383,7 +3384,7 @@ return function(o)
 			end
 			return mieux
 		end
-		local pause, abri, abriA, cible, flane = os.clock() + 1 + math.random() * 2, nil, 0, nil, nil
+		local pause, abri, abriA, cible, flane = os.clock() + 1 + math.random() * 2 + (m.lieu == "backrooms" and CONFIG.Intro - 2 or 0), nil, 0, nil, nil
 		local peurA, fige, prises = 0, 0, 0
 		local function changer(b)
 			if cible then

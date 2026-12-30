@@ -148,7 +148,7 @@ local CONFIG = {
 	Cachette = { duree = 14, repos = 8 }, -- on étouffe : au bout de `duree` secondes on en sort, et pas de nouvelle cachette avant `repos`
 	-- Les nuits : chaque victoire de suite des ratons ajoute une nuit. Mieux payée, chasseur plus malin ; à partir de `contrat`, une règle change à tous les coups. Perdre ou partir fait retomber à la moitié.
 	Nuits = { bonus = 0.15, max = 5, contrat = 3 },
-	DelaiProprio = 7, -- l'avance des voleurs : il marche déjà, mais il ne peut prendre personne
+	DelaiProprio = 12, -- l'avance des voleurs : il marche déjà, mais il ne peut prendre personne
 	Intro = 8, -- secondes de roulette et de transformation : personne ne bouge, et rien n'est pris sur l'avance ni sur la durée
 	Cafe = 5, -- le café noir (boutique) le fait partir plus tôt
 	VitesseHub = 16,
@@ -174,7 +174,7 @@ local CONFIG = {
 	RatonSobre = true,
 	Poing = { portee = 6, recharge = 1.2, endurance = 15, duree = 0.9, repit = 4 },
 	-- Pris : le jumpscare, la phrase du chasseur dans le noir (`Adieu` secondes), puis on se retrouve debout près des camionnettes, sac perdu. Plus de vie : on regarde les autres.
-	Releves = 1, -- fois par partie ; une de plus avec les sels de la boutique
+	Releves = 2, -- fois par partie ; une de plus avec les sels de la boutique
 	ReleveSeul = 1, -- une vie de plus pour un raton seul face à un vrai joueur
 	Adieu = 2.4,
 	ReleveRepit = 4, -- secondes où il ne peut pas être repris
@@ -216,7 +216,7 @@ local CONFIG = {
 	Aimant = 2, -- studs de plus pour ramasser
 	Doublure = 0.5, -- part de la perte qui reste
 	CoupMortel = true, -- un seul coup du chasseur (hache, charge) suffit ; false : un cœur par coup, comme avant
-	Contact = 4.6, -- studs : l'ordinateur attrape dès qu'il touche ; un joueur chasseur, lui, doit cliquer sur sa proie (Capture)
+	Contact = 4.1, -- studs : l'ordinateur attrape dès qu'il touche ; un joueur chasseur, lui, doit cliquer sur sa proie (Capture)
 	CaptureDirecte = true, -- plus de vie : jumpscare tout de suite (demande du créateur) ; false : d'abord à terre, un copain peut relever
 	Hanter = 15, -- secondes entre deux bruits d'un raton éliminé
 	Vies = 2, -- deux pièges à loup : blessé, puis pris
@@ -240,9 +240,9 @@ local CONFIG = {
 		ronde = { 0.95, 1.5 }, -- de la marche : on peut l'observer et se faufiler
 		vise = 1.5, -- de la marche : il va là où sa vision lui a montré quelqu'un
 		enquete = 0.85, -- de la marche : il va voir un bruit, il fouille, il vient chercher un raton à terre
-		poursuite = { 0.85, 1.26 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
-		ouie = { 0.72, 2.5 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
-		lancee = 4.5, -- secondes de poursuite avant d'être à pleine allure
+		poursuite = { 0.72, 1.26 }, -- du sprint : il ne court pas, il vient. Un sac plein ou un souffle à bout suffisent à se faire prendre
+		ouie = { 0.6, 2.5 }, -- part des distances de PorteeBruit : un débutant peut courir sans l'ameuter
+		lancee = 6, -- secondes de poursuite avant d'être à pleine allure
 		masse = { 9, 20 }, -- studs/s gagnés, puis perdus, par seconde : il s'ébranle et s'arrête sans à-coup
 		pivot = 3.4, -- radians par seconde, au plus : tout son corps tourne d'un bloc
 		dehors = 0.2, -- part de ses rondes dans le jardin ou dans la rue
@@ -250,13 +250,13 @@ local CONFIG = {
 		-- { niveau 1 au début, niveau 1 à la fin, niveau 10 au début, niveau 10 à la fin }
 		crescendo = {
 			cone = { 104, 114, 138, 156 }, -- degrés, devant lui ; rien dans le dos, rien à travers les murs
-			vue = { 56, 68, 150, 175 }, -- distance à laquelle il voit un raton
-			memoire = { 7, 9, 24, 32 }, -- secondes à chercher après avoir perdu quelqu'un de vue
+			vue = { 46, 56, 150, 175 }, -- distance à laquelle il voit un raton
+			memoire = { 5, 6, 24, 32 }, -- secondes à chercher après avoir perdu quelqu'un de vue
 			repere = { 1.2, 1, 0.6, 0.45 }, -- il vient de voir quelqu'un : sa tête pivote d'abord, le corps ne bouge pas encore
 			reaction = { 0.6, 0.45, 0.25, 0.12 }, -- temps avant d'aller vers un bruit
 			repit = { 3, 2.4, 1.1, 0.9 }, -- pause après un coup réussi
 			fouille = { 0.12, 0.2, 0.7, 0.85 }, -- chance d'ouvrir une cachette près de l'endroit où il a perdu quelqu'un
-			instinct = { 30, 22, 2, 1 }, -- secondes sans voir personne avant de revenir du côté d'un raton
+			instinct = { 45, 36, 2, 1 }, -- secondes sans voir personne avant de revenir du côté d'un raton
 		},
 		tenace = 0.45, -- il garde sa proie tant qu'un autre raton n'est pas deux fois plus près
 		patience = 2.5, -- secondes sans nouveau bruit avant de lâcher une piste pour un bruit plus lointain
@@ -570,7 +570,7 @@ CONFIG.Murs = {
 	chateau = { "stanczyk", "nuit", "chevalier" },
 }
 -- Les particules et les bruits fabriqués par outils/effets.py (modeles/effets), envoyés par la même action (« effets »). À 0 : les particules de Roblox, et le pas de botte d'avant.
-CONFIG.Effets = { tir = 113505882498781, arc = 92597378724371, jet = 101077960548515, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
+CONFIG.Effets = { ascenseur = 0, tir = 113505882498781, arc = 92597378724371, jet = 101077960548515, froisse = 129489650373625, fumee = 79641968872325, sang = 73481280965998, debris = 116872477236644, 
 	tension = 9119560180, rupture = 9113542208, dechire = 9113835362, morsure = 9119559740, choc = 9113535051, sol = 9113470178, chute = 9113481839, contre = 9113518403, -- les mises à mort (ProSoundEffects)
 	 sabot_bois1 = 125828338144309, sabot_bois2 = 125009956681404, sabot_bois3 = 98586901579468, sabot_pierre1 = 121853482756247, sabot_pierre2 = 135979176616671, machoire = 99052016794258, hurle = 83644551969475, rire = 123367297309394, souffle = 132968887017573, berceuse = 102434961049318 }
 -- La voix des chasseurs (modeles/effets/voix_*.ogg, voix de synthèse, voir CREDITS.md) : `depart`, à toute la maison quand il se met en chasse ; `rire`, après une prise ; `fin`, soufflé à l'oreille de celui qu'il vient de prendre ; les autres, de temps en temps, à la place d'une phrase écrite.
