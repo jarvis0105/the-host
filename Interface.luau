@@ -1486,7 +1486,7 @@ local SOUFFLE = { cerf = { RALE, 1.5, 0.6 }, bouffon = { GRELOT, 1, 0.7 }, creat
 local LOIN = { cerf = "debout", bouffon = "pantin", creature = "tapi" }
 UI.PEURS = {
 	complet = function(q) -- demande du créateur : toujours les quatre mêmes temps, sans aucun noir ni avant ni entre eux. 1, au bout du couloir ; 2, il court jusqu'à toi et reste là, tout près ; puis, dans UI.jumpscare, 3, il saute ; 4, sa gueule
-		return { { d = 1.05, z = 50, z2 = 48, pose = LOIN[q], fond = 1, repete = true, son = SOUFFLE[q] }, { d = 1, z = 48, z2 = 7.2, pose = "approche", court = true, v = 0.15, v2 = 0.45, fond = 1, lampe = 1, son = { OS, 1.4, 0.8 } } }
+		return { { d = 1.15, z = 50, z2 = 49.4, pose = LOIN[q], fond = 1, repete = true, son = SOUFFLE[q] }, { d = 1.35, z = 49.4, z2 = 6.8, pose = "approche", court = true, v = 0.15, v2 = 0.45, fond = 1, lampe = 1, son = { OS, 1.4, 0.8 } } }
 	end,
 	nu = function() -- pour les contrôles seulement : on passe tout de suite au saut
 		return { { d = 0.34, noir = true } }
@@ -1527,8 +1527,10 @@ function UI.couloir(qui, plan) -- soixante studs, des portes fermées des deux c
 		b(s * 4.3, 6, 65, 3.6, 12, 1, mur, 0.1) -- la porte du fond
 		b(s * 2.5, 4.7, 65, 0.5, 9.4, 1.4, bas)
 	end
-	for k = 1, 5 do -- des plafonniers morts
-		b(k % 2 == 0 and 0.5 or -0.3, 11.9, k * 12 - 3, 4.4, 0.25, 1.8, { rgb(96, 98, 100), "SmoothPlastic" })
+	local tubes = {}
+	for k = 1, 5 do -- quatre plafonniers tiennent encore ; ils lâchent un par un sur son passage
+		tubes[k] = b(k % 2 == 0 and 0.5 or -0.3, 11.9, k * 12 - 3, 4.4, 0.25, 1.8, { k < 5 and c.lampe:Lerp(Color3.new(), 0.25) or rgb(96, 98, 100), k < 5 and "Neon" or "SmoothPlastic" })
+		tubes[k].CastShadow = false
 	end
 	b(0, 10.7, 65, 5.4, 2.6, 1, mur, 0.1)
 	b(0, 9.4, 65, 5.4, 0.5, 1.4, bas)
@@ -1552,6 +1554,21 @@ function UI.couloir(qui, plan) -- soixante studs, des portes fermées des deux c
 	feux.fond = lumiere("SpotLight", CFrame.lookAt(Vector3.new(0, 7, 77), Vector3.new(0, 4.4, 20)), { Color = c.fond, Brightness = 15, Range = 60, Angle = 62, Shadows = true, Face = Enum.NormalId.Front })
 	feux.piece = lumiere("PointLight", CFrame.new(0, 7, 72), { Color = c.fond, Brightness = 3.8, Range = 16 })
 	feux.flanc = lumiere("SpotLight", CFrame.lookAt(Vector3.new(-13, 7, 12), Vector3.new(6, 3, 17)), { Color = c.fond, Brightness = 10, Range = 36, Angle = 66, Shadows = true, Face = Enum.NormalId.Front })
+	feux.plafond = {}
+	for k = 1, 4 do
+		feux.plafond[k] = { lumiere("SpotLight", CFrame.new(0, 11.6, k * 12 - 3), { Color = c.lampe:Lerp(c.fond, 0.35), Brightness = 2.6, Range = 17, Angle = 96, Shadows = k > 1, Face = Enum.NormalId.Bottom }), tubes[k], k * 12 - 3 }
+	end
+	function feux.lacher(z) -- il est à `z` : tout ce qu'il a dépassé s'éteint. Vrai si une lampe vient de lâcher
+		local claque = false
+		for k = #feux.plafond, 1, -1 do
+			local q = feux.plafond[k]
+			if z < q[3] + 4 then
+				q[1].Enabled, q[2].Color, q[2].Material, claque = false, rgb(52, 52, 56), Enum.Material.SmoothPlastic, true
+				table.remove(feux.plafond, k)
+			end
+		end
+		return claque
+	end
 	return d, feux, lumiere
 end
 function UI.portes(double) -- la tête et ce qu'elle porte, visages compris : les morceaux assez grands pour se voir
@@ -2251,7 +2268,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 					return
 				end
 				if not pas.vide then
-					local pose, k = UI.POSES[pas.pose], pas.court and math.min(u / 0.68, 1) or u
+					local pose, k = UI.POSES[pas.pose], pas.court and math.min(u / 0.56, 1) or u -- il arrive, puis il reste là, à te regarder
 					if pas.court and k < 1 then -- de grandes enjambées, les bras en avant ; puis il s'arrête net, et tremble
 						pose = table.clone(pose)
 						for nom, s in PAS do
@@ -2260,6 +2277,9 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 						pose.LeftKnee, pose.RightKnee = T(-34 - 26 * math.cos(t * 19)), T(-34 + 26 * math.cos(t * 19))
 					end
 					local z = pas.z + ((pas.z2 or pas.z) - pas.z) * (pas.court and k ^ 1.4 or u)
+					if feux.lacher(z) then
+						UI.son(9114614830, 0.55, 0.7 + (50 - z) * 0.012)
+					end
 					UI.visage(visages, (pas.v or 0) + ((pas.v2 or pas.v or 0) - (pas.v or 0)) * u)
 					if pas.repete and t < 0.1 then -- si loin qu'on ne voit rien : tous ses visages allumés un instant, la carte graphique les a déjà quand il crie
 						for _, p in visages do
@@ -2281,7 +2301,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 					but = Vector3.new(0, oeil.Y + (but.Y - oeil.Y) * 0.72, but.Z)
 				end
 				but = pas.vue or but
-				local pesant = pas.court and not doux and u < 0.68 and math.abs(math.sin(t * 19)) * 0.16 * u or 0 -- chacun de ses pas te secoue
+				local pesant = pas.court and not doux and u < 0.56 and math.abs(math.sin(t * 19)) * 0.16 * u or 0 -- chacun de ses pas te secoue
 				local souffle = Vector3.new(math.sin(horloge * 2.1) * 0.05, math.sin(horloge * 3.4) * 0.06 - pesant, 0) -- c'est toi qui trembles
 				flou.Size = pas.court and 0 or (pas.lampe or 0) >= 1 and math.max(5 - t * 30, 0) or 0
 				montrer(CFrame.lookAt(oeil + souffle, but), pas.champ or pas.court and 24 + 32 * math.min(u / 0.5, 1) or (pas.lampe or 0) >= 0.5 and 56 or 24)
@@ -2291,6 +2311,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 		for _, q in f.cri[qui] do
 			UI.son(q[1], q[2], q[3], q[4])
 		end
+		feux.lacher(-1) -- plus une lampe, sauf celle qui montre son visage
 		UI.son(sons.os, 0.9)
 		secouer()
 		UI.vibrer("GameplayExplosion")
@@ -2340,6 +2361,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 				UI.son(f.morsure[1], f.morsure[2], f.morsure[3], f.morsure[4])
 				secouer()
 				UI.vibrer("GameplayCollision")
+				UI.animer(teinte, 0.16, { TintColor = teinte.TintColor:Lerp(rgb(255, 70, 58), 0.6), Contrast = 0.42 }) -- l'image saigne au moment où il mord
 			end
 			local function entre(n)
 				return G[1][n] + (G[2][n] - G[1][n]) * k
@@ -2353,7 +2375,7 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 			local force = doux and 0 or mordu and 4.2 or 3 * math.max(1 - t * 2, 0.25)
 			filer(0.035 + 0.04 * math.max(1 - t * 4, 0) + (t > 0.62 and (t - 0.62) * 0.16 or 0), entre(1))
 			flou.Size = doux and 1 or math.max(9 - t * 40, 0) + (t > 0.62 and (t - 0.62) * 34 or 1)
-			montrer(cf * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, math.deg(math.atan(pente)) + (doux and 0 or (6 + 9 * k) * cote) + (math.random() - 0.5) * force), entre(4) + (doux and 0 or 6 * math.max(1 - t * 5, 0)))
+			montrer(cf * T((math.random() - 0.5) * force, (math.random() - 0.5) * force, math.deg(math.atan(pente)) + (doux and 0 or (6 + 9 * k) * cote) + (math.random() - 0.5) * force), entre(4) + (doux and 0 or 6 * math.max(1 - t * 5, 0) - 1.5 * math.clamp((t - 0.46) / 0.1, 0, 1) * math.clamp((0.8 - t) / 0.24, 0, 1)))
 		end)
 		local M = UI.MORTS[genre or ""]
 		if not (M and sculpte and proie and proie:FindFirstChild("Head") and proie:FindFirstChild("UpperTorso")) then

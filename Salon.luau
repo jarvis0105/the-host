@@ -2149,6 +2149,7 @@ return function(o)
 	end
 	local DESSUS = { -- le plat des meubles, relevé sur les modèles
 		commode = { V(0, 3.42, 0) }, bureau = { V(-1.6, 3.33, 0.3), V(1.6, 3.33, 0.3) }, table = { V(-2.2, 3, 0.6), V(2.2, 3, -0.6) }, table_reunion = { V(0, 3.31, 2.5), V(0.4, 3.31, -2.5) },
+		poste_bureau = { V(-2.7, 3.08, 0.2), V(2.4, 3.08, 1.1) },
 		plan_travail = { V(-1.4, 3.24, 0.2) }, lit = { V(0.8, 2.98, 1.5) }, canape = { V(0, 2.28, 0.5) }, drap_canape = { V(0, 2.3, 0.5) }, siege = { V(0, 2.5, 0.2) }, sarcophage = { V(1, 3.4, 1.5), V(1, 3.4, -1.5) },
 	}
 	-- Les tiroirs qui s'ouvrent pour de vrai : des pièces à part, taillées dans le meuble (outils/meubles/tiroirs.py). { le fond, au milieu de la façade ; largeur, hauteur, profondeur ; hauteur du milieu, ou true : un couvercle }

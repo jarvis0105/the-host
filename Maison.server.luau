@@ -3840,26 +3840,10 @@ local function jouerManche(joueurs, rng, maison)
 	end
 	preparerTiroirs(maison, rng)
 
-	-- Des choses à lancer un peu partout.
-	local noms = { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" }
-	rng:Shuffle(noms)
-	for k, cf in Partie.rateliers(maison, rng, function(p) -- les armes : sur un meuble, loin l'une de l'autre, jamais dans un couloir
-		return math.abs(CONFIG.petit(p).X) < T / 2
-	end) do
+	-- Plus rien à lancer par terre (demande du créateur) : seulement des armes, sur les meubles.
+	for k, cf in manche.rateliers or {} do
 		local nom = (CONFIG.Armes[Partie.lieu] or CONFIG.Armes.manoir)[k]
 		creerProjectile(nom, cf * CFrame.new(nom == "Extincteur" and 0.27 or 0, 0, 0), maison) -- couchés, posés à plat
-	end
-	local posees = 0
-	local decale = rng:NextInteger(0, C * R - 1)
-	for k = 1, C * R do -- une pièce sur deux, pas plus : il y avait trop de choses par terre
-		local i = (k + decale) % (C * R) + 1
-		local couloir = colRang(i) == 2
-		if couloir or k % 2 == 0 and posees > 1 then
-			continue -- jamais au milieu d'un couloir, où l'on court
-		end
-		posees += 1
-		local p = CONFIG.large(centre(i)) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
-		creerProjectile(noms[i % #noms + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
 	end
 	local rondes = table.clone(lieux)
 	for i = 1, C * R do

@@ -419,7 +419,8 @@ brancherPas(function()
 			local o_ = t_[1]:GetAttribute("Sortie")
 			assert(not o_ or mz3.libre(o_.Position, Vector3.new(1.8, 4.6, 1.8)), "un passage bouché à l'arrivée")
 		end
-		assert(#arm == 2 and (arm[1] - arm[2]).Magnitude > 25, "deux armes, loin l'une de l'autre : " .. #arm)
+		assert(#arm >= 2 and #arm <= 4, "deux à quatre armes : " .. #arm)
+		for i = 1, #arm do for k = i + 1, #arm do assert((arm[i] - arm[k]).Magnitude > 11, "loin l'une de l'autre") end end
 		for _, p_ in arm do assert(math.abs(CONFIG.petit(p_).X) >= CONFIG.TailleCase / 2, "une arme dans un couloir") end
 		local hA, hC = racine(A), racine(manche.proprio)
 		local garde_, reveil_, sonne_ = hC.CFrame, manche.reveil, manche.sonne

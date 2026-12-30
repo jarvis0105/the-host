@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "144", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "145", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -83,7 +83,7 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(56, 60, 70), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 58, 305, Color3.fromRGB(13, 16, 22) } },
 		backrooms = { ambiante = Color3.fromRGB(68, 71, 68), contraste = 0.1, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 44, 182, Color3.fromRGB(8, 9, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(78, 70, 62), contraste = 0.12, saturation = 0.04, teinte = Color3.fromRGB(255, 244, 230), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
+		sejour = { ambiante = Color3.fromRGB(54, 48, 45), contraste = 0.12, saturation = 0.04, teinte = Color3.fromRGB(255, 244, 230), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
 		bibliotheque = { ambiante = Color3.fromRGB(74, 71, 73), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 61, 266, Color3.fromRGB(8, 8, 9) } },
 		reception = { ambiante = Color3.fromRGB(65, 62, 65), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 67, 299, Color3.fromRGB(8, 7, 8) } },
 		nef = { ambiante = Color3.fromRGB(56, 60, 71), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 50, 266, Color3.fromRGB(17, 20, 27) } },
@@ -189,7 +189,7 @@ local CONFIG = {
 	},
 	-- Assommer : `ami`, l'arme touche aussi les copains. copain : combien de temps il reste au sol, puis combien de temps on ne peut plus l'assommer. Le chasseur : `souffle` que coûte un poing qui le touche, `encore` secondes avant le suivant, toute l'équipe comprise.
 	KO = { copain = 1.8, repit = 10, recharge = 0.7, souffle = 30, encore = 22 },
-	Armes = { manoir = { "Pistolet", "Batte" }, chateau = { "Batte", "Batte" }, backrooms = { "Taser", "Extincteur" } }, -- chacune où elle a sa place : ni pistolet ni extincteur dans un donjon
+	Armes = { manoir = { "Pistolet", "Batte", "Extincteur", "Pistolet" }, chateau = { "Batte", "Batte", "Taser", "Batte" }, backrooms = { "Taser", "Extincteur", "Pistolet", "Batte" } }, -- quatre par partie ; ni pistolet ni extincteur au château
 	TeteAvatar = false, -- true : la tête de l'avatar Roblox au lieu de la capuche et du masque
 	Vue = { intrus = { 72, 70, 75 }, proprio = { 82, 80, 85 }, haut = 2.6 }, -- champ de vision : normal, le moins, le plus ; de combien le chasseur regarde de plus haut
 	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
@@ -334,7 +334,7 @@ local CONFIG = {
 		{ id = "tiroirs", texte = "Fouille 4 tiroirs", raisons = { "tiroir" }, but = 4, pieces = 25, icone = "main" },
 		{ id = "gros", texte = "Vole 3 montres ou coffrets", raisons = { "gros" }, but = 3, pieces = 40, icone = "h_piece" },
 		{ id = "argent", texte = "Rapporte 200 de butin", raisons = { "butin" }, but = 200, pieces = 45, icone = "h_sacados" },
-		{ id = "coups", texte = "Touche le chasseur avec 2 objets lancés", raisons = { "lancer" }, but = 2, pieces = 40, icone = "casserole" },
+		{ id = "coups", texte = "Touche le chasseur 2 fois", raisons = { "lancer" }, but = 2, pieces = 40, icone = "casserole" },
 		{ id = "gagner", texte = "Gagne 2 parties", raisons = { "victoire" }, but = 2, pieces = 40, icone = "couronne" },
 		{ id = "cerf", texte = "Dans la peau du chasseur, attrape 2 voleurs", raisons = { "attrape" }, but = 2, pieces = 50, icone = "cerf" },
 		{ id = "fantome", texte = "En fantôme, claque 3 placards", raisons = { "hante" }, but = 3, pieces = 30, icone = "h_porte" },
@@ -1654,7 +1654,7 @@ Néons|Lights
 Les néons sautent, on ne te situe plus|The lights fail, nobody can place you
 Joue 3 parties|Play 3 rounds
 Fouille 4 tiroirs|Search 4 drawers
-Touche le chasseur avec 2 objets lancés|Hit the hunter with 2 thrown objects
+Touche le chasseur 2 fois|Hit the hunter 2 times
 Dans la peau du cerf, attrape 2 voleurs|As the deer, catch 2 thieves
 Ce qui brille en or se vole : {tenir}.|If it glows gold, steal it: {tenir}.
 Trop gros pour ton sac. À deux, ça roule.|Too big for your bag. Carry it together.

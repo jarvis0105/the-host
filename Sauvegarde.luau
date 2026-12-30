@@ -190,7 +190,7 @@ end
 -- Le plafond du séjour : de grands panneaux clairs entre des poutres sombres. C'est lui qui éclaire, donc on voit toute la pièce ; les vieux lustres s'en vont.
 function D.plafonner(maison, o)
 	local V, M, C = Vector3.new, Enum.Material, Color3.fromRGB
-	local d, BOIS, CLAIR, MORT = maison.dossier, C(40, 25, 19), C(236, 178, 100), C(104, 88, 66)
+	local d, BOIS, CLAIR, MORT = maison.dossier, C(40, 25, 19), C(206, 146, 78), C(74, 58, 42)
 	local dalles = {}
 	for _, p in d:GetChildren() do
 		if p:IsA("BasePart") and (p.Name == "Plafond" or p.Name == "PlafondEtage") and p.Size.X * p.Size.Z > 60 then
@@ -244,16 +244,14 @@ function D.plafonner(maison, o)
 				end
 				hauts[i][j] = y
 				if y then
-					local mort = (i * 5 + j * 3) % 17 == 0
-					local p = b(V(l - 1.6, 0.16, 12.4), V(x, y - 0.1, z), mort and MORT or CLAIR, mort and M.SmoothPlastic or M.Neon, "Lumineux")
-					if not mort and (seuil > 8 or (i + 2 * j) % 3 == 0) then
+					local vit = seuil > 8 and (i + (j + 1) // 2) % 2 == 0 or seuil == 8 and (i + 2 * j) % 3 == 0 -- un panneau sur trois : des îlots de lumière, du noir entre deux
+					local p = b(V(l - 1.6, 0.16, 12.4), V(x, y - 0.1, z), vit and CLAIR or MORT, vit and M.Neon or M.SmoothPlastic, "Lumineux")
+					if vit then
 						local s = Instance.new("SpotLight")
-						s.Face, s.Angle, s.Range, s.Brightness, s.Color, s.Shadows = Enum.NormalId.Bottom, 140, y > 20 and 34 or 32, y > 20 and 0.9 or 1.4, C(255, 214, 150), false
+						s.Face, s.Angle, s.Range, s.Brightness, s.Color, s.Shadows = Enum.NormalId.Bottom, 140, y > 20 and 34 or 32, y > 20 and 0.75 or 0.95, C(255, 214, 150), false
 						s:AddTag("Ombre")
 						s.Parent = p
 						table.insert(maison.lampes, { part = p, lumiere = s, teinte = CLAIR, fixe = true })
-					elseif not mort then
-						p:SetAttribute("Suit", true) -- s'éteint et rougit avec sa voisine
 					end
 				end
 			end
@@ -284,26 +282,6 @@ function D.plafonner(maison, o)
 					debut, niveau = i, y
 				end
 			end
-		end
-	end
-	local allumes, suivent = {}, {}
-	for _, p in d:GetChildren() do
-		if p.Name == "Lumineux" and p.Material == M.Neon then
-			table.insert(p:GetAttribute("Suit") and suivent or allumes, p)
-		end
-	end
-	for _, p in suivent do
-		local pres, ecart = nil, math.huge
-		for _, q in allumes do
-			local e = (q.Position - p.Position).Magnitude
-			if e < ecart then
-				pres, ecart = q, e
-			end
-		end
-		if pres then
-			pres:GetPropertyChangedSignal("Color"):Connect(function()
-				p.Color, p.Material = pres.Color, pres.Material
-			end)
 		end
 	end
 end

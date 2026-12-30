@@ -2006,6 +2006,25 @@ return function(o)
 		n = #genres
 		local possibles = rangements(m, rng)
 		rng:Shuffle(possibles)
+		-- Les armes d'abord, sinon le butin prend tous les meubles : jamais par terre, ni dans un couloir, ni près d'une autre arme.
+		local armes, meuble = {}, false
+		for _, q in possibles do
+			meuble = meuble or q.haut
+		end
+		for ecart = 60, 12, -16 do
+			for _, q in possibles do
+				local w = q.cf.Position
+				local bon = #armes < #(CONFIG.Armes[P.lieu] or CONFIG.Armes.manoir) and not q.pris and (q.haut or not meuble) and w.Y > 0 and math.abs(CONFIG.petit(w).X) >= CONFIG.TailleCase / 2
+				for _, a in bon and armes or {} do
+					bon = bon and (a.Position - w).Magnitude > ecart
+				end
+				if bon then
+					q.pris = true
+					table.insert(armes, q.cf * CFrame.new(0, (q.leve or 0) + 0.18, 0) * CFrame.Angles(0, 0, math.pi / 2)) -- couchée
+				end
+			end
+		end
+		m.rateliers = armes
 		for passage = 1, 3 do -- sur les meubles, loin les uns des autres, puis plus serrés ; par terre seulement si les meubles sculptés n'ont pas chargé
 			for _, q in possibles do
 				local bon = #l < n and not q.pris and (q.haut or passage == 3 and (#l == 0 or not l[1].haut))
@@ -2046,23 +2065,6 @@ return function(o)
 
 	---------------------------------------------------------------- Les armes : où elles attendent, et ce qu'elles font
 
-	function P.rateliers(maison, rng, couloir) -- deux places : un meuble d'abord, sinon contre un mur ; jamais dans un couloir, ni près d'une autre arme
-		local l, prises = {}, {}
-		for passage = 1, 4 do
-			for _, q in o.manche().restes or {} do
-				local bon = #l < 2 and not q.pris and (q.haut or passage > 2) and not couloir(q.cf.Position) and q.cf.Position.Y > 0
-				for _, p in bon and prises or {} do
-					bon = bon and (p - q.cf.Position).Magnitude > (passage % 2 == 1 and 60 or 25)
-				end
-				if bon then
-					q.pris = true
-					table.insert(prises, q.cf.Position)
-					table.insert(l, q.cf * CFrame.new(0, (q.leve or 0) + 0.18, 0) * CFrame.Angles(0, 0, math.pi / 2)) -- couchée
-				end
-			end
-		end
-		return l
-	end
 	-- Un coup, au centre de l'écran. `vers` : le regard. Le serveur seul dit si le chasseur est touché : portée, écart au viseur, aucun mur.
 	local function lacher(joueur, nom) -- l'arme a servi : elle reste en main le temps du geste
 		task.delay(0.4, function()
