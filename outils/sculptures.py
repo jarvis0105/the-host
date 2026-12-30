@@ -23,8 +23,19 @@ def maille(nom):
                 if modele=='survivant':q=N.new('ShaderNodeNormalMap');L(im('Survivant_NormalMap.png','Non-Color'),q.inputs['Color']);L(q.outputs[0],b.inputs['Normal'])
             m=vus[modele][membre].copy();m.materials.clear();m.materials.append(t);peints[k]=m
         return peints[k]
+    if combi and combi!='x': # une tenue dans une autre teinte (pbr_feu_bleu) : même dépliage, autre image
+        k=(modele,combi,membre)
+        if k not in peints:
+            if combi not in teintes:
+                avant=set(bpy.data.objects);bpy.ops.import_scene.gltf(filepath=os.path.join(DOSSIER,'pbr_'+combi+'.glb'))
+                for o in set(bpy.data.objects)-avant:
+                    if o.type=='MESH' and o.name.startswith('Matiere'):teintes[combi]=o.data.materials[0]
+                    bpy.data.objects.remove(o)
+            m=vus[modele][membre].copy();m.materials.clear();m.materials.append(teintes[combi]);peints[k]=m
+        return peints[k]
     return vus[modele][membre]
 
+teintes={}
 peints={}
 def poil(t,c,img='ratons_poil.png'): # l'image transparente des ratons par-dessus la couleur de la pièce, comme MeshPart.TextureID
     opaque=os.environ.get('OPAQUE') # OPAQUE=1 : ce que montre Roblox quand il ignore la transparence

@@ -2472,7 +2472,7 @@ function survivants.habiller(modeles, Catalogue)
 	local matieres = Instance.new("Folder") -- partagées avec les joueurs : la boutique s'en sert aussi
 	matieres.Name = "Matieres"
 	for nom, l in Catalogue.Sculptures do
-		local quoi = nom:match("^pbr_(%a+)$")
+		local quoi = nom:match("^pbr_(.+)$")
 		if quoi and l[1] then
 			local p = l[1][2]
 			p.Name, p.Parent = quoi, matieres
@@ -2482,6 +2482,30 @@ function survivants.habiller(modeles, Catalogue)
 		end
 	end
 	matieres.Parent = game:GetService("ReplicatedStorage")
+	-- Les tenues qui ont leur propre corps : un dossier par tenue, une pièce par membre et par accessoire (chapeau, bec, casque, cape, étui…), avec sa place sur l'os qui la porte. Posées par Catalogue.combiner.
+	local tenues, repos = Instance.new("Folder"), modeles.CorpsBrain
+	tenues.Name = "Tenues"
+	for nom, l in Catalogue.Sculptures.survivant and Catalogue.Sculptures or {} do
+		local quoi = nom:match("^tenue_(.+)$")
+		local dossier = quoi and Instance.new("Folder")
+		for _, q in quoi and l or {} do
+			local os, piece = q[1]:match("^(%a+)_(%a+)$")
+			local membre, p = os and repos:FindFirstChild(os), q[2]
+			if membre then
+				p.Name, p.Size, p.Color, p.Material = piece, Catalogue.reduire(p.Size), Color3.new(1, 1, 1), Enum.Material.Fabric
+				p.Transparency = piece == "Visiere" and 0.68 or 0
+				p.CastShadow = piece ~= "Visiere"
+				p:SetAttribute("Os", os)
+				p:SetAttribute("Tete", os == "Head" or nil)
+				p:SetAttribute("Place", membre.CFrame:ToObjectSpace(repos.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])))
+				p.Parent = dossier
+			end
+		end
+		if dossier then
+			dossier.Name, dossier.Parent = quoi, tenues
+		end
+	end
+	tenues.Parent = matieres.Parent
 	for _, nom in { "Brain", "Carry", "Sneak", "Chaos" } do
 		local m = modeles["Corps" .. nom]
 		for _, q in Catalogue.Sculptures.survivant or {} do

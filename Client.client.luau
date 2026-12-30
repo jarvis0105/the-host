@@ -304,7 +304,7 @@ function EFFETS.enfiler()
 		local p, vrai = m[1][1], vrais[m[2] .. m[3]]
 		if vrai then
 			p.Color, p.TextureID = vrai.Color, vrai.TextureID
-			m[1][3] = vrai:GetAttribute("Avant") or vrai.Transparency
+			m[1][3] = vrai:GetAttribute("Main") or vrai:GetAttribute("Avant") or vrai.Transparency
 			local vieille, neuve = p:FindFirstChildOfClass("SurfaceAppearance"), vrai:FindFirstChildOfClass("SurfaceAppearance")
 			if vieille then
 				vieille:Destroy()
@@ -312,6 +312,8 @@ function EFFETS.enfiler()
 			if neuve then
 				neuve:Clone().Parent = p
 			end
+			p:SetAttribute("Relief", vrai:GetAttribute("Relief"))
+			p:AddTag("Relief")
 		end
 	end
 end
@@ -805,106 +807,6 @@ do
 			end
 		end
 		return n
-	end
-	-- Le compagnon : une pièce maîtresse par groupe (corps, tête, queue, pattes), le reste soudé dessus ; il ne coûte que sept déplacements par image.
-	local GABARIT = 1.25 -- dessinés tout petits, montrés un peu plus grands
-	function DANSES.apprivoiser(corps, c, t, dt)
-		local j = c.joueur
-		local nom = not c.cerf and j and not j:GetAttribute("EnPartie") and j:GetAttribute("Compagnon") or nil -- au hall seulement, jamais en partie (demande du créateur)
-		if nom and (j:GetAttribute("Cache") or j:GetAttribute("Ombre") or j:GetAttribute("Film") or not c.racine or (c.racine.Position - camera.CFrame.Position).Magnitude > 90) then
-			nom = nil -- jamais là quand son raton se cache
-		end
-		local b = c.bete
-		if (b and b.nom) ~= nom then
-			if b then
-				b.modele:Destroy()
-				c.bete, b = nil, nil
-			end
-			local a = Catalogue.ParId[nom or ""]
-			if a and a.animal then
-				local liste, pivots, vol = a.animal()
-				local modele, poses = Catalogue.monter(liste, "Compagnon")
-				b = { nom = nom, modele = modele, pivots = pivots, vol = vol, groupes = {}, phase = 0, v = 0, graine = j.UserId % 7 }
-				for _, q in poses do
-					q[1].Size *= GABARIT
-					q[3] = CFrame.new(q[3].Position * (GABARIT - 1)) * q[3]
-					q[1].CFrame = q[3]
-					local maitre = b.groupes[q[2]]
-					if maitre then
-						local w = Instance.new("WeldConstraint")
-						w.Part0, w.Part1, w.Parent = maitre[1], q[1], q[1]
-						q[1].Anchored, q[1].Massless = false, true
-					else
-						b.groupes[q[2]] = { q[1], q[3] }
-					end
-				end
-				modele.Parent = workspace
-				c.bete = b
-			end
-		end
-		if not b then
-			return
-		end
-		local r = c.racine.CFrame
-		local pied = corps:FindFirstChild("LeftFoot")
-		local sol = pied and math.min(pied.Position.Y, corps.RightFoot.Position.Y) - pied.Size.Y / 2 or r.Y - 3
-		local place = r * Vector3.new(2.1, 0, 2.3)
-		local but = Vector3.new(place.X, sol, place.Z)
-		local ici = b.ici or but
-		if (but - ici).Magnitude > 18 then
-			ici = but
-		end
-		local ecart = (but - ici) * Vector3.new(1, 0, 1)
-		local v = ecart.Magnitude > (b.v > 0.5 and 0.35 or 1.1) and math.min(ecart.Magnitude * 5, 30) or 0
-		b.v += (v - b.v) * math.min(dt * 10, 1)
-		if ecart.Magnitude > 0.01 then
-			ici += ecart.Unit * math.min(b.v * dt, ecart.Magnitude)
-		end
-		ici = Vector3.new(ici.X, ici.Y + (but.Y - ici.Y) * math.min(dt * 12, 1), ici.Z) -- il monte les marches avec un temps de retard
-		b.ici = ici
-		b.phase += dt * (b.v > 0.6 and 5 + b.v * 0.9 or 0)
-		local vers = b.v > 0.6 and ecart.Magnitude > 0.05 and ecart or (r.Position - ici) * Vector3.new(1, 0, 1) -- à l'arrêt, il lève le museau vers son raton
-		local cap = math.atan2(-vers.X, -vers.Z)
-		local tourne = (cap - (b.cap or cap) + math.pi) % (2 * math.pi) - math.pi
-		b.cap = (b.cap or cap) + tourne * math.min(dt * 9, 1)
-		local allure = math.clamp(b.v / 6, 0, 1)
-		local s, k = math.sin(b.phase), math.cos(b.phase)
-		local souffle = math.sin(t * 2.6) * 0.02
-		local haut, tour, roulis, pique = math.abs(k) * 0.16 * allure, 0, k * 0.05 * allure, s * 0.06 * allure
-		if b.vol then -- il plane à hauteur d'épaule, penché vers l'avant quand il file
-			haut, roulis, pique = b.vol + math.sin(t * 2.2 + b.graine) * 0.2, math.clamp(-tourne, -1, 1) * 0.5, -0.32 * allure
-		elseif b.pivots.brosses then
-			haut, roulis, pique = 0, 0, 0
-		end
-		if c.mime then -- son raton danse : lui aussi
-			haut += math.abs(math.sin(t * 7)) * 0.7
-			tour, roulis = t * 5, math.sin(t * 7) * 0.2
-		elseif allure < 0.1 then -- toutes les huit secondes : une pirouette, ou il s'ébroue
-			local u, fois = (t + b.graine) % 8, (t + b.graine) // 8 % 2
-			if u < 0.8 and fois == 0 then
-				local e = u / 0.8
-				haut += math.sin(e * math.pi) * 0.9
-				tour = e * e * (3 - 2 * e) * math.pi * 2
-			elseif u < 0.7 and fois == 1 then
-				roulis = math.sin(u * 48) * 0.2 * (1 - u / 0.7)
-			end
-		end
-		local base = CFrame.new(ici + Vector3.new(0, haut, 0)) * CFrame.Angles(0, b.cap + tour, 0) * CFrame.Angles(pique, 0, roulis)
-		local aile = b.vol and math.sin(t * (b.vol < 1.5 and 4 or 13 + allure * 5)) * (b.vol < 1.5 and 0.3 or 0.6) or math.abs(math.sin(t * 16)) * (c.mime and 0.8 or allure * 0.7)
-		local tours = {
-			Corps = CFrame.new(0, souffle, 0),
-			Tete = CFrame.Angles((1 - allure) * (0.16 + math.sin(t * 0.9) * 0.1) - s * 0.08 * allure, (1 - allure) * math.clamp(math.sin(t * 0.6) * 2, -1, 1) * 0.45, (1 - allure) * math.sin(t * 0.37) * 0.14),
-			Queue = CFrame.Angles(math.sin(t * 1.3) * 0.08 * (1 - allure), math.sin(t * 3.4 + b.phase) * (0.18 + 0.2 * allure), 0),
-			LeftAile = CFrame.Angles(0, 0, -aile), RightAile = CFrame.Angles(0, 0, aile),
-			LeftAvant = CFrame.Angles(s * 0.75 * allure, 0, 0), RightAvant = CFrame.Angles(-s * 0.75 * allure, 0, 0), LeftArriere = CFrame.Angles(-s * 0.75 * allure, 0, 0), RightArriere = CFrame.Angles(s * 0.75 * allure, 0, 0),
-		}
-		if b.pivots.brosses then
-			tours.LeftAvant, tours.RightAvant = CFrame.Angles(0, -t * 9, 0), CFrame.Angles(0, t * 9, 0)
-		end
-		for groupe, q in b.groupes do
-			local pivot = CFrame.new((b.pivots[groupe] or Vector3.zero) * GABARIT)
-			q[1].CFrame = base * pivot * (tours[groupe] or CFrame.identity) * pivot:Inverse() * q[2]
-		end
 	end
 end
 function DANSES.porterEffet(corps, c, t)
@@ -1442,7 +1344,7 @@ do
 			local a = c.joueur and c.articulations
 			if not double:IsDescendantOf(workspace) or a and not (a.Neck:IsDescendantOf(double) and a.LeftAnkle:IsDescendantOf(double) and a.RightElbow:IsDescendantOf(double) and c.racine:IsDescendantOf(workspace)) then -- parti, ou revenu avec des articulations neuves
 				corpsAnimes[double] = nil
-				for _, reste in { c.pleurs or false, c.eclats and c.eclats.dossier or false, c.decor and c.decor.dossier or false, c.trace and c.trace.dossier or false, c.bete and c.bete.modele or false } do
+				for _, reste in { c.pleurs or false, c.eclats and c.eclats.dossier or false, c.decor and c.decor.dossier or false, c.trace and c.trace.dossier or false } do
 					if reste then
 						reste:Destroy()
 					end
@@ -1516,7 +1418,6 @@ do
 			end
 			DANSES.porterEffet(double, c, os.clock())
 			if c.joueur then
-				DANSES.apprivoiser(double, c, os.clock(), dt)
 			end
 			if c.mime then
 				c.mimait = true
@@ -3859,11 +3760,21 @@ do
 				end
 			end
 		end
+		local function suivre(p)
+			poser(p)
+			p:GetAttributeChangedSignal("Relief"):Connect(function() -- il a changé de combinaison : l'ancien relief garderait l'ancienne couleur
+				local x = p:FindFirstChild("ReliefPose")
+				if x then
+					x:Destroy()
+				end
+				poser(p)
+			end)
+		end
 		etiquettes:GetInstanceAddedSignal("Relief"):Connect(function(p)
-			task.defer(poser, p)
+			task.defer(suivre, p)
 		end)
 		for _, p in etiquettes:GetTagged("Relief") do
-			poser(p)
+			suivre(p)
 		end
 		for _ = 1, 4 do
 			task.spawn(function()

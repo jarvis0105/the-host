@@ -547,7 +547,7 @@ CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
 	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 138835427559864, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_feu = 131358597513331, pbr_peste = 136581345561675, pbr_rodeur = 89309286225349, pbr_noir = 138802039223114, pbr_mousse = 132546498876397, pbr_bordeaux = 94019861311094, pbr_nuit = 75823364100940, pbr_ocre = 121283289304382, pbr_os = 126835279351983, pbr_cuir = 105864567319667, pbr_cendre = 72964343910551, pbr_sarcelle = 95485232320809, pbr_brun = 137050867351241,
+	tenue_voyou = 0, tenue_operateur = 0, tenue_feu = 0, tenue_peste = 0, tenue_rodeur = 0, pbr_feu_bleu = 0, pbr_noir = 138802039223114, pbr_mousse = 132546498876397, pbr_bordeaux = 94019861311094, pbr_nuit = 75823364100940, pbr_ocre = 121283289304382, pbr_os = 126835279351983, pbr_cuir = 105864567319667, pbr_cendre = 72964343910551, pbr_sarcelle = 95485232320809, pbr_brun = 137050867351241,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -1723,7 +1723,6 @@ Skins|Skins
 Chapeaux|Hats
 Accessoires|Accessories
 Sacs|Bags
-Compagnons|Pets
 Véhicules|Vehicles
 Effets, titres|Effects, titles
 Démarches|Walks
@@ -1889,13 +1888,9 @@ Cendres du grenier|Attic ashes
 Électricité statique|Static electricity
 Étoiles du choc|Dizzy stars
 Poussière d'étoiles|Stardust
-Il garde son fromage pour lui|Keeps his cheese to himself
 Mini raton|Mini raccoon
-Le petit frère. Il apprend vite.|The little brother. Learns fast.
 Pelote à épingles|Pincushion
-Tout reste accroché à ses piquants|Everything sticks to his spikes
 Tortue|Turtle
-Sa carapace vient d'une poubelle|Its shell comes from a trash can
 Glaces tièdes|Lukewarm ice cream
 Garé dans le convoi, il part avec ton butin|Parked in the convoy, it leaves with your loot
 Beignets d'hier|Yesterday's donuts
@@ -2293,7 +2288,13 @@ Il est entré éteindre la cheminée|He came in to put out the fireplace
 Docteur de la peste|Plague doctor
 Il ne soigne plus personne|He stopped healing people
 Rôdeur de minuit|Midnight prowler
-Une cape, une bouche, et rien d'autre|A cape, a mouth, nothing else
+Une cape, deux fentes, et rien d'autre|A cape, two slits, nothing else
+Homme de main|Hired thug
+Doudoune, cagoule, étui vide. Il a tout oublié sauf l'air méchant.|Puffer, balaclava, empty holster. He forgot everything but the scowl.
+Opérateur|Operator
+Il avait un plan. Il avait.|He had a plan. Had.
+Pompier de nuit|Night firefighter
+La deuxième équipe. La première n'est pas revenue.|The second crew. The first one never came back.
 Se faufiler|Squeeze through
 Petit tiroir|Small drawer
 Tiroir|Drawer
@@ -2346,25 +2347,15 @@ Rayé jusqu'au bout de la queue|Striped right down to the tail
 Volé dans une tombe, jamais rendu|Stolen from a tomb, never returned
 Tombé dans le fût. Il a gardé le fût|Fell in the barrel. Kept the barrel
 Canard en cavale|Runaway duck
-Il en a eu assez d'être lancé|He was tired of being thrown
 Renardeau|Fox cub
-Tout en oreilles|All ears
 Chat de gouttière|Alley cat
-Un œil en moins, sept vies en plus|One eye short, seven lives up
 Prince crapaud|Toad prince
-Couronné, mais personne ne l'embrasse|Crowned, but nobody kisses him
 Aspirateur évadé|Escaped vacuum
-Il nettoie derrière toi. Les preuves aussi|Cleans up after you. The evidence too
 Chouette à lunettes|Owl with glasses
-Elle vole, dans les deux sens du mot|A night thief. She flies, too
 Chauve-souris peureuse|Scaredy bat
-Elle a peur du noir. Elle vole avec sa lanterne|Afraid of the dark. Flies with a lantern
 Poubelle affamée|Hungry trash can
-Elle mord. Elle a déjà mangé une chaussette|It bites. It already ate a sock
 Fantôme stagiaire|Trainee ghost
-Il flotte et tient mal son pied de biche|Floats, and can't hold a crowbar
 Le petit du patron|The boss's kid
-Il dort debout. Surtout, ne pas le réveiller|Sleeps standing up. Do not wake him
 5. Joue avec les autres|5. Play with the others
 Fais du bruit loin des copains : le chasseur te suivra, toi.|Make noise away from your friends: the hunter will follow you.
 Maintiens B|Hold B

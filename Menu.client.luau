@@ -342,12 +342,12 @@ local RAYONS = {
 	{ "chasseur", "Chasseur", "cerf", { "chasseur" } },
 	{ "caisses", "Caisses", "h_butin", {} },
 	{ "emotes", "Émotes", "danse", { "emotes", "animations" } },
-	{ "extras", "Extras", "h_patte", { "compagnons", "effets", "pratique" } },
+	{ "extras", "Extras", "h_rouage", { "effets", "pratique" } },
 	{ "pieces", "Pièces", "h_piece", {} },
 }
-local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true, sac = true, vehicule = true, arme = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant ; ni sac, ni véhicule en partie
+local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true, sac = true, vehicule = true, arme = true, compagnon = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant ; ni sac, ni véhicule en partie
 local function aMoi(i, a)
-	if SANS_CORPS[a.slot or ""] or a.id == "compagnon_raton" or a.id == "vehicule_raton" then
+	if SANS_CORPS[a.slot or ""] or a.id == "vehicule_raton" then
 		return false
 	end
 	return i.possede[a.id] or a.passe and i.passes[a.passe].possede or (i.stock[a.id] or 0) > 0
@@ -710,7 +710,7 @@ local function trois(k)
 	return UDim2.fromOffset(350, H), UDim2.fromOffset((k - 1) * 364, 0)
 end
 local function vendable(a, i)
-	return not a.reserve and not (SANS_CORPS[a.slot or ""] or a.id == "compagnon_raton") and a.id ~= "ticket"
+	return not a.reserve and not (SANS_CORPS[a.slot or ""]) and a.id ~= "ticket"
 end
 pages.boutique = { "Boutique", function(p)
 	local ici = rayonOuvert.boutique

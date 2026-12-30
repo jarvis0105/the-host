@@ -994,7 +994,6 @@ local function manteau() -- la tenue du Père Noël, empruntée
 	return l
 end
 
--- Les compagnons : tout petits, posés sur le sol (y = 0), le museau vers -Z. Le script client les fait trotter ; chaque groupe tourne autour de son pivot.
 local BLANC_OEIL, PUPILLE = rgb(255, 255, 255), rgb(16, 12, 14)
 local function regard(p, d, x, y, z, t) -- deux yeux noirs et leur reflet
 	d("Tete", V(t, t * 1.2, 0.05), V(x, y, z), PUPILLE)
@@ -1002,77 +1001,7 @@ local function regard(p, d, x, y, z, t) -- deux yeux noirs et leur reflet
 		p("Tete", V(t * 0.36, t * 0.36, 0.04), V(x * s + t * 0.18, y + t * 0.24, z - 0.03), BLANC_OEIL)
 	end
 end
-C.carnet, C.regard, C.BETES = carnet, regard, {} -- BETES : celles que seuls les joueurs dessinent, remplies par Interface
-local function bete(nom)
-	return function()
-		return C.BETES[nom]()
-	end
-end
-local function rat() -- brun, les oreilles trop grandes, un bout de fromage qu'il ne lâche pas
-	local l, p, d = carnet()
-	local POIL, CLAIR, ROSE, FROMAGE = rgb(112, 94, 88), rgb(168, 150, 138), rgb(236, 150, 150), rgb(255, 204, 72)
-	p("Corps", V(0.74, 0.62, 1.1), V(0, 0.56, 0.2), POIL, M.Carpet) p("Corps", V(0.62, 0.3, 0.9), V(0, 0.92, 0.26), POIL, M.Carpet) p("Corps", V(0.56, 0.16, 0.9), V(0, 0.26, 0.14), CLAIR, M.Carpet)
-	p("Tete", V(0.62, 0.54, 0.56), V(0, 0.78, -0.56), POIL, M.Carpet) p("Tete", V(0.38, 0.32, 0.34), V(0, 0.68, -0.96), CLAIR, M.Carpet) p("Tete", V(0.16, 0.14, 0.1), V(0, 0.78, -1.16), ROSE)
-	d("Tete", V(0.46, 0.5, 0.1), V(0.36, 1.2, -0.42), POIL, M.Carpet, V(0, 0, -14)) d("Tete", V(0.3, 0.34, 0.06), V(0.36, 1.2, -0.49), ROSE, nil, V(0, 0, -14))
-	p("Tete", V(0.12, 0.12, 0.04), V(0, 0.48, -1.12), BLANC_OEIL)
-	for k = -1, 1 do
-		d("Tete", V(0.4, 0.02, 0.02), V(0.34, 0.68 + k * 0.05, -1.04), rgb(226, 220, 214), nil, V(0, 0, k * 14))
-	end
-	regard(p, d, 0.2, 0.88, -0.86, 0.13)
-	d("Avant", V(0.18, 0.3, 0.2), V(0.26, 0.15, -0.2), POIL) d("Avant", V(0.2, 0.08, 0.28), V(0.26, 0.04, -0.26), ROSE) d("Arriere", V(0.24, 0.34, 0.34), V(0.3, 0.18, 0.56), POIL) d("Arriere", V(0.2, 0.08, 0.36), V(0.3, 0.04, 0.48), ROSE)
-	for k = 0, 4 do
-		p("Queue", V(0.15 - k * 0.018, 0.15 - k * 0.018, 0.36), V(0, 0.44 + k * k * 0.05, 0.9 + k * 0.3), ROSE:Lerp(POIL, k % 2 * 0.2), nil, V(-k * 13, 0, 0))
-	end
-	p("Tete", V(0.34, 0.24, 0.3), V(0.02, 0.44, -1.26), FROMAGE, nil, V(0, 20, 0)) p("Tete", V(0.09, 0.09, 0.03), V(-0.02, 0.48, -1.42), FROMAGE:Lerp(PUPILLE, 0.25), nil, V(0, 20, 0))
-	return l, { Tete = V(0, 0.7, -0.3), Queue = V(0, 0.5, 0.74), LeftAvant = V(-0.26, 0.32, -0.2), RightAvant = V(0.26, 0.32, -0.2), LeftArriere = V(-0.3, 0.36, 0.56), RightArriere = V(0.3, 0.36, 0.56) }
-end
-local function raton() -- le petit frère, à quatre pattes, avec un bandana trop grand
-	local l, p, d = carnet()
-	local POIL, CLAIR, NOIR, ROUGE = rgb(138, 128, 146), rgb(236, 230, 238), rgb(36, 30, 40), rgb(206, 40, 46)
-	p("Corps", V(0.96, 0.76, 1.24), V(0, 0.72, 0.18), POIL, M.Carpet) p("Corps", V(0.8, 0.2, 1.04), V(0, 1.16, 0.2), POIL, M.Carpet) p("Corps", V(0.66, 0.14, 0.9), V(0, 0.31, 0.18), CLAIR, M.Carpet)
-	p("Corps", V(1.04, 0.24, 0.34), V(0, 0.96, -0.4), ROUGE, M.Fabric) p("Corps", V(0.6, 0.3, 0.1), V(0, 0.72, -0.5), ROUGE, M.Fabric, V(12, 0, 0)) p("Corps", V(0.3, 0.2, 0.1), V(0, 0.54, -0.52), ROUGE, M.Fabric, V(12, 0, 0))
-	p("Tete", V(1.06, 0.84, 0.8), V(0, 1.26, -0.74), POIL, M.Carpet) p("Tete", V(0.8, 0.18, 0.62), V(0, 1.74, -0.72), POIL, M.Carpet) d("Tete", V(0.28, 0.4, 0.5), V(0.56, 1.12, -0.74), CLAIR, M.Carpet, V(0, 0, -12))
-	d("Tete", V(0.44, 0.3, 0.08), V(0.27, 1.3, -1.16), NOIR, nil, V(0, 0, -12)) d("Tete", V(0.44, 0.12, 0.08), V(0.27, 1.54, -1.16), CLAIR, nil, V(0, 0, -8)) p("Tete", V(0.44, 0.32, 0.3), V(0, 1.02, -1.24), CLAIR, M.Carpet) p("Tete", V(0.18, 0.14, 0.08), V(0, 1.14, -1.42), NOIR)
-	d("Tete", V(0.13, 0.17, 0.05), V(0.25, 1.32, -1.2), BLANC_OEIL) d("Tete", V(0.07, 0.11, 0.05), V(0.23, 1.31, -1.22), PUPILLE)
-	d("Tete", V(0.34, 0.34, 0.16), V(0.42, 1.86, -0.66), POIL, M.Carpet, V(0, 0, -10)) d("Tete", V(0.18, 0.2, 0.06), V(0.42, 1.84, -0.76), CLAIR, nil, V(0, 0, -10))
-	d("Avant", V(0.3, 0.42, 0.3), V(0.3, 0.24, -0.24), NOIR, M.Carpet) d("Arriere", V(0.34, 0.44, 0.38), V(0.32, 0.24, 0.6), NOIR, M.Carpet) d("Avant", V(0.32, 0.1, 0.38), V(0.3, 0.05, -0.3), NOIR) d("Arriere", V(0.34, 0.1, 0.42), V(0.32, 0.05, 0.54), NOIR)
-	for k = 0, 5 do
-		local t = 0.46 + math.min(k, 5 - k) * 0.08
-		p("Queue", V(t, t, 0.28), V(0, 0.8 + k * k * 0.035, 0.9 + k * 0.23), k % 2 == 0 and POIL or NOIR, M.Carpet, V(-k * 10, 0, 0))
-	end
-	return l, { Tete = V(0, 1, -0.4), Queue = V(0, 0.8, 0.8), LeftAvant = V(-0.3, 0.46, -0.24), RightAvant = V(0.3, 0.46, -0.24), LeftArriere = V(-0.32, 0.46, 0.6), RightArriere = V(0.32, 0.46, 0.6) }
-end
-local function herisson() -- il ramasse tout avec ses piquants : une pomme, une feuille, un ticket
-	local l, p, d = carnet()
-	local PEAU, PIC, POINTE = rgb(214, 176, 134), rgb(94, 68, 52), rgb(232, 214, 184)
-	p("Corps", V(0.94, 0.4, 1.2), V(0, 0.38, 0.14), PEAU, M.Carpet) p("Corps", V(1.04, 0.62, 1.26), V(0, 0.76, 0.24), PIC, M.Carpet) p("Corps", V(0.8, 0.26, 1), V(0, 1.16, 0.26), PIC, M.Carpet)
-	for rang = 0, 3 do -- quatre rangées de piquants, couchés vers l'arrière
-		for k = -2, 2 do
-			local x, z = k * 0.22, -0.26 + rang * 0.34 + k % 2 * 0.1
-			local haut = 1.3 - math.abs(k) * 0.16 - math.max(rang - 2, 0) * 0.12
-			p("Corps", V(0.12, 0.46, 0.12), V(x * 1.15, haut, z), PIC, nil, V(30, 45, -k * 20)) p("Corps", V(0.07, 0.2, 0.07), V(x * 1.4, haut + 0.24, z + 0.13), POINTE, nil, V(30, 45, -k * 20))
-		end
-		d("Corps", V(0.4, 0.12, 0.12), V(0.6, 0.72, -0.26 + rang * 0.32), PIC, nil, V(0, -30, 14)) d("Corps", V(0.16, 0.07, 0.07), V(0.82, 0.77, -0.13 + rang * 0.32), POINTE, nil, V(0, -30, 14))
-	end
-	p("Tete", V(0.7, 0.52, 0.46), V(0, 0.56, -0.58), PEAU, M.Carpet) p("Tete", V(0.4, 0.32, 0.3), V(0, 0.48, -0.92), PEAU, M.Carpet) p("Tete", V(0.22, 0.2, 0.2), V(0, 0.54, -1.12), PUPILLE) p("Tete", V(0.76, 0.18, 0.4), V(0, 0.88, -0.5), PIC, M.Carpet)
-	d("Tete", V(0.2, 0.2, 0.1), V(0.34, 0.8, -0.66), PEAU) d("Tete", V(0.1, 0.06, 0.05), V(0.26, 0.46, -0.82), rgb(240, 146, 130))
-	regard(p, d, 0.2, 0.66, -0.82, 0.13)
-	d("Avant", V(0.2, 0.2, 0.26), V(0.3, 0.1, -0.26), PEAU:Lerp(PIC, 0.3)) d("Arriere", V(0.22, 0.2, 0.28), V(0.32, 0.1, 0.52), PEAU:Lerp(PIC, 0.3)) p("Queue", V(0.14, 0.14, 0.2), V(0, 0.42, 0.92), PEAU)
-	p("Corps", V(0.38, 0.36, 0.38), V(0.12, 1.7, 0.3), rgb(214, 44, 48), nil, V(8, 20, -10)) p("Corps", V(0.06, 0.16, 0.06), V(0.16, 1.94, 0.32), rgb(96, 62, 38), nil, V(0, 0, -14)) p("Corps", V(0.2, 0.05, 0.12), V(0.28, 1.95, 0.32), rgb(98, 176, 72), nil, V(0, 0, 18))
-	p("Corps", V(0.3, 0.04, 0.22), V(-0.34, 1.52, 0.02), rgb(244, 236, 216), nil, V(20, 30, 24))
-	return l, { Tete = V(0, 0.56, -0.34), Queue = V(0, 0.42, 0.84), LeftAvant = V(-0.3, 0.22, -0.26), RightAvant = V(0.3, 0.22, -0.26), LeftArriere = V(-0.32, 0.22, 0.52), RightArriere = V(0.32, 0.22, 0.52) }
-end
-local function tortue() -- sa carapace est un couvercle de poubelle bosselé, avec sa poignée
-	local l, p, d = carnet()
-	local PEAU, OMBRE, TOLE, BORD = rgb(118, 164, 84), rgb(86, 126, 62), rgb(136, 142, 150), rgb(96, 100, 110)
-	p("Corps", V(0.96, 0.3, 1.24), V(0, 0.4, 0.1), rgb(222, 206, 150)) p("Corps", V(0.16, 1.66, 1.66), V(0, 0.62, 0.12), BORD, M.Metal, PLAT, Cy) p("Corps", V(0.2, 1.46, 1.46), V(0, 0.76, 0.12), TOLE, M.Metal, PLAT, Cy) p("Corps", V(0.2, 1.1, 1.1), V(0, 0.94, 0.12), TOLE, M.Metal, PLAT, Cy) p("Corps", V(0.14, 0.7, 0.7), V(0, 1.08, 0.12), BORD, M.Metal, PLAT, Cy)
-	d("Corps", V(0.1, 0.22, 0.12), V(0.24, 1.24, 0.12), BORD, M.Metal) p("Corps", V(0.58, 0.1, 0.12), V(0, 1.36, 0.12), BORD, M.Metal)
-	p("Corps", V(0.34, 0.06, 0.26), V(-0.34, 1.02, -0.32), rgb(154, 88, 48), M.CorrodedMetal, V(0, 24, 8)) p("Corps", V(0.3, 0.06, 0.2), V(0.4, 0.98, 0.46), rgb(154, 88, 48), M.CorrodedMetal, V(0, -30, -10))
-	p("Tete", V(0.34, 0.34, 0.4), V(0, 0.58, -0.86), OMBRE) p("Tete", V(0.6, 0.52, 0.56), V(0, 0.78, -1.2), PEAU) p("Tete", V(0.52, 0.14, 0.46), V(0, 1.08, -1.18), PEAU) p("Tete", V(0.5, 0.2, 0.16), V(0, 0.68, -1.52), PEAU) p("Tete", V(0.3, 0.03, 0.03), V(0, 0.64, -1.61), rgb(52, 74, 40)) d("Tete", V(0.05, 0.05, 0.03), V(0.08, 0.74, -1.61), rgb(52, 74, 40))
-	regard(p, d, 0.19, 0.9, -1.5, 0.14) d("Tete", V(0.22, 0.07, 0.06), V(0.19, 1, -1.5), OMBRE) -- des paupières lourdes
-	d("Avant", V(0.34, 0.34, 0.4), V(0.52, 0.18, -0.46), PEAU) d("Avant", V(0.36, 0.08, 0.1), V(0.52, 0.05, -0.68), rgb(232, 224, 190)) d("Arriere", V(0.34, 0.32, 0.36), V(0.5, 0.17, 0.7), PEAU) p("Queue", V(0.16, 0.14, 0.34), V(0, 0.4, 1), OMBRE)
-	return l, { Tete = V(0, 0.6, -0.66), Queue = V(0, 0.4, 0.84), LeftAvant = V(-0.52, 0.36, -0.46), RightAvant = V(0.52, 0.36, -0.46), LeftArriere = V(-0.5, 0.34, 0.7), RightArriere = V(0.5, 0.34, 0.7) }
-end
+C.carnet = carnet
 
 -- Les outils offerts par les rangs, à la ceinture ou sur l'œil.
 local CUIR, LAITON = rgb(120, 72, 42), rgb(214, 164, 72)
@@ -1453,7 +1382,7 @@ local function fleurs() -- un sac à dos bleu semé de fleurs, sangles violettes
 	return l
 end
 
-C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "compagnons", "Compagnons" }, { "vehicules", "Véhicules" }, { "effets", "Effets, titres" }, { "emotes", "Émotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
+C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires", "Accessoires" }, { "sacs", "Sacs" }, { "vehicules", "Véhicules" }, { "effets", "Effets, titres" }, { "emotes", "Émotes" }, { "animations", "Démarches" }, { "chasseur", "Chasseur" }, { "pratique", "Pratique" }, { "robux", "Robux" } }
 
 -- slot : une seule chose équipée par emplacement. passe : offert à ceux qui ont ce Game Pass, invendable en pièces. rang : offert à ce rang.
 -- reserve : gardé pour une prochaine nouveauté. Ni montré ni vendu, sauf à ceux qui l'ont déjà ; retirer le mot suffit à le sortir.
@@ -1464,9 +1393,13 @@ C.Articles = {
 	{ id = "combi_ocre", onglet = "skins", nom = "Ocre", prix = 450, slot = "combinaison", couleur = rgb(130, 112, 80), tons = { "ocre", rgb(130, 112, 80), "Long" }, effet = "Un ciré de pêcheur, sans la mer" },
 	{ id = "combi_os", onglet = "skins", nom = "Blanc sale", prix = 600, slot = "combinaison", couleur = rgb(156, 151, 139), tons = { "os", rgb(156, 151, 139), "Laine" }, effet = "Il a été blanc, un jour" },
 	{ id = "combi_cuir", onglet = "skins", nom = "Cuir sombre", prix = 800, slot = "combinaison", couleur = rgb(70, 55, 46), tons = { "cuir", rgb(70, 55, 46), "Cuir" }, effet = "Du vrai cuir, tanné par quelqu'un d'autre" },
-	{ id = "combi_feu", onglet = "skins", nom = "Pompier", prix = 900, slot = "combinaison", couleur = rgb(64, 35, 35), tons = { "feu", rgb(64, 35, 35), "Long", "Pompier" }, effet = "Il est entré éteindre la cheminée" },
-	{ id = "combi_peste", onglet = "skins", nom = "Docteur de la peste", prix = 1200, slot = "combinaison", couleur = rgb(40, 37, 36), tons = { "peste", rgb(40, 37, 36), "Cuir", "Peste" }, effet = "Il ne soigne plus personne" },
-	{ id = "combi_rodeur", onglet = "skins", nom = "Rôdeur de minuit", prix = 1500, slot = "combinaison", couleur = rgb(42, 45, 52), tons = { "rodeur", rgb(42, 45, 52), "Cuir", "Rodeur" }, effet = "Une cape, une bouche, et rien d'autre" },
+	-- Six tenues à leur propre corps (outils/sculpture/tenues.py), d'après la planche du créateur.
+	{ id = "combi_voyou", onglet = "skins", nom = "Homme de main", prix = 900, slot = "combinaison", couleur = rgb(44, 40, 40), tons = { "noir", rgb(44, 40, 40), "Laine", "voyou" }, effet = "Doudoune, cagoule, étui vide. Il a tout oublié sauf l'air méchant." },
+	{ id = "combi_operateur", onglet = "skins", nom = "Opérateur", prix = 1000, slot = "combinaison", couleur = rgb(74, 70, 60), tons = { "mousse", rgb(74, 70, 60), "Long", "operateur" }, effet = "Il avait un plan. Il avait." },
+	{ id = "combi_feu", onglet = "skins", nom = "Pompier", prix = 900, slot = "combinaison", couleur = rgb(78, 40, 40), tons = { "bordeaux", rgb(78, 40, 40), "Long", "feu" }, effet = "Il est entré éteindre la cheminée" },
+	{ id = "combi_feu_bleu", onglet = "skins", nom = "Pompier de nuit", prix = 1100, slot = "combinaison", couleur = rgb(46, 52, 64), tons = { "nuit", rgb(46, 52, 64), "Long", "feu", "feu_bleu" }, effet = "La deuxième équipe. La première n'est pas revenue." },
+	{ id = "combi_peste", onglet = "skins", nom = "Docteur de la peste", prix = 1200, slot = "combinaison", couleur = rgb(40, 37, 36), tons = { "cuir", rgb(40, 37, 36), "Cuir", "peste" }, effet = "Il ne soigne plus personne" },
+	{ id = "combi_rodeur", onglet = "skins", nom = "Rôdeur de minuit", prix = 1500, slot = "combinaison", couleur = rgb(42, 45, 52), tons = { "noir", rgb(42, 45, 52), "Cuir", "rodeur" }, effet = "Une cape, deux fentes, et rien d'autre" },
 	{ id = "combi_sarcelle", onglet = "skins", nom = "Sarcelle", groupe = true, slot = "combinaison", couleur = rgb(72, 84, 83), tons = { "sarcelle", rgb(72, 84, 83), "Cuir" }, effet = "Pour les membres du groupe", reserve = true },
 	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(40, 40, 78), costume = minuit, clair = 0.3, ventre = rgb(150, 158, 204), nuit = rgb(18, 18, 34), effet = "Une mèche d'argent et le col relevé" },
 	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), costume = miel, clair = 0.3, ventre = rgb(255, 226, 150), nuit = rgb(82, 46, 20), effet = "L'abeille est comprise dans le prix" },
@@ -1585,21 +1518,21 @@ C.Articles = {
 	{ id = "effet_statique", onglet = "effets", nom = "Électricité statique", prix = 350, slot = "effet", couleur = rgb(150, 220, 255), anime = "statique", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_vertige", onglet = "effets", nom = "Étoiles du choc", prix = 400, slot = "effet", couleur = rgb(255, 208, 74), anime = "vertige", effet = "Au hall et à la fête", reserve = true },
 	{ id = "effet_etoiles", onglet = "effets", nom = "Poussière d'étoiles", passe = "fourrures", slot = "effet", couleur = rgb(255, 214, 120), lumineux = true, dessin = "etoile", effet = "Avec la Garde-robe" },
-	-- Compagnons : ils suivent leur voleur au hall, jamais en partie.
-	{ id = "compagnon_rat", onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon", animal = rat, effet = "Il garde son fromage pour lui" },
-	{ id = "compagnon_raton", onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon", animal = raton, effet = "Le petit frère. Il apprend vite." },
-	{ id = "compagnon_herisson", onglet = "compagnons", nom = "Pelote à épingles", prix = 700, slot = "compagnon", animal = herisson, effet = "Tout reste accroché à ses piquants" },
-	{ id = "compagnon_tortue", onglet = "compagnons", nom = "Tortue", prix = 900, slot = "compagnon", animal = tortue, effet = "Sa carapace vient d'une poubelle" },
-	{ id = "compagnon_canard", onglet = "compagnons", nom = "Canard en cavale", prix = 600, slot = "compagnon", animal = bete("canard"), effet = "Il en a eu assez d'être lancé" },
-	{ id = "compagnon_renardeau", onglet = "compagnons", nom = "Renardeau", prix = 800, slot = "compagnon", animal = bete("renardeau"), effet = "Tout en oreilles" },
-	{ id = "compagnon_chat", onglet = "compagnons", nom = "Chat de gouttière", prix = 900, slot = "compagnon", animal = bete("chat"), effet = "Un œil en moins, sept vies en plus" },
-	{ id = "compagnon_crapaud", onglet = "compagnons", nom = "Prince crapaud", prix = 1000, slot = "compagnon", animal = bete("crapaud"), effet = "Couronné, mais personne ne l'embrasse" },
-	{ id = "compagnon_aspirateur", onglet = "compagnons", nom = "Aspirateur évadé", prix = 1300, slot = "compagnon", animal = bete("aspirateur"), effet = "Il nettoie derrière toi. Les preuves aussi" },
-	{ id = "compagnon_chouette", onglet = "compagnons", nom = "Chouette à lunettes", prix = 1500, slot = "compagnon", animal = bete("chouette"), effet = "Elle vole, dans les deux sens du mot" },
-	{ id = "compagnon_souris", onglet = "compagnons", nom = "Chauve-souris peureuse", prix = 1600, slot = "compagnon", animal = bete("souris"), effet = "Elle a peur du noir. Elle vole avec sa lanterne" },
-	{ id = "compagnon_poubelle", onglet = "compagnons", nom = "Poubelle affamée", prix = 1800, slot = "compagnon", animal = bete("poubelle"), effet = "Elle mord. Elle a déjà mangé une chaussette" },
-	{ id = "compagnon_fantome", onglet = "compagnons", nom = "Fantôme stagiaire", prix = 2000, slot = "compagnon", animal = bete("fantome"), effet = "Il flotte et tient mal son pied de biche" },
-	{ id = "compagnon_faon", onglet = "compagnons", nom = "Le petit du patron", prix = 2500, slot = "compagnon", animal = bete("faon"), effet = "Il dort debout. Surtout, ne pas le réveiller" },
+	-- Les compagnons, retirés du jeu en version 132 (demande du créateur) : il n'en reste que le nom, pour les fiches de ceux qui en ont acheté. Ne pas les remettre.
+	{ id = "compagnon_rat", reserve = true, onglet = "compagnons", nom = "Rat", prix = 500, slot = "compagnon" },
+	{ id = "compagnon_raton", reserve = true, onglet = "compagnons", nom = "Mini raton", prix = 1200, slot = "compagnon" },
+	{ id = "compagnon_herisson", reserve = true, onglet = "compagnons", nom = "Pelote à épingles", prix = 700, slot = "compagnon" },
+	{ id = "compagnon_tortue", reserve = true, onglet = "compagnons", nom = "Tortue", prix = 900, slot = "compagnon" },
+	{ id = "compagnon_canard", reserve = true, onglet = "compagnons", nom = "Canard en cavale", prix = 600, slot = "compagnon" },
+	{ id = "compagnon_renardeau", reserve = true, onglet = "compagnons", nom = "Renardeau", prix = 800, slot = "compagnon" },
+	{ id = "compagnon_chat", reserve = true, onglet = "compagnons", nom = "Chat de gouttière", prix = 900, slot = "compagnon" },
+	{ id = "compagnon_crapaud", reserve = true, onglet = "compagnons", nom = "Prince crapaud", prix = 1000, slot = "compagnon" },
+	{ id = "compagnon_aspirateur", reserve = true, onglet = "compagnons", nom = "Aspirateur évadé", prix = 1300, slot = "compagnon" },
+	{ id = "compagnon_chouette", reserve = true, onglet = "compagnons", nom = "Chouette à lunettes", prix = 1500, slot = "compagnon" },
+	{ id = "compagnon_souris", reserve = true, onglet = "compagnons", nom = "Chauve-souris peureuse", prix = 1600, slot = "compagnon" },
+	{ id = "compagnon_poubelle", reserve = true, onglet = "compagnons", nom = "Poubelle affamée", prix = 1800, slot = "compagnon" },
+	{ id = "compagnon_fantome", reserve = true, onglet = "compagnons", nom = "Fantôme stagiaire", prix = 2000, slot = "compagnon" },
+	{ id = "compagnon_faon", reserve = true, onglet = "compagnons", nom = "Le petit du patron", prix = 2500, slot = "compagnon" },
 	-- Véhicules : celui de chaque raton prend une place du convoi, pour tout le monde. Même coffre, même vitesse.
 	{ id = "vehicule_glace", reserve = true, onglet = "vehicules", nom = "Glaces tièdes", prix = 900, slot = "vehicule", vehicule = glacier, mots = "GLACES\nTIÈDES", couleur = rgb(222, 104, 132), effet = "Garé dans le convoi, il part avec ton butin" },
 	{ id = "vehicule_beignet", reserve = true, onglet = "vehicules", nom = "Beignets d'hier", prix = 900, slot = "vehicule", vehicule = beignetier, mots = "BEIGNETS\nD'HIER", couleur = rgb(236, 112, 164), effet = "Quelqu'un a déjà croqué l'enseigne" },
@@ -1670,7 +1603,7 @@ function C.chances(caisse, possede)
 end
 -- Articles retirés de la vente et du jeu : leur prix est rendu en pièces, une seule fois, au chargement de la fiche (Economie).
 C.Rendus = { trainee_poussiere = 100, trainee_slime = 200, trainee_argent = 450, trainee_etoile = 300, trainee_arc = 800, trainee_feu = 500, trainee_confetti = 250, trainee_comete = 600, trainee_eclair = 700, trainee_coeur = 300, trainee_aurore = 900, trainee_bulle = 220, trainee_neige = 350, trainee_pattes = 350, trainee_ordures = 300, trainee_feuilles = 350, trainee_musique = 450, trainee_champignons = 500, trainee_fantomes = 650, trainee_givre = 700, trainee_police = 850, trainee_butin = 1100, trainee_anneaux = 1300 }
-C.Essai = { compagnon = true, combinaison = true, tete = true, visage = true, cou = true, dos = true, effet = true, demarche = true, emote = true, tenue = true, sac = true } -- ce qui se voit sur la place
+C.Essai = { combinaison = true, tete = true, visage = true, cou = true, dos = true, effet = true, demarche = true, emote = true, tenue = true, sac = true } -- ce qui se voit sur la place
 -- Teint un corps et lui met son costume. accrocher(corps, { membre }, propriétés, décalage, dossier) : celui du serveur soude, celui des portraits pose.
 local RATON = { Head = V(1.08, 1.1, 1.08), UpperTorso = V(2.32, 1.59, 1.17), LowerTorso = V(2.38, 0.37, 1.17) }
 for nom, t in { UpperArm = V(1.21, 1.16, 1.17), LowerArm = V(1.26, 1.04, 1.26), Hand = V(1.19, 0.29, 1.25), UpperLeg = V(1.11, 0.92, 1.09), LowerLeg = V(1.11, 0.87, 1.09), Foot = V(0.94, 0.29, 0.93) } do
@@ -1698,54 +1631,78 @@ end
 -- { matière, couleur, poignets (Laine, Cuir ou Long) } ; la couleur sert seule tant que la matière n'est pas chargée.
 C.COMBINAISONS = { Brain = { "noir", rgb(54, 57, 64), "Laine" }, Carry = { "brun", rgb(106, 93, 75), "Long" }, Sneak = { "cendre", rgb(104, 106, 108), "Laine" }, Chaos = { "sarcelle", rgb(72, 84, 83), "Cuir" } }
 local CUIRS = { Masque = rgb(40, 40, 42), Casque = rgb(47, 42, 42), Bec = rgb(66, 55, 45), Chapeau = rgb(34, 32, 32), Cagoule = rgb(36, 38, 43), Cape = rgb(30, 32, 37), Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Peau = rgb(178, 134, 106), Visage = rgb(52, 30, 28) }
--- Ce que chaque tenue montre, en plus du corps commun (mêmes listes : TETES, survivant.py). Quatrième mot des « tons » ; sans lui, la capuche et le harnais.
-C.TENUES = { Capuche = "Capuchon Masque Harnache Pochette", Pompier = "Casque Masque Vareuse Basque Pochette", Peste = "Bec Chapeau Manteau Pans Pan", Rodeur = "Cagoule Cape Plastron Pochette" }
-local COUPES = {}
-for tenue, liste in C.TENUES do
-	local l = {}
-	for _, nom in string.split(liste, " ") do
-		COUPES[nom], l[nom] = true, true
-	end
-	C.TENUES[tenue] = l
-end
+-- Les pièces du corps commun qui ne sont ni un membre, ni un visage.
+local COUPES = { Capuchon = true, Masque = true, Harnache = true, Pochette = true }
 function C.coupe(nom)
 	return COUPES[nom]
 end
-function C.combiner(corps, t)
-	local tenue = C.TENUES[t[4] or "Capuche"]
-	local matieres = game:GetService("ReplicatedStorage"):FindFirstChild("Matieres")
-	local source = matieres and matieres:FindFirstChild(t[1])
+local function matiere(p, source) -- l'image de couleur tout de suite ; le relief (une toile mate, un cuir usé) quand le client a pu le charger
+	local avant = p:FindFirstChildOfClass("SurfaceAppearance")
+	if avant then
+		avant:Destroy()
+	end
+	p.TextureID = source and source.TextureID or "" -- opaque, exprès (étape 71)
+	p:SetAttribute("Relief", source and source:GetAttribute("Relief"))
+	if source and source:GetAttribute("Relief") then
+		p:AddTag("Relief")
+	else
+		p:RemoveTag("Relief")
+	end
 	local peau = source and source:FindFirstChildOfClass("SurfaceAppearance")
+	if peau then
+		peau:Clone().Parent = p
+	end
+end
+-- t = { matière, couleur, poignets, tenue, matière de la tenue }. Sans tenue : le corps commun. Avec : son propre corps (ReplicatedStorage.Tenues), par-dessus lequel il ne reste que les yeux ;
+-- la matière du premier mot habille alors ses mains à l'écran.
+function C.combiner(corps, t)
+	local RS = game:GetService("ReplicatedStorage")
+	local matieres, tenues, details = RS:FindFirstChild("Matieres"), RS:FindFirstChild("Tenues"), corps:FindFirstChild("Details")
+	local source, tenue, cache = matieres and matieres:FindFirstChild(t[1]), t[4] and details and tenues and tenues:FindFirstChild(t[4]), false
+	for _, p in details and details:GetChildren() or {} do
+		if p:GetAttribute("Tenue") then
+			p:Destroy() -- celle d'avant
+		end
+	end
 	for _, p in corps:GetDescendants() do
 		local zone = p:IsA("BasePart") and p:GetAttribute("Zone")
 		if zone then
 			p.Color, p.Material = CUIRS[zone] or t[2], M.Fabric
 			if p:IsA("MeshPart") then
-				local avant = p:FindFirstChildOfClass("SurfaceAppearance")
-				if avant then
-					avant:Destroy()
-				end
-				p.TextureID = source and source.TextureID or "" -- opaque, exprès (étape 71)
-				if peau then
-					peau:Clone().Parent = p
-				end
-			end
-			local montre = nil
-			if zone == "Torche" then
-				montre = false
-			elseif COUPES[zone] then
-				montre = tenue[zone] == true
-			end
-			if zone == "Laine" or zone == "Long" or zone == "Cuir" then
-				montre = zone == t[3]
-			end
-			if montre ~= nil then
-				if p:GetAttribute("Avant") then -- il est caché en ce moment : on change ce qui reviendra
-					p:SetAttribute("Avant", montre and 0 or 1)
-				else
-					p.Transparency = montre and 0 or 1
+				matiere(p, source)
+				cache = cache or p:GetAttribute("Avant") ~= nil
+				if zone ~= "Visage" then
+					local montre = zone ~= "Torche"
+					if zone == "Laine" or zone == "Long" or zone == "Cuir" then
+						montre = zone == t[3]
+					end
+					p:SetAttribute("Main", p:GetAttribute("Patte") and (montre and 0 or 1) or nil) -- pour la vue à la première personne, qui garde le gant commun
+					montre = montre and (not tenue or zone == "Peau")
+					if p:GetAttribute("Avant") then -- il est caché en ce moment : on change ce qui reviendra
+						p:SetAttribute("Avant", montre and 0 or 1)
+					else
+						p.Transparency = montre and 0 or 1
+					end
 				end
 			end
+		end
+	end
+	local teinte = t[5] and matieres and matieres:FindFirstChild(t[5])
+	for _, q in tenue and tenue:GetChildren() or {} do
+		local membre = corps:FindFirstChild(q:GetAttribute("Os"))
+		if membre then
+			local p, w = q:Clone(), Instance.new("WeldConstraint")
+			p.CFrame = membre.CFrame * q:GetAttribute("Place")
+			p:SetAttribute("Tenue", t[4])
+			if teinte then
+				matiere(p, teinte)
+			end
+			if cache then
+				p:SetAttribute("Avant", p.Transparency)
+				p.Transparency = 1
+			end
+			w.Part0, w.Part1, w.Parent = membre, p, p
+			p.Parent = details
 		end
 	end
 end
@@ -1956,7 +1913,7 @@ function C.vetir(corps, role, equipe, accrocher, enJeu)
 		end
 	end
 end
--- Monte une liste du carnet en pièces ancrées (compagnon, véhicule en vitrine). Rend le modèle, et pour chaque pièce { groupe, repère }.
+-- Monte une liste du carnet en pièces ancrées (véhicule en vitrine). Rend le modèle, et pour chaque pièce { groupe, repère }.
 function C.monter(l, nom)
 	local m, poses = Instance.new("Model"), {}
 	m.Name = nom or "Modele"
@@ -1978,12 +1935,11 @@ function C.annoncer(joueur, perso, equipe, calme)
 	local function choix(slot)
 		return C.ParId[equipe[slot] or ""]
 	end
-	local effet, compagnon = choix("effet"), choix("compagnon")
+	local effet = choix("effet")
 	joueur:SetAttribute("SacChoisi", equipe.sac)
 	joueur:SetAttribute("Demarche", equipe.demarche)
 	joueur:SetAttribute("Titre", equipe.titre and choix("titre").nom)
 	joueur:SetAttribute("EffetAnime", calme and effet and effet.anime or nil)
-	joueur:SetAttribute("Compagnon", compagnon and compagnon.id)
 	joueur:SetAttribute("Vehicule", equipe.vehicule)
 	joueur:SetAttribute("Outil", equipe.outil)
 	if not (calme and effet and not effet.anime and perso:FindFirstChild("UpperTorso")) then
@@ -2302,7 +2258,7 @@ end
 C.ParId = {}
 for _, a in C.Articles do
 	C.ParId[a.id] = a
-	if a.id == "compagnon_raton" or a.id == "vehicule_raton" or a.slot == "pelage" or a.onglet == "chapeaux" or a.onglet == "accessoires" then
+	if a.id == "vehicule_raton" or a.slot == "pelage" or a.onglet == "chapeaux" or a.onglet == "accessoires" then
 		a.reserve = true -- taillé pour les ratons laveurs, abandonnés en version 87 : ni montré ni vendu, gardé par qui l'a déjà
 	elseif a.slot == "coiffe" then
 		a.reserve = true -- faites pour les anciens bois en cubes : elles flottent à côté des vrais. Qui en a déjà une la garde.
