@@ -2126,11 +2126,13 @@ function EFFETS.role(_, _, d)
 			task.wait(0.7)
 			EFFETS.roulette(d)
 			local q = d.gens[d.choisi]
-			local dit = UI.hante(UI.graver(texte(noirSeul.Parent, q[1] == joueur.UserId and "Tu es le chasseur" or q[2] .. " est le chasseur", UDim2.fromScale(0.8, 0.09), UDim2.fromScale(0.1, 0.15), 46, UI.P.TEXTE), 1))
-			task.wait(3)
-			animer(dit, 0.5, { TextTransparency = 1 })
-			task.wait(0.5)
-			dit:Destroy()
+			if q[1] ~= 0 then -- l'ordinateur ne s'annonce pas (demande du créateur)
+				local dit = UI.hante(UI.graver(texte(noirSeul.Parent, q[1] == joueur.UserId and "Tu es le chasseur" or q[2] .. " est le chasseur", UDim2.fromScale(0.8, 0.09), UDim2.fromScale(0.1, 0.15), 46, UI.P.TEXTE), 1))
+				task.wait(3)
+				animer(dit, 0.5, { TextTransparency = 1 })
+				task.wait(0.5)
+				dit:Destroy()
+			end
 		end
 	end)
 	if not ok then
@@ -2654,10 +2656,19 @@ function EFFETS.attrape(proprio)
 		UI.adieu()
 	end
 	UI.passee = nil
-	while os.clock() < UI.captureA + 2.4 do -- le serveur n'écoute pas avant
+	while os.clock() < UI.captureA + 2.25 do -- le serveur n'écoute pas avant 1,9 s
 		task.wait()
 	end
-	action:FireServer("vu") -- le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après. S'il lui reste une vie, l'écran « Tu es mort » (Hud) passe devant
+	task.spawn(function() -- redit tant qu'il n'a pas répondu : un message arrivé trop tôt ne laisse plus personne dans le noir
+		for _ = 1, 8 do
+			if not enPartie() or joueur:GetAttribute("Statut") == "actif" or joueur:GetAttribute("TempsMort") then
+				break
+			end
+			action:FireServer("vu")
+			task.wait(0.4)
+		end
+	end)
+	-- Le serveur le remet debout, ou le rend au hall ; on n'ouvre les yeux qu'après. S'il lui reste une vie, l'écran « Tu es mort » (Hud) passe devant
 	local t = os.clock() + CONFIG.TempsMort + 4
 	while os.clock() < t and enPartie() and joueur:GetAttribute("Statut") ~= "actif" do
 		task.wait(0.05)

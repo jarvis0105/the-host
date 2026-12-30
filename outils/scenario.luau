@@ -1302,7 +1302,7 @@ do
 		elseif quand and manche.intrus[B] == "choix" then -- son écran dit « vu » : trop tôt, on l'ignore ; à temps, il est debout aussitôt
 			tirer(demander, B, "vu")
 			tirer(demander, B, "reanimer")
-			assert((manche.intrus[B] == "actif") == (os.clock() >= quand + 2.2), "« vu » après " .. os.clock() - quand .. " s : " .. manche.intrus[B])
+			assert((manche.intrus[B] == "actif") == (os.clock() >= quand + 1.9), "« vu » après " .. os.clock() - quand .. " s : " .. manche.intrus[B])
 			vus += 1
 		elseif quand and manche.intrus[B] == "actif" and os.clock() > quand + CONFIG.DureeCapture + CONFIG.Adieu + 0.5 then
 			etat[B].invulnerable, etat[B].releves = 0, 0

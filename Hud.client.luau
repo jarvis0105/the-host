@@ -112,8 +112,8 @@ do
 		H.chiffres.TextSize = presse and 60 + 5 * math.max(1 - os.clock() % 1 * 4, 0) or 60 -- à la fin, il bat à chaque seconde
 	end
 	H.chiffres = temps:Clone()
-	H.chiffres.Name, H.chiffres.TextColor3, H.chiffres.Parent = "Chiffres", BLANC, temps.Parent
-	H.chiffres.AutomaticSize, H.chiffres.AnchorPoint, H.chiffres.Position, H.chiffres.Size = Enum.AutomaticSize.None, CENTRE, UDim2.fromScale(0.5, 0.5), UDim2.fromOffset(240, 84) -- sa propre place : jamais coupé
+	H.chiffres.Name, H.chiffres.TextColor3, H.chiffres.Parent = "Chiffres", BLANC, haut
+	H.chiffres.AutomaticSize, H.chiffres.AnchorPoint, H.chiffres.Position, H.chiffres.Size = Enum.AutomaticSize.None, CENTRE, UDim2.new(0.5, 0, 0, 34), UDim2.fromOffset(240, 84) -- au milieu de l'écran, hors du mot d'origine : celui-ci s'élargit tout seul et le poussait de côté
 	temps.TextTransparency, temps.UIStroke.Transparency = 1, 1 -- l'étiquette d'origine reste dessous : elle porte l'heure et la couleur
 	task.spawn(function()
 		while task.wait(0.08) do

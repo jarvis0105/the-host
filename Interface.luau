@@ -2084,10 +2084,10 @@ local function plateau(qui)
 	P.decor.Parent = workspace
 	P.flou, P.teinte = Instance.new("BlurEffect"), Instance.new("ColorCorrectionEffect")
 	P.flou.Name, P.flou.Size, P.flou.Parent = "Peur", 0, Lighting
-	P.teinte.Name, P.teinte.Contrast, P.teinte.Saturation, P.teinte.TintColor, P.teinte.Parent = "Peur", 0.26, c.sat, c.teinte, Lighting
+	P.teinte.Name, P.teinte.Contrast, P.teinte.Saturation, P.teinte.TintColor, P.teinte.Parent = "Peur", 0.12, c.sat, c.teinte, Lighting
 	local avant, cachees = { ExposureCompensation = Lighting.ExposureCompensation, Ambient = Lighting.Ambient, OutdoorAmbient = Lighting.OutdoorAmbient, Brightness = Lighting.Brightness, FogStart = Lighting.FogStart, FogEnd = Lighting.FogEnd, FogColor = Lighting.FogColor }, {}
 	Lighting.ExposureCompensation = 0 -- déjà réglée pour l'ombre
-	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(15, 14, 20), rgb(15, 14, 20), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend
+	Lighting.Ambient, Lighting.OutdoorAmbient, Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, Lighting.FogColor = rgb(132, 127, 144), rgb(132, 127, 144), 0, 8, 130, c.fond:Lerp(Color3.new(), 0.88) -- un air épais, qui prend. La pénombre suffit à le voir : si Roblox allume ses projecteurs en retard, ou pas du tout, l'écran n'est jamais noir
 	for _, g in ecran:GetChildren() do -- ni temps, ni poche : rien entre lui et toi
 		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= "Scene" and g.Name ~= "Grain" and g.Name ~= "Noir" and g.Name ~= "Journal" and g.Name ~= "Passage" and g.Name ~= "Secours" then
 			cachees[g], g.Enabled = true, false
@@ -2263,9 +2263,9 @@ function UI.jumpscare(rideau, source, sons, f, secouer, proie, genre)
 			lampe.Brightness = puissance * math.clamp(distance / 9, 0.16, 1) -- de près, elle brûlerait son visage
 			return CFrame.lookAt(oeil, Vector3.new(pente * bas, oeil.Y - dessus, distance)), pente
 		end
-		jouer({ d = 0.5, lampe = 1, fond = 1 }, function(u, t)
+		jouer({ d = 0.75, lampe = 1, fond = 1 }, function(u, t)
 			local k = u * u
-			local loin = 9.5 + (G[1][1] - 9.5) * k
+			local loin = 13 + (G[1][1] - 13) * k
 			local cf = tenir(loin, G[1][2], G[1][3], G[1][5], UI.POSES.saut, 0.25 + 0.35 * u, 8 + 16 * u, (1 - k) * 0.8)
 			flou.Size = 2 * math.sin(u * math.pi)
 			if t < 0.12 then -- ses autres visages, presque invisibles : la carte graphique les a déjà quand il crie
