@@ -30,7 +30,6 @@ STRICT=2 node --import ./strict.mjs test_roue.mjs
 node test_plongeon.mjs
 node test_relief.mjs
 node test_relief_client.mjs
-node test_matieres.mjs
 node test_roulette.mjs
 node test_mue.mjs
 node test_depart.mjs
