@@ -2139,17 +2139,17 @@ return function(o)
 	local ETIRES = { enduit = true, lambris = true, linteau = true, poutre = true, sol = true, tapis = true, arc = true, balustrade = true, balustrade_bois = true, papier_bleu = true, papier_bleu_linteau = true, enduit_creme = true, enduit_creme_linteau = true, lambris_sombre = true, lambris_creme = true, tapis_rosace = true, mur_gris = true, mur_blond = true, mur_damas = true } -- CONFIG.agrandir les allonge avec le mur
 	-- Le manoir a trois visages, un par architecture : les mêmes places, d'autres matières (lot « manoir », outils/meubles/manoir.py).
 	local TENUES = {
-		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat" },
+		sejour = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_sombre", canape = "canape_vert", applique_bois = "applique_abat", drap = "oui" },
 		bibliotheque = { enduit = "papier_bleu", linteau = "papier_bleu_linteau", lambris = "lambris_creme", tapis = "tapis_rosace", applique_bois = "applique_abat" },
 		reception = { enduit = "enduit_creme", linteau = "enduit_creme_linteau", canape = "canape_vert" },
 	}
-	local tenue = {}
+	local tenue, draps = {}, 0
 	local function habit(nom) -- la version de ce manoir, si elle existe
 		return PROPS[tenue[nom] or ""] and tenue[nom] or nom
 	end
 	local DESSUS = { -- le plat des meubles, relevé sur les modèles
 		commode = { V(0, 3.42, 0) }, bureau = { V(-1.6, 3.33, 0.3), V(1.6, 3.33, 0.3) }, table = { V(-2.2, 3, 0.6), V(2.2, 3, -0.6) }, table_reunion = { V(0, 3.31, 2.5), V(0.4, 3.31, -2.5) },
-		plan_travail = { V(-1.4, 3.24, 0.2) }, lit = { V(0.8, 2.98, 1.5) }, canape = { V(0, 2.28, 0.5) }, siege = { V(0, 2.5, 0.2) }, sarcophage = { V(1, 3.4, 1.5), V(1, 3.4, -1.5) },
+		plan_travail = { V(-1.4, 3.24, 0.2) }, lit = { V(0.8, 2.98, 1.5) }, canape = { V(0, 2.28, 0.5) }, drap_canape = { V(0, 2.3, 0.5) }, siege = { V(0, 2.5, 0.2) }, sarcophage = { V(1, 3.4, 1.5), V(1, 3.4, -1.5) },
 	}
 	-- Les tiroirs qui s'ouvrent pour de vrai : des pièces à part, taillées dans le meuble (outils/meubles/tiroirs.py). { le fond, au milieu de la façade ; largeur, hauteur, profondeur ; hauteur du milieu, ou true : un couvercle }
 	local TIRETTES = {
@@ -2191,6 +2191,11 @@ return function(o)
 	end
 	function poserPiece(nom, cf, echelle, parent) -- cf : le pied de l'objet, son avant vers +Z
 		nom = habit(nom)
+		if tenue.drap then -- le séjour abandonné : un siège sur deux sous un drap, un piano à la place d'une bibliothèque
+			local drap = nom == "canape_vert" and "drap_canape" or nom == "fauteuil" and "drap_fauteuil"
+			draps += drap and 1 or 0
+			nom = drap and PROPS[drap] and draps % 2 == 1 and drap or nom == "bibliotheque" and PROPS.piano and (cf.Position - V(-51.4, 1, 15)).Magnitude < 3 and "piano" or nom
+		end
 		local q = PIECES3D[nom] or PROPS[nom]
 		if not q then
 			return
@@ -3135,6 +3140,20 @@ return function(o)
 							b(V(q[3], q[1], q[3]), V(x, q[2], z), T.bas, false)
 						end
 						b(V(3.8, 0.24, 3.8), V(x, 4.5, z), T.filet, false)
+					end
+				end
+			end
+			-- La forêt de piliers : au nord-ouest, un poteau de plus entre deux. On n'y voit jamais plus loin que trois rangs.
+			for i = 1, 3 do
+				for j = 1, 3 do
+					for _, enX in { true, false } do
+						local x, z = -63 + (enX and i - 0.5 or i) * PAS, -112 + (enX and j or j - 0.5) * PAS
+						if not fermes[cle(i, j, enX)] and (enX or i < 3) and libre(x, z, 2.4, 2.4) then
+							b(V(2.2, 12, 2.2), V(x, 7, z), T.mur, true, "Pilier")
+							b(V(2.4, 3.4, 2.4), V(x, 2.7, z), T.lambris, false)
+							b(V(2.6, 0.5, 2.6), V(x, 1.25, z), T.bas, false)
+							b(V(2.6, 0.24, 2.6), V(x, 4.5, z), T.filet, false)
+						end
 					end
 				end
 			end

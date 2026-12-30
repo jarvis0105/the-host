@@ -100,8 +100,53 @@ def arche_carreau(M): # une travée de bassin : deux piliers carrelés et leur v
 def bouee(M): # un canard gonflable, à moitié crevé. Il sourit encore
     j=M['jaune'];tour([(1.0,0),(1.55,.25),(1.75,.7),(1.5,1.15),(.95,1.3),(.72,.9),(.75,.35),(1.0,0)],j,(0,0,0),16);tube([(0,-1.25,.9),(0,-1.4,1.8),(.12,-1.35,2.5)],[.5,.42,.4],j,9);sphere(.68,j,(.2,-1.42,2.95),(1,1,.92),(0,12,0),11);bloc(.55,.5,.22,matiere('bec','cuir',lin(190,70,20),lin(220,96,30),.6),(.24,-2.1,2.72),(0,10,0),.08)
     for s in(-1,1):sphere(.12,M['trou'],(.2+s*.3,-1.98,3.12),seg=7)
-D_.D=D=dict(sapin=512,arbre_mort=512,tas_buches=512,reverbere=256,tombe_croix=512,tombe_dalle=512,pleureuse=512,arche_ruine=512,pilier_parking=512,voiture_bache=512,tonneau=512,casier_vin=512,sarcophage=512,echelle_piscine=256,arche_carreau=512,bouee=256)
-BUT=dict(sapin=700,arbre_mort=1500,tas_buches=1500,reverbere=700,tombe_croix=500,tombe_dalle=900,pleureuse=2200,arche_ruine=1500,pilier_parking=600,voiture_bache=1100,tonneau=600,casier_vin=2000,sarcophage=1100,echelle_piscine=500,arche_carreau=1200,bouee=900)
+def drap(M,l,p,haut,plis=26): # un drap jeté sur un meuble : haut(x, y) est la hauteur du meuble ; il tombe jusqu'au sol en plis inégaux
+    bm=bmesh.new();n,R=104,11;m=matiere('drap','tissu',lin(128,124,114),lin(186,180,168),.95,0,.45);L=[]
+    bord=lambda a:(math.copysign(abs(math.cos(a))**.42,math.cos(a))*l/2,math.copysign(abs(math.sin(a))**.42,math.sin(a))*p/2)
+    pli=[math.sin(k/n*2*math.pi*plis/2+1.7*math.sin(k/n*2*math.pi*3))*.5+math.sin(k/n*2*math.pi*plis/3.1+2)*.3 for k in range(n)]
+    c=bm.verts.new((0,0,haut(0,0)))
+    for r in range(1,R+1):
+        u=r/R;V=[]
+        for k in range(n):x,y=bord(2*math.pi*k/n);x*=u;y*=u;V.append(bm.verts.new((x,y,haut(x,y)+.07*noise.noise(Vector((x*1.3,y*1.3,4)))-(.12 if r==R else 0))))
+        L.append(V)
+    for t in(.12,.3,.5,.7,.86,1):
+        V=[]
+        for k in range(n):
+            x,y=bord(2*math.pi*k/n);d=Vector((x/l,y/p)).normalized();f=.16*t+(.05+.24*t)*pli[k];V.append(bm.verts.new((x+d.x*f,y+d.y*f,(haut(x,y)-.1)*(1-t)+(.03+.07*(pli[k]+1) if t==1 else 0))))
+        L.append(V)
+    for k in range(n):bm.faces.new((c,L[0][k],L[0][(k+1)%n]))
+    for a,b in zip(L,L[1:]):[bm.faces.new((a[k],b[k],b[(k+1)%n],a[(k+1)%n])) for k in range(n)]
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces);me=bpy.data.meshes.new('d');bm.to_mesh(me);bm.free();ajoute(me,m)
+def doux(v,a,b):t=min(max((v-a)/(b-a),0),1);return t*t*(3-2*t)
+def drap_canape(M): # le canapé du séjour sous son drap : mêmes 9,8 sur 3,8, assis à la même hauteur
+    drap(M,9.6,3.6,lambda x,y:2.35-.12*math.cos(x*2.2)+max(2.0*doux(y,.35,1.1),.95*doux(abs(x),3.6,4.3))-.35*doux(abs(x),4.2,4.9)-.25*doux(y,1.4,1.85)-.18*doux(-y,1.2,1.85),34)
+def drap_fauteuil(M):
+    drap(M,3.9,3.4,lambda x,y:2.3+max(2.45*doux(y,.3,1.0),.75*doux(abs(x),1.05,1.5))-.3*doux(abs(x),1.55,1.95)-.3*doux(y,1.3,1.75)-.15*doux(-y,1.1,1.7),20)
+def piano(M): # un piano droit, le couvercle relevé ; deux touches manquent
+    n,l=M['noyer'],M['laiton'];iv=matiere('ivoire','cuir',lin(150,142,122),lin(196,188,166),.5);eb=matiere('ebene_','cuir',lin(12,11,11),lin(26,24,23),.4)
+    bloc(5.9,1.5,4.75,n,(0,.35,.1),arete=.06);bloc(6.15,1.75,.2,n,(0,.3,4.85),arete=.06);bloc(6.0,1.7,.28,n,(0,.3,0),arete=.05);bloc(5.9,1.15,.34,n,(0,-.78,2.32),arete=.05)
+    for s in(-1,1):bloc(.34,1.2,1.0,n,(s*2.86,-.78,2.32),arete=.08);tour([(.2,0),(.26,.2),(.14,.45),(.17,1.6),(.26,2.0),(.2,2.3)],n,(s*2.72,-1.15,.02),10);bloc(1.5,.08,1.5,n,(s*1.45,-.43,3.3),arete=.03);bloc(1.25,.06,1.2,matiere('soie','tissu',lin(56,18,20),lin(88,32,34),.9),(s*1.45,-.47,3.45),arete=.02)
+    for s in(-1,1):tube([(s*2.35,-.42,4.0),(s*2.35,-.75,3.9),(s*2.35,-.95,4.1)],.045,l,5);tour([(.03,0),(.17,.05),(.12,.16)],l,(s*2.35,-.95,4.08),8);tour([(.08,0),(.07,.5),(.02,.55)],M['cire'],(s*2.35,-.95,4.2),7)
+    for k in range(36):
+        if k in(11,24):continue
+        bloc(.142,.92,.1,iv,(-2.63+k*.1503,-.86,2.66),arete=0)
+        if k%7 not in(2,6) and k<35:bloc(.085,.56,.1,eb,(-2.555+k*.1503,-.7,2.74),arete=0)
+    bloc(5.4,.09,.75,n,(0,-.4,2.75),(-12,0,0),.02);bloc(2.2,.5,.07,n,(0,-.62,3.35),(62,0,0),.02);bloc(1.5,.03,1.0,M['papier'],(.1,-.7,3.38),(-22,0,2),0)
+    for x in(-.35,0,.35):tube([(x,-.42,.32),(x,-.85,.2)],.06,l,5)
+def mausolee(M): # douze de large, neuf de profond : le caveau de la famille, sa porte de fer et deux colonnes
+    r,q,f=M['roc'],M['roc2'],M['noir'];bloc(13,10.5,.5,q,(0,0,0),arete=.1);bloc(12,9.6,.5,q,(0,.2,.5),arete=.1);bloc(10.4,7.6,8.2,r,(0,.9,1.0),arete=.12)
+    for s in(-1,1):
+        for y in(-2.9,4.7):bloc(1.3,1.2,8.2,q,(s*4.8,y,1.0),arete=.1)
+        bloc(1.9,1.9,.5,q,(s*3.1,-3.9,1.0),arete=.08);tour([(.78,0),(.8,.3),(.66,.5),(.62,5.9),(.8,6.3),(.86,6.7)],r,(s*3.1,-3.9,1.5),12);bloc(2.0,2.0,.5,q,(s*3.1,-3.9,8.2),arete=.08)
+    bloc(11.6,10.2,.9,q,(0,.1,9.0),arete=.1);bloc(12.4,10.8,.35,r,(0,.1,9.9),arete=.08);decoupe([(-6.1,10.2),(6.1,10.2),(0,13.1)],10.2,r,(0,.1,0))
+    for s in(-1,1):tube([(s*6.3,-5.1,10.3),(0,-5.1,13.35)],.24,q,6)
+    bloc(3.9,.5,6.4,q,(0,-2.9,1.0),arete=.08);bloc(3.0,.4,5.6,M['trou'],(0,-3.05,1.0),arete=0)
+    for x in[-1.25+k*.36 for k in range(8)]:tube([(x,-3.3,1.1),(x,-3.3,6.4)],.055,f,5)
+    for z in(1.5,3.6,6.2):bloc(2.9,.14,.16,f,(0,-3.3,z),arete=0)
+    tour([(.35,0),(.7,.5),(.6,1.1),(.3,1.4),(.45,1.6),(.1,2.1)],q,(0,-4.4,13.0),10)
+    for a in((-4.6,-3.6,1.0),(4.9,3.2,1.0),(-3,-4.6,9.9)):sphere(.8,M['mousse'],a,(1.6,.8,.35),seg=8)
+D_.D=D=dict(sapin=512,arbre_mort=512,tas_buches=512,reverbere=256,tombe_croix=512,tombe_dalle=512,pleureuse=512,arche_ruine=512,pilier_parking=512,voiture_bache=512,tonneau=512,casier_vin=512,sarcophage=512,echelle_piscine=256,arche_carreau=512,bouee=256,drap_canape=512,drap_fauteuil=512,piano=512,mausolee=512)
+BUT=dict(sapin=700,arbre_mort=1500,tas_buches=1500,reverbere=700,tombe_croix=500,tombe_dalle=900,pleureuse=2200,arche_ruine=1500,pilier_parking=600,voiture_bache=1100,tonneau=600,casier_vin=2000,sarcophage=1100,echelle_piscine=500,arche_carreau=1200,bouee=900,drap_canape=1500,drap_fauteuil=1000,piano=1900,mausolee=1900)
 if __name__=='__main__':
     for n in sys.argv[1:]:
         if n=='lot':

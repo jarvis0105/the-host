@@ -1145,6 +1145,21 @@ function LIEUX.parvis(maison, id, o, poser)
 		borne(4, 12, 4, s * 10.7, 0, 74.6)
 		pose("vantail", CFrame.new(s * 8.3, 0.1, 74.2) * A(0, math.rad(90 - s * -14), 0))
 	end
+	-- Des arbres morts, et des tombes : trois au manoir, un cimetière et son caveau au château.
+	local function planter(nom, x, z, e, a, l, h)
+		if pose(nom, CFrame.new(x, 0, z) * A(0, a, 0), V(e, e, e)) and l then
+			borne(l, h, l, x, 0, z)
+		end
+	end
+	for k, q in { { -52, 68, 1.05 }, { -25, 70.5, 0.8 }, { 27, 70, 0.9 }, { 57, 68.5, 1.1 }, { -66, 104, 1.35 }, { -31, 106, 1.1 }, { 38, 105, 1.25 }, { 80, 104, 1 } } do
+		planter("arbre_mort", q[1], q[2], q[3], k * 2.3, 1.8, 9)
+	end
+	for k = 1, manoir and 3 or 9 do
+		planter(k % 3 == 0 and "tombe_croix" or "tombe_dalle", (manoir and -34 or -15) - k * 4.6, k % 2 == 0 and 71.3 or 66.5, 0.85, rng:NextNumber(-0.16, 0.16), 2, 4)
+	end
+	if not manoir then
+		planter("mausolee", 42, 66, 0.82, 0, 9, 9)
+	end
 	-- 4. Les fenêtres : presque toutes éteintes. Une seule sur cinq garde une lueur.
 	local function fenetre(nom, cf, l, h, lueur)
 		local e = nom == "fen_haute" and V(l / 3.5, h / 6.8, 1) or V((l + 0.8) / 3.8, (h + 2.4) / 8.6, 1)
