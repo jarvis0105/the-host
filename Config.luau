@@ -528,10 +528,10 @@ CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, cou
 }
 CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 80370983856260) : coupée, Roblox ignore sa transparence et montre ses traits noirs et blancs. Ne pas la remettre telle quelle.
 CONFIG.Modeles3D = {
-	cerf = 71808688873949, bouffon = 120942884190231, creature = 130325960796661,
+	cerf = 71808688873949, bouffon = 120942884190231, creature = 107955214401531,
 	cerf_cendre = 86447870400595, cerf_vert = 71262253632026, cerf_blanc = 88202328546311, cerf_noel = 94144522910725, cerf_hante = 92789068036903, cerf_demon = 119213640172069,
-	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 85342783690296, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_noir = 122595537068924, pbr_mousse = 130332333530727, pbr_bordeaux = 73295760176506, pbr_nuit = 100372305413104, pbr_ocre = 108527876387792, pbr_os = 93031643806079, pbr_cuir = 104050846966711, pbr_cendre = 117680299678540, pbr_sarcelle = 123616934935455, pbr_brun = 136755345784401,
+	bouffon_nuit = 135445065428726, bouffon_or = 96310998546262, armes = 90097682113036, survivant = 135191730311674, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
+	pbr_noir = 116028800080752, pbr_mousse = 140328456028284, pbr_bordeaux = 100620838662129, pbr_nuit = 107889534988648, pbr_ocre = 120542110702710, pbr_os = 93894648796134, pbr_cuir = 96697425977817, pbr_cendre = 98446641227363, pbr_sarcelle = 80554595357326, pbr_brun = 131304162071873,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
