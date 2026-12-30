@@ -218,6 +218,12 @@ function LIEUX.alleger(d)
 end
 function LIEUX.contraster(maison, r) -- r : une ligne de Lampes (Config). Toujours les mêmes lampes pour tout le monde, et rien ne change en cours de partie : ce n'est jamais un signal
 	local vues, k = {}, 0
+	for _, l in maison.lieu == "manoir" and maison.lampes or {} do -- au plafond, une lumière presque blanche : l'orange reste aux lampes posées, aux bougies et au feu
+		if not l.fixe and l.part.Position.Y > 8 and l.teinte then
+			l.teinte = l.teinte:Lerp(Color3.fromRGB(206, 210, 222), 0.6)
+			l.lumiere.Color = l.lumiere.Color:Lerp(Color3.fromRGB(206, 210, 222), 0.6)
+		end
+	end
 	for _, l in maison.lampes do
 		if l.fixe then -- une lampe voulue là, à cette force (signature, Hub.luau)
 			continue

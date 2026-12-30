@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "120 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "121 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -76,19 +76,19 @@ local CONFIG = {
 	},
 	-- La lumière de chaque lieu, en partie (les ratons n'ont pas de lampe : elle doit suffire) : pénombre, contraste et saturation en plus, teinte. `brume` remplace le voile du dehors : début, fin (en studs) et couleur ; au-delà, on ne voit plus rien.
 	Ambiances = {
-		manoir = { ambiante = Color3.fromRGB(36, 36, 39), contraste = 0.14, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 234), brume = { 56, 283, Color3.fromRGB(9, 8, 9) } },
-		chateau = { ambiante = Color3.fromRGB(35, 38, 44), contraste = 0.14, saturation = -0.12, teinte = Color3.fromRGB(238, 242, 255), brume = { 44, 256, Color3.fromRGB(13, 17, 25) } },
-		backrooms = { ambiante = Color3.fromRGB(38, 38, 35), contraste = 0.14, saturation = -0.2, teinte = Color3.fromRGB(250, 250, 232), brume = { 32, 140, Color3.fromRGB(12, 12, 9) } },
+		manoir = { ambiante = Color3.fromRGB(42, 41, 43), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 50, 250, Color3.fromRGB(8, 8, 9) } },
+		chateau = { ambiante = Color3.fromRGB(36, 39, 45), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 42, 235, Color3.fromRGB(13, 16, 22) } },
+		backrooms = { ambiante = Color3.fromRGB(44, 46, 44), contraste = 0.18, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 32, 140, Color3.fromRGB(8, 9, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(53, 50, 51), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(255, 244, 228), brume = { 52, 256, Color3.fromRGB(9, 8, 8) } },
-		bibliotheque = { ambiante = Color3.fromRGB(55, 52, 53), contraste = 0.14, saturation = -0.12, teinte = Color3.fromRGB(255, 246, 230), brume = { 46, 216, Color3.fromRGB(9, 9, 10) } },
-		reception = { ambiante = Color3.fromRGB(38, 38, 39), contraste = 0.15, saturation = -0.1, teinte = Color3.fromRGB(255, 243, 226), brume = { 52, 256, Color3.fromRGB(9, 8, 8) } },
-		nef = { ambiante = Color3.fromRGB(34, 38, 45), contraste = 0.15, saturation = -0.14, teinte = Color3.fromRGB(236, 242, 255), brume = { 38, 222, Color3.fromRGB(19, 24, 35) } },
-		colonnes = { ambiante = Color3.fromRGB(47, 45, 50), contraste = 0.15, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 38, 189, Color3.fromRGB(10, 10, 13) } },
-		cloitre = { ambiante = Color3.fromRGB(35, 39, 49), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(230, 238, 255), brume = { 38, 229, Color3.fromRGB(18, 25, 38) } },
-		dedale = { ambiante = Color3.fromRGB(52, 52, 52), contraste = 0.16, saturation = -0.06, teinte = Color3.fromRGB(252, 251, 250), brume = { 50, 202, Color3.fromRGB(7, 7, 6) } },
-		bassins = { ambiante = Color3.fromRGB(42, 48, 58), contraste = 0.14, saturation = -0.2, teinte = Color3.fromRGB(240, 247, 255), brume = { 30, 140, Color3.fromRGB(11, 16, 25) } },
-		hotel = { ambiante = Color3.fromRGB(59, 55, 50), contraste = 0.15, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 29, 126, Color3.fromRGB(11, 8, 7) } },
+		sejour = { ambiante = Color3.fromRGB(48, 45, 45), contraste = 0.17, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 48, 230, Color3.fromRGB(8, 7, 7) } },
+		bibliotheque = { ambiante = Color3.fromRGB(48, 46, 47), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 44, 205, Color3.fromRGB(8, 8, 9) } },
+		reception = { ambiante = Color3.fromRGB(42, 40, 42), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 48, 230, Color3.fromRGB(8, 7, 8) } },
+		nef = { ambiante = Color3.fromRGB(36, 39, 46), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 36, 205, Color3.fromRGB(17, 20, 27) } },
+		colonnes = { ambiante = Color3.fromRGB(42, 42, 46), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(240, 243, 250), brume = { 36, 185, Color3.fromRGB(12, 13, 16) } },
+		cloitre = { ambiante = Color3.fromRGB(34, 39, 49), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(232, 239, 253), brume = { 38, 215, Color3.fromRGB(16, 21, 29) } },
+		dedale = { ambiante = Color3.fromRGB(44, 47, 45), contraste = 0.18, saturation = -0.14, teinte = Color3.fromRGB(248, 250, 246), brume = { 45, 190, Color3.fromRGB(6, 7, 7) } },
+		bassins = { ambiante = Color3.fromRGB(42, 47, 54), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(240, 245, 252), brume = { 30, 145, Color3.fromRGB(12, 15, 20) } },
+		hotel = { ambiante = Color3.fromRGB(50, 47, 45), contraste = 0.11, saturation = -0.16, teinte = Color3.fromRGB(252, 246, 238), brume = { 28, 130, Color3.fromRGB(9, 8, 8) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.
 	Pnj = {
@@ -125,15 +125,15 @@ local CONFIG = {
 	-- L'éclairage retenu, sur quatre comparés en image : des ombres froides et des îlots de lumière chaude. Une lampe sur `une` se meurt (avec `vive`, au contraire, une seule sur `vive` tient encore) et ne garde que `reste` de sa force ; les autres restent courtes. Sans ombre portée, une lampe traverse les murs : des portées trop longues s'additionnent d'une pièce à l'autre et éclairent tout (version 99.3).
 	Lampes = {
 		-- Dans les grandes salles, le plafond se tait : ce sont les lampes posées par `signature` (Hub.luau) qui éclairent.
-		manoir = { une = 3, reste = 0.08, force = 1.1, portee = 0.9 }, sejour = { une = 3, reste = 0.08, force = 0.96, portee = 0.86 }, reception = { une = 3, reste = 0.08, force = 0.94, portee = 0.86 }, bibliotheque = { une = 4, reste = 0.1, force = 1.3, portee = 1 },
-		nef = { une = 3, reste = 0.06, force = 0.72, portee = 0.82 }, colonnes = { une = 3, reste = 0.06, force = 0.91, portee = 0.86 }, cloitre = { une = 3, reste = 0.06, force = 0.75, portee = 0.8 },
-		chateau = { une = 3, reste = 0.08, force = 0.91, portee = 0.84 }, backrooms = { vive = 2, une = 1, reste = 0.05, force = 0.72, portee = 0.82 },
+		manoir = { une = 3, reste = 0.08, force = 1.3, portee = 0.9 }, sejour = { une = 3, reste = 0.08, force = 1.45, portee = 0.86 }, reception = { une = 3, reste = 0.08, force = 1.2, portee = 0.86 }, bibliotheque = { une = 4, reste = 0.1, force = 1.3, portee = 1 },
+		nef = { une = 3, reste = 0.06, force = 0.95, portee = 0.82 }, colonnes = { une = 3, reste = 0.06, force = 1.1, portee = 0.86 }, cloitre = { une = 3, reste = 0.06, force = 0.95, portee = 0.8 },
+		chateau = { une = 3, reste = 0.08, force = 1.05, portee = 0.84 }, backrooms = { vive = 2, une = 1, reste = 0.05, force = 0.72, portee = 0.82 },
 		bassins = { vive = 2, une = 1, reste = 0.05, force = 0.81, portee = 0.86 }, hotel = { vive = 2, une = 1, reste = 0.05, force = 1.2, portee = 0.95 },
 	},
 	ReliefPBR = false, -- le relief et la brillance des modèles envoyés. Roblox a une panne là-dessus depuis le 23 décembre 2026 (« Failed to load SurfaceAppearance ») : à false, seule la couleur sert, et elle se charge toujours. À remettre à true quand ce sera réparé
 	Relief = true, -- relief et brillance (SurfaceAppearance) de tous les modèles envoyés, chasseurs compris : true (tout le monde), "admins" ou false. Vu marcher par le créateur le 28 décembre 2026. Le client vérifie d'abord que Roblox sait les charger ; sinon, la simple couleur reste
 	Eau = { vitesse = 0.84 }, -- dans un bassin des piscines, voleurs et chasseur vont moins vite
-	GrainImage = 0.82, -- transparence du grain de l'image en partie : 1 l'enlève
+	GrainImage = 0.84, -- transparence du grain de l'image en partie : 1 l'enlève
 	-- La boîte à musique : une par partie, cachée dans la maison. On la remonte sans bouger, puis elle joue : le chasseur vient l'écouter, et reste planté devant tant qu'elle joue (joué par l'ordinateur).
 	Berceuse = {
 		remonter = 3, duree = 12, tours = 2, -- secondes à tenir la touche, longueur de l'air, et combien de fois le ressort tient
@@ -2181,6 +2181,7 @@ Il t'a vu|He saw you
 Il a ouvert ta cachette|He opened your hiding spot
 Deux pièges se sont refermés sur toi|Two traps snapped shut on you
 Inviter un ami|Invite a friend
+En partie, Saut deux fois : plonger|In a round, Jump twice: dive
 Créer un salon|Private room
 Nouveau rang : {x} !|New rank: {x}!
 {x} : encore {n}|{x}: {n} to go

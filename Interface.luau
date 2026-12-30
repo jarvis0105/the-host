@@ -25,24 +25,25 @@ UI.HUD = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.SemiB
 UI.TITRE, UI.GRAS, UI.BANDE = UI.HUD, UI.HUD, UI.HUD
 UI.CORPS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Medium)
 UI.EPAIS = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold) -- sur les boutons
--- Une gothique usée pour les grands titres seulement : jamais sur un bouton, un chiffre ou un petit texte, et jamais en capitales, illisibles dans cette police.
-UI.MACHINE = Font.fromEnum(Enum.Font.SpecialElite) -- le nom du jeu : le H de la gothique se lit mal
-local GOTHIQUE = Font.new("rbxasset://fonts/families/GrenzeGotisch.json", Enum.FontWeight.Bold)
-function UI.hante(t) -- ses lettres sont plus petites que celles d'Oswald : un quart de plus
-	t.FontFace = GOTHIQUE
+-- Inter pour les titres, Roboto Mono pour ce qui se compte (IBM Plex Mono n'existe pas chez Roblox).
+UI.CHIFFRES = Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Bold)
+UI.MACHINE = Font.fromEnum(Enum.Font.SpecialElite)
+local INTER = Font.new("rbxassetid://12187365364", Enum.FontWeight.Bold)
+function UI.hante(t) -- plus large qu'Oswald : un peu moins haut
+	t.FontFace = INTER
 	local l = t:FindFirstChildOfClass("UITextSizeConstraint")
 	if l then
-		l.MaxTextSize = math.min(l.MaxTextSize * 1.25, 100)
+		l.MaxTextSize = l.MaxTextSize * 0.8
 	end
 	return t
 end
 -- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
-UI.V = { VERT = rgb(44, 112, 74), JAUNE = rgb(176, 124, 44), BLEU = rgb(58, 84, 124), ROUGE = rgb(140, 36, 36) } -- des teintes éteintes : un jeu d'horreur, pas un jouet
+UI.V = { VERT = rgb(44, 112, 74), JAUNE = rgb(150, 114, 46), BLEU = rgb(56, 72, 98), ROUGE = rgb(143, 45, 45) } -- des teintes éteintes : un jeu d'horreur, pas un jouet
 for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
-	UI.V[nom] = rgb(48, 47, 56)
+	UI.V[nom] = rgb(44, 47, 56)
 end
--- Une ardoise à peine violette, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
-UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(176, 174, 190), AMBRE = rgb(222, 172, 88), VERT = rgb(116, 190, 142), ROUGE = rgb(222, 84, 72), FOND = rgb(20, 20, 24), CARTE = rgb(33, 32, 38), SURVOL = rgb(66, 63, 82), NOIR = rgb(9, 9, 13) }
+-- Un anthracite fumé, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
+UI.P = { TEXTE = rgb(248, 247, 250), DOUX = rgb(172, 176, 188), AMBRE = rgb(196, 154, 69), VERT = rgb(116, 190, 142), ROUGE = rgb(222, 84, 72), FOND = rgb(22, 24, 29), CARTE = rgb(31, 34, 41), SURVOL = rgb(58, 63, 76), NOIR = rgb(9, 10, 13) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent

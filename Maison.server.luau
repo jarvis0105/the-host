@@ -2182,9 +2182,10 @@ Lighting.GeographicLatitude = 62 -- soleil face à la façade
 Lighting.Brightness = LUMINOSITE
 Lighting.Ambient = rgb(36, 39, 54) -- le hall ; chaque lieu a la sienne (Ambiances)
 Lighting.ExposureCompensation = -0.25
-Lighting.OutdoorAmbient = rgb(62, 60, 96)
+Lighting.OutdoorAmbient = rgb(50, 52, 64) -- ardoise : plus de bleu-violet sur ce qui est ouvert
 Lighting.EnvironmentDiffuseScale = 0.35
-Lighting.EnvironmentSpecularScale = 0.6
+Lighting.EnvironmentSpecularScale = 0.58
+Lighting.PrioritizeLightingQuality = true -- un appareil juste réduit la distance de vue avant les ombres
 local function effet(classe)
 	local e = Lighting:FindFirstChildOfClass(classe) or Instance.new(classe)
 	e.Parent = Lighting
@@ -2204,9 +2205,7 @@ bloom.Intensity = 0.2
 bloom.Size = 30
 bloom.Threshold = 2.2
 local cc = effet("ColorCorrectionEffect")
-cc.Contrast = 0.08
-cc.Saturation = 0.04
-cc.TintColor = rgb(255, 247, 236)
+cc.Contrast, cc.Saturation, cc.TintColor = 0, 0, rgb(255, 255, 255) -- neutre : une seule correction agit, celle du lieu (UI.ambiance)
 local flou = Lighting:FindFirstChildOfClass("DepthOfFieldEffect")
 if flou then
 	flou.Enabled = false -- coûteux et gênant pour repérer les objets

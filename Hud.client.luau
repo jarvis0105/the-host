@@ -552,6 +552,7 @@ end
 local sac = groupe(raton, UDim2.fromOffset(200, 44), UDim2.new(1, -MARGE, 0, MARGE - 6), Vector2.new(1, 0))
 local dessinPoche = icone(sac, "piece", 32, UDim2.new(1, -18, 0.5, 0))
 local pocheBande, poche = bande(sac, "0", 30, UDim2.new(1, -42, 0.5, 0), Vector2.new(1, 0.5), H.JAUNE)
+poche.FontFace = UI.CHIFFRES
 local pocheVue = 0
 au("Poche", function()
 	local n = joueur:GetAttribute("Poche") or 0

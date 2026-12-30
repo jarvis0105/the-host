@@ -2947,7 +2947,7 @@ end
 -- Une lanterne de fer par travée, bien alignées : une flaque chaude au sol, une ombre sous chaque meuble. Les mêmes pour tout le monde.
 function SIGNATURES.lanternes(S, maison)
 	local V, C, M = S.V, S.C, S.M
-	local FER, FEU = C(34, 34, 38), C(255, 190, 122)
+	local FER, FEU = C(34, 34, 38), C(246, 190, 112)
 	for i, x in maison.plan == "colonnes" and { -52, -31, 0, 31, 52 } or { -52, -32, 32, 52 } do
 		for k = 0, 5 do
 			local z, bon = -98 + k * 28 + i % 2 * 14, nil
@@ -2976,9 +2976,9 @@ function SIGNATURES.lanternes(S, maison)
 end
 -- Le château, comme les bureaux : des matières de Roblox, aucune image, un seul module répété. Par version : l'appareil des murs, la pierre de taille, le soubassement, le sol, le tapis.
 SIGNATURES.PIERRES = {
-	nef = { mur = { 104, 104, 110 }, taille = { 124, 122, 122 }, bas = { 50, 52, 58 }, sol = { 60, 61, 67 }, tapis = { 72, 18, 25 } },
-	cloitre = { mur = { 121, 110, 93 }, taille = { 140, 128, 107 }, bas = { 62, 56, 49 }, sol = { 88, 82, 73 }, tapis = { 30, 36, 66 } },
-	colonnes = { mur = { 84, 82, 88 }, taille = { 108, 104, 104 }, bas = { 38, 37, 42 }, sol = { 44, 43, 49 }, tapis = { 72, 18, 25 } },
+	nef = { mur = { 98, 100, 108 }, taille = { 117, 118, 124 }, bas = { 38, 41, 49 }, sol = { 54, 56, 63 }, tapis = { 68, 32, 34 } },
+	cloitre = { mur = { 111, 107, 101 }, taille = { 128, 123, 114 }, bas = { 52, 51, 52 }, sol = { 78, 77, 76 }, tapis = { 30, 36, 66 } },
+	colonnes = { mur = { 84, 82, 88 }, taille = { 104, 104, 109 }, bas = { 32, 34, 40 }, sol = { 42, 44, 51 }, tapis = { 68, 32, 34 } },
 }
 function SIGNATURES.empierrer(maison, o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
@@ -3203,24 +3203,24 @@ function SIGNATURES.bassins(S, maison, o)
 	for n, q in maison.bassins or {} do
 		local x, z, l, p = (q[1] + q[2]) / 2, (q[3] + q[4]) / 2, q[2] - q[1], q[4] - q[3]
 		for _, s in { -1, 1 } do
-			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 2.43, z + s * (p / 2 + 0.2)), C(20, 42, 82), M.CeramicTiles)
-			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 2.43, z), C(20, 42, 82), M.CeramicTiles)
+			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 2.43, z + s * (p / 2 + 0.2)), C(28, 37, 50), M.CeramicTiles)
+			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 2.43, z), C(28, 37, 50), M.CeramicTiles)
 		end
 		if n == 1 then -- le grand bassin s'enfonce vers le fond de la salle
-			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(16, 32, 62), M.CeramicTiles)
+			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(24, 34, 48), M.CeramicTiles)
 			for _, e in { { -40, 1 }, { -20, 1 }, { 4, 1 }, { 30, 1 } } do
 				S.brume(x, z + e[1], l * 0.9, 22, C(126, 142, 164), 1.5)
 			end
-			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(22, 46, 84), M.CeramicTiles)
+			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(32, 45, 62), M.CeramicTiles)
 		end
 		for k = 0, n == 1 and 3 or 1 do -- les projecteurs sous l'eau
-			local s = S.bloc(V(0.14, 0.5, 2.2), CFrame.new(q[1] + 1.38, 1.4, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(96, 156, 226), M.Neon, false, "Neon")
+			local s = S.bloc(V(0.14, 0.5, 2.2), CFrame.new(q[1] + 1.38, 1.4, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(122, 152, 188), M.Neon, false, "Neon")
 			s.CastShadow = false
-			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 34, 3.2, C(92, 150, 226)), teinte = C(96, 156, 226), fixe = true })
+			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 34, 3.2, C(114, 144, 182)), teinte = C(122, 152, 188), fixe = true })
 		end
 		for k, e in n == 1 and { { q[1], z - 24, 90, "1,20 M" }, { q[1], z + 30, 90, "1,20 M" }, { q[2], z - 6, -90, "1,20 M" } } or { { q[2], z, -90, "1,20 M" } } do
 			S.poser("echelle_piscine", CFrame.new(e[1], 2.35, e[2]) * CFrame.Angles(0, math.rad(e[3]), 0))
-			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(20, 42, 82), e[4], 60).Parent
+			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(28, 37, 50), e[4], 60).Parent
 			plaque.Parent.CFrame = CFrame.new(e[1] + (e[3] > 0 and -1.5 or 1.5), 2.45, e[2] + 4) * CFrame.Angles(0, math.rad(e[3] > 0 and -90 or 90), 0) * CFrame.Angles(math.rad(-90), 0, 0)
 			plaque.Parent.CanCollide, plaque.Parent.CastShadow = false, false
 		end
