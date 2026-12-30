@@ -2774,9 +2774,10 @@ local function signature(maison, o, X)
 	if maison.lieu == "chateau" then
 		SIGNATURES.empierrer(maison, o)
 		SIGNATURES.lanternes(S, maison)
+		SIGNATURES.demeler(S)
 	end
 	-- Un sol ciré accroche les lampes, juste assez pour qu'on voie où elles sont.
-	local cire = maison.plan == "colonnes" and 0.06 or maison.plan == "nef" and 0.07 or maison.plan == "cloitre" and 0.04 or maison.lieu ~= "backrooms" and 0.03 or 0
+	local cire = maison.lieu == "chateau" and 0.025 or maison.lieu ~= "backrooms" and 0.03 or 0
 	for _, p in cire > 0 and d:GetChildren() or {} do
 		if p:IsA("BasePart") and (p.Name == "Sol" or p.Name == "Sculpte" and p.Size.X > 15 and p.Size.Z > 15 and p.Size.Y < 0.4) and p.Position.Y > 0 and p.Position.Y < 2 then
 			p.Reflectance = cire
@@ -2887,7 +2888,7 @@ function SIGNATURES.nef(S)
 	for k, z in { -86, -52, -18 } do -- la lune, par les fenêtres hautes : trois lames froides en travers de l'allée
 		local s = k % 2 == 0 and 1 or -1
 		local haut, bas = V(s * 17, 23, z - 6), V(-s * 1.5, 1, z + 3)
-		S.projeter(CFrame.lookAt(haut, bas), 52, 9, LUNE, 30)
+		S.projeter(CFrame.lookAt(haut, bas), 52, 5, LUNE, 34)
 		local lame = S.bloc(V(2.6, 0.3, (haut - bas).Magnitude), CFrame.lookAt((haut + bas) / 2, bas), LUNE, S.M.Neon, false, "Rayon")
 		lame.Transparency, lame.CastShadow = 0.91, false
 	end
@@ -2912,6 +2913,37 @@ function SIGNATURES.cloitre(S)
 		S.brume(0, z, 40, 24, S.C(140, 164, 204))
 	end
 end
+-- Deux meubles l'un dans l'autre : le plus petit s'en va, avec sa boîte.
+function SIGNATURES.demeler(S)
+	local L = {}
+	for _, p in S.d:GetDescendants() do
+		if p:IsA("MeshPart") and p.Name == "Sculpte" and (p.Parent:IsA("Model") or p:GetAttribute("Piece") == "armure" or p:GetAttribute("Piece") == "armoire") and p.Position.Y > 0 and p.Transparency < 1 then
+			local a, s = p.CFrame, p.Size * 0.43
+			local e = S.V(math.abs(a.RightVector.X) * s.X + math.abs(a.UpVector.X) * s.Y + math.abs(a.LookVector.X) * s.Z, 0, math.abs(a.RightVector.Z) * s.X + math.abs(a.UpVector.Z) * s.Y + math.abs(a.LookVector.Z) * s.Z)
+			table.insert(L, { p, p.Position - e, p.Position + e, p.Size.X * p.Size.Y * p.Size.Z })
+		end
+	end
+	table.sort(L, function(a, b)
+		return a[4] > b[4]
+	end)
+	for i, a in L do
+		for j = 1, i - 1 do
+			local b = L[j]
+			local m = a[1].Parent
+			if m and b[1].Parent and (m ~= b[1].Parent or m == S.d) and math.abs(a[1].Position.Y - b[1].Position.Y) < 5 and a[2].X < b[3].X and a[3].X > b[2].X and a[2].Z < b[3].Z and a[3].Z > b[2].Z and not m:FindFirstChildWhichIsA("ProximityPrompt", true) then
+				if m == S.d then -- une statue seule, sans meuble autour
+					if a[1]:GetAttribute("Piece") == "armure" then
+						a[1]:Destroy()
+					end
+					break
+				end
+				local q = (m:GetAttribute("Repere") or m:GetPivot()).Position
+				S.retirer(q.X - 0.1, q.X + 0.1, q.Z - 0.1, q.Z + 0.1, { [m.Name:gsub("_%l+$", "")] = true })
+				break
+			end
+		end
+	end
+end
 -- Une lanterne de fer par travée, bien alignées : une flaque chaude au sol, une ombre sous chaque meuble. Les mêmes pour tout le monde.
 function SIGNATURES.lanternes(S, maison)
 	local V, C, M = S.V, S.C, S.M
@@ -2934,7 +2966,7 @@ function SIGNATURES.lanternes(S, maison)
 				local p = S.bloc(V(0.6, 0.9, 0.6), bon, FEU, M.Neon, false, "Lampe") -- rien dessous : le fond de la cage ferait de l'ombre partout
 				p.CastShadow = false
 				local l = Instance.new("SpotLight")
-				l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 132, 32, 3.6, FEU, false
+				l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 132, 32, 2.8, FEU, false
 				l:AddTag("Ombre")
 				l.Parent = p
 				table.insert(maison.lampes, { part = p, lumiere = l, teinte = FEU, fixe = true })
@@ -3031,7 +3063,7 @@ function SIGNATURES.empierrer(maison, o)
 		elseif nom == "Cadre" then
 			p.Color, p.Material = T.taille, M.Limestone
 		elseif nom == "Sol" and q.Y < 2 then
-			p.Color, p.Material, p.Reflectance = T.sol, M.Marble, 0.07
+			p.Color, p.Material, p.Reflectance = T.sol, M.Marble, 0.025
 			if s.X * s.Z > 200 then -- de grandes dalles : un joint sombre tous les sept studs
 				for axe, l in { s.X, s.Z } do
 					local autre, nb = axe == 1 and s.Z or s.X, math.max(1, math.round(l / 7))
@@ -3145,24 +3177,21 @@ function SIGNATURES.dedale(S, _, o, rng)
 			end
 			if n % 2 == 0 then -- un écran resté allumé
 				local ou = S.cf(x, z + 2.1)
-				local ecran = S.bloc(V(1.5, 1.15, 0.04), ou * CFrame.new(-0.95, 4.12, 0.31) * CFrame.Angles(0, math.rad(4), 0), n % 4 == 0 and C(96, 150, 128) or C(120, 140, 170), M.Neon, false, "Ecran")
+				local ecran = S.bloc(V(1.5, 1.15, 0.04), ou * CFrame.new(-0.95, 4.12, 0.31) * CFrame.Angles(0, math.rad(4), 0), C(120, 140, 170), M.Neon, false, "Ecran")
 				ecran.CastShadow = false
 				o.lumiere(ecran, 9, 0.9, ecran.Color)
-			end
-			if n % 3 == 1 then
-				S.mettre("plante", x + 5.4, z, rng:NextNumber(0, 360))
 			end
 		end
 	end
 	for _, p in S.d:GetChildren() do -- les lattes qui grincent et l'escalier de la cave : de la tôle, comme le reste
 		if (p.Name == "Latte" or p.Name == "Marche") and p:IsA("BasePart") and p.Position.Y > -14 and p.Position.Y < 3 then
-			p.Color, p.Material = C(62, 65, 60), M.DiamondPlate
+			p.Color, p.Material = C(62, 62, 66), M.DiamondPlate
 		end
 	end
 	S.couper({ { 0, -105 }, { -56, 14 }, { 56, -63 } })
 	for k, q in { { -21, -70 }, { 21, -70 }, { -21, -28 }, { 21, -28 }, { -21, 14 }, { 21, 14 } } do
 		for _, s in { 0, 1 } do
-			local p = o.panneau(S.d, V(2.6, 1.7, 0.12), Vector3.zero, C(32, 62, 46), string.char(64 + k), 80).Parent.Parent
+			local p = o.panneau(S.d, V(2.6, 1.7, 0.12), Vector3.zero, C(74, 58, 28), string.char(64 + k), 80).Parent.Parent
 			p.CFrame, p.CanCollide, p.CastShadow = CFrame.new(q[1], 11.4, q[2]) * CFrame.Angles(0, s * math.pi, 0) * CFrame.new(0, 0, 0.07), false, false
 		end
 	end
@@ -3174,24 +3203,24 @@ function SIGNATURES.bassins(S, maison, o)
 	for n, q in maison.bassins or {} do
 		local x, z, l, p = (q[1] + q[2]) / 2, (q[3] + q[4]) / 2, q[2] - q[1], q[4] - q[3]
 		for _, s in { -1, 1 } do
-			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 2.43, z + s * (p / 2 + 0.2)), C(24, 46, 52), M.CeramicTiles)
-			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 2.43, z), C(24, 46, 52), M.CeramicTiles)
+			S.bloc(V(l + 0.8, 0.06, 0.4), CFrame.new(x, 2.43, z + s * (p / 2 + 0.2)), C(20, 42, 82), M.CeramicTiles)
+			S.bloc(V(0.4, 0.06, p), CFrame.new(x + s * (l / 2 + 0.2), 2.43, z), C(20, 42, 82), M.CeramicTiles)
 		end
 		if n == 1 then -- le grand bassin s'enfonce vers le fond de la salle
-			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(16, 34, 38), M.CeramicTiles)
+			S.bloc(V(l, 0.05, p * 0.45), CFrame.new(x, 1.12, z - p * 0.275), C(16, 32, 62), M.CeramicTiles)
 			for _, e in { { -40, 1 }, { -20, 1 }, { 4, 1 }, { 30, 1 } } do
-				S.brume(x, z + e[1], l * 0.9, 22, C(120, 140, 140), 1.5)
+				S.brume(x, z + e[1], l * 0.9, 22, C(126, 142, 164), 1.5)
 			end
-			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(24, 46, 48), M.CeramicTiles)
+			S.bloc(V(l, 0.05, p * 0.12), CFrame.new(x, 1.11, z + p * 0.01), C(22, 46, 84), M.CeramicTiles)
 		end
 		for k = 0, n == 1 and 3 or 1 do -- les projecteurs sous l'eau
-			local s = S.bloc(V(0.14, 0.5, 2.2), CFrame.new(q[1] + 1.38, 1.4, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(120, 172, 164), M.Neon, false, "Neon")
+			local s = S.bloc(V(0.14, 0.5, 2.2), CFrame.new(q[1] + 1.38, 1.4, q[3] + p * (k + 0.5) / (n == 1 and 4 or 2)), C(96, 156, 226), M.Neon, false, "Neon")
 			s.CastShadow = false
-			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 34, 3.2, C(104, 186, 172)), teinte = C(120, 172, 164), fixe = true })
+			table.insert(maison.lampes, { part = s, lumiere = o.lumiere(s, 34, 3.2, C(92, 150, 226)), teinte = C(96, 156, 226), fixe = true })
 		end
 		for k, e in n == 1 and { { q[1], z - 24, 90, "1,20 M" }, { q[1], z + 30, 90, "1,20 M" }, { q[2], z - 6, -90, "1,20 M" } } or { { q[2], z, -90, "1,20 M" } } do
 			S.poser("echelle_piscine", CFrame.new(e[1], 2.35, e[2]) * CFrame.Angles(0, math.rad(e[3]), 0))
-			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(24, 46, 54), e[4], 60).Parent
+			local plaque = o.panneau(S.d, V(3, 1, 0.06), Vector3.zero, C(20, 42, 82), e[4], 60).Parent
 			plaque.Parent.CFrame = CFrame.new(e[1] + (e[3] > 0 and -1.5 or 1.5), 2.45, e[2] + 4) * CFrame.Angles(0, math.rad(e[3] > 0 and -90 or 90), 0) * CFrame.Angles(math.rad(-90), 0, 0)
 			plaque.Parent.CanCollide, plaque.Parent.CastShadow = false, false
 		end

@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "119 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "120 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -34,7 +34,7 @@ local CONFIG = {
 		{ id = "vitesse", nom = "Flacon de vitesse", duree = 7, vitesse = 1.25, couleur = Color3.fromRGB(214, 142, 44) },
 		{ id = "vision", nom = "Flacon de vision", duree = 9, couleur = Color3.fromRGB(150, 40, 44) }, -- le chasseur, à travers les murs
 		{ id = "silence", nom = "Flacon de silence", duree = 14, couleur = Color3.fromRGB(62, 96, 140) }, -- on ne l'entend plus
-		{ id = "souffle", nom = "Flacon de souffle", duree = 12, couleur = Color3.fromRGB(96, 142, 92) }, -- courir ne coûte rien
+		{ id = "souffle", nom = "Flacon de souffle", duree = 12, couleur = Color3.fromRGB(206, 200, 184) }, -- courir ne coûte rien
 	},
 	Mue = { 0.95, 1.45, 1.85, 2.15, 2.4, 2.6, nait = 3.1 }, -- la transformation : ses six craquements, puis l'instant où, dans le noir, ce n'est plus lui (DEHORS.muer, EFFETS.mue, geste « mue »)
 	Fidelite = 5, -- une caisse offerte toutes les cinq parties finies
@@ -86,8 +86,8 @@ local CONFIG = {
 		nef = { ambiante = Color3.fromRGB(34, 38, 45), contraste = 0.15, saturation = -0.14, teinte = Color3.fromRGB(236, 242, 255), brume = { 38, 222, Color3.fromRGB(19, 24, 35) } },
 		colonnes = { ambiante = Color3.fromRGB(47, 45, 50), contraste = 0.15, saturation = -0.14, teinte = Color3.fromRGB(250, 244, 240), brume = { 38, 189, Color3.fromRGB(10, 10, 13) } },
 		cloitre = { ambiante = Color3.fromRGB(35, 39, 49), contraste = 0.14, saturation = -0.14, teinte = Color3.fromRGB(230, 238, 255), brume = { 38, 229, Color3.fromRGB(18, 25, 38) } },
-		dedale = { ambiante = Color3.fromRGB(50, 53, 48), contraste = 0.16, saturation = -0.06, teinte = Color3.fromRGB(250, 255, 246), brume = { 50, 202, Color3.fromRGB(6, 7, 6) } },
-		bassins = { ambiante = Color3.fromRGB(44, 48, 48), contraste = 0.14, saturation = -0.2, teinte = Color3.fromRGB(240, 250, 250), brume = { 30, 140, Color3.fromRGB(13, 20, 20) } },
+		dedale = { ambiante = Color3.fromRGB(52, 52, 52), contraste = 0.16, saturation = -0.06, teinte = Color3.fromRGB(252, 251, 250), brume = { 50, 202, Color3.fromRGB(7, 7, 6) } },
+		bassins = { ambiante = Color3.fromRGB(42, 48, 58), contraste = 0.14, saturation = -0.2, teinte = Color3.fromRGB(240, 247, 255), brume = { 30, 140, Color3.fromRGB(11, 16, 25) } },
 		hotel = { ambiante = Color3.fromRGB(59, 55, 50), contraste = 0.15, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 226), brume = { 29, 126, Color3.fromRGB(11, 8, 7) } },
 	},
 	-- Les habitants du hall (corps posés par Hub.luau, attribut Pnj) : on leur parle avec E. `ton` : la hauteur de leur couinement. {nom} : celui du joueur.

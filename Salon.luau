@@ -2343,7 +2343,7 @@ return function(o)
 			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
 		} },
 		-- Les Backrooms ont un sous-sol par version ; sans entrée à leur nom, les bassins ci-dessus.
-		dedale = { mur = { C(146, 141, 114), M.Concrete }, sol = { C(56, 58, 52), M.CeramicTiles }, plafond = { C(24, 25, 22), M.Metal }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
+		dedale = { mur = { C(146, 131, 82), M.Concrete }, sol = { C(57, 56, 55), M.CeramicTiles }, plafond = { C(24, 24, 26), M.Metal }, vide = true, objets = { -- les archives : des classeurs en rang, rien d'autre
 			{ "classeur", -19, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", -19, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -15.2, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", -11.4, 13.6, 0, 1, V(3.6, 3.4, 2) },
 			{ "classeur", 13, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 11.4, 180, 1, V(3.6, 3.4, 2) }, { "classeur", 13, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 16.8, 13.6, 0, 1, V(3.6, 3.4, 2) }, { "classeur", 20.6, 13.6, 0, 1, V(3.6, 3.4, 2) },
 		} },
@@ -2483,9 +2483,9 @@ return function(o)
 				boite(V(1, 1.1, 45), V(s * 65.4, 3.4, -106.5), JAUNE, M.Concrete)
 				for _, z in { -93, -109, -122 } do
 					for _, x in { 25, 50 } do
-						local tube = boite(V(7, 0.25, 0.7), V(s * x, 13.6, z), C(226, 232, 206), M.Neon)
+						local tube = boite(V(7, 0.25, 0.7), V(s * x, 13.6, z), C(228, 230, 236), M.Neon)
 						if z == -109 or x == 25 and z == -93 then
-							lampe(tube, 40, 1.2, C(222, 230, 200))
+							lampe(tube, 40, 1.2, C(224, 226, 232))
 						end
 					end
 				end
@@ -2494,7 +2494,7 @@ return function(o)
 				boite(V(132, 0.8, 0.8), V(0, 13, z), C(92, 88, 82), M.Metal) -- les tuyaux
 			end
 			for k = -1, 1 do
-				lampe(boite(V(7, 0.25, 0.7), V(k * 11, 13.6, -92), C(226, 232, 206), M.Neon), 34, 1.1, C(222, 230, 200))
+				lampe(boite(V(7, 0.25, 0.7), V(k * 11, 13.6, -92), C(228, 230, 236), M.Neon), 34, 1.1, C(224, 226, 232))
 			end
 			o.panneau(d, V(12, 2.6, 0.4), V(0, 11.8, -128.4), C(24, 96, 58), "NIVEAU  -1", 90).TextColor3 = C(224, 255, 226)
 		end
@@ -2536,13 +2536,13 @@ return function(o)
 		end
 		if c.eau then -- on y patauge jusqu'aux genoux ; l'eau éclaire les murs
 			for _, r in { { 56, 28, 4, 8 }, { 8, 66, 0, -39 }, { 18, 8, 13, -24 }, { 8, 14, 18, -13 } } do
-				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(34, 66, 68), M.Glass)
+				local eau = boite(V(r[1], 0.1, r[2]), V(r[3], sous + 1.05 - r[1] * 0.0002, r[4]), C(32, 72, 120), M.Glass)
 				S.onder(eau)
 				boite(V(r[1], 0.12, r[2]), V(r[3], -0.62 - r[1] * 0.0004, r[4]), c.mur[1], M.CeramicTiles) -- le plafond, carrelé lui aussi
 			end
 			for _, l in { V(-14, 0, 6), V(18, 0, 6), V(0, 0, -26), V(0, 0, -52), V(18, 0, -22) } do
-				local fond = boite(V(1.6, 0.1, 1.6), l + V(0, sous + 0.08, 0), C(120, 172, 164), M.Neon)
-				lampe(fond, 20, 0.7, C(104, 168, 162))
+				local fond = boite(V(1.6, 0.1, 1.6), l + V(0, sous + 0.08, 0), C(96, 156, 226), M.Neon)
+				lampe(fond, 20, 0.7, C(92, 150, 226))
 			end
 		end
 	end
@@ -2561,7 +2561,7 @@ return function(o)
 	end
 	function S.inonder(maison)
 		local terrain, faits = workspace.Terrain, {}
-		terrain.WaterColor, terrain.WaterTransparency, terrain.WaterReflectance = C(38, 84, 84), 0.72, 0.85
+		terrain.WaterColor, terrain.WaterTransparency, terrain.WaterReflectance = C(34, 88, 148), 0.7, 0.6
 		terrain.WaterWaveSize, terrain.WaterWaveSpeed = 0.1, 6
 		for _, e in maison.dossier:GetDescendants() do
 			if e:IsA("BasePart") and e:HasTag("Onde") then
@@ -2865,9 +2865,9 @@ return function(o)
 	---------------------------------------------------------------- Les Backrooms, en vraies mesures : une salle de 126 studs sur 168, douze de haut (x -63 à 63, z -112 à 56 ; le sol est à 1, le plafond à 13)
 	-- Ce qui sert (portes, trous, cachettes, tiroirs, escalier de la cave) est déjà en place : on bâtit autour. Trois niveaux, un seul sujet chacun.
 	local NIVEAUX = {
-		-- Trois teintes et des matières de Roblox seulement : crème passée, vert presque noir, acier, et un filet ocre. Aucune image à télécharger.
-		dedale = { mur = { C(150, 145, 118), M.Concrete }, sol = { C(56, 58, 52), M.CeramicTiles, 0.07 }, plafond = { C(20, 21, 19), M.Metal }, bas = { C(38, 40, 37), M.Metal }, lambris = { C(38, 52, 44), M.CeramicTiles, 0.05 }, cadre = { C(38, 40, 37), M.Metal }, porte = { C(46, 60, 51), M.Metal }, filet = { C(146, 96, 34), M.Metal } },
-		bassins = { mur = { C(126, 137, 132), M.CeramicTiles }, sol = { C(112, 121, 116), M.CeramicTiles }, plafond = { C(84, 94, 91), M.CeramicTiles }, bas = { C(52, 74, 73), M.CeramicTiles } },
+		-- Trois teintes et des matières de Roblox seulement, aucune image à télécharger. Bureaux : le jaune passé des Backrooms, moutarde en bas, acier ; ni vert, ni rouge. Piscines : bleu. (Demandes du créateur.) `true` : LIEUX.patiner n'y touche pas.
+		dedale = { mur = { C(146, 133, 92), M.Concrete, 0, true }, sol = { C(57, 56, 55), M.CeramicTiles, 0.02 }, plafond = { C(22, 21, 19), M.Metal }, bas = { C(40, 38, 35), M.Metal }, lambris = { C(84, 68, 37), M.CeramicTiles, 0, true }, cadre = { C(40, 38, 35), M.Metal }, porte = { C(82, 65, 34), M.Metal, 0, true }, filet = { C(52, 43, 28), M.Metal, 0, true } },
+		bassins = { mur = { C(116, 133, 153), M.CeramicTiles, 0, true }, sol = { C(98, 114, 134), M.CeramicTiles, 0, true }, plafond = { C(76, 90, 108), M.CeramicTiles, 0, true }, bas = { C(30, 62, 110), M.CeramicTiles, 0, true } },
 		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(80, 32, 33), M.Carpet }, plafond = { C(98, 88, 72), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(46, 17, 18), 7, 0.6 } },
 	}
 	function S.niveau(maison, o)
@@ -2913,6 +2913,7 @@ return function(o)
 			local habit = T[p.Name == "Niveau" and q.Y > 12 and "plafond" or HABITS[p.Name] or p.Name == "Agencement" and p.Size.Y < 2 and "bas" or ""]
 			if habit then
 				p.Color, p.Material, p.Reflectance = habit[1], habit[2], habit[3] or 0
+				p:SetAttribute("Franc", habit[4])
 				if p.Name == "Salon" and p.Size.Y > 11 and math.max(p.Size.X, p.Size.Z) < 2.5 then
 					p.Size = V(2.4, p.Size.Y, 2.4)
 				end
@@ -2960,6 +2961,7 @@ return function(o)
 			local p = o.bloc(d, taille, Vector3.zero, habit[1], habit[2], nom or "Agencement", forme)
 			p.CFrame = CFrame.new(position) * (angle or CFrame.identity)
 			p.CanCollide, p.CastShadow, p.Reflectance = solide == true, taille.X * taille.Y * taille.Z > 14, habit[3] or 0
+			p:SetAttribute("Franc", habit[4])
 			return p
 		end
 		local function eclairer(p, portee, force, teinte, use) -- `use` : un tube en fin de vie
@@ -3097,16 +3099,16 @@ return function(o)
 				end
 			end
 			-- Un plafonnier par case, tous pareils, bien alignés ; trois sur quatre vivent : on voit la pièce, et chaque meuble a son ombre.
-			local TUBE, pair = C(236, 244, 226), rng:NextInteger(0, 3)
+			local TUBE, pair = C(234, 238, 246), rng:NextInteger(0, 3)
 			for i = 1, NX do
 				for j = 1, NZ do
 					local x, z = -73.5 + i * PAS, -122.5 + j * PAS
 					local vit = (i + 2 * j + pair) % 4 ~= 0
 					b(V(3, 0.7, 10), V(x, 12.6, z), T.bas, false)
-					local t = b(V(2.3, 0.12, 9.2), V(x, 12.22, z), { vit and TUBE or C(58, 60, 54), vit and M.Neon or M.Glass }, false, "Neon")
+					local t = b(V(2.3, 0.12, 9.2), V(x, 12.22, z), { vit and TUBE or C(58, 58, 61), vit and M.Neon or M.Glass }, false, "Neon")
 					if vit then
 						local l = Instance.new("SpotLight")
-						l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 124, 40, 4.7, TUBE, false
+						l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 124, 40, 3.7, TUBE, false
 						l:AddTag("Ombre")
 						l.Parent = t
 						table.insert(maison.lampes, { part = t, lumiere = l, teinte = TUBE, fixe = true })
@@ -3124,8 +3126,8 @@ return function(o)
 			end
 		elseif plan == "bassins" then
 			-- Les piscines : à l'est, un long bassin sous une enfilade d'arches ; à l'ouest, un bassin carré sous d'énormes tambours pendus au plafond. Une promenade entre les deux.
-			local BLANC, FOND, EAU, FER = T.mur, { C(30, 54, 55), M.CeramicTiles }, { C(34, 66, 68), M.Glass }, { C(28, 32, 32), M.Metal }
-			local LUEUR = C(188, 212, 204)
+			local BLANC, FOND, EAU, FER = T.mur, { C(26, 54, 94), M.CeramicTiles }, { C(32, 72, 120), M.Glass }, { C(30, 30, 33), M.Metal }
+			local LUEUR = C(196, 212, 238)
 			maison.bassins = {}
 			local function bassin(x1, x2, z1, z2)
 				table.insert(maison.bassins, { x1, x2, z1, z2 }) -- l'eau ralentit (Partie.luau)

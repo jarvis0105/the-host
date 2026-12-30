@@ -1985,7 +1985,7 @@ for _, angle in { 0, 90 } do
 	local fondu = Instance.new("UIGradient")
 	fondu.Rotation = angle
 	local t = {}
-	for _, q in { { 0, 0.02 }, { 0.05, 0.2 }, { 0.12, 0.54 }, { 0.22, 0.86 }, { 0.34, 1 }, { 0.66, 1 }, { 0.78, 0.86 }, { 0.88, 0.54 }, { 0.95, 0.2 }, { 1, 0.02 } } do
+	for _, q in { { 0, 0.66 }, { 0.05, 0.86 }, { 0.12, 0.96 }, { 0.18, 1 }, { 0.82, 1 }, { 0.88, 0.96 }, { 0.95, 0.86 }, { 1, 0.66 } } do
 		table.insert(t, NumberSequenceKeypoint.new(q[1], q[2]))
 	end
 	fondu.Transparency = NumberSequence.new(t)

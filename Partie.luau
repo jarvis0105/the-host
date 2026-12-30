@@ -275,6 +275,9 @@ function LIEUX.patiner(maison)
 	local seuil = maison.lieu == "backrooms" and 0.45 or 0.3 -- les Backrooms ont déjà leurs propres teintes (NIVEAUX, Salon.luau)
 	local function eteindre(c)
 		local h, s, v = c:ToHSV()
+		if seuil > 0.4 and s > 0.04 and h > 0.19 and h < 0.55 then -- ni vert ni rouge aux Backrooms : un gris neutre, sinon du bleu aux piscines, de la moutarde ailleurs
+			return s < 0.25 and Color3.fromHSV(0.6, s * 0.3, v) or Color3.fromHSV(maison.plan == "bassins" and 0.6 or 0.11, 0.6, math.min(v, 0.4))
+		end
 		if seuil > 0.4 and v > 0.6 then -- portes et cadres restés jaune clair
 			return Color3.fromHSV(h, s * 0.7, v * 0.45)
 		elseif s < seuil or v < 0.1 then
@@ -294,6 +297,8 @@ function LIEUX.patiner(maison)
 		end
 		if maison.lieu == "manoir" and (p.Name == "Plafond" or p.Name == "PlafondEtage") and p:IsA("BasePart") then -- c'est aussi le plancher de l'étage
 			p.Color, p.Material = Color3.fromRGB(64, 53, 43), Enum.Material.WoodPlanks
+		elseif p:IsA("BasePart") and p:GetAttribute("Franc") then
+			continue -- une couleur choisie, au chiffre près (NIVEAUX)
 		elseif p:IsA("BasePart") and p.Material ~= Enum.Material.Neon and p.Material ~= Enum.Material.Glass and p.Transparency < 1 then
 			p.Color = eteindre(p.Color)
 		elseif p:IsA("BasePart") and p.Transparency < 1 then -- les vitraux et enseignes trop vifs ; les lampes chaudes ne changent pas
@@ -1353,7 +1358,7 @@ function LIEUX.etages(maison, id, o, poser)
 end
 -- Les deux annexes des Backrooms : la serre et le garage du manoir n'ont rien à y faire. Des murs nus, et un seul sujet chacune.
 LIEUX.ANNEXES = { -- mur, sol, plafond ; ouest, est : { objet, x, z, angle } depuis le milieu de l'annexe
-	dedale = { { rgb = { 150, 145, 118 }, m = "Concrete" }, { rgb = { 56, 58, 52 }, m = "CeramicTiles" }, { rgb = { 24, 25, 22 }, m = "Metal" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
+	dedale = { { rgb = { 150, 134, 80 }, m = "Concrete" }, { rgb = { 57, 56, 55 }, m = "CeramicTiles" }, { rgb = { 24, 24, 26 }, m = "Metal" }, { { "fauteuil", -7, -10, 90 }, { "fauteuil", -7, -4, 90 }, { "fauteuil", -7, 2, 90 }, { "fauteuil", -7, 8, 90 } }, { { "table_reunion", 1, 0, 0 }, { "chaise_bois", 1, 6.6, 180 } } }, -- une salle d'attente ; une réunion pour un seul
 	bassins = { { rgb = { 126, 137, 132 }, m = "CeramicTiles" }, { rgb = { 112, 121, 116 }, m = "CeramicTiles" }, { rgb = { 84, 94, 91 }, m = "Plaster" }, { { "bouee", 0, 0, 30 } }, { { "canape", 2, 8, 0 } } },
 	hotel = { { rgb = { 142, 128, 100 }, m = "Plaster" }, { rgb = { 62, 20, 23 }, m = "Carpet" }, { rgb = { 92, 84, 70 }, m = "Plaster" }, { { "canape", -6.6, 0, 90 }, { "table_basse", -1, 0, 90 } }, { { "hub_malle", 5, -6, -90 }, { "hub_malle", 5, 0, -90 }, { "hub_malle", 5, 6, -90 } } },
 }
@@ -1624,12 +1629,12 @@ function LIEUX.niveau(o, maison, rng, PAPIER, MOQUETTE, DALLE, NEON)
 		neon(s * 20, -72, true)
 		neon(s * 42, -72)
 	end
-	-- La sortie : verte, la seule couleur du coin.
-	local sortie = o.panneau(maison.dossier, Vector3.new(9, 3, 0.4), Vector3.new(0, 11, -83.6), C(24, 96, 58), "SORTIE", 120)
-	sortie.TextColor3 = C(224, 255, 226)
+	-- La sortie : ambre sur brun, la seule couleur du coin.
+	local sortie = o.panneau(maison.dossier, Vector3.new(9, 3, 0.4), Vector3.new(0, 11, -83.6), C(74, 58, 28), "SORTIE", 120)
+	sortie.TextColor3 = C(255, 236, 200)
 	local boitier = sortie.Parent.Parent
 	boitier.Name = "Niveau"
-	o.lumiere(boitier, 26, 1.4, C(92, 220, 130))
+	o.lumiere(boitier, 26, 1.4, C(196, 154, 69))
 end
 
 return function(o)

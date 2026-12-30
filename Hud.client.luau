@@ -92,7 +92,7 @@ local commun = ecranHud("Hud")
 local nuit = UI.ecran("Voiles", 1, true) -- derrière tout le reste, boutons tactiles compris
 local bandes = {}
 for y = 0, 1 do
-	bandes[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, 0.3), Visible = false }, y == 0 and 90 or -90, { { 0, 0.12 }, { 0.5, 0.62 }, { 1, 1 } })
+	bandes[y] = UI.voile(nuit, { AnchorPoint = Vector2.new(0, y), Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, y == 0 and 0.17 or 0.08), Visible = false }, y == 0 and 90 or -90, y == 0 and { { 0, 0.55 }, { 0.6, 0.84 }, { 1, 1 } } or { { 0, 0.8 }, { 1, 1 } }) -- juste de quoi lire le temps ; les bords, c'est la vignette (Client) : jamais deux noirs l'un sur l'autre
 end
 -- En haut au milieu : le temps, et un point par survivant. En bas au milieu : le souffle, une ligne. En haut à droite : la poche.
 local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MARGE - 18), Vector2.new(0.5, 0))
