@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "141", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "141.1", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -483,7 +483,7 @@ CONFIG.Props3D = 71642237415430 -- les objets du hub, du château et des Backroo
 CONFIG.Facades3D = 139212538136808 -- l'extérieur du manoir et du château : fenêtres, portique, portail, grille (modeles/facades/facades.glb, « facades » dans « Envoyer les modèles 3D »). À 0, les anciennes façades
 CONFIG.Chateau3D = 76848518643349 -- pierres taillées, damas, soubassements, piliers, croisées d'ogives, sols et tapis du château (modeles/chateau/chateau.glb, « chateau »), faits par outils/meubles/chateau.py. À 0, l'ancien habillage reste.
 CONFIG.Manoir3D = 111372927001565 -- papiers, boiseries, tapis à rosaces, poteaux, balustres, canapé vert, appliques (modeles/manoir/manoir.glb, « manoir »), faits par outils/meubles/manoir.py. À 0, l'ancien habillage reste.
-CONFIG.Dehors3D = 111451073442900 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
+CONFIG.Dehors3D = 97048577080172 -- la cour et le sous-sol de chaque lieu (modeles/dehors/dehors.glb, « dehors »), faits par outils/meubles/dehors.py. À 0, ils restent presque vides.
 CONFIG.Cadres3D = 90322036786653 -- les cadres dorés des tableaux (modeles/cadres/cadres.glb, « cadres »), faits par outils/meubles/cadres.py. À 0, de simples plaques.
 CONFIG.Piece3D = 106265125941645 -- la pièce d'or (modeles/piece/piece.glb, « piece »), faite par outils/icones.py. À 0, deux cylindres.
 CONFIG.Signature3D = 74875829378313 -- bancs, comptoir, autel, postes de bureau, lampes et livres des grandes salles (modeles/signature/signature.glb, « signature »), faits par outils/meubles/signature.py. À 0, ces salles gardent leurs meubles d'avant.

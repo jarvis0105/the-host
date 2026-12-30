@@ -105,6 +105,8 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Vraies matières** ([avant, après](apercus/matieres-141.jpg), version 141) : murs, sols, plafonds et boiseries des trois cartes finales, en pierre, enduit, bois et brique libres de droits, avec relief et rugosité. Images : `outils/matieres.py` ; modèle : `outils/matieres_modele.mjs`, numéro dans `Matieres3D` (`Config.luau`). Chargées après le départ du serveur, posées seulement si tout arrive ; `Matieres3D = 0` les coupe.
 
+**Séjour abandonné, cimetière, forêt de piliers** ([images](apercus/place2-141.jpg), version 141.1) : des sièges sous des draps et un piano au grand séjour ; arbres morts, tombes et caveau au bord du chemin ; des poteaux serrés au nord-ouest des bureaux. Objets dans le lot « dehors ».
+
 **Lumières et ombres** ([images](apercus/lumiere-118.jpg), version 118) : on voit toute la pièce ; ce sont les ombres qui font le réalisme, pas le noir (`Ambiances`, `Lampes`, `LUMINOSITE` dans `Maison`). Paramètres, « Luminosité » : Normale d'office, Sombre, Claire ou Très claire. Une lampe sans ombre traverse les murs : ne pas rallonger les portées. De trois à dix lampes projettent des ombres, celles qu'on a devant soi d'abord ; trois au plus sur téléphone, aucune s'il rame ; les flammes vacillent ; la lune découpe les fenêtres au sol ; l'ombre du chasseur arrive avant lui à moins de 60 studs (`EFFETS.ombres`, `Client.client.luau`).
 
 **Des cônes de lumière** ([images](apercus/lumieres-116.jpg), version 116) : au château et aux Backrooms, les plafonniers éclairent vers le bas, avec du noir entre deux (`CONES`, `LIEUX.percer`, `Partie.luau`).
