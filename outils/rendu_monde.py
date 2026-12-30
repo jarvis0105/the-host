@@ -9,7 +9,7 @@ def prend(f,**k):
 cube=prend(bpy.ops.mesh.primitive_cube_add,size=1);cyl=prend(bpy.ops.mesh.primitive_cylinder_add,radius=.5,depth=1,vertices=20,rotation=(0,math.pi/2,0));sph=prend(bpy.ops.mesh.primitive_uv_sphere_add,radius=.5,segments=14,ring_count=8)
 w=bpy.data.meshes.new('w');w.from_pydata([(-.5,-.5,-.5),(.5,-.5,-.5),(-.5,-.5,.5),(.5,-.5,.5),(-.5,.5,.5),(.5,.5,.5)],[],[(0,1,3,2),(2,3,5,4),(0,4,5,1),(0,2,4),(1,5,3)])
 mats={};VITE='vite' in a or 'pres' in a
-VEINE={'RoofShingles':(1.6,1.6,.4),'CeramicTiles':(1.5,1.5,.1),'Wood':(.12,3.2,.5),'WoodPlanks':(.12,2.6,.45),'CorrodedMetal':(1.1,1.1,1.1),'Metal':(.5,2,.18),'DiamondPlate':(3,3,.3),'Mud':(.45,.45,.6),'Ground':(1.2,1.2,.6),'LeafyGrass':(1.8,1.8,.8),'Grass':(1.6,1.6,.7),'Slate':(.8,.8,.55),'Rock':(.8,.8,.6),'Concrete':(1.4,1.4,.25),'Cobblestone':(.9,.9,.5),'Brick':(.9,.9,.35),'Fabric':(5,5,.22),'Leather':(3,3,.25),'Cardboard':(.3,2.5,.2),'Plaster':(1.2,1.2,.12),'Asphalt':(2,2,.3),'Marble':(.35,.35,.25),'Carpet':(7,7,.3)}
+VEINE={'RoofShingles':(1.6,1.6,.4),'CeramicTiles':(1.5,1.5,.1),'Wood':(.12,3.2,.5),'WoodPlanks':(.12,2.6,.45),'CorrodedMetal':(1.1,1.1,1.1),'Metal':(.5,2,.18),'DiamondPlate':(3,3,.3),'Mud':(.45,.45,.6),'Ground':(1.2,1.2,.6),'LeafyGrass':(1.8,1.8,.8),'Grass':(1.6,1.6,.7),'Slate':(.8,.8,.55),'Rock':(.8,.8,.6),'Concrete':(1.4,1.4,.25),'Cobblestone':(.9,.9,.5),'Brick':(.9,.9,.3),'Limestone':(1.3,1.3,.3),'Fabric':(5,5,.22),'Leather':(3,3,.25),'Cardboard':(.3,2.5,.2),'Plaster':(1.2,1.2,.12),'Asphalt':(2,2,.3),'Marble':(.35,.35,.25),'Carpet':(7,7,.3)}
 def mat(c,neon,m='',axe=0,trav=1):
     k=(tuple(round(v,2) for v in c),neon,m if ee else '',axe if ee else 0,trav if ee else 0)
     if k in mats:return mats[k]
@@ -24,6 +24,8 @@ def mat(c,neon,m='',axe=0,trav=1):
     r=N.new('ShaderNodeMapRange');r.inputs['From Min'].default_value=.3;r.inputs['From Max'].default_value=.7;r.inputs['To Min'].default_value=1-f;r.inputs['To Max'].default_value=1+f*.5;Lk(n.outputs[0],r.inputs['Value']);v=r.outputs[0]
     if m=='WoodPlanks':
         sp=N.new('ShaderNodeSeparateXYZ');Lk(tc.outputs['Object'],sp.inputs[0]);d=N.new('ShaderNodeMath');d.operation='PINGPONG';d.inputs[1].default_value=.55;Lk(sp.outputs[trav],d.inputs[0]);g=N.new('ShaderNodeMapRange');g.inputs['From Min'].default_value=.0;g.inputs['From Max'].default_value=.07;g.inputs['To Min'].default_value=.3;Lk(d.outputs[0],g.inputs['Value']);x=N.new('ShaderNodeMath');x.operation='MULTIPLY';Lk(v,x.inputs[0]);Lk(g.outputs[0],x.inputs[1]);v=x.outputs[0]
+    if m=='Brick':
+        sp=N.new('ShaderNodeSeparateXYZ');Lk(tc.outputs['Object'],sp.inputs[0]);cx=N.new('ShaderNodeCombineXYZ');Lk(sp.outputs[axe if axe!=1 else trav],cx.inputs[0]);Lk(sp.outputs[1],cx.inputs[1]);bk=N.new('ShaderNodeTexBrick');Lk(cx.outputs[0],bk.inputs['Vector']);bk.inputs['Scale'].default_value=1;bk.inputs['Brick Width'].default_value=2;bk.inputs['Row Height'].default_value=1;bk.inputs['Mortar Size'].default_value=.05;bk.inputs['Color1'].default_value=(1,1,1,1);bk.inputs['Color2'].default_value=(.72,.72,.72,1);bk.inputs['Mortar'].default_value=(.4,.4,.4,1);x=N.new('ShaderNodeMath');x.operation='MULTIPLY';Lk(v,x.inputs[0]);Lk(bk.outputs[0],x.inputs[1]);v=x.outputs[0]
     if m=='CeramicTiles':
         sp=N.new('ShaderNodeSeparateXYZ');Lk(tc.outputs['Object'],sp.inputs[0])
         for q in {axe,trav}:
@@ -66,7 +68,11 @@ for p in P:
     r=p['r'];M=mu.Matrix(((r[0],r[1],r[2],p['p'][0]),(r[3],r[4],r[5],p['p'][1]),(r[6],r[7],r[8],p['p'][2]),(0,0,0,1)))
     if p.get('g'):
         z=p['s'];me=sculptures.maille(p['g'])
-        if p['g'].startswith(('ratons/','vestiaire/')): # sans texture : la couleur de la pièce, comme dans Roblox
+        if p.get('nu'):
+            k=(p['g'],'nu',tuple(round(v,2) for v in p['c']))
+            if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(mat(p['c'],False,p['m'],0,1))
+            me=cache[k]
+        elif p['g'].startswith(('ratons/','vestiaire/')): # sans texture : la couleur de la pièce, comme dans Roblox
             k=(p['g'],p['m'],tuple(round(v,2) for v in p['c']))
             if k not in cache:cache[k]=me.copy();cache[k].materials.clear();cache[k].materials.append(sculptures.poil(mat(p['c'],p['m']=='Neon',p['m'],0,1),p['c'],'vestiaire_usure.png' if p['g'][0]=='v' else 'ratons_poil.png') if me.uv_layers and p['m'] not in('Neon','Glass') else mat(p['c'],p['m']=='Neon',p['m'],0,1))
             if os.environ.get('ROSE'): # l'envers des faces en rose vif : ce qui serait un trou dans Roblox
@@ -79,7 +85,7 @@ for p in P:
     if k not in cache:
         me=(w if p['w'] else {'Cylinder':cyl,'Ball':sph}.get(p['f'],cube)).copy();me.materials.clear();me.materials.append(mat(p['c'],neon,p['m'],o3[0],o3[1]));me.transform(mu.Matrix.Diagonal((*z,1)));cache[k]=me
     if not fantome:
-        o=bpy.data.objects.new('p',cache[k]);S.collection.objects.link(o);o.matrix_world=K@M
+        o=bpy.data.objects.new('p',cache[k]);S.collection.objects.link(o);o.matrix_world=K@M;o.visible_shadow=not neon
     for t in p.get('x') or []:motif(p,t,K@M)
     if p.get('txt'):
         cu=bpy.data.curves.new('t','FONT');cu.body=p['txt'];cu.align_x=cu.align_y='CENTER';n=p['txt'].split('\n');cu.size=min(p['s'][1]*.8/len(n),p['s'][0]*1.7/max(map(len,n)))

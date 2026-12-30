@@ -2771,8 +2771,12 @@ local function signature(maison, o, X)
 	combler(maison.lieu == "backrooms" and 4 or 3, ({
 		bibliotheque = { V(36, 6, -24), V(52, 6, -40) }, bassins = { V(33, 6, -108), V(36, 6, 14) }, hotel = { V(0, 6, -53), V(-42, 6, -15), V(42, 6, -91) },
 	})[maison.plan or ""] or {})
+	if maison.lieu == "chateau" then
+		SIGNATURES.empierrer(maison, o)
+		SIGNATURES.lanternes(S, maison)
+	end
 	-- Un sol ciré accroche les lampes, juste assez pour qu'on voie où elles sont.
-	local cire = maison.plan == "colonnes" and 0.06 or maison.plan == "nef" and 0.07 or maison.plan == "cloitre" and 0 or maison.lieu ~= "backrooms" and 0.03 or 0
+	local cire = maison.plan == "colonnes" and 0.06 or maison.plan == "nef" and 0.07 or maison.plan == "cloitre" and 0.04 or maison.lieu ~= "backrooms" and 0.03 or 0
 	for _, p in cire > 0 and d:GetChildren() or {} do
 		if p:IsA("BasePart") and (p.Name == "Sol" or p.Name == "Sculpte" and p.Size.X > 15 and p.Size.Z > 15 and p.Size.Y < 0.4) and p.Position.Y > 0 and p.Position.Y < 2 then
 			p.Reflectance = cire
@@ -2906,6 +2910,177 @@ function SIGNATURES.cloitre(S)
 	S.mettre("banc_eglise", -19.2, -78, 90)
 	for _, z in { -58, -34, -10, 10 } do
 		S.brume(0, z, 40, 24, S.C(140, 164, 204))
+	end
+end
+-- Une lanterne de fer par travée, bien alignées : une flaque chaude au sol, une ombre sous chaque meuble. Les mêmes pour tout le monde.
+function SIGNATURES.lanternes(S, maison)
+	local V, C, M = S.V, S.C, S.M
+	local FER, FEU = C(34, 34, 38), C(255, 190, 122)
+	for i, x in maison.plan == "colonnes" and { -52, -31, 0, 31, 52 } or { -52, -32, 32, 52 } do
+		for k = 0, 5 do
+			local z, bon = -98 + k * 28 + i % 2 * 14, nil
+			for _, e in { 0, 4, -4, 7, -7 } do -- sous un vrai plafond, et rien dessous
+				local haut = not bon and z + e < 52 and S.libre(x, z + e, 2.4, 2.4, 10) and workspace:Raycast(V(x, 6, z + e), V(0, 9, 0))
+				if haut and haut.Position.Y > 11 then
+					bon = CFrame.new(x, 9.6, z + e)
+				end
+			end
+			if bon then
+				S.bloc(V(0.12, 3, 0.12), bon * CFrame.new(0, 2.2, 0), FER, M.Metal, false, "Lanterne")
+				S.bloc(V(1.5, 0.22, 1.5), bon * CFrame.new(0, 0.85, 0), FER, M.Metal, false, "Lanterne")
+				for _, q in { { -1, -1 }, { -1, 1 }, { 1, -1 }, { 1, 1 } } do
+					S.bloc(V(0.12, 1.6, 0.12), bon * CFrame.new(q[1] * 0.52, 0, q[2] * 0.52), FER, M.Metal, false, "Lanterne")
+				end
+				local p = S.bloc(V(0.6, 0.9, 0.6), bon, FEU, M.Neon, false, "Lampe") -- rien dessous : le fond de la cage ferait de l'ombre partout
+				p.CastShadow = false
+				local l = Instance.new("SpotLight")
+				l.Face, l.Angle, l.Range, l.Brightness, l.Color, l.Shadows = Enum.NormalId.Bottom, 132, 32, 3.6, FEU, false
+				l:AddTag("Ombre")
+				l.Parent = p
+				table.insert(maison.lampes, { part = p, lumiere = l, teinte = FEU, fixe = true })
+			end
+		end
+	end
+end
+-- Le château, comme les bureaux : des matières de Roblox, aucune image, un seul module répété. Par version : l'appareil des murs, la pierre de taille, le soubassement, le sol, le tapis.
+SIGNATURES.PIERRES = {
+	nef = { mur = { 104, 104, 110 }, taille = { 124, 122, 122 }, bas = { 50, 52, 58 }, sol = { 60, 61, 67 }, tapis = { 72, 18, 25 } },
+	cloitre = { mur = { 121, 110, 93 }, taille = { 140, 128, 107 }, bas = { 62, 56, 49 }, sol = { 88, 82, 73 }, tapis = { 30, 36, 66 } },
+	colonnes = { mur = { 84, 82, 88 }, taille = { 108, 104, 104 }, bas = { 38, 37, 42 }, sol = { 44, 43, 49 }, tapis = { 72, 18, 25 } },
+}
+function SIGNATURES.empierrer(maison, o)
+	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
+	local d, T = maison.dossier, {}
+	for nom, c in SIGNATURES.PIERRES[maison.plan] or SIGNATURES.PIERRES.nef do
+		T[nom] = C(c[1], c[2], c[3])
+	end
+	local BOIS, FER, evite, NUES = C(48, 32, 26), C(44, 44, 49), {}, { chateau_colonne = true, arc = true, balustrade = true }
+	local function b(taille, cf, couleur, matiere)
+		local p = o.bloc(d, taille, Vector3.zero, couleur, matiere, "Appareil")
+		p.CFrame, p.CanCollide, p.CastShadow = cf, false, taille.Magnitude > 12
+		return p
+	end
+	for _, p in d:GetDescendants() do -- ni montant devant une fenêtre, ni devant un tableau
+		if p:IsA("BasePart") and (p.Name == "Vitre" or p.Name == "Toile") then
+			table.insert(evite, p.Position)
+		elseif p:IsA("BasePart") and p.Material == M.CorrodedMetal and p.Name == "Relief" then -- les pentures des portes : du fer, pas de la rouille
+			p.Color, p.Material = FER, M.Metal
+		end
+	end
+	for n, p in d:GetChildren() do
+		if n % 300 == 0 then
+			task.wait()
+		end
+		if p:IsA("MeshPart") and NUES[p:GetAttribute("Piece") or ""] then -- colonnes, arcs, balustrades : leur forme, dans la même pierre que le reste
+			p.TextureID, p.Color, p.Material = "", p:GetAttribute("Piece") == "balustrade" and T.bas:Lerp(T.taille, 0.4) or T.taille, M.Limestone
+			p:RemoveTag("Relief")
+			p:SetAttribute("Nu", true)
+		end
+		if not p:IsA("BasePart") or p.Name == "Sculpte" or p.Name == "Rempart" then
+			continue
+		end
+		local q, s, nom = p.Position, p.Size, p.Name
+		if math.abs(q.X) > 64 or q.Z < -113.5 or q.Z > 57.5 or q.Y < -0.5 or q.Y > 27 then
+			continue
+		end
+		if nom == "PapierPeint" then
+			p:Destroy()
+		elseif nom == "Mur" and p.Transparency < 1 and q.Y > 1 and math.min(s.X, s.Z) < 1.3 and math.max(s.X, s.Z) > 1.5 and s.Y > 2 then
+			p.Color, p.Material = T.mur, M.Brick
+			for _, x in p:GetChildren() do
+				if x:IsA("Texture") then
+					x:Destroy()
+				end
+			end
+			for _, sens in { -1, 1 } do
+				local v = s.X > s.Z and V(0, 0, sens) or V(sens, 0, 0)
+				local loin = q + v * 3
+				if math.abs(loin.X) < 63.5 and loin.Z > -112.5 and loin.Z < 57 then -- pas le côté du jardin
+					local long = math.max(s.X, s.Z)
+					local pied = CFrame.lookAlong(q + v * math.min(s.X, s.Z) / 2 - V(0, s.Y / 2, 0), v)
+					if s.Y > 6 then
+						if q.Y < 13 then -- soubassement, plinthe, cordon
+							b(V(long, 3.4, 0.3), pied * CFrame.new(0, 1.7, -0.15), T.bas, M.Slate)
+							b(V(long, 0.7, 0.6), pied * CFrame.new(0, 0.35, -0.3), T.taille, M.Limestone)
+							b(V(long, 0.34, 0.56), pied * CFrame.new(0, 3.5, -0.28), T.taille, M.Limestone)
+						end
+						b(V(long, 0.8, 0.7), pied * CFrame.new(0, s.Y - 0.5, -0.35), T.taille, M.Limestone)
+						local nb = math.max(1, math.round(long / 10))
+						for k = 0, nb do -- un pilastre à chaque bout, et tous les huit studs
+							local ou = pied * CFrame.new((k / nb - 0.5) * (long - 0.9), s.Y / 2, -0.24)
+							local bon = true
+							for _, e in evite do
+								local l = ou:PointToObjectSpace(e)
+								bon = bon and not (math.abs(l.X) < 3.9 and math.abs(l.Z) < 2 and math.abs(l.Y) < s.Y / 2)
+							end
+							if bon then
+								b(V(0.9, s.Y - 0.2, 0.48), ou, T.taille, M.Limestone)
+							end
+						end
+					else -- au-dessus d'une porte
+						b(V(long, 0.8, 0.7), pied * CFrame.new(0, s.Y - 0.5, -0.35), T.taille, M.Limestone)
+					end
+				end
+			end
+		elseif nom == "Lambris" or nom == "Plinthe" or nom == "Moulure" then
+			if s.Y < 2.6 and q.Y < 6 then
+				p:Destroy() -- l'ancien soubassement, dessous
+			else
+				p.Color, p.Material = T.taille, M.Limestone
+			end
+		elseif nom == "Cadre" then
+			p.Color, p.Material = T.taille, M.Limestone
+		elseif nom == "Sol" and q.Y < 2 then
+			p.Color, p.Material, p.Reflectance = T.sol, M.Marble, 0.07
+			if s.X * s.Z > 200 then -- de grandes dalles : un joint sombre tous les sept studs
+				for axe, l in { s.X, s.Z } do
+					local autre, nb = axe == 1 and s.Z or s.X, math.max(1, math.round(l / 7))
+					for k = 1, nb do
+						local e = (k / nb - 0.5) * l
+						b(axe == 1 and V(0.09, 0.04, autre) or V(autre, 0.04, 0.09), CFrame.new(q + V(axe == 1 and e or 0, s.Y / 2, axe == 1 and 0 or e)), T.sol:Lerp(Color3.new(), 0.55), M.Slate).CastShadow = false
+					end
+				end
+			end
+		elseif (nom == "Plafond" or nom == "PlafondEtage") and s.X * s.Z > 60 then
+			for _, t in p:GetChildren() do
+				if t:IsA("Texture") then
+					t:Destroy()
+				end
+			end
+			p.Color, p.Material = T.bas, M.Slate
+			if nom == "Plafond" and q.Y > 11 and q.Y < 15 then -- les nervures, en pierre de taille, d'un appui à l'autre
+				for axe, l in { s.X, s.Z } do
+					local autre, nb = axe == 1 and s.Z or s.X, math.max(1, math.round(l / 14))
+					for k = 0, nb do
+						local e = (k / nb - 0.5) * (l - 1)
+						b(axe == 1 and V(1, 0.7, autre) or V(autre, 0.62, 1), CFrame.new(q + V(axe == 1 and e or 0, -s.Y / 2 - 0.3, axe == 1 and 0 or e)), T.taille, M.Limestone)
+					end
+				end
+			end
+		elseif nom == "Poutre" and not p.CanCollide and q.Y < 14 then
+			p:Destroy()
+		elseif (p.Material == M.Carpet or p.Material == M.Fabric) and s.Y < 0.2 and q.Y < 1.6 and s.Z > 20 and s.X > 5 and s.X < 6.3 then -- le chemin d'un bout à l'autre : uni, deux filets d'or éteint
+			if p.Material == M.Carpet then
+				b(V(7, 0.08, s.Z), CFrame.new(q + V(0, 0.03, 0)), T.tapis, M.Carpet)
+				for _, e in { -2.9, 2.9 } do
+					b(V(0.24, 0.09, s.Z), CFrame.new(q + V(e, 0.035, 0)), C(120, 94, 48), M.Carpet)
+				end
+			end
+			p:Destroy()
+		elseif nom == "Marche" then
+			p.Color, p.Material = T.taille:Lerp(T.bas, 0.35), M.Limestone
+		elseif p.Material == M.Slate and (nom == "Agencement" or nom == "Salon" or nom == "Colonne") and p.Transparency < 1 then
+			p.Color, p.Material = p.Color.R > 0.33 and T.taille or T.bas, p.Color.R > 0.33 and M.Limestone or M.Slate
+		elseif (p.Material == M.Wood or p.Material == M.WoodPlanks) and p.Color.R > 0.24 and nom ~= "Porte" then
+			local solive = nom == "Salon" and q.Y > 10.5 and q.Y < 13 -- les solives de la galerie
+			p.Color, p.Material = solive and T.taille or BOIS, solive and M.Limestone or p.Material
+		end
+	end
+	for _, l in maison.lampes do -- la flamme éclaire sans tout repeindre en orange
+		if not l.fixe then
+			l.teinte = C(255, 196, 136)
+			l.lumiere.Color = l.teinte
+		end
 	end
 end
 -- La salle aux colonnes : la lumière part du pied des colonnes, une sur deux. Elles servent de repères, puis d'abri.
