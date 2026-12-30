@@ -8,4 +8,4 @@ while(p<d.length){const t=d.toString("latin1",p,p+4),c=d.readUInt32LE(p+4),u=d.r
   if(b.toString("latin1",8,8+l)==="Source"&&b[8+l]===1){let q=9+l;const m=[b.subarray(0,q)];while(q<b.length){const k=b.readUInt32LE(q);let s=b.subarray(q+4,q+4+k);q+=4+k;const x=nouv.get(tete(s.toString("utf8")));if(x){s=Buffer.from(x);n++}const e=Buffer.alloc(4);e.writeUInt32LE(s.length);m.push(e,s)}
    const nb=Buffer.concat(m),z=zlib.zstdCompressSync(nb),h=Buffer.from(brut.subarray(0,16));h.writeUInt32LE(z.length,4);h.writeUInt32LE(nb.length,8);out.push(h,z);continue}}
  out.push(brut)}
-if(n!==12)throw Error("scripts reconnus : "+n);const V=lister(fs.readFileSync(R+"Config.luau","utf8"));fs.writeFileSync(F+".tmp",ranger(Buffer.concat(out),V));fs.renameSync(F+".tmp",F);console.log("remplaces",n,"; matieres",V.map(v=>v.nom).join(" "))
+if(n!==12)throw Error("scripts reconnus : "+n);const V=lister(fs.readFileSync(R+"Config.luau","utf8"));fs.writeFileSync(F+".tmp",V.length?ranger(Buffer.concat(out),V):Buffer.concat(out));fs.renameSync(F+".tmp",F);console.log("remplaces",n,"; matieres",V.map(v=>v.nom).join(" "))

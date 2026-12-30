@@ -3370,12 +3370,6 @@ function SIGNATURES.empierrer(maison, o)
 		p.CFrame, p.CanCollide, p.CastShadow = cf, false, taille.Magnitude > 12
 		return p
 	end
-	local function variante(p, role) -- la vraie pierre (CONFIG.Matieres) : chaque joueur la pose lui-même, si Roblox la lui charge
-		if CONFIG.Matieres and CONFIG.Matieres[maison.plan] then
-			p:SetAttribute("Variante", maison.plan .. role)
-			p:AddTag("Variante")
-		end
-	end
 	for _, p in d:GetDescendants() do -- ni montant devant une fenêtre, ni devant un tableau
 		if p:IsA("BasePart") and (p.Name == "Vitre" or p.Name == "Toile") then
 			table.insert(evite, p.Position)
@@ -3403,7 +3397,6 @@ function SIGNATURES.empierrer(maison, o)
 			p:Destroy()
 		elseif nom == "Mur" and p.Transparency < 1 and q.Y > 1 and math.min(s.X, s.Z) < 1.3 and math.max(s.X, s.Z) > 1.5 and s.Y > 2 then
 			p.Color, p.Material = T.mur, M.Brick
-			variante(p, "Mur")
 			for _, x in p:GetChildren() do
 				if x:IsA("Texture") then
 					x:Destroy()
@@ -3449,15 +3442,12 @@ function SIGNATURES.empierrer(maison, o)
 			p.Color, p.Material = T.taille, M.Limestone
 		elseif nom == "Sol" and q.Y < 2 then
 			p.Color, p.Material, p.Reflectance = T.sol, M.Marble, 0.025
-			variante(p, "Sol")
 			if s.X * s.Z > 200 then -- de grandes dalles : un joint sombre tous les sept studs
 				for axe, l in { s.X, s.Z } do
 					local autre, nb = axe == 1 and s.Z or s.X, math.max(1, math.round(l / 7))
 					for k = 1, nb do
 						local e = (k / nb - 0.5) * l
-						local joint = b(axe == 1 and V(0.09, 0.04, autre) or V(autre, 0.04, 0.09), CFrame.new(q + V(axe == 1 and e or 0, s.Y / 2, axe == 1 and 0 or e)), T.sol:Lerp(Color3.new(), 0.55), M.Slate)
-						joint.CastShadow = false
-						variante(joint, "Joint")
+						b(axe == 1 and V(0.09, 0.04, autre) or V(autre, 0.04, 0.09), CFrame.new(q + V(axe == 1 and e or 0, s.Y / 2, axe == 1 and 0 or e)), T.sol:Lerp(Color3.new(), 0.55), M.Slate).CastShadow = false
 					end
 				end
 			end
