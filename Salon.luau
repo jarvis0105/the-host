@@ -2126,6 +2126,13 @@ return function(o)
 		end
 		return k == 0 and "casier" or "placard"
 	end
+	function S.apres(f) -- quand les lots sont arrivés
+		if propsPrets then
+			f()
+		else
+			table.insert(enAttente, f)
+		end
+	end
 	function S.sculpte(nom)
 		return PROPS[nom]
 	end
@@ -2153,6 +2160,7 @@ return function(o)
 		chevet_pierre = { V(0, 0.968, 0.68), V(0.9, 0.9, 1), 1 },
 		classeur = { V(-0.94, 2.65, 0.95), V(1.66, 0.98, 1.5), 2.69 },
 		poste_bureau = { V(2.4, 2.43, 1.41), V(1.45, 0.7, 2.1), 2.45 },
+		coffre_fer = { V(0, 2.16, -1.05), V(3.7, 1.1, 2.1), true },
 		hub_malle = { V(0, 1.59, -1.24), V(5.01, 0.909, 2.44), true },
 	}
 	S.tirettes = setmetatable({}, { __mode = "k" })
@@ -2342,7 +2350,7 @@ return function(o)
 			Applique = { "applique_bois", nil, nil, { V(0, 0, 0.8), V(0.34, 0.5, 0.34) } }, Gueridon = { "gueridon", nil, nil, { V(0, 2.45, 0), V(0.34, 0.5, 0.34) } },
 		},
 		chateau = {
-			Lustre = { "hub_lustre", V(0.64, 0.5, 0.64), V(0, -3.5, 0) }, GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) }, GrandeCheminee = { "chateau_orgue", V(1.5, 0.93, 0.62), V(0, 0, 1.66) }, Cheminee = { "cheminee" }, Commode = { "hub_malle", V(0.69, 1.32, 0.94) },
+			Lustre = { "hub_lustre", V(0.64, 0.5, 0.64), V(0, -3.5, 0) }, GrandLustre = { "hub_lustre", V(1, 1, 1), V(0, -7.1, 0) }, GrandeCheminee = { "chateau_orgue", V(1.5, 0.93, 0.62), V(0, 0, 1.66) }, Cheminee = { "cheminee" }, Commode = { "coffre_fer" },
 			Bibliotheque = { "ossuaire" }, Fauteuil = { "siege" }, Lit = { "lit_baldaquin" }, Canape = { "gisant" }, Chevet = { "chevet_pierre" },
 			Applique = { "torche", nil, nil, { V(0, 0.62, 0.7), V(0.4, 0.75, 0.4) } }, Gueridon = { "colonnette", nil, nil, { V(0, 3.88, -0.4), V(0.2, 0.42, 0.2) } }, LampePied = { "candelabre", nil, nil, { V(0, 6.55, 0), V(0.2, 0.42, 0.2) } },
 		},
@@ -2373,10 +2381,9 @@ return function(o)
 			{ "casier_vin", -17.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 27.6, -4.7, 0, 1, V(6.4, 7, 1.8) }, { "casier_vin", 9.4, 20.7, 180, 1, V(6.4, 7, 1.8) }, { "tonneau", 23, 19.6, 80, 1, V(2.8, 3.6, 2.8) }, { "tonneau", 29, 19.4, 40, 1, V(2.8, 3.6, 2.8) },
 			{ "tonneau", -21.6, -3, 20, 1.05, nil }, { "tonneau", 0.8, 18.8, 70, 1.05, nil }, { "tonneau", -2.8, 19.6, 0, 1, nil }, { "tonneau", 1, 14.8, 140, 0.95, V(2.8, 3.6, 2.8) }, { "tonneau", 20, -26.4, 30, 1, V(2.8, 3.6, 2.8) }, { "tonneau", 20.4, -22.8, 200, 0.9, V(2.6, 3.4, 2.6) }, { "tas_buches", -11, 19, 0, 0.8, V(5.2, 3, 4) },
 		} },
-		chateau = { mur = { C(74, 74, 84), M.Slate }, sol = { C(56, 55, 62), M.Cobblestone }, vide = true, objets = { -- la crypte
-			{ "sarcophage", -18.5, 15.5, 4, 1, V(4.6, 3.4, 8) }, { "sarcophage", -10, 15.5, -5, 1, V(4.6, 3.4, 8) }, { "sarcophage", -1.6, 15.8, 3, 1, V(4.6, 3.4, 8) }, { "ossuaire", -17.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 8.4, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 9.4, 20.8, 180, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27, 20.8, 180, 0.95, V(6.4, 8, 1.8) }, { "sarcophage", 18.2, 13, 90, 1, V(4.6, 3.4, 8) },
-			{ "tombe_croix", 20, -26.4, -40, 0.9, V(2.4, 4.4, 1.4) }, { "pleureuse", 29.6, 10.4, -90, 0.95, V(3.4, 7, 3.4) },
-		}, bougies = { V(-14.2, 0, 19), V(-5.8, 0, 19), V(-22, 0, 1), V(12.6, 0, -4.4), V(18, 0, -26.6), V(-3.2, 0, -48), V(3.2, 0, -34) } },
+		chateau = { mur = { C(62, 62, 67), M.Cobblestone }, sol = { C(46, 46, 50), M.Slate }, vide = true, objets = { -- le donjon : le reste est bâti après l'agrandissement (donjon.batir, Hub.luau)
+			{ "ossuaire", -17.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "ossuaire", 27.6, -4.6, 0, 0.95, V(6.4, 8, 1.8) }, { "sarcophage", 19, 9, 90, 1, V(8, 3.4, 4.6) }, { "tombe_croix", 20, -26.4, -40, 0.9, V(2.4, 4.4, 1.4) },
+		}, bougies = { V(12.6, 0, -4.4), V(18, 0, -26.6) } },
 		backrooms = { mur = { C(118, 130, 126), M.CeramicTiles }, sol = { C(84, 98, 96), M.CeramicTiles }, vide = true, eau = true, objets = { -- les bassins
 			{ "arche_carreau", -10, 10, 0, 1, nil }, { "arche_carreau", 0, -46, 0, 0.66, nil }, { "arche_carreau", 0, -34, 0, 0.66, nil }, { "arche_carreau", 0, -14, 0, 0.66, nil }, 
 		} },
@@ -2669,6 +2676,7 @@ return function(o)
 		lire(CONFIG.Trouvailles3D, PROPS, "Trouvailles")
 		lire(CONFIG.Signature3D, PROPS, "Grandes salles")
 		lire(CONFIG.Facades3D, PROPS, "Façades")
+		lire(CONFIG.Donjon3D, PROPS, "Donjon")
 		propsPrets = true
 		for _, f in enAttente do
 			f()

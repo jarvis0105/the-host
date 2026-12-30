@@ -1666,7 +1666,9 @@ return function(o)
 	local SECOURS = { billets = { V(1.4, 0.4, 0.7), rgb(96, 110, 84) }, cassette = { V(1.7, 0.26, 0.96), rgb(22, 22, 25) }, portefeuille = { V(1.3, 0.3, 0.95), rgb(74, 44, 28) }, montre = { V(0.9, 0.24, 2.4), rgb(120, 120, 126) }, coffret = { V(1.7, 1, 1.15), rgb(80, 38, 26) } } -- si le lot n'a pas chargé
 	-- `cf` : le dessous de l'objet. `prendre` : ce qui arrive quand un voleur appuie sur E.
 	local function creerTrouvaille(m, genre, valeur, cf, prendre)
-		local f, objet = CONFIG.Trouvailles[genre], P.plans and P.plans.poser and P.plans.poser(genre, cf, nil, m.maison.dossier)
+		local f = CONFIG.Trouvailles[genre]
+		local ici = P.lieu == "chateau" and f.chateau -- pas de billets neufs dans un donjon
+		local objet = P.plans and P.plans.poser and P.plans.poser(ici and ici[1] or genre, cf, nil, m.maison.dossier)
 		if not objet then
 			local t = SECOURS[genre]
 			objet = o.creerPart({ Size = t[1], CFrame = cf * CFrame.new(0, t[1].Y / 2, 0), Color = t[2], Material = M.SmoothPlastic, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
@@ -1679,7 +1681,7 @@ return function(o)
 		eclat.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.5, 0.3), NumberSequenceKeypoint.new(1, 0) })
 		eclat.Parent = objet
 		local e = Instance.new("ProximityPrompt")
-		e.ActionText, e.HoldDuration, e.MaxActivationDistance, e.RequiresLineOfSight, e.Parent = f.nom, CONFIG.Pieces.geste, CONFIG.Pieces.portee, false, objet
+		e.ActionText, e.HoldDuration, e.MaxActivationDistance, e.RequiresLineOfSight, e.Parent = ici and ici[2] or f.nom, CONFIG.Pieces.geste, CONFIG.Pieces.portee, false, objet
 		o.brancher(e, prendre)
 		objet:AddTag("Butin") -- le client la retrouve sans parcourir les milliers de pièces de la maison
 		return objet
@@ -1703,7 +1705,8 @@ return function(o)
 		if q.v >= CONFIG.Pieces.grosse then
 			o.quete(joueur, "gros", 1)
 		end
-		o.effetClient:FireClient(joueur, "piece", q.v, CONFIG.Trouvailles[q.genre].nom)
+		local f = CONFIG.Trouvailles[q.genre]
+		o.effetClient:FireClient(joueur, "piece", q.v, P.lieu == "chateau" and f.chateau and f.chateau[2] or f.nom)
 	end
 	-- `p` : le sol où se tenir pour le prendre (les bots y vont) ; `cf` : là où il est posé, par terre ou sur un meuble.
 	local function poserTrouvaille(m, genre, p, cf, valeur, faux)
@@ -2063,50 +2066,7 @@ return function(o)
 			touche = loin > -1 and loin < r.portee and ecart < r.large and not workspace:Raycast(oeil, d, filtre) and os.clock() > m.reveil
 			bout = touche and cible.Position + V(0, 1.5, 0) or bout
 		end
-		local cote = CFrame.lookAlong(oeil, vers)
-		local canon = (cote * CFrame.new(0.55, -0.45, -1.8)).Position
-		local function fil(a, b, epais, couleur, duree)
-			local p = o.creerPart({ Name = "Trait", Size = V(epais, epais, (b - a).Magnitude), CFrame = CFrame.lookAt((a + b) / 2, b), Color = couleur, Material = M.Neon, Transparency = 0.35, CanCollide = false, CanQuery = false, CanTouch = false, CastShadow = false }, m.maison.dossier)
-			game:GetService("Debris"):AddItem(p, duree)
-			return p
-		end
-		if nom == "Pistolet" then
-			local lueur = Instance.new("PointLight")
-			lueur.Color, lueur.Brightness, lueur.Range, lueur.Shadows, lueur.Parent = rgb(255, 214, 160), 5, 26, true, fil(canon, canon + vers * 0.7, 0.32, rgb(255, 222, 170), 0.07)
-			fil(canon, bout, 0.035, rgb(214, 200, 176), 0.05)
-			o.jouerSon(CONFIG.Effets.tir, canon, 2, 1, 400)
-			if not touche then
-				o.eclat(bout, { rgb(120, 114, 104), rgb(70, 66, 62) }, 12, { taille = 0.3, vitesse = 9 })
-			end
-		elseif nom == "Taser" then
-			for s = -1, 1, 2 do -- deux fils, qui pendent un peu
-				local milieu = (canon + bout) / 2 + cote.RightVector * s * 0.25 - V(0, 0.4, 0)
-				fil(canon, milieu, 0.04, rgb(170, 188, 204), 0.5)
-				fil(milieu, bout + cote.RightVector * s * 0.2, 0.04, rgb(170, 188, 204), 0.5)
-			end
-			o.jouerSon(CONFIG.Effets.arc, touche and bout or canon, 1.4, 1, 90)
-		elseif nom == "Extincteur" then
-			local bouche = o.creerPart({ Name = "Trait", Size = V(0.4, 0.4, 0.4), CFrame = CFrame.lookAlong(canon, vers), Transparency = 1, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
-			local n = Instance.new("ParticleEmitter")
-			n.Texture = CONFIG.Effets.fumee ~= 0 and "rbxassetid://" .. CONFIG.Effets.fumee or "rbxasset://textures/particles/smoke_main.dds"
-			n.FlipbookLayout = CONFIG.Effets.fumee ~= 0 and Enum.ParticleFlipbookLayout.Grid4x4 or Enum.ParticleFlipbookLayout.None
-			n.Color, n.LightInfluence, n.EmissionDirection = ColorSequence.new(rgb(214, 214, 208)), 1, Enum.NormalId.Front
-			n.Rate, n.Lifetime, n.Speed, n.Drag, n.SpreadAngle = 70, NumberRange.new(1.6, 3), NumberRange.new(16, 26), 2.4, Vector2.new(16, 12)
-			n.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.8), NumberSequenceKeypoint.new(1, 7) })
-			n.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(0.6, 0.5), NumberSequenceKeypoint.new(1, 1) })
-			n.Parent = bouche
-			task.delay(0.7, function()
-				n.Enabled = false
-			end)
-			game:GetService("Debris"):AddItem(bouche, 4.5)
-			o.jouerSon(CONFIG.Effets.jet, canon, 1.5, 1, 120)
-		else
-			o.jouerSon("frappe", canon, 0.9)
-			if touche then
-				o.jouerSon("os", bout, 1.2)
-				o.eclat(bout, { rgb(104, 78, 54), rgb(60, 44, 34) }, 18, { taille = 0.35, vitesse = 12 })
-			end
-		end
+		o.effetClient:FireAllClients("arme", nom, (CFrame.lookAlong(oeil, vers) * CFrame.new(0.55, -0.45, -1.8)).Position, bout, touche and cible or nil, joueur, r.duree) -- lueurs, fumée et bruits : chez chacun (Hud)
 		if nom ~= "Batte" or touche then
 			joueur:SetAttribute("Projectile", nil)
 		end
@@ -2540,7 +2500,7 @@ return function(o)
 				end
 				if P.plans.sculpte("banc_eglise") then
 					o.signature(maison, o, {
-						poser = P.plans.poser, cachette = P.plans.cachette, degage = degage, TAILLES = TAILLES, rayon = CONFIG.rayon,
+						poser = P.plans.poser, sculpte = P.plans.sculpte, cachette = P.plans.cachette, degage = degage, TAILLES = TAILLES, rayon = CONFIG.rayon,
 						placer = function(nom, cf, echelle)
 							return placer(maison, o, P.plans.poser, nom, cf, echelle)
 						end,

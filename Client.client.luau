@@ -229,7 +229,7 @@ local function modele(nom, gauche)
 		for _, p in copie:GetDescendants() do
 			if p:IsA("BasePart") then
 				p.CastShadow, p.Anchored, p.CanCollide = false, true, false
-				ajouter(p, p.CFrame)
+				ajouter(p, p.CFrame, p.Transparency)
 			end
 		end
 		copie.Parent = camera
@@ -320,6 +320,15 @@ local poele = modele("poele")
 local lances = {} -- ce qu'on tient avant de le lancer
 for _, nom in TENUS do
 	lances[nom] = modele(nom)
+end
+if corps then
+	corps.ChildAdded:Connect(function(m) -- l'arme sculptée est arrivée : elle remplace les blocs
+		if lances[m.Name] then
+			task.wait(0.2)
+			lances[m.Name](nil)
+			lances[m.Name] = modele(m.Name)
+		end
+	end)
 end
 
 -- Battements de cœur qui montent quand le propriétaire approche (suit le bord rouge).
@@ -2731,6 +2740,11 @@ function EFFETS.resultat(d)
 		local r, suite = CONFIG.Rangs[i.carriere.rang], CONFIG.Rangs[i.carriere.rang + 1]
 		return { i.carriere.promu and "Nouveau rang : " .. r.nom or suite and suite.nom .. " : encore " .. suite.points - i.carriere.points or r.nom, suite and (i.carriere.points - r.points) / (suite.points - r.points) or 1, i.carriere.promu }
 	end)
+end
+function EFFETS.arme(nom, _, _, touche, tireur) -- le recul : dans l'épaule de celui qui tire, un peu dans le corps de celui qui prend
+	if UI.secousses and (tireur == joueur or touche and joueur.Character and touche:IsDescendantOf(joueur.Character)) then
+		secousse = math.max(secousse, nom == "Pistolet" and 0.55 or 0.3)
+	end
 end
 effet.OnClientEvent:Connect(function(nom, ...)
 	if EFFETS[nom] then

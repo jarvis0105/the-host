@@ -412,6 +412,12 @@ brancherPas(function()
 			local p_ = x.Name == "Projectile" and x:IsA("Model") and x:GetChildren()[1]
 			if p_ and CONFIG.Arme[p_.Name] then table.insert(arm, p_.Position) end
 		end
+		for _, t_ in mz3.trous do -- les passages : le même vide partout, et la place de se relever de l'autre côté
+			local g_ = t_[1]:FindFirstChild("Gabarit")
+			assert(not g_ or (g_.Size - Vector3.new(3, 2.9, 1.6)).Magnitude < 0.01 and not g_.CanCollide, "gabarit")
+			local o_ = t_[1]:GetAttribute("Sortie")
+			assert(not o_ or mz3.libre(o_.Position, Vector3.new(1.8, 4.6, 1.8)), "un passage bouché à l'arrivée")
+		end
 		assert(#arm == 2 and (arm[1] - arm[2]).Magnitude > 25, "deux armes, loin l'une de l'autre : " .. #arm)
 		for _, p_ in arm do assert(math.abs(CONFIG.petit(p_).X) >= CONFIG.TailleCase / 2, "une arme dans un couloir") end
 		local hA, hC = racine(A), racine(manche.proprio)

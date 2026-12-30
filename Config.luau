@@ -11,8 +11,8 @@ local CONFIG = {
 	-- valeur : en pièces ; part : combien sur l'ensemble. Du plus banal au plus rare.
 	Trouvailles = {
 		cassette = { nom = "Cassette", valeur = 14, part = 0.24 },
-		billets = { nom = "Billets", valeur = 21, part = 0.32 },
-		portefeuille = { nom = "Portefeuille", valeur = 30, part = 0.2 },
+		billets = { nom = "Billets", valeur = 21, part = 0.32, chateau = { "bourse", "Bourse" } },
+		portefeuille = { nom = "Portefeuille", valeur = 30, part = 0.2, chateau = { "parchemin", "Parchemin scellé" } },
 		montre = { nom = "Montre", valeur = 50, part = 0.14 },
 		coffret = { nom = "Coffret", valeur = 90, part = 0.1 },
 	},
@@ -186,7 +186,8 @@ local CONFIG = {
 		Extincteur = { duree = 2.2, repit = 5, portee = 17, large = 5, bruit = 40 }, -- un nuage : il touche presque à coup sûr, et cache la fuite
 		Batte = { duree = 1.9, repit = 5, portee = 9, large = 3.5, bruit = 34 }, -- elle ne casse que si elle touche
 	},
-	Armes = { manoir = { "Pistolet", "Batte" }, chateau = { "Pistolet", "Extincteur" }, backrooms = { "Taser", "Extincteur" } },
+	Armes = { manoir = { "Pistolet", "Batte" }, chateau = { "Batte", "Batte" }, backrooms = { "Taser", "Extincteur" } }, -- chacune où elle a sa place : ni pistolet ni extincteur dans un donjon
+	TeteAvatar = false, -- true : la tête de l'avatar Roblox au lieu de la capuche et du masque
 	Vue = { intrus = { 72, 70, 75 }, proprio = { 82, 80, 85 }, haut = 2.6 }, -- champ de vision : normal, le moins, le plus ; de combien le chasseur regarde de plus haut
 	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
@@ -486,6 +487,7 @@ CONFIG.Signature3D = 74875829378313 -- bancs, comptoir, autel, postes de bureau,
 -- Le clic du chasseur, en studs et en secondes : à quelle distance il peut le tenter, à quelle distance le serveur l'accepte (le réseau), et le temps entre deux.
 CONFIG.Capture = { client = 10, serveur = 12, repos = 0.65 }
 CONFIG.Trouvailles3D = 90461675655988 -- billets, cassette, portefeuille, montre, coffret (modeles/trouvailles/trouvailles.glb, « trouvailles »), faits par outils/meubles/trouvailles.py. À 0, des boîtes.
+CONFIG.Donjon3D = 0 -- passages bas, donjon du château, armes (modeles/donjon, « donjon »), faits par outils/meubles/donjon.py. À 0, des blocs.
 CONFIG.Decor3D = 114661044647225 -- la suite, faite par nos scripts (modeles/decor/decor.glb, « decor ») : cuisine, tables, château, bureaux, camionnettes. À 0, les cubes restent.
 CONFIG.UsureVestiaire = 0 -- l'image d'usure des costumes (vestiaire_usure.png, 119739335148483) : coupée pour la même raison que PoilRatons. À 0, les couleurs sont unies.
 CONFIG.Vestiaire = { -- écrit par outils/sculpture/vestiaire.py : { membre, couleur, matière, signe }, dans l'ordre des pièces du lot « vestiaire »
@@ -545,7 +547,7 @@ CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 102170754154449,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
 	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 114556573855147, -- le corps des voleurs, puis ses dix matières (« survivant » les envoie toutes)
-	pbr_noir = 82646726664944, pbr_mousse = 74717964062469, pbr_bordeaux = 115284159634624, pbr_nuit = 128485762276080, pbr_ocre = 73482024903048, pbr_os = 78175315280802, pbr_cuir = 79745433482017, pbr_cendre = 102887487646497, pbr_sarcelle = 138699410980977, pbr_brun = 136290218517987,
+	pbr_feu = 0, pbr_peste = 0, pbr_rodeur = 0, pbr_noir = 82646726664944, pbr_mousse = 74717964062469, pbr_bordeaux = 115284159634624, pbr_nuit = 128485762276080, pbr_ocre = 73482024903048, pbr_os = 78175315280802, pbr_cuir = 79745433482017, pbr_cendre = 102887487646497, pbr_sarcelle = 138699410980977, pbr_brun = 136290218517987,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -2280,7 +2282,18 @@ Esquivé !{x}|Dodged!{x}
 Un voleur est pris dans ton piège !|A thief is caught in your trap!
 Se cacher / fouiller|Hide / search
 Armoire|Wardrobe
-Trou dans le mur|Hole in the wall
+Passage|Passage
+Grille d'aération|Air vent
+Trappe de service|Service hatch
+Brèche|Breach
+Bourse|Purse
+Parchemin scellé|Sealed scroll
+Pompier|Firefighter
+Il est entré éteindre la cheminée|He came in to put out the fireplace
+Docteur de la peste|Plague doctor
+Il ne soigne plus personne|He stopped healing people
+Rôdeur de minuit|Midnight prowler
+Une cape, une bouche, et rien d'autre|A cape, a mouth, nothing else
 Se faufiler|Squeeze through
 Petit tiroir|Small drawer
 Tiroir|Drawer
@@ -2834,7 +2847,7 @@ Chasseurs|Hunters
 {x} est prêt|{x} is ready
 Un copain|A buddy
 Vert mousse|Moss green
-Des bandes ternies, pour qu'on retrouve ton corps|Reflective stripes, so they can find your body
+On ne te voit pas venir. Lui, si.|You won't be seen coming. Except by it.
 Du vrai cuir, tanné par quelqu'un d'autre|Real leather, tanned by someone else
 Les bois, moins le cerf|The woods, minus the deer
 Bordeaux|Burgundy

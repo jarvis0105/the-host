@@ -2410,6 +2410,7 @@ end
 
 -- Des boîtes aux noms de Roblox (R15), tenues par des AnimationConstraint que le script client fait bouger ; la sculpture se pose dessus, une pièce par zone.
 local survivants = {}
+local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
 local AGRANDI = 1.1 -- comme AG dans survivant.py : tout grandit depuis les pieds
 local function placer(p, cote)
 	return CFrame.new(p.X * AGRANDI * cote, (p.Y + 3) * AGRANDI - 3, p.Z * AGRANDI)
@@ -2489,10 +2490,10 @@ function survivants.habiller(modeles, Catalogue)
 			if membre then
 				local p, w, corps = q[2]:Clone(), Instance.new("WeldConstraint"), quoi == "Corps"
 				p.Name, p.Size, p.CFrame = quoi, Catalogue.reduire(q[2].Size), m.HumanoidRootPart.CFrame * Catalogue.reduire(q[3])
-				local visage = membre.Name == "Head" and not corps
+				local visage = membre.Name == "Head" and not corps and not Catalogue.coupe(quoi)
 				p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
 				p:SetAttribute("Tete", membre.Name == "Head" or nil)
-				p:SetAttribute("Zone", corps and membre:GetAttribute("Zone") or visage and "Visage" or quoi)
+				p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or visage and "Visage" or quoi)
 				if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
 					p:SetAttribute("Patte", membre.Name)
 					p:SetAttribute("Tour", q[3].Rotation)
@@ -2510,6 +2511,9 @@ end
 local HAUT_TETE, MENTON = 0.9, 1.57 -- toutes ramenées à la même hauteur ; le bas de la tête, au-dessus de la racine
 local TEINT = Color3.fromRGB(186, 180, 176) -- ce que la pénombre laisse d'une peau
 function survivants.demander(joueur) -- rend vrai si la tête est prête
+	if not CONFIG.TeteAvatar then
+		return false -- capuche et masque pour tous : on ne voit que les yeux (demande du créateur)
+	end
 	local Players = game:GetService("Players")
 	for essai = 1, 3 do
 		local ok, m = pcall(function()
@@ -2589,6 +2593,168 @@ function survivants.coiffer(corps, joueur)
 		w.Part0, w.Part1, w.Parent, p.Parent = corps.Head, p, p, details
 	end
 	m:Destroy()
+end
+
+---------------------------------------------------------------- Passages bas, donjon et armes sculptés (modeles/donjon)
+
+local donjon = {}
+-- Trois allures, un seul vide : 3 studs sur 2,9 (Gabarit). { lot, nom, charnière depuis le pied, angle ouvert }
+donjon.GABARIT = Vector3.new(3, 2.9, 1.6)
+local PASSAGES = {
+	grille = { "passage_grille", "Grille d'aération", CFrame.new(0, 2.98, 0.33), CFrame.Angles(math.rad(-68), 0, 0) },
+	trappe = { "passage_trappe", "Trappe de service", CFrame.new(-1.46, 1.6, 0.4), CFrame.Angles(0, math.rad(-74), 0) },
+	breche = { "passage_breche", "Brèche", CFrame.new(-1.5, 0, 0.2), CFrame.Angles(0, math.rad(-46), 0) },
+}
+local volets = setmetatable({}, { __mode = "k" }) -- [trou] = { volet, fermé, ouvert }
+function donjon.passages(maison, o, poser)
+	local d = maison.dossier
+	for k, t in maison.trous do
+		local trou = t[1]
+		if not trou:IsDescendantOf(d) then
+			continue
+		end
+		local p = PASSAGES[maison.lieu == "chateau" and "breche" or maison.lieu == "backrooms" and "grille" or trou.Position.Y < -1 and "grille" or k % 2 == 1 and "trappe" or "grille"]
+		local mur = trou.CFrame * CFrame.new(0, -0.85, 0.24) -- au ras du mur
+		local pied = mur * CFrame.Angles(0, math.pi, 0) * CFrame.new(0, 0, maison.lieu == "chateau" and 0.3 or 0) -- l'avant des meubles est vers +Z ; au château, par-dessus le soubassement
+		if poser(p[1], pied, nil, d) then
+			for _, x in d:GetChildren() do
+				if x.Name == "Trou" and (x.Position - trou.Position).Magnitude < 3 then
+					x:Destroy()
+				end
+			end
+			trou.Transparency = 1
+			local v = poser(p[1] .. "_volet", pied, nil, d)
+			volets[trou] = { v, v.CFrame, pied * p[3] * p[4] * p[3]:Inverse() * pied:Inverse() * v.CFrame }
+		end
+		local g = Instance.new("Part") -- le gabarit : ce vide-là, partout le même. Invisible, il ne sert qu'à vérifier (scenario.luau)
+		g.Name, g.Size, g.CFrame, g.Transparency = "Gabarit", donjon.GABARIT, mur * CFrame.new(0, 1.6, -0.8), 1
+		g.Anchored, g.CanCollide, g.CanQuery, g.CanTouch, g.CastShadow, g.Parent = true, false, false, false, false, trou
+		trou:FindFirstChildOfClass("ProximityPrompt").ObjectText = p[2]
+	end
+end
+function donjon.battre(trou) -- le volet s'ouvre au passage, puis retombe
+	local v = volets[trou]
+	if not v then
+		return
+	end
+	local T = game:GetService("TweenService")
+	T:Create(v[1], TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { CFrame = v[3] }):Play()
+	task.delay(0.8, function()
+		if v[1].Parent then
+			T:Create(v[1], TweenInfo.new(0.5, Enum.EasingStyle.Bounce, Enum.EasingDirection.Out), { CFrame = v[2] }):Play()
+		end
+	end)
+end
+-- Les armes en blocs laissent la place aux sculptées, dans chaque réserve où l'on vient les copier.
+function donjon.armer(sculpte, reserves)
+	for nom, cle in { Pistolet = "pistolet", Taser = "taser", Batte = "batte", Extincteur = "extincteur" } do
+		local q = sculpte(cle)
+		for _, r in q and reserves or {} do
+			local ancien = r:FindFirstChild(nom)
+			if ancien then
+				local m, base, p = Instance.new("Model"), ancien.PrimaryPart:Clone(), q[1]:Clone()
+				base:ClearAllChildren()
+				base.Transparency, base.CastShadow, base.Parent = 1, false, m
+				p.Name, p.CFrame, p.Anchored, p.Parent = nom, q[2], base.Anchored, m
+				m.Name, m.PrimaryPart = nom, base
+				ancien:Destroy()
+				m.Parent = r
+			end
+		end
+	end
+end
+-- Le sous-sol du château : des cellules, des voûtes, des torches rares. Tout est dans un dossier « Donjon », pour régler l'ambiance d'un coup.
+function donjon.batir(maison, S, o)
+	local V, C, M, large, sol = Vector3.new, Color3.fromRGB, Enum.Material, CONFIG.large, -11
+	local dossier = Instance.new("Folder")
+	dossier.Name, dossier.Parent = "Donjon", maison.dossier
+	local PIERRE, NOIRE = C(58, 58, 63), C(40, 40, 45)
+	for _, x in maison.dossier:GetChildren() do -- ni suspension électrique, ni paravent dans un cachot
+		if (x.Name == "Fil" or x.Name == "Lampe" or x.Name == "Douille" or x.Name == "Paravent" or x.Name == "Panneau") and x:IsA("BasePart") and x.Position.Y < -1 then
+			x:Destroy()
+		end
+	end
+	for k = #maison.lampes, 1, -1 do
+		if not maison.lampes[k].part:IsDescendantOf(maison.dossier) then
+			table.remove(maison.lampes, k)
+		end
+	end
+	local function poser(nom, x, z, angle, y, echelle)
+		local ou = CFrame.new(x, sol + (y or 0), z) * CFrame.Angles(0, math.rad(angle or 0), 0)
+		local p = S.poser(nom, ou, echelle)
+		if p then
+			p.Parent = dossier
+		end
+		return ou, p
+	end
+	local function bloc(taille, ou, couleur, matiere, solide)
+		local p = S.bloc(taille, ou, couleur, matiere, solide, "Donjon")
+		p.Parent = dossier
+		return p
+	end
+	local function torche(x, z, angle)
+		local ou = poser("torche", x, z, angle, 5.6)
+		local feu = S.lumiere(ou * CFrame.new(0, 0.62, 0.7), 19, 1.7, C(255, 156, 84), V(0.3, 0.55, 0.3))
+		feu.Name = "Applique"
+	end
+	local function boite(x, z, l, p, h) -- solide et invisible : ni bot, ni butin, ni voleur derrière des barreaux
+		bloc(V(l, h, p), CFrame.new(x, sol + h / 2, z), PIERRE, M.Slate, true).Transparency = 1
+	end
+	local ouest, milieu, est, sud, nord = large(V(-23.4, 0, 0)).X, large(V(3.6, 0, 0)).X, large(V(31.4, 0, 0)).X, large(V(0, 0, 21.5)).Z, large(V(0, 0, -5.4)).Z
+	-- Trois cellules au fond, leurs grilles entrouvertes sur du noir.
+	local n = math.max(math.floor((milieu - ouest) / 9.5), 2)
+	local l = (milieu - ouest) / n
+	for k = 1, n do
+		local x = ouest + (k - 0.5) * l
+		poser("grille_cellule", x, sud - 5.6, 180, 0, V((l - 0.9) / 8, 1.14, 1))
+		poser("chaines", x + (k % 2 - 0.5) * 2, sud - 0.25, 180)
+		boite(x, sud - 2.7, l, 5.4, 10)
+		if k < n then
+			bloc(V(0.9, 10.4, 5.6), CFrame.new(ouest + k * l, sol + 5.2, sud - 2.8), PIERRE, M.Cobblestone, true)
+		end
+		bloc(V(l - 0.9, 0.06, 5.2), CFrame.new(x, sol + 0.04, sud - 2.6), C(36, 33, 30), M.Ground)
+	end
+	-- Le couloir : une voûte tous les quinze studs, une torche sur deux.
+	for k, z in { -16, -29, -42, -55 } do
+		local q = large(V(0, 0, z))
+		poser("voute", q.X, q.Z, 0, 0, V(0.93, 1, 1))
+		if k % 2 == 1 then
+			torche(q.X + 3.6, q.Z - 4, -90)
+		end
+	end
+	for _, q in { { ouest, 0.3 }, { est, 0.62 } } do -- des arcs contre les murs, pour la profondeur
+		local x = q[1] < 0 and ouest + 0.35 or est - 0.35
+		poser("voute", x, nord + (sud - nord) * q[2], 90, 0, V(1.1, 1, 0.8))
+	end
+	-- L'autre salle : ce qu'on y garde encore.
+	local cx = (milieu + est) / 2
+	poser("coffre_fer", est - 2.2, sud - 6, -90)
+	boite(est - 2.2, sud - 6, 2.4, 3.8, 3)
+	poser("chaines", cx + 5, sud - 0.25, 180)
+	poser("chaines", ouest + 5, nord + 0.25, 0)
+	torche(cx - 4, sud - 0.3, 180)
+	torche(cx + 4, nord + 0.3, 0)
+	torche((ouest + milieu) / 2 + 5, nord + 0.3, 0)
+	for x = math.ceil(ouest / 6) * 6, est, 6 do -- de grandes dalles, leurs joints
+		bloc(V(0.09, 0.05, sud - nord), CFrame.new(x, sol + 0.03, (sud + nord) / 2), C(24, 24, 27), M.Slate)
+	end
+	for z = math.ceil(nord / 6) * 6, sud, 6 do
+		bloc(V(est - ouest, 0.05, 0.09), CFrame.new((ouest + est) / 2, sol + 0.028, z), C(24, 24, 27), M.Slate)
+	end
+	torche(milieu - 0.9, (sud + nord) / 2 - 7, -90)
+	-- Deux soupiraux : un peu de lune, très haut. Le reste est noir, mais on y distingue une silhouette.
+	for _, q in { { ouest + 0.45, (sud + nord) / 2 - 2, 90 }, { est - 0.45, (sud + nord) / 2 - 3, -90 } } do
+		local ou = poser("soupirail", q[1], q[2], q[3], 7.2)
+		bloc(V(2.1, 1.7, 0.08), ou * CFrame.new(0, 1.35, 0.12), C(74, 88, 112), M.Neon)
+		S.projeter(ou * CFrame.new(0, 1.4, 0.8) * CFrame.Angles(0, math.pi, 0) * CFrame.Angles(math.rad(-38), 0, 0), 34, 2.2, C(150, 172, 210), 62).Parent = dossier
+	end
+	for _, q in { { ouest + 9, nord + 6, 3.2 }, { cx + 2, nord + 8, 2.4 }, { milieu - 6, nord + 11, 2 } } do -- l'eau qui suinte
+		local f = bloc(V(0.05, q[3] * 2, q[3] * 1.5), CFrame.new(q[1], sol + 0.05, q[2]) * CFrame.Angles(0, 0, math.pi / 2), C(22, 24, 28), M.SmoothPlastic)
+		f.Shape, f.Reflectance, f.Transparency = Enum.PartType.Cylinder, 0.06, 0.3
+	end
+	bloc(V(milieu - ouest + est - milieu, 0.12, sud - nord), CFrame.new((ouest + est) / 2, -0.66, (sud + nord) / 2), NOIRE, M.Cobblestone)
+	S.brume((ouest + milieu) / 2, (sud + nord) / 2, milieu - ouest - 4, 14, C(120, 124, 134), sol - 0.5)
+	S.brume(cx, (sud + nord) / 2, est - milieu - 4, 14, C(120, 124, 134), sol - 0.5)
 end
 
 ---------------------------------------------------------------- Les grandes salles : une fonction, une lumière et un parcours par architecture
@@ -2809,6 +2975,10 @@ local function signature(maison, o, X)
 				end
 			end
 		end
+	end
+	donjon.passages(maison, o, X.poser)
+	if maison.lieu == "chateau" and X.sculpte("voute") then
+		donjon.batir(maison, S, o)
 	end
 	local f = SIGNATURES[maison.plan or ""]
 	if f then
@@ -3449,4 +3619,4 @@ function SIGNATURES.hotel(S, maison, o, rng)
 	end
 end
 
-return { signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }
+return { donjon = donjon, signature = signature, survivants = survivants, rue = rue, garnir = garnir, pelage = pelage, place = place, meubles = meubles, manoir = manoir, annexes = annexes, PROJECTILES = PROJECTILES }

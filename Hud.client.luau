@@ -1048,6 +1048,122 @@ local function secourir()
 	task.wait(0.4)
 	gui:Destroy()
 end
+-- Les armes, vues par chacun : bref, terni, rien qui reste. canon, bout : deux points ; touche : le tronc du chasseur, s'il est touché ; duree : le temps qu'il titube.
+do
+	local Debris, M, V = game:GetService("Debris"), Enum.Material, Vector3.new
+	local function point(ou, duree)
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Transparency, p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = "Trait", V(0.2, 0.2, 0.2), 1, true, false, false, false, false
+		p.CFrame, p.Parent = ou, workspace
+		Debris:AddItem(p, duree)
+		return p
+	end
+	local function trait(a, b, epais, couleur, voile, duree)
+		local p = point(CFrame.lookAt((a + b) / 2, b), duree)
+		p.Size, p.Color, p.Material, p.Transparency = V(epais, epais, (b - a).Magnitude), couleur, M.Neon, voile
+		return p
+	end
+	local function lueur(p, couleur, force, portee, duree)
+		local l = Instance.new("PointLight")
+		l.Color, l.Brightness, l.Range, l.Parent = couleur, force, portee, p
+		Debris:AddItem(l, duree)
+	end
+	-- r : image, couleur, lumiere propre, taille (de, à), voile (de, à), vie (de, à), vitesse (de, à), angle, freine, pesant
+	local function nuee(p, r)
+		local e = Instance.new("ParticleEmitter")
+		e.Texture, e.Color, e.LightEmission, e.LightInfluence = r.image or "rbxasset://textures/particles/smoke_main.dds", ColorSequence.new(r.couleur), r.lumiere or 0, r.lumiere and 0 or 1
+		if r.image == "rbxassetid://" .. CONFIG.Effets.fumee then
+			e.FlipbookLayout, e.FlipbookMode = Enum.ParticleFlipbookLayout.Grid4x4, Enum.ParticleFlipbookMode.OneShot
+		end
+		e.Size = NumberSequence.new(r.taille[1], r.taille[2])
+		e.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, r.voile[1]), NumberSequenceKeypoint.new(0.5, (r.voile[1] + 1) / 2), NumberSequenceKeypoint.new(1, 1) })
+		e.Lifetime, e.Speed, e.SpreadAngle = NumberRange.new(r.vie[1], r.vie[2]), NumberRange.new(r.vitesse[1], r.vitesse[2]), Vector2.new(r.angle, r.angle)
+		e.EmissionDirection, e.Drag, e.Acceleration, e.Rate, e.Rotation, e.Parent = Enum.NormalId.Front, r.freine or 0, V(0, -(r.pesant or 0), 0), 0, NumberRange.new(0, 360), p
+		return e
+	end
+	local FUMEE, ETINCELLE = "rbxassetid://" .. CONFIG.Effets.fumee, "rbxasset://textures/particles/sparkles_main.dds"
+	local BLEU, OS_ = Color3.fromRGB(176, 194, 214), Color3.fromRGB(206, 202, 192)
+	local function entendre(id, p, volume, portee)
+		local s = Instance.new("Sound")
+		s.SoundId, s.Volume, s.RollOffMaxDistance, s.SoundGroup, s.Parent = "rbxassetid://" .. id, volume, portee, UI.effets, p
+		s:Play()
+	end
+	local function choc(bout, vers, couleur, combien) -- des éclats ternes et un peu de poussière, là où ça touche
+		local p = point(CFrame.lookAlong(bout, -vers), 1.2)
+		nuee(p, { couleur = Color3.fromRGB(96, 90, 82), taille = { 0.3, 1.5 }, voile = { 0.55, 1 }, vie = { 0.3, 0.7 }, vitesse = { 2, 5 }, angle = 50, freine = 3 }):Emit(math.ceil(combien / 2))
+		nuee(p, { image = ETINCELLE, couleur = couleur, lumiere = 0.5, taille = { 0.22, 0 }, voile = { 0.1, 1 }, vie = { 0.12, 0.3 }, vitesse = { 9, 20 }, angle = 42, pesant = 40 }):Emit(combien)
+		return p
+	end
+	function EFFETS.arme(nom, canon, bout, touche, _, duree)
+		local vers = (bout - canon).Magnitude > 0.1 and (bout - canon).Unit or V(0, 0, -1)
+		local p, peu = point(CFrame.lookAlong(canon, vers), 5), UI.details and 1 or 0.5
+		if nom == "Pistolet" then
+			local feu = trait(canon, canon + vers * 0.8, 0.26, Color3.fromRGB(255, 220, 168), 0.1, 0.06)
+			if UI.secousses then
+				lueur(feu, Color3.fromRGB(255, 196, 128), 4, 22, 0.06)
+			end
+			trait(canon + vers, bout, 0.03, Color3.fromRGB(206, 192, 168), 0.55, 0.05)
+			nuee(p, { image = FUMEE, couleur = Color3.fromRGB(70, 68, 66), taille = { 0.4, 1.7 }, voile = { 0.5, 1 }, vie = { 0.35, 0.7 }, vitesse = { 3, 7 }, angle = 14, freine = 4 }):Emit(math.ceil(5 * peu))
+			choc(bout, vers, Color3.fromRGB(226, 172, 112), math.ceil(12 * peu))
+			entendre(CONFIG.Effets.tir, p, 1.6, 400)
+		elseif nom == "Taser" then
+			entendre(CONFIG.Effets.arc, p, 1.1, 90)
+			local droite = p.CFrame.RightVector
+			task.spawn(function() -- deux fils qui sautent d'une image à l'autre
+				for _ = 1, 6 do
+					for s = -1, 1, 2 do
+						local avant = canon + droite * s * 0.1
+						for k = 1, 4 do
+							local ici = canon:Lerp(bout, k / 4) + (k < 4 and V(math.random() - 0.5, math.random() - 0.7, math.random() - 0.5) * 0.5 or droite * s * 0.2)
+							trait(avant, ici, 0.025, BLEU, 0.35, 0.045)
+							avant = ici
+						end
+					end
+					task.wait(0.06)
+				end
+			end)
+			if touche then -- tant qu'il est pris, de petits arcs courent sur lui : on voit que ça tient
+				task.spawn(function()
+					local fin = os.clock() + (duree or 2)
+					while os.clock() < fin and touche.Parent do
+						local a = touche.Position + V(math.random() * 2 - 1, math.random() * 4 - 1.5, math.random() * 2 - 1)
+						local b = a + V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 1.8
+						local milieu = a:Lerp(b, 0.5) + V(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * 0.7
+						trait(a, milieu, 0.035, BLEU, 0.25, 0.06)
+						trait(milieu, b, 0.025, BLEU, 0.4, 0.06)
+						nuee(point(CFrame.new(b), 0.5), { image = ETINCELLE, couleur = BLEU, lumiere = 0.6, taille = { 0.16, 0 }, voile = { 0.1, 1 }, vie = { 0.1, 0.25 }, vitesse = { 3, 9 }, angle = 180, pesant = 30 }):Emit(2)
+						task.wait(0.09 + math.random() * 0.12)
+					end
+				end)
+			end
+		elseif nom == "Extincteur" then
+			entendre(CONFIG.Effets.jet, p, 1.3, 120)
+			local jet = nuee(p, { image = FUMEE, couleur = Color3.fromRGB(196, 196, 190), taille = { 0.7, 6.5 }, voile = { 0.12, 1 }, vie = { 1, 2.2 }, vitesse = { 18, 30 }, angle = 13, freine = 3 })
+			jet.Rate = 60 * peu
+			task.delay(0.65, function()
+				jet.Enabled = false
+			end)
+		else -- la batte : un arc gris, le temps du coup
+			local cadre, a, b = CFrame.lookAlong(canon, vers), Instance.new("Attachment"), Instance.new("Attachment")
+			local fil = Instance.new("Trail")
+			a.Position, b.Position, a.Parent, b.Parent = V(0, 0, -1.1), V(0, 0, -3.1), p, p
+			fil.Attachment0, fil.Attachment1, fil.Color, fil.LightInfluence, fil.Lifetime = a, b, ColorSequence.new(OS_), 0.6, 0.14
+			fil.Transparency, fil.Parent = NumberSequence.new(0.72, 1), p
+			task.spawn(function()
+				local t0 = os.clock()
+				repeat
+					local u = math.min((os.clock() - t0) / 0.2, 1)
+					p.CFrame = cadre * CFrame.new(-0.5, 0.2, 0.8) * CFrame.Angles(math.rad(14 - 26 * u), math.rad(-68 + 136 * u), 0)
+					task.wait()
+				until u >= 1
+			end)
+			entendre(9120972321, p, 0.7, 60)
+			if touche then
+				entendre(9119559518, choc(bout, vers, Color3.fromRGB(150, 122, 92), math.ceil(8 * peu)), 1, 90)
+			end
+		end
+	end
+end
 effet.OnClientEvent:Connect(function(nom, ...)
 	if nom == "attrape" then
 		task.delay(0.4, function()

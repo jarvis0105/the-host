@@ -923,7 +923,7 @@ local function trouRaton(maison, base, normale)
 	end
 	centreTrou.Name = "TrouRaton"
 	local prompt = Instance.new("ProximityPrompt")
-	prompt.ObjectText, prompt.ActionText = "Trou dans le mur", "Se faufiler"
+	prompt.ObjectText, prompt.ActionText = "Passage", "Se faufiler"
 	prompt.MaxActivationDistance, prompt.RequiresLineOfSight = 6, false
 	prompt.Parent = centreTrou
 	brancher(prompt, function(joueur)
@@ -3304,6 +3304,12 @@ function surTrou(joueur, trou)
 	if not sortie then
 		return -- nombre impair de trous : celui-ci est bouché
 	end
+	DEHORS.donjon.battre(trou)
+	for _, t in manche.maison.trous do
+		if t[1] ~= trou and (t[1].Position - sortie.Position).Magnitude < 5 then
+			DEHORS.donjon.battre(t[1])
+		end
+	end
 	teleporter(joueur, sortie)
 	effetClient:FireClient(joueur, "faufile")
 	jouerSon("tiroir", trou.Position, 0.5)
@@ -4065,6 +4071,9 @@ Salon = require(script.Parent:WaitForChild("Salon"))({
 })
 
 Partie.plans = Salon -- le plan de chaque lieu
+Salon.apres(function() -- les armes sculptées, dès que leur lot est là
+	DEHORS.donjon.armer(Salon.sculpte, { MODELES, game:GetService("ReplicatedStorage"):FindFirstChild("PortraitsPasChezMoi") })
+end)
 local function surPersonnage(joueur, perso)
 	local humanoide = perso:WaitForChild("Humanoid")
 	humanoide.Died:Connect(function()

@@ -1460,10 +1460,13 @@ C.Onglets = { { "skins", "Skins" }, { "chapeaux", "Chapeaux" }, { "accessoires",
 C.Articles = {
 	{ id = "combi_mousse", onglet = "skins", nom = "Vert mousse", prix = 150, slot = "combinaison", couleur = rgb(80, 84, 68), tons = { "mousse", rgb(80, 84, 68), "Laine" }, effet = "Les bois, moins le cerf" },
 	{ id = "combi_bordeaux", onglet = "skins", nom = "Bordeaux", prix = 250, slot = "combinaison", couleur = rgb(78, 50, 50), tons = { "bordeaux", rgb(78, 50, 50), "Cuir" }, effet = "Les taches ne se voient pas dessus" },
-	{ id = "combi_nuit", onglet = "skins", nom = "Bleu nuit", prix = 450, slot = "combinaison", couleur = rgb(60, 68, 82), tons = { "nuit", rgb(60, 68, 82), "Long" }, effet = "Des bandes ternies, pour qu'on retrouve ton corps" },
+	{ id = "combi_nuit", onglet = "skins", nom = "Bleu nuit", prix = 450, slot = "combinaison", couleur = rgb(60, 68, 82), tons = { "nuit", rgb(60, 68, 82), "Long" }, effet = "On ne te voit pas venir. Lui, si." },
 	{ id = "combi_ocre", onglet = "skins", nom = "Ocre", prix = 450, slot = "combinaison", couleur = rgb(130, 112, 80), tons = { "ocre", rgb(130, 112, 80), "Long" }, effet = "Un ciré de pêcheur, sans la mer" },
 	{ id = "combi_os", onglet = "skins", nom = "Blanc sale", prix = 600, slot = "combinaison", couleur = rgb(156, 151, 139), tons = { "os", rgb(156, 151, 139), "Laine" }, effet = "Il a été blanc, un jour" },
 	{ id = "combi_cuir", onglet = "skins", nom = "Cuir sombre", prix = 800, slot = "combinaison", couleur = rgb(70, 55, 46), tons = { "cuir", rgb(70, 55, 46), "Cuir" }, effet = "Du vrai cuir, tanné par quelqu'un d'autre" },
+	{ id = "combi_feu", onglet = "skins", nom = "Pompier", prix = 900, slot = "combinaison", couleur = rgb(64, 35, 35), tons = { "feu", rgb(64, 35, 35), "Long", "Pompier" }, effet = "Il est entré éteindre la cheminée" },
+	{ id = "combi_peste", onglet = "skins", nom = "Docteur de la peste", prix = 1200, slot = "combinaison", couleur = rgb(40, 37, 36), tons = { "peste", rgb(40, 37, 36), "Cuir", "Peste" }, effet = "Il ne soigne plus personne" },
+	{ id = "combi_rodeur", onglet = "skins", nom = "Rôdeur de minuit", prix = 1500, slot = "combinaison", couleur = rgb(42, 45, 52), tons = { "rodeur", rgb(42, 45, 52), "Cuir", "Rodeur" }, effet = "Une cape, une bouche, et rien d'autre" },
 	{ id = "combi_sarcelle", onglet = "skins", nom = "Sarcelle", groupe = true, slot = "combinaison", couleur = rgb(72, 84, 83), tons = { "sarcelle", rgb(72, 84, 83), "Cuir" }, effet = "Pour les membres du groupe", reserve = true },
 	{ id = "pelage_nuit", onglet = "skins", nom = "Raton minuit", prix = 100, slot = "pelage", couleur = rgb(40, 40, 78), costume = minuit, clair = 0.3, ventre = rgb(150, 158, 204), nuit = rgb(18, 18, 34), effet = "Une mèche d'argent et le col relevé" },
 	{ id = "pelage_miel", onglet = "skins", nom = "Raton miel", prix = 100, slot = "pelage", couleur = rgb(204, 142, 62), costume = miel, clair = 0.3, ventre = rgb(255, 226, 150), nuit = rgb(82, 46, 20), effet = "L'abeille est comprise dans le prix" },
@@ -1694,8 +1697,22 @@ end
 -- La combinaison du survivant : le même corps pour tous, une matière par skin (couleur, relief, brillance ; modeles/monstres/pbr_*.glb), et une paire de poignets.
 -- { matière, couleur, poignets (Laine, Cuir ou Long) } ; la couleur sert seule tant que la matière n'est pas chargée.
 C.COMBINAISONS = { Brain = { "noir", rgb(54, 57, 64), "Laine" }, Carry = { "brun", rgb(106, 93, 75), "Long" }, Sneak = { "cendre", rgb(104, 106, 108), "Laine" }, Chaos = { "sarcelle", rgb(72, 84, 83), "Cuir" } }
-local CUIRS = { Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Peau = rgb(178, 134, 106), Visage = rgb(52, 30, 28) }
+local CUIRS = { Masque = rgb(40, 40, 42), Casque = rgb(47, 42, 42), Bec = rgb(66, 55, 45), Chapeau = rgb(34, 32, 32), Cagoule = rgb(36, 38, 43), Cape = rgb(30, 32, 37), Gant = rgb(54, 52, 50), Botte = rgb(70, 54, 42), Laine = rgb(66, 58, 50), Cuir = rgb(70, 52, 42), Long = rgb(54, 52, 50), Torche = rgb(52, 52, 54), Pochette = rgb(72, 56, 42), Peau = rgb(178, 134, 106), Visage = rgb(52, 30, 28) }
+-- Ce que chaque tenue montre, en plus du corps commun (mêmes listes : TETES, survivant.py). Quatrième mot des « tons » ; sans lui, la capuche et le harnais.
+C.TENUES = { Capuche = "Capuchon Masque Harnache Pochette", Pompier = "Casque Masque Vareuse Basque Pochette", Peste = "Bec Chapeau Manteau Pans Pan", Rodeur = "Cagoule Cape Plastron Pochette" }
+local COUPES = {}
+for tenue, liste in C.TENUES do
+	local l = {}
+	for _, nom in string.split(liste, " ") do
+		COUPES[nom], l[nom] = true, true
+	end
+	C.TENUES[tenue] = l
+end
+function C.coupe(nom)
+	return COUPES[nom]
+end
 function C.combiner(corps, t)
+	local tenue = C.TENUES[t[4] or "Capuche"]
 	local matieres = game:GetService("ReplicatedStorage"):FindFirstChild("Matieres")
 	local source = matieres and matieres:FindFirstChild(t[1])
 	local peau = source and source:FindFirstChildOfClass("SurfaceAppearance")
@@ -1714,8 +1731,10 @@ function C.combiner(corps, t)
 				end
 			end
 			local montre = nil
-			if zone == "Torche" then -- la lampe est sur la poitrine, éteinte ; la sacoche se voit : de loin, c'est elle et le harnais qui disent « un vivant »
+			if zone == "Torche" then
 				montre = false
+			elseif COUPES[zone] then
+				montre = tenue[zone] == true
 			end
 			if zone == "Laine" or zone == "Long" or zone == "Cuir" then
 				montre = zone == t[3]

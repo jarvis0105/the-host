@@ -43,6 +43,7 @@ jobs:
             [ "$n" = chateau ] && { fichier=modeles/chateau/chateau.glb; dit="Habillage du chateau"; }
             [ "$n" = facades ] && { fichier=modeles/facades/facades.glb; dit="Facades des lieux"; }
             [ "$n" = signature ] && { fichier=modeles/signature/signature.glb; dit="Mobilier des grandes salles"; }
+            [ "$n" = donjon ] && { fichier=modeles/donjon/donjon.glb; dit="Passages, donjon et objets"; }
             [ "$n" = trouvailles ] && { fichier=modeles/trouvailles/trouvailles.glb; dit="Objets a ramasser"; }
             [ "$n" = manoir ] && { fichier=modeles/manoir/manoir.glb; dit="Habillage du manoir"; }
             [ "$n" = cadres ] && { fichier=modeles/cadres/cadres.glb; dit="Cadres des tableaux"; }
