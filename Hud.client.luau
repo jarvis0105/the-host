@@ -97,80 +97,31 @@ end
 -- En haut au milieu : le temps, et un point par survivant. En bas au milieu : le souffle, une ligne. En haut à droite : la poche.
 local haut = groupe(commun, UDim2.fromOffset(300, 112), UDim2.new(0.5, 0, 0, MARGE - 18), Vector2.new(0.5, 0))
 local tempsBande, temps = bande(haut, "03:00", 50, UDim2.new(0.5, 0, 0, 0), Vector2.new(0.5, 0))
--- Le temps, en gros pixels de borne d'arcade : blanc, cerné de noir, l'ombre portée noire, jamais rouge (demandes du créateur). Dessiné, donc aucune police ni image à charger.
--- L'étiquette reste dessous, invisible : elle porte l'heure et la couleur.
-temps.TextTransparency, temps.UIStroke.Transparency = 1, 1
+-- Le temps : de gros chiffres blancs cernés de noir, sans plaque, jamais rouges (demandes du créateur ; version 133, à la place des pixels d'arcade).
+temps.TextSize, temps.UIStroke.Thickness, temps.UIStroke.Color, temps.UIStroke.Transparency = 60, 4.5, Color3.new(), 0
+temps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
 do
-	local L, HT = 6, 6 -- un pixel
-	local CHIFFRES = { -- sept rangées de six ; par rangée, les pixels allumés
-		["0"] = { ".####.", "##..##", "##..##", "##..##", "##..##", "##..##", ".####." }, ["1"] = { "..##..", ".###..", "..##..", "..##..", "..##..", "..##..", "######" },
-		["2"] = { ".####.", "##..##", "....##", "..###.", ".##...", "##....", "######" }, ["3"] = { ".####.", "##..##", "....##", "..###.", "....##", "##..##", ".####." },
-		["4"] = { "...##.", "..###.", ".####.", "##.##.", "######", "...##.", "...##." }, ["5"] = { "######", "##....", "#####.", "....##", "....##", "##..##", ".####." },
-		["6"] = { ".####.", "##....", "##....", "#####.", "##..##", "##..##", ".####." }, ["7"] = { "######", "....##", "...##.", "..##..", ".##...", ".##...", ".##..." },
-		["8"] = { ".####.", "##..##", "##..##", ".####.", "##..##", "##..##", ".####." }, ["9"] = { ".####.", "##..##", "##..##", ".#####", "....##", "....##", ".####." },
-	}
-	local ecranTemps = cadre(haut, { Name = "Reveil", AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 10), Size = UDim2.fromOffset(190, 7 * HT), BackgroundTransparency = 1 })
-	local function rang(parent) -- une suite de pixels, et son noir dessous
-		local noir = cadre(parent, { BackgroundColor3 = Color3.new(), ZIndex = 1, Visible = false })
-		local blanc = cadre(parent, { BackgroundColor3 = Color3.new(1, 1, 1), ZIndex = 2, Visible = false })
-		UI.degrade(blanc, Color3.new(1, 1, 1), Color3.fromRGB(196, 196, 200)) -- les lignes d'un vieil écran
-		return { noir, blanc }
-	end
-	local function etaler(r, x, y, n)
-		r[1].Visible, r[2].Visible = n > 0, n > 0
-		if n > 0 then
-			r[2].Position, r[2].Size = UDim2.fromOffset(x * L, y * HT), UDim2.fromOffset(n * L, HT)
-			r[1].Position, r[1].Size = UDim2.fromOffset(x * L - 3, y * HT - 3), UDim2.fromOffset(n * L + 9, HT + 9) -- le contour, et l'ombre en bas à droite
+	local perdu, vrai, ecrit = 0, temps.Text, nil
+	temps:GetPropertyChangedSignal("Text"):Connect(function()
+		if temps.Text ~= ecrit then
+			vrai = temps.Text
 		end
-	end
-	local cases, points = {}, {}
-	for k, x in { 0, 44, 110, 154 } do
-		local c = cadre(ecranTemps, { Position = UDim2.fromOffset(x, 0), Size = UDim2.fromOffset(6 * L, 7 * HT), BackgroundTransparency = 1 })
-		cases[k] = { vu = nil }
-		for y = 1, 7 do
-			cases[k][y] = { rang(c), rang(c) }
-		end
-	end
-	for k, y in { 1, 4 } do
-		points[k] = { rang(ecranTemps), rang(ecranTemps) }
-		for n = 1, 2 do
-			etaler(points[k][n], 0, y + n - 1, 2)
-			for _, r in points[k][n] do
-				r.Position += UDim2.fromOffset(89, 0)
-			end
-		end
-	end
-	local function ecrire(case, c)
-		if case.vu == c then
-			return
-		end
-		case.vu = c
-		for y, ligne in CHIFFRES[c] do
-			local n, depart = 0, 1
-			for _ = 1, 2 do
-				local a, b = ligne:find("#+", depart)
-				n += 1
-				etaler(case[y][n], (a or 1) - 1, y - 1, a and b - a + 1 or 0)
-				depart = (b or #ligne) + 1
-			end
-		end
-	end
-	local perdu = 0
+	end)
 	function H.reveil(folie) -- `folie` : combien de temps il déraille (une surprise commence)
 		perdu = math.max(perdu, os.clock() + (folie or 0))
-		local presse, seconde, k = temps.TextColor3 ~= BLANC, tonumber(temps.Text:sub(-1)) or 0, 0
-		for c in temps.Text:gmatch("%d") do
-			k += 1
-			if cases[k] then
-				ecrire(cases[k], os.clock() < perdu and UI.secousses and tostring(math.random(0, 9)) or c)
-			end
+		local presse = temps.TextColor3 ~= BLANC -- la couleur dit l'urgence au reste du HUD ; à l'écran, il reste blanc
+		local texte_ = os.clock() < perdu and UI.secousses and vrai:gsub("%d", function()
+			return tostring(math.random(0, 9))
+		end) or vrai
+		if temps.Text ~= texte_ then
+			ecrit = texte_
+			temps.Text = texte_
 		end
-		for _, p in points do -- à la fin, les deux points battent
-			for _, r in p do
-				r[1].Visible, r[2].Visible = not presse or seconde % 2 == 0, not presse or seconde % 2 == 0
-			end
-		end
+		H.chiffres.Text, H.chiffres.TextSize = texte_, presse and 60 + 5 * math.max(1 - os.clock() % 1 * 4, 0) or 60 -- à la fin, il bat à chaque seconde
 	end
+	H.chiffres = temps:Clone()
+	H.chiffres.Name, H.chiffres.TextColor3, H.chiffres.Parent = "Chiffres", BLANC, temps.Parent
+	temps.TextTransparency, temps.UIStroke.Transparency = 1, 1 -- l'étiquette d'origine reste dessous : elle porte l'heure et la couleur
 	task.spawn(function()
 		while task.wait(0.08) do
 			if joueur:GetAttribute("EnPartie") then
@@ -1143,6 +1094,11 @@ do
 			task.delay(0.65, function()
 				jet.Enabled = false
 			end)
+		elseif nom == "Poing" then
+			entendre(9120972321, p, 0.45, 40)
+			if touche then
+				entendre(9119559518, choc(bout, vers, Color3.fromRGB(150, 122, 92), math.ceil(5 * peu)), 0.8, 70)
+			end
 		else -- la batte : un arc gris, le temps du coup
 			local cadre, a, b = CFrame.lookAlong(canon, vers), Instance.new("Attachment"), Instance.new("Attachment")
 			local fil = Instance.new("Trail")
@@ -1164,6 +1120,70 @@ do
 		end
 	end
 end
+-- Quelqu'un est assommé, voleur ou chasseur : des étoiles autour de sa tête. Soi-même : elles tournent devant les yeux, et la vue bascule.
+function EFFETS.ko(perso, duree)
+	if not (perso and perso.Parent) then
+		return
+	end
+	local camera, moi = workspace.CurrentCamera, perso == joueur.Character
+	local double = perso:FindFirstChild("Deguisement")
+	double = double and double:FindFirstChild("Corps")
+	local tete = double and double:FindFirstChild("Head") or perso:FindFirstChild("HumanoidRootPart")
+	if not tete then
+		return
+	end
+	UI.etoiles(function()
+		if moi and joueur:GetAttribute("EnPartie") and joueur:GetAttribute("Statut") ~= "mort" then
+			return (camera.CFrame * CFrame.new(0, 0.62, -2.6)).Position
+		end
+		return tete.Parent and tete.Position + Vector3.new(0, tete.Size.Y * 0.75, 0) or nil
+	end, duree, moi and 0.55 or math.clamp(tete.Size.Y, 0.9, 1.7))
+	if moi and UI.secousses then -- il voit le plafond un instant, puis revient
+		local t0 = os.clock()
+		RunService:BindToRenderStep("Assomme", Enum.RenderPriority.Camera.Value + 3, function()
+			local t = os.clock() - t0
+			if t > duree or camera.CameraType ~= Enum.CameraType.Custom then
+				RunService:UnbindFromRenderStep("Assomme")
+				return
+			end
+			local k = math.min(t / 0.3, (duree - t) / 0.5, 1)
+			k = k * k * (3 - 2 * k)
+			camera.CFrame = camera.CFrame * CFrame.new(0, -1.7 * k, 0) * CFrame.Angles(math.rad(26 * k), 0, math.rad(17 * k + math.sin(t * 4) * 3 * k))
+		end)
+	end
+end
+-- Ce qu'un voleur tient se voit dans sa main droite, chez tous les autres.
+task.spawn(function()
+	local tenus = {}
+	while task.wait(0.15) do
+		for j, m in tenus do
+			if not (j.Parent and m[1].Parent and j:GetAttribute("Projectile") == m[2]) then
+				m[1]:Destroy()
+				tenus[j] = nil
+			end
+		end
+		for _, j in Players:GetPlayers() do
+			local nom = j ~= joueur and j:GetAttribute("EnPartie") and not j:GetAttribute("Cache") and j:GetAttribute("Projectile")
+			local double = nom and not tenus[j] and j.Character and j.Character:FindFirstChild("Deguisement")
+			double = double and double:FindFirstChild("Corps")
+			local main, modele = double and double:FindFirstChild("RightHand"), nom and ReplicatedStorage:FindFirstChild("PortraitsPasChezMoi")
+			modele = main and modele and modele:FindFirstChild(nom)
+			if modele then
+				local m = modele:Clone()
+				m:PivotTo(main.CFrame * CFrame.new(0, -0.3, -0.15) * CFrame.Angles(math.rad(-90), 0, 0))
+				for _, p in m:GetDescendants() do
+					if p:IsA("BasePart") then
+						local w = Instance.new("WeldConstraint")
+						p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.Massless = false, false, false, false, true
+						w.Part0, w.Part1, w.Parent = main, p, p
+					end
+				end
+				m.Name, m.Parent = "EnMain", double
+				tenus[j] = { m, nom }
+			end
+		end
+	end
+end)
 effet.OnClientEvent:Connect(function(nom, ...)
 	if nom == "attrape" then
 		task.delay(0.4, function()

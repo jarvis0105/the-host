@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "132", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "133", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -184,8 +184,11 @@ local CONFIG = {
 		Pistolet = { duree = 2.6, repit = 5, portee = 95, large = 1.6, bruit = 200 }, -- une seule balle, et toute la maison l'entend
 		Taser = { duree = 3.6, repit = 5, portee = 24, large = 2, bruit = 20 }, -- de près, sans bruit, et plus longtemps
 		Extincteur = { duree = 2.2, repit = 5, portee = 17, large = 5, bruit = 40 }, -- un nuage : il touche presque à coup sûr, et cache la fuite
-		Batte = { duree = 1.9, repit = 5, portee = 9, large = 3.5, bruit = 34 }, -- elle ne casse que si elle touche
+		Batte = { duree = 2.4, repit = 5, portee = 9, large = 3.5, bruit = 34, ami = true }, -- elle ne casse que si elle touche
+		Poing = { duree = 1.5, repit = 6, portee = 7, large = 2.6, bruit = 16, ami = true }, -- les mains vides
 	},
+	-- Assommer : `ami`, l'arme touche aussi les copains. copain : combien de temps il reste au sol, puis combien de temps on ne peut plus l'assommer. Le chasseur : `souffle` que coûte un poing qui le touche, `encore` secondes avant le suivant, toute l'équipe comprise.
+	KO = { copain = 1.8, repit = 10, recharge = 0.7, souffle = 30, encore = 22 },
 	Armes = { manoir = { "Pistolet", "Batte" }, chateau = { "Batte", "Batte" }, backrooms = { "Taser", "Extincteur" } }, -- chacune où elle a sa place : ni pistolet ni extincteur dans un donjon
 	TeteAvatar = false, -- true : la tête de l'avatar Roblox au lieu de la capuche et du masque
 	Vue = { intrus = { 72, 70, 75 }, proprio = { 82, 80, 85 }, haut = 2.6 }, -- champ de vision : normal, le moins, le plus ; de combien le chasseur regarde de plus haut
@@ -546,8 +549,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
-	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 74679787126727, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
-	tenue_voyou = 96047067757032, tenue_operateur = 94543841076217, tenue_feu = 91669652977948, tenue_peste = 130064719724420, tenue_rodeur = 106016438282660, pbr_feu_bleu = 75793608256730, pbr_rouille = 0, pbr_noir = 129631058141416, pbr_mousse = 82694385136316, pbr_bordeaux = 75733810269331, pbr_nuit = 91704846329343, pbr_ocre = 81440771286008, pbr_os = 109216626200962, pbr_cuir = 96554920419228, pbr_cendre = 130839644442812, pbr_sarcelle = 74763192667694, pbr_brun = 100429257661194,
+	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 135536995188494, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
+	tenue_voyou = 97247371064315, tenue_operateur = 96879091589103, tenue_feu = 105814290630824, tenue_peste = 100534961824986, tenue_rodeur = 88993918918367, pbr_feu_bleu = 93324670600920, pbr_rouille = 81467026357674, pbr_noir = 112724050558527, pbr_mousse = 105053103538069, pbr_bordeaux = 140222224830341, pbr_nuit = 80357210002420, pbr_ocre = 84591267515407, pbr_os = 130727833909386, pbr_cuir = 92378233979299, pbr_cendre = 96245510279325, pbr_sarcelle = 71856862807908, pbr_brun = 88795003028496,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -1519,6 +1522,7 @@ Survie  •  {n} / {n}|Survival  •  {n} / {n}
 Récompenses  •  {n} / {n}|Rewards  •  {n} / {n}
 Une maison, un chasseur, et toute la nuit devant toi. Le tour du hall prend une minute.|One house, one hunter, and the whole night ahead. The hall tour takes one minute.
 Commencer|Start
+Vote pour la carte|Vote for the map
 Vote pour un lieu|Vote for a place
 Clique sur une photo. À la fin du compte à rebours, la partie part toute seule.|Click a photo. When the countdown ends, the round starts by itself.
 Ouvre les tâches|Open the quests

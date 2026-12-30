@@ -2046,33 +2046,76 @@ return function(o)
 		return l
 	end
 	-- Un coup, au centre de l'écran. `vers` : le regard. Le serveur seul dit si le chasseur est touché : portée, écart au viseur, aucun mur.
+	local function lacher(joueur, nom) -- l'arme a servi : elle reste en main le temps du geste
+		task.delay(0.4, function()
+			if joueur:GetAttribute("Projectile") == nom then
+				joueur:SetAttribute("Projectile", nil)
+			end
+		end)
+	end
+	-- Un copain prend un coup : au sol, des étoiles, puis debout, et tranquille un moment. Il ne perd ni vie ni butin.
+	function P.assommer(joueur, vers)
+		local e, t, K = etat[joueur], os.clock(), CONFIG.KO
+		local h = racine(joueur)
+		if not h or t < (e.koRepit or 0) or t < (e.invulnerable or 0) then
+			return false
+		end
+		e.koRepit, e.entrave, e.v = t + K.copain + K.repit, t + K.copain, nil
+		joueur:SetAttribute("KO", workspace:GetServerTimeNow() + K.copain)
+		P.pose(joueur, "ko" .. math.floor(K.copain * 10 + 0.5))
+		o.effetClient:FireAllClients("ko", joueur.Character, K.copain)
+		return true
+	end
 	function P.degainer(joueur, h, vers, nom)
 		local m, r, e = o.manche(), CONFIG.Arme[nom], etat[joueur]
 		if os.clock() < (e.arme or 0) then
 			return
 		end
-		e.arme = os.clock() + 0.9
+		e.arme = os.clock() + (nom == "Poing" and CONFIG.KO.recharge or 0.9)
 		local oeil, cible = h.Position + V(0, 1.6, 0), m.proprio and racine(m.proprio)
 		local filtre = CONFIG.rayon()
 		filtre.RespectCanCollide = true
 		filtre.FilterDescendantsInstances = { joueur.Character, cible and cible.Parent }
 		local mur = workspace:Raycast(oeil, vers * r.portee, filtre)
-		local bout, touche = mur and mur.Position or oeil + vers * r.portee, false
-		if cible then
-			local d = cible.Position + V(0, 1, 0) - oeil
+		local bout, touche, copain, pres = mur and mur.Position or oeil + vers * r.portee, false, nil, r.portee
+		local function essayer(h2, haut) -- vrai s'il est devant, à portée, sans mur, et plus près que le précédent
+			local d = h2.Position + V(0, haut, 0) - oeil
 			local loin = d:Dot(vers)
 			local ecart = d - vers * loin
-			ecart = V(ecart.X, math.max(math.abs(ecart.Y) - 2.5, 0), ecart.Z).Magnitude -- il est grand : viser la jambe ou le cou, c'est pareil
-			touche = loin > -1 and loin < r.portee and ecart < r.large and not workspace:Raycast(oeil, d, filtre) and os.clock() > m.reveil
-			bout = touche and cible.Position + V(0, 1.5, 0) or bout
+			ecart = V(ecart.X, math.max(math.abs(ecart.Y) - 2.5, 0), ecart.Z).Magnitude -- viser la jambe ou le cou, c'est pareil
+			if loin > -1 and loin < pres and ecart < r.large and not workspace:Raycast(oeil, d, filtre) then
+				pres, bout = loin, h2.Position + V(0, 1.5, 0)
+				return true
+			end
+			return false
+		end
+		touche = cible ~= nil and os.clock() > m.reveil and essayer(cible, 1)
+		for j, s in r.ami and m.intrus or {} do
+			local hj = j ~= joueur and s == "actif" and not etat[j].cache and racine(j)
+			if hj and essayer(hj, 0) then
+				copain, touche = j, false
+			end
+		end
+		if copain then
+			o.effetClient:FireAllClients("arme", nom, (CFrame.lookAlong(oeil, vers) * CFrame.new(0.55, -0.45, -1.8)).Position, bout, racine(copain), joueur, 0.3)
+			P.assommer(copain, vers)
+			o.bruit(joueur, r.bruit)
+			if nom ~= "Poing" then
+				lacher(joueur, nom)
+			end
+			return
+		elseif nom == "Poing" and touche then -- à mains nues, on ne le fait tomber qu'une fois de temps en temps : sinon, plus de chasseur
+			touche = os.clock() > (m.poingA or 0) and os.clock() > m.repit and e.endurance >= CONFIG.KO.souffle
+			if touche then
+				m.poingA, e.endurance = os.clock() + CONFIG.KO.encore, e.endurance - CONFIG.KO.souffle
+			end
 		end
 		o.effetClient:FireAllClients("arme", nom, (CFrame.lookAlong(oeil, vers) * CFrame.new(0.55, -0.45, -1.8)).Position, bout, touche and cible or nil, joueur, r.duree) -- lueurs, fumée et bruits : chez chacun (Hud)
-		if nom ~= "Batte" or touche then
-			joueur:SetAttribute("Projectile", nil)
+		if nom ~= "Poing" and (nom ~= "Batte" or touche) then
+			lacher(joueur, nom)
 		end
 		if touche then
 			o.sonner(m.proprio, cible, r)
-			P.pose(m.proprio, CONFIG.Lieux[P.lieu] and CONFIG.Lieux[P.lieu].chasseur == "creature" and "effroi" or "touche")
 			o.gagner(joueur, CONFIG.Gains.Objet, "lancer")
 			o.effetClient:FireClient(joueur, "frappe", true)
 		else
@@ -3028,7 +3071,7 @@ return function(o)
 	function P.plonger(joueur)
 		local m, e, t, D = o.manche(), etat[joueur], os.clock(), CONFIG.Plongeon
 		local dedans = m ~= nil and m.intrus[joueur] == "actif" and not m.finie
-		if t < (e.plongeA or 0) or dedans and (e.cache or e.endurance < D.mini) or not dedans and joueur:GetAttribute("EnPartie") then
+		if t < (e.plongeA or 0) or dedans and t < (e.entrave or 0) or dedans and (e.cache or e.endurance < D.mini) or not dedans and joueur:GetAttribute("EnPartie") then
 			return
 		end
 		e.plongeA = t + D.repit - 0.3 -- le réseau

@@ -243,6 +243,28 @@ local function modele(nom, gauche)
 		end
 	end
 end
+-- L'arme à l'écran pendant qu'elle sert : `k` va de 0 (le clic) à 1 (elle revient au repos).
+function EFFETS.elan(nom, k)
+	if k >= 1 then
+		return CFrame.identity
+	end
+	local function de(a, b)
+		local x = math.clamp((k - a) / (b - a), 0, 1)
+		return x * x * (3 - 2 * x)
+	end
+	local fin = 1 - de(0.6, 1)
+	if nom == "Batte" then -- elle recule sur l'épaule, puis traverse tout l'écran
+		local a, f = de(0, 0.18) * (1 - de(0.18, 0.42)), de(0.18, 0.42) * fin
+		return CFrame.new(0.5 * a - 2.3 * f, 0.7 * a + 0.35 * f, 0.4 * a - 0.7 * f) * CFrame.Angles(math.rad(28 * a - 62 * f), math.rad(-34 * a + 30 * f), math.rad(-30 * a + 66 * f))
+	elseif nom == "Pistolet" then -- il saute dans la main, et retombe
+		local f = de(0, 0.07) * (1 - de(0.1, 0.55))
+		return CFrame.new(-0.35 * fin, 0.35 * fin + 0.18 * f, 0.5 * f) * CFrame.Angles(math.rad(30 * f), math.rad(6 * fin), 0)
+	elseif nom == "Taser" or nom == "Extincteur" then -- tendu, et secoué tant que ça crache
+		local f, n = de(0, 0.1) * fin, os.clock() * 40
+		return CFrame.new(-0.4 * f + math.noise(n, 1) * 0.07 * f, 0.3 * f + math.noise(n, 2) * 0.07 * f, -0.5 * f) * CFrame.Angles(math.rad(-4 * f), math.rad(8 * f), math.rad(math.noise(n, 3) * 5 * f))
+	end
+	return CFrame.new(-0.4 * math.sin(k * math.pi), 0.6 * math.sin(k * math.pi), -0.9 * math.sin(k * math.pi))
+end
 -- Un chasseur voit ses deux vraies mains, avant-bras compris, tendues devant lui. EFFETS.griffer(place gauche, place droite) les pose ; rien : cachées.
 function MAINS.ganter(double)
 	for _, l in EFFETS.griffes or {} do
@@ -936,7 +958,7 @@ local function image(dt)
 	local cache = joueur:GetAttribute("Cache") == true
 	local jet = r == "intrus" and dedans and not cache and joueur:GetAttribute("Projectile") or nil
 	for nom, poser in lances do
-		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
+		poser(nom == jet and tenue * CFrame.new(1.3, -1.25 + math.sin(temps) * 0.06, -2.3) * EFFETS.elan(nom, coup) * CFrame.Angles(math.rad(8), math.rad(-12), 0) or nil)
 	end
 	local court = r == "intrus" and dedans and v > 10
 	-- Ses mains, toujours en bas de l'image ; elles montent quand il court, ou qu'il a peur.
@@ -945,8 +967,15 @@ local function image(dt)
 	local marche = math.min(v / 16, 1) * 0.1
 	coup = math.min(coup + dt / (r == "proprio" and CONFIG.ElanFrappe + 0.29 or 0.45), 1)
 	local frappe = math.sin(math.min(coup * 1.6, 1) * math.pi)
-	poingGauche(effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.25, -1.3 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil)
-	poingDroit(effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.25, -1.3 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil)
+	local gauche = effroi > 0.35 and not court and not cache and tenue * CFrame.new(-0.62, -1.06, -1.8) * CFrame.Angles(math.rad(36), math.rad(-38), 0) or court and tenue * CFrame.new(-1.15, -1.15 + b * 0.3, -1.9 - b * 0.55) * CFrame.Angles(math.rad(b * 18), math.rad(-12), 0) or calme and tenue * CFrame.new(-1.25, -1.3 + b * marche, -2.1 - b * marche) * CFrame.Angles(math.rad(16), math.rad(-16), 0) or nil
+	local droite = effroi > 0.35 and not court and not cache and not jet and tenue * CFrame.new(0.62, -1.02, -1.75) * CFrame.Angles(math.rad(38), math.rad(38), 0) or court and not jet and tenue * CFrame.new(1.15, -1.15 - b * 0.3, -1.9 + b * 0.55) * CFrame.Angles(math.rad(-b * 18), math.rad(12), 0) or calme and not jet and tenue * CFrame.new(1.25, -1.3 - b * marche, -2.1 + b * marche) * CFrame.Angles(math.rad(16), math.rad(16), 0) or nil
+	if r == "intrus" and coup < 1 and not jet then -- les mains vides : le poing part au milieu de l'écran et revient, l'un après l'autre
+		local s, k = (EFFETS.nieme or 0) % 2 == 0 and 1 or -1, coup < 0.18 and -0.35 * coup / 0.18 or coup < 0.36 and -0.35 + (coup - 0.18) / 0.18 * 1.35 or (1 - (coup - 0.36) / 0.64) ^ 2
+		local poing = tenue * CFrame.new(s * (1.2 - 1.05 * math.max(k, 0)), -1.25 + 0.85 * math.max(k, 0), -2 - 1.9 * k) * CFrame.Angles(math.rad(12), math.rad(s * 14), math.rad(s * -24 * math.max(k, 0)))
+		if s > 0 then droite = droite and poing else gauche = gauche and poing end
+	end
+	poingGauche(gauche)
+	poingDroit(droite)
 	if r == "proprio" then -- la hache recule, s'abat au moment où le serveur compte le coup, puis remonte
 		local e = CONFIG.ElanFrappe
 		local t = coup * (e + 0.29)
@@ -1150,8 +1179,38 @@ end
 for nom, d in CONFIG.Poses do
 	POSES[nom] = d
 end
-local function coupDeBras(t) -- le raton lance ; les chasseurs : UI.coup
-	local a = t < 0.1 and t / 0.1 or t < 0.18 and 1 - (t - 0.1) / 0.08 * 1.6 or -0.6 * (1 - (t - 0.18) / 0.27)
+-- Le voleur frappe : un geste par arme ; tout ce qui se lance garde le même. Rend les angles ; t : secondes depuis le coup.
+local function coupDeBras(t, nom, n)
+	local function de(a, b)
+		local k = math.clamp((t - a) / (b - a), 0, 1)
+		return k * k * (3 - 2 * k)
+	end
+	if nom == "Poing" then -- droite, gauche : le buste se visse derrière le bras
+		local s, arme, f = n % 2 == 0 and 1 or -1, de(0, 0.07), de(0.07, 0.15)
+		local retour = 1 - de(0.24, 0.44)
+		local a, k = arme * (1 - f), f * retour
+		local fort, garde = s > 0 and "Right" or "Left", s > 0 and "Left" or "Right"
+		return {
+			Waist = A(-10 * k, s * (-26 * a + 40 * k), 0), Neck = A(6 * k, s * (18 * a - 30 * k), 0),
+			[fort .. "Shoulder"] = A(34 * a + 92 * k, 0, s * (10 * a - 14 * k)), [fort .. "Elbow"] = A(112 * a + 6 * k), [garde .. "Shoulder"] = A(48 * retour, 0, s * 10), [garde .. "Elbow"] = A(116 * retour),
+		}
+	elseif nom == "Batte" then -- à deux mains, de l'épaule droite au genou gauche
+		local arme, f, retour = de(0, 0.09), de(0.09, 0.2), 1 - de(0.34, 0.55)
+		local a, k = arme * (1 - f), f * retour
+		return {
+			Waist = A(6 * a - 22 * k, -46 * a + 52 * k, 0), Neck = A(0, 34 * a - 38 * k, 0),
+			RightShoulder = A(128 * a + 62 * k, 0, 34 * a - 44 * k), RightElbow = A(86 * a + 14 * k), LeftShoulder = A(112 * a + 58 * k, 0, 46 * a + 6 * k), LeftElbow = A(74 * a + 26 * k),
+		}
+	elseif nom == "Pistolet" or nom == "Taser" then -- bras tendus ; le recul remonte dans les épaules, la décharge les fait trembler
+		local tient, recul = de(0, 0.05) * (1 - de(0.36, 0.55)), nom == "Pistolet" and de(0, 0.04) * (1 - de(0.06, 0.26)) or 0
+		local secoue = nom == "Taser" and math.sin(t * 95) * 2.2 * tient or 0
+		return { Waist = A(8 * recul, -10 * tient, secoue), Neck = A(0, 10 * tient, 0), RightShoulder = A((88 + 26 * recul) * tient + secoue, 0, -8 * tient), RightElbow = A(8 * tient + 34 * recul), LeftShoulder = A((84 + 20 * recul) * tient, 0, 26 * tient), LeftElbow = A(24 * tient + 26 * recul) }
+	elseif nom == "Extincteur" then -- calé contre la hanche, il pousse en arrière
+		local tient = de(0, 0.08) * (1 - de(0.42, 0.55))
+		local secoue = math.sin(t * 70) * 2.6 * tient
+		return { Waist = A(12 * tient, -16 * tient, secoue), Neck = A(-8 * tient, 14 * tient, 0), RightShoulder = A(30 * tient + secoue, 0, 6 * tient), RightElbow = A(78 * tient), LeftShoulder = A(66 * tient - secoue, 0, 24 * tient), LeftElbow = A(46 * tient) }
+	end
+	local a = t < 0.1 and t / 0.1 or t < 0.18 and 1 - (t - 0.1) / 0.08 * 1.6 or -0.6 * math.max(1 - (t - 0.18) / 0.27, 0)
 	return { Waist = A(-14, -a * 24), Neck = A(10, a * 18), RightShoulder = A(88 - math.max(a, 0) * 50), RightElbow = A(math.max(a, 0) * 100) }
 end
 
@@ -1242,17 +1301,17 @@ do
 				poser(c, DANSES[c.mime](maintenant - c.mimeA, c))
 			end
 			local coupDepuis = maintenant - (c.coup or -9)
-			local fin = c.cerf and CONFIG.ElanFrappe + 0.55 or 0.45
+			local fin = c.cerf and CONFIG.ElanFrappe + 0.55 or 0.55
 			if coupDepuis < fin then
-				poser(c, c.cerf and UI.coup(coupDepuis, c.genre, CONFIG.ElanFrappe) or coupDeBras(coupDepuis), math.min(coupDepuis / 0.05, (fin - coupDepuis) / (c.cerf and 0.25 or 0.12), 1))
+				poser(c, c.cerf and UI.coup(coupDepuis, c.genre, CONFIG.ElanFrappe) or coupDeBras(coupDepuis, c.coupNom, c.coups or 0), math.min(coupDepuis / 0.05, (fin - coupDepuis) / (c.cerf and 0.25 or 0.12), 1))
 			end
 			if c.joueur then
 				local geste, t, force = gesteDe(c.joueur)
 				if geste then
 					local p = geste[2](t, c)
-					if (c.genre == "creature" or c.sabots) and p.Root and p.LeftHip and geste ~= POSES.mur then
+					if (c.genre == "creature" or c.sabots) and p.Root and p.LeftHip and geste ~= POSES.mur and not geste[4] then
 						UI.ancrer(p, c, 2)
-					elseif p.Root and p.LeftHip and geste[1] < math.huge then
+					elseif p.Root and p.LeftHip and geste[1] < math.huge and not geste[4] then
 						p.Root += Vector3.yAxis * (2.29 - c.l1 - c.l2) * (1 - p.LeftHip.UpVector.Y) -- `plier` compte sur des jambes de 2,29 ; celles des sculptures sont plus longues
 					end
 					poser(c, p, force)
@@ -1448,7 +1507,7 @@ do
 			end
 			local geste = c.joueur and c.joueur:GetAttribute("Geste")
 			if geste ~= c.geste then
-				c.geste, c.coup = geste, os.clock()
+				c.geste, c.coup, c.coupNom, c.coups = geste, os.clock(), c.joueur:GetAttribute("GesteNom"), (c.coups or 0) + 1
 				if c.cerf and sens.froler then
 					sens.froler(c)
 				end
@@ -1513,11 +1572,10 @@ local function majTactile()
 		end
 	end
 	for _, t in tactiles do
-		t[1].Visible = tactile and enPartie() and (t[2] == nil or t[2] == role()) and not (role() == "intrus" and (t[1].Name == "Danser" or t[1].Name == "Frapper" and not joueur:GetAttribute("Projectile"))) -- au hall, la roue des emotes a son étiquette
+		t[1].Visible = tactile and enPartie() and (t[2] == nil or t[2] == role()) and not (role() == "intrus" and (t[1].Name == "Danser")) -- au hall, la roue des emotes a son étiquette
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(majTactile)
-joueur:GetAttributeChangedSignal("Projectile"):Connect(majTactile) -- le bouton « lancer » n'existe que les pattes pleines
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(majTactile)
 
 -- « Basculer » (UI.bascule, d'office au doigt) : un appui lance la course, un autre l'arrête. Rien à garder enfoncé : à bout de souffle, il marche, puis repart tout seul.
@@ -1671,11 +1729,11 @@ courir.StateChanged:Connect(function()
 end)
 local prochainCoup = 0
 frapper.Pressed:Connect(function()
-	if not role() or not enPartie() or os.clock() < prochainCoup or role() == "intrus" and not joueur:GetAttribute("Projectile") then
+	if not role() or not enPartie() or os.clock() < prochainCoup or role() == "intrus" and (joueur:GetAttribute("Statut") ~= "actif" or joueur:GetAttribute("Cache") or workspace:GetServerTimeNow() < (joueur:GetAttribute("KO") or 0)) then
 		return
 	end
-	prochainCoup = os.clock() + CONFIG.Capture.repos
-	coup = 0
+	prochainCoup = os.clock() + (role() == "intrus" and CONFIG.KO.recharge or CONFIG.Capture.repos)
+	coup, EFFETS.nieme = 0, (EFFETS.nieme or 0) + 1
 	action:FireServer("frapper", camera.CFrame.LookVector)
 	if role() == "proprio" and UI.saisir then
 		UI.saisir() -- dans Hud : sur qui il a cliqué

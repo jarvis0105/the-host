@@ -222,7 +222,7 @@ def planche(f):
     vide();O=PLANCHE or [('peste','peste'),('rodeur','rodeur'),('feu','feu'),('feu','feu_bleu'),('operateur','operateur'),('voyou','voyou')];Z0=np.load('/tmp/survivant_q.npz');dos=float(os.environ.get('TOUR',0));TX=os.path.join(ICI,'..','..','modeles','survivant','textures');seuls=os.environ.get('SKINS');O=[o for o in O if not seuls or o[1] in seuls.split()]
     for k,(t,var) in enumerate(O):
         e=bpy.data.objects.new('e',None);bpy.context.scene.collection.objects.link(e);e.location=((len(O)/2-.5-k)*float(os.environ.get("PAS",2.15)),0,0);e.rotation_euler=(0,0,math.radians(dos))
-        for src,m in((Z0,matiere('noir',TX)),(np.load('/tmp/tenue_%s.npz'%t),matiere(var,'/tmp/tenue_'+t))):
+        for src,m in((Z0,matiere('noir',TX) if Z0.files else None),(np.load('/tmp/tenue_%s.npz'%t),matiere(var,'/tmp/tenue_'+t))):
             G={}
             for q in src.files:a,b=q.split('|');G.setdefault(a,{})[int(b)]=src[q]
             for n,q in G.items():

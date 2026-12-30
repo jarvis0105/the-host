@@ -39,7 +39,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | Saut, puis Saut en l'air | Plonger : passer sous son bras (coûte du souffle) | Rien à faire | Toutes les 30 s, voir où étaient les voleurs |
 | E, de tout près | Prendre un objet (une demi-seconde) |
 | E | Se cacher, fouiller, ouvrir | | |
-| Clic | Se servir de son arme, ou lancer ce qu'on a ramassé | | |
+| Clic | Un coup de poing ; avec un objet : s'en servir, ou le lancer | | |
 
 | Au hall | |
 |---|---|
@@ -49,7 +49,7 @@ Les corps d'origine, en cubes, sont dans `ServerStorage.Modeles` ; `modeles/band
 | B | Emotes : ouvre et ferme la roue (sur téléphone, bouton « Émotes ») |
 | M | Menu ; en partie, la pause (la partie continue) |
 
-**Voleurs sans défense** (version 72) : plus de poing, de marteau, de capacité de classe, de boule puante, de fromage ni d'emote en partie (`RatonSobre` dans `Config.luau`). Il reste la fuite, le plongeon, les cachettes et ce qu'on ramasse. **Un seul voleur pour tous** (version 80) : même vitesse, même bruit ; la combinaison change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
+**Des coups** (version 133) : mains vides, un clic donne un coup de poing. Il assomme un copain (1,8 s au sol, des étoiles autour de la tête ; il ne perd rien, et personne ne peut le refrapper pendant dix secondes) ou le chasseur (1,5 s, une fois toutes les 22 s pour toute l'équipe, contre 30 de souffle). Batte, taser et extincteur touchent aussi les copains, pas le pistolet. Chaque arme a son geste, à l'écran et sur le corps, et se voit en main. Réglages : `KO` et `Arme` (`Config.luau`) ; code : `P.assommer`, `P.degainer` (`Partie.luau`), `UI.ko`, `UI.etoiles` (`Interface.luau`), `coupDeBras`, `EFFETS.elan` (`Client.client.luau`) ; contrôle : `test_ko.mjs`. Pas d'emote en partie. **Un seul voleur pour tous** (version 80) : même vitesse, même bruit ; la combinaison change l'allure, rien d'autre. Seule la voix varie d'un joueur à l'autre.
 
 **S'agripper** : garder Saut appuyé face à un rebord. Le voleur se hisse sur un meuble ou le côté d'un escalier, entre 5,5 et 8 studs au-dessus du sol ; plus bas, un saut normal suffit (`Grimpe` dans `Config.luau`). La hache du chasseur monte aussi haut : perché ne veut pas dire à l'abri.
 
@@ -68,14 +68,13 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 2. Recopier les lignes affichées dans `Modeles3D` (`Config.luau`), puis `node ecrire_place.mjs` et publier.
 3. Un modèle absent, refusé ou mal importé ne bloque rien : ce chasseur-là reste en cubes, avec un avertissement dans la console.
 
-**Les voleurs** ([images](apercus/version-131.jpg)) : **un seul corps pour tous, aux proportions d'un adulte, capuche relevée et masque : on ne voit que les yeux** (version 131). `TeteAvatar = true` (`Config.luau`) rendrait la tête de l'avatar Roblox. 8 000 triangles visibles environ, 10 000 pour les tenues. Toile très mate, cuir vieilli, métal sombre ; coutures et petits plis dans la normal map.
-- *Tenues* ([images](apercus/version-132.jpg), version 132) : six ont leur propre corps, d'après la planche du créateur. Docteur de la peste, Rôdeur de minuit, Pompier, Pompier de nuit, Opérateur, Homme de main. Faites par `python3 outils/sculpture/tenues.py peste rodeur feu operateur voyou`, chacune dans `modeles/monstres/tenue_<nom>.glb` avec sa propre image ; le pompier bleu est le même corps avec la matière `pbr_feu_bleu`. Accessoires séparés (chapeau, bec, casque, respirateur, visière, bonnet, cape, pèlerine, doudoune, étui, pans du manteau), nommés `<os>_<pièce>` et soudés à cet os.
-- *Où elles vont* : le serveur les range dans `ReplicatedStorage.Tenues`, un dossier par tenue (`survivants.habiller`, `Hub.luau`) ; `C.combiner` (`Catalogue.luau`) cache le corps commun et pose les pièces. **Ajouter une tenue** : un corps `tenue_<nom>.glb`, son numéro dans `Modeles3D`, et un article dont les `tons` finissent par `"<nom>"`. Contrôle : `test_corps.mjs`. Pour les envoyer : la même action, avec « tenue_peste » par exemple.
-- *Expressions* ([images](apercus/visages-98.jpg)) : quinze. Calme (il cligne, regarde à gauche, à droite), effort en courant, essoufflé, surprise, peur (la bouche tremble), effroi, cri, soulagement quand il l'a semé, content, douleur, et les yeux fermés pour les morts. Une tête d'avatar animable glisse de l'une à l'autre. La tête sculptée a une pièce par expression ; une tête d'avatar les joue si elle est animable (`FaceControls`), sinon elle garde son visage dessiné. `UI.expression` (`Interface.luau`) choisit, `C.grimacer` (`Catalogue.luau`) montre ; formes : `VISAGES` dans `survivant.py`.
-- *Fait par* `python3 outils/sculpture/survivant.py`, qui écrit tout : le corps du jeu (`modeles/monstres/survivant.glb`, 31 pièces rigides), dix matières (`pbr_*.glb`), et les sources dans `modeles/survivant` (`.blend` et `.fbx` avec squelette R15 et poids, `Survivant_calques.psd`, quatre cartes en PNG par variante). `APERCU=x.png SKINS="nuit os"` : la planche ; `SEULS=mousse` : un essai rapide, sans les sources.
-- *Le renvoyer* : la même action, avec « survivant », puis recopier les onze numéros dans `Modeles3D`. À 0, des boîtes de couleur.
+**Les voleurs** ([images](apercus/version-133.jpg)) : **une combinaison rembourrée d'un seul bloc, capuche posée sur les épaules, visière noire opaque** (version 133). Ni cou, ni taille, ni peau, ni visage. Une teinte forte par tenue, de gros plis simples, une matière très mate. 7 800 à 8 700 triangles.
+- *Tenues* : onze couleurs du même corps, et six tenues à leur propre corps, posées sur le même bloc. Pompier et Pompier de nuit (deux bandes jaunes, respirateur, bouteille), Docteur de la peste (bec dans la capuche, pèlerine, pans), Rôdeur de minuit (plaques, cape courte), Opérateur (gilet), Homme de main (doudoune).
+- *Fait par* `python3 outils/sculpture/epais.py base feu peste rodeur operateur voyou` : `survivant.glb` et une matière `pbr_<couleur>.glb` par couleur, `tenue_<nom>.glb` par tenue. Des pièces rigides, assez épaisses pour se recouvrir aux plis. `survivant.py` et `tenues.py` ne servent plus que de machines (découpe, allègement, peinture).
+- *Où elles vont* : le serveur les range dans `ReplicatedStorage.Tenues` (`survivants.habiller`, `Hub.luau`) ; `C.combiner` (`Catalogue.luau`) cache le corps commun et pose les pièces. **Ajouter une tenue** : un corps `tenue_<nom>.glb`, son numéro dans `Modeles3D`, et un article dont les `tons` finissent par `"<nom>"`. Contrôle : `test_corps.mjs`.
+- *Le renvoyer* : la même action, avec « survivant » (il emporte les `pbr_*`) ou « tenue_peste », puis recopier les numéros. À 0, des boîtes de couleur.
 - *En jeu* : corps bâti par `survivants` (fin de `Hub.luau`), matière et poignets posés par `C.combiner` (`Catalogue.luau`). Roblox n'autorise pas encore à poser des cartes PBR par numéro en partie : le jeu recopie la matière d'un petit modèle importé (dossier `Matieres`). Si l'import n'a gardé que la couleur, le jeu s'en sert.
-- *Boutique* : Vert mousse, Bordeaux, Bleu nuit, Ocre, Blanc sale, Cuir sombre, puis Pompier et Homme de main (900), Opérateur (1 000), Pompier de nuit (1 100), Docteur de la peste (1 200) et Rôdeur de minuit (1 500) ; le noir est offert. Les copains de l'ordinateur ont trois teintes jamais vendues.
+- *Boutique* : Vert sapin (150), Orange rouille (200), Bordeaux, Bleu nuit, Jaune hazmat, Blanc sale, Brun sombre (800), puis les six tenues, de 900 à 1 500 ; le noir est offert. Les copains de l'ordinateur ont trois teintes jamais vendues.
 
 **Relief des modèles** (`Relief = true` dans `Config.luau`) : l'image de couleur sert toujours ; le relief et la brillance s'ajoutent chez chaque joueur, matière par matière, seulement si Roblox arrive à les charger ; si trop d'images manquent, tout le relief est retiré d'un coup, pour rester uniforme (une demande par image, quand une pièce apparaît, trois essais ; un admin lit la raison dans son journal). « Détails d'ambiance : Non » les coupe.
 
@@ -132,9 +131,9 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Particules et bruits maison** : `modeles/effets`, faits par `outils/effets.py`. Même envoi, avec « effets », numéros dans `Effets`.
 
-**HUD** ([image](apercus/minuteur-mue-116.jpg)) : en haut au milieu, le temps en gros pixels d'arcade blancs cernés de noir, jamais rouges, et « 3 survivants » en rouge (la seule phrase permise en partie) ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). Bords à peine assombris (version 120, [vue du joueur](apercus/vue-joueur-120.jpg)). **Aucune autre phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
+**HUD** ([image](apercus/minuteur-mue-116.jpg)) : en haut au milieu, le temps en gros chiffres blancs cernés de noir, jamais rouges, sans plaque (version 133), et « 3 survivants » en rouge (la seule phrase permise en partie) ; en haut à droite, la poche ; en bas au milieu, une ligne fine sans texte (le souffle d'un voleur, la prochaine vision du chasseur). Bords à peine assombris (version 120, [vue du joueur](apercus/vue-joueur-120.jpg)). **Aucune autre phrase en partie** (version 110) : ce qui se passe s'entend. Une annonce du hall (rang, succès) attend le retour.
 
-**Polices** (version 124) : Oswald partout ; machine à écrire pour le nom du jeu, les panneaux et les bulles (`UI.MACHINE`). Le minuteur en partie est dessiné en pixels.
+**Polices** (version 124) : Oswald partout ; machine à écrire pour le nom du jeu, les panneaux et les bulles (`UI.MACHINE`).
 
 **Menus** ([images](apercus/ecrans-93.jpg)), d'après les planches du créateur : une seule palette ([images](apercus/menus-125.jpg), version 125, `UI.P`) : fenêtre #12151B, cartes #1B2028, bordures #2E3542, textes #F3F4F6 et #9CA3AF. Un seul accent, l'ambre #C49A45 (version 129) : choisi, survolé, à acheter ; vert, bleu et rouge éteints dans les fenêtres. Icônes d'une seule couleur. La rareté : un filet et des rayons à 15 %. Au hall : le temps tout en haut, trois cartes de vote carrées dessous, bourse et rangée d'icônes à droite, « Être le prochain chasseur » et ta chance à gauche, une barre fine en bas (Inventaire, Boutique, Tâches, Émotes) ([image](apercus/hall-128.jpg)) ; panneaux en verre fumé, contours de 1 px (version 127). Pas de classement à l'écran. Composants : `UI.relief`, `UI.bouton`, `UI.touche`, `UI.image`, `UI.eclairer` (`Interface.luau`), `vitrine` et `onglets` (`Menu.client.luau`). Images : `python3 outils/icones.py`, dans `modeles/menus`, envoyées avec « menus », numéros dans `Images`.
 
@@ -179,7 +178,7 @@ Dans la boutique, **Essayer** fait porter un article douze secondes, sans rien e
 
 **Aide des premières parties** : coupée (`Conseils = false` dans `Config.luau`), demande du créateur.
 
-**Roue** : au hall, B (croix bas à la manette, « Émotes » sur téléphone) ouvre ou ferme la roue des emotes possédées. Celle de Roblox est coupée. Rien de cela en partie pour les voleurs.
+**Roue** : au hall, B (croix bas à la manette, « Émotes » sur téléphone) ouvre ou ferme la roue ([image](apercus/version-133.jpg)) : un grand disque gris en six parts, une silhouette dans sa pose par emote (`POSTURES`, `Menu.client.luau`), la page suivante au centre. Celle de Roblox est coupée. Rien de cela en partie pour les voleurs.
 
 **Première partie** : à la fin de la toute première partie d'un compte, 100 pièces de plus (`PrimePremiere`).
 

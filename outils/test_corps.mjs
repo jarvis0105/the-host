@@ -11,12 +11,12 @@ const poids=new Map();for(const n of["survivant","tenue_voyou","tenue_operateur"
 const T=(a,i)=>a.g("tons",0).m?.get(i)??a.g("tons",0).g(i,0);const lire=(a,k)=>a.m.get(k);let tenues=0;
 for(const a of[...L,...[...L].reverse()]){Z.mettre(c,a);const id=lire(a,"id"),t=lire(a,"tons").arr(),v=vus(),propres=v.filter(p=>at(p,"Tenue")),n=v.map(p=>p.pr.Maille.replace(/@[a-z_]*/,""));
  const n3=n.reduce((x,k)=>x+(poids.get(k)||0),0);
- if(t[3]){tenues++;dire(propres.length===tri("tenue_"+t[3]).filter(p=>!p.n.startsWith("Rep")).length,id+" : "+propres.length+" pièces");dire(OS.every(o=>propres.some(p=>at(p,"Os")===o)),id+" couvre tout le corps");
-  dire(v.every(p=>at(p,"Tenue")||["Peau","Visage"].includes(at(p,"Zone"))),id+" : "+v.filter(p=>!at(p,"Tenue")).map(p=>p.pr.Name));dire(propres.every(p=>{const w=p.FindFirstChildOfClass("WeldConstraint");return w&&w.pr.Part0?.pr.Name===at(p,"Os")}),id+" soudée à ses os");
-  dire(det().filter(p=>at(p,"Main")===0).length>=4,id+" : mains à l'écran");dire(!!t[4]===propres.some(p=>/@/.test(p.pr.Maille)),id+" : teinte")}
+ if(t[2]){tenues++;dire(propres.length===tri("tenue_"+t[2]).filter(p=>!p.n.startsWith("Rep")).length,id+" : "+propres.length+" pièces");dire(OS.every(o=>propres.some(p=>at(p,"Os")===o)),id+" couvre tout le corps");
+  dire(v.every(p=>at(p,"Tenue")),id+" : "+v.filter(p=>!at(p,"Tenue")).map(p=>p.pr.Name));dire(propres.every(p=>{const w=p.FindFirstChildOfClass("WeldConstraint");return w&&w.pr.Part0?.pr.Name===at(p,"Os")}),id+" soudée à ses os");
+  dire(!!t[3]===propres.some(p=>/@/.test(p.pr.Maille)),id+" : teinte")}
  else{dire(!det().some(p=>at(p,"Tenue")),id+" : rien de l'ancienne tenue");dire(OS.every(o=>v.some(p=>(p.pr.Maille||"").includes("/"+o+"_"))),id+" : le corps commun est revenu")}
- dire(n3>3000&&n3<=10300,id+" : "+n3+" triangles visibles")}
+ dire(n3>3000&&n3<=9000,id+" : "+n3+" triangles visibles")}
 dire(tenues===12,"six tenues");
 const par=id=>L.find(a=>lire(a,"id")===id);Z.voiler(c,true);dire(!vus().length,"caché : rien");Z.mettre(c,par("combi_peste"));dire(!vus().length,"il change caché : toujours rien");Z.voiler(c,false);
-dire(vus().some(p=>at(p,"Tenue")==="peste")&&vus().every(p=>at(p,"Tenue")||["Peau","Visage"].includes(at(p,"Zone"))),"il ressort en docteur");Z.voiler(c,true);Z.mettre(c,par("combi_mousse"));Z.voiler(c,false);dire(vus().length>15&&!vus().some(p=>at(p,"Tenue")),"puis en vert mousse");
+dire(vus().some(p=>at(p,"Tenue")==="peste")&&vus().every(p=>at(p,"Tenue")),"il ressort en docteur");Z.voiler(c,true);Z.mettre(c,par("combi_mousse"));Z.voiler(c,false);dire(vus().length>12&&!vus().some(p=>at(p,"Tenue")),"puis en vert mousse");
 console.log(faux?"ECART":"TOUT BON : les tenues");process.exit(process.exitCode||0);

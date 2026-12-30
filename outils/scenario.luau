@@ -430,13 +430,38 @@ brancherPas(function()
 			local nom_, loin_ = essai[1], essai[2]
 			e.arme = 0 A:SetAttribute("Projectile", nom_)
 			hC.CFrame = CFrame.new(0, 60, -(CONFIG.Arme[nom_].portee + 8)) Partie.degainer(A, hA, devant_, nom_)
-			assert(manche.sonne == 0 and (A:GetAttribute("Projectile") == nom_) == (nom_ == "Batte"), nom_ .. " : trop loin")
+			avancer(0.5) assert(manche.sonne == 0 and (A:GetAttribute("Projectile") == nom_) == (nom_ == "Batte"), nom_ .. " : trop loin")
+			hA.CFrame = CFrame.new(0, 60, 0)
 			e.arme = 0 A:SetAttribute("Projectile", nom_) hC.CFrame = CFrame.new(0, 60, -loin_)
 			Partie.degainer(A, hA, Vector3.new(1, 0, 0), nom_) assert(manche.sonne == 0, nom_ .. " : à côté")
-			e.arme = 0 A:SetAttribute("Projectile", nom_)
-			Partie.degainer(A, hA, devant_, nom_) assert(manche.sonne > os.clock() and A:GetAttribute("Projectile") == nil, nom_ .. " : touché")
+			avancer(0.5) hA.CFrame, hC.CFrame = CFrame.new(0, 60, 0), CFrame.new(0, 60, -loin_) e.arme = 0 A:SetAttribute("Projectile", nom_)
+			Partie.degainer(A, hA, devant_, nom_) assert(manche.sonne > os.clock(), nom_ .. " : touché")
+			assert(manche.proprio:GetAttribute("Pose") == "ko" .. math.floor(CONFIG.Arme[nom_].duree * 10 + 0.5), nom_ .. " : il tombe")
+			avancer(0.5) assert(A:GetAttribute("Projectile") == nil, nom_ .. " : à usage unique")
 		end
-		hC.CFrame, manche.reveil, manche.sonne = garde_, reveil_, sonne_
+		-- Les poings : le chasseur ne tombe qu'une fois de temps en temps ; un copain tombe, se relève, et on le laisse tranquille.
+		manche.sonne, manche.repit, e.endurance, e.arme = 0, 0, 100, 0
+		hC.CFrame = CFrame.new(0, 60, -5) Partie.degainer(A, hA, devant_, "Poing")
+		assert(manche.sonne > os.clock() and e.endurance == 100 - CONFIG.KO.souffle, "un poing le fait tomber")
+		manche.sonne, manche.repit, e.arme = 0, 0, 0 Partie.degainer(A, hA, devant_, "Poing")
+		assert(manche.sonne == 0 and e.endurance == 100 - CONFIG.KO.souffle, "pas deux fois de suite")
+		hC.CFrame = CFrame.new(0, 60, -40)
+		local ami = B -- il n'est pas de la partie : on l'y met le temps du contrôle
+		manche.intrus[B] = "actif"
+		local hB, eB = racine(ami), etat[ami]
+		local garde2_ = hB.CFrame
+		eB.invulnerable, eB.koRepit, eB.entrave, eB.cache = 0, 0, 0, nil
+		local vie_, poche_ = eB.vie, eB.poche
+		hB.CFrame = CFrame.new(0, 60, -5) e.arme = 0 Partie.degainer(A, hA, devant_, "Pistolet") assert(not (eB.entrave > os.clock()), "on ne tire pas sur un copain")
+		avancer(0.5) hB.CFrame = CFrame.new(0, 60, -5) hA.CFrame = CFrame.new(0, 60, 0)
+		e.arme = 0 Partie.degainer(A, hA, devant_, "Poing")
+		assert(eB.entrave > os.clock() and Partie.vitesse(ami) == 0 and ami:GetAttribute("Pose") == "ko18", "assommé, il ne bouge plus")
+		assert(eB.vie == vie_ and eB.poche == poche_ and manche.intrus[ami] == "actif", "il ne perd rien")
+		local fin_ = eB.entrave
+		avancer(CONFIG.KO.copain + 0.2) assert(Partie.vitesse(ami) > 0, "il se relève")
+		hB.CFrame = CFrame.new(0, 60, -5) hA.CFrame = CFrame.new(0, 60, 0) e.arme = 0 Partie.degainer(A, hA, devant_, "Poing") assert(eB.entrave == fin_, "tranquille un moment")
+		hB.CFrame, manche.intrus[B] = garde2_, nil
+		hC.CFrame, manche.reveil, manche.sonne, manche.repit = garde_, reveil_, sonne_, 0
 		e.poche, manche.argent = 0, 0
 		local v, q = surPiece(A, 4) prendre(A, q)
 		assert(e.poche == v and envois3.piece and envois3.piece[2] == CONFIG.Trouvailles[q.genre].nom and q.objet == nil, "pris")

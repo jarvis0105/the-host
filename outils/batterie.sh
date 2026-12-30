@@ -92,6 +92,10 @@ SCULPTURES=1 MEUBLES=1 PLAN=sejour node test_lieux.mjs manoir
 STRICT=2 node --import ./strict.mjs portraits.mjs
 STRICT=2 node --import ./strict.mjs test_armes.mjs
 STRICT=2 node --import ./strict.mjs test_corps.mjs
+STRICT=2 node --import ./strict.mjs test_ko.mjs
+QUI=cerf node test_ko.mjs
+QUI=bouffon node test_ko.mjs
+QUI=creature node test_ko.mjs
 SKIN=peste SCULPTURES=1 STRICT=2 node --import ./strict.mjs test_mains.mjs
 L
 grep ^ECHEC "/tmp/batterie/bilan${1:-0}.txt"; echo "$(grep -c ^ok "/tmp/batterie/bilan${1:-0}.txt") bons, $(grep -c ^ECHEC "/tmp/batterie/bilan${1:-0}.txt") en échec"

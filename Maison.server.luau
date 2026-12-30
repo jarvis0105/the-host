@@ -3427,17 +3427,11 @@ local function sonner(proprio, h, regle)
 		Partie.pose(proprio, CONFIG.Lieux[Partie.lieu] and CONFIG.Lieux[Partie.lieu].chasseur == "creature" and "effroi" or "touche")
 	end
 	jouerSon("renifle", h.Position, 1)
-	local corps = corpsDe(proprio)
-	if corps and regle.duree >= 2 then
-		corpsMou(corps:Clone(), corps:GetPivot(), manche.maison.dossier, h.CFrame.LookVector * -12 + V(0, 10, 0), regle.duree)
+	if not regle.vitesse then -- un coup, une balle, une décharge : il tombe sur le dos
+		Partie.pose(proprio, "ko" .. math.floor(regle.duree * 10 + 0.5))
 		jouerSon("chute", h.Position, 1)
-		voiler(corps, true)
-		task.delay(regle.duree, function()
-			if corps.Parent then
-				voiler(corps, false)
-			end
-		end)
 	end
+	effetClient:FireAllClients("ko", proprio.Character, regle.duree)
 	local m = manche
 	task.delay(regle.duree + 0.05, function()
 		if manche == m and manche.proprio == proprio then
@@ -3510,9 +3504,17 @@ function frapper(joueur, direction)
 	if not Partie.controler(joueur) then
 		return
 	end
-	if manche and h and manche.intrus[joueur] == "actif" and joueur:GetAttribute("Projectile") then
+	if manche and h and manche.intrus[joueur] == "actif" and not joueur:GetAttribute("Projectile") then -- les mains vides : un coup de poing
+		if not manche.finie and not etat[joueur].cache and os.clock() > (etat[joueur].entrave or 0) and os.clock() > (etat[joueur].arme or 0) and typeof(direction) == "Vector3" and direction.Magnitude > 0.5 and direction.Magnitude < 2 then
+			joueur:SetAttribute("GesteNom", "Poing")
+			joueur:SetAttribute("Geste", os.clock())
+			Partie.degainer(joueur, h, direction.Unit, "Poing")
+		end
+		return
+	elseif manche and h and manche.intrus[joueur] == "actif" then
 		-- Direction envoyée par le client : on ne garde qu'un vecteur propre.
-		if not manche.finie and not etat[joueur].cache and typeof(direction) == "Vector3" and direction.Magnitude > 0.5 and direction.Magnitude < 2 then
+		if not manche.finie and not etat[joueur].cache and os.clock() > (etat[joueur].entrave or 0) and typeof(direction) == "Vector3" and direction.Magnitude > 0.5 and direction.Magnitude < 2 then
+			joueur:SetAttribute("GesteNom", joueur:GetAttribute("Projectile"))
 			joueur:SetAttribute("Geste", os.clock())
 			lancer(joueur, h, direction.Unit)
 		end

@@ -1734,7 +1734,7 @@ UI.MORTS = {
 		corps = function(t)
 			local p = jouerPrises({ { 0, "libre" }, { 0.32, "traine", true }, { 1.6, "traine" }, { 1.75, "seul" }, { 2.5, "seul" } }, t)
 			local pas = math.sin(t * 9) * douce(0.55, 0.7, t) * (1 - douce(2.2, 2.4, t)) -- deux tractions, à reculons, puis il revient
-			p.Root = CFrame.new(0, 0, (0.6 * douce(0.58, 0.86, t) + 0.8 * douce(1.02, 1.4, t)) * (1 - douce(1.8, 2.4, t))) * (p.Root or CFrame.identity)
+			p.Root = CFrame.new(0, 0, (0.6 * douce(0.58, 0.86, t) + 0.8 * douce(1.02, 1.4, t)) * (1 - 0.82 * douce(1.8, 2.4, t))) * (p.Root or CFrame.identity)
 			p.LeftHip, p.RightHip = (p.LeftHip or CFrame.identity) * T(pas * 16), (p.RightHip or CFrame.identity) * T(-pas * 16)
 			return p, 0, t < 1.6 and 0.3 or 0.1
 		end,
@@ -3322,6 +3322,75 @@ do
 			p.CFrame = corps.UpperTorso.CFrame * CFrame.new(0.35, -0.55, -1.05) * CFrame.Angles(0, 0, -math.rad(20 + math.sin(t * 5.4) * 3)) * CFrame.new(q[2] * Vector3.new(-1, 1, 1)) * (q[4] and CFrame.Angles(0, math.rad(90), 0) or CFrame.identity)
 		end },
 	}
+end
+
+---------------------------------------------------------------- Assommé : il part en arrière, tombe sur le dos, la tête roule ; des étoiles tournent au-dessus de lui ; puis il se relève. Une pose par durée : UI.ko(durée) donne son nom.
+do
+	local function doux(t, a, b)
+		local k = math.clamp((t - a) / (b - a), 0, 1)
+		return k * k * (3 - 2 * k)
+	end
+	function UI.ko(duree)
+		local nom = "ko" .. math.floor(duree * 10 + 0.5)
+		CONFIG.Poses[nom] = CONFIG.Poses[nom] or { duree, function(t, c)
+			local lever = duree - 0.6
+			local choc = doux(t, 0, 0.07) * (1 - doux(t, 0.1, 0.4))
+			local tombe = math.clamp((t - 0.08) / 0.34, 0, 1) ^ 2 -- la chute accélère
+			local bas = tombe * (1 - doux(t, lever, lever + 0.45))
+			local rebond = math.max(1 - math.abs(t - 0.5) / 0.1, 0) * tombe
+			local genou = math.sin(math.clamp((t - lever) / 0.55, 0, 1) * math.pi)
+			local roule = math.sin(t * 4.6) * 13 * bas
+			local chute = 2 -- de sa hauteur de hanche à l'épaisseur de son dos
+			if c and c.articulations and c.articulations.Root and c.articulations.LeftAnkle and c.articulations.RightAnkle then
+				chute = c.articulations.Root.Attachment0.Position.Y - UI.auSol(c) - (c.cerf and 0.55 or 0.52)
+			end
+			return {
+				Root = CFrame.new(0, (0.2 * rebond - chute) * bas - 0.45 * genou * (1 - bas), 0) * A(80 * bas + 4 * rebond, 0, 0), Waist = A(-14 * choc + (c and c.sabots and 30 or 4) * bas, 0, 0), Neck = A(-34 * choc + 10 * bas, roule, roule * 0.6),
+				LeftShoulder = A(40 * choc + 14 * bas + 30 * genou, 0, -20 * choc - 62 * bas), RightShoulder = A(52 * choc + 22 * bas + 24 * genou, 0, 16 * choc + 48 * bas), LeftElbow = A(34 * choc + 26 * bas), RightElbow = A(26 * choc + 44 * bas),
+				LeftHip = A((c and c.cerf and 26 or 8) * bas + 58 * genou, 0, -10 * bas), RightHip = A(38 * bas + 14 * genou, 0, 8 * bas), LeftKnee = A(-14 * bas - 78 * genou), RightKnee = A(-66 * bas - 44 * genou),
+			}
+		end, nil, true }
+		return nom
+	end
+	for _, q in CONFIG.Arme do -- tous les joueurs les connaissent d'avance
+		UI.ko(q.duree)
+	end
+	UI.ko(CONFIG.KO.copain)
+	-- Cinq étoiles pâles autour d'une tête. ou() : le repère de la tête, ou nil si elle a disparu.
+	function UI.etoiles(ou, duree, taille)
+		local dossier, etoiles, t0 = Instance.new("Folder"), {}, os.clock()
+		dossier.Name = "Etoiles"
+		for n = 1, 5 do
+			etoiles[n] = {}
+			for k = 1, 3 do -- trois barrettes croisées : six branches
+				local p = Instance.new("Part")
+				p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch, p.CastShadow = true, false, false, false, false
+				p.Size, p.Color, p.Material, p.Name = Vector3.new(0.34, 0.08, 0.06) * taille, n % 2 == 0 and rgb(236, 206, 122) or rgb(226, 220, 204), Enum.Material.Neon, "Etoile"
+				p.Parent = dossier
+				etoiles[n][k] = p
+			end
+		end
+		dossier.Parent = workspace
+		task.spawn(function()
+			while os.clock() - t0 < duree and dossier.Parent do
+				local tete, t = ou(), os.clock() - t0
+				if not tete then
+					break
+				end
+				local force = math.min(t / 0.25, (duree - t) / 0.3, 1)
+				for n, l in etoiles do
+					local a = t * 4.4 + n * math.pi * 0.4
+					local cf = CFrame.new(tete + Vector3.new(math.cos(a) * 1.05, math.sin(a * 2) * 0.16, math.sin(a) * 1.05) * taille) * CFrame.Angles(0, -a + math.pi / 2, t * 5 + n)
+					for k, p in l do
+						p.CFrame, p.Transparency = cf * CFrame.Angles(0, 0, k * math.pi / 3), 1 - force
+					end
+				end
+				task.wait()
+			end
+			dossier:Destroy()
+		end)
+		return dossier
+	end
 end
 
 ---------------------------------------------------------------- L'anglais. Le jeu s'écrit en français ; chaque texte affiché passe par ici. Une ligne : français|anglais. {n} : un nombre ; {autre} : n'importe quoi, traduit à son tour.

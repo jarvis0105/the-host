@@ -1752,10 +1752,10 @@ end)
 
 -- Tout en haut, au milieu : où l'on va, et dans combien de temps.
 local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(642, 296), 1.1, UDim2.new(0.5, 0, 0, 0))
-local cadran = cadre(vote, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 20), Size = UDim2.fromOffset(104, 34), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.2 }) -- le temps, dans son badge ; il bat sur place
-arrondir(cadran, 14, 1, P.TRAIT)
-local voteTemps = UI.graver(texte(cadran, "", UDim2.new(1, -12, 0, 28), UDim2.fromOffset(6, 3), 26), 1.2)
-local cadranMot = texte(vote, "Départ", UDim2.fromOffset(120, 14), UDim2.new(0.5, -60, 0, 39), 14, P.DOUX, UI.CORPS)
+local cadran = cadre(vote, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 18), Size = UDim2.fromOffset(200, 44), BackgroundTransparency = 1 }) -- le temps, sans plaque : de gros chiffres blancs cernés de noir ; il bat sur place
+local voteTemps = UI.graver(texte(cadran, "", UDim2.fromScale(1, 1), UDim2.new(), 46), 4)
+voteTemps.FontFace = Font.new("rbxasset://fonts/families/Oswald.json", Enum.FontWeight.Bold)
+local cadranMot = UI.haut(UI.graver(texte(vote, "Vote pour la carte", UDim2.fromOffset(300, 16), UDim2.new(0.5, -150, 0, 40), 15, P.TEXTE), 2))
 local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 280), 17)))
 local pouls = Instance.new("UIScale")
 pouls.Parent = cadran
@@ -1900,8 +1900,7 @@ local function majHall()
 	voteTemps.Text = not enCours and joue and depart and string.format("0:%02d", depart) or ""
 	cadran.Visible = voteTemps.Text ~= ""
 	cadranMot.Visible = cadran.Visible
-	local presse = depart ~= nil and depart <= 5 -- les cinq dernières secondes : le contour s'allume et bat doucement, le texte ne change pas
-	cadran.UIStroke.Color, cadran.UIStroke.Thickness = presse and P.CHOIX or P.TRAIT, presse and 1.5 or 1
+	local presse = depart ~= nil and depart <= 5 -- les cinq dernières secondes : il bat
 	if not enCours and joue and presse and depart ~= battu then
 		pouls.Scale = 1.1
 		animer(pouls, 0.8, { Scale = 1 }, Enum.EasingStyle.Sine)
@@ -2226,10 +2225,10 @@ joueur:GetAttributeChangedSignal("Page"):Connect(function() -- demandé par le s
 end)
 ---------------------------------------------------------------- La roue : quatre signaux au centre, huit emotes autour. UI.roue(ouvrir, choisir) est appelée par le script Client.
 
-do
+task.spawn(function() -- sa propre fonction : le script frôle les 200 variables
 	local ecranRoue = UI.ecran("Roue", 6)
 	UI.adapter(ecranRoue, 0.6)
-	local voile = cadre(ecranRoue, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.45, Visible = false })
+	local voile = cadre(ecranRoue, { Classe = "TextButton", Text = "", AutoButtonColor = false, Modal = true, Selectable = false, Size = UDim2.fromScale(1, 1), BackgroundColor3 = C.NUIT, BackgroundTransparency = 0.8, Visible = false })
 	local disque = cadre(voile, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(520, 520), BackgroundTransparency = 1 })
 	local possede, equipee, page, survol = {}, nil, 0, nil
 	local dessinerRoue
@@ -2249,54 +2248,112 @@ do
 		UI.roue(false)
 		action:FireServer("emote", id)
 	end
-	local function rondelle(id, dessin, nom, taille, x, y, couleur)
-		local b = cadre(disque, { Classe = "TextButton", Name = id, Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, x, 0.5, y), Size = UDim2.fromOffset(taille, taille), BackgroundColor3 = P.CARTE })
-		arrondir(b, taille / 2, couleur == C.JAUNE and 2 or 1, couleur == C.JAUNE and P.AMBRE or P.SURVOL)
-		icone(b, dessin, taille * 0.38, UDim2.fromScale(0.5, 0.36))
-		local t = texte(b, nom, UDim2.fromOffset(taille - 16, taille * 0.32), UDim2.new(0.5, -(taille - 16) / 2, 0.58, 0), taille > 100 and 16 or 14, P.TEXTE, UI.CORPS)
-		t.TextWrapped = true
-		local function eclairer(oui)
-			survol = oui and id or survol == id and nil or survol
-			b.BackgroundColor3, b.ZIndex = oui and P.SURVOL or P.CARTE, oui and 3 or 1
-			animer(b, 0.1, { Size = UDim2.fromOffset(taille * (oui and 1.1 or 1), taille * (oui and 1.1 or 1)) })
+	-- Un grand disque gris translucide coupé en six parts ; dans chacune, une silhouette blanche dans sa pose, et son nom dessous. La part visée s'éclaire.
+	local PARTS, RAYON, CREUX, PAS = 6, 261, 74, 3
+	local parts = {}
+	for k = 1, PARTS do
+		parts[k] = { traits = {} }
+	end
+	for y = -RAYON, RAYON - 1, PAS do -- ligne par ligne : chaque part y a un ou deux segments
+		local m, depart, avant = y + PAS / 2, nil, nil
+		for x = -RAYON, RAYON + 2, 2 do
+			local d, part = math.sqrt(x * x + m * m), nil
+			if d < RAYON and d > CREUX then
+				local a = (math.atan2(x, -m) + math.pi / PARTS) % (2 * math.pi) / (2 * math.pi / PARTS)
+				local bord = math.min(a % 1, 1 - a % 1) * 2 * math.pi / PARTS * d
+				part = bord > 3 and math.floor(a) % PARTS + 1 or nil -- un jour de six pixels entre deux parts
+			end
+			if part ~= avant then
+				if avant then
+					table.insert(parts[avant].traits, cadre(disque, { Position = UDim2.new(0.5, depart, 0.5, y), Size = UDim2.fromOffset(x - depart, PAS), BackgroundColor3 = Color3.fromRGB(56, 58, 64), BackgroundTransparency = 0.26 }))
+				end
+				depart, avant = x, part
+			end
 		end
-		b.MouseEnter:Connect(function()
-			eclairer(true)
-		end)
-		b.MouseLeave:Connect(function()
-			eclairer(false)
-		end)
-		b.Activated:Connect(function()
-			lancer(id)
-		end)
-		return b
+	end
+	-- Une silhouette épaisse, comme nos voleurs : angles en degrés, 0 vers le bas, positif vers la droite de l'écran. { bras gauche, avant-bras, bras droit, avant-bras, jambe gauche, jambe droite, penché }
+	local POSTURES = {
+		danse = { -120, -170, 60, 130, -18, 14, 6 }, emote_salut = { -14, -8, 150, 172, -6, 6, 0 }, emote_rire = { -50, 40, 50, -40, -8, 8, 16 }, emote_hourra = { -155, -170, 155, 170, -14, 14, 0 }, emote_montre = { -16, -10, 92, 92, -10, 12, 0 },
+		emote_triste = { -20, 150, 20, -150, -4, 4, -12 }, emote_tremousse = { -70, -140, 70, 10, -24, 6, 10 }, emote_encourager = { -40, 20, 130, 175, -16, 16, -4 }, emote_groove = { -60, 10, 110, 60, -4, 26, -10 }, emote_shuffle = { 40, 120, -40, -110, -34, 30, 8 },
+		emote_robot = { -90, -180, 90, 0, -6, 6, 0 }, emote_reverence = { -70, -80, 40, -60, -20, 6, 34 }, emote_tornade = { -92, -92, 92, 92, 0, 30, 0 }, emote_salto = { -160, -170, 160, 170, -50, 50, 150 }, emote_guitare = { -40, 60, 70, -70, -26, 22, -8 },
+		emote_levitation = { -60, -70, 60, 70, -70, 70, 0 }, emote_billets = { -130, -110, 130, 110, -10, 10, 0 }, emote_lune = { -30, 10, 30, 60, -30, 4, -12 }, emote_plongeon = { -170, -178, 170, 178, -12, 12, 62 }, emote_dodo = { -10, -4, 10, 4, -3, 3, 20 }, emote_chef = { -110, -160, 100, 150, -8, 8, 0 },
+		ici = { -14, -8, 140, 100, -8, 8, 0 }, danger = { -140, -165, 100, 100, -20, 16, -6 }, aide = { -150, -165, 150, 165, -6, 6, 0 }, chut = { -14, -8, 60, -160, -5, 5, 8 },
+	}
+	local function silhouette(parent, id)
+		local q, f = POSTURES[id] or POSTURES.danse, cadre(parent, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0.5, -14), Size = UDim2.fromOffset(90, 100), BackgroundTransparency = 1 })
+		local function membre(x, y, angle, long, large) -- un trait arrondi de (x, y), dans la direction donnée ; rend son bout
+			local a = math.rad(angle)
+			local bx, by = x + math.sin(a) * long, y + math.cos(a) * long
+			local t = cadre(f, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset((x + bx) / 2, (y + by) / 2), Size = UDim2.fromOffset(large, long + large), Rotation = -angle, BackgroundColor3 = Color3.new(1, 1, 1) })
+			arrondir(t, large / 2, 0)
+			return bx, by
+		end
+		local pench = q[7]
+		local dx, dy = math.sin(math.rad(pench)), -math.cos(math.rad(pench)) -- du bassin vers la tête
+		local bas, haut_ = Vector2.new(45, 58), Vector2.new(45 + dx * 24, 58 + dy * 24)
+		membre(bas.X, bas.Y, 180 - pench, 24, 27)
+		membre(haut_.X + dx * 13, haut_.Y + dy * 13, 180 - pench, 5, 20)
+		for n = 0, 1 do
+			local s = n * 2 - 1
+			local x, y = membre(haut_.X + s * 11, haut_.Y - 2, q[1 + n * 2] + 0, 15, 11)
+			membre(x, y, q[2 + n * 2], 13, 9)
+			x, y = membre(bas.X + s * 7, bas.Y + 4, q[5 + n], 17, 13)
+			membre(x, y, q[5 + n] * 0.4, 14, 11)
+		end
+		return f
+	end
+	local contenus = {}
+	local function eclairer(k, oui)
+		for _, x in parts[k].traits do
+			x.BackgroundColor3, x.BackgroundTransparency = oui and Color3.fromRGB(104, 112, 130) or Color3.fromRGB(56, 58, 64), oui and 0.1 or 0.26
+		end
 	end
 	function dessinerRoue()
 		survol = nil
-		disque:ClearAllChildren()
-		for k, s in CONFIG.Signaux do
-			rondelle(s.id, s.icone, s.texte, 96, (k - 1) % 2 * 104 - 52, (k - 1) // 2 * 104 - 52, C.JAUNE)
+		for _, x in contenus do
+			x:Destroy()
 		end
-		local liste = { { "danse", "danse", "Danse" } }
+		table.clear(contenus)
+		local liste = { { "danse", "Danse" } }
 		for _, a in Catalogue.Articles do
 			if a.slot == "emote" and possede[a.id] then
-				table.insert(liste, a.id == equipee and 1 or #liste + 1, { a.id, a.dessin or "danse", a.nom })
+				table.insert(liste, a.id == equipee and 1 or #liste + 1, { a.id, a.nom })
 			end
 		end
-		local parPage = #liste > 8 and 7 or 8
-		page = page % math.ceil(#liste / parPage)
-		for k = 1, 8 do
-			local e = liste[page * parPage + k]
-			if #liste > 8 and k == 8 then
-				e = { "page", "plus", (page + 1) .. " / " .. math.ceil(#liste / parPage) }
-			end
-			local a = (k - 1) * math.pi / 4
+		for _, s in CONFIG.Signaux do
+			table.insert(liste, { s.id, s.texte })
+		end
+		local pages = math.ceil(#liste / PARTS)
+		page = page % pages
+		for k = 1, PARTS do
+			eclairer(k, false)
+			local e, a = liste[page * PARTS + k], (k - 1) * 2 * math.pi / PARTS
 			if e then
-				rondelle(e[1], e[2], e[3], 116, math.sin(a) * 200, -math.cos(a) * 200, UI.H.ETEINT)
-			elseif k == #liste + 1 then
-				local t = texte(disque, "D'autres emotes à la boutique", UDim2.fromOffset(120, 60), UDim2.new(0.5, math.sin(a) * 200 - 60, 0.5, -math.cos(a) * 200 - 30), 19, C.CREME, UI.CORPS)
+				local b = cadre(disque, { Classe = "TextButton", Name = e[1], Text = "", AutoButtonColor = false, BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, math.sin(a) * 170, 0.5, -math.cos(a) * 170), Size = UDim2.fromOffset(150, 150), ZIndex = 2 })
+				silhouette(b, e[1])
+				local t = UI.haut(UI.graver(texte(b, e[2], UDim2.fromOffset(144, 30), UDim2.new(0.5, -72, 0.5, 40), 15, P.TEXTE), 2))
 				t.TextWrapped = true
+				for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
+					b[signal]:Connect(function()
+						survol = oui and e[1] or survol == e[1] and nil or survol
+						eclairer(k, oui)
+					end)
+				end
+				b.Activated:Connect(function()
+					lancer(e[1])
+				end)
+				table.insert(contenus, b)
 			end
+		end
+		if pages > 1 then -- au centre : la page suivante
+			local b = cadre(disque, { Classe = "TextButton", Name = "page", Text = "", AutoButtonColor = false, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(104, 104), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.35, ZIndex = 2 })
+			arrondir(b, 52, 1, P.TRAIT)
+			UI.graver(texte(b, page + 1 .. " / " .. pages, UDim2.new(1, 0, 0, 26), UDim2.fromOffset(0, 26), 24), 2)
+			UI.haut(texte(b, "Suivant", UDim2.new(1, 0, 0, 16), UDim2.fromOffset(0, 56), 14, P.DOUX, UI.CORPS))
+			b.Activated:Connect(function()
+				lancer("page")
+			end)
+			table.insert(contenus, b)
 		end
 	end
 	function UI.roue(ouvrir, choisir)
@@ -2305,6 +2362,7 @@ do
 			return
 		end
 		UI.roueOuverte, voile.Visible = ouvrir, ouvrir
+		vote.Visible = not ouvrir -- la roue prend sa place
 		if not ouvrir then
 			if choisir and vise and vise ~= "page" then
 				lancer(vise)
@@ -2330,7 +2388,7 @@ do
 	joueur:GetAttributeChangedSignal("EnPartie"):Connect(function()
 		UI.roue(false)
 	end)
-end
+end)
 
 ---------------------------------------------------------------- Le guide de la première visite, d'après la planche du créateur : six étapes, le hall dans l'ombre, une seule chose éclairée, une grosse flèche dorée (CONFIG.Guide)
 
