@@ -1746,7 +1746,7 @@ cadre(coin, { Classe = "TextButton", Name = "Role", Text = "", BackgroundTranspa
 end)
 
 -- En bas à droite : ce qu'on fait en attendant.
-local droite = groupe(Vector2.new(1, 1), UDim2.new(1, -24, 1, -16), UDim2.fromOffset(106, 27), 1.2, UDim2.new(1, -16, 0, 184)) -- au doigt, sous les réglages : loin du saut
+local droite = groupe(Vector2.new(1, 1), UDim2.new(1, -24, 1, -16), UDim2.fromOffset(106, 27), 1.2, UDim2.new(1, -16, 0, 243)) -- au doigt, sous les réglages : loin du saut
 local function ligneTouche(y, mot, cle, large) -- le mot, puis la touche, écrite sur un cartouche blanc
 	local f = cadre(droite, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 0, 0, y), Size = UDim2.fromOffset(large + 82, 27), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.35, Name = "Geste" })
 	arrondir(f, 6, 0)
@@ -1762,17 +1762,18 @@ cadre(ligneEmote, { Classe = "TextButton", Text = "", BackgroundTransparency = 1
 end)
 
 -- Tout en haut, au milieu : où l'on va, et dans combien de temps.
-local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(530, 186), 1, UDim2.new(0.5, 0, 0, 0))
-local voteTemps = UI.graver(texte(vote, "", UDim2.fromOffset(200, 54), UDim2.new(0.5, -100, 0, 106), 50), 3)
-local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 162), 17)))
+local vote = groupe(Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 0), UDim2.fromOffset(710, 218), 1.2, UDim2.new(0.5, 0, 0, 0))
+local voteTemps = UI.graver(texte(vote, "", UDim2.fromOffset(200, 54), UDim2.new(0.5, 0, 0, 27), 50), 3)
+voteTemps.AnchorPoint = Vector2.new(0.5, 0.5) -- il bat sur place, au-dessus des cartes
+local voteMot = UI.haut(UI.graver(texte(vote, "", UDim2.fromOffset(400, 20), UDim2.new(0.5, -200, 0, 197), 17)))
 local pouls = Instance.new("UIScale")
 pouls.Parent = voteTemps
 
 -- Trois lieux sur une ligne, une voix chacun. Pendant une partie, ce qu'il en reste et de quoi la regarder.
 local lieux = {}
 for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/photos_lieux.py), son nom dessous, ses voix dans le coin
-	local place = UDim2.fromOffset((k - 1) * 180, 0)
-	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(170, 98), Position = place, BackgroundColor3 = CIEL[d[1]][2] })
+	local place = UDim2.fromOffset((k - 1) * 240, 56)
+	local b = cadre(vote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(230, 136), Position = place, BackgroundColor3 = CIEL[d[1]][2] })
 	arrondir(b, 10, 1.5, P.TRAIT)
 	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
 	arrondir(vue, 10, 0)
@@ -1780,7 +1781,7 @@ for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/ph
 	arrondir(pied_, 10, 0)
 	local fondu = UI.degrade(pied_, C.BLANC, C.BLANC)
 	fondu.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(1, 0.1) })
-	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 24), UDim2.new(0, 6, 1, -29), 20)))
+	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 30), UDim2.new(0, 6, 1, -36), 25)))
 	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -5, 0, 5), Size = UDim2.fromOffset(58, 24), BackgroundColor3 = UI.V.VERT, Visible = false, ZIndex = 3 })
 	arrondir(cachet, 6, 1.5, P.TRAIT)
 	local mot = UI.graver(texte(cachet, "", UDim2.new(1, -6, 0, 17), UDim2.fromOffset(3, 3), 15))
@@ -1796,19 +1797,19 @@ for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/ph
 	end
 	lieux[d[1]] = { b, nom, mot, cachet }
 end
-local reprise = cadre(vote, { Size = UDim2.fromOffset(530, 110), BackgroundTransparency = 1, Visible = false })
-local repriseTemps = UI.graver(texte(reprise, "", UDim2.fromOffset(530, 54), UDim2.fromOffset(0, 0), 50), 3)
-UI.haut(UI.graver(texte(reprise, "Partie en cours", UDim2.fromOffset(530, 20), UDim2.fromOffset(0, 56), 17)))
-local repriseMot = UI.graver(texte(reprise, "", UDim2.fromOffset(530, 20), UDim2.fromOffset(0, 80), 17))
+local reprise = cadre(vote, { Size = UDim2.fromOffset(710, 110), BackgroundTransparency = 1, Visible = false })
+local repriseTemps = UI.graver(texte(reprise, "", UDim2.fromOffset(710, 54), UDim2.fromOffset(0, 0), 50), 3)
+UI.haut(UI.graver(texte(reprise, "Partie en cours", UDim2.fromOffset(710, 20), UDim2.fromOffset(0, 56), 17)))
+local repriseMot = UI.graver(texte(reprise, "", UDim2.fromOffset(710, 20), UDim2.fromOffset(0, 80), 17))
 repriseMot.TextColor3 = P.ROUGE
 
--- À droite, sous la bourse : une rangée d'icônes ; leur mot vient quand on passe dessus.
-local cote = groupe(Vector2.new(1, 0), UDim2.new(1, -24, 0, 76), UDim2.fromOffset(321, 60), 1.25, UDim2.new(1, -16, 0, 84)) -- tout ce qui est secondaire est ici, nulle part ailleurs
-local coteMot = UI.graver(texte(cote, "", UDim2.fromOffset(321, 17), UDim2.fromOffset(0, 48), 15))
+-- À droite, sous la bourse : deux rangées d'icônes ; leur mot vient quand on passe dessus.
+local cote = groupe(Vector2.new(1, 0), UDim2.new(1, -24, 0, 76), UDim2.fromOffset(181, 110), 1.25, UDim2.new(1, -16, 0, 84)) -- tout ce qui est secondaire est ici, nulle part ailleurs
+local coteMot = UI.graver(texte(cote, "", UDim2.fromOffset(321, 17), UDim2.fromOffset(-140, 95), 15))
 coteMot.TextXAlignment = Enum.TextXAlignment.Right
 local function outil(k, mot, dessin, surClic, couleur)
 	couleur = couleur or UI.V.GRIS
-	local b = UI.relief(cadre(cote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset((k - 1) * 46.8, 0) }), couleur, 8)
+	local b = UI.relief(cadre(cote, { Classe = "TextButton", AutoButtonColor = false, Text = "", Size = UDim2.fromOffset(40, 40), Position = UDim2.fromOffset(k <= 4 and (k - 1) * 46.8 or (k - 4) * 46.8, k <= 4 and 0 or 47) }), couleur, 8)
 	if dessin then
 		icone(b, dessin, 24, UDim2.new(0.5, 0, 0.5, -2), nil, C.BLANC, couleur)
 	end
