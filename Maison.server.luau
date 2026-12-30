@@ -2275,11 +2275,12 @@ local function preparerTiroirs(maison, rng)
 	local l = maison.tiroirs
 	rng:Shuffle(l)
 	for k, tiroir in l do
-		local contenu = ({ "plan", "pieces", "coeur" })[k % 3 + 1]
+		local genre = manche.caches and manche.caches[k] -- les premiers, au hasard : ce qui traînait par terre avant
+		local contenu = genre and "butin" or ({ "plan", "pieces", "coeur" })[k % 3 + 1]
 		local prompt = Instance.new("ProximityPrompt")
 		prompt.ObjectText = tiroir.nom
 		prompt.ActionText = "Fouiller"
-		prompt.HoldDuration = 0.8
+		prompt.HoldDuration = 0.5
 		prompt.MaxActivationDistance = 7
 		prompt.RequiresLineOfSight = false
 		prompt.Parent = tiroir.boite
@@ -2291,6 +2292,11 @@ local function preparerTiroirs(maison, rng)
 			prompt.Enabled = false
 			jouerSon("tiroir", tiroir.boite.Position, 0.6)
 			bruit(joueur, CONFIG.PorteeBruit.tiroir)
+			Partie.tirer(joueur, tiroir, genre)
+			if genre then
+				Economie.quete(joueur, "tiroir", 1)
+				return -- il est là, au fond : reste à le prendre
+			end
 			local e, proche, distance = etat[joueur], nil, math.huge
 			for _, q in contenu == "plan" and manche.butins or {} do
 				local d = q.objet and not q.faux and q.v >= CONFIG.Pieces.grosse and (q.p - tiroir.boite.Position).Magnitude or math.huge
@@ -2748,7 +2754,7 @@ do
 		mains = mains:Clone()
 		mains.Name, mains.Parent = "mains", d
 	end
-	for _, nom in { "Trophee", "Hache", "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
+	for _, nom in { "Trophee", "Hache", "Vase", "Casserole", "Canard", "Reveil", "Citrouille", "Tisonnier", "Batte", "Chandelier", "Extincteur" } do
 		local m = MODELES:FindFirstChild(nom)
 		if m then
 			m:Clone().Parent = d
@@ -3436,6 +3442,7 @@ end
 -- L'objet part droit devant : il sonne le chasseur, ou fait du bruit là où il tombe (de quoi l'envoyer ailleurs).
 local function lancer(joueur, h, direction)
 	local nom, m, regle = joueur:GetAttribute("Projectile"), manche, joueur:GetAttribute("Outil") == "outil_balle" and CONFIG.LancerFort or CONFIG.Lancer
+	regle = PROJECTILES[nom].arme and regle == CONFIG.Lancer and CONFIG.Arme or regle
 	joueur:SetAttribute("Projectile", nil)
 	local depart = h.Position + V(0, 1.6, 0)
 	local filtre = CONFIG.rayon()
@@ -3793,10 +3800,17 @@ local function jouerManche(joueurs, rng, maison)
 	-- Des choses à lancer un peu partout.
 	local noms = { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" }
 	rng:Shuffle(noms)
-	for i = 1, C * R do
+	local armes, posees = CONFIG.Armes[Partie.lieu] or CONFIG.Armes.manoir, 0
+	local decale = rng:NextInteger(0, C * R - 1)
+	for k = 1, C * R do -- une pièce sur deux, pas plus : il y avait trop de choses par terre
+		local i = (k + decale) % (C * R) + 1
 		local couloir = colRang(i) == 2
+		if couloir or k % 2 == 0 and posees > 1 then
+			continue -- jamais au milieu d'un couloir, où l'on court
+		end
+		posees += 1
 		local p = CONFIG.large(centre(i)) + V(couloir and rng:NextNumber(-3, 3) or rng:NextNumber(-9, 9), 0.75, rng:NextNumber(-3, 3))
-		creerProjectile(noms[i % #noms + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), 0), maison)
+		creerProjectile(armes[posees] or noms[i % #noms + 1], CFrame.new(p) * CFrame.Angles(0, rng:NextNumber(0, 6), armes[posees] and armes[posees] ~= "Extincteur" and math.pi / 2 or 0), maison)
 	end
 	local rondes = table.clone(lieux)
 	for i = 1, C * R do

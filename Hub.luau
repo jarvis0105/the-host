@@ -6,7 +6,7 @@
 local function place(o)
 	local C, V, M = Color3.fromRGB, Vector3.new, Enum.Material
 	local Cy, Bo, DEBOUT = Enum.PartType.Cylinder, Enum.PartType.Ball, CFrame.Angles(0, 0, math.rad(90))
-	local NOYER, SOMBRE, NOIR, VELOURS, GALON, LAITON, FLAMME = C(84, 50, 34), C(50, 31, 24), C(22, 20, 22), C(116, 18, 26), C(196, 150, 70), C(168, 128, 62), C(255, 178, 84)
+	local NOYER, SOMBRE, NOIR, VELOURS, GALON, LAITON, FLAMME = C(84, 50, 34), C(50, 31, 24), C(22, 20, 22), C(54, 22, 25), C(120, 94, 52), C(168, 128, 62), C(255, 178, 84)
 	local MACHINE = Font.new("rbxasset://fonts/families/SpecialElite.json")
 	local L, P, H, GAL, PAS, GIRON = 50, 35, 30, 10.5, 0.6, 1.1 -- demi-largeur, demi-profondeur, hauteur ; plancher de la galerie, hauteur et profondeur d'une marche
 	local d, groupes = Instance.new("Folder"), {}
@@ -186,8 +186,8 @@ local function place(o)
 		vu(V(0.35, 0.35, 0.8), ici(s * 0.9, 4.6, MUR + 1.2), LAITON, M.Metal)
 	end
 	objet("porte", ici(-3.35, 0.3, MUR + 0.7), V(1.02, 1.17, 1), V(6.6, 9.3, 0.6), NOYER, { ici(3.35, 0.3, MUR + 0.7) })
-	vu(V(13.4, 0.14, 0.3), ici(0, 0.4, MUR + 1.1), C(255, 46, 30), M.Neon) -- ce qui filtre dessous
-	lueur(ici(0, 1.4, MUR + 3), 22, 1.5, C(255, 52, 34))
+	vu(V(13.4, 0.14, 0.3), ici(0, 0.4, MUR + 1.1), C(104, 48, 34), M.SmoothPlastic) -- ce qui filtre dessous, à peine
+	lueur(ici(0, 1.4, MUR + 3), 14, 0.5, C(206, 116, 82))
 	for _, s in { -1, 1 } do
 		objet("applique_bois", ici(s * 11, 6.6, MUR), V(1.4, 1.4, 1.4), V(0.7, 2, 1), LAITON, nil, true)
 		lueur(ici(s * 11, 9, MUR + 1.4), 18, 1.1)
@@ -2370,6 +2370,32 @@ do
 		table.insert(citrouille, d)
 	end
 	PROJECTILES.Citrouille = citrouille
+
+	-- Les armes de fortune : lourdes, à usage unique. Le manche vers le bas, comme on les tient.
+	local FONTE, BOIS_, CUIVRE, ROUGE_ = C(46, 46, 50), C(112, 76, 46), C(134, 104, 58), C(122, 36, 34)
+	PROJECTILES.Tisonnier = {
+		son = "metal", arme = true, touche = "CLANG !",
+		{ V(0.16, 3.2, 0.16), V(0, 0, 0), FONTE, M.Metal }, { V(0.24, 0.8, 0.24), V(0, -1.3, 0), CUIVRE, M.Metal }, { V(0.34, 0.34, 0.34), V(0, -1.8, 0), CUIVRE, M.Metal, Bo },
+		{ V(0.14, 0.7, 0.14), V(0.2, 1.4, 0), FONTE, M.Metal, nil, CFrame.Angles(0, 0, -0.7) }, { V(0.14, 0.4, 0.14), V(0, 1.75, 0), FONTE, M.Metal },
+	}
+	PROJECTILES.Batte = {
+		son = "frappe", arme = true, touche = "CRAC !", -- la première pièce est droite : c'est elle qui donne son sens à l'objet
+		{ V(0.24, 2.6, 0.24), V(0, 0, 0), BOIS_, M.Wood },
+		{ V(1.5, 0.46, 0.46), V(0, 0.95, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(1.2, 0.34, 0.34), V(0, -0.3, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
+		{ V(0.9, 0.26, 0.26), V(0, -1.2, 0), C(58, 44, 38), M.Fabric, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.14, 0.42, 0.42), V(0, -1.7, 0), BOIS_, M.Wood, Cy, CFrame.Angles(0, 0, math.pi / 2) },
+	}
+	PROJECTILES.Chandelier = {
+		son = "metal", arme = true, touche = "CLANG !",
+		{ V(0.16, 2, 0.16), V(0, 0, 0), CUIVRE, M.Metal },
+		{ V(2.1, 0.24, 0.24), V(0, 0, 0), CUIVRE, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.24, 0.95, 0.95), V(0, -1.05, 0), CUIVRE, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) },
+		{ V(0.42, 0.42, 0.42), V(0, 0.1, 0), CUIVRE, M.Metal, Bo }, { V(0.14, 0.7, 0.7), V(0, 1.05, 0), CUIVRE, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.7, 0.26, 0.26), V(0, 1.4, 0), C(214, 204, 178), M.SmoothPlastic, Cy, CFrame.Angles(0, 0, math.pi / 2) },
+	}
+	PROJECTILES.Extincteur = {
+		son = "metal", arme = true, touche = "BONG !",
+		{ V(0.56, 1.6, 0.56), V(0, 0, 0), ROUGE_, M.Metal },
+		{ V(1.7, 0.86, 0.86), V(0, 0, 0), ROUGE_, M.Metal, Cy, CFrame.Angles(0, 0, math.pi / 2) }, { V(0.8, 0.8, 0.8), V(0, 0.86, 0), ROUGE_, M.Metal, Bo }, { V(0.24, 0.34, 0.24), V(0, 1.3, 0), FONTE, M.Metal },
+		{ V(0.9, 0.12, 0.2), V(0.2, 1.5, 0), FONTE, M.Metal }, { V(0.14, 1.3, 0.14), V(0.5, 0.7, 0), C(28, 28, 30), M.SmoothPlastic, nil, CFrame.Angles(0, 0, 0.12) }, { V(0.02, 0.7, 0.6), V(0, 0, -0.43), C(206, 200, 186), M.SmoothPlastic, nil, CFrame.Angles(0, math.pi / 2, 0) },
+	}
 end
 
 ---------------------------------------------------------------- Scènes de fin : la tanière des ratons et le salon du chasseur, loin sous la carte
@@ -2906,7 +2932,7 @@ function SIGNATURES.nef(S)
 	for k, z in { -86, -52, -18 } do -- la lune, par les fenêtres hautes : trois lames froides en travers de l'allée
 		local s = k % 2 == 0 and 1 or -1
 		local haut, bas = V(s * 17, 23, z - 6), V(-s * 1.5, 1, z + 3)
-		S.projeter(CFrame.lookAt(haut, bas), 52, 5, LUNE, 34)
+		S.projeter(CFrame.lookAt(haut, bas), 52, 2, LUNE, 78) -- large et faible : pas de rond tranché au sol
 		local lame = S.bloc(V(2.6, 0.3, (haut - bas).Magnitude), CFrame.lookAt((haut + bas) / 2, bas), LUNE, S.M.Neon, false, "Rayon")
 		lame.Transparency, lame.CastShadow = 0.91, false
 	end
@@ -2994,7 +3020,7 @@ function SIGNATURES.lanternes(S, maison)
 end
 -- Le château, comme les bureaux : des matières de Roblox, aucune image, un seul module répété. Par version : l'appareil des murs, la pierre de taille, le soubassement, le sol, le tapis.
 SIGNATURES.PIERRES = {
-	nef = { mur = { 98, 100, 108 }, taille = { 117, 118, 124 }, bas = { 38, 41, 49 }, sol = { 54, 56, 63 }, tapis = { 68, 32, 34 } },
+	nef = { mur = { 98, 100, 108 }, taille = { 82, 83, 88 }, bas = { 38, 41, 49 }, sol = { 54, 56, 63 }, tapis = { 68, 32, 34 } },
 	cloitre = { mur = { 111, 107, 101 }, taille = { 128, 123, 114 }, bas = { 52, 51, 52 }, sol = { 78, 77, 76 }, tapis = { 30, 36, 66 } },
 	colonnes = { mur = { 84, 82, 88 }, taille = { 104, 104, 109 }, bas = { 32, 34, 40 }, sol = { 42, 44, 51 }, tapis = { 68, 32, 34 } },
 }
@@ -3022,7 +3048,7 @@ function SIGNATURES.empierrer(maison, o)
 			task.wait()
 		end
 		if p:IsA("MeshPart") and NUES[p:GetAttribute("Piece") or ""] then -- colonnes, arcs, balustrades : leur forme, dans la même pierre que le reste
-			p.TextureID, p.Color, p.Material = "", p:GetAttribute("Piece") == "balustrade" and T.bas:Lerp(T.taille, 0.4) or T.taille, M.Limestone
+			p.TextureID, p.Color, p.Material = "", p:GetAttribute("Piece") == "balustrade" and T.bas:Lerp(T.taille, 0.4) or T.taille, M.Concrete
 			p:RemoveTag("Relief")
 			p:SetAttribute("Nu", true)
 		end
@@ -3135,7 +3161,7 @@ function SIGNATURES.empierrer(maison, o)
 end
 -- Le manoir, même principe : les matières de Roblox, plus aucune image collée sur les murs, les sols ni les tapis. Un module répété : lambris, cimaise, panneaux en relief ton sur ton, corniche.
 SIGNATURES.BOISERIES = { -- mur : l'enduit ; bois : lambris et moulures ; sol : le parquet ; haut : le plafond ; tapis et son filet
-	sejour = { mur = { 80, 67, 55 }, bois = { 72, 49, 37 }, sol = { 84, 63, 48 }, haut = { 64, 54, 47 }, tapis = { 66, 31, 34 }, filet = { 88, 68, 42 } },
+	sejour = { mur = { 62, 51, 42 }, bois = { 66, 45, 34 }, sol = { 80, 60, 46 }, haut = { 47, 39, 34 }, poutre = { 88, 62, 45 }, brique = { 74, 48, 38 }, tapis = { 66, 31, 34 }, filet = { 88, 68, 42 } },
 	bibliotheque = { mur = { 62, 68, 79 }, bois = { 64, 44, 35 }, sol = { 86, 66, 53 }, haut = { 44, 37, 33 }, tapis = { 52, 60, 82 }, filet = { 86, 74, 52 } },
 	reception = { mur = { 96, 88, 76 }, bois = { 64, 48, 41 }, sol = { 76, 62, 53 }, haut = { 66, 61, 55 }, tapis = { 58, 28, 36 }, filet = { 92, 74, 46 } },
 }
@@ -3170,7 +3196,9 @@ function SIGNATURES.boiser(maison, o)
 		if MURS[piece or ""] then
 			nu(p, T.mur, M.Plaster)
 		elseif BOIS[piece or ""] then
-			nu(p, T.bois, M.Wood)
+			nu(p, piece == "poutre" and T.poutre or T.bois, M.Wood) -- au séjour, des poutres plus claires que les planches : le plafond se lit
+		elseif piece == "foyer" and T.brique then
+			nu(p, T.brique, M.Brick) -- la cheminée : de la brique brune, plus de pierre grise au milieu du bois
 		elseif piece == "sol" then
 			p:Destroy() -- le vrai plancher est juste dessous
 		elseif piece == "tapis" or piece == "tapis_rosace" then -- uni, bordé d'un filet
@@ -3268,7 +3296,7 @@ function SIGNATURES.colonnes(S, maison)
 	end
 end
 -- Les bureaux : quelques postes dos à dos, bien alignés, et une lettre pendue à chaque carrefour.
-function SIGNATURES.dedale(S, _, o, rng)
+function SIGNATURES.dedale(S, maison, o, rng)
 	local V, C, M = S.V, S.C, S.M
 	local cases = {}
 	for i = 0, 5 do
@@ -3286,6 +3314,9 @@ function SIGNATURES.dedale(S, _, o, rng)
 			n += 1
 			local deux = n % 3 ~= 0 and S.mettre("poste_bureau", x, z - 2.1, 180)
 			for _, s in deux and { 1, -1 } or { 1 } do
+				local boite = S.bloc(V(5.2, 3, 2.8), S.cf(x, z + s * 2.1, s > 0 and 0 or 180, 1.5), C(60, 60, 62), M.Metal, false, "Boite") -- son tiroir s'ouvre du côté de la chaise
+				boite.Transparency = 1
+				table.insert(maison.tiroirs, { boite = boite, nom = "Bureau" })
 				if rng:NextNumber() < 0.8 then
 					S.mettre("chaise_bureau", x + rng:NextNumber(-1, 1), z + s * 5.8, (s > 0 and 180 or 0) + rng:NextNumber(-25, 25))
 				end

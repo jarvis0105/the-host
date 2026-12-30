@@ -151,7 +151,8 @@ local MAINS = {
 		{ Vector3.one * 0.9, PEAU, CFrame.new(0, -0.4, 0), nil, BOULE },
 	},
 }
-for _, nom in { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do -- la main seule : l'objet vient de VRAIS
+local TENUS = { "Vase", "Casserole", "Canard", "Reveil", "Citrouille", "Tisonnier", "Batte", "Chandelier", "Extincteur" }
+for _, nom in TENUS do -- la main seule : l'objet vient de VRAIS
 	MAINS[nom] = { { Vector3.one * 0.85, PEAU, CFrame.new(0, -0.25, 0.1), nil, BOULE }, { Vector3.new(1.8, 0.62, 0.62), ENCRE, CFrame.new(0, -0.35, 1.2) * TOURNE, Enum.Material.Fabric, CYLINDRE } }
 end
 local manches, gants = {}, {} -- repeintes aux couleurs du skin porté
@@ -167,6 +168,7 @@ local VRAIS = { -- modèles détaillés tenus à la place des pièces simples
 	Canard = { "Canard", CFrame.new(0, 0.6, -0.3) * CFrame.Angles(0, math.rad(200), 0) },
 	Reveil = { "Reveil", CFrame.new(0, 0.75, -0.35) * CFrame.Angles(0, math.rad(170), 0) },
 	Citrouille = { "Citrouille", CFrame.new(0, 0.65, -0.35) * CFrame.Angles(0, math.rad(20), 0) },
+	Tisonnier = { "Tisonnier", CFrame.new(0, 1.5, 0) }, Batte = { "Batte", CFrame.new(0, 1.4, 0) }, Chandelier = { "Chandelier", CFrame.new(0, 0.8, 0) }, Extincteur = { "Extincteur", CFrame.new(0, 0.5, -0.4) },
 }
 local function modele(nom, gauche)
 	local parts = {}
@@ -316,7 +318,7 @@ end
 local poingGauche, poingDroit, arme = modele("poing", true), modele("poing"), modele("arme")
 local poele = modele("poele")
 local lances = {} -- ce qu'on tient avant de le lancer
-for _, nom in { "Vase", "Casserole", "Canard", "Reveil", "Citrouille" } do
+for _, nom in TENUS do
 	lances[nom] = modele(nom)
 end
 

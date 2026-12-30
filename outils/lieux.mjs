@@ -1,4 +1,4 @@
-// une maison par lieu, exportée pour Blender
+// une maison par lieu, exportée pour Blender (INFOS=1 TIROIR=1 : tous les tiroirs ouverts, billets dedans)
 import fs from"fs";import*as M from"./monde.mjs";
 M.modeles();M.rayons();const id=process.argv[2];
 let s=fs.readFileSync("../Maison.server.luau","utf8");s=s.slice(0,s.indexOf("-- Boucle des manches"));
@@ -8,7 +8,7 @@ for _, m in mz.dossier:GetChildren() do local g = m:IsA("Model") and CLES[m.Name
 for _, a in mz.armoires do if a:IsDescendantOf(mz.dossier) then dire("cachette", a) end end
 for _, t in mz.trous do if t[1]:IsDescendantOf(mz.dossier) then dire("trou", t[1]) end end
 do local l = table.clone(mz.dehors) for _, q in mz.ailleurs do table.insert(l, q) end for i = 1, C * R do for _, x in { -9, 0, 9 } do for _, z in { -9, 0, 9 } do table.insert(l, CONFIG.large(centre(i) + V(x, 0, z))) end end end for _, x in { -30, -8, 8, 30 } do for _, z in { -92, -70, -48, -26, -4 } do table.insert(l, V(x, 15, z)) end end
-local ici = { intrus = {}, maison = mz } manche = ici P = Partie Partie.contrat = {} Partie.semer(l, CONFIG.Objets[3], rng, V(-42, 3, -91)) for _, q in ici.butins do dire("piece", q.p) print("#", q.genre, q.v, math.round(q.objet.Position.X), math.round(q.objet.Position.Y * 10) / 10, math.round(q.objet.Position.Z)) end manche = nil end
+local ici = { intrus = {}, maison = mz } manche = ici P = Partie Partie.contrat = {} Partie.semer(l, CONFIG.Objets[3], rng, V(-42, 3, -91)) for _, q in ici.butins do dire("piece", q.p) print("#", q.genre, q.v, math.round(q.objet.Position.X), math.round(q.objet.Position.Y * 10) / 10, math.round(q.objet.Position.Z)) end ${process.env.TIROIR?`local vrai_ = task.delay task.delay = function(_, f) f() end for _, t in mz.tiroirs do local b = t.boite local h = Instance.new("Part") h.Name, h.Position, h.CFrame = "HumanoidRootPart", b.CFrame * V(0, 0, b.Size.Z / 2 + 3), b.CFrame * CFrame.new(0, 0, b.Size.Z / 2 + 3) local c = Instance.new("Model") h.Parent = c Partie.tirer({ Character = c }, t, "billets") local e, r = h.Position, b.Position print("TIROIR", t.nom, b.Size.X, b.Size.Y, b.Size.Z, e.X, e.Y, e.Z, r.X, r.Y, r.Z) end task.delay = vrai_`:""} manche = nil end
 for _, p in mz.dossier:GetDescendants() do if p.Name == "Porte" and p:IsA("BasePart") then dire("porte", p) end end
 `:""}`;
 const ap=new M.Inst("SpawnLocation");ap.ecrit("Parent",M.workspace);M.charger("Maison",s,M.scr);

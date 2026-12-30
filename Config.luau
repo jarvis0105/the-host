@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "128 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "129 (30/12/2026)", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -18,6 +18,7 @@ local CONFIG = {
 	},
 	-- grosse : à partir de cette valeur, un objet est « précieux » (plan des tiroirs, Œil au trésor, ronde du chasseur) ; portee : distance de l'invite E ; geste : secondes à maintenir ; reflet : distance où il luit un instant ;
 	-- perte, piege : la part de sa poche qu'on laisse tomber quand on est pris, ou dans un piège.
+	Caches = 0.5, -- part du butin rangée dans les tiroirs : on tire, on voit, on prend
 	Pieces = { grosse = 31, portee = 6, geste = 0.35, reflet = 13, perte = 0.5, piege = 0.15 },
 	-- Les surprises : une par partie (deux à partir de `deux` secondes de jeu), jamais la même deux parties de suite, annoncées par un bruit deux secondes avant, sans un mot. { durée, réglages }.
 	-- telephone : il sonne loin du chasseur, qui vient ; décrocher rapporte `prix`. noir : le courant saute. brume : on ne voit plus à `loin` studs, le bot non plus. fureur : tout le monde accélère.
@@ -64,6 +65,8 @@ local CONFIG = {
 		backrooms = { ordre = 3, nom = "Les Backrooms", court = "Backrooms", chasseur = "creature", detail = "Quand les néons sautent, la Créature est là." },
 	},
 	-- Trois architectures par lieu, tirées au sort à chaque partie, jamais la même deux fois de suite (Salon.luau, BATIR). `nom` : annoncé au départ.
+	-- Les trois cartes finales : une architecture par lieu, la mieux finie. `false` : retour au tirage parmi les neuf (un admin peut toujours en choisir une autre).
+	Cartes = { manoir = "sejour", chateau = "nef", backrooms = "dedale" },
 	Plans = {
 		sejour = { lieu = "manoir", court = "Séjour", nom = "le grand séjour" }, bibliotheque = { lieu = "manoir", court = "Bibliothèque", nom = "la bibliothèque" }, reception = { lieu = "manoir", court = "Réception", nom = "la salle de réception" },
 		nef = { lieu = "chateau", court = "Nef", nom = "la nef" }, cloitre = { lieu = "chateau", court = "Cloître", nom = "le cloître" }, colonnes = { lieu = "chateau", court = "Colonnes", nom = "la salle aux colonnes" },
@@ -80,13 +83,13 @@ local CONFIG = {
 		chateau = { ambiante = Color3.fromRGB(56, 60, 70), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(236, 241, 252), brume = { 58, 305, Color3.fromRGB(13, 16, 22) } },
 		backrooms = { ambiante = Color3.fromRGB(68, 71, 68), contraste = 0.1, saturation = -0.16, teinte = Color3.fromRGB(248, 250, 244), brume = { 44, 182, Color3.fromRGB(8, 9, 9) } },
 		-- Une architecture peut avoir la sienne ; sinon, celle de son lieu.
-		sejour = { ambiante = Color3.fromRGB(74, 70, 70), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
+		sejour = { ambiante = Color3.fromRGB(64, 60, 60), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(255, 244, 232), brume = { 67, 299, Color3.fromRGB(8, 7, 7) } },
 		bibliotheque = { ambiante = Color3.fromRGB(74, 71, 73), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 246, 236), brume = { 61, 266, Color3.fromRGB(8, 8, 9) } },
 		reception = { ambiante = Color3.fromRGB(65, 62, 65), contraste = 0.11, saturation = -0.14, teinte = Color3.fromRGB(254, 245, 234), brume = { 67, 299, Color3.fromRGB(8, 7, 8) } },
 		nef = { ambiante = Color3.fromRGB(56, 60, 71), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(234, 240, 253), brume = { 50, 266, Color3.fromRGB(17, 20, 27) } },
 		colonnes = { ambiante = Color3.fromRGB(65, 65, 71), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(240, 243, 250), brume = { 50, 240, Color3.fromRGB(12, 13, 16) } },
 		cloitre = { ambiante = Color3.fromRGB(53, 60, 76), contraste = 0.11, saturation = -0.2, teinte = Color3.fromRGB(232, 239, 253), brume = { 53, 279, Color3.fromRGB(16, 21, 29) } },
-		dedale = { ambiante = Color3.fromRGB(68, 73, 70), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(248, 250, 246), brume = { 62, 247, Color3.fromRGB(6, 7, 7) } },
+		dedale = { ambiante = Color3.fromRGB(80, 85, 82), contraste = 0.1, saturation = -0.14, teinte = Color3.fromRGB(248, 250, 246), brume = { 62, 247, Color3.fromRGB(6, 7, 7) } },
 		bassins = { ambiante = Color3.fromRGB(65, 73, 84), contraste = 0.11, saturation = -0.22, teinte = Color3.fromRGB(240, 245, 252), brume = { 42, 188, Color3.fromRGB(12, 15, 20) } },
 		hotel = { ambiante = Color3.fromRGB(78, 73, 70), contraste = 0.11, saturation = -0.16, teinte = Color3.fromRGB(252, 246, 238), brume = { 39, 169, Color3.fromRGB(9, 8, 8) } },
 	},
@@ -176,6 +179,8 @@ local CONFIG = {
 	Adieu = 2.4,
 	ReleveRepit = 4, -- secondes où il ne peut pas être repris
 	Marteau = { portee = 8, recharge = 0.9, endurance = 0, duree = 3, repit = 8, coups = 2 },
+	Arme = { duree = 2.4, repit = 5, vitesse = 84, rayon = 5.5 }, -- tisonnier, batte, chandelier, extincteur : une seule fois, mais il titube plus longtemps
+	Armes = { manoir = { "Tisonnier", "Batte" }, chateau = { "Chandelier", "Tisonnier" }, backrooms = { "Extincteur", "Batte" } },
 	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
 	Boule = { duree = 2, repit = 8, rayon = 12, recharge = 20 }, -- pouvoir du raton
@@ -2227,6 +2232,10 @@ Trop loin l'un de l'autre !|Too far apart!
 LE HALL|THE HALL
 Un ami dans la partie : +{n} % de pièces|A friend in the round: +{n}% coins
 Départ|Starts in
+Tisonnier|Poker
+Batte|Bat
+Chandelier|Candlestick
+Extincteur|Extinguisher
 Départ dans un instant|Starting in a moment
 Victoire des voleurs|Thieves win
 De nouveau mortel|Mortal again

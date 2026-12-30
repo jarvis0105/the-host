@@ -53,7 +53,7 @@ local bandeau = panneau(pied, UDim2.fromOffset(242, 72), UDim2.fromOffset(24, 14
 UI.haut(gauche(UI.graver(texte(bandeau, "Être le prochain chasseur", UDim2.fromOffset(160, 18), UDim2.fromOffset(72, 9), 16))))
 UI.image(bandeau, "tete_cerf", UDim2.fromOffset(50, 50), UDim2.fromOffset(38, 36))
 do
-	local b = bouton(bandeau, tostring(Catalogue.ParId.ticket.prix), UI.V.VERT, UDim2.fromOffset(158, 32), UDim2.fromOffset(72, 31), function()
+	local b = bouton(bandeau, tostring(Catalogue.ParId.ticket.prix), UI.V.JAUNE, UDim2.fromOffset(158, 32), UDim2.fromOffset(72, 31), function()
 		basculerPage("boutique") -- sa grande carte ouvre la boutique : on n'achète rien d'un clic égaré
 	end)
 	UI.icone(b, "piece", 20, UDim2.new(0, 44, 0.5, -1))
@@ -65,7 +65,7 @@ local niveauTexte
 local argent = cadre(hub, { Classe = "TextButton", AutoButtonColor = false, Text = "", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -28, 0, 22), Size = UDim2.fromOffset(190, 48), BackgroundTransparency = 1, ZIndex = 4 })
 arrondir(cadre(argent, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, -22, 0, 36), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.2, ZIndex = 0 }), 12, 1, P.TRAIT)
 do
-	local plus = cadre(argent, { Position = UDim2.fromOffset(7, 11), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = UI.V.VERT })
+	local plus = cadre(argent, { Position = UDim2.fromOffset(7, 11), Size = UDim2.fromOffset(26, 26), BackgroundColor3 = P.CARTE })
 	arrondir(plus, 6, 1, P.TRAIT)
 	UI.graver(texte(plus, "+", UDim2.fromScale(1, 1), UDim2.fromScale(0, -0.06), 22))
 end
@@ -337,13 +337,13 @@ local ROUGE = Color3.fromRGB(196, 46, 40)
 local OR = Color3.fromRGB(206, 138, 22)
 -- Un onglet regroupe les anciens rayons du catalogue. { id, mot, image ou dessin, rayons }
 local RAYONS = {
-	{ "une", "À la une", "couronne", {} },
-	{ "tenues", "Tenues", "tete_survivant", { "skins", "chapeaux", "accessoires" } },
-	{ "chasseur", "Chasseur", "tete_cerf", { "chasseur" } },
-	{ "caisses", "Caisses", "coffre2", {} },
+	{ "une", "À la une", "h_trophee", {} },
+	{ "tenues", "Tenues", "h_perso", { "skins", "chapeaux", "accessoires" } },
+	{ "chasseur", "Chasseur", "cerf", { "chasseur" } },
+	{ "caisses", "Caisses", "h_butin", {} },
 	{ "emotes", "Émotes", "danse", { "emotes", "animations" } },
-	{ "extras", "Extras", "patte", { "compagnons", "effets", "pratique" } },
-	{ "pieces", "Pièces", "piece", {} },
+	{ "extras", "Extras", "h_patte", { "compagnons", "effets", "pratique" } },
+	{ "pieces", "Pièces", "h_piece", {} },
 }
 local SANS_CORPS = { pelage = true, tete = true, visage = true, tenue = true, dos = true, cou = true, sac = true, vehicule = true, arme = true } -- faits pour l'ancien corps des voleurs : ils ne se portent plus sur le survivant ; ni sac, ni véhicule en partie
 local function aMoi(i, a)
@@ -541,9 +541,7 @@ local function onglets(p, liste, actuel, surChoix)
 		local large = 62 + #o[2]:gsub("[\128-\191]", "") * 10
 		local b = cadre(p, { Classe = "TextButton", AutoButtonColor = false, Text = "", Position = UDim2.fromOffset(x, -58), Size = UDim2.fromOffset(large, 46), BackgroundColor3 = P.CARTE, BackgroundTransparency = ici and 0 or 1 })
 		arrondir(b, 8, 0)
-		if o[3] == "piece" or not UI.image(b, o[3], UDim2.fromOffset(32, 32), UDim2.fromOffset(24, 22)) then
-			UI.icone(b, o[3], 27, UDim2.fromOffset(24, 22))
-		end
+		icone(b, o[3], 24, UDim2.fromOffset(24, 22), nil, ici and P.CHOIX or P.DOUX, P.CARTE) -- un seul trait, une seule couleur ; l'ambre pour l'onglet ouvert
 		gauche(texte(b, o[2], UDim2.new(1, -52, 0, 26), UDim2.fromOffset(46, 9), 20, ici and P.TEXTE or P.DOUX))
 		if ici then
 			cadre(b, { Position = UDim2.new(0, 4, 1, -3), Size = UDim2.new(1, -8, 0, 3), BackgroundColor3 = P.CHOIX })
@@ -1706,7 +1704,7 @@ local function carteDock(page, mot, lettre, dessin, x, surClic) -- une case de l
 	arrondir(b, 12, 1, P.TRAIT)
 	UI.degrade(b, P.CARTE:Lerp(C.BLANC, 0.09), P.CARTE:Lerp(P.NOIR, 0.35)) -- un peu plus clair en haut
 	losanges(b)
-	local vue = UI.image(b, dessin, UDim2.fromOffset(38, 38), UDim2.fromOffset(27, 23)) or icone(b, "h_sacados", 30, UDim2.fromOffset(27, 23))
+	local vue = icone(b, dessin, 25, UDim2.fromOffset(27, 23), nil, P.TEXTE, P.CARTE)
 	local t = UI.haut(gauche(UI.graver(texte(b, mot, UDim2.fromOffset(88, 22), UDim2.fromOffset(50, 12), 18), 1.2)))
 	t.ZIndex = 3
 	local cle = UI.touche(b, lettre, UDim2.new(1, -8, 0.5, 0), Vector2.new(1, 0.5), 17) -- ancrée au bout de sa case, et discrète
@@ -1714,7 +1712,7 @@ local function carteDock(page, mot, lettre, dessin, x, surClic) -- une case de l
 	for signal, oui in { MouseEnter = true, MouseLeave = false, SelectionGained = true, SelectionLost = false } do
 		b[signal]:Connect(function()
 			b.UIStroke.Color, b.UIStroke.Thickness = oui and P.CHOIX or P.TRAIT, oui and 1.5 or 1
-			animer(vue, 0.18, { Position = UDim2.fromOffset(27, oui and 20 or 23) }, Enum.EasingStyle.Back)
+			UI.dessiner(vue, dessin, nil, oui and P.CHOIX or P.TEXTE, P.CARTE)
 		end)
 	end
 	b.Activated:Connect(function()
@@ -1727,16 +1725,16 @@ local function carteDock(page, mot, lettre, dessin, x, surClic) -- une case de l
 	end)
 	return b
 end
-carteDock("inventaire", "Inventaire", "I", "tete_survivant", 0)
-carteDock("boutique", "Boutique", "G", "coffre2", 173)
-carteDock("quetes", "Tâches", "T", "liste", 346)
-carteDock("emotes", "Émotes", "B", "tete_content", 519, function()
+carteDock("inventaire", "Inventaire", "I", "h_perso", 0)
+carteDock("boutique", "Boutique", "G", "h_boutique", 173)
+carteDock("quetes", "Tâches", "T", "h_quete", 346)
+carteDock("emotes", "Émotes", "B", "danse", 519, function()
 	UI.roue(true)
 end)
 -- Pendant une partie, de quoi la regarder. Sinon, rien à presser : la partie part toute seule.
 local regarder, regarderMot = pastille(dock, "Regarder", "oeil", "L", UDim2.fromOffset(210, 42), UDim2.fromOffset(245, -52), function()
 	joueur:SetAttribute("Regarde", true) -- la caméra est dans le script Client
-end, UI.V.BLEU)
+end)
 UI.haut(regarderMot)
 
 -- En bas à gauche : la vraie chance d'être tiré au sort comme chasseur, calculée par le serveur. Un clic : ton rôle et la difficulté.
@@ -1770,10 +1768,10 @@ for k, d in ordonner(CONFIG.Lieux) do -- une vraie vue de chaque lieu (outils/ph
 	arrondir(b, 14, 1, P.TRAIT)
 	local vue = cadre(b, { Classe = "ImageLabel", Name = "Img_lieu_" .. d[1], Position = UDim2.fromOffset(7, 7), Size = UDim2.fromOffset(192, 170), BackgroundColor3 = CIEL[d[1]][2], Image = CONFIG.Photos[d[1]] > 0 and "rbxassetid://" .. CONFIG.Photos[d[1]] or "", ScaleType = Enum.ScaleType.Crop })
 	arrondir(vue, 12, 0)
-	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 27), UDim2.new(0, 6, 1, -36), 22)))
-	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -13, 0, 13), Size = UDim2.fromOffset(58, 24), BackgroundColor3 = UI.V.VERT, Visible = false, ZIndex = 3 })
+	local nom = UI.haut(UI.graver(texte(b, d[2], UDim2.new(1, -12, 0, 27), UDim2.new(0, 6, 1, -36), 22), 1.2))
+	local cachet = cadre(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -13, 0, 13), Size = UDim2.fromOffset(58, 24), BackgroundColor3 = P.FOND, BackgroundTransparency = 0.12, Visible = false, ZIndex = 3 })
 	arrondir(cachet, 6, 1, P.TRAIT)
-	local mot = UI.graver(texte(cachet, "", UDim2.new(1, -6, 0, 17), UDim2.fromOffset(3, 3), 15))
+	local mot = texte(cachet, "", UDim2.new(1, -6, 0, 17), UDim2.fromOffset(3, 3), 13, P.TEXTE, Font.new("rbxasset://fonts/families/RobotoMono.json", Enum.FontWeight.Bold)) -- IBM Plex Mono n'existe pas chez Roblox
 	mot.ZIndex = 4
 	b.Activated:Connect(function()
 		UI.son(88442833509532, 0.5)
@@ -1835,7 +1833,7 @@ end, "h_porte", function() -- deux clics : on ne quitte pas le jeu par erreur
 	end
 	sortir = os.clock() + 3
 	coteMot.Text = "Encore un clic pour quitter"
-end, UI.V.ROUGE)
+end)
 local voixBouton = outil(3, "Chat vocal", "h_micro", function() -- point vert : on t'entend ; gris : coupé ou absent
 	basculerPage("vocal")
 end)
@@ -1894,7 +1892,7 @@ local function majHall()
 		q[1].Visible = not enCours
 		q[1].UIStroke.Color, q[1].UIStroke.Thickness = mien == id and P.CHOIX or P.TRAIT, mien == id and 1.5 or 1
 		q[3].Text = not seul and n .. " voix" or mien == id and "Choisi" or "" -- le compte est toujours là, même à zéro
-		q[4].BackgroundColor3 = (n > 0 or mien == id) and UI.V.VERT or P.FOND
+		q[3].TextColor3 = mien == id and P.AMBRE or P.TEXTE
 		q[4].Visible = q[3].Text ~= ""
 	end
 	local reste, libres = tableau:GetAttribute("Reste") or 0, tableau:GetAttribute("Libres") or 0
@@ -1984,7 +1982,7 @@ end)
 
 outil(6, "Cadeau du jour", "cadeau", function()
 	basculerPage("cadeaux")
-end, UI.V.BLEU)
+end)
 local bougies = {}
 task.spawn(function()
 	while true do

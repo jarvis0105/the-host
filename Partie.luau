@@ -269,6 +269,9 @@ function LIEUX.percer(maison)
 			local s = Instance.new("SpotLight")
 			s.Color, s.Enabled, s.Shadows, s.Face, s.Angle = n.Color, n.Enabled ~= false, false, face, c[1]
 			s.Brightness, s.Range = n.Brightness * c[2], math.min(n.Range * c[3], 60)
+			if maison.lieu == "chateau" and p.Position.Y < 11 then -- une torche collée à son pilier : large et douce, sinon elle brûle la pierre et dessine un rond au sol
+				s.Angle, s.Brightness = 150, s.Brightness * 0.3
+			end
 			s:AddTag("Ombre") -- le client allume les ombres des plus proches
 			n:Destroy()
 			s.Parent = p
@@ -1711,6 +1714,39 @@ return function(o)
 		table.insert(m.butins, q)
 		return q
 	end
+	-- Un tiroir s'ouvre : il glisse vers celui qui le tire, et reste ouvert. Ce qu'il contient est au fond, à prendre avec E.
+	function P.tirer(joueur, tiroir, genre)
+		local m, h, c = o.manche(), racine(joueur), tiroir.boite
+		if not (m and h) then
+			return
+		end
+		local vers, avant, large = c.CFrame:PointToObjectSpace(h.Position), Vector3.zAxis, c.Size.X -- la façade est vers +Z ; si l'on est sur le côté, il s'ouvre de ce côté-là
+		if math.abs(vers.X) / c.Size.X > math.abs(vers.Z) / c.Size.Z + 0.35 or vers.Z < 0 then
+			avant = math.abs(vers.X) / c.Size.X > math.abs(vers.Z) / c.Size.Z and V(math.sign(vers.X), 0, 0) or V(0, 0, math.sign(vers.Z))
+		end
+		large = math.min(avant.X ~= 0 and c.Size.Z or c.Size.X, 3.2) * 0.72
+		local fond = (avant.X ~= 0 and c.Size.X or c.Size.Z) / 2
+		local face = CFrame.lookAlong(c.Position, c.CFrame:VectorToWorldSpace(avant)) * CFrame.new(0, tiroir.nom == "Caisse" and c.Size.Y / 2 + 0.2 or math.min(c.Size.Y * 0.2, 0.9), 0)
+		local acier = P.lieu == "backrooms"
+		local teinte, matiere = acier and rgb(98, 99, 100) or rgb(54, 38, 29), acier and M.Metal or M.Wood
+		local posee = face
+		if tiroir.nom ~= "Caisse" then
+			local long = math.min(fond * 1.5, 1.7)
+			posee = face * CFrame.new(0, 0, -fond - long * 0.42)
+			for _, q in { { V(large, 0.08, long), V(0, -0.24, 0) }, { V(0.08, 0.5, long), V(-large / 2, 0, 0) }, { V(0.08, 0.5, long), V(large / 2, 0, 0) }, { V(large + 0.16, 0.62, 0.14), V(0, 0.03, -long / 2) }, { V(large * 0.3, 0.09, 0.12), V(0, 0.05, -long / 2 - 0.12), true } } do
+				local p = o.creerPart({ Name = "TiroirOuvert", Size = q[1], CFrame = posee * CFrame.new(q[2]) * CFrame.new(0, 0, long * 0.9), Color = q[3] and rgb(134, 104, 58) or teinte, Material = q[3] and M.Metal or matiere, CanCollide = false, CanQuery = false, CanTouch = false }, m.maison.dossier)
+				game:GetService("TweenService"):Create(p, TweenInfo.new(0.32, Enum.EasingStyle.Quad), { CFrame = posee * CFrame.new(q[2]) }):Play()
+			end
+		end
+		if genre then
+			task.delay(0.3, function() -- le tiroir est tiré : on le voit
+				if o.manche() == m and not m.finie then
+					local v = CONFIG.Trouvailles[genre].valeur
+					poserTrouvaille(m, genre, h.Position - V(0, 3, 0), posee * CFrame.new(0, -0.18, 0.1), v * (v >= CONFIG.Pieces.grosse and m.contrat.prix or 1))
+				end
+			end)
+		end
+	end
 	-- Des places où un corps tient debout, par rangs de cinq au plus, autour de chaque repère.
 	local function semis(m, lieux, rng, assez)
 		local places, total = {}, 0
@@ -1868,6 +1904,7 @@ return function(o)
 		tableau:SetAttribute("Argent", 0)
 		m.places = semis(m, lieux, rng, 165)
 		n = math.max(math.round(n * (m.contrat.part or 1)), 6)
+		local caches = math.min(math.round(n * CONFIG.Caches), math.floor(#m.maison.tiroirs * 0.7))
 		local genres, cumul = {}, 0 -- combien de chaque : des parts fixes, pas un tirage
 		for _, genre in { "coffret", "montre", "portefeuille", "billets", "cassette" } do
 			cumul += CONFIG.Trouvailles[genre].part * n
@@ -1875,13 +1912,21 @@ return function(o)
 				table.insert(genres, genre)
 			end
 		end
+		m.caches = {} -- ce qui dort dans les tiroirs : jamais les coffrets, qu'on voit de loin
+		for k = #genres, 1, -1 do
+			if #m.caches < caches and genres[k] ~= "coffret" and (k % 2 == 0 or k <= caches - #m.caches + 1) then
+				table.insert(m.caches, table.remove(genres, k))
+			end
+		end
+		rng:Shuffle(m.caches)
+		n = #genres
 		local possibles = rangements(m, rng)
 		rng:Shuffle(possibles)
-		for passage = 1, 3 do -- sur les meubles seulement, loin les uns des autres, puis plus serrés ; le sol, s'il en manque plus d'un tiers
+		for passage = 1, 3 do -- sur les meubles, loin les uns des autres, puis plus serrés ; par terre seulement si les meubles sculptés n'ont pas chargé
 			for _, q in possibles do
-				local bon = #l < (passage == 3 and math.ceil(n * 0.65) or n) and not q.pris and (passage == 3 or q.haut)
+				local bon = #l < n and not q.pris and (q.haut or passage == 3 and (#l == 0 or not l[1].haut))
 				for _, x in bon and l or {} do
-					bon = bon and (x.cf.Position - q.cf.Position).Magnitude > (passage == 1 and 12 or passage == 2 and 5 or 16)
+					bon = bon and (x.cf.Position - q.cf.Position).Magnitude > (passage == 1 and 12 or passage == 2 and 5 or 14)
 				end
 				if bon then
 					q.pris = true
@@ -1892,7 +1937,11 @@ return function(o)
 		table.sort(l, function(a, b)
 			return (a.p - lit).Magnitude < (b.p - lit).Magnitude
 		end)
-		local riches = math.min(math.round(n * (CONFIG.Trouvailles.coffret.part + CONFIG.Trouvailles.montre.part)), #l)
+		local riches = 0 -- les précieux d'abord : la liste en a gardé l'ordre
+		for _, g in genres do
+			riches += (g == "coffret" or g == "montre") and 1 or 0
+		end
+		riches = math.min(riches, #l)
 		for k = 1, riches do -- un sur deux tout près de lui, les autres au hasard : ils passent en tête de liste
 			local autre = k % 2 == 1 and k or rng:NextInteger(k, #l)
 			l[k], l[autre] = l[autre], l[k]
@@ -2170,7 +2219,7 @@ return function(o)
 					poser(F.Top, "usure", C(24, 15, 11), 21, 21, 0.72, 3).OffsetStudsU = rng:NextNumber(0, 20)
 				end
 			elseif plat and m == M.Carpet then
-				poser(F.Top, "treillis", BLANC:Lerp(p.Color, 0.35), 4.6, 4.6, 0)
+				poser(F.Top, "treillis", p.Color:Lerp(BLANC, 0.16), 4.6, 4.6, 0)
 				poser(F.Top, "usure", C(30, 16, 14), 13, 13, 0.7, 3)
 			elseif not plat and m == M.WoodPlanks and s.Y > 15 then -- les murs : un vieux papier au-dessus du lambris
 				for _, face in s.X > s.Z and { F.Front, F.Back } or { F.Left, F.Right } do

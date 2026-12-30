@@ -906,9 +906,9 @@ return function(o)
 	-- `S.voulu` impose une architecture (outils). Les noms affichés et la lumière propre à chacune sont dans Config (Plans, Ambiances).
 	local dernier = {}
 	function S.tirer(id)
-		local noms = {}
+		local noms, final = {}, CONFIG.Cartes and CONFIG.Cartes[id]
 		for nom, p in CONFIG.Plans do
-			if p.lieu == id and (nom ~= dernier[id] or S.voulu) then
+			if p.lieu == id and (S.voulu or (not final or nom == final) and (final or nom ~= dernier[id])) then
 				table.insert(noms, nom)
 			end
 		end
@@ -2866,7 +2866,7 @@ return function(o)
 	-- Ce qui sert (portes, trous, cachettes, tiroirs, escalier de la cave) est déjà en place : on bâtit autour. Trois niveaux, un seul sujet chacun.
 	local NIVEAUX = {
 		-- Trois teintes et des matières de Roblox seulement, aucune image à télécharger. Bureaux : le jaune passé des Backrooms, moutarde en bas, acier ; ni vert, ni rouge. Piscines : bleu-gris, bords ardoise. (Demandes du créateur.) `true` : LIEUX.patiner n'y touche pas.
-		dedale = { mur = { C(146, 133, 92), M.Concrete, 0, true }, sol = { C(57, 56, 55), M.CeramicTiles, 0.02 }, plafond = { C(22, 21, 19), M.Metal }, bas = { C(40, 38, 35), M.Metal }, lambris = { C(84, 68, 37), M.CeramicTiles, 0, true }, cadre = { C(40, 38, 35), M.Metal }, porte = { C(82, 65, 34), M.Metal, 0, true }, filet = { C(52, 43, 28), M.Metal, 0, true } },
+		dedale = { mur = { C(146, 133, 92), M.Concrete, 0, true }, sol = { C(57, 56, 55), M.CeramicTiles, 0.02 }, plafond = { C(56, 55, 51), M.Metal }, bas = { C(40, 38, 35), M.Metal }, lambris = { C(84, 68, 37), M.CeramicTiles, 0, true }, cadre = { C(40, 38, 35), M.Metal }, porte = { C(82, 65, 34), M.Metal, 0, true }, filet = { C(52, 43, 28), M.Metal, 0, true } },
 		bassins = { mur = { C(116, 125, 136), M.CeramicTiles, 0, true }, sol = { C(96, 105, 117), M.CeramicTiles, 0.02, true }, plafond = { C(76, 84, 95), M.CeramicTiles, 0, true }, bas = { C(43, 54, 70), M.CeramicTiles, 0, true } },
 		hotel = { mur = { C(120, 106, 82), M.Plaster }, sol = { C(80, 32, 33), M.Carpet }, plafond = { C(98, 88, 72), M.Plaster }, bas = { C(58, 38, 25), M.Wood }, papier = { "131310841128645", C(86, 70, 48), 7, 0.6 }, tapis = { "96947613328020", C(46, 17, 18), 7, 0.6 } },
 	}

@@ -33,12 +33,12 @@ function UI.hante(t)
 	return t
 end
 -- Les boutons, une couleur par usage : vert pour acheter ou agir, jaune pour obtenir plus, bleu pour une action à part, rouge pour fermer ou quitter, ardoise pour tout le reste.
-UI.V = { VERT = rgb(38, 178, 92), JAUNE = rgb(250, 168, 30), BLEU = rgb(48, 122, 240), ROUGE = rgb(222, 50, 50) } -- vives et franches, comme sur les références du créateur (étape 135)
+UI.V = { VERT = rgb(72, 118, 86), JAUNE = rgb(178, 134, 54), BLEU = rgb(66, 84, 112), ROUGE = rgb(143, 45, 45) } -- assagies : un seul accent, l'ambre #C49A45 (demande du créateur (étape 135)
 for _, nom in { "ORANGE", "VIOLET", "ROSE", "CYAN", "GRIS", "SARCELLE" } do
 	UI.V[nom] = rgb(46, 53, 66)
 end
 -- Un anthracite fumé, en trois profondeurs (fond, carte, survol). L'ambre dit ce qui est choisi et ce que valent les choses.
-UI.P = { TEXTE = rgb(243, 244, 246), DOUX = rgb(156, 163, 175), AMBRE = rgb(245, 176, 65), CHOIX = rgb(224, 148, 56), VERT = rgb(92, 224, 140), ROUGE = rgb(255, 82, 72), FOND = rgb(18, 21, 27), CARTE = rgb(27, 32, 40), TRAIT = rgb(46, 53, 66), SURVOL = rgb(46, 53, 66), NOIR = rgb(9, 10, 13) }
+UI.P = { TEXTE = rgb(243, 244, 246), DOUX = rgb(156, 163, 175), AMBRE = rgb(214, 172, 88), CHOIX = rgb(196, 154, 69), VERT = rgb(132, 182, 146), ROUGE = rgb(204, 74, 66), FOND = rgb(22, 24, 29), CARTE = rgb(27, 32, 40), TRAIT = rgb(46, 53, 66), SURVOL = rgb(46, 53, 66), NOIR = rgb(9, 10, 13) }
 UI.H = { OS = rgb(239, 230, 210), CENDRE = rgb(163, 155, 140), ETEINT = rgb(98, 92, 84), CHARBON = rgb(16, 19, 26), JAUNE = rgb(222, 168, 78), ROUGE = rgb(206, 58, 48), CARTON = rgb(214, 176, 124), FEUTRE = rgb(62, 40, 24), VERT = rgb(126, 211, 98) }
 UI.secousses = true -- réglage du joueur : secousses de caméra et flashs
 UI.details = true -- réglage du joueur : pluie, poussière, clair de lune, lustres qui bougent

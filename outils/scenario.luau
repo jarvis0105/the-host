@@ -391,7 +391,19 @@ brancherPas(function()
 			niveaux[q.p.Y > 13 and "étage" or q.p.Y < -1 and "cave" or "bas"] = true
 			assert(mz3.libre(q.p + V(0, 2.4, 0), V(1.6, 2, 1.6)), "une pièce dans un mur")
 		end
-		assert(grosses >= 2 and niveaux["étage"] and niveaux.cave and niveaux.bas, "grosses pièces : " .. grosses .. ", à tous les niveaux")
+		assert(grosses >= 1 and #manche.caches >= 2, "au moins un objet précieux, et des tiroirs pleins : " .. grosses .. ", " .. #manche.caches)
+		-- Un tiroir : on tire, il s'ouvre, on voit ce qu'il cache, on le prend.
+		local plein, reste_ = nil, #manche.caches
+		for k, t in mz3.tiroirs do if k <= reste_ then plein = plein or t end end
+		local avant_, e_ = #manche.butins, plein.boite:FindFirstChildOfClass("ProximityPrompt")
+		assert(e_ and e_.Enabled ~= false, "un tiroir à fouiller")
+		teleporter(A, plein.boite.CFrame * CFrame.new(0, 1, plein.boite.Size.Z / 2 + 2))
+		actions[e_](A) assert(e_.Enabled == false and #manche.butins == avant_, "il glisse d'abord")
+		avancer(0.4)
+		local q_ = manche.butins[#manche.butins]
+		assert(#manche.butins == avant_ + 1 and q_.objet and (q_.objet.Position - plein.boite.Position).Magnitude < 6, "le butin est dedans")
+		prendre(A, q_) assert(e.poche == q_.v, "pris dans le tiroir : " .. e.poche)
+		e.poche, manche.argent = 0, 0
 		local v, q = surPiece(A, 4) prendre(A, q)
 		assert(e.poche == v and envois3.piece and envois3.piece[2] == CONFIG.Trouvailles[q.genre].nom and q.objet == nil, "pris")
 		retour3 = { q, os.clock() }
@@ -445,7 +457,7 @@ for id in CONFIG.Lieux do
 		n += 1
 		if not manche or manche.finie then return end
 		if n == 3 then
-			assert(#manche.butins >= 4 and #manche.butins <= 7 and #mz4.lampes >= 8, "butin et lampes : " .. #manche.butins)
+			assert(#manche.butins + #manche.caches >= 4 and #manche.butins + #manche.caches <= 7 and #mz4.lampes >= 8, "butin et lampes : " .. #manche.butins)
 			for _, x in mz4.dossier:GetDescendants() do assert(x.Name ~= "Ragdoll" and not x:FindFirstChildOfClass("Humanoid"), "aucun corps au depart") end
 			Partie.admin(A, { "dieu" }) assert(etat[A].dieu and not Partie.degats(A, 4), "invincible")
 			Partie.admin(A, { "dieu" }) assert(not etat[A].dieu, "mortel")
@@ -688,7 +700,7 @@ do
 			debut = debut or os.clock()
 			manche.gele = true vitesseProprio()
 			if n == 3 then
-				assert(#manche.butins <= math.max(math.round(CONFIG.Objets[1] * (c.part or 1)), 6) and #manche.butins >= 4, id .. " : objets " .. #manche.butins)
+				assert(#manche.butins + #manche.caches <= math.max(math.round(CONFIG.Objets[1] * (c.part or 1)), 6) and #manche.butins + #manche.caches >= 4, id .. " : objets " .. #manche.butins)
 				assert(math.abs(manche.fin - manche.debut - CONFIG.Durees[1] - (c.duree or 0)) < 20, id .. " : durée " .. manche.fin - manche.debut)
 				assert(math.abs(avance - CONFIG.DelaiProprio + (c.avance or 0)) < 0.1, id .. " : avance " .. avance)
 				assert(math.abs(Partie.prime(A) / (1 + (manche.proprio:GetAttribute("Niveau") - 1) * CONFIG.BotCerf.niveau.gain) - (c.gains or 1)) < 0.001 and Partie.prime(A, "succes") == 1, id .. " : gains")
@@ -923,7 +935,7 @@ do
 			if not manche or manche.finie then return end
 			if n == 3 then
 				manche.reveil = os.clock() + 999
-				assert(#manche.butins <= CONFIG.Objets[2] and #manche.butins >= CONFIG.Objets[2] * 0.6, "pièces de " .. lieu .. " : " .. #manche.butins)
+				assert(#manche.butins + #manche.caches <= CONFIG.Objets[2] and #manche.butins + #manche.caches >= CONFIG.Objets[2] * 0.6, "pièces de " .. lieu .. " : " .. #manche.butins)
 				local coin = CONFIG.large(V(42, 0, 56))
 				for _, q in manche.butins do
 					assert(q.objet and q.objet:HasTag("Butin") and not q.objet.CanCollide, "une vraie pièce")
@@ -1365,7 +1377,7 @@ do
 		end
 		if not pousse.dedans then pousse.dedans = true Partie.tic() pousse.dedans = false end -- leur cerveau occupe le premier plan : c'est ici que la partie avance
 		if n == 4 then
-			assert(#vus == BANDE - 1 and #manche.butins <= CONFIG.Objets[BANDE] and #manche.butins >= CONFIG.Objets[BANDE] * 0.6, "bande : " .. #vus .. " copains, " .. #manche.butins .. " pièces")
+			assert(#vus == BANDE - 1 and #manche.butins + #manche.caches <= CONFIG.Objets[BANDE] and #manche.butins + #manche.caches >= CONFIG.Objets[BANDE] * 0.6, "bande : " .. #vus .. " copains, " .. #manche.butins .. " pièces")
 			local classes = { [A:GetAttribute("Classe")] = true }
 			for _, c in vus do
 				assert(c.Character:HasTag("Complice") and c:GetAttribute("Role") == "intrus" and c.Character:FindFirstChild("HumanoidRootPart"), c.DisplayName .. " : son corps")
