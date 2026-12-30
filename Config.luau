@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "145", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "146", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -602,7 +602,7 @@ CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 11738
 	piece = 116713699747098, pile1 = 117221265052655, pile2 = 85430531256527, pile3 = 139791293139611, coffre1 = 127872299973450, coffre2 = 88091069746086, coffre3 = 119881139428871, liste = 132105021361238, rayons = 121398028000929, tete_cerf = 120066449345782, tete_bouffon = 124155570598925, tete_creature = 92997371286020, tete_survivant = 83034634968840, tete_clin = 128148500894726, tete_surprise = 71457447057375, tete_effroi = 84687836614166, tete_souffle = 122510570809123, tete_content = 122075707594133, tete_douleur = 97460944806947,
 }
 -- Les photos des lieux, pour le vote au hall : de vraies vues du jeu (outils/photos_lieux.py, envoyées avec « ui_lieu_manoir ui_lieu_chateau ui_lieu_backrooms »). À 0, un simple dégradé.
-CONFIG.Photos = { manoir = 129512120241417, chateau = 79745842132054, backrooms = 98312036375246 }
+CONFIG.Photos = { manoir = 100107978623920, chateau = 114750172649386, backrooms = 99837717312595 }
 -- Les illustrations des écrans de fin (modeles/ecrans), envoyées par la même action (« ecrans »). À 0, la scène en cubes reste.
 CONFIG.Affiches = {
 	victoire = 105855497601867,

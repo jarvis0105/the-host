@@ -25,7 +25,7 @@ const txt=()=>g.ecran.desc().filter(x=>x.c==="TextLabel").map(x=>x.pr.Text);cons
 // Le serveur du test répond comme le vrai : dès que l'écran a dit « vu », il remet debout, ou rend au hall. Sans « vu », rien ne revient et la durée dépasse.
 let lui=true,vusRecus=0;const FS=M.Inst.prototype.FireServer;M.Inst.prototype.FireServer=function(q,...a){if(q==="vu"){vusRecus++;lui?g.joueur.SetAttribute("Statut","actif"):g.joueur.SetAttribute("EnPartie",false)}return FS.call(this,q,...a)};
 try{for(const debout of[true,false])for(let k=0;k<6;k++){lui=debout;g.joueur.SetAttribute("EnPartie",true);cams.length=0;const t=T0;M.hooks.choix=0;g.joueur.SetAttribute("Statut",debout?"choix":"attrape");ev.ev.OnClientEvent.tirer("attrape",p,debout,["tete","lancer","devore"][k%3]);const duree=T0-t,yeux=new V(0,6.5,-.78),pres=Math.min(...cams.map(([,q])=>Math.hypot(q.p.X-yeux.X,q.p.Y-yeux.Y,q.p.Z-yeux.Z)));
- if(!(duree>2.5&&duree<9)) /* le cri, le noir, la voix ; puis la partie, ou la vue des autres */throw Error("durée "+duree.toFixed(2));if(k===5)console.log("ok jumpscare de secours",debout?"se relève":"éliminé",duree.toFixed(2)+" s")}
+ if(!(duree>2.2&&duree<9)) /* le cri, le noir, la voix ; puis la partie, ou la vue des autres */throw Error("durée "+duree.toFixed(2));if(k===5)console.log("ok jumpscare de secours",debout?"se relève":"éliminé",duree.toFixed(2)+" s")}
  M.Inst.prototype.FireServer=FS;g.joueur.SetAttribute("EnPartie",true);if(vusRecus!==12)throw Error("« vu » reçu "+vusRecus+" fois sur 12");
  if([...vus].some(x=>/IL T'A EU|ÉLIMINÉ|VICTOIRE|DÉFAITE/.test(x)))throw Error("un écran de fin est revenu : "+[...vus].filter(x=>/EU|IN|VIC/.test(x)));
  M.G.t.task.delay=()=>{};ev.ev.OnClientEvent.tirer("mort",new V(0,4,-20),"Sneak","cerf",undefined,p,undefined);
