@@ -9,6 +9,6 @@ const RS=M.game.GetService("RunService"),corps=pe.FindFirstChild("Deguisement").
 const tic=d=>{T+=d;RS.pr.Heartbeat?.tirer(d);RS.ev?.Heartbeat?.tirer(d);for(const x of corps.desc())if(x.c==="AnimationConstraint")x.pr.Transform??=new M.CF();(RS.ev?.PreSimulation||RS.pr.PreSimulation).tirer(d)};
 
 hr.pr.AssemblyLinearVelocity=new V(0,0,-(+process.env.V||9));for(let k=0;k<+(process.env.N||131);k++)tic(1/60);
-const X=+process.env.X,Z=+process.env.Z,A=+process.env.A||0,L=assembler(corps,new M.CF(new V(0,0,0)));let bas=1e9;for(const[x,c]of L)if(/Foot(_Corps)?$/.test((x.pr.Maille||"").split("/")[1]||""))bas=Math.min(bas,c.p.Y-x.pr.Size.Y/2);
+const X=+process.env.X,Z=+process.env.Z,A=+process.env.A||0,L=assembler(corps,new M.CF(new V(0,0,0)));let bas=1e9;for(const[x,c]of L)if(/(Foot|UpperLeg_Corps)$|Foot_Corps$/.test((x.pr.Maille||"").split("/")[1]||""))bas=Math.min(bas,c.p.Y-(Math.abs(c.RightVector.Y)*x.pr.Size.X+Math.abs(c.UpVector.Y)*x.pr.Size.Y+Math.abs(c.LookVector.Y)*x.pr.Size.Z)/2);
 const ca=Math.cos(A),sa=Math.sin(A),Ou=new M.CF(new V(X,1-bas,Z),[ca,0,sa,0,1,0,-sa,0,ca]);for(const[x,c]of L)x.pr.CFrame=Ou.mul(c);
 const garde=new Set(L.map(l=>l[0])),nom=process.env.NOM||Q;console.log(nom,M.exporter(corps,"pos_"+nom+".json",p=>garde.has(p)).length);process.exit()

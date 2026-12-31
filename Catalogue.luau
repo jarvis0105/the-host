@@ -1680,6 +1680,56 @@ end
 -- t = { matière, couleur, poignets, skin }. Sans skin : le corps commun. Avec : ce que contient son dossier (ReplicatedStorage.Skins), par-dessus lequel il ne reste que les yeux ;
 -- la matière du premier mot habille alors ses mains à l'écran.
 C.teindre = matiere
+-- Un corps R6 n'a ni coude ni genou. Chaque bras vise l'endroit où le geste aurait mené la main, chaque jambe celui du pied, et le bassin monte ou descend pour que le pied le plus bas reste à la même hauteur.
+-- Rend faire(pose, debout) → la pose raidie, ou nil si ce corps plie. Les longueurs sont celles de LIENS (Hub).
+local VERS_LE_BAS = V(0, -1, 0)
+local function tendu(a, b, c, haut, bras, main)
+	local vers = VERS_LE_BAS * haut + b * (VERS_LE_BAS * bras + c * (VERS_LE_BAS * main))
+	local axe = VERS_LE_BAS:Cross(vers)
+	if axe.Magnitude < 1e-4 then
+		return vers.Y > 0 and a * CFrame.Angles(math.pi, 0, 0) or a
+	end
+	return a * CFrame.fromAxisAngle(axe.Unit, math.atan2(axe.Magnitude, VERS_LE_BAS:Dot(vers)))
+end
+function C.raidir(corps)
+	if not corps:GetAttribute("R6") then
+		return nil
+	end
+	return function(pose, debout)
+		local p, I = table.clone(pose), CFrame.identity
+		local racine, avant, apres = p.Root or I, math.huge, math.huge
+		for _, c in { "Left", "Right" } do
+			local h, g, a = p[c .. "Hip"] or I, p[c .. "Knee"] or I, p[c .. "Ankle"] or I
+			local ici = V(c == "Left" and -0.5 or 0.5, 0, 0)
+			p[c .. "Shoulder"] = tendu(p[c .. "Shoulder"] or I, (p[c .. "Elbow"] or I).Rotation, (p[c .. "Wrist"] or I).Rotation, 0.95, 0.42, 0.13)
+			local n = tendu(h, g.Rotation, a.Rotation, 0.95, 0.75, 0.3)
+			for _, z in { -0.5, 0.45 } do
+				avant = math.min(avant, (racine * (ici + h * (VERS_LE_BAS * 0.95 + g * (VERS_LE_BAS * 0.75 + a * V(0, -0.3, z))))).Y)
+				apres = math.min(apres, (racine * (ici + n * V(0, -2, z))).Y)
+			end
+			p[c .. "Hip"] = n
+			for _, nom in { "Elbow", "Wrist", "Knee", "Ankle" } do
+				p[c .. nom] = I
+			end
+		end
+		if debout then
+			local hausse = math.clamp(avant - apres, -0.5, 1.4)
+			if racine.UpVector.Y < 0.93 then -- couché (il plonge, il est assommé) : un bloc est plus épais qu'un corps, aucun coin ne passe sous le sol
+				local bas, buste = apres, racine * (p.Waist or I)
+				for _, x in { -1, 1 } do
+					local epaule = buste * CFrame.new(1.15 * x, 1.5, 0) * p[x < 0 and "LeftShoulder" or "RightShoulder"]
+					for _, z in { -0.5, 0.5 } do
+						bas = math.min(bas, (buste * V(x, 0, z)).Y, (buste * V(x, 2, z)).Y, (epaule * V(0.35 * x, -1.5, z)).Y, (epaule * V(0.35 * x, 0.5, z)).Y, (buste * V(0.6 * x, 3, z)).Y)
+					end
+				end
+				hausse = math.max(-2 - bas, 0) -- le bassin est un stud sous la racine, elle trois au-dessus du sol
+			end
+			p.Root = racine + V(0, hausse, 0)
+		end
+		return p
+	end
+end
+require(game:GetService("ReplicatedStorage"):WaitForChild("Config")).raidir = C.raidir -- Config.articuler s'en sert
 function C.combiner(corps, t)
 	local RS = game:GetService("ReplicatedStorage")
 	local matieres, skins, details = RS:FindFirstChild("Matieres"), RS:FindFirstChild("Skins"), corps:FindFirstChild("Details")
@@ -1705,13 +1755,25 @@ function C.combiner(corps, t)
 						montre = zone == t[3]
 					end
 					p:SetAttribute("Main", p:GetAttribute("Patte") and (montre and 0 or 1) or nil) -- pour la vue à la première personne, qui garde le gant commun
-					montre = montre and (not tenue or zone == "Peau")
+					montre = montre and not tenue
 					if p:GetAttribute("Avant") then -- il est caché en ce moment : on change ce qui reviendra
 						p:SetAttribute("Avant", montre and 0 or 1)
 					else
 						p.Transparency = montre and 0 or 1
 					end
 				end
+			end
+		end
+	end
+	for _, p in details and details:GetChildren() or {} do
+		local clair = p:GetAttribute("Clair") -- la tête de son avatar : sous un masque, elle dépasserait
+		if clair then
+			clair = tenue and 1 or clair
+			if p:GetAttribute("Avant") then
+				p:SetAttribute("Avant", clair)
+				cache = true
+			else
+				p.Transparency = clair
 			end
 		end
 	end
@@ -2337,7 +2399,7 @@ function C.attitude(qui, t)
 	return { -- sur ses gardes : le poids sur une jambe, les épaules rentrées, une main près de la ceinture, le regard ailleurs
 		Root = R(0, 7, 2 + lent * 0.6), Waist = R(-9 + s * 2.4, 6, -4 - lent * 0.6), Neck = R(4 - s * 1.6, -12 + flou * 5, 5),
 		LeftShoulder = R(8 - s * 2, 0, -7 - s * 1.5), LeftElbow = R(26 + s * 2), LeftWrist = R(8),
-		RightShoulder = R(2 - s * 2, 0, 7 + s * 1.5), RightElbow = R(88 + s * 2), RightWrist = R(6),
+		RightShoulder = R(34 - s * 2, 0, 7 + s * 1.5), RightElbow = R(88 + s * 2), RightWrist = R(6),
 		LeftHip = R(15, 0, -5), LeftKnee = R(-21), LeftAnkle = R(6), RightHip = R(-6, 0, 4), RightKnee = R(-10), RightAnkle = R(16),
 	}
 end

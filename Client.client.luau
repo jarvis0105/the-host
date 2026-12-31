@@ -157,7 +157,7 @@ for _, nom in TENUS do -- la main seule : l'objet vient de VRAIS
 end
 local manches, gants = {}, {} -- repeintes aux couleurs du skin porté
 local EFFETS = { manches = {} }
-local GRANDES = 1.7 -- les mains à l'écran, plus grandes que nature
+local GRANDES = 0.7 -- les bras à l'écran, face à ceux du corps
 local corps = ReplicatedStorage:WaitForChild("PortraitsPasChezMoi", 20)
 local membres = corps and corps:WaitForChild("mains", 5)
 local pattes = membres and membres:WaitForChild("Details", 3)
@@ -178,7 +178,7 @@ local function modele(nom, gauche)
 	-- Le gant, le poignet et la manche du survivant, à leur vraie place les uns par rapport aux autres : c'est ce qu'on voit le plus de soi.
 	local cote, zero = gauche and "Left" or "Right", nil
 	for _, q in nom ~= "arme" and nom ~= "poele" and pattes and pattes:GetChildren() or {} do
-		zero = q:GetAttribute("Patte") == cote .. "Hand" and q.CFrame.Position or zero
+		zero = q:GetAttribute("Patte") == cote .. "Hand" and q.CFrame.Position - Vector3.new(0, 0.55, 0) or zero
 	end
 	for _, q in zero and pattes:GetChildren() or {} do
 		local membre_ = q:GetAttribute("Patte")
@@ -883,7 +883,9 @@ local function articuler(corps)
 			table.insert(pieces, d)
 		end
 	end
+	local raide = Catalogue.raidir(corps)
 	return function(cf, angles)
+		angles = raide and raide(angles, cf.UpVector.Y > 0.6) or angles
 		local faits = { [base] = cf }
 		local function place(p)
 			if not faits[p] then
@@ -1257,7 +1259,7 @@ do
 		if j == joueur and double:GetAttribute("Sculpte") and MAINS.ganter then
 			MAINS.ganter(double)
 		end
-		corpsAnimes[double] = { corps = double, statue = not j and double:HasTag("Statue"), genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, sabots = cerf and not double:GetAttribute("Chasseur") and double:GetAttribute("Sculpte") ~= nil, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
+		corpsAnimes[double] = { corps = double, raide = Catalogue.raidir(double), statue = not j and double:HasTag("Statue"), genre = achetee and achetee.allure or cerf and (double:GetAttribute("Chasseur") or "cerf") or nil, articulations = articulations, pistes = pistes, joueur = j, racine = racineJ, cerf = cerf, l1 = l1, l2 = l2, sabots = cerf and not double:GetAttribute("Chasseur") and double:GetAttribute("Sculpte") ~= nil, phase = math.random() * 6, decale = math.random() * 9, geste = j and j:GetAttribute("Geste"), depart = j and j:GetAttribute("EmoteDepart"), animateur = animateur }
 	end
 	local function jouer(c, nom, allure)
 		if c.actuelle ~= nom then
@@ -1316,6 +1318,15 @@ do
 						p.Root += Vector3.yAxis * (2.29 - c.l1 - c.l2) * (1 - p.LeftHip.UpVector.Y) -- `plier` compte sur des jambes de 2,29 ; celles des sculptures sont plus longues
 					end
 					poser(c, p, force)
+				end
+			end
+			if c.raide then -- un corps R6 : bras et jambes d'un seul bloc
+				local p = {}
+				for nom, l in c.articulations do
+					p[nom] = l.Transform
+				end
+				for nom, t in c.raide(p, corps.HumanoidRootPart.CFrame.UpVector.Y > 0.6) do
+					c.articulations[nom].Transform = t
 				end
 			end
 			if (c.leve or 0) > 0.01 and c.articulations.Root then -- jamais les pattes dans le plancher

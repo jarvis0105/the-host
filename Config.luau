@@ -1,6 +1,6 @@
 -- Réglages de Trash Bandits. À mettre dans ReplicatedStorage (ModuleScript nommé Config) : le serveur et les deux HUD le lisent.
 local CONFIG = {
-	Version = "146.1", -- écrite dans Paramètres : dit quel fichier est ouvert
+	Version = "147", -- écrite dans Paramètres : dit quel fichier est ouvert
 	Admins = { "antoninbretaud", "Ryaan4980" }, -- noms d'utilisateur Roblox (celui après le @, pas le nom affiché) : eux seuls ont le panneau admin
 	-- La partie : tenir jusqu'à 0:00 et emporter le plus de valeur possible. Secondes à tenir, selon le nombre de joueurs (chasseur compris). Le dernier tiers, l'alarme sonne et il sent où l'on est.
 	Durees = { 120, 150, 180, 210, 240 },
@@ -190,7 +190,7 @@ local CONFIG = {
 	-- Assommer : `ami`, l'arme touche aussi les copains. copain : combien de temps il reste au sol, puis combien de temps on ne peut plus l'assommer. Le chasseur : `souffle` que coûte un poing qui le touche, `encore` secondes avant le suivant, toute l'équipe comprise.
 	KO = { copain = 1.8, repit = 10, recharge = 0.7, souffle = 30, encore = 22 },
 	Armes = { manoir = { "Pistolet", "Batte", "Extincteur", "Pistolet" }, chateau = { "Batte", "Batte", "Taser", "Batte" }, backrooms = { "Taser", "Extincteur", "Pistolet", "Batte" } }, -- quatre par partie ; ni pistolet ni extincteur au château
-	TeteAvatar = false, -- true : la tête de l'avatar Roblox au lieu de la capuche et du masque
+	TeteAvatar = true, -- la tête de l'avatar Roblox, sauf sous un masque
 	Vue = { intrus = { 72, 70, 75 }, proprio = { 82, 80, 85 }, haut = 2.6 }, -- champ de vision : normal, le moins, le plus ; de combien le chasseur regarde de plus haut
 	LancerFort = { duree = 1.9, repit = 5, vitesse = 106, rayon = 5.5 }, -- avec la balle de baseball
 	Lancer = { duree = 1.4, repit = 5, vitesse = 78, rayon = 4.5 }, -- objet lancé : sonne un peu, et le bruit attire le chasseur là où il tombe
@@ -550,8 +550,8 @@ CONFIG.PoilRatons = 0 -- l'image transparente du pelage (ratons_poil.png, 803709
 CONFIG.Modeles3D = {
 	cerf = 73263056365136, bouffon = 136832583214928, creature = 126261018837223,
 	cerf_cendre = 122784940388991, cerf_vert = 118256962392164, cerf_blanc = 102245935458349, cerf_noel = 124902007085606, cerf_hante = 126622352240186, cerf_demon = 119563487204740,
-	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 74679787126727, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
-	tenue_voyou = 96047067757032, tenue_operateur = 94543841076217, tenue_feu = 91669652977948, tenue_peste = 130064719724420, tenue_rodeur = 106016438282660, pbr_feu_bleu = 75793608256730, pbr_rouille = 87774712346390, pbr_noir = 129631058141416, pbr_mousse = 82694385136316, pbr_bordeaux = 75733810269331, pbr_nuit = 91704846329343, pbr_ocre = 81440771286008, pbr_os = 109216626200962, pbr_cuir = 96554920419228, pbr_cendre = 130839644442812, pbr_sarcelle = 74763192667694, pbr_brun = 100429257661194,
+	bouffon_nuit = 88102872906654, bouffon_or = 94722147690212, armes = 90097682113036, survivant = 93586022332766, -- le corps des voleurs, puis ses matières (« survivant » les envoie toutes) ; tenue_* : les tenues à leur propre corps (tenues.py)
+	tenue_voyou = 118856622781799, tenue_operateur = 119608190689849, tenue_feu = 113423886196231, tenue_peste = 123934479712051, tenue_rodeur = 115904500479270, pbr_feu_bleu = 117062500484532, pbr_rouille = 94188733731500, pbr_noir = 112049079321112, pbr_mousse = 106398200655142, pbr_bordeaux = 115151123128341, pbr_nuit = 95922019227161, pbr_ocre = 131084408689469, pbr_os = 103766829785468, pbr_cuir = 117778006594278, pbr_cendre = 120548407529032, pbr_sarcelle = 120256219611112, pbr_brun = 101527573304299,
 	ratons = 0, vestiaire = 0, mains = 0, -- « ratons » : les corps des quatre classes, sans lui ils restent en cubes ; « mains » : les pattes du raton à la première personne, et la lampe
 }
 -- Les tableaux (modeles/tableaux), envoyés par la même action (« tableaux ») : { numéro à recopier, largeur sur hauteur, largeur en studs, plaque }. À 0, le mur reste nu.
@@ -599,7 +599,7 @@ CONFIG.Cris = {
 -- Les matières des menus et du HUD (modeles/interface), envoyées par la même action (« interface »). À 0, une couleur unie.
 CONFIG.Images = { papier = 78743406696893, kraft = 136722596935068, note = 117381885153465, surligneur = 116839044552492, rond = 101477926533196, trombone = 95063469242783, photo = 103796207724781,
 	-- modeles/menus (« menus »), faites par outils/icones.py
-	piece = 116713699747098, pile1 = 117221265052655, pile2 = 85430531256527, pile3 = 139791293139611, coffre1 = 127872299973450, coffre2 = 88091069746086, coffre3 = 119881139428871, liste = 132105021361238, rayons = 121398028000929, tete_cerf = 120066449345782, tete_bouffon = 124155570598925, tete_creature = 92997371286020, tete_survivant = 83034634968840, tete_clin = 128148500894726, tete_surprise = 71457447057375, tete_effroi = 84687836614166, tete_souffle = 122510570809123, tete_content = 122075707594133, tete_douleur = 97460944806947,
+	piece = 116713699747098, pile1 = 117221265052655, pile2 = 85430531256527, pile3 = 139791293139611, coffre1 = 127872299973450, coffre2 = 88091069746086, coffre3 = 119881139428871, liste = 132105021361238, rayons = 121398028000929, tete_cerf = 120066449345782, tete_bouffon = 124155570598925, tete_creature = 92997371286020, tete_survivant = 110650607174595, tete_clin = 138394736055199, tete_surprise = 98841422552947, tete_effroi = 135825971960869, tete_souffle = 125166041392072, tete_content = 139766858513401, tete_douleur = 111015387801495,
 }
 -- Les photos des lieux, pour le vote au hall : de vraies vues du jeu (outils/photos_lieux.py, envoyées avec « ui_lieu_manoir ui_lieu_chateau ui_lieu_backrooms »). À 0, un simple dégradé.
 CONFIG.Photos = { manoir = 100107978623920, chateau = 114750172649386, backrooms = 99837717312595 }
@@ -620,6 +620,7 @@ end
 -- Prend les articulations d'un corps copié ; rend poser(place, pose, tête levée, mâchoire). Sert aux clients (UI.articuler) et au serveur, pour les morts.
 function CONFIG.articuler(double)
 	local racine, liens = double:FindFirstChild("HumanoidRootPart"), {}
+	local raide = CONFIG.raidir and CONFIG.raidir(double)
 	local function lier(a, b, avant, apres, cle)
 		if a and b and a:IsDescendantOf(double) and b:IsDescendantOf(double) then
 			liens[a], liens[b] = liens[a] or {}, liens[b] or {}
@@ -659,7 +660,7 @@ function CONFIG.articuler(double)
 		end
 	end
 	return function(base, pose, leve, machoire)
-		racine.CFrame = base
+		racine.CFrame, pose = base, raide and raide(pose, base.UpVector.Y > 0.6) or pose
 		for _, l in ordre do
 			local t = pose[l[5] or ""]
 			if l[5] == "Neck" then
@@ -697,7 +698,7 @@ function CONFIG.poserAuSol(corps, poser, place, pose)
 	for _, d in corps:GetChildren() do
 		if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
 			local cf, s = d.CFrame, d.Size / 2
-			bas = math.min(bas, d.Position.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) * 0.8) -- des membres ronds dans des boîtes : ils s'enfoncent un peu
+			bas = math.min(bas, d.Position.Y - (math.abs(cf.RightVector.Y) * s.X + math.abs(cf.UpVector.Y) * s.Y + math.abs(cf.LookVector.Y) * s.Z) * (corps:GetAttribute("R6") and 1 or 0.8)) -- des membres ronds dans des boîtes s'enfoncent un peu
 		end
 	end
 	return place.Position.Y - 0.72 - bas -- 0,72 : la demi-épaisseur prévue dans GISANTS

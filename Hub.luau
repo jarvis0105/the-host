@@ -2407,24 +2407,20 @@ end
 ---------------------------------------------------------------- Scènes de fin : la tanière des ratons et le salon du chasseur, loin sous la carte
 
 
----------------------------------------------------------------- Les voleurs : un seul corps pour tous, le survivant (outils/sculpture/survivant.py)
+---------------------------------------------------------------- Les voleurs : des personnages Roblox R6, habillés (outils/sculpture/r6.py)
 
--- Des boîtes aux noms de Roblox (R15), tenues par des AnimationConstraint que le script client fait bouger ; la sculpture se pose dessus, une pièce par zone.
+-- Ce qu'on voit : six blocs, un par membre. Dessous, invisibles, les quinze os aux noms du R15 que tous les gestes connaissent ; CONFIG.raidir tend coudes et genoux au dernier moment.
 local survivants = {}
 local CONFIG = require(game:GetService("ReplicatedStorage"):WaitForChild("Config"))
-local AGRANDI = 1.1 -- comme AG dans survivant.py : tout grandit depuis les pieds
-local function placer(p, cote)
-	return CFrame.new(p.X * AGRANDI * cote, (p.Y + 3) * AGRANDI - 3, p.Z * AGRANDI)
-end
-local SURVIVANT = { -- membre = { centre, taille, zone sans la sculpture } ; le côté droit
-	LowerTorso = { Vector3.new(0, -0.74, 0), Vector3.new(0.86, 0.5, 0.58), "Pantalon" }, UpperTorso = { Vector3.new(0, 0.18, 0), Vector3.new(0.9, 1.46, 0.58), "Veste" }, Head = { Vector3.new(0, 1.5, 0), Vector3.new(0.62, 0.86, 0.66), "Peau" },
-	UpperArm = { Vector3.new(0.575, 0.32, 0.03), Vector3.new(0.27, 0.86, 0.27), "Veste" }, LowerArm = { Vector3.new(0.635, -0.32, 0.01), Vector3.new(0.23, 0.66, 0.23), "Veste" }, Hand = { Vector3.new(0.66, -0.9, -0.04), Vector3.new(0.2, 0.6, 0.36), "Gant" },
-	UpperLeg = { Vector3.new(0.24, -1.26, 0), Vector3.new(0.4, 0.98, 0.42), "Pantalon" }, LowerLeg = { Vector3.new(0.265, -2.16, 0.02), Vector3.new(0.32, 0.94, 0.34), "Pantalon" }, Foot = { Vector3.new(0.275, -2.84, -0.14), Vector3.new(0.28, 0.32, 0.6), "Botte" },
+local SURVIVANT = { -- membre = { centre, taille, zone, vrai : jamais montré } ; le côté droit
+	LowerTorso = { Vector3.new(0, -1, 0), Vector3.new(1.86, 0.68, 0.88), "Pantalon" }, UpperTorso = { Vector3.zero, Vector3.new(2, 2, 1), "Veste" }, Head = { Vector3.new(0, 1.6, 0), Vector3.new(1.2, 1.2, 1.2), "Peau" },
+	UpperArm = { Vector3.new(1.5, 0, 0), Vector3.new(1, 2, 1), "Veste" }, LowerArm = { Vector3.new(1.5, -0.45, 0), Vector3.new(0.8, 0.6, 0.8), "Veste", true }, Hand = { Vector3.new(1.5, -0.86, 0), Vector3.new(0.8, 0.28, 0.8), "Gant", true },
+	UpperLeg = { Vector3.new(0.5, -2, 0), Vector3.new(1, 2, 1), "Pantalon" }, LowerLeg = { Vector3.new(0.5, -2.32, 0), Vector3.new(0.8, 0.74, 0.8), "Pantalon", true }, Foot = { Vector3.new(0.5, -2.85, -0.06), Vector3.new(0.9, 0.3, 1), "Botte", true },
 }
-local LIENS = { -- { de, vers, nom, point } : les plis de la sculpture
-	{ "HumanoidRootPart", "LowerTorso", "Root", Vector3.new(0, -0.74, 0) }, { "LowerTorso", "UpperTorso", "Waist", Vector3.new(0, -0.52, 0) }, { "UpperTorso", "Head", "Neck", Vector3.new(0, 1.04, 0) },
-	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(0.545, 0.66, 0.02) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(0.615, -0.02, 0.04) }, { "LowerArm", "Hand", "Wrist", Vector3.new(0.66, -0.62, -0.03) },
-	{ "LowerTorso", "UpperLeg", "Hip", Vector3.new(0.22, -0.8, 0) }, { "UpperLeg", "LowerLeg", "Knee", Vector3.new(0.255, -1.72, -0.02) }, { "LowerLeg", "Foot", "Ankle", Vector3.new(0.275, -2.62, 0.05) },
+local LIENS = { -- { de, vers, nom, point } ; les longueurs sont aussi dans C.raidir (Catalogue)
+	{ "HumanoidRootPart", "LowerTorso", "Root", Vector3.new(0, -1, 0) }, { "LowerTorso", "UpperTorso", "Waist", Vector3.new(0, -1, 0) }, { "UpperTorso", "Head", "Neck", Vector3.new(0, 1, 0) },
+	{ "UpperTorso", "UpperArm", "Shoulder", Vector3.new(1.15, 0.5, 0) }, { "UpperArm", "LowerArm", "Elbow", Vector3.new(1.5, -0.15, 0) }, { "LowerArm", "Hand", "Wrist", Vector3.new(1.5, -0.75, 0) },
+	{ "LowerTorso", "UpperLeg", "Hip", Vector3.new(0.5, -1, 0) }, { "UpperLeg", "LowerLeg", "Knee", Vector3.new(0.5, -1.95, 0) }, { "LowerLeg", "Foot", "Ankle", Vector3.new(0.5, -2.7, 0) },
 }
 -- Quatre corps : celui des joueurs (Brain), et trois teintes jamais vendues pour les copains de l'ordinateur et les habitants du hall.
 function survivants.batir(modeles)
@@ -2432,12 +2428,12 @@ function survivants.batir(modeles)
 		local m = Instance.new("Model")
 		local function part(n, d, s)
 			local p = Instance.new("Part")
-			p.Name, p.Size, p.CFrame, p.Material, p.TopSurface, p.BottomSurface = n, d[2] * AGRANDI, placer(d[1], s), Enum.Material.Fabric, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-			p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Transparency = false, false, false, true, d[3] and 0 or 1
+			p.Name, p.Size, p.CFrame, p.Material, p.TopSurface, p.BottomSurface = n, d[2], CFrame.new(d[1].X * s, d[1].Y, d[1].Z), Enum.Material.Fabric, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+			p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Transparency = false, false, false, true, d[3] and not d[4] and 0 or 1
 			p:SetAttribute("Zone", d[3])
 			p.Parent = m
 		end
-		part("HumanoidRootPart", { Vector3.new(0, -3 + 3 / AGRANDI, 0), Vector3.new(2, 2, 1) / AGRANDI }, 1)
+		part("HumanoidRootPart", { Vector3.zero, Vector3.new(2, 2, 1) }, 1)
 		for n, d in SURVIVANT do
 			if d[1].X == 0 then
 				part(n, d, 1)
@@ -2448,7 +2444,7 @@ function survivants.batir(modeles)
 		end
 		for _, l in LIENS do
 			for cote, s in l[4].X == 0 and { [""] = 1 } or { Left = -1, Right = 1 } do
-				local a, b, ici = m:FindFirstChild(cote .. l[1]) or m[l[1]], m[cote .. l[2]], placer(l[4], s)
+				local a, b, ici = m:FindFirstChild(cote .. l[1]) or m[l[1]], m[cote .. l[2]], CFrame.new(l[4].X * s, l[4].Y, l[4].Z)
 				local p, q, c = Instance.new("Attachment"), Instance.new("Attachment"), Instance.new("AnimationConstraint")
 				p.Name, p.CFrame, p.Parent = cote .. l[3] .. "A", a.CFrame:Inverse() * ici, a
 				q.Name, q.CFrame, q.Parent = cote .. l[3] .. "B", b.CFrame:Inverse() * ici, b
@@ -2460,6 +2456,7 @@ function survivants.batir(modeles)
 		animateur.Parent, moteur.Parent = moteur, m
 		m.Name, m.PrimaryPart = "Corps" .. nom, m.HumanoidRootPart
 		m:SetAttribute("Bas", 3)
+		m:SetAttribute("R6", true)
 		m:SetAttribute("Avance", 0)
 		local ancien = modeles:FindFirstChild(m.Name)
 		if ancien then
@@ -2608,7 +2605,7 @@ function survivants.ranger(repos, Catalogue, matieres)
 	end
 	skins.Parent = matieres.Parent
 end
-survivants.HAUTEUR = 5.3 -- du sol au sommet du crâne, en studs
+survivants.HAUTEUR = 5.2 -- du sol au sommet du crâne, en studs
 -- Pose la sculpture quand elle est arrivée (Catalogue.charger), puis donne à chacun sa teinte. Sans elle, les boîtes restent.
 function survivants.habiller(modeles, Catalogue)
 	local matieres = Instance.new("Folder") -- partagées avec les joueurs : la boutique s'en sert aussi
@@ -2643,8 +2640,8 @@ function survivants.habiller(modeles, Catalogue)
 					p.CastShadow, p.Transparency = not visage, visage and quoi ~= "Calme" and 1 or 0
 					p:SetAttribute("Tete", membre.Name == "Head" or nil)
 					p:SetAttribute("Zone", corps and (membre:GetAttribute("Zone") or "Veste") or visage and "Visage" or quoi)
-					if membre.Name:find("Hand") or membre.Name:find("LowerArm") then -- gant, manche et poignets : la vue à la première personne les reprend
-						p:SetAttribute("Patte", membre.Name)
+					if membre.Name:find("UpperArm") then -- le bras entier, et ce qu'il porte : la vue à la première personne les reprend
+						p:SetAttribute("Patte", (membre.Name:gsub("UpperArm", corps and "Hand" or "LowerArm")))
 						p:SetAttribute("Tour", q[3].Rotation)
 					end
 					w.Part0, w.Part1, w.Parent = membre, p, p
@@ -2658,7 +2655,7 @@ function survivants.habiller(modeles, Catalogue)
 end
 
 -- La tête de chacun : celle de son avatar Roblox, avec ses cheveux et ce qu'il porte sur la tête, posée sur la combinaison. Les copains de l'ordinateur gardent la tête sculptée, comme un joueur dont l'avatar n'arrive pas.
-local HAUT_TETE, MENTON = 0.9, 1.57 -- toutes ramenées à la même hauteur ; le bas de la tête, au-dessus de la racine
+local HAUT_TETE, MENTON = 1.2, 1 -- toutes ramenées à la même hauteur ; le bas de la tête, au-dessus de la racine
 local TEINT = Color3.fromRGB(186, 180, 176) -- ce que la pénombre laisse d'une peau
 function survivants.demander(joueur) -- rend vrai si la tête est prête
 	if not CONFIG.TeteAvatar then
@@ -2740,6 +2737,7 @@ function survivants.coiffer(corps, joueur)
 	for _, p in m:GetChildren() do
 		local w = Instance.new("WeldConstraint")
 		p.CFrame = vers * p.CFrame
+		p:SetAttribute("Clair", p.Transparency) -- une tenue qui couvre la tête la cache, puis la rend (Catalogue.combiner)
 		w.Part0, w.Part1, w.Parent, p.Parent = corps.Head, p, p, details
 	end
 	m:Destroy()
